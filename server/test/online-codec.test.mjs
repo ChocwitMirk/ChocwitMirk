@@ -20,12 +20,12 @@ test('server addresses', () => {
 });
 
 test('the anim text survives the trip and stays short', () => {
-  const a = { speed: 4.256, vy: -12.3, grounded: false, strafe: true, dodging: true, airTime: 0.4, dodgeU: 0.51, block: 2, light: 599.6, swim: true, dead: 1,
+  const a = { speed: 4.256, vy: -12.3, grounded: false, strafe: true, dodging: true, airTime: 0.4, dodgeU: 0.51, block: 2, light: 599.6, swim: true, dead: 1, faint: true,
     clip: { n: 7, name: 'Sword_Slash', loop: false, hold: true, from: 0, to: 1.25, speed: 1.1 } };
   const text = C.packAnim(a), b = C.unpackAnim(text);
   assert.match(text, /^[\x20-\x7e]{1,120}$/);
   assert.deepEqual([b.speed, b.vy, b.airTime, b.dodgeU, b.block, b.light, b.clipN], [4.26, -12.3, 0.4, 0.51, 2, 600, 7]);
-  assert.deepEqual([b.grounded, b.strafe, b.dodging, b.swim, b.dead, b.sneak], [false, true, true, true, true, false]);
+  assert.deepEqual([b.grounded, b.strafe, b.dodging, b.swim, b.dead, b.faint, b.sneak], [false, true, true, true, true, true, false]);
   assert.deepEqual(b.clip, { name: 'Sword_Slash', loop: false, hold: true, from: 0, to: 1.25, speed: 1.1 });
   assert.equal(C.unpackAnim(C.packAnim({ clip: { n: 3, name: '' } })).clip, null);
   assert.equal(C.unpackAnim(C.packAnim({ clip: { n: 3, name: 'a,b' } })).clip, null);

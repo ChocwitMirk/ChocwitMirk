@@ -44,6 +44,7 @@ function message(ctx, me) {
     train: () => ({ station: one(['melee', 'archery', 'spar', 'magic']), on: rnd() < 0.6 }),
     hq: () => ({ act: one(['chart', 'light', 'cave']) }),
     fish: () => ({ caught: rnd() < 0.5, ...(rnd() < 0.7 && { kind: one([2667, 2669, 2670, 1, item]) }), x: P.x + near(), z: P.z + near(), ...(rnd() < 0.5 && { bait: true }) }),
+    card: () => ({ d: one(['hunter', 'driftwood', word()]) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     falcon: () => ({}),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),

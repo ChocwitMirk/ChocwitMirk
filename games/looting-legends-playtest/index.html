@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.439 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.440 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -21,7 +21,9 @@
   window.__LL_ONLINE = { server: server };
   var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
   var PRE = 'll-online:', SETTINGS = 'll-rebuild-settings-v1', mem = new Map();
-  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1 }; KEEP[SETTINGS] = 1;
+  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1, 'll-wheel-v1': 1, 'll-support-v1': 1 }; KEEP[SETTINGS] = 1;
+  // the map you uncovered online is kept in this browser too, one per server, apart from the single-player one
+  var MAP = 'll-automap-v1:', mapKey = function (k) { return PRE + server + ':' + k; };
   // the settings also hold how the single-player character looks: the online one has its own from the server
   var MINE = ['look', 'hair', 'outfit', 'outfitColors', 'outfitColorsV', 'outfitHat', 'outfitStyles', 'addons', 'wardrobe'];
   function kept(k) {
@@ -31,8 +33,8 @@
     return v;
   }
   var store = {
-    getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); return KEEP[k] === 1 ? kept(k) : null; },
-    setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); if (KEEP[k] === 1 && real) { try { real.setItem(PRE + k, v); } catch (e) { /* full */ } } },
+    getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); if (k.indexOf(MAP) === 0) { try { return real ? real.getItem(mapKey(k)) : null; } catch (e) { return null; } } return KEEP[k] === 1 ? kept(k) : null; },
+    setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); if (k.indexOf(MAP) === 0 && real) { try { real.setItem(mapKey(k), v); } catch (e) { /* full */ } } if (KEEP[k] === 1 && real) { try { real.setItem(PRE + k, v); } catch (e) { /* full */ } } },
     removeItem: function (k) { k = String(k); mem.delete(k); if (KEEP[k] === 1 && real) { try { real.removeItem(PRE + k); } catch (e) { /* off */ } } },
     clear: function () { mem.clear(); },
     key: function (i) { return Array.from(mem.keys())[i] || null; },
@@ -8548,10 +8550,10 @@ class Controller {
     const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() &&
       !(w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z));
     const along = (this.pos.x - sx0) * ux + (this.pos.z - sz0) * uz;   // how far you got the way you're pushing
-    if (!inWater) this.trapT = 0;
+    if (!inWater || this.pos.y > wl + 0.2) this.trapT = 0;   // on dry ground near sea level it's only a wall (all of the Mainland is): never through it
     if (!inWater || along > this.t.walkSpeed * 0.35 * dt) { this.climbPush = 0; return false; }
     this.climbPush += dt;
-    this.trapT += dt;
+    if (this.pos.y <= wl + 0.2) this.trapT += dt;
     return this.climbPush >= CLIMB_OUT.push;
   }
 
@@ -9285,9 +9287,9 @@ function makeCaveVolume(data, heightAt) {
   const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k)); return b + (a - b) * h - k * h * (1 - h); };
 
   // the cave, kept under its roof of rock (the old cave mouths when data.open)
-  function carve(x, y, z) {
+  function carve(x, y, z, h) {   // h: the land's height there, if you have it already
     const d = tubes(x, y, z);
-    return open || d >= 99 ? d : Math.max(d, y - (H(x, z) - roof));
+    return open || d >= 99 ? d : Math.max(d, y - ((h ?? H(x, z)) - roof));
   }
   function tubes(x, y, z) {
     if (!box || x < box.min[0] || x > box.max[0] || y < box.min[1] || y > box.max[1] || z < box.min[2] || z > box.max[2]) return 99;
@@ -9318,7 +9320,7 @@ function makeCaveVolume(data, heightAt) {
   }
   const H = (x, z) => { const h = heightAt(x, z); return Number.isFinite(h) ? h : -1e9; };
   // rock: under the ground and not carved out
-  const solid = (x, y, z) => y < H(x, z) && carve(x, y, z) > 0;
+  const solid = (x, y, z, h = H(x, z)) => y < h && carve(x, y, z, h) > 0;
   const inBox = (x, z, pad = 0) => !!box && x >= box.min[0] - pad && x <= box.max[0] + pad && z >= box.min[2] - pad && z <= box.max[2] + pad;
   // is there a cave floor with room to stand anywhere from y1 down to y0? (the map's question, for every metre of an area)
   // Only looks at heights where a tube can be: outside them carve() is never below 0.
@@ -9339,18 +9341,18 @@ function makeCaveVolume(data, heightAt) {
   // Never, unless data.open: the roof of rock covers every cave.
   const hole = (x, z) => open && inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
   // is this point in a cave, under the ground? (for the lights and the sky)
-  const under = (x, y, z) => inBox(x, z) && y < H(x, z) - 0.6 && carve(x, y, z) < 0;
+  const under = (x, y, z) => { if (!inBox(x, z)) return false; const h = H(x, z); return y < h - 0.6 && carve(x, y, z, h) < 0; };
 
   // the highest ground at or below maxY at (x, z): cave floors, or the terrain where it is still there
   function floorBelow(x, z, maxY, reach = 10) {
     if (!inBox(x, z, 1)) return null;
-    const step = 0.2;
-    let y = maxY, wasAir = !solid(x, y, z);
+    const step = 0.2, h = H(x, z);
+    let y = maxY, wasAir = !solid(x, y, z, h);
     for (let i = 0; i < reach / step; i++) {
-      const y2 = y - step, air2 = !solid(x, y2, z);
+      const y2 = y - step, air2 = !solid(x, y2, z, h);
       if (wasAir && !air2) {                                       // air above, rock below: refine the boundary
         let lo = y2, hi = y;
-        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (solid(x, m, z)) lo = m; else hi = m; }
+        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (solid(x, m, z, h)) lo = m; else hi = m; }
         return hi;
       }
       wasAir = air2; y = y2;
@@ -9359,8 +9361,9 @@ function makeCaveVolume(data, heightAt) {
   }
   // the lowest rock above y at (x, z), for heads and cameras (null: open sky)
   function ceilingAbove(x, z, y, reach = 6) {
-    if (!inBox(x, z, 1) || y > H(x, z)) return null;
-    for (let k = 0.2; k <= reach; k += 0.2) if (solid(x, y + k, z)) return y + k - 0.2;
+    const h = inBox(x, z, 1) ? H(x, z) : -Infinity;
+    if (y > h) return null;
+    for (let k = 0.2; k <= reach; k += 0.2) if (solid(x, y + k, z, h)) return y + k - 0.2;
     return null;
   }
   // push a standing body (feet at y, radius r, height h) out of the cave walls, sideways. Returns [dx, dz].
@@ -15499,9 +15502,15 @@ class Combat {
     this._bs.clear();
   }
 
-  // v0.7.179: another player's guard (multiplayer). Their character view has no Combat of its own, so a Guard eases
-  // the same block pose in and out on it. kind: 'shield', 'weapon' or '' (lowered). Call after the view's update.
-  static guard(view) { return new Guard(view); }
+  // another player's (net/p2p.js): the same poses and swipes on their character, for moves the network tells of
+  // (share: puts a clip our own character has on theirs.) Returns the clip that plays now
+  sees(id, pitch, share) {
+    const m = MOVES[id]; if (!m || !this.hero.loaded) return '';
+    if (m.clip) share(m.clip.name);
+    this.bowPitch = this.castPitch = pitch; this.bowDraw = -1; this.start(m);
+    return this.cur.move.clip ? this.cur.move.clip.name : '';
+  }
+  gone() { this.scene.remove(this.trail); this.trail.geometry.dispose(); this.trail.material.dispose(); }
 
   fadeTrail(dt) {
     for (const p of this.pts) p.age += dt;
@@ -15524,19 +15533,6 @@ class Combat {
   }
 }
 
-// v0.7.179: the guard pose on another player's character (see Combat.guard)
-class Guard {
-  constructor(view) { this.hero = view; this.blockW = 0; this.kind = ''; this._blockOn = false; }
-  update(dt, kind) {
-    if (kind) this.kind = kind;
-    this.blockW += ((kind ? 1 : 0) - this.blockW) * Math.min(1, Math.max(0, dt) * 14);
-    if (!this.hero.loaded) return;
-    if (this.blockW > 0.01) { this.blockPose(this.kind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
-    else if (this._blockOn) { this._blockOn = false; this._restore(); }
-  }
-}
-for (const k of ['blockPose', '_reach', '_guard', '_wrote', '_restore']) Guard.prototype[k] = Combat.prototype[k];
-
 // which creatures a slash reaches: in front of the player within reach
 function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG) {
   const half = arcDeg * DEG;
@@ -15552,7 +15548,7 @@ function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG)
 }
 
 
-return { SLASHES: SLASHES, get Combat() { return Combat; }, get Guard() { return Guard; }, get slashTargets() { return slashTargets; } };
+return { SLASHES: SLASHES, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
 })();
 
 // ===== app/net/p2p.js
@@ -15577,7 +15573,7 @@ const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
 const { Hair, HAIR_STYLES, BEARD_STYLES } = __M["app/view/hair.js"];
-const { Guard } = __M["app/view/combat.js"];   // v0.7.179: other players' shield / two-hander guard   // 2026-12-08 (Atlas): other players' hair
+const { Combat } = __M["app/view/combat.js"];   // other players' swings, shots, casts and guard   // 2026-12-08 (Atlas): other players' hair
 
 // 2026-12-08 (Atlas): hair travels with the look ({ style, color } in 'hello' / 'welcome'). Only known styles and #rrggbb
 // colours are accepted; a player who sends no hair (an older build) simply shows none, as before.
@@ -15620,6 +15616,7 @@ function peerOptions() {
 }
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const r2 = (v) => Math.round(v * 100) / 100;
+const SHOWN = ['castFlash', 'strikeHit'];   // the flash at the hand or the tip of a wand, and where an elemental strike lands: shown as they are
 const STRIKES = ['brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];   // v0.7.434: the looks of strikes that others see too
 
 /** a name tag that floats over a remote player */
@@ -15886,7 +15883,8 @@ class Net {
     if (rp) return rp;
     const view = new CharacterView(this.ctx.scene);
     view.root.visible = false;
-    rp = { id, name: 'Adventurer', info: null, view, buf: [], area: null, dead: false, tag: null, look: null, clothes: null, applyLook: false };
+    rp = { id, name: 'Adventurer', info: null, view, buf: [], area: null, dead: false, tag: null, look: null, clothes: null, applyLook: false, fight: new Combat(this.ctx.scene, view), draw: null };
+    rp.fight.onCastCharge = (tip, k, heavy, el) => this.fxObj && this.fxObj.s.castCharge(tip, el, k, heavy);
     this.remotes.set(id, rp);
     const hero = this.ctx.hero;
     const load = () => {
@@ -15907,12 +15905,31 @@ class Net {
     this._applyPets(id, { a: null, p: [] });
     const rp = this.remotes.get(id);
     if (!rp) return;
-    this.ctx.scene.remove(rp.view.root);
+    this.ctx.scene.remove(rp.view.root); rp.fight.gone();
     rp.view.root.traverse((o) => { if (o.isMesh && o.material && o.material.map && o.isSprite) o.material.map.dispose(); });
     this.remotes.delete(id);
   }
   _shareClip(rp, name) { const v = rp.view, h = this.ctx.hero; if (v.clips && !v.clips[name] && h.clips && h.clips[name]) v.clips[name] = h.clips[name]; }
   /** players in our area (positions), for creatures and spawns */
+  /** the Stealth rune: they show as a faint shimmer, as they do to themselves. Their own copies of the materials, because players
+   *  share some, looked over twice a second for what they put on meanwhile */
+  _faint(rp, on, now) {
+    if (!on) {
+      if (!rp.faint) return;
+      for (const [m, [was, copy]] of rp.faint.of) { if (m.material === copy) m.material = was; for (const c of [copy].flat()) c.dispose(); }
+      rp.faint = null; return;
+    }
+    const F = rp.faint || (rp.faint = { of: new Map(), at: 0 });
+    if (now < F.at) return;
+    F.at = now + 0.5;
+    const thin = (mt) => Object.assign(mt.clone(), { onBeforeCompile: mt.onBeforeCompile, customProgramCacheKey: mt.customProgramCacheKey, transparent: true, opacity: 0.28, depthWrite: false });
+    rp.view.model.traverse((m) => {
+      if (!m.isMesh || !m.material) return;
+      const had = F.of.get(m); if (had && had[1] === m.material) return;
+      if (had) for (const c of [had[1]].flat()) c.dispose();
+      const was = m.material; m.material = Array.isArray(was) ? was.map(thin) : thin(was); F.of.set(m, [was, m.material]);
+    });
+  }
   peersHere() {
     const out = [], area = this.ctx.areaKey();
     for (const rp of this.remotes.values()) {
@@ -15933,7 +15950,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0])] });   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0] });   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -15948,7 +15965,7 @@ class Net {
         rp.applyLook = false;
         try { rp.look.set(rp.info.look || {}, v.model); } catch (e) { console.warn('net look', e); }
         try { rp.clothes.apply(rp.info.worn || {}, rp.info.wear !== false, true); } catch (e) { console.warn('net clothes', e); }
-        try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, rp.info.gear || {}); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
+        try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, rp.info.gear || {}, rp.fight); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
         try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
@@ -15971,10 +15988,14 @@ class Net {
           if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6])); rp.rideGhost = g; }
         } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
         rp.riding = lift > 0; }
-      // v0.7.179: their guard (older games send no [14]: never raised)
       if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now, dt, st[4]);   // v0.7.241 (v0.7.348: + how fast they move, for a creature disguise)
-      if (!rp.guard) rp.guard = new Guard(v);
-      try { rp.guard.update(dt, rp.dead ? '' : st[14] === 1 ? 'shield' : st[14] === 2 ? 'weapon' : ''); } catch (e) { if (!this._gw) { this._gw = 1; console.warn('net guard', e); } }
+      this._faint(rp, !!st[20] && !rp.dead, now);
+      // their fighting (older games send no [14]: a guard never raised)
+      const F = rp.fight, D = rp.draw;
+      F.facing = st[3]; F.block = !rp.dead && !!st[14]; if (st[14]) F.blockKind = st[14] === 2 ? 'weapon' : 'shield';
+      if (rp.dead && F.cur) F.cancel();
+      F.bowDraw = D && !rp.dead ? Math.min(1, (now - D.t) / D.secs) : -1;
+      try { F.update(dt); } catch (e) { if (!this._gw) { this._gw = 1; console.warn('net fight', e); } }
     }
     // v0.7.157: proximity voice: louder the closer they stand, nothing from another map
     try {
@@ -16192,8 +16213,13 @@ class Net {
   /** main.js: the effects our own character makes are drawn for everyone else too */
   installFx(spellFx, runeFx) {
     const self = this, V = (p) => [r2(p.x), r2(p.y), r2(p.z)];
-    let depth = 0;
-    const mine = (p, d = 3) => { const P = self.ctx.myPos(); return p && Math.hypot(p.x - P.x, p.z - P.z) < d; };
+    let depth = 0, landing = false;   // landing: what our own missile does where it hits, however far off
+    const mine = (p, d = 3) => { const P = self.ctx.myPos(); return p && (landing || Math.hypot(p.x - P.x, p.z - P.z) < d); };
+    // what a missile or a storm does by itself on its way isn't sent: the others' game does the same with theirs
+    // (nor is the charge at the tip of a wand: they see that from the move, `swing`)
+    for (const [o, name] of [[spellFx, 'update'], [runeFx, 'update'], [spellFx, 'castCharge']]) { const own = o[name].bind(o); o[name] = (...a) => { depth++; try { return own(...a); } finally { depth--; } }; }
+    const land = (onHit) => (...a) => { const d = depth; depth = 0; landing = true; try { return onHit(...a); } finally { depth = d; landing = false; } };
+    { const fly = spellFx.missile.bind(spellFx); spellFx.missile = (from, to, el, onHit, speed, opts) => fly(from, to, el, onHit && !self.replaying ? land(onHit) : onHit, speed, opts); }
     const wrap = (obj, o, name, ser) => {
       const orig = obj[name].bind(obj);
       obj[name] = function (...a) {
@@ -16205,18 +16231,29 @@ class Net {
       };
     };
     this.fxObj = { s: spellFx, r: runeFx };
-    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj || opts.look) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, align: opts.align, look: opts.look } : {}] : null);   // v0.7.434: look: what flies, when it isn't a bolt of magic (main.js shotMesh)
+    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj || opts.look) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, align: opts.align, look: opts.look, heavy: opts.heavy } : {}] : null);   // v0.7.434: look: what flies, when it isn't a bolt of magic (main.js shotMesh)
     wrap(spellFx, 's', 'burst', (pos, el, n, power, style) => mine(pos) ? [V(pos), el, n, power, style] : null);
     wrap(spellFx, 's', 'wave', (origin, facing, len, el) => mine(origin) ? [V(origin), facing, len, el] : null);
+    wrap(spellFx, 's', 'castFlash', (tip, el, heavy) => mine(tip) ? [V(tip), el, !!heavy] : null);
+    wrap(spellFx, 's', 'strikeHit', (pos, el, style) => mine(pos) ? [V(pos), el, style] : null);
     wrap(spellFx, 's', 'heal', (pos, opts) => mine(pos) ? [V(pos), opts || {}] : null);
     wrap(spellFx, 's', 'darkPuff', (pos, n, power) => mine(pos) ? [V(pos), n, power] : null);
     wrap(spellFx, 's', 'zaps', (pos, n, spread, cols) => mine(pos) ? [V(pos), n, spread, cols] : null);
     for (const n of STRIKES) wrap(spellFx, 's', n, (pos, how) => mine(pos, 14) ? [V(pos), typeof how === 'number' ? r2(how) : !!how] : null);   // v0.7.434: a strike's own look, on its target
     wrap(runeFx, 'r', 'blast', (tiles, el) => [tiles.map((t) => [r2(t.x), r2(t.z), t.ring || 0]), el]);
   }
+  /** main.js: something of ours is drawn for ourselves only (the others hear of it in another way) */
+  unshared(draw) { const was = this.replaying; this.replaying = true; try { return draw(); } finally { this.replaying = was; } }
+  _show(n, ...a) { if (this.on && this.fxObj) this._broadcast({ t: 'fx', id: this.myId, ar: this.ctx.areaKey(), o: 's', n, a }); }
+  /** main.js: we begin a move (data/attacks.js MOVES), aiming `pitch` up or down: the others see the same swing, shot or cast */
+  swings(id, pitch) { this._show('swing', id, r2(pitch)); }
+  /** main.js: our fist or foot lands: a small puff */
+  smokes(x, y, z, dir, power) { if (!this.replaying) this._show('smoke', [x, y, z].map(r2), r2(dir), r2(power)); }
+  /** main.js: we start to draw a bow that takes `secs` to draw fully, or let it down (0) */
+  draws(secs, pitch) { this._show('draw', r2(secs), r2(pitch)); }
   /** main.js: our arrow, spear or stone leaves the hand: it flies on everyone else's screen too (only for show) */
   shows(look, from, v, g) {
-    if (this.on && this.fxObj) this._broadcast({ t: 'fx', id: this.myId, ar: this.ctx.areaKey(), o: 's', n: 'shot', a: [look, [from.x, from.y, from.z].map(r2), [v.x, v.y, v.z].map(r2), r2(g)] });
+    this._show('shot', look, [from.x, from.y, from.z].map(r2), [v.x, v.y, v.z].map(r2), r2(g));
   }
   _replayFx(m) {
     if (!this.fxObj || m.ar !== this.ctx.areaKey()) return;
@@ -16228,6 +16265,14 @@ class Net {
         S.missile(V(a[0]), V(a[1]), a[2], obj && obj.userData.magic ? () => S._drop(obj) : null, a[3], obj ? { ...o, obj } : o);
       } else if (m.n === 'shot') { if (this.ctx.shotFlies) this.ctx.shotFlies(String(a[0]), V(a[1]), V(a[2]), +a[3]); }
       else if (STRIKES.includes(m.n)) S[m.n](V(a[0]), a[1]);
+      else if (SHOWN.includes(m.n)) S[m.n](V(a[0]), a[1], a[2]);
+      else if (m.n === 'smoke') this.ctx.smoke({ x: +a[0][0], y: 0, z: +a[0][2], hitH: +a[0][1] }, +a[1], Math.min(1, +a[2] || 0));
+      else if (m.n === 'swing' || m.n === 'draw') {
+        const rp = this.remotes.get(m.from ?? m.id), pitch = +a[1] || 0;
+        if (!rp || !rp.view.root.visible || rp.dead) return;
+        rp.draw = m.n === 'draw' && a[0] > 0 ? { t: performance.now() / 1000, secs: Math.max(0.05, +a[0]) } : null;
+        if (rp.draw) rp.fight.bowPitch = pitch; else if (m.n === 'swing') rp.swung = { clip: rp.fight.sees(String(a[0]), pitch, (n) => this._shareClip(rp, n)), until: performance.now() / 1000 + 0.5 };
+      }
       else if (m.n === 'burst') S.burst(V(a[0]), a[1], a[2], a[3], a[4]);
       else if (m.n === 'wave') S.wave(V(a[0]), a[1], a[2], a[3]);
       else if (m.n === 'heal') S.heal(V(a[0]), a[1] || {});
@@ -16425,7 +16470,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead'];
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint'];
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed } */
 function packAnim(a) {
   let f = 0; FLAGS.forEach((k, i) => { if (a[k]) f |= 1 << i; });
@@ -16465,9 +16510,13 @@ const { Net, cleanHair } = __M["app/net/p2p.js"];
 const { PROTOCOL, serverAddress, packAnim, unpackAnim, chatLine } = __M["app/net/server-codec.js"];
 
 const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
+// what the server tells everyone near: each game draws it for itself and doesn't pass its sparks on
+const TOLD_TO_ALL = new Set(['hit', 'thrown', 'cdoes', 'field', 'wall', 'cleared', 'plots', 'plants', 'bridge', 'airdrops', 'body', 'cspawn', 'cs', 'cgone', 'cpoly', 'pieces', 'nodes', 'decor', 'fx']);
+const AT_WRAP = 100000, LATE_MAX = 0.6;   // a player's clock in `move` and `st` (ms, starts over); the furthest behind another player is drawn (s)
 const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
 // a creature's body is made NEAR metres before the creature distance and taken away AWAY past it, LOADING at a time, BODIES at
 // most (the nearest; the game itself keeps 40 creatures: view/creatures.js MAX_CREATURES)
+const FELL_S = 4.5;   // another player who died lies there as long as their own death screen lasts (net.ctx.died)
 const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
 const RETRY = [1000, 2000, 4000, 8000, 15000];      // a lost connection is tried again this often, then we give up
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
@@ -16671,12 +16720,12 @@ class ServerNet extends Net {
     if (m.a === this.area) this.newArea = null;
     else if (now - this.newArea.t > 4) { this.area = m.a; this.newArea = null; }   // the server let us go there
     const c = this.clip, live = now < c.until;
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
     this.lastMove = sig; this.moveAt = now;
-    out.seq = ++this.seq; this._out(out);
+    out.seq = ++this.seq; out.at = Math.round(now * 1000) % AT_WRAP; this._out(out);   // when we were there: the others' games play it back at that pace
   }
   anim(name, loop, hold, o = {}) {
     if (!this.on) return;
@@ -16703,12 +16752,14 @@ class ServerNet extends Net {
     if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
     if (m.t === 'pong') { this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
+    if (TOLD_TO_ALL.has(m.t) && !this.replaying) { this.unshared(() => this._message(m)); return; }
     if (!this.arrived) { if (this.early && this.early.length < 1000 && m.t !== 'st' && m.t !== 'cs') this.early.push(m); return; }
     switch (m.t) {
       case 'st': this._states(m.p); break;
       case 'join': this._join(m); break;
       case 'leave': {
         const rp = this.remotes.get(m.id);
+        if (rp && rp.fell && this._lies(rp)) { rp.fell.left = true; break; }   // they lie there first
         // v0.7.414 (CM): signed off in a safe place, not in a bed: they vanish in a puff of smoke
         if (rp && m.puff && rp.view && rp.view.root && this.ctx.creatures && this.ctx.creatures.poof) { const q = rp.view.root.position; this.ctx.creatures.poof(q.x, q.y + 0.9, q.z, 1.4); }
         if (rp) { this._dropRemote(m.id); this._renderUi(); }
@@ -16732,6 +16783,7 @@ class ServerNet extends Net {
       case 'class': this.vitals = null; if (this.items && this.items.mine) this.ctx.becameClass(m); break;   // v0.7.413: the Oracle gave you another class (its first `stats` is no level gained)
       case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.380: net/server-items.js
       case 'cspawn': this._cspawn(m); break;
+      case 'cdoes': { const w = this.wild.get(m.nid); if (w && w.r && !w.r.dead) this.ctx.creatureDoes(w.r, m); break; }
       case 'cs': this._cs(m.c); break;
       case 'cgone': this._cgone(m); break;
       case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.434
@@ -16740,6 +16792,7 @@ class ServerNet extends Net {
       case 'stats': this._stats(m); break;
       case 'skill': this.ctx.skillUp(String(m.skill), m.level); break;
       case 'died': this._died(m); break;
+      case 'fell': this._fell(m); break;
       case 'marks': this.ctx.marks(m); break;
       case 'battle':
         this.battleUntil = performance.now() / 1000 + m.secs;
@@ -16926,7 +16979,7 @@ class ServerNet extends Net {
     const from = m.from || {}, to = m.to || {}, dmg = Math.max(0, +m.dmg || 0), me = this.myId;
     const wf = from.nid !== undefined ? this.wild.get(from.nid) : null, pf = from.player !== undefined && from.player !== me ? this.remotes.get(from.player) : null;
     const at = wf ? wf.r || wf : pf ? pf.view.root.position : this.ctx.myPos();
-    if (wf && (m.kind === 'melee' || m.kind === 'special')) this._act(wf, 'attack');
+    if (wf && (m.kind === 'melee' || m.kind === 'special') && !(performance.now() / 1000 - wf.actAt < 1.5)) this._act(wf, 'attack');   // unless you saw it swing already
     if (to.nid !== undefined) {
       const w = this.wild.get(to.nid), r = w ? w.r : this.bodies.get(to.nid);
       if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
@@ -16936,7 +16989,12 @@ class ServerNet extends Net {
       if (m.stuck && this.ctx.spearIn) this.ctx.spearIn(r, m.stuck, at);   // v0.7.421: a thrown spear stays in it
       r.flinch = Math.max(r.flinch || 0, 0.35);
     } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked, Math.max(0, +m.soak || 0), !!m.hard);
-    else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
+    else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) {
+      const p = rp.view.root.position, last = rp.buf[rp.buf.length - 1];
+      if (wf && wf.r) this.ctx.magicHits(wf.r, p, String(m.kind || ''));
+      if (m.blocked) this.ctx.blockFx(rp.view, last && last.s[14] === 2 ? 'weapon' : 'shield', Math.atan2(at.x - p.x, at.z - p.z), m.blocked === 'parried');
+      this.ctx.otherHurt(p, dmg, at);
+    } }
   }
   _stats(m) {
     const was = this.vitals;
@@ -16944,6 +17002,20 @@ class ServerNet extends Net {
     this.ctx.stats(this.vitals, was);
   }
   /** you died: the death screen first; the server has already put you somewhere safe (its messages wait until you get up) */
+  /** another player died: they fall and lie where they were, though the server has already put them in their bed */
+  _fell(m) {
+    const rp = this.remotes.get(m.id), last = rp && rp.buf[rp.buf.length - 1]; if (!last || !rp.view.loaded || ![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) return;
+    rp.fell = { until: performance.now() / 1000 + FELL_S, left: false, s: [m.x, m.y, m.z, m.yaw, 0, 0, 0, 0, true, 0, false, false, 0, false, 0, 0, false, false, 0, 0] };
+    rp.dead = true; rp.draw = null; rp.fight.cancel();
+    this._shareClip(rp, 'Dead'); rp.view.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 });
+  }
+  /** still lying there? If not they get up, or are gone */
+  _lies(rp) {
+    if (performance.now() / 1000 < rp.fell.until) return true;
+    const left = rp.fell.left; rp.fell = null; rp.dead = false; rp.view.stopPreview();
+    if (left) { this._dropRemote(rp.id); this._renderUi(); }
+    return false;
+  }
   async _died(m) {
     const ws = this.ws;
     this.arrived = false; this.early = [];
@@ -16963,6 +17035,7 @@ class ServerNet extends Net {
   _join(p) {
     if (!p || p.id === undefined || p.id === this.myId) return;
     const k = p.look && typeof p.look === 'object' ? p.look : {}, fresh = !this.remotes.has(p.id), rp = this._remote(p.id);
+    if (rp.fell) rp.fell.left = false;
     rp.info = { look: { height: k.height, build: k.build, skin: k.skin }, worn: k.worn, wear: k.outfit && k.outfit !== 'none' ? !(rp.outfits && rp.outfits.current !== 'none') : k.wear !== false, outfit: k.outfit,   // v0.7.409: in their clothes until the class outfit has loaded
       dress: k.dress && typeof k.dress === 'object' ? k.dress : {}, gear: k.gear, hair: cleanHair(k.hair) };
     rp.eyes = p.eyes === 'white' || p.eyes === 'red' ? p.eyes : 'none';       // PvP marks
@@ -16971,18 +17044,47 @@ class ServerNet extends Net {
     this._renderUi();
   }
   _states(list) { if (Array.isArray(list)) for (const row of list) if (Array.isArray(row)) this._state(row); }
-  _state([id, x, y, z, yaw, anim]) {
+  /** When another player really was at a place, on our clock. Their moves come to us in fits and starts over a slow connection; `at`
+   *  is their own clock, so they can be drawn walking evenly, a little further behind the more their messages bunch up */
+  _when(rp, at, now) {
+    const c = rp.clk;
+    if (!c) { rp.clk = { at, src: 0, off: now, late: 0, seen: now, delay: 0.1, drawn: now }; return now; }
+    const d = ((at - c.at + AT_WRAP * 1.5) % AT_WRAP) - AT_WRAP / 2;
+    c.src += d / 1000; c.at = at;
+    const off = now - c.src, dt = now - c.seen; c.seen = now;
+    if (off < c.off || off - c.off > 3) c.off = off; else c.off += (off - c.off) * Math.min(1, dt * 0.05);   // the quickest any came, forgotten slowly
+    c.late = Math.max(off - c.off, c.late - dt * 0.05);
+    return c.src + c.off;
+  }
+  _interp(rp, t) {
+    if (rp.fell) { const s = rp.fell.s; if (this._lies(rp)) return s; if (!this.remotes.has(rp.id)) return null; }
+    const c = rp.clk; if (!c) return super._interp(rp, t);
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - c.drawn), want = Math.min(LATE_MAX, 0.1 + c.late); c.drawn = now;
+    c.delay += Math.max(-dt * 0.1, Math.min(dt * 0.3, want - c.delay));   // so slowly that you don't see them hurry or dawdle
+    return super._interp(rp, now - c.delay);
+  }
+  _state([id, x, y, z, yaw, anim, at]) {
     const rp = this.remotes.get(id); if (!rp || id === this.myId || ![x, y, z, yaw].every(Number.isFinite)) return;
-    const t = performance.now() / 1000, a = unpackAnim(anim), last = rp.buf[rp.buf.length - 1];
+    const a = unpackAnim(anim), now = performance.now() / 1000;
+    let t = now, last = rp.buf[rp.buf.length - 1];
+    if (Number.isFinite(at)) {
+      if (rp.clk && at === rp.clk.at) {
+        if (last && x === last.s[0] && Math.abs(y - (last.s[1] - last.s[18])) < 0.011 && z === last.s[2]) return;   // nothing new from them
+        rp.clk = null; rp.buf.length = 0; last = undefined;                    // the server moved them
+      }
+      t = this._when(rp, at, now);
+      if (last && t <= last.t) t = last.t + 0.001;
+    } else rp.clk = null;
+    const [lift, on] = this._saddle(id);                                       // (a rider's own legs are still, so their mount's speed is how far they came)
     let vx = 0, vz = 0;
-    if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
+    if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
-    rp.area = this.ctx.areaKey(); rp.dead = a.dead;
-    const [lift, on] = this._saddle(id);
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on] });
+    rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0] });
     while (rp.buf.length > 20) rp.buf.shift();
-    if (a.clipN !== rp.clipN && rp.clipN !== undefined && a.clip && rp.view.loaded) {
-      const c = a.clip; this._shareClip(rp, c.name); rp.view.playPreview(c.name, c.loop, c.hold, true, { from: c.from, to: c.to, speed: c.speed });
+    if (a.clipN !== rp.clipN && rp.clipN !== undefined && a.clip && rp.view.loaded && !rp.fell) {
+      const c = a.clip, W = rp.swung; rp.swung = null;
+      if (!(W && W.clip === c.name && now < W.until)) { this._shareClip(rp, c.name); rp.view.playPreview(c.name, c.loop, c.hold, true, { from: c.from, to: c.to, speed: c.speed }); }   // (or it plays since its `swing` came)
     }
     rp.clipN = a.clipN;
   }
@@ -24141,6 +24243,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.root.visible = !farM && !r.compiling;
     if (r.bar) this._drawBar(r);
     if (!farM) { if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); }
+    if (r.onceT > 0 && r.speed > 0.12 && /^dance/.test(r.cur)) r.onceT = 0;   // a cow that walks on stops dancing
+    this._tickSay(r, dt);
     r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
   }
   _viewShow(r, far) {
@@ -36936,6 +37040,22 @@ function addEditorCollision(world, o, def, parts, M) {
     world.addBox(x - r, y, z - r, x + r, y + h, z + r, { color: 'none', tag: 'trunk' });
     return 1;
   }
+  // a wall with an open door, a gateway or an archway: one box round the whole piece would shut the hole, so it gets a box on
+  // each side of the opening and one over it (the opening's half width and height are the model's, see R.wallOpening)
+  const hole = /^kit\.wall_(open|gate|arch)\./.exec(o.assetId);
+  if (hole) {
+    const hw = { open: 0.44, gate: 0.76, arch: 0.6 }[hole[1]], top = hole[1] === 'gate' ? 0.8 : 0.72;
+    const whole = new THREE.Box3();
+    for (const { geo, rel } of parts) { if (!geo.boundingBox) geo.computeBoundingBox(); whole.union(geo.boundingBox.clone().applyMatrix4(rel)); }
+    if (whole.isEmpty()) return 0;
+    const head = whole.min.y + (whole.max.y - whole.min.y) * top;
+    for (const [x0, x1, y0] of [[whole.min.x, -hw, whole.min.y], [hw, whole.max.x, whole.min.y], [-hw, hw, head]]) {
+      _b.min.set(x0, y0, -0.2); _b.max.set(x1, whole.max.y, 0.2); _b.applyMatrix4(M);
+      world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
+      added++;
+    }
+    return added;
+  }
   for (const { geo, rel } of parts) {
     if (!geo.boundingBox) geo.computeBoundingBox();
     _b.copy(geo.boundingBox).applyMatrix4(_m.multiplyMatrices(M, rel));
@@ -40663,8 +40783,15 @@ function spreadSpot(s, { areaKey, world, stand, others, near, wet, built }) {
   const fb = stand(world, s.pos[0], s.pos[2], { area: areaKey, maxR: 6, allowRoof: false });
   return fb && !built(fb.x, fb.z) && !wet(fb.x, fb.z) ? fb : null;
 }
+// v0.7.369 (CM: "the creatures are also spawning on top of them and getting stuck"): in a cave a creature appears on the
+// cave floor only: not on top of an ore vein, a crate or a rock (more than a step above the floor), and not right beside a vein
+function caveSpawnBlocked(world, veins, spot) {
+  const C = world.caves;
+  if (C) { const f = C.floorBelow(spot.x, spot.z, spot.y + 0.2, 4); if (Number.isFinite(f) && spot.y - f > 0.3) return true; }
+  return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
+}
 
-return { get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
+return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
 })();
 
 // ===== app/game/build.js
@@ -42498,14 +42625,14 @@ function convertCmworld(d, opts = {}) {
 
   // ---- ground colours: painted materials, a little noise, rock on steep ground, sea bed under water
   const colors = new Uint8Array(N * N * 3);
-  const H = (i, j) => heights[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
-  for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
+  const top = Math.min(layers, 8);
+  for (let j = 0, k = 0, nz = 1; j < N; j++) for (let i = 0; i < N; i++, k++) {
     let r = 0, g = 0, b = 0, s = 0;
-    if (W) for (let L = 0; L < Math.min(layers, 8); L++) { const w = W[k * layers + L]; if (w) { r += PAL[L][0] * w; g += PAL[L][1] * w; b += PAL[L][2] * w; s += w; } }
+    if (W) for (let L = 0; L < top; L++) { const w = W[k * layers + L]; if (w) { r += PAL[L][0] * w; g += PAL[L][1] * w; b += PAL[L][2] * w; s += w; } }
     if (s) { r /= s; g /= s; b /= s; } else { r = PAL[0][0]; g = PAL[0][1]; b = PAL[0][2]; }
-    const nz = 1 + 0.05 * (hash2(i >> 3, j >> 3) * 2 - 1) * 1.6;
+    if (!(i & 7)) nz = 1 + 0.05 * (hash2(i >> 3, j >> 3) * 2 - 1) * 1.6;
     r *= nz; g *= nz; b *= nz;
-    const gx = (H(i + 1, j) - H(i - 1, j)) / 2, gz = (H(i, j + 1) - H(i, j - 1)) / 2;
+    const gx = (heights[i < N - 1 ? k + 1 : k] - heights[i ? k - 1 : k]) / 2, gz = (heights[j < N - 1 ? k + N : k] - heights[j ? k - N : k]) / 2;
     // v0.7.315: snow holds on steeper slopes than other ground (rock shows from about 55 degrees, not 42)
     const snowShare = W && s ? W[k * layers + 7] / s : 0;
     const st = Math.max(0, Math.min(1, (Math.hypot(gx, gz) - 0.9 - 0.55 * snowShare) / 0.8));
@@ -42521,7 +42648,9 @@ function convertCmworld(d, opts = {}) {
   const GR = T.ground && T.ground.data ? b64bytes(T.ground.data) : null;
   if (GR && GR.length >= cells * cells) {
     const tc = {}; for (const id in GT) { const q = { c1: GT[id][0], c2: GT[id][1] }; tc[id] = [[(q.c1 >> 16) & 255, (q.c1 >> 8) & 255, q.c1 & 255], [(q.c2 >> 16) & 255, (q.c2 >> 8) & 255, q.c2 & 255]]; }
+    const floor = (a, b) => a >= 0 && b >= 0 && a < cells && b < cells && !!tc[GR[b * cells + a]];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!floor(i - 1, j - 1) && !floor(i, j - 1) && !floor(i - 1, j) && !floor(i, j)) continue;   // nearly everywhere
       const cnt = {}; let best = 0, bn = 0;
       for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= cells || b >= cells) continue; const id = GR[b * cells + a]; if (!tc[id]) continue; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > bn) { bn = cnt[id]; best = id; } }
       if (bn < 1) continue;   // v0.7.277: one point further, under the walls
@@ -42887,7 +43016,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.439';   // v0.7.439 (CM): Mass Healing heals your party members close by, Lootalulu's dwarven city is a safe zone, and the sea chart lies in the tunnel before the giant spider's nest;   v0.7.438: seven of Freddy's reports (the crafting bench, prompts, ferries, shops, shut houses);   v0.7.437: online, others see your shots fly and your chickens;   v0.7.436: Santa hats are off for now, and creatures no longer stay invisible;   // v0.7.434: L10: online, creatures are only sent when they move or change, so a creature that starts walking after a pause is drawn at its real pace;   v0.7.433: L9: online, your shield blocks other players, hard blows stagger, your party sees your pings, and stamina counts every hunt;   v0.7.432: online, creatures you convinced or raised are marked as yours, and your attacks don't aim at them;   v0.7.431: online, every rune works as in single player: Paralyze on players, cutting wild growth, seeing fields laid before you came;   v0.7.430: online, a healing rune heals the creature you aim at in first person;   v0.7.429: online, Magic Shield and Protector work against players, and every wand shot uses its mana;   v0.7.428: online, arrows, bolts and stones can be picked up again, drawing the bow counts, aimed shots hit what they meet, and walls stop them;   v0.7.427: online, sweeps hurt everything in front of you, clubs push and stun, and what creatures throw flies and can be blocked;   v0.7.426 (CM): no looting a body through a wall or a shut door;   v0.7.425 (CM): no home raids below level 20, zombie raids from level 30 and fire raids from level 40;   v0.7.424: online, Change Password at your characters;   v0.7.423 (CM): archery and equipment shops, Durgan Ironbeard in Lootalulu's dwarven city and Scarlet Anne in Kyra's coastal city: they sell bows, arrows and plain gear and buy found gear for a little gold (app/data/gear-shop.js);   // v0.7.422: the raid report no longer counts normal wear on wood as damage by raiders;   // v0.7.421: online, spears can be thrown as in single player;   v0.7.420: online, special arrows and bolts poison, burst, burn, slow and jump;   v0.7.419: online, deer and nomads spread out over their island;   v0.7.418: no logging out or sleeping in a bed within 60 seconds of a battle with a creature or a player (CM's rule);   v0.7.417: Santa hats stay on the heads of people who lie down; the quest log says the Oracle can change your class;   // v0.7.416: a new class starts with its first weapon (hand axe, bow, wand of vortex or snakebite rod);   v0.7.415 (Freddy's reports): Esc and M close the quest log, a question before you log out where your body can be killed, the building panel no longer covers your health, spells and shops show the level you need, the Oracle says your human's things stay behind, a full backpack points you to Captain Seahorse's bag, "2 gold coins";   v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.440';   // v0.7.440: seven jobs from Levi's Claude (L12 to L18): blocked places opened, online keeps missions, card and map, bad connections, others and creatures online as in single player, faster caves
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -47550,7 +47679,7 @@ const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { findStandSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
-const { mapSpawnList, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
+const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -47684,12 +47813,15 @@ const creatures = new Creatures(scene);
 creatures.renderer = renderer; creatures.camera = camera;   // v0.7.21: shaders prepared before a creature appears
 creatures.world = world;
 creatures.playerRunSpeed = MOVE.runSpeed;
+// v0.7.141: the bear growls as it attacks (the owner's universfield clip), not every bite
+function bearGrowl(r) {
+  if (r && r.def && r.def.name === 'Bear' && performance.now() - (r.growlT || 0) > 4000) { r.growlT = performance.now(); sfxAt('bear_growl', r.x, r.z, 0.8); }
+}
 // A rat's bite: the server rolls 0 for a miss, so only real damage hurts.
 creatures.onBite = (r, dmg, special) => {
   if (r && !r.adventurer) staminaHunt();   // v0.7.333: a fight counts as hunting (stamina)
   if (lev && r && creatures._under(r, { hover: true, y: ctrl.pos.y })) return;   // v0.7.243: hovering out of reach (also when another player's game runs the creature)
-  // v0.7.141: the bear growls as it attacks (the owner's universfield clip), not every bite
-  if (r.def && r.def.name === 'Bear' && performance.now() - (r.growlT || 0) > 4000) { r.growlT = performance.now(); sfxAt('bear_growl', r.x, r.z, 0.8); }
+  bearGrowl(r);
   // your armour and shield soak melee, by the same rules the creatures use
   const st = inv.stats();
   dmg = COMBAT_RULES.soakBite(dmg, st);   // G22: app/sim/combat-rules.js
@@ -47875,6 +48007,7 @@ combat.onSwing = (move) => {
   const reach = move.reach || 1.7;
   const step = !move.shot && best ? clamp01((bd - (reach - 0.8)) / 1.2) * 1.6 * (move.lunge != null ? move.lunge / 0.6 : 1) : 0;
   if (ctrl.grounded && step > 0) { ctrl.vel.x += Math.sin(f) * step; ctrl.vel.z += Math.cos(f) * step; }
+  if (net && (!move.clip || move.trail)) net.swings(move.id, best ? Math.atan2((best.y + (best.hitH || Math.max(0.2, (best.height || 0.5) * 0.55))) - (ctrl.pos.y + (move.shot === 'bow' ? 0.75 : 0.95)), Math.max(0.5, Math.hypot(best.x - ctrl.pos.x, best.z - ctrl.pos.z))) : 0);
   if (move.shot) fighter.shotReady = performance.now() / 1000 + shotCooldown(move);
   // v0.7.46 (owner): every melee swing whooshes as it goes through the air, hit or miss (fists, kicks, blades)
   else if (!move.tool) {
@@ -47886,6 +48019,7 @@ combat.onSwing = (move) => {
 // v0.7.42 (owner): a fist or foot landing raises a small grey puff on the creature, pushed the way the blow went
 function smokePuff(c, dir, power = 0.4) {
   const y = c.y + (c.hitH || Math.max(0.2, (c.height || 0.5) * 0.55));
+  if (net) net.smokes(c.x, y, c.z, dir, power);
   const n = 3 + Math.round(power * 3);
   for (let i = 0; i < n; i++) {
     const j = () => (Math.random() - 0.5);
@@ -49532,7 +49666,7 @@ function updateWalls(dt) {
     w.g.scale.setScalar(0.01 + 0.99 * (1 - Math.pow(1 - w.grow, 3)));
     if (w.look === 'magic') w.g.children[0].material.emissiveIntensity = 0.7 + Math.sin(performance.now() / 180) * 0.25;
     w.left -= dt;
-    if (w.left <= 0 || performance.now() > w.until) removeWall(w);
+    if (w.left <= 0 || performance.now() > w.until) { if (ONLINE && net) net.unshared(() => removeWall(w)); else removeWall(w); }   // (online everyone near has this wall)
   }
   // you can't walk through them either
   for (const w of walls) {
@@ -51903,13 +52037,6 @@ function attachMapSpawns() {
 const spreadSpot = (s, P) => spreadSpotOf(s, {
   areaKey, world, stand: findStandSpot, others: creatures.list, near: [P], wet: (x, z) => creatures._wet(x, z), built: (x, z) => build.onFoundation(x, z),
 });
-// v0.7.369 (CM: "the creatures are also spawning on top of them and getting stuck"): in a cave a creature appears on the
-// cave floor only: not on top of an ore vein, a crate or a rock (more than a step above the floor), and not right beside a vein
-function caveSpawnBlocked(spot) {
-  const C = world.caves;
-  if (C) { const f = C.floorBelow(spot.x, spot.z, spot.y + 0.2, 4); if (Number.isFinite(f) && spot.y - f > 0.3) return true; }
-  return veinsHere().some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
-}
 function updateMapSpawns(dt) {
   // v0.7.19: nothing spawns until you're in the game with your character loaded, then one at a time
   if (!hud.started || !(hero.loaded || hero.error)) return;
@@ -51941,7 +52068,7 @@ function updateMapSpawns(dt) {
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
-    if (s.inCave && caveSpawnBlocked(spot)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
+    if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
@@ -55195,7 +55322,7 @@ function aboutNote() {
     `(${!main ? 'open the Mainland once to see its date' : main.modified ? 'saved ' + mapStamp(main.modified) : 'saved date not recorded in this pack'}), packed into assets\\areas\\mainland.bin. ` +
     `When the World Editor (v0.74.1 on) opens a map, its log and the window title show when that map was saved: if it matches, you are editing the map this build runs.`;
 }
-invUI.onCard = () => { const c = cardData(), own = CARD_DESIGNS.filter((d) => c.seen.includes(d.id)); const i = own.findIndex((d) => d.id === c.d); c.d = own[(i + 1) % own.length].id; inv.save(); };
+invUI.onCard = () => { const c = cardData(), own = CARD_DESIGNS.filter((d) => c.seen.includes(d.id)); const i = own.findIndex((d) => d.id === c.d); c.d = own[(i + 1) % own.length].id; inv.save(); if (ONLINE) net.request({ t: 'card', d: c.d }); };
 pvp.on((ev) => {
   if (ev.type === 'eyes' && ev.id === 'me' && ev.eyes === 'none') hud.toast(ev.was === 'red' ? 'You are no longer wanted. Your eyes are back to normal.' : 'Your eyes are back to normal.', 2.5);
   if (ev.type === 'eyes' && ev.id === 'me' && ev.eyes === 'white' && ev.was === 'red') hud.toast('No longer wanted, but your eyes still glow white for a while.', 2.5);
@@ -55892,13 +56019,11 @@ function regrowPlants() {
   const L = world.gatherables; if (!L) return; const now = performance.now() / 1000;
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
-// v0.7.438 (Freddy): Kyra's houses are shut, and nothing said so. Their doors are part of the wall; the side the door is on is +z.
+// v0.7.438 (Freddy): Kyra's houses are shut, and nothing said so. Their doors are part of the wall.
+// The town houses of one piece (struct.house_city) are not among them: their doors stand open (view/house-interiors.js).
 function lockedDoor(P) {
   const M = mapMeta();
-  if (!M._shutDoors) M._shutDoors = (M.editorObjects || []).filter((o) => / House$|^Safehouse$/.test(o.name || '') && (/^kit\.wall_door\./.test(o.assetId) || o.assetId === 'struct.house_city')).map((o) => {
-    const a = (o.rotation && o.rotation[1]) || 0, out = o.assetId === 'struct.house_city' ? 2.51 * ((o.scale && o.scale[2]) || 1) : 0;
-    return { x: o.position[0] + Math.sin(a) * out, y: o.position[1], z: o.position[2] + Math.cos(a) * out };
-  });
+  if (!M._shutDoors) M._shutDoors = (M.editorObjects || []).filter((o) => / House$|^Safehouse$/.test(o.name || '') && /^kit\.wall_door\./.test(o.assetId)).map((o) => ({ x: o.position[0], y: o.position[1], z: o.position[2] }));
   return M._shutDoors.find((d) => Math.hypot(d.x - P.x, d.z - P.z) < 1.4 && Math.abs(d.y - P.y) < 1.5) || null;
 }
 // taking a thing that lies on the ground
@@ -56814,7 +56939,8 @@ net = new (ONLINE ? ServerNet : Net)({
   },
   relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
-  dressGear: (rig, g) => dressGear(rig, g),
+  smoke: (c, dir, power) => smokePuff(c, dir, power),
+  dressGear: (rig, g, fight) => dressGear(rig, g, fight),
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
   blockFx: (view, kind, toward, parry) => blockSparks(toward, parry, view.rig, kind, view.root.position),   // v0.7.179
   onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now, dt, speed) => tickDisguise(rp, now, dt, speed),   // v0.7.241
@@ -56945,15 +57071,21 @@ if (ONLINE) {
     if (inv.L.skills && SKILL_NAME[skill]) inv.L.skills[skill] = level;
     skillAdvanced(`You advanced in ${SKILL_NAME[skill] || skill} (${level}).`, 2);
   };
+  // a creature's spell reaches somebody (anything but a blow or a throw)
+  net.ctx.magicHits = (r, p, kind) => {
+    if (['melee', 'special', 'thrown', 'flown'].includes(kind)) return;
+    sfxAt('atk_bolt', r.x, r.z, 0.8);
+    spellFx.burst(new THREE.Vector3(p.x, p.y + 1, p.z), CREATURE_BOLTS.includes(kind) ? kind : 'physical', 18, 0.7);
+  };
+  const CREATURE_BOLTS = ['fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical', 'lifedrain', 'manadrain'];
+  // what it does besides fighting: it talks, or heals itself
+  net.ctx.creatureDoes = (r, m) => { if (m.say) creatures.say(r, m.say); if (m.heal) creatures.onCreatureHeal(r, m.heal); };
   // a creature's bite or spell on you. The server has taken armour and shield into account; `stats` brings your health
   net.ctx.bitten = (r, at, dmg, kind, blocked, soak = 0, hard = false) => {
     if (health.dead) return;
     if (kind === 'poison' && !r) { if (dmg) spellFx.text(chestPos(1.75), String(dmg), '#7ad12a', { h: 0.17 }); return; }   // a bite of poison: `stats` brings the health
-    const melee = kind === 'melee' || kind === 'special' || kind === 'thrown', d = Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z);
-    if (r && !melee) {
-      const el = ['fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical'].includes(kind) ? kind : 'physical', to = chestPos(1);
-      if (d > 2.5) spellFx.missile(new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), to, el, null, 24, {}); else spellFx.burst(to, el, 18, 0.7);
-    }
+    if (r) net.ctx.magicHits(r, ctrl.pos, kind);
+    if (r && kind === 'melee') bearGrowl(r);
     if (blocked) {                                      // on your raised shield or two-hander (or parried)
       const toward = Math.atan2(at.x - ctrl.pos.x, at.z - ctrl.pos.z), parry = blocked === 'parried';
       rig.kick(0.05); blockSparks(toward, parry); net.blockFx(blockState.kind === 'weapon' ? 2 : 1, toward, parry);
@@ -56968,6 +57100,12 @@ if (ONLINE) {
   };
   // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did
   net.ctx.thrown = (r, to, look, secs, big) => {
+    if (look === 'eye' || CREATURE_BOLTS.includes(look)) {   // its spell, as creatures.onSpell draws it
+      const p = to || ctrl.pos, from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), at = new THREE.Vector3(p.x, p.y + 1, p.z), eye = look === 'eye';
+      sfxAt('atk_missile', r.x, r.z, 0.8);
+      spellFx.missile(from, at, eye ? 'energy' : look, null, from.distanceTo(at) / Math.max(0.05, secs), eye ? { style: 'hmm' } : {});
+      return;
+    }
     const obj = look === 'stone' ? new THREE.Mesh(STONE_GEO, STONE_MAT) : makeArt(look), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), p = to || ctrl.pos;
     const at = new THREE.Vector3(p.x, p.y + 1, p.z);
     if (look === 'stone') obj.scale.setScalar(big ? 0.16 : 0.07);
@@ -57330,7 +57468,7 @@ if (ONLINE) {
     });
   };
   const arrive = net.ctx.arrive;
-  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.enter(c, !first); };
+  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first); if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
   { const use = useItem; useItem = (i, it) => {
     if (it && it.use === 'douse' && !health.dead) {      // the water bucket: the server puts the fire out
       net.request({ t: 'douse' });
@@ -57390,10 +57528,21 @@ if (ONLINE) {
   }
   // quests: the server keeps them, and these follow what it says
   {
+    // the calling card: the server counts, the game works out what that unlocks (and only says so when it's new)
+    let unlocked = null;
+    const cardFollow = () => {
+      const quiet = !unlocked, c = inv.data.card = { k: 0, p: 0, d: 'driftwood', ...inv.data.card, ...unlocked };
+      cardCheck(quiet);
+      unlocked = { seen: c.seen, stats: c.stats };
+    };
+    items.forgetCard = () => { unlocked = null; };
     teleported = true;                       // the server's boat checks the voyage supplies: nobody is sent back from here
     const show = items._show, context = hqContext;
     const follow = () => {
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
+      const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count } };   // Grizzly Adams' missions
+      if (inv.data.leftTutorial) inv.data.mainlandReached = true;
+      cardFollow();
       if (areaLoading || !world || !hqHere) return;
       const s = hqState();
       if (areaKey === 'newisland' && s.step === 3 && !s.chart && !hqHere.chest) hqOnArea('newisland');
@@ -58490,7 +58639,7 @@ function fireBlade(model) {
   wrap.userData.fire = true;
   return wrap;
 }
-function dressGear(rig, g) {
+function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
@@ -58504,18 +58653,18 @@ function dressGear(rig, g) {
       : /rod/.test(w.name) ? () => GEAR.rod(el) : () => GEAR.wand(el);
     // the uploaded weapon models when they're loaded (orc blades, tools pack bow, spears, knives); else the built-in ones
     const m = w.id === SMALL_STONE ? handStone() : w.id === SNOWBALL ? handStone(true) : gearArt(w, weaponArt(w)) || make();   // v0.7.145: a small stone in the hand (v0.7.315: or a snowball)
-    // v0.7.182 (distance): your own bow goes in the left hand, sized to you, and the combat view holds and draws it
-    if (rig === hero.rig && isBow(w)) {
+    // v0.7.182 (distance): a bow goes in the left hand, sized to you, and the combat view holds and draws it
+    if (fight && isBow(w)) {
       const xb = /crossbow/.test(w.name), hb = heldBow(m, xb);
       rig.attach(xb ? 'main_hand' : 'off_hand', hb);
-      combat.bowObj = hb;
-      try { setFpWeapon(w); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
+      fight.bowObj = hb;
+      if (fight === combat) try { setFpWeapon(w); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
     } else rig.attach('main_hand', m && FLAMING.test(w.name) ? fireBlade(m) : m);
-    // Fred's Claude (M121): your own wand or rod: the combat view casts with it (its own pose, the charge at its tip)
-    if (rig === hero.rig && t === 'wand') { combat.castObj = m; combat.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; combat.castEl = el; }
+    // Fred's Claude (M121): a wand or rod: the combat view casts with it (its own pose, the charge at its tip)
+    if (fight && t === 'wand') { fight.castObj = m; fight.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; fight.castEl = el; }
   }
-  if (rig === hero.rig && !(w && !g.net && !g.tool && w.weaponType === 'wand')) { combat.castObj = null; combat.castKind = ''; }
-  if (rig === hero.rig && !(w && !g.net && !g.tool && isBow(w))) { combat.bowObj = null; combat.bowDraw = -1; try { setFpWeapon(null); } catch (e) { /* none */ } }
+  if (fight && !(w && !g.net && !g.tool && w.weaponType === 'wand')) { fight.castObj = null; fight.castKind = ''; }
+  if (fight && !(w && !g.net && !g.tool && isBow(w))) { fight.bowObj = null; fight.bowDraw = -1; if (fight === combat) try { setFpWeapon(null); } catch (e) { /* none */ } }
   // v0.7.132: torches, lamps and candles are 3D in the hand, burning when lit
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
@@ -60588,7 +60737,7 @@ function frameBody(now) {
   const cap = settings.data.renderCap;
   if (cap > 0 && now - lastRender < 1000 / cap - 0.6) return;     // simulate a slower machine
   lastRender = now;
-  let real = Math.min(0.1, (now - last) / 1000);
+  let real = Math.max(0, Math.min(0.1, (now - last) / 1000));   // (a page that was stuck can get a picture time from before `last`)
   last = now;
   let dt = real * settings.data.timeScale;
   // hit-stop: the world (creatures, blood, sparks) hangs for a beat; you and your sword never do
@@ -60833,7 +60982,8 @@ function frameBody(now) {
   }
   if (input.takeUiEdge('heavy')) attackPress('H');
   // v0.7.182 (distance): the bow comes up and the string comes back while Attack is held (combat.bowPose)
-  combat.bowDraw = chargeShot && chargeShot.kind === 'bow' && combat.bowObj ? chargePower() : -1;
+  { const was = combat.bowDraw >= 0; combat.bowDraw = chargeShot && chargeShot.kind === 'bow' && combat.bowObj ? chargePower() : -1;
+    if (net && was !== combat.bowDraw >= 0) net.draws(was ? 0 : CHARGE_T.bow || 1, combat.bowPitch || 0); }
   // Fred's Claude (M121): how far up or down a wand / rod cast points (at the target you're fighting)
   if (combat.castObj) { const t = combatTarget && !combatTarget.dead ? combatTarget : null; combat.castPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.95), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
   if (combat.bowObj) { const t = bowTarget(); combat.bowPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.75), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
@@ -61069,7 +61219,7 @@ function flyStep(wx, wz, f, dt) {
 }
 
 function handleEvent(ev) {
-  if (ev.type === 'step') stepOffset -= ev.dy;
+  if (ev.type === 'step' && Number.isFinite(ev.dy)) stepOffset -= ev.dy;
   if (ev.type === 'land') {
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
@@ -61705,7 +61855,7 @@ function renderFrame(dt) {
 
   // stairs: the body glides up/down steps instead of popping
   stepOffset *= Math.exp(-18 * dt);
-  if (Math.abs(stepOffset) < 1e-4) stepOffset = 0;
+  if (!(Math.abs(stepOffset) >= 1e-4)) stepOffset = 0;   // (also when it isn't a number: it would stay so for good, and online the server would no longer see you move)
   stepOffset = Math.max(-0.6, Math.min(0.6, stepOffset));
   const vis = { x, y: y + stepOffset, z };
   if (mount) mountFrame(dt, vis, facing);   // v0.7.344: up on your mount's back, and it under you
@@ -61728,6 +61878,7 @@ function renderFrame(dt) {
     legTurn: rig.blend > 0.55 ? 1 - Math.min(1, Math.max(0, (-rig.pitch - 0.35) / 0.6)) : 1,   // v0.7.272 (Freddy: "sometimes your body will be turned sideways when looking straight down")
     lowHp: isDazed() ? 1 : 0,   // v0.7.239: the stumbling
     block: blockState.on ? (blockState.kind === 'weapon' ? 2 : 1) : 0,   // v0.7.179: other players see the guard
+    faint: runes.stealthLeft > 0,   // and the Stealth rune's shimmer
   });
   gliderFrame(dt, vis, facing);   // v0.7.363
   M('combat.update'); combat.update(dt);

@@ -58,7 +58,7 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0;
   config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  const server = await startServer({ config, areas: ['island'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const post = async (url, body, token) => {
     const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });

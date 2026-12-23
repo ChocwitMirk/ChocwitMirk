@@ -41,7 +41,7 @@ test('pets and mounts on a server', async (t) => {
   config.server.port = 0;
   config.world.start_area = 'rookgaard';
   config.database.file = path.join(dir, 'world.db');
-  const errors = [], server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { errors.push(m); console.error(m, e); } } }), { ctx } = server;
+  const errors = [], server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { errors.push(m); console.error(m, e); } } }), { ctx } = server;
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await wait(20); } throw new Error('never happened: ' + what); };

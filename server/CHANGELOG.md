@@ -3,6 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.137 (2026-12-23)
+
+- **L12** Both map files: blocked doors, stairs, piers and houses opened. `test/reach.test.mjs` checks that every place can be reached. ([PR 577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577))
+- **L13** Missions, the calling card (new message `card`) and the uncovered map are kept online. ([PR 579](https://github.com/ChocwitMirk/ChocwitMirk/pull/579))
+- **L14** Bad connections (`src/late.mjs`): breaks are no flood, you hit things where you saw them, and blows can be parried. Creatures'
+  bites land when they do in single player (`src/creature-moves.mjs`). `tools/lag.mjs` makes a bad connection to test with. ([PR 583](https://github.com/ChocwitMirk/ChocwitMirk/pull/583))
+- **L15** Many players arriving at once: creatures wake and are told of a few at a time, the nearest first. ([PR 585](https://github.com/ChocwitMirk/ChocwitMirk/pull/585))
+- **L16** `fell`, and more shared effects in `fx`: swings, bow draws, cast flashes and strikes. ([PR 586](https://github.com/ChocwitMirk/ChocwitMirk/pull/586))
+- **L17** Creatures use their real height and animation times (`shared/creature-bodies.json`), and say what they do (`cdoes`). ([PR 587](https://github.com/ChocwitMirk/ChocwitMirk/pull/587))
+- **L18** Caves cost about half as much, and `npm test` runs in under two minutes (`startServer({ areas })`). ([PR 588](https://github.com/ChocwitMirk/ChocwitMirk/pull/588))
+
 ## 0.0.136 (2026-12-23)
 
 - Mass Healing heals the caster's party members within 4 m, and the others see it (`fx`, sent by the server).

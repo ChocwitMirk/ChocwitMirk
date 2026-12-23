@@ -18,6 +18,7 @@
 import { die, raised } from './combat.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
+import { cardCount } from './quests.mjs';
 import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
 
@@ -52,7 +53,7 @@ export function spared(ctx, a, b) {
 const hidden = (ctx, a, b) => ctx.world.hidden(a.area, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, { x: b.pos.x, y: b.pos.y + 1, z: b.pos.z });
 const alive = (s) => !s.dead && s.character.hp > 0;
 /** what the fighting code works with in place of a creature. `rewarded`: a player is worth no experience and has no loot roll. */
-const standIn = (s) => ({ player: s, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
+const standIn = (s) => ({ player: s, trail: s.trail, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
 
 function foe(ctx, session, id) {
   const other = ctx.players.get(id);
@@ -127,6 +128,7 @@ function killed(ctx, { victim, killer }) {
         change(ctx, [killer, victim], () => inventoryOf(ctx, killer).addGold(res.bounty));   // coins that don't fit go to the chest
       } catch (e) { Object.assign(V, { bounty: price, bountyFrom: from }); store(ctx, victim); res.bounty = 0; ctx.log.error('A bounty could not be paid', e); }
     }
+    try { cardCount(ctx, killer, 'p'); } catch (e) { ctx.log.error('A kill could not be counted', e); }
     ctx.db.audit.add('player_killed', { accountId: killer.account?.id ?? null, characterId: k, detail: { victim: names.victim, victimId: v, unjust: res.unjust, bounty: res.bounty } });
     if (res.unjust) tell(killer, `You murdered ${names.victim}. Your eyes burn RED: you are WANTED with a bounty of ${K.bounty} gold. If you die now you lose everything you carry.`, 'warn');
     else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);

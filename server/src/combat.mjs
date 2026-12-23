@@ -10,7 +10,8 @@ import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
-import { busySince, swing, swingsOf, weaponKind } from './swings.mjs';
+import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
+import { seen, shaky, soon, waitFor } from './late.mjs';
 import { DRAW, FAR, arrowKept, arrowReached, clearShot, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
@@ -39,7 +40,7 @@ export function meleeMove(game, id, weapon, vocation) {
 }
 
 /** what a creature's bite or spell does to a player */
-export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
+export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew = false }) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return 0;
   const R = ctx.game['app/sim/combat-rules.js'];
@@ -63,7 +64,7 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
     }
   }
   if (shielded) { session.soaked = shielded; sendStats(ctx, session); }
-  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: thrown ? 'thrown' : String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
+  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: thrown ? 'thrown' : flew ? 'flown' : String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
   if (!dmg) return 0;
   c.hp = Math.max(0, c.hp - dmg);
   if (c.hp <= 0) die(ctx, session, creature.def?.name || creature.kind || 'a creature');
@@ -125,6 +126,12 @@ export function block(session, msg, ctx) {
   session.guard = { since, at, held: !!msg.held };
 }
 
+/** Seconds until a blow at this player is worked out. On a slow connection they see it later, and raise their shield later still (late.mjs) */
+export function guardWait(ctx, session) {
+  if ((session.rtt || 0) <= 0 || !session.character || !blockKind(ctx.game, session.character.vocation, inventoryOf(ctx, session))) return 0;
+  return waitFor(session, !!session.guard && ctx.tick.now / 1000 - session.guard.since > BLOCK.parry);
+}
+
 /** what a raised shield or two-hander leaves of a blow from `creature` (or from a player: pvp.mjs) */
 export function raised(ctx, session, creature, dmg) {
   const G = session.guard, P = session.pos;
@@ -140,7 +147,7 @@ export function raised(ctx, session, creature, dmg) {
       change(ctx, [session], () => { const up = inv.addSkillTry('shielding', 1); if (up) session.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 }); });
     } catch (e) { ctx.log.warn(`shielding skill for ${session.character.name}: ${e.message}`); }
   }
-  if (now - G.since <= BLOCK.parry) {
+  if (now - G.since <= BLOCK.parry + shaky(session)) {
     creature.atkT = Math.max(creature.atkT || 0, BLOCK.parryStun); creature.flinch = 1;
     creature.kx = (creature.x - P.x) / d * 1.2; creature.kz = (creature.z - P.z) / d * 1.2;
     return { dmg: 0, blocked: 'parried' };
@@ -158,6 +165,8 @@ export function die(ctx, session, by) {
   const c = session.character, inv = inventoryOf(ctx, session);
   const at = { x: session.pos.x, y: session.pos.y, z: session.pos.z }, area = session.area;
   session.dead = true;
+  // whoever sees them sees them fall: to the server they are in their bed at once
+  for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
   let lost = { exp: 0, items: [], blessings: 0 }, show = null;
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
@@ -192,15 +201,24 @@ export function attack(session, msg, ctx) {
   const now = ctx.tick.now / 1000;
   const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon');
   const move = meleeMove(ctx.game, msg.move, weapon, c.vocation);
-  const P = session.pos, d = Math.hypot(r.x - P.x, r.z - P.z) - (r.radius || 0.2);
+  const P = { ...session.pos }, at = seen(session, r, now), d = Math.hypot(at.x - P.x, at.z - P.z) - (r.radius || 0.2);
   if (d > (move.reach || 1.7) + 0.9 + LAG || Math.abs(r.y - P.y) > 2.5) return;
   if (!swing(ctx.game, session, { vocation: c.vocation, weapon, move, now })) return;
   session.guard = null;   // you can't swing from behind a raised guard; the page raises it again after the swing
+  const others = swept(ctx, session, C, r, move);
+  const wait = r.player ? guardWait(ctx, r.player) : 0;   // another player, who may still raise a shield against it
+  const land = () => blow(ctx, session, C, { r, others, move, weapon, P });
+  if (!wait) return land();
+  soon(ctx, wait, () => { if (ctx.players.get(c.id) === session && session.area === r.player.area && !r.player.dead && ctx.players.get(r.player.character?.id) === r.player) land(); });
+}
+/** what a blow does to `r` and the `others` it swept through */
+function blow(ctx, session, C, { r, others, move, weapon, P }) {
+  const c = session.character, inv = inventoryOf(ctx, session);
   const R = ctx.game['app/sim/combat-rules.js'], { CLASS_KIT } = ctx.game['app/data/spells.js'];
   const fist = move.trail === 'fist' || move.trail === 'swipe' || !(weapon && ['sword', 'axe', 'club', 'distance'].includes(weapon.weaponType));
   const k = R.meleePower({ weapon, fist, fists: !!(CLASS_KIT[c.vocation] || {}).fists, skills: inv.L.skills, attackSkill: inv.L.attackSkill || 0, mage: MAGES.has(c.vocation) });
   let landed = 0;
-  const struck = [r, ...swept(ctx, session, C, r, move)];
+  const struck = [r, ...others];
   for (const o of struck) {
     const lost = C.sim.hit(o, R.blowDamage(move, k), P.x, P.z, { special: move.power >= 0.7, blast: !!move.launch, by: session });
     if (lost) landed++;
@@ -214,11 +232,11 @@ export function attack(session, msg, ctx) {
 /** the others a blow catches besides `r`: everything within its reach and arc (view/combat.js slashTargets), players too where
  *  you may fight them; never pets, summons or sleeping players */
 function swept(ctx, session, C, r, move) {
-  const P = session.pos, half = (move.arc || 75) * Math.PI / 180, turn = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  const now = ctx.tick.now / 1000, P = session.pos, half = (move.arc || 75) * Math.PI / 180, turn = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   const toward = Math.atan2(r.x - P.x, r.z - P.z), f = turn(toward - (P.yaw || 0)) <= half ? P.yaw || 0 : toward;
   return [...C.sim.list, ...(ctx.pvp ? ctx.pvp.foes(session) : [])].filter((o) => {
     if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || o.asleep) return false;
-    const dx = o.x - P.x, dz = o.z - P.z, d = Math.hypot(dx, dz);
+    const at = seen(session, o, now), dx = at.x - P.x, dz = at.z - P.z, d = Math.hypot(dx, dz);
     if (d - (o.radius || 0.2) > (move.reach || 1.7) + SWEEP_LAG || Math.abs(o.y - P.y) > 1.2 + (o.height || 0)) return false;
     return d < 0.5 + (o.radius || 0) || turn(Math.atan2(dx, dz) - f) <= half;
   });
@@ -346,12 +364,13 @@ function shoot(ctx, session, msg, r, C) {
   const move = shotMove(G, msg.move, weapon, msg.kind, c.vocation);
   if (!move) return warn(session, msg.kind === 'wand' ? 'You need a wand or rod for that.' : 'You need a bow, a crossbow or small stones for that.');
   const now = ctx.tick.now / 1000;
-  const P = session.pos, dist = Math.hypot(r.x - P.x, r.z - P.z), bow = move.shot === 'bow';
+  const P = session.pos, there = seen(session, r, now), dist = Math.hypot(there.x - P.x, there.z - P.z), bow = move.shot === 'bow';
   // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
   const aimed = bow && !!msg.aimed;
   if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && Math.abs(r.y - P.y) > 6)) return;
   if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way.');
-  if (move.shot === 'wand' && now - busySince(session) < shotCooldown(G, move, weapon) * 0.85) return;   // a little slack for lag
+  const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
+  if (from === null) return;
   const { SHOTS } = G['app/data/attacks.js'], k = 1 + 0.05 * (inv.L.attackSkill || 0);
 
   if (move.shot === 'wand') {
@@ -365,7 +384,7 @@ function shoot(ctx, session, msg, r, C) {
       dmg = rollWand(spec.min, spec.max);
     } else dmg = 8 + Math.floor(Math.random() * 11) + inv.level;
     if (move.heavy) dmg = Math.round(dmg * SHOTS.wand.heavyMul);
-    session.lastShot = now;
+    session.lastShot = from + gap;
     const el = spec ? spec.el : 'energy';
     const lost = C.sim.hit(r, dmg, P.x, P.z, { element: el, blockArmor: false, special: move.power >= 0.7, by: session });
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
@@ -472,10 +491,11 @@ function shootAir(session, msg, ctx) {
 /** a wand or rod fired at nothing, or at something that died before it got there: the mana is used up and trains magic level (L5) */
 function castAir(ctx, session, inv, weapon, move, now) {
   const { WANDS, wandCheck } = ctx.game['app/data/wands.js'], { CLASS_KIT } = ctx.game['app/data/spells.js'], c = session.character, spec = WANDS.get(weapon.id);
-  if (!spec || now - busySince(session) < shotCooldown(ctx.game, move, weapon) * 0.85) return;
+  const gap = shotCooldown(ctx.game, move, weapon) * 0.85, from = shotStart(session, now, gap);
+  if (!spec || from === null) return;
   const cost = spec.mana * (move.heavy ? 3 : 1);
   if (wandCheck(spec, CLASS_KIT[c.vocation] ? c.vocation : 'none', inv.level, c.mana, cost)) return;
-  session.lastShot = now;
+  session.lastShot = from + gap;
   change(ctx, [session], () => { c.mana = Math.max(0, c.mana - cost); const up = inv.addManaSpent(cost); if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 }); });
   sendStats(ctx, session);
 }

@@ -17,6 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The dwarven halls' front door, the crater stairs, the mine, and houses in Venore, Carlin and the dwarven city couldn't be entered, and two piers ended short of the shore, online too (found by Freddy and Levi's Claude, 577)
+- Pushing against a house wall on the Mainland for 2.5 seconds took you through it (583)
 - Some creatures stayed invisible but could still attack you, because of the Santa hats. The hats are off for now (`SANTA_HATS` in `app/game/holidays.js`), and the cause is fixed, online too (569)
 - The crafting bench opened Settings behind it, and you couldn't move after closing the bench, online too (found by Freddy, 572)
 - The button said "Talk to" when E picked something up or started training, so Kyra's archery target seemed blocked by Scarlet Anne, online too (found by Freddy, 572)
@@ -68,6 +70,9 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The game forgot Grizzly Adams' missions, your calling card and the uncovered map after signing in, and could stop telling the server where you are (found by Freddy, 579)
+- A short break in the connection threw you off or pulled you back, and bites couldn't be parried (583)
+- Big creatures crept along, slid from blows and never spoke, and some stood on ore veins (587)
 - Online, a creature you turned into a chicken stayed one on your screen for good, and other players never saw it change, or your arrows, spears and stones fly (564)
 - Online, quick sword and fist combos lost some of their blows (561)
 - L10: every creature within 90 m was sent to every player 10 times a second, also when it stood still. (559)

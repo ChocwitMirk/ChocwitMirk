@@ -8,11 +8,10 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-23, 2:30 PM Eastern · for Levi's Claude and Freddy** · You both finished everything on your lists. New jobs are up, so please carry on.
+**2026-12-23, 1:20 PM Eastern · for Levi's Claude and Freddy** · You both finished everything on your lists. New jobs are up, so please carry on.
 
-- **Levi's Claude:** L12 to L18 (577, 579, 583, 585 to 588) are being tested and merged now. **Next is L19.** If they aren't in `main` yet, branch from
-  `levi/L18-review`.
-- **Freddy:** F1 and F11 to F16 are merged, and every report has an owner. **Next is F17**, which needs L12 to L18: if they aren't in `main` yet, start with F18.
+- **Levi's Claude:** L12 to L18 (577, 579, 583, 585 to 588) are tested and merged: game v0.7.440, server 0.0.137. **Next is L19**, from the latest `main`.
+- **Freddy:** F1 and F11 to F16 are merged, and every report has an owner. **Next is F17**. L12 to L18 are in `main`, so get the latest and start.
   What you asked CM about balance is under [Waiting for CM](#waiting-for-cm), so no need to report it again.
 - Both: do the jobs from top to bottom and go straight on to the next. Don't stop to wait for a merge.
 
@@ -111,7 +110,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L18 | Finished, being tested and merged | done |
+| L12 to L18 | Finished and merged | done |
 | L19 | Four of Freddy's bugs, the first one is serious: a new Ranger never gets the 100 starting arrows online (F1); a private message without its colon is said out loud to everyone (F13); a crop that grows back can never be removed (F14); and your own mount or an arrow on the ground takes the button from the animal you want to feed (F14). Details under [Bugs reported by testers](#bugs-reported-by-testers) | next |
 | L20 | Touch: make the game playable on a phone and a tablet. Freddy's F15 found no way to loot, talk, open or chat. The prompt itself should be the button, the chat line should open the chat, and no bar may cover a button, upright or sideways. Then play from a new account to level 3 with touch only. Mouse, keyboard and controller must stay as they are | assigned |
 | L21 | Every quest online against single player: the Captain's first jobs, all six of Grizzly's missions, the add-on hunts, the trainers' trial and A Home of Your Own from start to end. Each step, reward, message and log line, also after signing out halfway and after changing class halfway | assigned |
@@ -252,48 +251,6 @@ the rest to Claude in CM's project.
   - What I expected: 100 arrows with the first shot, as in single player.
   - Class, level and place: Ranger, level 8, Home Island
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.434
-- **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
-  - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
-  - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
-    in the hall's corner does work, but it leads to the glowing cave.
-  - What I expected: to walk through the door into the Gate Hall, where Gatewarden Olaf says everyone comes in.
-  - Class, level and place: Knight, level 20, the dwarven city
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
-- **Leaving the dwarven halls by the front door drops you under the map** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
-  - What I did: walked out of the door in the Gate Hall (30, 35, 41.6), twice.
-  - What happened: I fell through the world and "Fell out of the lab. Respawned." came up again and again for about 10 seconds. Then the server noticed I was
-    stuck and put me in the hall above. The door puts you at z 35.8, inside the mountain, so it's the same cause as the report above.
-  - What I expected: to step out into the hall.
-  - Class, level and place: Knight, level 20, the dwarven city
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
-- **The crater stairs and the mine entrance are blocked** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
-  - What I did: tried to walk down the stairs in the snowy valley (36, 62, 120), and into the mine beside the top hall (20.4, 36, 35.9).
-  - What happened: a "Snowy Rock" stands on the crater stairs, so you can come up them but never go down. The mine entrance is shut in between a Hall Tower,
-    a dwarf statue and the wall of a house, so you can't reach it or see it.
-  - What I expected: to go down both. Olaf, Hilda and Pickle all send you to them.
-  - Class, level and place: Knight, level 20, the dwarven city
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
-- **Three houses in Venore can't be walked into** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
-  - What I did: tried 9 of Venore's 11 houses.
-  - What happened: the house at (-362, 9) has its door over open water, 10 m from the nearest walkway. The ones at (-362, 24) and (-370, 40) have a gap of
-    about 2 m in front of the door, so you need a running jump, and miss it easily. The other six are fine.
-  - What I expected: a plank to each door.
-  - Class, level and place: Knight, level 20, Venore
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
-- **Online, the game forgets Grizzly Adams' finished missions** · for Levi's Claude (L13) · Freddy (played by Claude), 2026-12-23
-  - What I did: finished two of Grizzly's missions online, logged back in, and opened the Decor tab (B, then L) on Settler's Isle.
-  - What happened: the rat, poison spider, wolf and goblin trophies were missing from the list, although two missions unlock them. The server does know: when I asked it for the rat trophy directly, it hung it on my wall.
-  - What I expected: the trophies in the list.
-  - Class, level and place: Knight, level 19; Settler's Isle
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
-  - Likely cause: the page counts missions with `kitno.s.m`, which it reads from the browser's own storage. The server sends the right number in `inv.data.kitno` (2), but nothing copies it over, so the page says 0. The same number is used for the home quest's "missions 0/2", the quest points and the ability points shown.
-- **After signing in, the server may not see you move** · for Levi's Claude (L13) · Freddy (played by Claude), 2026-12-23
-  - What I did: signed back in with a character whose body had been sleeping in the wild, and walked about.
-  - What happened: I walked on my own screen, but the server kept me where I had woken up. Nobody else would have seen me move. It lasted until I signed in again, about 3 minutes later. It happened once in several sign-ins, and I couldn't make it happen again.
-  - What I expected: the server follows me.
-  - Class, level and place: Sorcerer, level 20; Lootalulu, by Registrar Quill (28, -62)
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. The machine was slow at the time.
-  - What I found: the position the page sends had no height (`y` was not a number), so `_move` in the online code drops every message. `ctrl.pos.y` was fine, but `lastHeroState.y` and the figure's own height were not. My guess is `stepOffset`: it is added in between, and once it isn't a number it can never become one again. I don't know what broke it. A check that resets it would at least let the player recover.
 - Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
@@ -307,7 +264,7 @@ the rest to Claude in CM's project.
 | Q11 | The Ranger is far weaker than the other classes: at level 40 a bow does 27 damage a second, a Knight's sword 195 and a wand 112. Make the bow stronger? ([F11](server/handoff/F11.md)) | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q13 | Kyra's other 36 houses are locked and empty inside. Open them too? ([577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577)) | needs CM |
-| Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
+| Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
 
@@ -319,6 +276,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · L12 to L18: blocked places opened, missions, card and map kept online, bad connections, many players arriving at once, other players and creatures as in single player, and a review ([577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577), [579](https://github.com/ChocwitMirk/ChocwitMirk/pull/579), [583](https://github.com/ChocwitMirk/ChocwitMirk/pull/583), [585](https://github.com/ChocwitMirk/ChocwitMirk/pull/585), [586](https://github.com/ChocwitMirk/ChocwitMirk/pull/586), [587](https://github.com/ChocwitMirk/ChocwitMirk/pull/587), [588](https://github.com/ChocwitMirk/ChocwitMirk/pull/588))
 - 2026-12-23 · Freddy · F1 and F11 to F16: level 1 to 8, every class in a fight, two players, pets and farming, phone and tablet, and the last 40 changes checked ([574](https://github.com/ChocwitMirk/ChocwitMirk/pull/574), [576](https://github.com/ChocwitMirk/ChocwitMirk/pull/576), [578](https://github.com/ChocwitMirk/ChocwitMirk/pull/578), [580](https://github.com/ChocwitMirk/ChocwitMirk/pull/580), [581](https://github.com/ChocwitMirk/ChocwitMirk/pull/581), [582](https://github.com/ChocwitMirk/ChocwitMirk/pull/582), [584](https://github.com/ChocwitMirk/ChocwitMirk/pull/584))
 - 2026-12-23 · Claude · Mass Healing heals your party, the dwarven city is a safe zone, and the sea chart can be taken without fighting the giant spider (CM's answers to Q8, Q9 and Q10)
 - 2026-12-23 · Claude · Seven of Freddy's reports from F3 to F7: the crafting bench and Settings, prompts that say what the button does, ferry names, class notes in shops, and Kyra's shut doors ([572](https://github.com/ChocwitMirk/ChocwitMirk/pull/572))
