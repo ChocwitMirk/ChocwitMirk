@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.438 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.439 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6628,7 +6628,7 @@ function describe(it) {
   if (it.cure) p.push('Cures poison');
   if (it.eat) p.push('Food: restores health over time');
   if (it.desc) p.push(it.desc);
-  if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.join(', ') + ')' : ''));
+  if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.map((v) => (v === 'paladin' ? 'ranger' : v)).join(', ') + ')' : ''));
   if (it.kind === 'tool' && ({ rope: 1, dig: 1, mine: 1, douse: 1 })[it.use]) p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
   if (it.element) p.push(it.element.replace(':', ' +'));
   if (it.weight) p.push(it.weight + ' oz');
@@ -25047,7 +25047,7 @@ const SPELLS = {
   },
   massHealing: {
     healingSound: 'greater',
-    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.438 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
+    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
     formula: (s) => lm(4.6, 100, 9.6, 125)(s.level, s.magic),
   },
   recovery: {
@@ -25238,17 +25238,23 @@ class CombatController {
 
   profile() { return ATTACK_PROFILES[this.h.cls()] || ATTACK_PROFILES.none; }
 
+  // which moves a weapon has: 'fist' for none
+  kindOf(w) {
+    if (!w) return 'fist';
+    if (w.weaponType === 'wand') return 'wand';
+    if (w.id === 1294 || w.id === 2111) return 'stone';   // v0.7.145: small stones: every class can throw them (the fists of distance fighting); v0.7.315: snowballs
+    if (w.weaponType === 'distance') return /bow/.test(w.name) ? 'bow' : 'spear';
+    // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
+    return ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType + (w.slotType === 'two-handed' ? '2' : '') : 'fist';
+  }
+  /** false: a weapon this class fights with its fists in */
+  canUse(it) { const k = it.slot === 'weapon' ? this.kindOf(it) : 'fist'; return k === 'fist' || k === 'stone' || !!this.profile()[k]; }
+
   // what the class is actually allowed to fight with right now
   weaponKind(quiet = false) {
     const w = this.h.weapon(), P = this.profile();
-    let k = 'fist';
-    if (w) {
-      if (w.weaponType === 'wand') k = 'wand';
-      else if (w.id === 1294 || w.id === 2111) return 'stone';   // v0.7.145: small stones: every class can throw them (the fists of distance fighting); v0.7.315: snowballs
-      else if (w.weaponType === 'distance') k = /bow/.test(w.name) ? 'bow' : 'spear';
-      // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
-      else if (['sword', 'axe', 'club'].includes(w.weaponType)) k = w.weaponType + (w.slotType === 'two-handed' ? '2' : '');
-    }
+    let k = this.kindOf(w);
+    if (k === 'stone') return k;
     // v0.7.289: a Sorcerer or Druid holding a weapon only Knights and Rangers can use (put on before): fists, and say why once
     const no = w && this.h.mageOnly ? this.h.mageOnly(w) : null;
     if (no) { if (!quiet && this._warned !== 'm' + w.id) { this._warned = 'm' + w.id; this.h.toast && this.h.toast(no + ' Using fists.', 2.2); } return 'fist'; }
@@ -40227,7 +40233,7 @@ class Npcs {
       n.m.root.rotation.y += a * Math.min(1, dt * 4);
       if (this.talking === n && d > WALKAWAY) { this.npcSay(n, n.def.walkaway); this.end(); }
     }
-    const near = !this.talking && this.nearest(px, pz, py);
+    const near = !this.talking && !(this.otherFirst && this.otherFirst()) && this.nearest(px, pz, py);   // v0.7.438: the button does something else here
     this.prompt.hidden = !near;
     if (near) { const t = (near.def.catalog ? 'Read the ' : 'Talk to ') + near.name; if (this.prompt.dataset.t !== t) { this.prompt.dataset.t = t; this.prompt.innerHTML = `<kbd>${this.talkKey ? this.talkKey() : 'T'}</kbd> ${esc(t)}`; } }
   }
@@ -42745,7 +42751,7 @@ function convertCmworld(d, opts = {}) {
   // v0.7.299 (Tim): Zone markers set to "safe zone": no wild creatures, no PvP outside a party (a circle, or an outline in gm.poly)
   out.safeAreas = (d.objects || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /safe/i.test(String(o.metadata?.gm?.zone || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 20), name: String(o.metadata.gm.tag || 'a safe zone'), poly: Array.isArray(o.metadata.gm.poly) && o.metadata.gm.poly.length > 2 ? o.metadata.gm.poly : null }));
-  // v0.7.438 (CM: "Make it safe"): Lootalulu's dwarven city, from the depot square up the mountain and through King's Street
+  // v0.7.439 (CM: "Make it safe"): Lootalulu's dwarven city, from the depot square up the mountain and through King's Street
   if (d.meta && d.meta.name === 'Lootalulu') out.safeAreas.push({ x: 25, z: -16, r: 92, name: 'the dwarven city', poly: [[-14, -96], [64, -96], [64, 63], [-14, 63]] });
   // v0.7.299 (Tim: "beach chairs you can sit in"): chairs you can lie in (beach chairs, deck chairs, sun loungers, or metadata.seat)
   out.seats = (d.objects || []).filter((o) => o.visible !== false && (o.metadata?.seat || /beach[ _]?chair|deck[ _]?chair|sun[ _]?lounger/i.test(String(o.assetId || '') + ' ' + String(o.name || ''))))
@@ -42881,7 +42887,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.438';   // v0.7.438 (CM): Mass Healing heals your party members close by, Lootalulu's dwarven city is a safe zone, and the sea chart lies in the tunnel before the giant spider's nest;   v0.7.437: online, others see your shots fly and your chickens;   v0.7.436: Santa hats are off for now, and creatures no longer stay invisible;   // v0.7.434: L10: online, creatures are only sent when they move or change, so a creature that starts walking after a pause is drawn at its real pace;   v0.7.433: L9: online, your shield blocks other players, hard blows stagger, your party sees your pings, and stamina counts every hunt;   v0.7.432: online, creatures you convinced or raised are marked as yours, and your attacks don't aim at them;   v0.7.431: online, every rune works as in single player: Paralyze on players, cutting wild growth, seeing fields laid before you came;   v0.7.430: online, a healing rune heals the creature you aim at in first person;   v0.7.429: online, Magic Shield and Protector work against players, and every wand shot uses its mana;   v0.7.428: online, arrows, bolts and stones can be picked up again, drawing the bow counts, aimed shots hit what they meet, and walls stop them;   v0.7.427: online, sweeps hurt everything in front of you, clubs push and stun, and what creatures throw flies and can be blocked;   v0.7.426 (CM): no looting a body through a wall or a shut door;   v0.7.425 (CM): no home raids below level 20, zombie raids from level 30 and fire raids from level 40;   v0.7.424: online, Change Password at your characters;   v0.7.423 (CM): archery and equipment shops, Durgan Ironbeard in Lootalulu's dwarven city and Scarlet Anne in Kyra's coastal city: they sell bows, arrows and plain gear and buy found gear for a little gold (app/data/gear-shop.js);   // v0.7.422: the raid report no longer counts normal wear on wood as damage by raiders;   // v0.7.421: online, spears can be thrown as in single player;   v0.7.420: online, special arrows and bolts poison, burst, burn, slow and jump;   v0.7.419: online, deer and nomads spread out over their island;   v0.7.418: no logging out or sleeping in a bed within 60 seconds of a battle with a creature or a player (CM's rule);   v0.7.417: Santa hats stay on the heads of people who lie down; the quest log says the Oracle can change your class;   // v0.7.416: a new class starts with its first weapon (hand axe, bow, wand of vortex or snakebite rod);   v0.7.415 (Freddy's reports): Esc and M close the quest log, a question before you log out where your body can be killed, the building panel no longer covers your health, spells and shops show the level you need, the Oracle says your human's things stay behind, a full backpack points you to Captain Seahorse's bag, "2 gold coins";   v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.439';   // v0.7.439 (CM): Mass Healing heals your party members close by, Lootalulu's dwarven city is a safe zone, and the sea chart lies in the tunnel before the giant spider's nest;   v0.7.438: seven of Freddy's reports (the crafting bench, prompts, ferries, shops, shut houses);   v0.7.437: online, others see your shots fly and your chickens;   v0.7.436: Santa hats are off for now, and creatures no longer stay invisible;   // v0.7.434: L10: online, creatures are only sent when they move or change, so a creature that starts walking after a pause is drawn at its real pace;   v0.7.433: L9: online, your shield blocks other players, hard blows stagger, your party sees your pings, and stamina counts every hunt;   v0.7.432: online, creatures you convinced or raised are marked as yours, and your attacks don't aim at them;   v0.7.431: online, every rune works as in single player: Paralyze on players, cutting wild growth, seeing fields laid before you came;   v0.7.430: online, a healing rune heals the creature you aim at in first person;   v0.7.429: online, Magic Shield and Protector work against players, and every wand shot uses its mana;   v0.7.428: online, arrows, bolts and stones can be picked up again, drawing the bow counts, aimed shots hit what they meet, and walls stop them;   v0.7.427: online, sweeps hurt everything in front of you, clubs push and stun, and what creatures throw flies and can be blocked;   v0.7.426 (CM): no looting a body through a wall or a shut door;   v0.7.425 (CM): no home raids below level 20, zombie raids from level 30 and fire raids from level 40;   v0.7.424: online, Change Password at your characters;   v0.7.423 (CM): archery and equipment shops, Durgan Ironbeard in Lootalulu's dwarven city and Scarlet Anne in Kyra's coastal city: they sell bows, arrows and plain gear and buy found gear for a little gold (app/data/gear-shop.js);   // v0.7.422: the raid report no longer counts normal wear on wood as damage by raiders;   // v0.7.421: online, spears can be thrown as in single player;   v0.7.420: online, special arrows and bolts poison, burst, burn, slow and jump;   v0.7.419: online, deer and nomads spread out over their island;   v0.7.418: no logging out or sleeping in a bed within 60 seconds of a battle with a creature or a player (CM's rule);   v0.7.417: Santa hats stay on the heads of people who lie down; the quest log says the Oracle can change your class;   // v0.7.416: a new class starts with its first weapon (hand axe, bow, wand of vortex or snakebite rod);   v0.7.415 (Freddy's reports): Esc and M close the quest log, a question before you log out where your body can be killed, the building panel no longer covers your health, spells and shops show the level you need, the Oracle says your human's things stay behind, a full backpack points you to Captain Seahorse's bag, "2 gold coins";   v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -48430,7 +48436,7 @@ function healPlayer(n) {
   spellFx.text(chestPos(1.75), '+' + got, '#5ff07a', { h: 0.2 });
   return got;
 }
-// v0.7.438 (CM): Mass Healing heals your party members close by as well. Their own game does it (onSocial); on a server, the server does
+// v0.7.439 (CM): Mass Healing heals your party members close by as well. Their own game does it (onSocial); on a server, the server does
 function healParty(sp, kit) {
   const p = !ONLINE && net && net.on && net.party.mine(); if (!p) return;
   for (const id of p.members) {
@@ -51592,7 +51598,8 @@ const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.k
 npcs.needOf = (id) => {
   const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
   if (rn) return [rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
-  if (!it || it.kind !== 'potion' || !(it.level || it.voc)) return '';
+  if (it && it.kind !== 'potion') return fighter.canUse(it) && !mageOnlyGear(it) ? '' : 'not for your class';   // v0.7.438 (Freddy): a Knight bought a rod
+  if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
 };
 // v0.7.320: selling to an NPC (Pickle and Fickle): how many you carry in the backpack (not worn, not the safe pocket), and taking them out
@@ -53252,7 +53259,7 @@ var HQ_NPCS = [
 var HQ_HOUSE_CHEST = { x: -7.5, z: 12 };   // v0.7.329: chapter 5's reward, your house chest (it opens your depot)
 var HQ_TASKS = [['foundation', 'a foundation', 1, (k) => k === 'foundation' || k === 'tri'], ['walls', 'walls', 3, (k) => k === 'wall' || k === 'window' || k === 'doorframe'], ['door', 'a door', 1, (k) => k === 'door'], ['bed', 'a bed or sleeping bag', 1, (k) => k === 'bed' || k === 'sleepbag'], ['crops', 'crops planted', 4, null]];
 var HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
-// the sea chart's chest and the giant spider: the far south of the Rolling Hills caves' bottom floor (Kyra). v0.7.438 (CM: "so they are
+// the sea chart's chest and the giant spider: the far south of the Rolling Hills caves' bottom floor (Kyra). v0.7.439 (CM: "so they are
 // not instantly killed"): the chest is in the tunnel, about 28 m before the spider's nest, and the spider only comes when it notices you.
 // You can take the chart without killing it; killing it still gives the trophy
 var HQ_CHART = { x: 65, z: -151, y: -51.2, boss: 'Giant Spider', bx: 41, bz: -166 };
@@ -55885,11 +55892,23 @@ function regrowPlants() {
   const L = world.gatherables; if (!L) return; const now = performance.now() / 1000;
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
+// v0.7.438 (Freddy): Kyra's houses are shut, and nothing said so. Their doors are part of the wall; the side the door is on is +z.
+function lockedDoor(P) {
+  const M = mapMeta();
+  if (!M._shutDoors) M._shutDoors = (M.editorObjects || []).filter((o) => / House$|^Safehouse$/.test(o.name || '') && (/^kit\.wall_door\./.test(o.assetId) || o.assetId === 'struct.house_city')).map((o) => {
+    const a = (o.rotation && o.rotation[1]) || 0, out = o.assetId === 'struct.house_city' ? 2.51 * ((o.scale && o.scale[2]) || 1) : 0;
+    return { x: o.position[0] + Math.sin(a) * out, y: o.position[1], z: o.position[2] + Math.cos(a) * out };
+  });
+  return M._shutDoors.find((d) => Math.hypot(d.x - P.x, d.z - P.z) < 1.4 && Math.abs(d.y - P.y) < 1.5) || null;
+}
 // taking a thing that lies on the ground
 function takeContext(o) {
   if (o.inside) return { label: `Open the ${itemById(o.item).name} (${o.inside.length} thing${o.inside.length === 1 ? '' : 's'} in it${o.by ? ', dropped by ' + o.by : ''})`, run: () => takePack(o) };   // v0.7.156
   return { label: 'Take ' + o.name, run: () => takeWorldItem(o) };
 }
+// v0.7.438 (Freddy): the prompt says what the button does. The person's own prompt used to stay up when something closer, or a
+// training station, had the button.
+npcs.otherFirst = () => !build.active && !health.dead && !!curAct && !curAct.talk;
 function interaction() {
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -55901,8 +55920,8 @@ function interaction() {
   const npc = npcs.nearest(P.x, P.z, P.y);
   // v0.7.409: a thing on the ground closer to you than the person standing there gets the button (your own backpack, if you died beside one)
   if (npc && !carry.held && !corpses.dragging) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && Math.hypot(o.x - P.x, o.z - P.z) < Math.hypot(npc.x - P.x, npc.z - P.z)) return takeContext(o); }
-  if (npc && npc.def.catalog) return { label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
-  if (npc) return { label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
+  if (npc && npc.def.catalog) return { talk: true, label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
+  if (npc) return { talk: true, label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
   const held = carry.held;
   if (held) {
     if (grinder.near(P)) return { label: `Put ${held.name} in the grinder`, run: () => { const why = grinder.feed(held); if (why) hud.toast(why, 1.8); } };
@@ -55929,6 +55948,7 @@ function interaction() {
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
   { const sv = seaContext(P); if (sv) return sv; }   // v0.7.296: boats, ferries, ships to other islands, drawbridges
+  { const ld = lockedDoor(P); if (ld) return { label: 'Try the door', run: () => hud.toast('The door is locked. Nobody answers.', 1.8) }; }
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
@@ -59238,7 +59258,7 @@ function updateLoot(dt) {
       spellFx.spark({ x: c.x + (Math.random() - 0.5) * c.radius, y: c.y + 0.25, z: c.z + (Math.random() - 0.5) * c.radius }, 0xffd34a, { size: 0.035, vel: [0, 0.6, 0], life: 0.5 });
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
-  const act = !npcs.talking && !npcs.nearest(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y) && !build.active && !health.dead && curAct && !curAct.door ? curAct : null;
+  const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
   lootPrompt.hidden = !act;
   placeBuildPanel();
   if(act?.loot){
@@ -60093,7 +60113,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
+  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -61392,7 +61412,7 @@ function turtleStart(rec, f, to) {
   rec.busy = true; rec.swimming = true;
   tride = { rec, f, to, path: p, s: 0, v: 0, max: big ? 8 : 5, phase: 'board', t: 0, top, yaw: rec.root.rotation.y, startY: ctrl.pos.y, sx: ctrl.pos.x, sz: ctrl.pos.z };
   if (sneak.on) sneak.on = false;
-  hud.toast(`You climb onto the turtle's shell. It swims for ${to.place}. (Jump to dive off.)`, 2.4);
+  hud.toast(`You climb onto the turtle's shell. It swims for ${f.place || 'the other side'}. (Jump to dive off.)`, 2.4);
 }
 function standOnShell(T_) {
   const r = T_.rec.root, c = Math.cos(r.rotation.y), sn = Math.sin(r.rotation.y);
@@ -61430,7 +61450,7 @@ function turtleStep(dt, wx, wz, e) {
       const s_ = safeSpawn({ x: T_.to.x, y: T_.to.y + 0.2, z: T_.to.z, facing: T_.to.facing });
       turtleRelease();
       ctrl.reset(s_, s_.facing); prev = ctrl.snapshot(); rig.yaw = s_.facing; rig.pivotInit = false;
-      hud.toast(`The turtle sets you down at ${T_.to.place}.`, 2);
+      hud.toast(`The turtle sets you down at ${T_.f.place || 'the pier'}.`, 2);
       return;
     }
   }
@@ -61456,7 +61476,7 @@ function turtleHome(rec, dt) {
   if (left <= 0.05 && Math.abs(dy) < 0.02) { rec.back = null; rec.busy = false; rec.swimming = false; root.rotation.y = rec.yaw0; }
 }
 function startFerry(from, to) {
-  voyage = { key: areaKey, route: 'ferry', to, dest: to.place || 'the other side', start: performance.now(), dur: 4, ready: true, docking: false, failed: null };
+  voyage = { key: areaKey, route: 'ferry', to, dest: from.place || 'the other side', start: performance.now(), dur: 4, ready: true, docking: false, failed: null };
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 }
 function startSail(v) {
