@@ -1,3 +1,9 @@
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.420: spears can be thrown online
+- Online, a spear can be thrown as in single player. The longer you wind up, the harder and further it goes. A hit stays in the creature and falls beside it when it dies; a miss sticks in the ground. Anyone can take it.
+- It breaks after 3 to 10 throws, and remembers how often it was thrown. The next one from your backpack goes straight in your hand.
+- Files: games/looting-legends-playtest/index.html, server/src/spears.mjs (new), combat.mjs, inventory.mjs, server/test/spears.test.mjs, server/handoff/L2.md. Server 0.0.117.
+- Rollback revision: `e78660e`
+
 ## 2026-12-23 02:00 ET · Levi's Claude · Looting Legends v0.7.419: special arrows and bolts work online
 - Online, venom arrows and bolts poison, blast ones hurt everything around, ember ones burn, rime ones slow and storm ones jump to a second creature. Before, they did only their plain damage.
 - A storm arrow no longer uses up two arrows.
