@@ -17,6 +17,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Some creatures stayed invisible but could still attack you, because of the Santa hats. The hats are off for now (`SANTA_HATS` in `app/game/holidays.js`), and the cause is fixed, online too (569)
 - The raid report said every wooden piece was damaged when it had only worn down by itself, online too (found by Freddy, 546)
 - The quest log still said "Choose a class" after you had one; it says the Oracle can change it now, online too (534)
 - Esc and M didn't close the quest log, and Esc opened Settings behind it, online too (found by Freddy, 527)
