@@ -1,8 +1,11 @@
 // Sleeping bodies and hunting stamina (S33), as the game has them since v0.7.333 and v0.7.336.
 //
-// Logging out is falling asleep where you stand. In a town, a safe zone, on your own islands or below level 10 your body
-// vanishes. Anywhere else it stays, and a player of level 10 or more can kill it: everything you carried falls to the
-// ground there (the safe pockets keep theirs), and you find out when you come back.
+// Logging out is falling asleep where you stand. CM's rules (2026-12-23, S71):
+//   - in a bed (or sleeping bag), wherever it is: your body lies in it and nobody can hurt it, and you get the bed's full rest;
+//   - in a town, a safe zone, on your own islands or below level 10: you vanish in a puff of smoke that those nearby see
+//     (`leave` with `puff`), and you rest without a bed (a quarter);
+//   - anywhere else your body stays, and a player of level 10 or more can kill it: everything you carried falls to the
+//     ground there (the safe pockets keep theirs), and you find out when you come back.
 // The things never leave the character while it sleeps. They move in one save when the body is killed, so a crash can't
 // copy or lose them. The body in the world is a creature of the game's own kind for this, so every way to hit works on it.
 //
@@ -88,7 +91,7 @@ function lieDown(ctx, row, c) {
   wake(ctx, c.id);
   const r = C.add(`Sleeping ${VOC.includes(c.vocation) ? c.vocation : 'knight'}`, row.x, row.z, c.yaw, row.y);
   r.y = row.y;
-  r.asleep = { id: c.id, name: c.name };
+  r.asleep = { id: c.id, name: c.name, bed: !!c.data.sleep?.bed };   // in a bed: nobody can hurt it (CM, S71)
   r.hp = r.maxHp = 185 + 5 * Math.max(8, c.level);
   states.get(ctx).bodies.set(c.id, { creature: r, area: row.area });
 }
@@ -115,7 +118,7 @@ function guard(ctx, C) {
   const { hit } = C.sim;
   C.sim.hit = function (r, dmg, x, z, opts = {}) {
     if (r.asleep) {
-      const by = opts.by, why = by?.character ? spared(ctx, by, r) : 'Only players can.';
+      const by = opts.by, why = r.asleep.bed ? `${r.asleep.name} is asleep in a bed, where nobody can hurt them.` : by?.character ? spared(ctx, by, r) : 'Only players can.';
       if (why) {
         if (by?.character && ctx.tick.now - (huntOf(by).warned ?? 0) > 3000) { huntOf(by).warned = ctx.tick.now; tell(by, why, 'warn'); }
         return 0;
@@ -168,8 +171,10 @@ function settle(ctx) {
 function fallAsleep(ctx, session) {
   const c = session.character, { area } = session, bed = ctx.buildings?.bedNear?.(area, session.pos) ?? null;
   const at = bed ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
-  const row = c.hp > 0 && !session.dead && !safeToSleep(ctx, area, session.pos, c.level) ? { characterId: c.id, area, ...at } : null;
+  // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
+  const row = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level)) ? { characterId: c.id, area, ...at } : null;
   c.data.sleep = { at: Date.now(), bed: !!bed };
+  session.puff = !row && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
 }
@@ -183,6 +188,7 @@ function wakeUp(ctx, session) {
   wake(ctx, c.id);
   const now = staminaOf(session).m, got = now - before, f = sleep?.fate;
   if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out somewhere safe.`, 'warn');
+  else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept) tell(session, 'You wake up where you fell asleep. Nobody found you.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);
@@ -206,7 +212,12 @@ export function start(ctx) {
   states.set(ctx, { bodies: new Map(), killed: [], second: 0 });
   for (const [area, C] of ctx.creatures ?? []) {
     guard(ctx, C);
-    for (const row of ctx.db.sleepers.forArea(area)) lieDown(ctx, row, ctx.db.characters.byId(row.characterId));
+    for (const row of ctx.db.sleepers.forArea(area)) {
+      const c = ctx.db.characters.byId(row.characterId);
+      // S71: a body from before CM's rules that lies somewhere safe, not in a bed, goes. Its things never left the character.
+      if (c && !c.data.sleep?.bed && safeToSleep(ctx, area, row, c.level)) { ctx.db.sleepers.remove(c.id); continue; }
+      lieDown(ctx, row, c);
+    }
   }
   const { size } = states.get(ctx).bodies;
   if (size) ctx.log.info(`sleeping players: ${size}`);
