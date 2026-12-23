@@ -209,7 +209,7 @@ const CLIENT_ALSO = {
 // ---------- server to client
 
 const SERVER = {
-  welcome: { you: id, character: isObjectRule, area: areaKey, pos, time: num(0, Number.MAX_SAFE_INTEGER, 3), players: list(playerLook, 1000) },
+  welcome: { you: id, character: isObjectRule, area: areaKey, pos, time: num(0, Number.MAX_SAFE_INTEGER, 3), players: list(playerLook, 1000), pvpOff: opt(bool) },
   refuse: { code, message: line },
   ping: CLIENT.ping,
   pong: CLIENT.pong,

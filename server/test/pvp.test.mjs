@@ -21,7 +21,7 @@ test('who may fight where is still the game\'s pvpLocked()', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction pvpLocked(say, other) {');
   assert.ok(at > 0);
   const body = page.slice(at, page.indexOf('\n}\n', at)).replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
-  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), 'd67f4360bc276207', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
+  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), '01104cab12df0885', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
 });
 
 test('fights between players, over real connections', { timeout: 60000 }, async (t) => {
@@ -172,4 +172,7 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
 
   config.world.pvp = false; c.to(WILD[0] + 1, WILD[1]);
   refused(b, c, /can't fight each other on this server/);
+  await c.bye();   // someone who joins is told, for the status line
+  const back = await C.join();
+  assert.equal((await until('the welcome', () => back.got.find((m) => m.t === 'welcome'))).pvpOff, true);
 });
