@@ -237,6 +237,19 @@ the rest to Claude in CM's project.
   - What I expected: a list of the chat commands, seen only by me
   - Class, level and place: any
   - Browser and device: as above
+- **Goblins rob the depot chest of players who can't go home** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: took a level 31 Sorcerer to Kyra who had never built anything. I gave them 4 pieces of gear in the depot chest, then forced the server's dice so a raid came at once, and shortened the countdown.
+  - What happened: a warning said raiders were on their way to my home, and goblins then took all 4 pieces. From the mainland there is no way back to the Home Island to stop them. I never saw a report of what was taken.
+  - Why: the server's raids still have the starter island as everyone's home (`HOME = 'island'` in `server/src/raids.mjs`), and 3 or more things in the chest count as a home. By its numbers I expect this about once in 30 hours of play. PR 317 moves raids to Settler's Isle, but it only changes the game's page, not the server.
+  - What I expected: no raids on a home I can't get back to, or none on the depot chest.
+  - Class, level and place: Sorcerer, level 31, Kyra.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440.
+- **Zombie raids never reach the house** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: started zombie raids at level 30 on a wooden and a stone house on the Home Island, and stayed home.
+  - What happened: 5 zombies stood at the dock near (14, -283), about 40 steps from the house, with full health. They never came, and the house wasn't touched. It was the same in the game's page and in two tests with only the server.
+  - What I expected: that they come for me or the house, as they did in F8 on v0.7.414.
+  - Class, level and place: Knight, level 30, Home Island.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440.
 - **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
   - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
