@@ -213,6 +213,30 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A new player can't pick up anything: "Your bag is full"** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: made a new human and hit a tree 30 times to build something
+  - What happened: every hit that would give wood or thatch says "Your bag is full" and gives nothing. The one slot holds the golden falcon. The bag comes from Captain Seahorse, but this message doesn't say so. The other message, "Your backpack is full. Talk to Captain Seahorse by his boat: he has a bag for you.", does
+  - What I expected: room for the first things you find, or the message that points to the Captain
+  - Class, level and place: human, level 1, Home Island, tree at (-10, -334)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440
+- **The first quest wants 3 rats, and almost all rats are out of sight in the sewer** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: started as a new human and killed every rat I could find above ground for five and a half minutes
+  - What happened: there was one, and no other came. The server had 21 rats on the Home Island, all down in the sewer. Nothing says that there is a sewer. Its grate is by the farm at (9, -320)
+  - What I expected: rats where you can see them, or a hint in "Voyage Supplies"
+  - Class, level and place: human, level 1, Home Island
+  - Browser and device: as above
+- **You start facing the sea, and an invisible wall stops you in the water** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: held W right after arriving
+  - What happened: you walk into the sea, and about 10 m out, at z = -358.7, you swim against a wall you can't see. No message. Nothing on the screen says which keys do what
+  - What I expected: to face the island, and a line such as "You can't swim any further"
+  - Class, level and place: human, level 1, Home Island (-17, -358.7)
+  - Browser and device: as above
+- **`/help` is said out loud** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: typed `/help` in the chat
+  - What happened: everyone nearby reads "/help", and no help comes
+  - What I expected: a list of the chat commands, seen only by me
+  - Class, level and place: any
+  - Browser and device: as above
 - **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
   - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
