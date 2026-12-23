@@ -300,7 +300,10 @@ export const messages = {
   move,
   look: changeLook,
   travel,
-  bye: (session) => session.close(1000, 'bye'),
+  bye(session, msg, ctx) {
+    const secs = session.character && ctx.battleLeft ? ctx.battleLeft(session) : 0;   // not within 60 seconds of a battle (S73, sleepers.mjs)
+    if (secs) session.send({ t: 'battle', secs, stay: true }); else session.close(1000, 'bye');
+  },
   ping: (session, msg) => session.send({ t: 'pong', n: msg.n }),
   pong: () => {},
 };

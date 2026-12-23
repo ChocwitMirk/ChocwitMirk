@@ -210,6 +210,7 @@ test('pets and mounts on a server', async (t) => {
 
   await t.test('pets leave with their owner and are there again at the next login', async () => {
     const before = pets().map((p) => p.id);
+    anna.s.battleAt = 0;   // no battle in the last minute (sleepers.test.mjs tests that rule)
     anna.send({ t: 'bye' });
     await until('gone', () => !ctx.players.has(anna.id) && !C.sim.petsHere.length);
     await until('told', () => ben.of('cgone').some((m) => m.nid === wolf.nid && !m.dead));
