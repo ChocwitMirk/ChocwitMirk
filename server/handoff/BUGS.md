@@ -54,12 +54,15 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- An outfit add-on you had taken off was back on after logging in again (512)
+- **The goblin raid test failed about one run in eight** (T1). Two chances the test didn't allow for: a wave of three goblins, and a goblin that had bumped into the base. Test only, nothing changed in the game.
 - After signing off mid-raid, nothing ever told you what the raiders had stolen (499)
 - The dwarven halls' people and Pickle and Fickle said they couldn't help you (498)
 - Other players were drawn bare for a moment while their class outfit loaded (498)
 - Things on the ground right beside a person couldn't be picked up, single player too (498)
 - A backpack lost by dying fell apart into up to 20 loose things, which you couldn't pick up again without a backpack (498)
 - First Mate Gully said his sea chart was still lost after you had brought it to him, until level 25 (501)
+- Online, anybody could press N for god mode and fly until the server pulled them back (found by Freddy, 519)
 - Online, a new character had to choose a class before starting, and started at level 8. It starts as a level 1 human now, and the Oracle gives a class at level 8, as in single player (519)
 - Online, dying didn't say that you lost your backpack or gear (503)
 - Online, the corner said only "No PvP" where a signed-off player's body can still be killed and robbed. It says "No PvP, but unsafe to sign off" there now (503)

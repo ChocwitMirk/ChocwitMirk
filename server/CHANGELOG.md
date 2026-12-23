@@ -7,7 +7,16 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes
   from level 8, each with its own level, skills and things, as in single player. New `class` message in PROTOCOL.md. Characters made
-  before keep everything. Needs game v0.7.413. 0.0.106 and 0.0.107 belong to PRs 512 and 515. ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
+  before keep everything. Needs game v0.7.413. Nobody gets god mode online any more. ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
+
+## 0.0.107 (2026-12-23)
+
+- **T1** Tests only: the goblin raid test no longer fails now and then. A third goblin could take one of the chest's two things, and a goblin that had
+  walked into the base went back to break its wall before it stole. The game was right both times.
+
+## 0.0.106 (2026-12-23)
+
+- **T1** Online, an outfit add-on you took off stays off when you log in again; it used to come back on (game v0.7.412). New test. ([PR 512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
 
 ## 0.0.105 (2026-12-22)
 
