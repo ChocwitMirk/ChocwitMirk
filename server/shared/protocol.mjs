@@ -141,7 +141,7 @@ const pos = shape({ x: coord, y: height, z: coord, yaw });
 
 // ---------- client to server
 
-const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];
+const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast', 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke'];
 
 const CLIENT = {
   enter: { token: str(1, 200, /^[A-Za-z0-9_-]+$/), characterId: id, protocol: int(0, 1000), gameVersion: str(1, 32, /^[\x20-\x7e]+$/) },
@@ -241,6 +241,7 @@ const SERVER = {
   battle: { secs: int(0, 60), stay: opt(bool) },
   marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
+  fell: { id, x: coord, y: height, z: coord, yaw: num(-10, 10) },
   class: { vocation: str(1, 24), legend: json({ depth: 8, entries: 4000, text: 1000 }), look, fresh: bool },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
   items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)), leans: opt(list(row(id, num(-10, 10), num(-10, 10)), 1000)) },

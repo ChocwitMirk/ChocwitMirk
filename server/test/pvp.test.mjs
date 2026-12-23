@@ -106,8 +106,11 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   a.to(...WILD);
 
   // murder: red eyes, wanted, a bounty
+  await until('Anna sees Bertil', () => a.me.sees?.has(b.me));
   b.me.character.hp = 1; a.hit(b);
   await until('Bertil dies', () => b.got.some((m) => m.t === 'died' && m.by === 'Anna'));
+  const fell = await until('Anna sees it', () => a.got.find((m) => m.t === 'fell'));
+  assert.ok(fell && fell.id === b.me.character.id && Math.hypot(fell.x - WILD[0] - 1, fell.z - WILD[1]) < 3, 'Anna sees him fall where he stood, not in his bed');
   assert.equal((await until('red eyes', () => a.got.find((m) => m.t === 'marks' && m.eyes === 'red'))).bounty, 500);
   await until('Bertil is alive again, in town', () => !b.me.dead && hp(b) > 100 && ctx.world.inSafeZone(b.me.area, b.me.pos.x, b.me.pos.z));
   const again = async () => { b.to(WILD[0] + 1, WILD[1]); b.me.character.hp = 1; b.got.length = 0; a.hit(b); await until('Bertil dies again', () => b.got.some((m) => m.t === 'died')); };

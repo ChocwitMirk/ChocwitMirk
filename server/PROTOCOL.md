@@ -142,6 +142,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `battle` | `secs`, `stay`? | You gave or took a blow, from a creature or a player: you can't log out or sleep for `secs` more seconds. `stay: true` answers a `bye` that was refused |
 | server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
 | server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
+| server → client | `fell` | `id`, `x`, `y`, `z`, `yaw` | A player you see died there. The server has already put them where they wake up (`leave` or `st` may follow at once); the game shows them lying there for as long as the death screen lasts |
 
 ### Items (M3)
 
@@ -264,7 +265,7 @@ number of backpack slots).
 | server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
 | client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
 | server → client | `emote` | `from`, `id` | A nearby player played an emote |
-| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]` |
+| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]`. `swing` is a move beginning, `[id in MOVES, aim up or down]`; `draw` a bow being drawn, `[seconds until fully drawn, aim]`, 0 when it's let down; `castFlash` and `strikeHit` the flash at the hand and where an elemental strike lands; `smoke` the puff of a fist. What a player's own missile does by itself on its way isn't sent |
 | server → client | `fx` | `from`, `ar`, `o`, `n`, `a` | A nearby player's effect |
 
 - `say` is heard 40 m away and `yell` 150 m. You get your own lines back too, so show those and not what was typed. After a `pm`
