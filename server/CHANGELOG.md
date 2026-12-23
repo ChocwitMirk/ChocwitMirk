@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.117 (2026-12-23)
 
 - **L2** Spears can be thrown online: they stick in what they hit, fall beside the body, lie where they land, break after 3 to 10 throws and
-  can be taken again (`spears.mjs`, game v0.7.420)
+  can be taken again (`spears.mjs`, game v0.7.420). ([PR 541](https://github.com/ChocwitMirk/ChocwitMirk/pull/541))
 
 ## 0.0.114 (2026-12-22)
 
