@@ -90,7 +90,7 @@ test('a home of your own, chapter by chapter', async (t) => {
   ask('First Mate Gully', 'hq-gully');
   assert.equal(s().step, 4);
   // chapter 4: level 25, sail, the camps, the lighthouse
-  assert.match(ask('First Mate Gully', 'hq-sail').text, /Only my old chart|You're ready/);
+  assert.match(ask('First Mate Gully', 'hq-sail').text, /Come back at level 25|You're ready/);
   toLevel(25);
   assert.ok(ask('First Mate Gully', 'hq-sail').ask);
   ask('First Mate Gully', 'hq-sail-yes');

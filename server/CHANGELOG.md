@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.103 (2026-12-23)
+
+- **C31** The home island quest played online to its end. Fixed: First Mate Gully said his sea chart was lost after you had brought it to him,
+  until level 25 (game v0.7.410, single player too). ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.102 (2026-12-23)
 
 - **S69** From the Elite PC raid test: signing off mid-raid used to lose the report. Now what was stolen by then is
