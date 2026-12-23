@@ -1,3 +1,9 @@
+## 2026-12-23 03:10 ET · Levi's Claude · Looting Legends v0.7.428: every rune online as in single player
+- Online, the Paralyze rune works on players, wild growth can be cut down, and whoever comes near later sees the fields and walls that are there.
+- Online, a bomb rune no longer hurts twice at once, fields lie on the slope they fall on, a missile aimed at nothing no longer hits the nearest creature, area runes reach as far as you can aim in first person, and Animate Dead raises the body you see rising.
+- Files: games/looting-legends-playtest/index.html, server/src/{fields,spells,pvp,players}.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/{runes,pvp,protocol}.test.mjs, server/handoff/L7.md. Server 0.0.126.
+- Rollback revision: `82aed89`
+
 ## 2026-12-23 02:55 ET · Levi's Claude · Looting Legends v0.7.427: a Druid fights and heals online as in single player
 - Online, a healing rune heals the creature you aim at in first person, such as your pet, as in single player. Before, it healed you instead while the rune flew at the creature.
 - Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, server/test/druid.test.mjs, server/handoff/L6.md. Server 0.0.125.

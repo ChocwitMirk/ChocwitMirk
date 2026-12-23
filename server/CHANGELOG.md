@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.126 (2026-12-23)
+
+- **L7** All the runes, compared with single player: Paralyze on players, wild growth can be cut (`chop`), fields and walls are told to
+  whoever comes later, bombs hurt once at a time, and aiming in first person counts. (PRNUM)
+
 ## 0.0.125 (2026-12-23)
 
 - **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
