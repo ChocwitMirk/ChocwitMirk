@@ -1,3 +1,12 @@
+## 2026-12-22 22:40 ET · Claude · Eyewitness Museum: room themes, displays, projectors, facts and models
+From Freddy's request to give every room a matching theme, better screens, facts and models.
+- Every gallery has its own theme colour and 2 to 4 educational fact stands (59 in all), placed along walls clear of doorways, screens and exhibits. Press E at a stand to read it.
+- Episode screens are now framed wall displays with a museum label beside them. When YouTube thumbnails can load they show the episode's picture. Astronomy, Optical Illusions and the T. rex dome play episodes from a ceiling-mounted projector onto a large screen.
+- New models matching the episodes: giant ant and butterfly (Insects), amethyst crystal and tornado (Geology), ammonite (Fossils), tree (Birds & Jungle), frog on a lily pad (Reptiles), iceberg, desert and island dioramas (Habitats), orrery (Astronomy), giant eye (Optical Illusions) and nautilus shell (Marine Life). Pressing E makes the ant, butterfly, crystal, tornado, volcano, frog, orrery and eye do something.
+- Files: games/the-museum/galleries.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome, every room screenshotted and every interaction triggered with no page errors. Thumbnails could not be checked here (YouTube's image host is blocked), so screens show the title card until checked live. Not tested on a phone.
+- Rollback revision: `5ae6e79`
+
 ## 2026-12-22 22:20 ET · Claude · Looting Legends v0.7.410: Gully and his sea chart (PR 501)
 From playing the home island quest online to its end (thread C31).
 - If you brought First Mate Gully his sea chart before level 25 and asked him to sail, he said the chart was lost. Now he tells you to come back at level 25. Single player and online.
