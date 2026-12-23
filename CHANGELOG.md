@@ -1,7 +1,7 @@
 ## 2026-12-23 07:35 ET · Claude · Looting Legends v0.7.424: change your password online
 - Online, **Change Password** at your characters gives your account a new password. Everyone else logged in to the account is signed out, also in the middle of playing.
 - A supply drop that was opened stays opened after the server restarts.
-- Files: `games/looting-legends-playtest/index.html`, `server/src/accounts.mjs`, `admin.mjs`, `airdrops.mjs`, tests, notes (server 0.0.122). PR NUMBER.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/accounts.mjs`, `admin.mjs`, `airdrops.mjs`, tests, notes (server 0.0.122). PR 562.
 - Rollback revision: `82aed89`
 
 ## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
