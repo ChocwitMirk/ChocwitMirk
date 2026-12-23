@@ -1,3 +1,10 @@
+## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.425: a Sorcerer fights online as in single player
+- Online, Magic Shield and Protector now work against other players too, as in single player. You see in blue how much mana the shield used.
+- A wand fired at nothing, or at something that dies before the bolt lands, uses its mana as in single player. Before, it cost nothing.
+- A wand bolt still in the air when you cast a spell now does its damage.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, pvp.mjs, server/test/sorcerer.test.mjs, pvp.test.mjs, server/handoff/L5.md. Server 0.0.123.
+- Rollback revision: `3df625f`
+
 ## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.424: a Ranger's shots work online as in single player
 - Online, arrows and bolts stay where they land, as in single player: in the ground, or in the creature, which drops them when it dies. 4 in 5 can be picked up again. Small stones fall beside what they hit.
 - How far you draw a bow or wind up a stone counts online now. Before, every shot counted as a little over half drawn.

@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.123 (2026-12-23)
+
+- **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,
+  `soak`), and a wand fired at nothing uses its mana. (PRNUM)
+
 ## 0.0.122 (2026-12-23)
 
 - **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
