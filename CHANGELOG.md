@@ -3,6 +3,10 @@
 - One that comes back appears at least 12 m away from every player.
 - Single player plays the same: its rule moved to a list that the page and the server share.
 - Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.115). PR 531.
+## 2026-12-23 02:00 ET · Levi's Claude · Looting Legends v0.7.419: special arrows and bolts work online
+- Online, venom arrows and bolts poison, blast ones hurt everything around, ember ones burn, rime ones slow and storm ones jump to a second creature. Before, they did only their plain damage.
+- A storm arrow no longer uses up two arrows.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/poison.mjs, server/test/ammo.test.mjs, server/handoff/L1.md. Server 0.0.116.
 - Rollback revision: `e78660e`
 
 ## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads

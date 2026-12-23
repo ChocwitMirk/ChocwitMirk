@@ -7,6 +7,10 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **T7** Deer and nomads spread out over their whole island, as in single player, instead of standing bunched up. The page and the
   server share the rule now (`spreadSpot` in `app/game/map-spawns.js`). ([PR 531](https://github.com/ChocwitMirk/ChocwitMirk/pull/531))
+## 0.0.116 (2026-12-23)
+
+- **L1** Special arrows and bolts do online what they do in single player: venom poisons, blast hurts everything around, ember burns, rime
+  slows and storm jumps to a second creature. A storm arrow no longer uses up two. (game v0.7.419) ([PR 539](https://github.com/ChocwitMirk/ChocwitMirk/pull/539))
 
 ## 0.0.114 (2026-12-22)
 

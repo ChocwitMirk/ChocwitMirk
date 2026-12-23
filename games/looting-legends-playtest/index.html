@@ -16777,6 +16777,7 @@ class ServerNet extends Net {
       if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
       if (!r) return;
       if (m.miss || !dmg) this.ctx.showMiss(r, true); else this.ctx.showHit(r, dmg, Math.min(1, 0.3 + dmg / 60), at);
+      if (m.fx) this.ctx.showFx(r, m.fx);   // v0.7.419: poisoned, burning or slowed by a special arrow
       r.flinch = Math.max(r.flinch || 0, 0.35);
     } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked);
     else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
@@ -56560,6 +56561,7 @@ net = new (ONLINE ? ServerNet : Net)({
     blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, power, Math.atan2(c.x - from.x, c.z - from.z), c.def.race);
     spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
   },
+  showFx: (c, word) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, String(word).slice(0, 20), { poisoned: '#8fe04a', burning: '#ff8a2a', slowed: '#9fdcff' }[word] || '#ffffff', { h: 0.14 }),
   showMiss: (c, blocked) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 }),
   gainExp: (c) => gainExp(c),
   // while shown someone else's world, our own buildings stay safe in storage and don't wear down
@@ -56776,6 +56778,15 @@ if (ONLINE) {
   // where it comes down, so the server uses it up too
   snowballHit = (c) => net.attack(c, 'ranged', 'stoneThrow');
   shotAtNothing = (move) => net.request({ t: 'shoot', move });
+  // v0.7.419: what special arrows do is the server's (it says so in `hit`): venom here would bite again and shoot another arrow
+  // each time, and a blast is one shot at the creature nearest to where it burst
+  poisonCreature = () => {};
+  { const burst = blastAt; blastAt = (at, phys, first = null) => {
+    const d = (c) => Math.hypot(c.x - at.x, c.z - at.z) - (c.radius || 0.3);
+    const c = first || creatures.list.filter((x) => x.mirror && !x.dead && !x.friend && d(x) <= DIST_FX.blastRadius && Math.abs(x.y - at.y) <= 2.5).sort((a, b) => d(a) - d(b))[0];
+    if (c) net.remoteHit(c, phys);
+    return burst(at, phys, first);
+  }; }
   { const shoot = fireShot; fireShot = (move) => {
     net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id };
     const take = inv.takeOne; inv.takeOne = () => {};
@@ -59520,7 +59531,7 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
   if (fx === 'blast') { tryUp(triesFor(blastAt(at, phys, target) > 0)); return; }
   const lost = damageCreature(target, phys, { element: 'physical', blockArmor: fx !== 'pierce' }, power);
   const elLost = elem && !target.dead ? damageCreature(target, elem, { element: ammo.el, blockArmor: false }, 0.2) : 0;
-  const tag = (txt, col) => spellFx.text({ x: target.x, y: target.y + (target.height || 0.3) + 0.45, z: target.z }, txt, col, { h: 0.14 });
+  const tag = (txt, col) => ONLINE || spellFx.text({ x: target.x, y: target.y + (target.height || 0.3) + 0.45, z: target.z }, txt, col, { h: 0.14 });
   if (!target.dead && !target.netPlayer && !target.friend) {
     if (fx === 'venom') { poisonCreature(target, poisonTotal(inv.level)); }
     else if (fx === 'ember') { creatures.burn(target, DIST_FX.emberBurn(inv.level)); target.aggro = true; tag('burning', '#ff8a2a'); }
@@ -59530,7 +59541,7 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
     // the lightning jumps to the nearest other creature
     let best = null, bd = DIST_FX.stormJump;
     for (const c of creatures.list) { if (c === target || c.dead || c.friend) continue; const d = Math.hypot(c.x - target.x, c.z - target.z); if (d < bd) { bd = d; best = c; } }
-    if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
+    if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead && !ONLINE) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
   }
   tryUp(triesFor(lost + elLost > 0));
   if (ammo) arrowInto(target, ammo, dir);   // v0.7.347: it stays in the creature (or drops by the body if that killed it)
