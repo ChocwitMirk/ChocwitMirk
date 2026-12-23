@@ -21,7 +21,9 @@
   window.__LL_ONLINE = { server: server };
   var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
   var PRE = 'll-online:', SETTINGS = 'll-rebuild-settings-v1', mem = new Map();
-  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1 }; KEEP[SETTINGS] = 1;
+  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1, 'll-wheel-v1': 1, 'll-support-v1': 1 }; KEEP[SETTINGS] = 1;
+  // the map you uncovered online is kept in this browser too, one per server, apart from the single-player one
+  var MAP = 'll-automap-v1:', mapKey = function (k) { return PRE + server + ':' + k; };
   // the settings also hold how the single-player character looks: the online one has its own from the server
   var MINE = ['look', 'hair', 'outfit', 'outfitColors', 'outfitColorsV', 'outfitHat', 'outfitStyles', 'addons', 'wardrobe'];
   function kept(k) {
@@ -31,8 +33,8 @@
     return v;
   }
   var store = {
-    getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); return KEEP[k] === 1 ? kept(k) : null; },
-    setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); if (KEEP[k] === 1 && real) { try { real.setItem(PRE + k, v); } catch (e) { /* full */ } } },
+    getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); if (k.indexOf(MAP) === 0) { try { return real ? real.getItem(mapKey(k)) : null; } catch (e) { return null; } } return KEEP[k] === 1 ? kept(k) : null; },
+    setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); if (k.indexOf(MAP) === 0 && real) { try { real.setItem(mapKey(k), v); } catch (e) { /* full */ } } if (KEEP[k] === 1 && real) { try { real.setItem(PRE + k, v); } catch (e) { /* full */ } } },
     removeItem: function (k) { k = String(k); mem.delete(k); if (KEEP[k] === 1 && real) { try { real.removeItem(PRE + k); } catch (e) { /* off */ } } },
     clear: function () { mem.clear(); },
     key: function (i) { return Array.from(mem.keys())[i] || null; },
@@ -55195,7 +55197,7 @@ function aboutNote() {
     `(${!main ? 'open the Mainland once to see its date' : main.modified ? 'saved ' + mapStamp(main.modified) : 'saved date not recorded in this pack'}), packed into assets\\areas\\mainland.bin. ` +
     `When the World Editor (v0.74.1 on) opens a map, its log and the window title show when that map was saved: if it matches, you are editing the map this build runs.`;
 }
-invUI.onCard = () => { const c = cardData(), own = CARD_DESIGNS.filter((d) => c.seen.includes(d.id)); const i = own.findIndex((d) => d.id === c.d); c.d = own[(i + 1) % own.length].id; inv.save(); };
+invUI.onCard = () => { const c = cardData(), own = CARD_DESIGNS.filter((d) => c.seen.includes(d.id)); const i = own.findIndex((d) => d.id === c.d); c.d = own[(i + 1) % own.length].id; inv.save(); if (ONLINE) net.request({ t: 'card', d: c.d }); };
 pvp.on((ev) => {
   if (ev.type === 'eyes' && ev.id === 'me' && ev.eyes === 'none') hud.toast(ev.was === 'red' ? 'You are no longer wanted. Your eyes are back to normal.' : 'Your eyes are back to normal.', 2.5);
   if (ev.type === 'eyes' && ev.id === 'me' && ev.eyes === 'white' && ev.was === 'red') hud.toast('No longer wanted, but your eyes still glow white for a while.', 2.5);
@@ -57330,7 +57332,7 @@ if (ONLINE) {
     });
   };
   const arrive = net.ctx.arrive;
-  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.enter(c, !first); };
+  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first); if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
   { const use = useItem; useItem = (i, it) => {
     if (it && it.use === 'douse' && !health.dead) {      // the water bucket: the server puts the fire out
       net.request({ t: 'douse' });
@@ -57390,10 +57392,21 @@ if (ONLINE) {
   }
   // quests: the server keeps them, and these follow what it says
   {
+    // the calling card: the server counts, the game works out what that unlocks (and only says so when it's new)
+    let unlocked = null;
+    const cardFollow = () => {
+      const quiet = !unlocked, c = inv.data.card = { k: 0, p: 0, d: 'driftwood', ...inv.data.card, ...unlocked };
+      cardCheck(quiet);
+      unlocked = { seen: c.seen, stats: c.stats };
+    };
+    items.forgetCard = () => { unlocked = null; };
     teleported = true;                       // the server's boat checks the voyage supplies: nobody is sent back from here
     const show = items._show, context = hqContext;
     const follow = () => {
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
+      const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count } };   // Grizzly Adams' missions
+      if (inv.data.leftTutorial) inv.data.mainlandReached = true;
+      cardFollow();
       if (areaLoading || !world || !hqHere) return;
       const s = hqState();
       if (areaKey === 'newisland' && s.step === 3 && !s.chart && !hqHere.chest) hqOnArea('newisland');
@@ -60588,7 +60601,7 @@ function frameBody(now) {
   const cap = settings.data.renderCap;
   if (cap > 0 && now - lastRender < 1000 / cap - 0.6) return;     // simulate a slower machine
   lastRender = now;
-  let real = Math.min(0.1, (now - last) / 1000);
+  let real = Math.max(0, Math.min(0.1, (now - last) / 1000));   // (a page that was stuck can get a picture time from before `last`)
   last = now;
   let dt = real * settings.data.timeScale;
   // hit-stop: the world (creatures, blood, sparks) hangs for a beat; you and your sword never do
@@ -61069,7 +61082,7 @@ function flyStep(wx, wz, f, dt) {
 }
 
 function handleEvent(ev) {
-  if (ev.type === 'step') stepOffset -= ev.dy;
+  if (ev.type === 'step' && Number.isFinite(ev.dy)) stepOffset -= ev.dy;
   if (ev.type === 'land') {
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
@@ -61705,7 +61718,7 @@ function renderFrame(dt) {
 
   // stairs: the body glides up/down steps instead of popping
   stepOffset *= Math.exp(-18 * dt);
-  if (Math.abs(stepOffset) < 1e-4) stepOffset = 0;
+  if (!(Math.abs(stepOffset) >= 1e-4)) stepOffset = 0;   // (also when it isn't a number: it would stay so for good, and online the server would no longer see you move)
   stepOffset = Math.max(-0.6, Math.min(0.6, stepOffset));
   const vis = { x, y: y + stepOffset, z };
   if (mount) mountFrame(dt, vis, facing);   // v0.7.344: up on your mount's back, and it under you

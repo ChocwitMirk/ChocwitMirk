@@ -448,6 +448,7 @@ function watch(ctx, key, C) {
       say(r.owner.session, `Your ${low(rec.kind)} advanced to melee fighting ${rec.skill}.`);
     }
     if (!tgt.dead) return;
+    tgt.byPet = true;   // your calling card counts only what you kill yourself
     try { reward(ctx, r.owner.session, tgt, { kills: [tgt] }); } catch (e) { ctx.log.error(`Paying for a kill by ${title(rec)} failed`, e); }
   };
 }

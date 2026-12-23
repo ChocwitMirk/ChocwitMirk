@@ -18,6 +18,7 @@
 import { die, raised } from './combat.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
+import { cardCount } from './quests.mjs';
 import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
 
@@ -127,6 +128,7 @@ function killed(ctx, { victim, killer }) {
         change(ctx, [killer, victim], () => inventoryOf(ctx, killer).addGold(res.bounty));   // coins that don't fit go to the chest
       } catch (e) { Object.assign(V, { bounty: price, bountyFrom: from }); store(ctx, victim); res.bounty = 0; ctx.log.error('A bounty could not be paid', e); }
     }
+    try { cardCount(ctx, killer, 'p'); } catch (e) { ctx.log.error('A kill could not be counted', e); }
     ctx.db.audit.add('player_killed', { accountId: killer.account?.id ?? null, characterId: k, detail: { victim: names.victim, victimId: v, unjust: res.unjust, bounty: res.bounty } });
     if (res.unjust) tell(killer, `You murdered ${names.victim}. Your eyes burn RED: you are WANTED with a bounty of ${K.bounty} gold. If you die now you lose everything you carry.`, 'warn');
     else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);
