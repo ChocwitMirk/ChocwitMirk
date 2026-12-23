@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.108</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.109</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,6 +212,41 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #gca-scope b { position: absolute; left: 0; right: 0; bottom: 9vh; text-align: center; color: rgba(255,246,228,.75); font: 600 13px system-ui, sans-serif; letter-spacing: .04em; }
 #gca-ammo { position: fixed; right: 24px; bottom: 70px; color: var(--cream, #fff6e4); font: 700 20px system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.8); pointer-events: none; z-index: 30; }
 #gca-gun-cross.busy i { opacity: .35; }
+/* v1.0.109: COD-style hitmarkers, GTA-style third-person aim dot, Battle Royale HUD */
+#gca-hitmark { position: fixed; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; pointer-events: none; z-index: 31; opacity: 0; }
+#gca-hitmark i { position: absolute; width: 8px; height: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.55); }
+#gca-hitmark i:nth-child(1) { left: 2px; top: 6px; transform: rotate(45deg); }
+#gca-hitmark i:nth-child(2) { right: 2px; top: 6px; transform: rotate(-45deg); }
+#gca-hitmark i:nth-child(3) { left: 2px; bottom: 6px; transform: rotate(-45deg); }
+#gca-hitmark i:nth-child(4) { right: 2px; bottom: 6px; transform: rotate(45deg); }
+#gca-hitmark.head i { background: #ffd43b; }
+#gca-hitmark.kill i { background: #ff6b6b; width: 10px; }
+#gca-hitmark.show { opacity: 1; }
+#gca-gun-cross.tps .t, #gca-gun-cross.tps .b, #gca-gun-cross.tps .l, #gca-gun-cross.tps .r { opacity: .15; }
+#gca-gun-cross.tps.ads .dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: #fff; box-shadow: 0 0 0 1px #111, 0 0 6px #fff8; }
+#gca-ammo { font: 800 22px/1.1 Impact, "Arial Black", sans-serif; letter-spacing: .04em; }
+#gca-ammo small { display: block; font: 700 12px system-ui, sans-serif; opacity: .75; letter-spacing: .08em; }
+#intro #br-btn { position: absolute; left: 4.2%; top: 7.5%; z-index: 6; pointer-events: auto; padding: .55em 1.1em; border: 2px solid #302819; border-radius: 10px; background: #1b2430; color: #ffe9a8; font: 800 clamp(12px, 1.5cqw, 20px) Impact, sans-serif; letter-spacing: .08em; cursor: pointer; box-shadow: 0 4px 0 #111, inset 0 0 0 1px #ffcc5666; }
+#intro #br-btn:hover { background: #243044; }
+#intro #fr-btn { position: absolute; left: 4.2%; top: 14.2%; z-index: 6; pointer-events: auto; padding: .45em 1em; border: 2px solid #302819; border-radius: 10px; background: #ffcc00; color: #211c12; font: 800 clamp(11px, 1.35cqw, 18px) Impact, sans-serif; letter-spacing: .08em; cursor: pointer; box-shadow: 0 4px 0 #111; }
+#gca-br-hud { position: fixed; inset: 0; pointer-events: none; z-index: 28; font: 700 14px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+#gca-br-hud .br-top { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; background: rgba(10,14,20,.55); padding: 6px 16px; border-radius: 999px; }
+#gca-br-hud .br-bars { position: absolute; left: 22px; bottom: 28px; width: 240px; }
+#gca-br-hud .br-bars i { display: block; height: 12px; border-radius: 6px; margin-top: 5px; background: #222; overflow: hidden; }
+#gca-br-hud .br-bars i b { display: block; height: 100%; }
+#gca-br-hud .hp b { background: #51cf66; } #gca-br-hud .ar b { background: #4dabf7; }
+#gca-br-hud .br-feed { position: absolute; right: 18px; top: 70px; width: 260px; text-align: right; font-size: 13px; }
+#gca-br-hud .br-feed div { margin: 3px 0; }
+#gca-br-hud .br-mini { position: absolute; right: 18px; bottom: 18px; width: 168px; height: 168px; border-radius: 50%; border: 2px solid #ffffff55; background: #0b1a2acc; }
+#gca-br-hud .br-zone { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); color: #ffd43b; font-size: 13px; }
+#gca-br-hud .br-warn { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); color: #ff6b6b; }
+#gca-br-end { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(6,8,12,.72); }
+#gca-br-end .card { background: #151a22; border: 2px solid #ffcc00; border-radius: 16px; padding: 28px 32px; min-width: 320px; text-align: center; color: #fff; }
+#gca-br-end h2 { margin: 0 0 8px; font: 800 36px Impact, sans-serif; color: #ffcc00; }
+#gca-br-end button { margin: 8px 6px 0; padding: 10px 16px; border: 0; border-radius: 8px; font: 800 14px system-ui; cursor: pointer; }
+#gca-br-end .again { background: #ffcc00; color: #211c12; } #gca-br-end .free { background: #2b3340; color: #fff; }
+#gca-loot-prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); z-index: 32; pointer-events: none; background: rgba(10,14,20,.7); color: #fff; padding: 6px 12px; border-radius: 8px; font: 700 14px system-ui; }
+#gca-drop-hint { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 32; pointer-events: none; color: #fff; font: 800 18px Impact, sans-serif; text-shadow: 0 2px 4px #000; letter-spacing: .06em; }
 
 /* toast */
 #toast { top: calc(env(safe-area-inset-top, 0px) + 18px); left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 7px 16px; font-weight: 800; max-width: calc(100vw - 32px); text-align: center; }
@@ -1196,6 +1231,8 @@ body #intro .go #play-btn.btn.primary:disabled{cursor:wait!important}
       <p class="note">Realistic tones are unlocked. Fantasy tones require achievements.</p>
     </div>
         <div class="go"><button class="btn primary" id="play-btn">PLAY</button><p class="note">Esc opens the settings.</p></div>
+    <button type="button" id="br-btn">BATTLE ROYALE</button>
+    <button type="button" id="fr-btn">FREE ROAM</button>
     </div>
 
     <p class="touch-note">This build needs a keyboard and mouse or a controller.</p>
@@ -1895,10 +1932,14 @@ const MOVE = {
   backpedalScale: 0.72,   // moving away from where you aim (first person / aiming)
 
   // How fast velocity reaches the target. Higher = snappier.
-  groundAccel: 36,        // m/s² speeding up
-  groundDecel: 44,        // m/s² slowing down / stopping
-  reverseDecel: 70,       // m/s² when input points against current velocity
-  airAccel: 10,           // limited steering in the air
+  groundAccel: 48,        // m/s² speeding up (v1.0.109: snappier COD / Apex start)
+  groundDecel: 52,        // m/s² slowing down / stopping
+  reverseDecel: 78,       // m/s² when input points against current velocity
+  airAccel: 16,           // limited steering in the air (v1.0.109: cleaner air control)
+  slideSpeed: 13.4,       // v1.0.109: sprint-to-slide launch speed
+  slideTime: 0.92,        // seconds a slide lasts on flat ground
+  slideFric: 7.2,         // m/s² slide friction
+  slideJumpKeep: 0.92,    // slide-jump keeps this much of slide speed
 
   // Turning (third-person free mode: body turns toward travel direction)
   turnSharpness: 16,      // exponential follow rate
@@ -1976,6 +2017,7 @@ class Controller {
     this.facing = facing;
     this.grounded = true;
     this.sliding = false;
+    this.slideMove = null;      // v1.0.109: { t, dir:[x,z], spd } sprint-to-slide
     this.groundSlope = 0;
     this.airTime = 0;
     this.sinceGrounded = 0;
@@ -2028,8 +2070,23 @@ class Controller {
     this.landSlowT = Math.max(0, this.landSlowT - dt);
     if (!input.jumpHeld) this.jumpReleased = true;
 
+    // ---- v1.0.109: sprint-to-slide (Crouch / C / Ctrl while sprinting)
+    if (input.crouchPressed && this.grounded && !this.dodge && !this.slideMove && !this.sliding && (input.gait === 'sprint' || this.horizSpeed > 6.2)) {
+      let dx = this.vel.x, dz = this.vel.z;
+      if (Math.hypot(dx, dz) < 1.2) { dx = mx; dz = mz; }
+      if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.facing); dz = Math.cos(this.facing); }
+      const l = Math.hypot(dx, dz) || 1;
+      const spd = Math.max(t.slideSpeed, this.horizSpeed * 1.12);
+      this.slideMove = { t: 0, dir: [dx / l, dz / l], spd };
+      this.facing = Math.atan2(dx, dz);
+      this.events.push({ type: 'slide' });
+    }
+    if (this.slideMove && (!this.grounded && this.slideMove.t > 0.08 || this.slideMove.t > t.slideTime + 0.35 || this.horizSpeed < 3.2 && this.slideMove.t > 0.25)) {
+      this.slideMove = null;
+    }
+
     // ---- dodge roll start
-    if (input.dodgePressed && !this.dodge && this.dodgeCd <= 0 && this.grounded && !this.sliding) {
+    if (input.dodgePressed && !this.dodge && this.dodgeCd <= 0 && this.grounded && !this.sliding && !this.slideMove) {
       let dx = mx, dz = mz;
       if (mag < 0.2) { dx = Math.sin(this.facing); dz = Math.cos(this.facing); }
       const l = Math.hypot(dx, dz) || 1;
@@ -2041,6 +2098,24 @@ class Controller {
     // ---- horizontal velocity
     if (this.skateStep) {   // v1.0.38: riding a skateboard
       this.skateStep(input, mx, mz, mag, dt);
+    } else if (this.slideMove) {
+      const S = this.slideMove;
+      S.t += dt;
+      // downhill bonus: extra speed when the ground falls away in the slide direction
+      let down = 0;
+      try {
+        const h0 = w.terrainHeight(this.pos.x, this.pos.z), h1 = w.terrainHeight(this.pos.x + S.dir[0] * 1.4, this.pos.z + S.dir[1] * 1.4);
+        if (Number.isFinite(h0) && Number.isFinite(h1)) down = Math.max(0, h0 - h1);
+      } catch (_) {}
+      S.spd = Math.max(2.4, S.spd - t.slideFric * dt + down * 18 * dt);
+      if (mag > 0.2) {   // light steer while sliding
+        const want = Math.atan2(mx, mz), cur = Math.atan2(S.dir[0], S.dir[1]);
+        let d = wrapAngle(want - cur); d = Math.max(-1.6 * dt, Math.min(1.6 * dt, d));
+        const a = cur + d; S.dir = [Math.sin(a), Math.cos(a)];
+      }
+      this.vel.x = S.dir[0] * S.spd;
+      this.vel.z = S.dir[1] * S.spd;
+      this.facing = Math.atan2(S.dir[0], S.dir[1]);
     } else if (this.dodge) {
       const d = this.dodge;
       d.t += dt;
@@ -2114,7 +2189,16 @@ class Controller {
     // ---- jump
     const canJump = !this.dodge && !this.sliding && (this.grounded || this.sinceGrounded < t.coyoteTime) && !this.jumping;
     if (this.jumpBufferT < t.jumpBuffer && canJump) {
-      this.vel.y = t.jumpSpeed * (1 + (this.perks?.jump || 0)) * (this.medium ? this.medium.jump : 1);
+      const slideJump = !!this.slideMove;
+      this.vel.y = t.jumpSpeed * (1 + (this.perks?.jump || 0)) * (this.medium ? this.medium.jump : 1) * (slideJump ? 1.06 : 1);
+      if (slideJump) {   // v1.0.109: slide-jump keeps momentum
+        this.vel.x *= t.slideJumpKeep / Math.max(0.2, Math.hypot(this.vel.x, this.vel.z) / Math.max(0.2, this.slideMove.spd));
+        this.vel.z *= t.slideJumpKeep / Math.max(0.2, Math.hypot(this.vel.x, this.vel.z) / Math.max(0.2, this.slideMove.spd));
+        const keep = this.slideMove.spd * t.slideJumpKeep;
+        this.vel.x = this.slideMove.dir[0] * keep; this.vel.z = this.slideMove.dir[1] * keep;
+        this.slideMove = null;
+        this.events.push({ type: 'slidejump' });
+      }
       this.grounded = false;
       this.jumping = true;
       this.jumpReleased = !input.jumpHeld;
@@ -3300,7 +3384,8 @@ const DEFAULT_BINDINGS = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'],
-  walk: ['KeyC', 'CapsLock'],
+  walk: ['CapsLock'],
+  crouch: ['KeyC', 'ControlLeft', 'ControlRight'],
   jump: ['Space'],
   dodge: ['KeyQ', 'Mouse3'],   // not Ctrl: Ctrl+W would close the browser tab
   camera: ['KeyV'],
@@ -3332,7 +3417,7 @@ const DEFAULT_BINDINGS = {
 
 const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
-  sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll',
+  sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll', crouch: 'Crouch / slide (while sprinting)',
   camera: 'Switch first / third person', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
   equip: 'Cycle test equipment',
   outfit: 'Change outfit',
@@ -3385,7 +3470,7 @@ let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
 
-const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
+const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'crouch', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
 
 class Input {
   constructor(target, settings) {
@@ -3467,6 +3552,7 @@ class Input {
   _edgeFromCode(code) {
     if(code==='KeyH')return; // reserved for horn / vocal emote
     for (const a of EDGE_ACTIONS) if ((this.bindings[a] || []).includes(code)) this.latched[a] = true;
+    if (code === 'KeyC' || code === 'ControlLeft' || code === 'ControlRight') this.latched.crouch = true;
   }
 
   startRebind(action, slot) {
@@ -3530,6 +3616,7 @@ class Input {
     f.lookY += ((this.held('lookUp') ? 1 : 0) - (this.held('lookDown') ? 1 : 0)) * kRate * 0.7 * (s.invertY ? -1 : 1);
     f.sprint = s.sprintToggle ? false : this.held('sprint');
     f.aim = this.held('aim');
+    f.crouch = this.held('crouch') || this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.keys.has('ControlRight');
     f.jumpHeld = this.held('jump');
     f.attackHeld = this.held('attack');
     f.heavyHeld = (this.bindings.heavy||[]).some(k=>k!=='KeyH'&&this.keys.has(k));
@@ -3609,6 +3696,7 @@ class Input {
       if (this.padSprint) f.sprint = true;
       if (now[PAD[L.jump]]) f.jumpHeld = true;
       if (now[PAD[L.dodge]]) f.descendHeld = true;
+      if (now[PAD[L.dodge]] && f.sprint) f.crouch = true;   // v1.0.109: B while sprinting slides
       if (now[PAD[L.attack]] || (pad.buttons[PAD.RT] && pad.buttons[PAD.RT].value > 0.35 && L.attack === 'RT')) f.attackHeld = true;
       if (now[PAD[L.aim]] || (pad.buttons[PAD.LT] && pad.buttons[PAD.LT].value > 0.35)) f.aim = true;
       if(active){f.carGas=(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0);f.carHandbrake=b(0);f.carBoost=b(2);}
@@ -4103,6 +4191,11 @@ class Settings {
           for (const a of ['spell', 'heal', 'rune']) this.data.bindings[a] = (this.data.bindings[a] || []).filter((c) => !/^Digit[1-8]$/.test(c));
           for (let i = 1; i <= 8; i++) this.data.bindings['hot' + i] = ['Digit' + i];
         }
+        if (!(saved.layoutV >= 3)) {   // v1.0.109: C / Ctrl crouch and slide; Caps Lock stays always-run
+          this.data.layoutV = 3;
+          this.data.bindings.walk = ['CapsLock'];
+          this.data.bindings.crouch = ['KeyC', 'ControlLeft', 'ControlRight'];
+        }
         // layout v3 (2026-11-22): on the controller the rune moved to Y and the heal to X (X also interacts)
         if (!(saved.layoutV >= 3)) this.data.layoutV = 3;
         // layout v4 (2026-11-25, v0.7.2): Skyrim-style controls. On the keyboard E interacts (T still works)
@@ -4247,10 +4340,13 @@ class CameraRig {
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
 
     // ---- third person position
-    const shoulder = (0.25 + 0.38 * this.aim) * s.shoulderSide;
-    const wantDist = this.dist * (1 - 0.42 * this.aim);
+    const gunAim = !!(window.gcaGun && gcaGun.strafe && gcaGun.strafe());
+    const shoulder = (0.34 + (gunAim ? 0.52 : 0.38) * this.aim) * s.shoulderSide;   // v1.0.109: GTA over-the-right-shoulder
+    const wantDist = this.dist * (1 - (gunAim ? 0.5 : 0.42) * this.aim);
+    const slideK = (window.__lab && window.__lab.ctrl && window.__lab.ctrl.slideMove) ? 1 : 0;
+    this.slideDip = (this.slideDip || 0) + ((slideK ? 1 : 0) - (this.slideDip || 0)) * (1 - Math.exp(-14 * dt));
     const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / 2.2));
-    origin.y += 0.12 * this.aim;
+    origin.y += 0.12 * this.aim - 0.42 * (this.slideDip || 0);
     // keep the shoulder offset itself from poking through walls
     const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2, 0.05);
     if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
@@ -4280,7 +4376,7 @@ class CameraRig {
     const fp = new THREE.Vector3(charPos.x, this.pivot.y - chestH + eyeH, charPos.z)
       .addScaledVector(fwdFlat, 0.16)
       .addScaledVector(right, Math.sin(ph) * 0.018 * bobK);
-    fp.y += Math.abs(Math.cos(ph)) * 0.035 * bobK - 0.0175 * bobK;
+    fp.y += Math.abs(Math.cos(ph)) * 0.035 * bobK - 0.0175 * bobK - 0.38 * (this.slideDip || 0);
 
     // ---- blend
     const pos = tp.lerp(fp, b);
@@ -33794,7 +33890,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.108';   // v1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))
+const VERSION = '1.0.109';   // v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -34310,6 +34406,8 @@ class Menu {
         this.button('hp-huge', 'Huge hit (60 HP)', () => this.ctx.onHurt(60)),
         this.button('hp-heal', 'Heal to full', () => { this.ctx.onHeal(); this.render(); }),
         this.button('dev-skydrop', 'Drop in from the sky', () => { try { this.show(false); } catch (_) {} setTimeout(() => { try { window.gcaSkyDrop.start(); } catch (_) {} }, 300); }),   // v1.0.62: replay the first-game skydive
+        this.button('dev-br', 'Start Battle Royale', () => { try { this.show(false); } catch (_) {} setTimeout(() => { try { window.gcaBR.start(); } catch (_) {} }, 300); }),
+        this.button('dev-free', 'Return to Free Roam', () => { try { this.show(false); } catch (_) {} setTimeout(() => { try { window.gcaBR.stop(true); } catch (_) {} }, 200); }),
       ], `HP: ${h.hp} / ${h.max}. Keyboard: <kbd>H</kbd> small hit, <kbd>J</kbd> big hit, <kbd>K</kbd> heal. Below 10% he stumbles and wobbles.`));
       // v1.0.77 (owner): its own box at the top of Lab tools (was tucked into Health test since v1.0.62). Press twice: it can't be undone.
       const I0 = window.__lab && window.__lab.inv, lv = I0 ? I0.level : '?';
@@ -37640,7 +37738,7 @@ function gcaPeakShape(data){
     C[k*3]=c[0];C[k*3+1]=c[1];C[k*3+2]=c[2];}
   window.gcaPeakInfo={raised};
   return raised;}
-// v1.0.108 (owner: "the larger island needs to be smaller and basically just around the mountain with the town still"):
+// v1.0.109 (owner: "the larger island needs to be smaller and basically just around the mountain with the town still"):
 // sink the empty west-island land that is not Glitch Peak, Peak City, or the Route 73 / Kokomo Beach / bridge landing.
 // Runs after the city and the mountain so those stay on dry ground. The start island (x>=950) is left alone.
 function gcaShrinkWestIsland(data){
@@ -37798,7 +37896,7 @@ async function loadCityOnly() {
 const cityData = await loadCityOnly();
 try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
-try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.108: trim empty land round the mountain and Peak City
+try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.109: trim empty land round the mountain and Peak City
 cityMapStatus.remove();
 gcaPlayButton.disabled=false;
 const AREAS = { island: { name: 'Glitch City', build: () => buildCityWorld(cityData), spawn: citySpawn(cityData), mapReady:true } };
@@ -38070,7 +38168,7 @@ function releaseCityModel(group){
   resources.forEach(v=>v.dispose());
 }
 async function selectCityWeapon(id){
-  if(id&&window.gcaArms&&!gcaArms.has(id)){hud.toast('You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown, or find one on the street.',2.6);weaponSelect.value=cityEquipped;return;}   // v1.0.50
+  if(id&&window.gcaArms&&!gcaArms.has(id)&&!(window.gcaBR&&gcaBR.on)){hud.toast('You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown, or find one on the street.',2.6);weaponSelect.value=cityEquipped;return;}   // v1.0.50
   if(id&&window.gcaJail&&gcaJail.seized(id)){hud.toast('The police have your '+(cityItems[id]?cityItems[id][0]:id)+'. Serve your time, or find the evidence room in the jail.',3);weaponSelect.value=cityEquipped;return;}   // v1.0.33
   const token=++cityRequest;weaponSelect.disabled=true;
   try{
@@ -38126,15 +38224,16 @@ window.addEventListener('keydown',e=>{if(e.code==='Semicolon'&&!e.repeat&&hud.st
 // Per weapon: len = held length (m); flip = the model's muzzle points backwards; g / f / m / s = [z, y] of the grip, front grip,
 // muzzle and rear sight in the old 1.0.20 pivot (after the flip, metres at the old length); cls = sound + spread class.
 const GCA_GUN = {
-  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .55, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .5, spread: .022, mag: 13, reload: 1.3 },
-  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .9, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .6, spread: .03, mag: 7, reload: 1.5 },
-  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .45, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .5, spread: .03, mag: 30, reload: 2.2 },
-  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .38, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .026, mag: 30, reload: 2.0 },
-  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .9, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .02, mag: 5, reload: 2.5, bolt: 1 },
-  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .3, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .45, spread: .038, mag: 32, reload: 1.8 },
-  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .6, spread: .065, mag: 6, reload: 2.6, pump: 1 },
-  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .85, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .55, spread: .06, mag: 8, reload: 2.4 },
-  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.2, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .65, spread: .05, adsSpread: 0, mag: 5, reload: 2.8, bolt: 1 },
+  // v1.0.109: cleaned spread / kick / ADS so every gun feels consistent (COD hip-fire, tighter ADS)
+  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .42, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .52, spread: .018, adsSpread: .004, mag: 15, reload: 1.15 },
+  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .82, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .62, spread: .024, adsSpread: .006, mag: 7, reload: 1.4 },
+  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .40, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .52, spread: .026, adsSpread: .007, mag: 30, reload: 2.05 },
+  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .32, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .022, adsSpread: .005, mag: 30, reload: 1.85 },
+  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .78, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .016, adsSpread: .002, mag: 5, reload: 2.35, bolt: 1 },
+  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .24, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .46, spread: .032, adsSpread: .01, mag: 32, reload: 1.65 },
+  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: .92, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .62, spread: .058, adsSpread: .038, mag: 6, reload: 2.45, pump: 1 },
+  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .78, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .56, spread: .052, adsSpread: .034, mag: 8, reload: 2.25 },
+  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.05, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .66, spread: .042, adsSpread: 0, mag: 5, reload: 2.6, bolt: 1 },
   paintball:      { old: .6, len: .6, g: [0, 0], m: [.6, .095], s: [-.12, .2], f: [.3, .04], cls: 'smg', auto: 1, kick: .12, sounds: ['gun_throw_01'], vol: .1, spread: .03, mag: 60, reload: 1.6 },   // v1.0.40: built in code
   launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.6 },
 };
@@ -38181,7 +38280,7 @@ const gcaGun = (() => {
   }
   const active = () => !!(gun && gun.parent && cityModel === gun && GCA_GUN[cityEquipped]);
   const ads = () => active() ? adsT : 0;
-  const strafe = () => active() && (adsT > .05 || fireT < 1.6 || reloadT >= 0) && !vehicles.driving;
+  const strafe = () => active() && !vehicles.driving;   // v1.0.109: gun out = face the crosshair (GTA / COD)
   const speedMul = () => 1 - .45 * ads();
   const lookMul = () => { const d = GCA_GUN[cityEquipped]; return active() ? 1 - ads() * (d && d.scope ? .7 : .35) : 1; };
   const canFire = () => active() && reloadT < 0 && drawT > .85 && !holsterP;
@@ -38238,7 +38337,7 @@ const gcaGun = (() => {
   function reload() {
     const d = GCA_GUN[cityEquipped];
     if (!active() || reloadT >= 0 || !d || ammo[cityEquipped] >= d.mag || drawT < .85) return false;
-    if (window.gcaArms && gcaArms.reserve(cityEquipped) <= 0) { if (!reload.told || performance.now() - reload.told > 2500) { reload.told = performance.now(); gcaArms.outOfAmmo(cityEquipped); } return false; }   // v1.0.50
+    if (window.gcaArms && gcaArms.reserve(cityEquipped) <= 0 && !(window.gcaBR && gcaBR.on)) { if (!reload.told || performance.now() - reload.told > 2500) { reload.told = performance.now(); gcaArms.outOfAmmo(cityEquipped); } return false; }   // v1.0.50
     reloadT = 0; reloadDur = d.reload; reloadSnd = 0; return true;
   }
   function reloadSounds(d) {
@@ -38261,14 +38360,14 @@ const gcaGun = (() => {
     if (ammo[id] <= 0 && reloadT < 0 && fireT > .25) reload();
     if (reloadT >= 0) {
       reloadT += dt; reloadSounds(d);
-      if (reloadT >= reloadDur) { reloadT = -1; const need = d.mag - Math.max(0, ammo[id] || 0); ammo[id] = Math.max(0, ammo[id] || 0) + (window.gcaArms ? gcaArms.takeAmmo(id, need) : need); }   // v1.0.50: from your spare rounds
+      if (reloadT >= reloadDur) { reloadT = -1; const need = d.mag - Math.max(0, ammo[id] || 0); ammo[id] = Math.max(0, ammo[id] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(id, need) : need)); }   // v1.0.50: from your spare rounds
     }
     const aimHeld = !!(lastInput && lastInput.aim) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0 && !holsterP;
-    adsT = Math.max(0, Math.min(1, adsT + (aimHeld ? 1 : -1) * dt / .2));
-    drawT = holsterP ? Math.max(0, drawT - dt / .22) : Math.min(1, drawT + dt / .35);
+    adsT = Math.max(0, Math.min(1, adsT + (aimHeld ? 1 : -1) * dt / .11));   // v1.0.109: snappy ADS
+    drawT = holsterP ? Math.max(0, drawT - dt / .16) : Math.min(1, drawT + dt / .22);
     if (holsterP && drawT <= 0) { const p = holsterP; p.res && p.res(); }
-    fireT += dt; kick *= Math.exp(-12 * dt); bloom *= Math.exp(-4.5 * dt);
-    recP *= Math.exp(-7 * dt); recY *= Math.exp(-7 * dt);
+    fireT += dt; kick *= Math.exp(-14 * dt); bloom *= Math.exp(-5.2 * dt);
+    recP *= Math.exp(-9.5 * dt); recY *= Math.exp(-9.5 * dt);
     const vis = !vehicles.driving && hero.root && hero.root.visible !== false && !health.dead;
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
@@ -38295,11 +38394,11 @@ const gcaGun = (() => {
       lastCamQ = (lastCamQ || Q()).copy(camQ);
       lagX *= Math.exp(-6 * dt); lagY *= Math.exp(-6 * dt);
       const bobK = (1 - .8 * e) * (ctrl.grounded ? 1 : .3);
-      const hipPos = V().copy(E).addScaledVector(R, (d.pistol ? .19 : .17) + Math.sin(bobPh) * .011 * sp * bobK + lagX)
-        .addScaledVector(Up, (d.pistol ? -.13 : -.17) - Math.abs(Math.cos(bobPh)) * .009 * sp * bobK + lagY).addScaledVector(F, d.pistol ? .42 : .36);
+      const hipPos = V().copy(E).addScaledVector(R, (d.pistol ? .16 : .14) + Math.sin(bobPh) * .009 * sp * bobK + lagX)
+        .addScaledVector(Up, (d.pistol ? -.12 : -.155) - Math.abs(Math.cos(bobPh)) * .008 * sp * bobK + lagY).addScaledVector(F, d.pistol ? .38 : .33);
       const hipQ = basis(V().subVectors(aimPoint, hipPos), Q());
       const adsQ = basis(F, Q());
-      const sightW = V().copy(E).addScaledVector(F, d.pistol ? .36 : d.shoulder ? .30 : .26).addScaledVector(R, lagX * .3).addScaledVector(Up, lagY * .3);
+      const sightW = V().copy(E).addScaledVector(F, d.pistol ? .32 : d.shoulder ? .28 : .24).addScaledVector(R, lagX * .18).addScaledVector(Up, lagY * .18);
       const adsPos = sightW.sub(U.sight.clone().applyQuaternion(adsQ));
       pos.lerpVectors(hipPos, adsPos, e); q.slerpQuaternions(hipQ, adsQ, e);
       // draw / holster and reload: the gun dips out of view and tips over
@@ -38349,14 +38448,14 @@ const gcaGun = (() => {
     // the view: aiming zooms; a scope puts the camera at your eye with the scope picture; recoil and sway turn the view a little
     if (e > 0.001) {
       const cq = camQ;
-      if (scoped || fp) { const want = d.scope || (d.pistol ? 55 : d.shoulder ? 50 : 48); camera.fov = camera.fov + (want - camera.fov) * e; }
-      else camera.fov -= 14 * e;
+      if (scoped || fp) { const want = d.scope || (d.pistol ? 52 : d.shoulder ? 46 : 44); camera.fov = camera.fov + (want - camera.fov) * Math.min(1, e * 1.15); }
+      else camera.fov -= 16 * e;
       if (!fp) {
         if (d.scope) {   // third person scope: the view moves to your eye
           const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
           camera.position.lerp(eye, Math.min(1, e * 1.4));
-        } else {   // the chibi head is big: aiming moves the view further right so the gun and the target are both clear
-          camera.position.addScaledVector(camera.getWorldDirection(V()), (rig.dist || 4) * .16 * e).addScaledVector(V().set(1, 0, 0).applyQuaternion(cq), .32 * e).addScaledVector(up, .06 * e);
+        } else {   // GTA5 over-the-shoulder: zoom in, sit further right, keep the target and the gun both clear
+          camera.position.addScaledVector(camera.getWorldDirection(V()), (rig.dist || 4) * .22 * e).addScaledVector(V().set(1, 0, 0).applyQuaternion(cq), .42 * e).addScaledVector(up, .08 * e);
         }
       }
     }
@@ -38370,8 +38469,9 @@ const gcaGun = (() => {
   function spreadNow() {
     const d = GCA_GUN[cityEquipped]; if (!d) return 0;
     const e = smooth(adsT), move = Math.min(1.5, (ctrl.horizSpeed || 0) / 4);
-    const adsK = d.adsSpread !== undefined ? d.adsSpread / d.spread : .22;
-    return d.spread * (1 - e + e * adsK) * (1 + move * .8) + bloom * (1 - .6 * e) + (ctrl.grounded ? 0 : .03);
+    const adsK = d.adsSpread !== undefined ? d.adsSpread / Math.max(.0001, d.spread) : .22;
+    const slideK = ctrl.slideMove ? 1.35 : 1;
+    return d.spread * (1 - e + e * adsK) * (1 + move * .7) * slideK + bloom * (1 - .65 * e) + (ctrl.grounded ? 0 : .028);
   }
   function hud2(show, fp, scoped, e, holding) {
     if (!crossEl) {
@@ -38387,8 +38487,10 @@ const gcaGun = (() => {
     if (show && hud.el && hud.el.cross) hud.el.cross.hidden = true;
     if (!show) return;
     const d = GCA_GUN[cityEquipped];
-    const txt = reloadT >= 0 ? 'Reloading…' : (ammo[cityEquipped] ?? d.mag) + ' / ' + (window.gcaArms && cityEquipped !== 'paintball' ? gcaArms.reserve(cityEquipped) : d.mag);   // v1.0.50: in the gun / spare
-    if (ammoEl.textContent !== txt) ammoEl.textContent = txt;
+    const magN = ammo[cityEquipped] ?? d.mag, spare = (window.gcaArms && cityEquipped !== 'paintball' ? gcaArms.reserve(cityEquipped) : d.mag);
+    const txt = reloadT >= 0 ? 'RELOADING' : magN + '  <small>/ ' + spare + ' · ' + (cityItems[cityEquipped] ? cityItems[cityEquipped][0] : '') + '</small>';
+    if (ammoEl.innerHTML !== txt) ammoEl.innerHTML = txt;
+    crossEl.classList.toggle('tps', !fp);
     const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
     if (sb.textContent !== st) sb.textContent = st;
     if (!on) return;
@@ -38418,8 +38520,15 @@ const gcaGun = (() => {
     ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
     const e = smooth(adsT);
     kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : .006 + .01 * d.kick));
-    recP = Math.min(.09, recP + .010 * d.kick * (1 - .35 * e)); recY += (Math.random() - .5) * .008 * d.kick;
-    rig.kick(.012 + .02 * d.kick * (1 - .5 * e));
+    recP = Math.min(.11, recP + .013 * d.kick * (1 - .42 * e)); recY += (Math.random() - .5) * .007 * d.kick * (1 - .3 * e);
+    rig.kick(.014 + .022 * d.kick * (1 - .55 * e));
+  }
+  function hitmark(kind) {
+    let el = document.getElementById('gca-hitmark');
+    if (!el) { el = document.createElement('div'); el.id = 'gca-hitmark'; el.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.appendChild(el); }
+    el.className = 'show' + (kind === 'head' ? ' head' : kind === 'kill' ? ' kill' : '');
+    clearTimeout(hitmark._t); hitmark._t = setTimeout(() => { el.className = ''; }, kind === 'kill' ? 180 : 90);
+    try { sfx.play(kind === 'kill' ? 'punch_h03' : kind === 'head' ? 'punch_h01' : 'punch_l04', { vol: kind === 'kill' ? .55 : .32 }); } catch (_) {}
   }
   // one sound per action: a different take from the last one, a little pitch and volume variation
   function sound(gid) {
@@ -38519,7 +38628,7 @@ const gcaGun = (() => {
       if (k >= 1) { fx.remove(L.o); L.o.material.dispose(); live.splice(i, 1); }
     }
   }
-  return { handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile,
+  return { handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
     _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint };
 })();
 // the sound files: assets/gca-audio/gun_*.mp3 (tools: Atlas cut single shots from the realistic recordings in snd_fx; see assets/gca-audio/GUN_SOUNDS_CREDITS.md)
@@ -38632,7 +38741,8 @@ function cityAttack(){
   ctrl.facing=Math.atan2(aim0.x,aim0.z);
   const from=gcaGun.muzzle()||chestPos(.85);
   const people=cityPedestrians.people;
-  const targets=[...people,...creatures.list].filter(t=>!t.dead&&!t.extracting);
+  const brBots=(window.gcaBR&&gcaBR.targets)?gcaBR.targets():[];
+  const targets=[...people,...creatures.list,...brBots].filter(t=>!t.dead&&!t.extracting);
   function trace(origin,direction,range) {
     let distance=world.raycast(origin.toArray(),direction.toArray(),range);
     let victim=null,head=false;
@@ -38644,7 +38754,7 @@ function cityAttack(){
       if(d<distance){distance=d;victim=target;head=isHead;}
     }
     for(const t of targets){
-      const human=people.includes(t), h=human?t.height:Math.max(.4,(t.hitH||.5)*2);
+      const human=people.includes(t)||!!t.br, h=human?(t.height||1.7):Math.max(.4,(t.hitH||.5)*2);
       const r=t.radius||.32;
       test(t,new THREE.Box3(new THREE.Vector3(t.x-r,t.y,t.z-r),
         new THREE.Vector3(t.x+r,t.y+h*(human?.68:1),t.z+r)),false);
@@ -38657,6 +38767,7 @@ function cityAttack(){
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown?0:gcaGun.spreadNow();
   const hurtOne=(t,dmg,pos,dir,pop)=>{
     if(t.dead)return;
+    if(window.gcaBR&&gcaBR.isBot&&gcaBR.isBot(t)){gcaBR.hit(t,pop?t.hp:dmg,pop);try{gcaGun.hitmark(pop?'head':t.hp<=0?'kill':'hit');}catch(_){}return;}
     if(people.includes(t)){
       if(!t.root.parent)return;
       if(pop&&Math.random()<1/30&&cityPedestrians.headless(t)){blood.spray(pos,18,1,Math.atan2(dir.x,dir.z),'blood',true);return;}   // v1.0.29: rarely, they walk on headless
@@ -38664,8 +38775,10 @@ function cityAttack(){
       blood.spray(pos,pop?18:pellets>1?3:7,pop?1:.5,Math.atan2(dir.x,dir.z),'blood',pop);
       if(pop)t.headGone=true;
       else{try{const big=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'||(pellets>1&&pos.distanceTo(from)<8);cityPedestrians.shotPart(t,pos,dir,dmg,big);}catch(e){console.warn('GCA limbs:',e);}}   // v1.0.29
-    }else damageCreature(t,dmg,{element:'physical'},.3);
+    }else { damageCreature(t,dmg,{element:'physical'},.3); try{gcaGun.hitmark(t.dead?'kill':'hit');}catch(_){} }
+    if(people.includes(t)) try{gcaGun.hitmark(pop||t.dead?'kill':impactHeadMark(pop));}catch(_){}
   };
+  function impactHeadMark(pop){return pop?'head':'hit';}
   for(let i=0;i<pellets;i++){
     const aim=gcaGun.spreadDir(aim0,cone);
     const sight=trace(eye,aim,item[4]+eye.distanceTo(from));
@@ -38705,6 +38818,7 @@ function cityAttack(){
     else if(impact.victim){
       const pop=impact.head&&pellets===1;
       hurtOne(impact.victim,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,dir,pop);
+      try{gcaGun.hitmark(impact.victim.dead||pop?(pop?'head':'kill'):'hit');}catch(_){}
     }else if(!impact.miss)gcaGun.impact(to);
   }
   gcaGun.fired();
@@ -40253,6 +40367,10 @@ let deathTimer = null;
 function hurt(amount, fromAngle = null, opts = {}) {
   if (health.dead || !hero.loaded || state.god) return;      // god mode: nothing hurts
   amount = Math.max(1, Math.round(amount));
+  if (window.gcaBR && gcaBR.on && gcaBR.armor > 0 && !opts.storm) {
+    const soak = Math.min(gcaBR.armor, amount); gcaBR.armor -= soak; amount -= soak;
+    if (amount <= 0) { try { hud.hurtFlash && hud.hurtFlash(.25); } catch (_) {} return; }
+  }
   if (opts.by && !opts.by.adventurer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
   const guard = buff('guard');
   if (guard) amount = Math.max(1, Math.round(amount * guard.mul));
@@ -41564,6 +41682,7 @@ function attachHeroEyes() {
 // ---- dying: Tibia-style losses from level 10, blessings soften them, wanted players lose everything
 const PACK_GOLD_WITH_BACKPACK = true;      // your purse is in your backpack: lose the backpack, lose the gold
 function onPlayerDeath(by) {
+  if (window.gcaBR && gcaBR.on) { try { gcaBR.onDeath(by); } catch (e) { console.warn('GCA BR death:', e); } return; }
   try { gcaPolice.onPlayerDeath(by); } catch (e) { console.warn('GCA police (death):', e); }   // v1.0.22: WASTED, the stars are cleared
   const killer = by ? (by.adventurer ? { id: by.advId, name: by.advName } : { id: 'creature', name: aName(by.def ? by.def.name : 'creature') }) : { id: null, name: 'something unseen' };
   if (areaKey === 'arena' && zmatch.on) {
@@ -43105,7 +43224,11 @@ studio.addEventListener('keydown',e=>e.stopPropagation());
 hud.start = ((orig) => function () { const was = this.started; orig.call(this); if (!was) setTimeout(() => spawnPets(), 900); })(hud.start);   // v0.7.104: your pets come with you
 canvas.addEventListener('click', () => { if (!hud.started && nameReady()) { hud.start(); if (TOUCH) touchEl.hidden = false; } });
 document.getElementById('anim-stop').addEventListener('click', () => hero.stopPreview());
-document.getElementById('play-btn').addEventListener('click', () => { if (!nameReady()) return; hud.start(); if (TOUCH) touchEl.hidden = false; else input.requestLock(); });
+document.getElementById('play-btn').addEventListener('click', () => { if (!nameReady()) return; window.gcaWantMode = window.gcaWantMode || 'freeroam'; hud.start(); if (TOUCH) touchEl.hidden = false; else input.requestLock(); if (window.gcaWantMode === 'br') setTimeout(() => { try { window.gcaBR && gcaBR.start(); } catch (e) { console.warn('GCA BR start:', e); } }, 700); });
+{ const go = (mode) => { window.gcaWantMode = mode; const pb = document.getElementById('play-btn'); if (pb) pb.click(); };
+  const br = document.getElementById('br-btn'), fr = document.getElementById('fr-btn');
+  if (br) br.addEventListener('click', () => go('br'));
+  if (fr) fr.addEventListener('click', () => go('freeroam')); }
 // v0.7.20: "Start over" on the start screen (owner's request): deletes this browser's Looting Legends save
 // (character, level, items, buildings, settings) and reloads as a brand-new player. Two clicks.
 {
@@ -43301,7 +43424,10 @@ function gcaSlimForCopies(root) {
     for (const k of Object.keys(u)) { const v = u[k]; if (typeof v === 'string' && v.length > 4096) { o.geometry.userData[k] = v; delete u[k]; } } });
 }
 function frame(now) {
-  requestAnimationFrame(frame);
+  
+
+
+requestAnimationFrame(frame);
   M('frame start'); try { frameBody(now); ddJelly(now); } catch (e) {
     showCrash(e);
     try { renderer.render(scene, camera); } catch (_) { /* nothing more to do */ }
@@ -43502,6 +43628,11 @@ function frameBody(now) {
     * gcaGun.speedMul()                      // v1.0.21: slower while aiming down the sights
     * gcaPolice.playerSpeedMul();            // v1.0.24: badly hurt (under 35% HP), you limp
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
+  if (f.zoom && cityEquipped && !vehicles.driving && !wheel.isOpen) {   // v1.0.109: scroll wheel cycles guns
+    const ids = ['', ...Object.keys(cityItems).filter((id) => id !== 'paintball' && (!window.gcaArms || gcaArms.has(id)))];
+    let i = Math.max(0, ids.indexOf(cityEquipped)); i = (i + (f.zoom > 0 ? 1 : -1) + ids.length) % ids.length;
+    selectCityWeapon(ids[i]); f.zoom = 0;
+  }
   M('rig.zoom'); rig.zoom(f.zoom);
 
   // camera-relative wish direction
@@ -43523,7 +43654,7 @@ function frameBody(now) {
   // walk by default; run only while sprint is pressed (or 'always run' is toggled on)
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
-  const gait = lowHp || gcaGun.ads() > 0.5 ? 'walk' : f.sprint || f.alwaysRun ? 'run' : 'walk';   // v1.0.21: no sprinting while aiming
+  const gait = lowHp || gcaGun.ads() > 0.5 ? 'walk' : f.sprint ? 'sprint' : f.crouch ? 'walk' : f.alwaysRun ? 'run' : 'walk';   // v1.0.109: sprint keeps sprint gait so C can slide
   const stunned = performance.now() / 1000 < health.stunUntil;
 
   try { gcaCarSolid.prepare(); } catch (e) { console.warn('GCA solid cars:', e); ctrl.world = world; }   // v1.0.21
@@ -43601,10 +43732,13 @@ function frameBody(now) {
     }
     try { gcaSwim.pre(); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
     const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz, f) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
+    if (window.gcaBR && gcaBR.dropping) { try { gcaBR.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA BR drop:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
-      jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,   // v1.0.78: A pushes the board
+      jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge && !f.crouch,   // v1.0.78: A pushes the board
+      crouchPressed: !!e.crouch || (!!f.crouch && !ctrl._crouchHeld), crouchHeld: !!f.crouch,
     }, SIM_DT);
+    ctrl._crouchHeld = !!f.crouch;
     if (skPre && gcaSkate.on) { try { gcaSkate.post(prev, SIM_DT); } catch (er) { console.warn('GCA skate:', er); } }
     try { gcaSwim.post(SIM_DT); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
@@ -43651,6 +43785,8 @@ function handleEvent(ev) {
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
   }
+  if (ev.type === 'slide') { try { sfx.play('whoosh_04', { vol: .45, rate: 1.15 }); } catch (_) {} try { gcaGun.impact(new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + .08, ctrl.pos.z)); } catch (_) {} }
+  if (ev.type === 'slidejump') { try { sfx.play('whoosh_07', { vol: .4 }); } catch (_) {} }
   if (ev.type === 'respawn') { prev = ctrl.snapshot(); hud.toast('Fell out of the lab. Respawned.'); }
   M('hero.onEvent'); hero.onEvent(ev, { speed: ctrl.horizSpeed });
 }
@@ -49187,7 +49323,7 @@ const gcaTown=(()=>{
   }
   // ===================== the Hip Hugger =====================
   const CB={inside:false,B:null,builtFor:null,door:null,doorFor:null,people:[],beat:null,track:0,tileT:0,drinkT:0};
-  // v1.0.44 (owner: "put the strip club on the island"): the Hip Hugger is built by gcaIsland. v1.0.108: it stands on the start island.
+  // v1.0.44 (owner: "put the strip club on the island"): the Hip Hugger is built by gcaIsland. v1.0.109: it stands on the start island.
   function clubDoor(){
     if(CB.door&&CB.doorFor===world)return CB.door;
     const best=window.gcaIsland&&gcaIsland.clubSpot();if(!best)return null;
@@ -49784,7 +49920,7 @@ const gcaIsland=(()=>{
   const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
   const WL=()=>world&&world.waterLevel!=null?world.waterLevel:0;
   const I={builtFor:null,g:null,boxes:[],club:null,court:null,ski:[],surf:[],boat:[],tow:null,waves:[],waveT:0,ride:null,foam:[],snd:null,tries:0};
-  const CLUBB={x0:1740,x1:1768,z0:168,z1:192};   // v1.0.108: Hip Hugger on the start island, north of downtown
+  const CLUBB={x0:1740,x1:1768,z0:168,z1:192};   // v1.0.109: Hip Hugger on the start island, north of downtown
   const COURT={x:482,z:-99};
   const DOCK={x0:624,x1:678,z0:-21.6,z1:-18.4,top:1.1};
   const SHACK={x:606,z:-32};
@@ -50627,7 +50763,7 @@ const gcaRace=(()=>{
   return {tick,onNet,R,start,stop,get racing(){return !!R.run;}};
 })();
 window.gcaRace=gcaRace;
-// ===== GCA V1 1.0.49 (owner: "bowling"): Glitch Lanes, a bowling alley. v1.0.108: it stands on the start island, north of downtown. $5 a game of ten
+// ===== GCA V1 1.0.49 (owner: "bowling"): Glitch Lanes, a bowling alley. v1.0.109: it stands on the start island, north of downtown. $5 a game of ten
 //  frames with real scoring (strikes, spares, the tenth frame). Pays $1 for every 10 points.
 // v1.0.98 (owner: "bowling needs cleaned up to be more like wii bowling"): rebuilt to play like a living-room
 //  motion bowling game. Line up: left/right steps along the approach, up/down (or hold aim + left/right) turns the
@@ -51923,7 +52059,7 @@ const gcaFoster=(()=>{
     const G=gazebo();F.g=new THREE.Group();F.g.name='GCA Foster Park';scene.add(F.g);
     if(!F.whale){const s=findWhaleSpot(G);if(s)buildWhale(s);}
     if(!F.park){
-      // v1.0.108: the old lot search ignored highways and ramps, so the pad sat in the road. Park it on open ground north of the gazebo.
+      // v1.0.109: the old lot search ignored highways and ramps, so the pad sat in the road. Park it on open ground north of the gazebo.
       const hwy=(x,z,pad)=>{const roads=(world.rook&&world.rook.gca&&world.rook.gca.roads)||[];
         for(const rd of roads){const pts=rd.pts||[],hw=(rd.width||12)/2+(pad||3);if(pts.length<2)continue;
           for(let i=1;i<pts.length;i++){const ax=pts[i-1][0],az=pts[i-1][2],bx=pts[i][0],bz=pts[i][2],dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)):0;
@@ -53417,6 +53553,7 @@ const gcaFall=(()=>{
     if(!ev||health.dead||vehicles.driving||state.flying||state.god)return;
     try{if(gcaSwim.on||ctrl.medium)return;const wl=ctrl.waterHere();if(wl!==undefined&&wl>ctrl.pos.y+.5)return;}catch(_){}
     try{if(gcaSkyDrop.D.on&&gcaSkyDrop.D.glide)return;}catch(_){}
+    try{if(window.gcaBR&&gcaBR.dropping)return;}catch(_){}
     try{if(gcaSnow.on&&(ev.height||0)<60)return;}catch(_){}   // v1.0.94: snowboard landings on the slope (only huge drops still hurt)
     const h=ev.height||0,v=ev.speed||0;
     if(h>=15&&v>=17){splat();return;}
@@ -53795,7 +53932,8 @@ const gcaMap=(()=>{
     const px=ox+ctrl.pos.x*k,py=oz+ctrl.pos.z*k,f=vehicles.driving?vehicles.driving.heading:ctrl.facing||0;
     c.save();c.translate(px,py);c.rotate(-f+Math.PI);c.beginPath();c.moveTo(0,-11);c.lineTo(8,9);c.lineTo(0,4);c.lineTo(-8,9);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle='#e03131';c.stroke();c.restore();
     // scale bar
-    const m=k>2?50:k>.8?100:250,len=m*k;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(12,r.height-34,len+16,24);c.fillStyle='#fff';c.fillRect(20,r.height-18,len,3);c.font='600 11px system-ui';c.textAlign='left';c.fillText(m+' m',22,r.height-26);
+    const m=k>2?50:k>.8?100:250,len=m*k;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(12,r.height-34,len+16,24);    c.fillStyle='#fff';c.fillRect(20,r.height-18,len,3);c.font='600 11px system-ui';c.textAlign='left';c.fillText(m+' m',22,r.height-26);
+    try{if(window.gcaBR&&gcaBR.on)gcaBR.drawMap(c,ox,oz,k);}catch(_){}
   }
   function open(){
     if(MP.open||!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;ui();
@@ -54004,7 +54142,7 @@ const gcaSkyDrop=(()=>{
   }
   function tick(dt){
     if(!D.on){
-      if(!settings.data.gcaDropped&&hud.started&&hero.loaded&&world&&world.gcaRoads&&world.gcaRoads.length&&!vehicles.driving){
+      if(!settings.data.gcaDropped&&hud.started&&hero.loaded&&world&&world.gcaRoads&&world.gcaRoads.length&&!vehicles.driving&&!(window.gcaWantMode==='br'||(window.gcaBR&&gcaBR.on))){
         settings.data.gcaDropped=1;try{settings.save();}catch(_){}start();}
       return;}
     D.t+=dt;
@@ -54327,7 +54465,7 @@ const gcaArms=(()=>{
   const THROW={grenade:1,charge:1};
   const A={shop:null,builtFor:null,tries:0,panel:null};
   const S=()=>{if(!settings.data.gcaArms){settings.data.gcaArms={bat:true};settings.data.gcaAmmo={};}if(!settings.data.gcaAmmo)settings.data.gcaAmmo={};return settings.data;};
-  const has=id=>!id||id==='paintball'||id==='bat'||!!S().gcaArms[id];
+  const has=id=>!id||id==='paintball'||id==='bat'||!!S().gcaArms[id]||!!(window.gcaBR&&gcaBR.on);
   const reserve=id=>id==='paintball'?999:(S().gcaAmmo[id]|0);
   function save(){try{settings.save();}catch(_){}}
   function takeAmmo(id,n){if(id==='paintball')return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
@@ -55616,6 +55754,7 @@ function renderFrame(dt) {
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
+  try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
@@ -55718,9 +55857,372 @@ function laneTimer(x, z) {
   state.lastLaneZ = z;
 }
 
+// ===== GCA V1 1.0.109: Battle Royale =====
+// Drop from the sky, parachute, loot, shrinking storm, AI bots, Victory Royale.
+const gcaBR = (() => {
+  const BOTS = 15;
+  const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
+  const GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper'];
+  const S = { on:false, dropping:false, chute:false, ended:false, armor:0, kills:0, alive:0, bots:[], loot:[], feed:[],
+    zone:{x:0,z:0,r:900,nx:0,nz:0,nr:900,phase:0,t:0,wait:18,shrink:22}, wall:null, chuteG:null, hud:null, mini:null, prompt:null, hint:null, endEl:null, t:0, dropT:0, home:null };
+  const ground = (x,z,y) => { try { const g = world.surfaceAt(x, z, (y==null?400:y)+2); return g && Number.isFinite(g.h) ? g.h : (world.terrainHeight(x,z)||0); } catch(_) { return 0; } };
+  const water = () => world.waterLevel || 0;
+  function landSpot(cx, cz, rad) {
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random()*Math.PI*2, d = Math.random()*rad;
+      const x = cx + Math.sin(a)*d, z = cz + Math.cos(a)*d;
+      const h = world.terrainHeight(x,z);
+      if (Number.isFinite(h) && h > water() + 0.6) return { x, z, y: h };
+    }
+    const h = ground(cx, cz); return { x: cx, z: cz, y: h };
+  }
+  function islandCenter() {
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+    for (const r of world.gcaRoads || []) { x0=Math.min(x0,r.x0,r.x1); x1=Math.max(x1,r.x0,r.x1); z0=Math.min(z0,r.z0,r.z1); z1=Math.max(z1,r.z0,r.z1); }
+    if (x0>1e8) return { x: ctrl.pos.x, z: ctrl.pos.z, r: 420 };
+    return { x: (x0+x1)/2, z: (z0+z1)/2, r: Math.max(280, Math.hypot(x1-x0, z1-z0)*0.42) };
+  }
+  function makeChute() {
+    const g = new THREE.Group(); g.name = 'GCA BR parachute';
+    const cols = [0xff6b6b,0xffd43b,0x4dabf7,0x69db7c,0xcc5de8,0xff922b];
+    for (let i=0;i<8;i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(2.15,10,6,i/8*Math.PI*2,Math.PI*2/8,0,Math.PI*.46), new THREE.MeshStandardMaterial({ color: cols[i%cols.length], roughness:.55, side: THREE.DoubleSide }));
+      m.scale.set(1.2,.5,.9); g.add(m);
+    }
+    const pts=[], lm=new THREE.LineBasicMaterial({ color:0x222222 });
+    for (const [x,z] of [[-2.2,0],[2.2,0],[0,1.6],[0,-1.6],[-1.6,1.1],[1.6,-1.1]]) { pts.push(new THREE.Vector3(x,.1,z), new THREE.Vector3(0,-2.4,0)); }
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lm));
+    g.visible = false; scene.add(g); return g;
+  }
+  function makeWall() {
+    const geo = new THREE.CylinderGeometry(1,1,180,64,1,true);
+    const mat = new THREE.MeshBasicMaterial({ color:0x7c4dff, transparent:true, opacity:.38, side: THREE.DoubleSide, depthWrite:false });
+    const m = new THREE.Mesh(geo, mat); m.name = 'GCA BR storm'; m.frustumCulled = false; scene.add(m); return m;
+  }
+  function botMesh(col) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.7,4,8), new THREE.MeshStandardMaterial({ color: col, roughness:.7 }));
+    body.position.y = .85; body.castShadow = true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.2,10,8), new THREE.MeshStandardMaterial({ color: 0xe0b089, roughness:.6 }));
+    head.position.y = 1.48; g.add(head);
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(.06,.08,.42), new THREE.MeshStandardMaterial({ color:0x22262c, metalness:.4, roughness:.4 }));
+    gun.position.set(.22, 1.12, .28); g.add(gun);
+    scene.add(g); return g;
+  }
+  function lootMesh(kind) {
+    const g = new THREE.Group();
+    const col = kind==='armor' ? 0x4dabf7 : kind==='med' ? 0x51cf66 : kind==='ammo' ? 0xffd43b : 0xff922b;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(.55,.32,.4), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .55, roughness:.4 }));
+    box.position.y = .28; g.add(box);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.2,6), new THREE.MeshBasicMaterial({ color: col, transparent:true, opacity:.5 }));
+    beam.position.y = 1.7; g.add(beam);
+    scene.add(g); return g;
+  }
+  function ui() {
+    if (S.hud) return;
+    S.hud = document.createElement('div'); S.hud.id = 'gca-br-hud';
+    S.hud.innerHTML = '<div class="br-top"><span class="al"></span><span class="kl"></span></div><div class="br-zone"></div><div class="br-warn"></div><div class="br-bars"><div>HEALTH</div><i class="hp"><b></b></i><div>ARMOR</div><i class="ar"><b></b></i></div><div class="br-feed"></div><canvas class="br-mini" width="168" height="168"></canvas>';
+    document.body.appendChild(S.hud);
+    S.mini = S.hud.querySelector('.br-mini');
+    S.prompt = document.createElement('div'); S.prompt.id = 'gca-loot-prompt'; S.prompt.hidden = true; document.body.appendChild(S.prompt);
+    S.hint = document.createElement('div'); S.hint.id = 'gca-drop-hint'; S.hint.hidden = true; document.body.appendChild(S.hint);
+  }
+  function feed(line) { S.feed.unshift(line); if (S.feed.length>6) S.feed.pop(); }
+  function aliveCount() { return (health.dead?0:1) + S.bots.filter(b=>!b.dead).length; }
+  function clearWorld() {
+    for (const b of S.bots) { if (b.g) b.g.removeFromParent(); }
+    for (const L of S.loot) { if (L.g) L.g.removeFromParent(); }
+    S.bots = []; S.loot = [];
+    if (S.wall) S.wall.visible = false;
+    if (S.chuteG) S.chuteG.visible = false;
+    if (S.hud) S.hud.hidden = true;
+    if (S.prompt) S.prompt.hidden = true;
+    if (S.hint) S.hint.hidden = true;
+    if (S.endEl) { S.endEl.remove(); S.endEl = null; }
+  }
+  function spawnLoot(c) {
+    const kinds = [];
+    for (let i=0;i<28;i++) kinds.push({ kind:'gun', id: GUNS[Math.floor(Math.random()*GUNS.length)] });
+    for (let i=0;i<16;i++) kinds.push({ kind:'ammo' });
+    for (let i=0;i<12;i++) kinds.push({ kind:'armor' });
+    for (let i=0;i<12;i++) kinds.push({ kind:'med' });
+    for (const k of kinds) {
+      const p = landSpot(c.x, c.z, c.r * 0.92);
+      const g = lootMesh(k.kind); g.position.set(p.x, p.y, p.z);
+      S.loot.push({ ...k, x:p.x, y:p.y, z:p.z, g, taken:false });
+    }
+  }
+  function spawnBots(c) {
+    for (let i=0;i<BOTS;i++) {
+      const p = landSpot(c.x, c.z, c.r * 0.9);
+      const col = [0xe03131,0x1c7ed6,0x2f9e44,0xf08c00,0x9c36b5,0x0c8599][i%6];
+      const g = botMesh(col);
+      const dropH = p.y + 88 + Math.random()*18;
+      g.position.set(p.x, dropH, p.z);
+      S.bots.push({ br:true, name: NAMES[i%NAMES.length], x:p.x, y:dropH, z:p.z, hp:100, armor: 25+Math.random()*40|0, dead:false, height:1.7, radius:.34, hitH:.85,
+        g, yaw: Math.random()*6.28, gun: GUNS[i%GUNS.length], cd: 0.4+Math.random(), dropping:true, chute:false, land:p, tx:p.x, tz:p.z, think:0 });
+    }
+  }
+  function startDrop() {
+    const c = islandCenter();
+    S.zone = { x:c.x, z:c.z, r:c.r, nx:c.x, nz:c.z, nr:c.r, phase:0, t:0, wait:16, shrink:20 };
+    const p = landSpot(c.x, c.z, c.r*0.35);
+    S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing };
+    ctrl.pos.x = p.x; ctrl.pos.z = p.z; ctrl.pos.y = p.y + 96; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false;
+    try { if (scene.fog) { S.fog0 = { near: scene.fog.near, far: scene.fog.far }; scene.fog.near = 90; scene.fog.far = 720; } } catch(_) {}
+    try { prev = ctrl.snapshot(); } catch(_) {}
+    S.dropping = true; S.chute = false; S.dropT = 0;
+    if (!S.chuteG) S.chuteG = makeChute();
+    S.chuteG.visible = false;
+    if (S.hint) { S.hint.hidden = false; S.hint.textContent = 'SKYDIVE  ·  WASD to steer  ·  SPACE parachute'; }
+    try { rig.pitch = -0.55; } catch(_) {}
+    hud.toast('Battle Royale: drop in, loot up, last one standing.', 3.2);
+  }
+  function deploy() {
+    if (!S.dropping || S.chute) return;
+    S.chute = true;
+    if (S.chuteG) S.chuteG.visible = true;
+    try { sfx.play('whoosh_03', { vol:.6, rate:.7 }); } catch(_) {}
+    if (S.hint) S.hint.textContent = 'PARACHUTE  ·  steer to a landing spot';
+  }
+  function landPlayer() {
+    S.dropping = false; S.chute = false;
+    if (S.chuteG) S.chuteG.visible = false;
+    if (S.hint) S.hint.hidden = true;
+    try { if (scene.fog && S.fog0) { scene.fog.near = S.fog0.near; scene.fog.far = S.fog0.far; } } catch(_) {}
+    ctrl.grounded = true; ctrl.vel.y = 0;
+    hud.toast('Touchdown. Find a gun.', 1.6);
+  }
+  function dropStep(wx, wz, f, e, dt) {
+    S.dropT += dt;
+    const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
+    if (!S.chute && (e.jump || f.jumpHeld || above < 36)) deploy();
+    try { if (scene.fog) { scene.fog.near = 90; scene.fog.far = 720; } } catch(_) {}
+    const spd = S.chute ? 9.5 : 22;
+    const fall = S.chute ? 5.2 : 26;
+    const mag = Math.min(1, Math.hypot(wx, wz));
+    const tx = mag>0.05 ? wx/Math.hypot(wx,wz)*spd*mag : 0, tz = mag>0.05 ? wz/Math.hypot(wx,wz)*spd*mag : 0;
+    const k = 1 - Math.exp(-8*dt);
+    ctrl.vel.x += (tx - ctrl.vel.x)*k; ctrl.vel.z += (tz - ctrl.vel.z)*k;
+    ctrl.vel.y += (-fall - ctrl.vel.y)*Math.min(1, dt*(S.chute?4:7));
+    ctrl.pos.x += ctrl.vel.x*dt; ctrl.pos.z += ctrl.vel.z*dt; ctrl.pos.y += ctrl.vel.y*dt;
+    if (mag>0.08) ctrl.facing = Math.atan2(wx, wz);
+    try { rig.pitch += ((S.chute ? -0.42 : -0.72) - rig.pitch) * Math.min(1, dt*4); } catch(_) {}
+    if (S.chuteG && S.chute) { S.chuteG.visible = true; S.chuteG.position.set(ctrl.pos.x, ctrl.pos.y + (hero.height||1.7) + 2.5, ctrl.pos.z); S.chuteG.rotation.y = ctrl.facing; }
+    const g = ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
+    if (ctrl.pos.y <= g + 0.08 && S.dropT > 0.4) { ctrl.pos.y = g; landPlayer(); }
+  }
+  function giveGun(id) {
+    try { gcaArms.give(id, (GCA_GUN[id]&&GCA_GUN[id].mag*2)||30); } catch(_) {}
+    try { selectCityWeapon(id); } catch(_) {}
+  }
+  function pickup(L) {
+    if (!L || L.taken) return;
+    L.taken = true; if (L.g) L.g.visible = false;
+    if (L.kind==='gun') { giveGun(L.id); hud.toast('Picked up ' + (cityItems[L.id]?cityItems[L.id][0]:L.id), 1.4); }
+    else if (L.kind==='ammo') { const id = cityEquipped && GCA_GUN[cityEquipped] ? cityEquipped : 'glock'; try { gcaArms.give(id, 30); } catch(_) {} hud.toast('+30 ammo', 1.1); }
+    else if (L.kind==='armor') { S.armor = Math.min(100, S.armor + 50); hud.toast('Armor plates +50', 1.1); }
+    else if (L.kind==='med') { health.hp = Math.min(health.max, health.hp + 40); hud.toast('Medkit +40', 1.1); }
+    try { sfx.play('skill_up', { vol:.4 }); } catch(_) {}
+  }
+  function nearestLoot() {
+    let best=null, bd=2.1;
+    for (const L of S.loot) { if (L.taken) continue; const d = Math.hypot(L.x-ctrl.pos.x, L.z-ctrl.pos.z); if (d<bd && Math.abs(L.y-ctrl.pos.y)<2.4) { bd=d; best=L; } }
+    return best;
+  }
+  function hit(bot, dmg, head) {
+    if (!bot || bot.dead) return;
+    let n = Math.max(1, Math.round(dmg * (head?1.6:1)));
+    if (bot.armor>0) { const s=Math.min(bot.armor, n); bot.armor-=s; n-=s; }
+    bot.hp -= n;
+    try { blood.spray({ x:bot.x, y:bot.y+1.1, z:bot.z }, 6, .5, 0, 'blood', false); } catch(_) {}
+    if (bot.hp<=0) killBot(bot, 'You');
+  }
+  function killBot(bot, killer) {
+    if (bot.dead) return;
+    bot.dead = true; bot.hp = 0;
+    if (bot.g) { bot.g.rotation.x = Math.PI/2; bot.g.position.y = bot.y + .2; }
+    feed((killer||'?') + '  ▸  ' + bot.name);
+    if (killer==='You') S.kills++;
+    S.alive = aliveCount();
+    if (S.alive<=1 && !health.dead) endMatch(true);
+  }
+  function hurtPlayerFrom(bot, dmg) {
+    if (health.dead || S.dropping) return;
+    try { hurt(dmg, Math.atan2(bot.x-ctrl.pos.x, bot.z-ctrl.pos.z), { by: { def:{ name: bot.name } } }); } catch(_) {}
+  }
+  function botShoot(bot, tx, ty, tz, victimBot) {
+    const from = new THREE.Vector3(bot.x, bot.y+1.25, bot.z);
+    const to = new THREE.Vector3(tx, ty, tz);
+    try { gcaGun.tracer(from, to, false); gcaGun.flash(from, .2); } catch(_) {}
+    try { streetSound.play('gun_pistol_01', .22, 'botshot', .08); } catch(_) {}
+    if (victimBot) hit(victimBot, 10+Math.random()*8, Math.random()<.12);
+    else hurtPlayerFrom(bot, 8+Math.random()*7);
+  }
+  function tickBots(dt) {
+    const Z = S.zone;
+    for (const b of S.bots) {
+      if (b.dead) continue;
+      if (b.dropping) {
+        const above = b.y - b.land.y;
+        if (!b.chute && above < 40) b.chute = true;
+        b.y -= (b.chute ? 6 : 24) * dt;
+        b.x += (b.land.x - b.x) * Math.min(1, dt*0.6);
+        b.z += (b.land.z - b.z) * Math.min(1, dt*0.6);
+        if (b.y <= b.land.y) { b.y = b.land.y; b.dropping = false; }
+        b.g.position.set(b.x, b.y, b.z); continue;
+      }
+      b.think -= dt; b.cd -= dt;
+      const distP = Math.hypot(ctrl.pos.x-b.x, ctrl.pos.z-b.z);
+      let prey = null, pd = 48;
+      if (!health.dead && !S.dropping && distP < pd) { prey = 'player'; pd = distP; }
+      for (const o of S.bots) { if (o===b||o.dead||o.dropping) continue; const d=Math.hypot(o.x-b.x,o.z-b.z); if (d<pd) { pd=d; prey=o; } }
+      const outside = Math.hypot(b.x-Z.x, b.z-Z.z) > Z.r - 2;
+      if (outside) { b.tx = Z.x; b.tz = Z.z; }
+      else if (b.think<=0) {
+        b.think = 1.2 + Math.random()*1.6;
+        if (prey && prey!=='player') { b.tx = prey.x; b.tz = prey.z; }
+        else if (prey==='player') { b.tx = ctrl.pos.x; b.tz = ctrl.pos.z; }
+        else { const L = S.loot.find(l=>!l.taken && Math.hypot(l.x-b.x,l.z-b.z)<40); if (L) { b.tx=L.x; b.tz=L.z; } else { const p=landSpot(Z.x,Z.z,Z.r*0.7); b.tx=p.x; b.tz=p.z; } }
+      }
+      const dx=b.tx-b.x, dz=b.tz-b.z, d=Math.hypot(dx,dz)||1;
+      const spd = prey ? 4.4 : 3.3;
+      if (d>1.4) { b.x += dx/d*spd*dt; b.z += dz/d*spd*dt; b.yaw = Math.atan2(dx,dz); }
+      b.y = ground(b.x,b.z,b.y+2);
+      if (Math.hypot(b.x-Z.x,b.z-Z.z) > Z.r) { b.hp -= 8*dt; if (b.hp<=0) killBot(b, 'Storm'); }
+      if (prey && b.cd<=0 && pd<42) {
+        b.cd = 0.28 + Math.random()*0.35;
+        if (prey==='player') botShoot(b, ctrl.pos.x, ctrl.pos.y+1.2, ctrl.pos.z, null);
+        else botShoot(b, prey.x, prey.y+1.2, prey.z, prey);
+      }
+      for (const L of S.loot) { if (!L.taken && Math.hypot(L.x-b.x,L.z-b.z)<1.6) { L.taken=true; if(L.g)L.g.visible=false; if(L.kind==='armor') b.armor=Math.min(100,b.armor+40); if(L.kind==='gun') b.gun=L.id; } }
+      b.g.position.set(b.x, b.y, b.z); b.g.rotation.y = b.yaw;
+    }
+  }
+  function tickZone(dt) {
+    const Z = S.zone; Z.t += dt;
+    if (Z.phase===0 && Z.t>2) { Z.phase=1; Z.t=0; pickNext(); }
+    if (Z.wait>0) Z.wait -= dt;
+    else if (Z.r > Z.nr + 0.4) {
+      const k = Math.min(1, dt / Math.max(0.2, Z.shrink));
+      Z.r += (Z.nr - Z.r) * Math.min(1, dt*0.35);
+      Z.x += (Z.nx - Z.x) * Math.min(1, dt*0.35);
+      Z.z += (Z.nz - Z.z) * Math.min(1, dt*0.35);
+      if (Z.r <= Z.nr + 0.5) { Z.r = Z.nr; Z.x = Z.nx; Z.z = Z.nz; Z.phase++; Z.wait = 12; Z.shrink = Math.max(10, Z.shrink-2); pickNext(); }
+    }
+    if (!S.wall) S.wall = makeWall();
+    S.wall.visible = true;
+    S.wall.position.set(Z.x, ground(Z.x,Z.z)+70, Z.z);
+    S.wall.scale.set(Z.r, 1, Z.r);
+    if (!S.dropping && !health.dead && Math.hypot(ctrl.pos.x-Z.x, ctrl.pos.z-Z.z) > Z.r) {
+      S._storm = (S._storm||0)+dt;
+      if (S._storm > 0.45) { S._storm=0; try { hurt(4 + Z.phase*2, null, { storm:true, noShield:true }); } catch(_) {} }
+    }
+  }
+  function pickNext() {
+    const Z = S.zone;
+    Z.nr = Math.max(28, Z.r * 0.62);
+    const a = Math.random()*Math.PI*2, d = Math.random()*Math.max(8, Z.r-Z.nr);
+    Z.nx = Z.x + Math.sin(a)*d; Z.nz = Z.z + Math.cos(a)*d;
+  }
+  function drawMini() {
+    if (!S.mini) return;
+    const c = S.mini.getContext('2d'), W=168, R=78;
+    c.clearRect(0,0,W,W);
+    c.fillStyle = '#12324a'; c.beginPath(); c.arc(84,84,R,0,7); c.fill();
+    const Z = S.zone, sc = R / Math.max(80, Z.r*1.15);
+    const X = (x) => 84 + (x-ctrl.pos.x)*sc, Y = (z) => 84 + (z-ctrl.pos.z)*sc;
+    c.strokeStyle = '#ffffff55'; c.lineWidth=2; c.beginPath(); c.arc(X(Z.x), Y(Z.z), Z.r*sc, 0, 7); c.stroke();
+    c.strokeStyle = '#74c0fc'; c.setLineDash([4,3]); c.beginPath(); c.arc(X(Z.nx), Y(Z.nz), Z.nr*sc, 0, 7); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#ff6b6b';
+    for (const b of S.bots) { if (b.dead) continue; c.fillRect(X(b.x)-2, Y(b.z)-2, 4, 4); }
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(84,84,3.5,0,7); c.fill();
+  }
+  function drawMap(c, ox, oz, k) {
+    const Z = S.zone;
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(ox+Z.x*k, oz+Z.z*k, Z.r*k, 0, 7); c.stroke();
+    c.strokeStyle = '#74c0fc'; c.setLineDash([6,4]); c.beginPath(); c.arc(ox+Z.nx*k, oz+Z.nz*k, Z.nr*k, 0, 7); c.stroke();
+    c.restore();
+  }
+  function hudTick() {
+    if (!S.hud) return;
+    S.hud.hidden = !S.on || S.ended;
+    if (!S.on) return;
+    S.alive = aliveCount();
+    S.hud.querySelector('.al').textContent = 'ALIVE  ' + S.alive;
+    S.hud.querySelector('.kl').textContent = 'KILLS  ' + S.kills;
+    const Z = S.zone;
+    S.hud.querySelector('.br-zone').textContent = Z.wait>0 ? ('SAFE ZONE  ' + Math.ceil(Z.wait) + 's') : 'ZONE SHRINKING';
+    const out = !S.dropping && Math.hypot(ctrl.pos.x-Z.x, ctrl.pos.z-Z.z) > Z.r;
+    S.hud.querySelector('.br-warn').textContent = out ? 'GET TO THE SAFE ZONE' : '';
+    S.hud.querySelector('.hp b').style.width = Math.max(0, health.hp/health.max*100) + '%';
+    S.hud.querySelector('.ar b').style.width = Math.max(0, S.armor) + '%';
+    S.hud.querySelector('.br-feed').innerHTML = S.feed.map(t=>'<div>'+t+'</div>').join('');
+    drawMini();
+    const L = (!S.dropping && !health.dead) ? nearestLoot() : null;
+    if (S.prompt) { S.prompt.hidden = !L; if (L) S.prompt.textContent = (L.kind==='gun'?(cityItems[L.id]&&cityItems[L.id][0]||L.id):L.kind==='ammo'?'Ammo':L.kind==='armor'?'Armor plates':'Medkit') + '   ·   E / walk over'; }
+    if (L && Math.hypot(L.x-ctrl.pos.x, L.z-ctrl.pos.z)<1.35) pickup(L);
+  }
+  function endMatch(win) {
+    if (S.ended) return;
+    S.ended = true; S.dropping = false;
+    const place = win ? 1 : aliveCount()+1;
+    S.endEl = document.createElement('div'); S.endEl.id = 'gca-br-end';
+    S.endEl.innerHTML = '<div class="card"><h2>'+(win?'VICTORY ROYALE':'ELIMINATED')+'</h2><p>#'+place+'  ·  '+S.kills+' kills</p><button class="again">PLAY AGAIN</button><button class="free">FREE ROAM</button></div>';
+    document.body.appendChild(S.endEl);
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch(_) {}
+    S.endEl.querySelector('.again').onclick = () => { stop(false); start(); };
+    S.endEl.querySelector('.free').onclick = () => { stop(true); };
+  }
+  function onDeath() { if (!S.on) return; feed('You were eliminated'); endMatch(false); }
+  function start() {
+    if (!hud.started || !world) { setTimeout(start, 400); return false; }
+    try { gcaSkyDrop.end(); } catch(_) {}
+    stop(false);
+    ui(); clearWorld();
+    S.on = true; S.ended = false; S.armor = 0; S.kills = 0; S.feed = []; S.t = 0;
+    health.hp = health.max; health.dead = false;
+    try { selectCityWeapon(''); } catch(_) {}
+    const c = islandCenter();
+    spawnLoot(c); spawnBots(c); startDrop();
+    S.alive = aliveCount();
+    if (S.hud) S.hud.hidden = false;
+    return true;
+  }
+  function stop(free) {
+    S.on = false; S.dropping = false; S.chute = false; S.ended = false;
+    clearWorld();
+    window.gcaWantMode = 'freeroam';
+    if (free && S.home) {
+      health.dead = false; health.hp = health.max;
+      ctrl.reset({ x:S.home.x, y:S.home.y, z:S.home.z }, S.home.facing||Math.PI);
+      try { prev = ctrl.snapshot(); } catch(_) {}
+      hud.toast('Free Roam', 1.4);
+      try { if (!TOUCH && hud.started) input.requestLock(); } catch(_) {}
+    }
+  }
+  function tick(dt) {
+    if (!S.on) return;
+    S.t += dt;
+    if (S.dropping) {
+      if (S.hint) S.hint.hidden = false;
+    } else {
+      tickZone(dt); tickBots(dt);
+      if (input.keys && (input.keys.has('KeyE') || input.keys.has('KeyT'))) { const L=nearestLoot(); if (L) pickup(L); }
+      for (const L of S.loot) { if (!L.taken && L.g) { L.g.rotation.y += dt*1.4; L.g.position.y = L.y + Math.sin(S.t*3+L.x)*.06; } }
+    }
+    hudTick();
+    if (!S.ended && !health.dead && aliveCount()<=1) endMatch(true);
+  }
+  return { start, stop, tick, dropStep, hit, onDeath, drawMap, targets: () => S.bots.filter(b=>!b.dead), isBot: (t) => !!(t && t.br),
+    get on(){ return S.on; }, get dropping(){ return S.dropping; }, get armor(){ return S.armor; }, set armor(v){ S.armor=v; }, S };
+})();
+window.gcaBR = gcaBR;
+
 requestAnimationFrame(frame);
 window.__lab = { get gcaReplay() { return gcaReplay; }, get gcaHomes() { return gcaHomes; }, get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
-Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped }); Object.defineProperty(window.__lab, 'net', { get: () => net }); Object.defineProperty(window.__lab, 'vehicles', { get: () => vehicles });   // v1.0.21 test hooks
+Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera, gcaBR }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped }); Object.defineProperty(window.__lab, 'net', { get: () => net }); Object.defineProperty(window.__lab, 'vehicles', { get: () => vehicles });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
 // ---------------------------------------------------------------- map import
