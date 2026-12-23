@@ -8,6 +8,7 @@
 //                                      also() can write other rows in the same save. Throw Refuse('why') in fn to undo it all.
 //   dropAt(ctx, area, item, n, pos)    put items on the ground, inside a change()'s `also`; returns what announces them
 //   dropAll(ctx, area, lost, by, pos)  what a dead player lost, their backpack as one thing with everything in it
+//   becomeClass(ctx, session, key)     another class, inside a change(); call classChanged(ctx, session) once that's saved
 //   giveOrChest(ctx, inv, id, n)       into the backpack, or the chest when that's full, inside a change()
 //   sendStats(ctx, session)            health, mana, level and so on to that player
 //
@@ -33,7 +34,7 @@ function bagOf(ctx, session) {
   if (!b) {
     const c = session.character;
     c.data.inv ||= {};
-    b = { sent: picture(c), dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
+    b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
     bags.set(session, b);
@@ -58,6 +59,7 @@ function differences(was, now) {
 }
 function sendChanges(ctx, session) {
   const b = bagOf(ctx, session);
+  tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
@@ -70,13 +72,14 @@ function sendChanges(ctx, session) {
 }
 export function sendStats(ctx, session) {
   const c = syncSession(session, ctx), inv = inventoryOf(ctx, session);
+  tellClass(ctx, session);
   session.send({ t: 'stats', hp: c.hp, maxHp: maxHp(c, ctx), mana: c.mana, maxMana: maxMana(c, ctx), xp: c.xp, level: c.level, cap: inv.bagSize(), stamina: c.data.inv.stamina?.m ?? 0 });
 }
 
 // ---------- changing it safely
 
 export function change(ctx, sessions, fn, also = null) {
-  const before = sessions.map((s) => ({ s, b: bagOf(ctx, s), c: s.character, inv: structuredClone(s.character.data.inv), hp: s.character.hp, mana: s.character.mana, rev: s.character.rev, seen: s.character.lastSeen }));
+  const before = sessions.map((s) => ({ s, b: bagOf(ctx, s), c: s.character, inv: structuredClone(s.character.data.inv), hp: s.character.hp, mana: s.character.mana, rev: s.character.rev, seen: s.character.lastSeen, vocation: s.character.vocation, look: s.character.look, dresses: s.character.data.dresses }));
   try {
     return ctx.db.transaction(() => {
       const result = fn();
@@ -86,14 +89,54 @@ export function change(ctx, sessions, fn, also = null) {
     });
   } catch (e) {
     for (const o of before) {
-      Object.assign(o.c, { hp: o.hp, mana: o.mana, rev: o.rev, lastSeen: o.seen });
+      Object.assign(o.c, { hp: o.hp, mana: o.mana, rev: o.rev, lastSeen: o.seen, vocation: o.vocation, look: o.look });
+      if (o.dresses) o.c.data.dresses = o.dresses; else delete o.c.data.dresses;
       o.c.data.inv = o.inv;
       o.b.inv.data = o.inv;
+      o.b.inv.current = o.vocation;
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
     throw e;
   }
+}
+
+// ---------- classes: each is a character of its own (setOutfit in the game's main script)
+
+const FALCON = 40300;
+/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with nothing but a golden falcon; one
+ *  they played carries on with its own level, skills, things, gold and pets. The chest and the skill tree are shared. */
+export function becomeClass(ctx, session, key) {
+  const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
+  const fresh = !inv.hasLegend(key), { dress } = c.look || {}, dresses = { ...c.data.dresses, ...(dress && { [c.vocation]: dress }) };
+  c.vocation = key;
+  inv.setLegend(key);
+  if (!((inv.L.exp || 0) >= start)) inv.L.exp = start;
+  if (!inv.L.falcon) { inv.L.falcon = true; if (!inv.give(FALCON, 1)) inv.data.chest.push(FALCON); }
+  inv.changed();
+  if (dress) c.data.dresses = dresses;     // each class's outfit stays as it was worn; the hat goes along
+  c.look = { ...c.look, outfit: key, ...(dress && { dress: { style: '', addons: [], colors: {}, ...dresses[key], hat: dress.hat } }) };
+  syncSession(session, ctx);
+  c.hp = fresh ? maxHp(c, ctx) : Math.min(c.hp, maxHp(c, ctx));
+  c.mana = fresh ? maxMana(c, ctx) : Math.min(c.mana, maxMana(c, ctx));
+  bagOf(ctx, session).fresh = fresh;
+}
+/** tell their game which class they are now, before anything else about it */
+function tellClass(ctx, session) {
+  const b = bagOf(ctx, session), c = session.character;
+  if (b.voc === c.vocation) return;
+  b.voc = c.vocation;
+  b.sent = { ...b.sent, mine: picture(c).mine };
+  session.send({ t: 'class', vocation: c.vocation, legend: c.data.inv.legends[c.vocation], look: c.look, fresh: !!b.fresh });
+  const m = { t: 'join', ...playerLook(session) };
+  for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send(m);
+}
+/** after a becomeClass() was saved */
+export function classChanged(ctx, session) {
+  session.topLevel = null;     // how fast they may go (players.mjs)
+  sendStats(ctx, session);
+  sendChanges(ctx, session);
+  ctx.emit('player:class', session);
 }
 
 /** Into the backpack (true), or the chest when that's full (false), inside a change(). Things that stack join their stack there,

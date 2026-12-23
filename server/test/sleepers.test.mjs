@@ -13,6 +13,7 @@ import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
 import { rested, safeToSleep, staminaMul, STAM } from '../src/sleepers.mjs';
+import { asClass } from './as-class.mjs';
 
 const GOLD = 2148, MACE = 2398, HELMET = 2461, WILD = [-120, -160];
 
@@ -47,7 +48,7 @@ async function world(t) {
   w.person = async (name, exp = 20000) => {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const { character: { id } } = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const { character: { id } } = asClass(w.server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const c = w.ctx.db.characters.byId(id); c.data.inv.legends.knight.exp = exp; assert.ok(w.ctx.db.characters.save(c));
     return { id, saved: () => w.ctx.db.characters.byId(id), async join() {
       const p = { got: [], closed: false }, ws = new WebSocket(`ws://localhost:${w.server.port}/ws`);

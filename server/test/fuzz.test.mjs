@@ -13,6 +13,7 @@ import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
+import { asClass } from './as-class.mjs';
 
 const FOR_MS = Number(process.env.FUZZ_MS) || 7000;   // long enough for every kind of message to get past the checks a few times
 const seed = Number(process.env.FUZZ_SEED) || Date.now() % 1e9;
@@ -82,7 +83,7 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   async function join(name) {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const { character } = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const { character } = asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const p = { ws: new WebSocket(url.replace('http', 'ws') + '/ws'), got: [], closed: false };
     p.ws.on('error', () => {}); p.ws.on('close', () => { p.closed = true; }); p.ws.on('message', (d) => { if (p.keep) p.got.push(JSON.parse(d)); });
     await new Promise((r) => p.ws.on('open', r));

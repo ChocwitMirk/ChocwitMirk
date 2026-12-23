@@ -6,6 +6,8 @@ import { loadGameModules } from '../shared/game-modules.mjs';
 import { openDb } from '../src/db/index.mjs';
 import { hashPassword } from '../src/accounts.mjs';
 import { routes, start, stop, loadForEnter, cleanLook, playerLook } from '../src/characters.mjs';
+import { asClass } from './as-class.mjs';
+
 
 const game = loadGameModules().modules;
 const SPAWN = { x: 10, y: 1.5, z: -20, yaw: 3.14 };
@@ -23,7 +25,7 @@ function server(t) {
     const account = ctx.db.accounts.create({ name, passHash }), token = `token-${name}`;
     ctx.db.sessions.create({ token, accountId: account.id, expiresAt: Date.now() + 1e6 });
     const call = async (method, body, id) => (await routes.find((r) => r.method === method).handler({ token, ip: '::1', params: { id: String(id) } }, body, ctx)).json;
-    const make = async (n, vocation = 'knight', look = {}) => (await call('POST', { name: n, vocation, look })).character;
+    const make = async (n, vocation = 'knight', look = {}) => asClass(ctx, await call('POST', { name: n, look }), vocation).character;
     const enter = (id) => {
       const r = loadForEnter(ctx, { token, characterId: id });
       if (!r.ok) return r;
@@ -36,24 +38,21 @@ function server(t) {
   return { ctx, user };
 }
 
-test('create each open class, list them, and they start as the game starts them', async (t) => {
+test('everyone starts as in single player: a level 1 human with nothing, whatever class is asked for', async (t) => {
   const { ctx, user } = server(t), u = user('Bob');
-  for (const [i, v] of ['knight', 'paladin', 'sorcerer', 'druid'].entries()) {
-    const s = await u.make(`hero ${'abcd'[i]}`, v), c = ctx.db.characters.byId(s.id), L = c.data.inv.legends[v];
-    assert.deepEqual(s, { id: s.id, name: `Hero ${'abcd'[i]}`, vocation: v, level: 8, area: 'rookgaard', lastSeen: null });
-    assert.deepEqual([c.xp, c.hp, c.mana, c.x, c.z], [4200, 135, 70, 10, -20]);
-    assert.ok(L.equip.weapon && L.equip.pack, v);
-    assert.deepEqual(Object.keys(c.data.inv.legends), [v], 'nothing left over from another character');
-    if (v === 'paladin') assert.equal(L.stack[2544], 100);
+  for (const [i, asked] of [undefined, 'knight', '__proto__'].entries()) {
+    const s = (await u.call('POST', { name: `hero ${'abc'[i]}`, vocation: asked, look: { outfit: 'knight' } })).character, c = ctx.db.characters.byId(s.id), { legends } = c.data.inv;
+    assert.deepEqual(s, { id: s.id, name: `Hero ${'abc'[i]}`, vocation: 'none', level: 1, area: 'rookgaard', lastSeen: null });
+    assert.deepEqual([c.xp, c.hp, c.mana, c.x, c.z, c.look.outfit], [0, 100, 35, 10, -20, 'none']);
+    assert.deepEqual([Object.keys(legends), legends.none.equip, legends.none.bag, legends.none.exp], [['none'], {}, [], 0]);
   }
-  assert.equal((await u.call('GET')).characters.length, 4);
+  assert.equal((await u.call('GET')).characters.length, 3);
   assert.deepEqual(ctx.errors, []);
 });
 
-test('bad names, classes and too many characters are refused', async (t) => {
+test('bad names and too many characters are refused', async (t) => {
   const { user } = server(t), u = user('Bob');
   for (const n of ['ab', 'x'.repeat(21), 'Bob  Two', ' Bob', 'Bob ', 'Bob1', 'Bób', "Bob'; --", 'GM Bob', 'admin', 'Rat', 'naji', null, ['Bob']]) await assert.rejects(u.make(n), { code: 'bad_request' }, String(n));
-  for (const v of ['none', 'monk', 'necromancer', 'wizard', '__proto__', undefined]) await assert.rejects(u.call('POST', { name: 'Fine', vocation: v }), { code: 'bad_request' }, String(v));
   await u.make('Fine');
   await assert.rejects(user('Eve').make('FINE'), { status: 409, code: 'name_taken' });
   for (let i = 0; i < 9; i++) await u.make(`More ${'abcdefghi'[i]}`);

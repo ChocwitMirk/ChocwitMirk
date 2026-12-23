@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.108 (2026-12-23)
+
+- **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes
+  from level 8, each with its own level, skills and things, as in single player. New `class` message in PROTOCOL.md. Characters made
+  before keep everything. Needs game v0.7.413. Nobody gets god mode online any more. ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
+
 ## 0.0.107 (2026-12-23)
 
 - **T1** Tests only: the goblin raid test no longer fails now and then. A third goblin could take one of the chest's two things, and a goblin that had
