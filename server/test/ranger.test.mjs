@@ -71,6 +71,19 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   const hitOn = (r) => until('a hit', () => p.of('hit').find((m) => m.to.nid === r.nid));
   const shoot = async (r, roll, more) => { await say(at(r, more), roll); const h = await hitOn(r); Math.random = random; return h; };
 
+  // L19: a new Ranger has a bow and no arrows: 100 come with the first shot, once for each kind, also when it hits nobody
+  const shots = async (weapon, id, m) => { change(ctx, [session], () => { inv.L.equip = { weapon }; inv.changed(); }); await say(m, 0.3); await until('told', () => p.of('sys').some((q) => /here are 100/.test(q.text))); Math.random = random; assert.equal(inv.coins(id), 99); };
+  const first = bear(0, 6); await awake(first);
+  const none = () => { inv.L.bag = inv.L.bag.filter((id) => id !== ARROWS && id !== BOLTS); delete inv.L.stack[ARROWS]; delete inv.L.stack[BOLTS]; };
+  none(); const bag = inv.L.bag; change(ctx, [session], () => { inv.L.equip = { weapon: BOW }; inv.L.bag = Array(60).fill(2376); inv.changed(); });
+  await say(at(first)); await until('no room', () => p.of('sys').some((q) => /Make room in your backpack/.test(q.text))); assert.ok(!inv.L.ammoGift?.arrow, 'and they still come later');
+  change(ctx, [session], () => { inv.L.bag = bag; inv.changed(); });
+  await shots(BOW, ARROWS, at(first)); await shots(XBOW, BOLTS, { t: 'shoot', move: 'bowShot', x: P.x + 5, z: P.z });
+  change(ctx, [session], () => { none(); inv.L.equip = { weapon: BOW }; inv.changed(); });
+  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Grizzly/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
+  first.stuck = []; C.remove(first);
+  change(ctx, [session], () => { inv.give(ARROWS, 100); inv.changed(); });
+
   // an arrow stays in the creature, at most 10 of them, and they fall beside the body
   wear(BOW, ARROWS);
   const foe = bear(0, 6); await awake(foe);

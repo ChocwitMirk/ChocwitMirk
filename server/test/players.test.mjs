@@ -215,6 +215,15 @@ test('chat: say, yell, private, party, /online, too fast', async () => {
   assert.equal(b.of('chat').length, 2);
 });
 
+test('a line that starts with / and is no command is never said out loud (L19)', async () => {
+  const ctx = await setup(), a = await ctx.join(1), b = await ctx.join(2);
+  for (const [text, answer, ch = 'say'] of [['/w Player b psst', /Write it as \/w Name: message/], ['/tell Player b hi', /Write it as \/w Name: message/], ['/W', /\/w Name/], ['/y', /\/y message/, 'yell'], ['/dance', /no command "\/dance"/]]) {
+    a.do({ t: 'chat', ch, text });
+    assert.match(a.of('sys').at(-1).text, answer);
+  }
+  assert.deepEqual([a.of('chat').length, b.of('chat').length], [0, 0]);
+});
+
 test('emotes and effects go to players who can see you', async () => {
   const ctx = await setup(), a = await ctx.join(1), b = await ctx.join(2);
   ctx.beat(2);
