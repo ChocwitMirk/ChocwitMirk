@@ -240,7 +240,7 @@ the rest to Claude in CM's project.
 **Reports** (newest first)
 
 - **A Ranger can hardly shoot while a Knight hits him** · for Levi's Claude · Freddy (played by Claude), 2026-12-23
-  - What I did: a level 40 Ranger with a bow, aim held, shot at a level 40 Knight right next to him for 10 seconds, five times. Then the same with the Knight standing still
+  - What I did: a level 40 Ranger with a bow, aim held, shot at a level 40 Knight right next to him for 10 seconds, four times. Then the same with the Knight standing still
   - What happened: 1 or 2 arrows hit while the Knight was swinging, both for quick shots and for drawn ones. With the Knight standing still it was 10. A Sorcerer in the same place still landed 11 to 13 of 16. My guess is that the Knight's hard blows stagger the Ranger and break off the draw each time
   - What I expected: fewer shots under pressure, but not almost none
   - Class, level and place: Ranger and Knight, level 40, skill 40, Settler's Isle, in a party with friendly fire on
