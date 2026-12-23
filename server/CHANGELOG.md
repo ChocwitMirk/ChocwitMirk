@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.110 (2026-12-23)
 
 - **S72** Signing off somewhere safe without a bed (you vanish in a puff) now gives no rest while you're away, as CM said:
-  no bed recovery. It used to give a quarter. You're told so when you come back. ([PR TBD])
+  no bed recovery. It used to give a quarter. You're told so when you come back. ([PR 525](https://github.com/ChocwitMirk/ChocwitMirk/pull/525))
 
 ## 0.0.109 (2026-12-23)
 
