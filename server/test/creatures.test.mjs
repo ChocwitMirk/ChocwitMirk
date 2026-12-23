@@ -303,7 +303,7 @@ test('players near hear what a creature says and see it heal; its spell flies be
   const a = player(ctx, 1, r.x + 6, r.z), b = player(ctx, 2, r.x + 40, r.z);
   run(ctx, 0.3);
   C.sim.say(r, 'Eye for eye!'); C.sim.onCreatureHeal(r, 12);
-  const does = (p) => p.sent.filter((m) => m.t === 'cdoes');
+  const does = (p) => p.sent.filter((m) => m.t === 'cdoes' && m.nid === r.nid);   // its neighbours talk too
   assert.deepEqual(does(a), [{ t: 'cdoes', nid: r.nid, say: 'Eye for eye!' }, { t: 'cdoes', nid: r.nid, heal: 12 }]);
   assert.deepEqual(does(b), [{ t: 'cdoes', nid: r.nid, heal: 12 }]);
   C.all.forEach((q) => { if (q !== r) C.remove(q); }); events.length = a.sent.length = 0; r.spellT = 1e9;

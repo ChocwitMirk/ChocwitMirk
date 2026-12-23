@@ -102,7 +102,7 @@ test('on a real server: a long break, a shield raised in time, and a bite you ca
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-late-'));
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } }), { ctx } = server;
+  const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } }), { ctx } = server;
   const lag = await startLag({ to: `http://localhost:${server.port}`, ping: [100, 200], lose: 0, every: [0, 0] });
   t.after(async () => { await lag.stop(); await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const post = async (url, body, token) => (await fetch(lag.url + url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } })).json();

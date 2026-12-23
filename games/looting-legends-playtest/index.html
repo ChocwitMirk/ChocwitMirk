@@ -9285,9 +9285,9 @@ function makeCaveVolume(data, heightAt) {
   const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k)); return b + (a - b) * h - k * h * (1 - h); };
 
   // the cave, kept under its roof of rock (the old cave mouths when data.open)
-  function carve(x, y, z) {
+  function carve(x, y, z, h) {   // h: the land's height there, if you have it already
     const d = tubes(x, y, z);
-    return open || d >= 99 ? d : Math.max(d, y - (H(x, z) - roof));
+    return open || d >= 99 ? d : Math.max(d, y - ((h ?? H(x, z)) - roof));
   }
   function tubes(x, y, z) {
     if (!box || x < box.min[0] || x > box.max[0] || y < box.min[1] || y > box.max[1] || z < box.min[2] || z > box.max[2]) return 99;
@@ -9318,7 +9318,7 @@ function makeCaveVolume(data, heightAt) {
   }
   const H = (x, z) => { const h = heightAt(x, z); return Number.isFinite(h) ? h : -1e9; };
   // rock: under the ground and not carved out
-  const solid = (x, y, z) => y < H(x, z) && carve(x, y, z) > 0;
+  const solid = (x, y, z, h = H(x, z)) => y < h && carve(x, y, z, h) > 0;
   const inBox = (x, z, pad = 0) => !!box && x >= box.min[0] - pad && x <= box.max[0] + pad && z >= box.min[2] - pad && z <= box.max[2] + pad;
   // is there a cave floor with room to stand anywhere from y1 down to y0? (the map's question, for every metre of an area)
   // Only looks at heights where a tube can be: outside them carve() is never below 0.
@@ -9339,18 +9339,18 @@ function makeCaveVolume(data, heightAt) {
   // Never, unless data.open: the roof of rock covers every cave.
   const hole = (x, z) => open && inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
   // is this point in a cave, under the ground? (for the lights and the sky)
-  const under = (x, y, z) => inBox(x, z) && y < H(x, z) - 0.6 && carve(x, y, z) < 0;
+  const under = (x, y, z) => { if (!inBox(x, z)) return false; const h = H(x, z); return y < h - 0.6 && carve(x, y, z, h) < 0; };
 
   // the highest ground at or below maxY at (x, z): cave floors, or the terrain where it is still there
   function floorBelow(x, z, maxY, reach = 10) {
     if (!inBox(x, z, 1)) return null;
-    const step = 0.2;
-    let y = maxY, wasAir = !solid(x, y, z);
+    const step = 0.2, h = H(x, z);
+    let y = maxY, wasAir = !solid(x, y, z, h);
     for (let i = 0; i < reach / step; i++) {
-      const y2 = y - step, air2 = !solid(x, y2, z);
+      const y2 = y - step, air2 = !solid(x, y2, z, h);
       if (wasAir && !air2) {                                       // air above, rock below: refine the boundary
         let lo = y2, hi = y;
-        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (solid(x, m, z)) lo = m; else hi = m; }
+        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (solid(x, m, z, h)) lo = m; else hi = m; }
         return hi;
       }
       wasAir = air2; y = y2;
@@ -9359,8 +9359,9 @@ function makeCaveVolume(data, heightAt) {
   }
   // the lowest rock above y at (x, z), for heads and cameras (null: open sky)
   function ceilingAbove(x, z, y, reach = 6) {
-    if (!inBox(x, z, 1) || y > H(x, z)) return null;
-    for (let k = 0.2; k <= reach; k += 0.2) if (solid(x, y + k, z)) return y + k - 0.2;
+    const h = inBox(x, z, 1) ? H(x, z) : -Infinity;
+    if (y > h) return null;
+    for (let k = 0.2; k <= reach; k += 0.2) if (solid(x, y + k, z, h)) return y + k - 0.2;
     return null;
   }
   // push a standing body (feet at y, radius r, height h) out of the cave walls, sideways. Returns [dx, dz].
@@ -42606,14 +42607,14 @@ function convertCmworld(d, opts = {}) {
 
   // ---- ground colours: painted materials, a little noise, rock on steep ground, sea bed under water
   const colors = new Uint8Array(N * N * 3);
-  const H = (i, j) => heights[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
-  for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
+  const top = Math.min(layers, 8);
+  for (let j = 0, k = 0, nz = 1; j < N; j++) for (let i = 0; i < N; i++, k++) {
     let r = 0, g = 0, b = 0, s = 0;
-    if (W) for (let L = 0; L < Math.min(layers, 8); L++) { const w = W[k * layers + L]; if (w) { r += PAL[L][0] * w; g += PAL[L][1] * w; b += PAL[L][2] * w; s += w; } }
+    if (W) for (let L = 0; L < top; L++) { const w = W[k * layers + L]; if (w) { r += PAL[L][0] * w; g += PAL[L][1] * w; b += PAL[L][2] * w; s += w; } }
     if (s) { r /= s; g /= s; b /= s; } else { r = PAL[0][0]; g = PAL[0][1]; b = PAL[0][2]; }
-    const nz = 1 + 0.05 * (hash2(i >> 3, j >> 3) * 2 - 1) * 1.6;
+    if (!(i & 7)) nz = 1 + 0.05 * (hash2(i >> 3, j >> 3) * 2 - 1) * 1.6;
     r *= nz; g *= nz; b *= nz;
-    const gx = (H(i + 1, j) - H(i - 1, j)) / 2, gz = (H(i, j + 1) - H(i, j - 1)) / 2;
+    const gx = (heights[i < N - 1 ? k + 1 : k] - heights[i ? k - 1 : k]) / 2, gz = (heights[j < N - 1 ? k + N : k] - heights[j ? k - N : k]) / 2;
     // v0.7.315: snow holds on steeper slopes than other ground (rock shows from about 55 degrees, not 42)
     const snowShare = W && s ? W[k * layers + 7] / s : 0;
     const st = Math.max(0, Math.min(1, (Math.hypot(gx, gz) - 0.9 - 0.55 * snowShare) / 0.8));
@@ -42629,7 +42630,9 @@ function convertCmworld(d, opts = {}) {
   const GR = T.ground && T.ground.data ? b64bytes(T.ground.data) : null;
   if (GR && GR.length >= cells * cells) {
     const tc = {}; for (const id in GT) { const q = { c1: GT[id][0], c2: GT[id][1] }; tc[id] = [[(q.c1 >> 16) & 255, (q.c1 >> 8) & 255, q.c1 & 255], [(q.c2 >> 16) & 255, (q.c2 >> 8) & 255, q.c2 & 255]]; }
+    const floor = (a, b) => a >= 0 && b >= 0 && a < cells && b < cells && !!tc[GR[b * cells + a]];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!floor(i - 1, j - 1) && !floor(i, j - 1) && !floor(i - 1, j) && !floor(i, j)) continue;   // nearly everywhere
       const cnt = {}; let best = 0, bn = 0;
       for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= cells || b >= cells) continue; const id = GR[b * cells + a]; if (!tc[id]) continue; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > bn) { bn = cnt[id]; best = id; } }
       if (bn < 1) continue;   // v0.7.277: one point further, under the walls

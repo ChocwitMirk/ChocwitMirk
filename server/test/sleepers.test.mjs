@@ -38,10 +38,10 @@ async function world(t) {
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
   const log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) };
-  const w = { errors, server: await startServer({ config, log }) };
+  const w = { errors, server: await startServer({ config, areas: ['island', 'rookgaard'], log }) };
   t.after(async () => { await w.server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
   Object.defineProperty(w, 'ctx', { get: () => w.server.ctx });
-  w.restart = async () => { await w.server.stop(); w.server = await startServer({ config, log }); };
+  w.restart = async () => { await w.server.stop(); w.server = await startServer({ config, areas: ['island', 'rookgaard'], log }); };
   const post = async (where, body, token) => (await fetch(`http://localhost:${w.server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
   const until = w.until = async (what, fn) => { for (let i = 0; i < 250; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   /** a character, and a function that brings it into the world */
