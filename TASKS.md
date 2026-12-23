@@ -87,7 +87,6 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | Job | What to do | Status |
 |---|---|---|
 | T7 | Deer stay bunched up online instead of spreading over the whole island. Single player does it with `spreadSpot` in `updateMapSpawns`; see "Creatures online" in [S41](server/handoff/S41.md) | next |
-| L3 | Knight: every attack move and spell, blocking and parrying with a shield and with a two-handed weapon, and blocking what creatures throw or shoot | assigned |
 | L4 | Ranger: every spell and shot, range, ammunition being used up, and whether you can shoot through walls and rock | assigned |
 | L5 | Sorcerer: every spell and wand, mana use, magic level, and Shapeshift | assigned |
 | L6 | Druid: every spell and rod, healing yourself and others, and poison | assigned |
@@ -183,6 +182,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · A Knight fights online as in single player: sweeps, clubs, stuns, and blocking what creatures throw ([543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
 - 2026-12-23 · Levi's Claude · Spears can be thrown online, as in single player ([541](https://github.com/ChocwitMirk/ChocwitMirk/pull/541))
 - 2026-12-23 · Levi's Claude · Special arrows and bolts poison, burst, burn, slow and jump online, as in single player ([539](https://github.com/ChocwitMirk/ChocwitMirk/pull/539))
 - 2026-12-23 · Claude · Santa hats stay on sleeping heads, and a clearer class line in the quest log ([534](https://github.com/ChocwitMirk/ChocwitMirk/pull/534))

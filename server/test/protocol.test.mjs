@@ -49,6 +49,7 @@ const GOOD_SERVER = {
   cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 },
   pet: { t: 'pet', nid: 9, owner: 4, id: 'pabc12', name: 'Nibbles', level: 3, ride: false },
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
+  thrown: { t: 'thrown', from: 9, to: 4, look: 'stone', secs: 0.5 },
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
   skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, wall: { t: 'wall', look: 'magic', x: 1, y: 0, z: 2, secs: 20 }, field: { t: 'field', kind: 'fire', x: 1, y: 0, z: 2, secs: 120 }, buff: { t: 'buff', kind: 'speed', secs: 33, mul: 1.3, name: 'Haste' }, marks: { t: 'marks', eyes: 'red', left: 3600, bounty: 500 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
   class: { t: 'class', vocation: 'knight', legend: { exp: 4200, bag: [], equip: {} }, look: { height: 1 }, fresh: true },

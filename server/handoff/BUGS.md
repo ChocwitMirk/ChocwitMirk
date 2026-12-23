@@ -62,6 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Sweeping blows hurt only one creature, clubs didn't push or stun, and shields didn't stop thrown stones or arrows (543)
 - Spears couldn't be thrown at all (541)
 - Special arrows and bolts did only their plain damage, and a storm arrow used up two (539)
 - Santa hats floated in the air above people lying asleep (534)

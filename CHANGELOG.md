@@ -1,3 +1,9 @@
+## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.421: a Knight fights online as in single player
+- Online, a sweeping blow hurts everything in front of you, as in single player. Before, it hurt only one creature. Clubs knock back harder and their big blows stun, and trained fists can stun small creatures.
+- Stones, spears, arrows and bolts from creatures really fly online, and a raised shield or two-handed weapon can block or parry them. Magic still goes through.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.118.
+- Rollback revision: `e78660e`
+
 ## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.420: spears can be thrown online
 - Online, a spear can be thrown as in single player. The longer you wind up, the harder and further it goes. A hit stays in the creature and falls beside it when it dies; a miss sticks in the ground. Anyone can take it.
 - It breaks after 3 to 10 throws, and remembers how often it was thrown. The next one from your backpack goes straight in your hand.
