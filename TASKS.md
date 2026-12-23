@@ -164,7 +164,22 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- None open. Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
+- **The Captain's training net never catches anything** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: did Captain Seahorse's rat job, took his old training net, wore a rat down to 5 of 20 health in the Home Island sewers, and swung.
+  - What happened: "The training net is too worn for these critters. It only works on the Home Island." I was on the Home Island. The check in
+    `server/src/pets.mjs` (line 158) looks the wrong way round: it lets you catch at z above -235, which is the Hunting Island, while the game's own
+    `starterShore` says the Home Island is below -235. The game page refuses on the Hunting Island, so the net works nowhere.
+  - What I expected: to catch the rat.
+  - Class, level and place: Human, level 4, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- **Feels: the first levels are slow and rats are deadly without a weapon** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: played a new human who was given nothing, on rats and cave rats.
+  - What happened: rats killed me twice before level 4, because several come at once and health comes back slowly (7 points in 40 seconds after eating).
+    A rat pays about 3 gold, so the first weapon in the catalog (a hand axe, 40 gold) took 18 rats. I was level 5 after about 25 minutes of hunting.
+  - What I expected: a starting weapon for the human, as each class now gets, or a hint to buy the hand axe first.
+  - Class, level and place: Human, level 1 to 5, Home Island and Hunting Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
 ## Waiting for CM
