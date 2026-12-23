@@ -184,6 +184,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **You can't climb up to the dragon lair on Kyra** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** walked, ran and jumped up the mountain to the lair's entrance (-359, 190), from three places below it.
+  - **What happened:** I got stuck about 3 m in front of it every time, at 17 to 18 m height, and slid back. The way out works: you come out at the entrance, but after a few steps down you can't get back in.
+  - **Why:** the ground there is 51 to 55 degrees steep, and `maxSlopeDeg` is 50. `test/reach.test.mjs` lets its walker climb 0.55 m for every 0.3 m, which is 61 degrees, so the test says the place can be reached. Other places could hide behind that too.
+  - **What I expected:** a path up to the entrance.
+  - **Class, level and place:** Knight, level 38, Kyra
+  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.440
 - **On a phone or tablet nothing can be looted, talked to or opened** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
   - **What I did:** played with touch only. I killed a rat and stood next to its body, and stood next to Captain Seahorse.
   - **What happened:** there is no interact button. "E Talk to Captain Seahorse" shows, but tapping it does nothing. "E Loot rat" is above the top edge of the screen, so you don't even see it.
