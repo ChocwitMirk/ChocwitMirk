@@ -37,6 +37,7 @@ test('walls stop you from both sides, trees only when asked', () => {
   assert.ok(W.blocked(A, x, y, z));
   assert.equal(W.step(A, { x: x - 1.5, y, z }, { x: x + 1.5, y, z }), 'wall');
   assert.equal(W.step(A, { x, y, z: z + 1.5 }, { x, y, z: z - 1.5 }), 'wall');
+  assert.ok(rook.wallBetween({ x: x - 1, y, z }, { x: x + 1, y, z }) && rook.wallBetween({ x, y, z: z + 1 }, { x, y, z: z - 1 }), 'and no looting through them');
   const t = rook.boxes.find((q) => q.tag === 'trunk'), tx = (t.min[0] + t.max[0]) / 2, tz = (t.min[2] + t.max[2]) / 2;
   assert.ok(W.blocked(A, tx, t.min[1], tz));
   assert.equal(W.blocked(A, tx, t.min[1], tz, { soft: false }), null);
