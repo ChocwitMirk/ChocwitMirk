@@ -213,6 +213,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Thrusting a spear never gets stronger with training** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: as a level 40 Ranger with a royal spear, tapped attack at a Bear for 8 seconds, with distance fighting at 10, 40 and 60.
+  - What happened: 106, 101 and 102 damage a second, so training did nothing. A bow went from 14 to 92.
+  - Why: a thrust uses and trains fist fighting. `meleeSkill` in the game's combat rules knows only sword, axe and club, and a spear is a distance weapon.
+  - What I expected: that thrusting a spear uses distance fighting, or at least that the game says it doesn't.
+  - Class, level and place: Ranger, level 40, Settler's Isle.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.442.
 - **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
   - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
