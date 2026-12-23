@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.122 (2026-12-23)
 
 - Players can change their own password: **Change Password** at your characters, or `POST /api/password`. Every other login of the account ends, and whoever is playing on it is signed out. The `account` command of the server window signs them out too.
-- Opened supply drops stay opened after a restart. (PR_LINK)
+- Opened supply drops stay opened after a restart. ([PR 562](https://github.com/ChocwitMirk/ChocwitMirk/pull/562))
 
 ## 0.0.121 (2026-12-23)
 
