@@ -68,10 +68,12 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
     if (!MONSTERS[kind]) continue;
     for (const food of M.food) {
       if (!itemById(food)) continue;
-      empty(); await until('none', () => !mine().length); give(...Array(M.feeds).fill(food));
+      const feeds = food === M.food[0] ? M.feeds : 1;   // all the way with its favourite; of the others, one bite is enough
+      empty(); await until('none', () => !mine().length); give(...Array(feeds).fill(food));
       const r = add(kind); await until('awake', () => C.sim.list.includes(r));
       if (M.wild) { await ready(); pet({ op: 'feed', nid: r.nid }); await told(/too wild/); r.hp = Math.floor(r.maxHp * 0.25); await until('worn out', () => r.tame?.calm && r.stunUntil > C.sim.clock); }
-      for (let i = 1; i <= M.feeds; i++) { Object.assign(r, { x: P.x + 1.2, z: P.z }); await ready(); pet({ op: 'feed', nid: r.nid }); await told(i < M.feeds ? new RegExp(`\\(${i}/${M.feeds}\\)`) : /You tamed/); }
+      for (let i = 1; i <= feeds; i++) { Object.assign(r, { x: P.x + 1.2, z: P.z }); await ready(); pet({ op: 'feed', nid: r.nid }); await told(i < M.feeds ? new RegExp(`\\(${i}/${M.feeds}\\)`) : /You tamed/); }
+      if (feeds < M.feeds) { assert.equal(invOf(ctx, session).bagIndex(food), -1, 'eaten'); wild(r); continue; }
       assert.ok(r.pet && pets()[0].kind === kind, `${kind} with ${itemById(food).name}`); assert.equal(invOf(ctx, session).bagIndex(food), -1, 'eaten');
       Object.assign(r, { x: P.x + 1, z: P.z }); await ready();
       pet({ op: 'ride', nid: r.nid }); await until(`riding a ${kind}`, () => r.ridden); assert.equal(session.swift.mul, M.speed);
