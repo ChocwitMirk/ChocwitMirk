@@ -1,3 +1,11 @@
+## 2026-12-23 01:30 ET · Grok · GCA V1 v1.0.112: pause-menu Cheats with classic GTA codes
+
+- The pause menu has a **CHEATS** button and tab. It opens a scrollable Cheats panel in the same Settings look, with Back, ON/OFF pills, one-shot USE buttons, a GTA-style banner (`CHEAT ACTIVATED: ALL GUNS`), and Reset All Cheats.
+- Free Roam cheats: All Guns, No Cops, All Cops, Dodo flying cars, Fall Out the Sky, God Mode, Full Health & Armor, Infinite Ammo, Super Jump, Super Sprint, Moon Gravity, Explosive Bullets, Spawn Sports Car, and Money Boost (+$100,000).
+- Battle Royale turns every cheat off at match start so the drop stays fair. Esc and Resume still close the pause menu.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `9d2a28d`
+
 ## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
 
 - Parked and traffic cars sit on the road, keep a sensible width, get glossier paint, darker glass, rubber tyres, and small headlights and tail lights. Wheels are cut in as soon as the car is placed.
