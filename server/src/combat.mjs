@@ -4,7 +4,7 @@
 // CreatureSim.hit. A kill gives the monster file's experience and trains the weapon skill, through the game's Inventory.
 // Dying sends you back to the area's spawn with full health. See server/WIRING.md.
 
-import { inventoryOf, sendStats, change, dropAt } from './inventory.mjs';
+import { inventoryOf, sendStats, change, dropAll } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
@@ -78,7 +78,7 @@ export function deathLosses(ctx, inv, { wanted = false, random = Math.random } =
   if (pen.all || random() * 100 < pen.containerPct) {
     L.bag.forEach((id, i) => { if (id != null) out.items.push({ id, n: inv.slotCount(i) }); });
     L.bag = []; L.stack = {};
-    if (L.equip.pack) { out.items.push({ id: L.equip.pack, n: 1 }); delete L.equip.pack; }
+    if (L.equip.pack) { out.items.push({ id: L.equip.pack, n: 1, pack: true }); delete L.equip.pack; }
     if (L.gold) { out.items.push({ id: 2148, n: L.gold }); L.gold = 0; }   // the purse goes with the backpack (PACK_GOLD_WITH_BACKPACK)
     out.backpack = true;
   }
@@ -150,7 +150,7 @@ export function die(ctx, session, by) {
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
     show = change(ctx, [session], () => { lost = deathLosses(ctx, inv, { wanted }); c.hp = Math.max(1, c.hp); return lost; },
-      (l) => { const shows = l.items.map((it) => dropAt(ctx, area, it.id, it.n, at)); return () => shows.forEach((f) => f()); });
+      (l) => dropAll(ctx, area, l.items, c.name, at));
   } catch (e) { ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
   if (typeof show === 'function') show();
   session.send({ t: 'died', by: String(by).slice(0, 80), lost });
