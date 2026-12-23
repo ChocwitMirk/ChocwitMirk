@@ -1,29 +1,34 @@
-## 2026-12-23 02:55 ET · Levi's Claude · Looting Legends v0.7.429: a Druid fights and heals online as in single player
+## 2026-12-23 02:55 ET · Levi's Claude · Looting Legends v0.7.430: a Druid fights and heals online as in single player
 - Online, a healing rune heals the creature you aim at in first person, such as your pet, as in single player. Before, it healed you instead while the rune flew at the creature.
-- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, server/test/druid.test.mjs, server/handoff/L6.md. Server 0.0.127.
-- Rollback revision: `3bcc80e`
+- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, server/test/druid.test.mjs, server/handoff/L6.md. Server 0.0.128.
+- Rollback revision: `20efbda`
 
-## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.428: a Sorcerer fights online as in single player
+## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.429: a Sorcerer fights online as in single player
 - Online, Magic Shield and Protector now work against other players too, as in single player. You see in blue how much mana the shield used.
 - A wand fired at nothing, or at something that dies before the bolt lands, uses its mana as in single player. Before, it cost nothing.
 - A wand bolt still in the air when you cast a spell now does its damage.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, pvp.mjs, server/test/sorcerer.test.mjs, pvp.test.mjs, server/handoff/L5.md. Server 0.0.126.
-- Rollback revision: `3bcc80e`
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, pvp.mjs, server/test/sorcerer.test.mjs, pvp.test.mjs, server/handoff/L5.md. Server 0.0.127.
+- Rollback revision: `20efbda`
 
-## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.427: a Ranger's shots work online as in single player
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.428: a Ranger's shots work online as in single player
 - Online, arrows and bolts stay where they land, as in single player: in the ground, or in the creature, which drops them when it dies. 4 in 5 can be picked up again. Small stones fall beside what they hit.
 - How far you draw a bow or wind up a stone counts online now. Before, every shot counted as a little over half drawn.
 - An arrow or bolt you aim yourself hits what it meets, however far away. Before, crossbows did nothing past 8 m and aimed shots could still miss.
 - The server no longer lets arrows, bolts and thrown spears through walls and rock.
 - An arrow still in the air when you cast a spell now does its damage.
-- Files: games/looting-legends-playtest/index.html, server/src/arrows.mjs (new), combat.mjs, spears.mjs, inventory.mjs, server/test/ranger.test.mjs, server/handoff/L4.md. Server 0.0.125.
-- Rollback revision: `3bcc80e`
+- Files: games/looting-legends-playtest/index.html, server/src/arrows.mjs (new), combat.mjs, spears.mjs, inventory.mjs, server/test/ranger.test.mjs, server/handoff/L4.md. Server 0.0.126.
+- Rollback revision: `20efbda`
 
-## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.426: a Knight fights online as in single player
+## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.427: a Knight fights online as in single player
 - Online, a sweeping blow hurts everything in front of you, as in single player. Before, it hurt only one creature. Clubs knock back harder and their big blows stun, and trained fists can stun small creatures.
 - Stones, spears, arrows and bolts from creatures really fly online, and a raised shield or two-handed weapon can block or parry them. Magic still goes through.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.124.
-- Rollback revision: `3bcc80e`
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.125.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 07:55 ET · Claude · Looting Legends v0.7.426: no looting through walls
+- A body behind a wall, a shut door or cave rock can't be looted until you walk around to it (CM's rule). Over a fence and through a window still works. Works in single player and online.
+- Files: `games/looting-legends-playtest/index.html` (`World.wallBetween()`), `server/src/loot.mjs`, tests, notes (server 0.0.124). PR 565.
+- Rollback revision: `d93ce8e`
 
 ## 2026-12-23 07:50 ET · Grok · GCA V1 v1.0.112: FPS feel, stylized weapons, and gunplay cleanup
 
