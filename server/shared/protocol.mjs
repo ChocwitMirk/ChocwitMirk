@@ -47,9 +47,10 @@ const list = (rule, max) => (v) => {
   if (v.length > max) bad('too many entries');
   return v.map(rule);
 };
+/** a row of values; opt() ones at its end may be missing */
 const row = (...rules) => (v) => {
-  if (!Array.isArray(v) || v.length !== rules.length) bad('not a row of ' + rules.length);
-  return rules.map((r, i) => r(v[i]));
+  if (!Array.isArray(v) || v.length > rules.length || v.length < rules.filter((r) => !r.optional).length) bad('not a row of ' + rules.length);
+  return v.map((x, i) => rules[i](x));
 };
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const opt = (rule) => { const r = (v) => rule(v); r.optional = true; return r; };
@@ -99,6 +100,7 @@ const yaw = (v) => {                      // any angle, brought back to -pi..pi
 };
 const id = int(1, Number.MAX_SAFE_INTEGER);
 const seq = int(0, Number.MAX_SAFE_INTEGER);
+const clock = int(0, 99999);                      // a player's own clock in ms, starting over
 const areaKey = str(1, 32, /^[A-Za-z0-9_-]+$/);
 const anim = str(0, 120, /^[\x20-\x7e]*$/);
 const word = str(1, 40, /^[^\u0000-\u001f\u007f]+$/);
@@ -146,7 +148,7 @@ const CLIENT = {
   ping: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
   pong: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
   bye: {},
-  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey, at: opt(int(0, 99999)) },
+  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey, at: opt(clock) },
   look: { look },
   travel: { to: areaKey },
   attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), aimed: opt(bool) },
@@ -221,7 +223,7 @@ const SERVER = {
   area: { area: areaKey, pos, players: list(playerLook, 1000) },
   stay: { to: areaKey, message: line },
   falcon: { to: line },
-  st: { p: list(row(id, coord, height, coord, yaw, anim), 1000) },
+  st: { p: list(row(id, coord, height, coord, yaw, anim, opt(clock)), 1000) },
   join: LOOK_FIELDS,
   leave: { id, puff: opt(bool) },
   cpoly: { nid: id, secs: num(0, 3600) },
