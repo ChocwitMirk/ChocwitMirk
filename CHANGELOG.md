@@ -6,7 +6,7 @@ CM: "The game should spawn you in at lvl 1 as a regular human just like it was o
 - God mode (the N key) no longer works online. Anybody could use it to fly until the server pulled them back. Found by Freddy.
 - The quest log's "Choose a class" line is back online. Single player plays the same as before.
 - Files: `games/looting-legends-playtest/index.html`, `server/` (server 0.0.108), `TASKS.md`. Details: `server/handoff/C31.md`, PR 519.
-- Rollback revision: `310836b`
+- Rollback revision: `8b97dd1`
 
 ## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps
 
