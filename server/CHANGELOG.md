@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.129 (2026-12-23)
 
 - **L10** Many players: `npm run bots -- --hunt` lets bots of every class hunt. 50 of them keep a tick under 50 ms. Creatures are only
-  sent when they move or change, and far ones half as often, so players download about 40 to 50% less. (PRNUM)
+  sent when they move or change, and far ones half as often, so players download about 40 to 50% less. ([PR 559](https://github.com/ChocwitMirk/ChocwitMirk/pull/559))
 
 ## 0.0.128 (2026-12-23)
 
