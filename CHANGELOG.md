@@ -4,7 +4,7 @@ CM: "The game should spawn you in at lvl 1 as a regular human just like it was o
 - From level 8 the Oracle gives you a class and changes it whenever you like. Each class has its own level, skills, magic level, gear, gold and pets.
 - Characters that already exist online keep their class, level, skills and items.
 - The quest log's "Choose a class" line is back online. Single player plays the same as before.
-- Files: `games/looting-legends-playtest/index.html`, `server/` (server 0.0.108), `TASKS.md`. Details: `server/handoff/C31.md`, PR PRNUM.
+- Files: `games/looting-legends-playtest/index.html`, `server/` (server 0.0.108), `TASKS.md`. Details: `server/handoff/C31.md`, PR 519.
 - Rollback revision: `310836b`
 
 ## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps

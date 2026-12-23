@@ -109,7 +109,7 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
   T1 to T3 have started: [510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510) and
   [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) are their claims.
 - **T1 and T2, changed:** new online characters now start as a level 1 human and get their class from the Oracle at level 8
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM)). One character can play every class. Get the latest `main` before you go on.
+  ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519)). One character can play every class. Get the latest `main` before you go on.
   How it works, and one thing to add to PR 512, is at the end of the notes in [C31](server/handoff/C31.md).
 - **T1:** the hunts' rules are in `app/data/addon-hunts.js`, inside the game page. On the server, `server/src/npcs.mjs` does the talking and
   `server/src/quests.mjs` counts the kills. The Knight's hunt for 10 orcs was played online and works
@@ -133,7 +133,7 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
-- 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+- 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
 - 2026-12-22 · Claude · Plain steps for a friend joining the server from another PC ([506](https://github.com/ChocwitMirk/ChocwitMirk/pull/506))
 - 2026-12-22 · Claude · Online, the game says what you lost when you die, and where it's unsafe to sign off ([503](https://github.com/ChocwitMirk/ChocwitMirk/pull/503))
 - 2026-12-22 · Claude · First Mate Gully knows when he has his sea chart back ([501](https://github.com/ChocwitMirk/ChocwitMirk/pull/501))

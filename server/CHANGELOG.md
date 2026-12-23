@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes
   from level 8, each with its own level, skills and things, as in single player. New `class` message in PROTOCOL.md. Characters made
-  before keep everything. Needs game v0.7.413. 0.0.106 and 0.0.107 belong to PRs 512 and 515. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  before keep everything. Needs game v0.7.413. 0.0.106 and 0.0.107 belong to PRs 512 and 515. ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
 
 ## 0.0.105 (2026-12-22)
 
