@@ -49452,7 +49452,7 @@ function updateWalls(dt) {
     w.g.scale.setScalar(0.01 + 0.99 * (1 - Math.pow(1 - w.grow, 3)));
     if (w.look === 'magic') w.g.children[0].material.emissiveIntensity = 0.7 + Math.sin(performance.now() / 180) * 0.25;
     w.left -= dt;
-    if (w.left <= 0) removeWall(w);
+    if (w.left <= 0 || performance.now() > w.until) removeWall(w);
   }
   // you can't walk through them either
   for (const w of walls) {
@@ -57144,7 +57144,7 @@ if (ONLINE) {
     };
     const raise = addWall; addWall = refundRune = () => {};
     net.ctx.cleared = (m) => { if (![m.x, m.z, m.r].every(Number.isFinite)) return; if (m.what === 'wall') clearWalls(m.x, m.z, m.r, true); else clearFields(m.x, m.z, m.r); };
-    net.ctx.wall = (m) => { if (![m.x, m.z].every(Number.isFinite) || !(m.secs > 0)) return; clearWalls(m.x, m.z, 0.1, true); raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z); };
+    net.ctx.wall = (m) => { if (![m.x, m.z].every(Number.isFinite) || !(m.secs > 0)) return; clearWalls(m.x, m.z, 0.1, true); raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z); walls[walls.length - 1].until = performance.now() + m.secs * 1000; };   // by the clock: a slow computer's own count runs behind
   }
   // spells: the game checks and draws them as before; as one goes off the server is asked, and it decides damage, healing and mana
   const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);   // the ones the server takes
