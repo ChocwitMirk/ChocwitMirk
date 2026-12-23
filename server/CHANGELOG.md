@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.103 (2026-12-23)
 
 - **C31** The home island quest played online to its end. Fixed: First Mate Gully said his sea chart was lost after you had brought it to him,
-  until level 25 (game v0.7.410, single player too). ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  until level 25 (game v0.7.410, single player too). ([PR 501](https://github.com/ChocwitMirk/ChocwitMirk/pull/501))
 
 ## 0.0.102 (2026-12-23)
 
