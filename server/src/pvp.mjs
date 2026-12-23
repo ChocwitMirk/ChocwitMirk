@@ -86,7 +86,8 @@ function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
   by.foughtAt = victim.foughtAt = Date.now();   // the golden falcon stays away from a fight
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
-  dmg = Math.max(1, Math.round(dmg));
+  const R = ctx.game['app/sim/combat-rules.js'];
+  dmg = R.classTakes(c.vocation, Math.max(1, Math.round(dmg * R.PVP_SHARE)));
   // Protector and the magic shield work against players too (hurt() in the game)
   const guard = buffOf(ctx, victim, 'guard');
   if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));

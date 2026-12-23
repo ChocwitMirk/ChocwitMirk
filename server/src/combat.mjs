@@ -52,6 +52,7 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew
     // the order of the game's hurt(): the creature-guard perk, Protector, the raised shield, the magic shield, the worn shield
     const inv = inventoryOf(ctx, session), melee = kind === 'melee' || kind === 'special';
     dmg = Math.max(1, Math.round(dmg * (1 - ((inv.perks && inv.perks.creatureGuard) || 0))));
+    if (kind !== 'lava') dmg = R.classTakes(c.vocation, dmg);   // lava takes a share of your health from everyone
     const prot = buffOf(ctx, session, 'guard');
     if (prot) dmg = Math.max(1, Math.round(dmg * prot.mul));
     if (melee || thrown) ({ dmg, blocked } = raised(ctx, session, creature, dmg));   // thrown stones, spears and arrows can be blocked, magic can't
@@ -156,6 +157,7 @@ export function raised(ctx, session, creature, dmg) {
   const it = shield ? inv.equipped('shield') : inv.equipped('weapon'), def = (it && it.defense) || 0;
   const sk = (inv.L.skills && inv.L.skills.shielding) || 10;
   let cut = shield ? Math.min(BLOCK.shieldMax, BLOCK.shieldBase + def / 100 + 0.01 * (sk - 10)) : Math.min(BLOCK.weaponMax, BLOCK.weaponBase + def / 150);
+  cut = ctx.game['app/sim/combat-rules.js'].classBlock(session.character.vocation, cut);
   if (shield && G.held) cut = Math.min(0.95, cut * 1.2);
   return { dmg: Math.round(dmg * (1 - cut)), blocked: 'blocked' };
 }
@@ -392,7 +394,8 @@ function shoot(ctx, session, msg, r, C) {
       cost = spec.mana * (move.heavy ? 3 : 1);
       const why = wandCheck(spec, CLASS_KIT[c.vocation] ? c.vocation : 'none', inv.level, c.mana, cost);
       if (why) return warn(session, why);
-      dmg = rollWand(spec.min, spec.max);
+      const ml = (inv.L.mlvl || 0) + (spec.ml || 0);   // the same magic level as kitFor() in spells.mjs
+      dmg = Math.round(rollWand(spec.min, spec.max) * G['app/sim/combat-rules.js'].wandPower(c.vocation, ml));
     } else dmg = 8 + Math.floor(Math.random() * 11) + inv.level;
     if (move.heavy) dmg = Math.round(dmg * SHOTS.wand.heavyMul);
     session.lastShot = from + gap;
@@ -449,7 +452,7 @@ function shoot(ctx, session, msg, r, C) {
   if (power === null) return;
   const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
   let mul = k * (under ? 0.5 : 1);
-  mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power);
+  mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
   const elAtk = ammo.el ? ammo.elAtk + (weapon.attack || 0) : 0;
   const elem = elAtk ? Math.max(1, Math.round(A.rollDamage(lvl, sk, elAtk) * mul)) : 0;
