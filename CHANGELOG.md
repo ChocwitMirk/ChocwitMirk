@@ -1,3 +1,10 @@
+## 2026-12-23 08:38 ET · Claude · Looting Legends v0.7.439: Mass Healing heals your party, a safe dwarven city, and a fairer sea chart
+- **Mass Healing heals your party too** (CM: "Heal the party too"): every member within 4 m, and it ends their paralysis. The ring grows as far as it heals. Online and in games with friends.
+- **Lootalulu's dwarven city is a safe zone** (CM: "Make it safe"), from the depot square up the mountain and through King's Street: no wild creatures, no fights outside a party, and safe to sign off.
+- **The home island quest's giant spider no longer rushes you** (CM: "so they are not instantly killed"). The sea chart's chest now stands in the tunnel, 28 m before its nest, and you can take the chart without killing it. It is as strong as before, and killing it still gives the trophy. Gully and the quest log say so.
+- Files: games/looting-legends-playtest/index.html, server/src/{spells,hq}.mjs, server/test/{players-fighting,areas,hq}.test.mjs. Server 0.0.136.
+- Rollback revision: `3cef483`
+
 ## 2026-12-23 08:27 ET · Claude · Looting Legends v0.7.438: seven of Freddy's reports
 - The crafting bench no longer opens Settings behind it, so you can move again after closing it.
 - The prompt always says what the button does. "Talk to" used to stay up when E took something from the ground or started training, which made Kyra's archery target seem blocked.
