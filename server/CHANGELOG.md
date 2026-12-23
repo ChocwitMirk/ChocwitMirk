@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S68** Raids played online in a browser: fire raids on a shore base, goblins stealing and getting away, leaving
   mid-raid, a forced wolf pack. Fixed in the game's raid code (game v0.7.407, single player too): the report now counts
-  the pieces a raid's fires burnt down after the raiders had gone, and "3 wolves". ([PR TBD])
+  the pieces a raid's fires burnt down after the raiders had gone, and "3 wolves". ([PR 496](https://github.com/ChocwitMirk/ChocwitMirk/pull/496))
 
 ## 0.0.98 (2026-12-22)
 
