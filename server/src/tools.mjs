@@ -103,7 +103,7 @@ function dig(ctx, session, { op, yaw }) {
   ready.set(session, now + EVERY[op]);
   const luck = op === 'pan' ? FT.panLuck(inv.L) : FT.pickLuck(inv.L);
   const got = roll(op === 'pan' ? [[0.32 + luck * 0.3, 5880], [0.14 + luck * 0.25, 2157], [0.07 + luck * 0.2, 'gem'], [0.1, 3976]] : [[0.35 + luck * 0.4, 5880], [0.12 + luck * 0.25, 2157], [0.06 + luck * 0.2, 'gem']]);
-  if (!got) { session.send({ t: 'sys', kind: 'info', text: op === 'pan' ? 'Only silt and pebbles.' : 'Only dust. Try again.' }); return; }
+  if (!got) { session.send({ t: 'sys', kind: 'note', text: op === 'pan' ? 'Only silt and pebbles.' : 'Only dust. Try again.' }); return; }
   const id = got === 'gem' ? GEMS[Math.floor(Math.random() * GEMS.length)] : got, n = got !== 3976 && Math.random() < FT.bonus(inv.L, kind, 'plenty') ? 2 : 1, { name } = itemById(id);
   change(ctx, [session], () => give(inv, id, n));
   session.send({ t: 'sys', kind: 'loot', text: `You found ${n > 1 ? `${n} ${name}s` : (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name}.` });

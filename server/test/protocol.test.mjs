@@ -32,7 +32,7 @@ const GOOD = {
   pickup: { t: 'pickup', gid: 5 },
   build: { t: 'build', kind: 'wall', tier: 'wood', x: 1.5, y: 0.301, z: 2, yaw: 1.5708 }, piece: { t: 'piece', op: 'open', id: 5 }, gather: { t: 'gather', yaw: 1 }, douse: { t: 'douse' }, farm: { t: 'farm', op: 'plant', id: '-12_3', item: 2684 },
   loot: { t: 'loot', corpse: 12, all: true },
-  npc: { t: 'npc', npc: 'Cipfried', say: 'hi' },
+  npc: { t: 'npc', npc: 'Cipfried', say: 'hi', open: true },
   party: { t: 'party', op: 'invite', id: 4 }, pin: { t: 'pin', x: 1, y: 2, z: 3, kind: 'enemy', label: 'Bear' },
   pet: { t: 'pet', op: 'order', order: 'attack', nids: [9], foe: 12 },
   chat: { t: 'chat', ch: 'say', text: 'hello' },

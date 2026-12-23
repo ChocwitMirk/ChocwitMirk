@@ -101,7 +101,7 @@ function water(ctx, session, inv, { yaw }) {
   const max = FT.canCapacity(inv.L), wet = [1.2, 2, 0.6].map(ahead).some((a) => (world.waterAt?.(a.x, a.z, P.y + 0.5) ?? -Infinity) > world.terrainHeight(a.x, a.z) + 0.1);
   if (wet) {
     farm(ctx, session, () => { inv.data.can = max; });
-    session.send({ t: 'sys', kind: 'info', text: `You fill the ${FT.toolName(inv.L, 'can')} (${max} waterings).` });
+    session.send({ t: 'sys', kind: 'note', text: `You fill the ${FT.toolName(inv.L, 'can')} (${max} waterings).` });
     return;
   }
   farm(ctx, session, (act, plots) => {
@@ -146,7 +146,7 @@ function clear(ctx, session, inv, { id }) {
   needTool(ctx, inv, 'pick', 'pick');
   plotOf(ctx, session, id);
   const { dug } = farm(ctx, session, (act) => simple(act({ type: 'clear', id })));
-  if (dug) session.send({ t: 'sys', kind: 'info', text: `You dig up the ${dug}. The plot is free again.` });
+  if (dug) session.send({ t: 'sys', kind: 'note', text: `You dig up the ${dug}. The plot is free again.` });
 }
 /** the scythe: every ripe crop of yours within reach in front of you, as useScythe() in the game's main script */
 function reap(ctx, session, inv, { yaw }) {

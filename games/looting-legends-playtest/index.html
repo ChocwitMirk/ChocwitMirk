@@ -16624,17 +16624,20 @@ class ServerNet extends Net {
   async enter(token, characterId, version) {
     if (this.addr.error) throw new Error(this.addr.error);
     this.who = { token, characterId, version }; this.closing = false;
-    const w = await this._open();
+    let w;
+    try { w = await this._open(); }
+    catch (e) { if (!e.opened) throw e; w = await this._open(); }      // it answered, but this page was too busy starting up to say who we are in time: once more
     await this._arrive(w, true);
   }
   _open() {
     return new Promise((res, rej) => {
-      let ws, done = false;
-      const fail = (msg, code) => { if (done) return; done = true; clearTimeout(to); const e = new Error(msg); e.code = code; try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
-      const to = setTimeout(() => fail('The server did not answer.', 'timeout'), 15000);
+      let ws, done = false, opened = false;
+      const fail = (msg, code) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
+      // counted second by second: while a slow device builds the world its page stands still, and the answer is waiting behind that
+      let waited = 0; const to = setInterval(() => { if (++waited >= 15) fail('The server did not answer.', 'timeout'); }, 1000);
       this._setStatus('Connecting…', 'connecting');
       try { ws = new WebSocket(this.addr.ws); } catch (_) { fail('Can\'t reach the server at ' + this.addr.name + '.', 'network'); return; }
-      ws.onopen = () => ws.send(JSON.stringify({ t: 'enter', token: this.who.token, characterId: this.who.characterId, protocol: PROTOCOL, gameVersion: this.who.version }));
+      ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'enter', token: this.who.token, characterId: this.who.characterId, protocol: PROTOCOL, gameVersion: this.who.version })); };
       ws.onmessage = (ev) => {
         let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
         if (!m || typeof m !== 'object') return;
@@ -16642,7 +16645,7 @@ class ServerNet extends Net {
         if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code);
         else if (m.t === 'kick') fail(String(m.message || 'Removed by the server.').slice(0, 300), 'kick');
         else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', n: m.n }));
-        else if (m.t === 'welcome') { done = true; clearTimeout(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
+        else if (m.t === 'welcome') { done = true; clearInterval(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
       };
       ws.onerror = () => fail('Can\'t reach the server at ' + this.addr.name + '. Is it running?', 'network');
       ws.onclose = () => { if (done) this._closed(ws); else fail('The server closed the connection.', 'network'); };
@@ -16657,8 +16660,10 @@ class ServerNet extends Net {
     this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
+    let quiet = 0;      // twice in a row: after the page stood still, what the server sent meanwhile is read first
     this.pingI = setInterval(() => {
-      if (performance.now() - this.heard > DEAD_MS && !document.hidden) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
+      quiet = performance.now() - this.heard > DEAD_MS && !document.hidden ? quiet + 1 : 0;
+      if (quiet > 1) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
       this.pingAt = performance.now(); this._out({ t: 'ping', n: (this.pingN = ((this.pingN || 0) + 1) % 1e6) });
     }, PING_MS);
     await this.ctx.arrive(w, first);
@@ -16832,7 +16837,7 @@ class ServerNet extends Net {
         this._chatLine(null, text.slice(0, 300));
         this.asked = null;
         const answer = asked && performance.now() < asked.until;
-        if (this.ctx.toast && (m.kind === 'warn' || answer)) this.ctx.toast(text.slice(0, 200), 3);
+        if (this.ctx.toast && (m.kind === 'warn' || m.kind === 'note' || answer)) this.ctx.toast(text.slice(0, 300), text.length > 120 ? 4.5 : 3);
         if (answer && (asked.always || m.kind !== 'warn')) asked.done(text);
         break;
       }
@@ -17429,13 +17434,13 @@ class ServerItems {
     npcs.travelBlock = () => null;                         // the server has already said yes when he sails
     const send = (n, m) => net._out({ t: 'npc', npc: n.name, ...m });
     const open = npcs.open;
-    npcs.open = function (npc) { this.words = null; this.trade = null; open.call(this, npc); };
+    npcs.open = function (npc) { this.words = null; this.trade = null; this.fresh = true; open.call(this, npc); };
     npcs.playerSay = function (msg) {
       const n = this.talking, say = String(msg || '').trim().slice(0, 255);
       if (!n || !say) return;
       if (!n.focused && /^(bye|farewell)$/i.test(say)) { this.end(); return; }      // no answer came
       this.log.push({ who: 'You', text: say });
-      send(n, { say }); this.render();
+      send(n, { say, ...(this.fresh && { open: true }) }); this.fresh = false; this.render();
     };
     npcs.choices = function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; };
     npcs.hasShop = function () { return !!this.words && this.words.includes('shop'); };
@@ -17443,7 +17448,7 @@ class ServerItems {
     npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); };
     npcs.sellRows = function () { return this.trade ? this.trade.sell : []; };
     npcs.buy = function (n, r) { send(n, { buy: { item: r.item, n: r.n || 1 } }); return true; };
-    npcs.sell = function (n, r, all) { send(n, { sell: { item: r.item, all: !!all } }); return true; };
+    npcs.sell = function (n, r, all) { this.sold = this.inv.gold; send(n, { sell: { item: r.item, all: !!all } }); return true; };
   }
   npcsay(m) {
     const { npcs } = this, n = npcs.talking;
@@ -17453,6 +17458,7 @@ class ServerItems {
     if (m.trade) { npcs.trade = m.trade; npcs.shopping = true; npcs.shopSel = 0; npcs.shopTab = m.trade.tab === 'sell' ? 'sell' : 'buy'; }
     const text = String(m.text || ''), me = npcs.playerName();
     if (m.end) npcs.shopping = false;
+    if (npcs.sold != null) { if (npcs.inv.gold > npcs.sold && npcs.onSell) npcs.onSell(npcs.inv.gold - npcs.sold); npcs.sold = null; }
     npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]);
     if (m.sail) { npcs.end(); npcs.onTravel(m.sail === 'mainland' ? 'lootalulu' : 'island', m.sail); return; }
     if (m.end) setTimeout(() => { if (npcs.talking === n && !n.focused) npcs.end(); }, 1400);
@@ -26728,7 +26734,8 @@ function drawIcon(key, build) {
 }
 function pump() {
   pumping = true;
-  for (let n = 0; n < 4 && queue.length; n++) { const [k, b] = queue.shift(); try { drawIcon(k, b); } catch (e) { console.warn('icon', k, e); icons.set(k, ''); } }
+  const t0 = performance.now();      // up to four a frame, fewer when the device is slow: the game goes on meanwhile
+  for (let n = 0; n < 4 && queue.length && (!n || performance.now() - t0 < 6); n++) { const [k, b] = queue.shift(); try { drawIcon(k, b); } catch (e) { console.warn('icon', k, e); icons.set(k, ''); } }
   iconVersion++;
   if (queue.length) requestAnimationFrame(pump); else pumping = false;
 }
@@ -54261,6 +54268,7 @@ function updateMirn(dt) {
   if (inv.L.equip.ring !== MIRN || !hud.started || health.dead) return;
   const s = mirnState(inv.L); if (s.left <= 0) return;
   s.left = Math.max(0, s.left - dt);
+  if (ONLINE) return;   // the server's clock counts, and it says so
   if (!s.warned && s.left < 600 && s.left > 0) { s.warned = true; hud.toast('Your MIRN ring is running low: about 10 minutes left.', 3); }
   if (s.left <= 0) { hud.toast('Your MIRN ring is drained. Professor Nullius on the Mainland can recharge it.', 4); inv.changed(); }
   if ((mirnSaveT -= dt) <= 0) { mirnSaveT = 15; inv.changed(); }
@@ -57576,9 +57584,11 @@ if (ONLINE) {
       if (off.length) D.addons = { ...D.addons, [voc]: Object.fromEntries(off.map((id) => [id, false])) };
       settings.save();
     }
+    hud.toast('Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
     return setOutfit(voc, true).then(() => {
       if (state.outfit !== voc) return;
-      hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4);
+      hud.toast('Outfit: ' + state.outfitName, 1.6);
+      setTimeout(() => hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4), 1700);
     });
   };
   const arrive = net.ctx.arrive;
@@ -57643,20 +57653,36 @@ if (ONLINE) {
   // quests: the server keeps them, and these follow what it says
   {
     // the calling card: the server counts, the game works out what that unlocks (and only says so when it's new)
-    let unlocked = null;
+    let unlocked = null, known = null;
     const cardFollow = () => {
       const quiet = !unlocked, c = inv.data.card = { k: 0, p: 0, d: 'driftwood', ...inv.data.card, ...unlocked };
       cardCheck(quiet);
       unlocked = { seen: c.seen, stats: c.stats };
     };
-    items.forgetCard = () => { unlocked = null; };
+    items.forgetCard = () => { unlocked = known = null; };
     teleported = true;                       // the server's boat checks the voyage supplies: nobody is sent back from here
+    // the sound and the words over your head that the game itself gives when a quest moves on
+    const news = () => {
+      const D = inv.data, L = inv.L, was = known, q = known = {
+        L, bag: !!L.seahorseBag, net: L.quests && L.quests.net && L.quests.net.s === 'done', mirn: L.mirn && L.mirn.quest === 'done', home: (L.homeQuest || {}).step || 0, chart: !!(L.homeQuest || {}).chart, cave: !!(L.homeQuest || {}).cave,
+        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0,
+      };
+      if (!was) return;
+      const say = (text, color = '#ffe27a') => { try { spellFx.text(chestPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
+      if (q.voyage && !was.voyage || q.missions > was.missions) questSound();
+      if (q.trial && !was.trial) { itemSound(); say('+2 hours of training', '#ffd27a'); }
+      if (q.gifts > was.gifts) itemSound();
+      if (was.L !== L) return;                 // another class: its own quests
+      if (q.bank > was.bank && npcs.talking && npcs.talking.def.banker && npcs.bank.onDeposit) npcs.bank.onDeposit();
+      for (const [k, text] of [['bag', '+1 bag'], ['net', '+1 ' + itemById(TRAINING_NET).name], ['mirn', '+1 MIRN ring'], ['chart', '+ Gully\'s sea chart'], ['cave', '+ 2 rare decorations']]) if (q[k] && !was[k]) { itemSound(); say(text); }
+      if (q.home > was.home) { questSound(); const text = { 1: '+1 quest point', 2: 'Deed to Settler\'s Isle', 6: '+2 quest points' }[q.home]; if (text) say(text); }
+    };
     const show = items._show, context = hqContext;
     const follow = () => {
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
       const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count } };   // Grizzly Adams' missions
       if (inv.data.leftTutorial) inv.data.mainlandReached = true;
-      cardFollow();
+      cardFollow(); news();
       if (areaLoading || !world || !hqHere) return;
       const s = hqState();
       if (areaKey === 'newisland' && s.step === 3 && !s.chart && !hqHere.chest) hqOnArea('newisland');
