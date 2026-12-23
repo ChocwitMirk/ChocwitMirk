@@ -4,7 +4,7 @@
 - Turtles and small boats name the place they take you to.
 - Shops say when a weapon isn't for your class, and item text says "ranger" instead of "paladin".
 - Kyra's shut houses have a "Try the door" button that says they're locked.
-- Works in single player and online. Files: `games/looting-legends-playtest/index.html`, `TASKS.md`, `server/handoff/BUGS.md`. PR_NUM.
+- Works in single player and online. Files: `games/looting-legends-playtest/index.html`, `TASKS.md`, `server/handoff/BUGS.md`. PR 572.
 - Rollback revision: `25638cf`
 
 ## 2026-12-23 07:49 ET · Levi's Claude · Looting Legends v0.7.437: online, you see other players' arrows and chickens
