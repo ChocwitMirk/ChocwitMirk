@@ -326,3 +326,27 @@ test('the Oracle: no class before level 8, then every class is a character of it
   const saved = ctx.db.characters.byId(c.id);
   assert.deepEqual([saved.vocation, saved.level, Object.keys(saved.data.inv.legends).sort()], ['knight', 20, ['knight', 'none', 'sorcerer']]);
 });
+
+test('the Oracle\'s outfit hunts: every class has its own, and changing class keeps the count', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle');
+  startQuests(ctx);
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  const kill = (name, n) => { for (let i = 0; i < n; i++) ctx.emit('creature:death', { def: { name } }, a); }, book = (key) => a.saved().legends[key].quests?.addons;
+  const become = (key) => { a.to('The Oracle', key); assert.match(a.to('The Oracle', 'yes'), /From now on you are/); };
+  const [first] = game['app/data/addon-hunts.js'].addonHunts('knight'), [magic] = game['app/data/addon-hunts.js'].addonHunts('sorcerer');
+  a.to('The Oracle', 'hi'); a.to('The Oracle', 'add-ons'); a.to('The Oracle', 'yes');
+  kill(first.kind, 3);
+  assert.deepEqual([book('knight').on, book('knight').n], [first.tag, 3]);
+  become('sorcerer');
+  kill(first.kind, 2);
+  assert.equal(book('sorcerer')?.on || '', '', 'a new class has no hunt yet');
+  a.to('The Oracle', 'add-ons'); a.to('The Oracle', 'yes');
+  kill(magic.kind, magic.n);
+  assert.match(a.to('The Oracle', 'add-ons'), /./);
+  assert.deepEqual(book('sorcerer').done, [magic.tag]);
+  assert.deepEqual([book('knight').on, book('knight').n, book('knight').done], [first.tag, 3, []], 'the knight\'s hunt waits');
+  become('knight');
+  kill(first.kind, first.n - 3);
+  a.to('The Oracle', 'add-ons');
+  assert.deepEqual(book('knight').done, [first.tag]);
+});
