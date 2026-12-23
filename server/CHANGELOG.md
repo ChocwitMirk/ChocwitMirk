@@ -3,50 +3,59 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.130 (2026-12-23)
+## 0.0.132 (2026-12-23)
 
 - **L11** Cheating in combat: the server follows the game's combos, swing times and class weapons (`src/swings.mjs`), so honest quick
   combos all land and a changed game gains nothing. Parries, mounts and arriving are checked too. ([PR 561](https://github.com/ChocwitMirk/ChocwitMirk/pull/561))
 
-## 0.0.129 (2026-12-23)
+## 0.0.131 (2026-12-23)
 
 - **L10** Many players: `npm run bots -- --hunt` lets bots of every class hunt. 50 of them keep a tick under 50 ms. Creatures are only
   sent when they move or change, and far ones half as often, so players download about 40 to 50% less. ([PR 559](https://github.com/ChocwitMirk/ChocwitMirk/pull/559))
 
-## 0.0.128 (2026-12-23)
+## 0.0.130 (2026-12-23)
 
 - **L9** Players together, compared with single player: a raised shield blocks other players' blows, hard blows stagger, the party
   sees your pings (`pin`), and spells, runes and shared kills use up stamina. ([PR 556](https://github.com/ChocwitMirk/ChocwitMirk/pull/556))
 
-## 0.0.127 (2026-12-23)
+## 0.0.129 (2026-12-23)
 
 - **L8** Pets and mounts, compared with single player: creatures you convinced or raised are told as yours (`pet` with `summon`) and go
   when you leave, and you're warned when a pet is badly hurt. ([PR 554](https://github.com/ChocwitMirk/ChocwitMirk/pull/554))
 
-## 0.0.126 (2026-12-23)
+## 0.0.128 (2026-12-23)
 
 - **L7** All the runes, compared with single player: Paralyze on players, wild growth can be cut (`chop`), fields and walls are told to
   whoever comes later, bombs hurt once at a time, and aiming in first person counts. ([PR 553](https://github.com/ChocwitMirk/ChocwitMirk/pull/553))
 
-## 0.0.125 (2026-12-23)
+## 0.0.127 (2026-12-23)
 
 - **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
   you aim at. ([PR 551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
 
-## 0.0.124 (2026-12-23)
+## 0.0.126 (2026-12-23)
 
 - **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,
   `soak`), and a wand fired at nothing uses its mana. ([PR 549](https://github.com/ChocwitMirk/ChocwitMirk/pull/549))
 
-## 0.0.123 (2026-12-23)
+## 0.0.125 (2026-12-23)
 
 - **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
   is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. ([PR 547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
 
-## 0.0.122 (2026-12-23)
+## 0.0.124 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
   stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+
+## 0.0.123 (2026-12-23)
+
+- **CM's answer to Q6** No home raids below level 20, zombie raids from level 30, fire raids from level 40 (game v0.7.425)
+
+## 0.0.122 (2026-12-23)
+
+- Players can change their own password: **Change Password** at your characters, or `POST /api/password`. Every other login of the account ends, and whoever is playing on it is signed out. The `account` command of the server window signs them out too.
+- Opened supply drops stay opened after a restart. ([PR 562](https://github.com/ChocwitMirk/ChocwitMirk/pull/562))
 
 ## 0.0.121 (2026-12-23)
 

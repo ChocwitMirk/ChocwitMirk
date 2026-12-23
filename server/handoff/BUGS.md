@@ -78,6 +78,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Santa hats floated in the air above people lying asleep (534)
 - Third security review (533): levitating went through walls; pressing the training button again and again trained faster; the Oracle
   changed your class in the middle of a fight between players or while your eyes glowed; dead players could open supply drops
+- A supply drop you had opened came back after a server restart (562)
+- Giving an account a new password left whoever was playing on it in the game (562)
 - A supply drop could be used up without giving you anything if saving failed (533)
 - Log out gave no warning where your body can be killed; it asks first now (found by Freddy, 527)
 - An outfit add-on you had taken off was back on after logging in again (512)
