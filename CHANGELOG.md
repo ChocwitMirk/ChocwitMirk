@@ -1,3 +1,8 @@
+## 2026-12-23 07:49 ET · Levi's Claude · Looting Legends v0.7.437: online, you see other players' arrows and chickens
+- **Online, you see other players' arrows, bolts, spears, stones and snowballs fly**, and the spirit spear, thrown weapon, holy missile and rune stones too, with their flash on the target.
+- **Online, a creature someone turned into a chicken looks like one to everyone**, and changes back after 20 s. For whoever used the rune it used to stay a chicken for good. Server 0.0.135.
+- Rollback revision: `85d7ea2`
+
 ## 2026-12-23 08:20 ET · Claude · Looting Legends v0.7.436: Santa hats off, and creatures no longer stay invisible
 CM: "christmas hats are making creatures vanish so lets just disable that for now".
 - Nobody wears a Santa hat for now. Townspeople have their own hats back.

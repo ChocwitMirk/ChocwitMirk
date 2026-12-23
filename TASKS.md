@@ -107,7 +107,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L13 | Two online bugs from Freddy: after signing in the server may not see you move (F9), and the game forgets Grizzly Adams' finished missions (F7). Then compare everything else the page still reads from the browser's own storage online, and make it use what the server says | assigned |
 | L14 | A bad connection: put a delay of 100 to 300 ms, lost time and short breaks between two real clients and your own server, and play. Blows, blocking, parrying, shots, walking, mounts and looting must still feel right, and an honest player must never be pulled back | assigned |
 | L15 | Arrivals: 50 players coming in at the same instant still make a tick of 60 to 120 ms (L10). Bring it under 50 ms. Do the same check for 50 players in one town | assigned |
-| L16 | What others see: arrows, spears, stones, wand bolts, spells, runes, blocking, deaths and pets of other players should look as they do for the player who does them. Now you only see the hit of a thrown spear (L2) | assigned |
+| L16 | What others see, the rest: shots and chickens are done ([SHOTS.md](server/handoff/SHOTS.md)). Now wand bolts, spells, runes, blocking and parrying, deaths, and pets and mounts of other players: with two pages side by side, each should look as it does for the player who does it. Also try what SHOTS.md lists as not tried by eye | assigned |
 | L17 | Creatures online: keep cave creatures off ore veins as single player does ([S41](server/handoff/S41.md)), and compare how every kind of creature fights, flees, casts and heals with single player | assigned |
 | L18 | Your own review of L1 to L11: read it again with fresh eyes, look for leaks and slow spots on a server that runs for days, and make the server test suite faster without testing less | assigned |
 
@@ -292,6 +292,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · Online, everyone sees arrows, spears and stones fly, and creatures turned into chickens ([564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
 - 2026-12-23 · Claude · Santa hats are off for now, and creatures no longer stay invisible ([569](https://github.com/ChocwitMirk/ChocwitMirk/pull/569))
 - 2026-12-23 · Freddy · F9: signing off with two players ([560](https://github.com/ChocwitMirk/ChocwitMirk/pull/560))
 - 2026-12-23 · Freddy · F6 and F7: a home of your own, and building ([557](https://github.com/ChocwitMirk/ChocwitMirk/pull/557), [558](https://github.com/ChocwitMirk/ChocwitMirk/pull/558))
