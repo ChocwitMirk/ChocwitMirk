@@ -294,7 +294,7 @@ function shoot(ctx, session, msg, r, C) {
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
     const kills = [r];
     if (move.heavy) for (const o of [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session) : [])]) {
-      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea) continue;
+      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea || Math.abs(o.y - r.y) > 3) continue;
       const l2 = C.sim.hit(o, Math.round(dmg * 0.5), P.x, P.z, { element: el, blockArmor: false, by: session });
       tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: l2, kind: 'wand', ...(l2 ? {} : { miss: true }) });
       kills.push(o);

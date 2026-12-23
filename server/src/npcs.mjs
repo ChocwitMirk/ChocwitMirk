@@ -19,11 +19,17 @@ const NOT_YET = "I can't help you with that online yet.";
 export const STANDING = {
   rookgaard: [['Cipfried', 3, -4, 0], ['Xodet', 0, 5, 8], ['Paulie', -9, 6, 10], ['Professor Nullius', 9, 12, 10], ['Farmer John', 9, 6, 10], ['Captain Seahorse', -120.5, 59.5, 0]],
   // the home island quest's people (HQ_NPCS in the game's main script, hq.mjs)
-  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5]],
+  // Pickle and Fickle sell beside the depot
+  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5], ['Pickle', 21.5, -70, 5], ['Fickle', 31.5, -70, 5]],
   newisland: [['First Mate Gully', 61, 236, 5]],
   homestead: [['Old Hester', -3.5, 11, 5]],
   // by the campfire on the Home Island (placeHomeLandmarks): Farmer John's catalog, and the Oracle's statue on the hilltop
   island: [["Farmer's Catalog", 12.9, -339.1, 0], ['The Oracle', 32.5, -324.2, 0]],
+};
+// the people of the dwarven halls, inside the mountain (KAZ_NPCS): [name, x, z, floor]
+export const HALLS = {
+  lootalulu: [['Gatewarden Olaf', 27.5, 47, 35], ['King Brombur Stonehelm', 3, 43.2, 35], ['Hilda Hammerhand', 55, 46, 35],
+    ['Brother Gorm', 10, 68, 35], ['Old Brakka', -7.5, 54.5, 35], ['Crater Warden Rurik', 32, 109, 50]],
 };
 // the Oracle's other statues (TEMPLE_ORACLES)
 export const ORACLES = {
@@ -52,6 +58,7 @@ export function npcsIn(ctx, area) {
   const [boat, ...also] = (a.jumps || []).filter((j) => j.boat).map(({ a: { x, y, z } }) => ({ x, y, z }));
   if (boat) all.set('Captain Seahorse', { ...boat, also });
   for (const [name, x, z, maxR] of STANDING[area] || []) near(name, x, z, maxR);
+  for (const [name, x, z, y] of HALLS[area] || []) near(name, x, z, 4, { y: y + 0.5, keepY: true, inCave: true, allowRoof: true });
   const statues = (ORACLES[area] || []).map(([x, z]) => ctx.world.standSpot(area, x, z, { maxR: 4 }));
   if (statues.length) all.set('The Oracle', { ...statues[0], also: statues.slice(1) });
   for (const [key, , name, , at, yaw] of ctx.game['app/data/npcs.js'].TRAINERS || []) {   // behind each town's training yard (training.mjs)
