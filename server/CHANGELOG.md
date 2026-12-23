@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.124 (2026-12-23)
 
-- A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. (PR_LINK)
+- A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. ([PR 565](https://github.com/ChocwitMirk/ChocwitMirk/pull/565))
 
 ## 0.0.123 (2026-12-23)
 
