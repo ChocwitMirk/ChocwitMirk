@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.131 (2026-12-23)
+
+- **L11b** The page shares arrows, bolts, spears, stones and strike effects (`fx`, only for show), and `cpoly` tells everyone near which
+  creature looks like a chicken and when that ends. (PRNUM)
+
 ## 0.0.130 (2026-12-23)
 
 - **L11** Cheating in combat: the server follows the game's combos, swing times and class weapons (`src/swings.mjs`), so honest quick

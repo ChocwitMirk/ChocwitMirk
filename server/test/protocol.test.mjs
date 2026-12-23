@@ -46,7 +46,7 @@ const GOOD_SERVER = {
   refuse: { t: 'refuse', code: 'bad_token', message: 'Log in again.' }, ping: GOOD.ping, pong: GOOD.pong,
   kick: { t: 'kick', message: 'Bye' }, fix: { t: 'fix', seq: 3, x: 0, y: 0, z: 0 }, st: { t: 'st', p: [[4, 1, 2, 3, 0.5, 'run']] },
   join: { t: 'join', ...player }, leave: { t: 'leave', id: 4, puff: true }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },
-  cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 },
+  cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 }, cpoly: { t: 'cpoly', nid: 9, secs: 20 },
   pet: { t: 'pet', nid: 9, owner: 4, id: 'pabc12', name: 'Nibbles', level: 3, ride: false },
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
   thrown: { t: 'thrown', from: 9, to: 4, look: 'stone', secs: 0.5 },
@@ -145,4 +145,13 @@ test('npc: exactly one of say, buy and sell', () => {
   assert.ok(!ok({ say: 'hi', buy: { item: 7618 } }));
   assert.ok(!ok({ buy: { item: 7618, n: 0 } }));
   assert.ok(!ok({ buy: { item: 7618, price: 1 } }));
+});
+
+test('every effect the game page shares gets through, and an arrow in flight stays small',  () => {
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  const strikes = JSON.parse(page.match(/const STRIKES = (\[.*?\]);/)[1].replaceAll("'", '"')), wrapped = [...page.matchAll(/ wrap\((?:spellFx|runeFx), '[sr]', '(\w+)'/g)].map((m) => m[1]);
+  assert.ok(strikes.length > 3 && wrapped.length > 5);
+  for (const n of [...strikes, ...wrapped, 'shot']) assert.equal(parse(JSON.stringify({ ...GOOD.fx, n })).ok, true, n);
+  const shot = JSON.stringify({ t: 'fx', ar: 'rookgaard', o: 's', n: 'shot', a: ['art:enchanted-spear', [-1234.56, 12.34, -1234.56], [-59.12, 12.34, -59.12], 5.39] });
+  assert.deepEqual(parse(shot).msg.a, JSON.parse(shot).a); assert.ok(shot.length < 200);
 });

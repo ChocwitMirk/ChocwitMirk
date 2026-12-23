@@ -1,3 +1,8 @@
+## 2026-12-23 07:49 ET · Levi's Claude · Looting Legends v0.7.432: online, you see other players' arrows and chickens
+- **Online, you see other players' arrows, bolts, spears, stones and snowballs fly**, and the spirit spear, thrown weapon, holy missile and rune stones too, with their flash on the target.
+- **Online, a creature someone turned into a chicken looks like one to everyone**, and changes back after 20 s. For whoever used the rune it used to stay a chicken for good. Server 0.0.131.
+- Rollback revision: `3bcc80e`
+
 ## 2026-12-23 04:53 ET · Levi's Claude · Looting Legends server 0.0.130: quick combos land online, and cheating in a fight is refused
 - Quick sword and fist combos lost blows online: the server let one through every 0.3 s, and they land faster than that. Now they all land.
 - A changed game can't swing the strongest move over and over, skip the start of a combo, use another class's weapons, parry every bite, fight unseen or keep a mount's speed on foot.
