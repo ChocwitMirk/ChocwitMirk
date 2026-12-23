@@ -177,7 +177,7 @@ export function createAreaCreatures(ctx, areaKey) {
       let best = null, bd = Infinity;
       for (const o of sim.others || []) {
         if (!o.alive) continue;
-        const d = Math.hypot(o.x - r.x, o.z - r.z);
+        const d = Math.hypot(o.x - r.x, o.z - r.z) + (Math.abs(o.y - r.y) > 12 ? 1000 : 0);      // someone on its own cave floor first
         if (d < bd) { bd = d; best = o; }
       }
       return best;

@@ -12,7 +12,7 @@
 
 import { maxHp, openInventory } from './characters.mjs';
 import { tell } from './chat.mjs';
-import { change, dropAt, inventoryOf, sendStats } from './inventory.mjs';
+import { change, dropAll, inventoryOf, sendStats } from './inventory.mjs';
 
 export const STAM = { max: 42 * 60, top: 41.5 * 60, green: 40 * 60, double: 2, bonus: 1.5, delay: 10, rate: 1 / 3, greenRate: 1 / 6, noBed: 0.25, hunt: 60 };
 const HOME = new Set(['island', 'homestead', 'course', 'arena']);
@@ -131,9 +131,10 @@ function killed(ctx, r, killer) {
   st.killed.push({ id, name: r.asleep.name, by: killer?.character.name ?? 'someone', shows: [] });
   if (!row || !c || ctx.players.has(id)) return;
   const inv = openInventory(ctx, c.data.inv ||= {}, c.vocation), L = inv.L, { levelFor, isHundreds } = ctx.game['app/game/inventory.js'];
-  const lost = [];
+  const lost = [], pack = L.equip.pack;
   L.bag.forEach((item, i) => { if (item != null) lost.push([item, inv.slotCount(i)]); });
   L.bag = []; L.stack = {};
+  const carried = lost.length;
   for (const [slot, item] of Object.entries(L.equip)) if (item && !SAFE_POCKETS.has(slot)) { if (!isHundreds(item)) lost.push([item, 1]); delete L.equip[slot]; }   // stones held for throwing are in the backpack
   if (L.gold > 0) { lost.push([GOLD, L.gold]); L.gold = 0; }
   const pen = ctx.game['app/game/pvp.js'].deathPenalty({ level: c.level, exp: L.exp || 0, blessings: (L.bless || []).length, wanted: false });
@@ -146,7 +147,8 @@ function killed(ctx, r, killer) {
   c.data.sleep = { ...c.data.sleep, fate: { by, things: lost.length, exp } };
   if (!ctx.db.characters.save(c)) throw new Error(`${c.name} was changed elsewhere, so their body wasn't robbed`);
   ctx.db.sleepers.remove(id);
-  st.killed.at(-1).shows = lost.map(([item, n]) => dropAt(ctx, row.area, item, n, r));
+  const fell = lost.map(([item, n], i) => ({ id: item, n, ...(i >= carried && item !== GOLD && (item === pack ? { pack: true } : { worn: true })) }));
+  st.killed.at(-1).shows = fell.length ? [dropAll(ctx, row.area, fell, c.name, r)] : [];
   ctx.db.audit.add('sleeper_killed', { accountId: c.accountId, characterId: id, detail: { by, byId: killer?.character.id ?? null, area: row.area, exp, items: lost } });
 }
 /** after that save: show what fell and tell everyone. If the save failed, the body is whole again. */

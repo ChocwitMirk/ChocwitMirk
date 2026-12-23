@@ -1,3 +1,44 @@
+## 2026-12-22 20:20 ET · Claude · Looting Legends v0.7.409: fixes from the second online playthrough (PR 498)
+From the C31 thread's second home island playthrough (a new Knight, levels 8 to 16, sailing to the Mainland, Registrar Quill, Grizzly Adams' first mission), finished and opened as a pull request by a new thread after the first ran out of usage.
+- Creatures in a cave far below or above you (stacked caves, such as a labyrinth under the dwarven halls) could notice and hunt you through the rock. Now they can't, in single player and online.
+- A charged wand shot splashed onto creatures on another cave floor right below. Now only those on the target's floor.
+- Online: the dwarven halls' people (Gatewarden Olaf, King Brombur and the others) and Pickle and Fickle answered "can't help you"; they talk and trade now.
+- On the Mainland the quest box still showed Voyage Supplies and the Hunting Island, which you can't go back to. It shows the home island quest now.
+- Online, other players were drawn bare for a moment while their class outfit loaded.
+- Things lying on the ground right beside a person couldn't be picked up, because E always went to the person. Now the nearer one gets it.
+- Online, when you die and lose your backpack (or your sleeping body is robbed), it lies there as one full backpack instead of up to 20 loose things.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/creatures.mjs, server/src/npcs.mjs, server/src/inventory.mjs, server/src/sleepers.mjs, server/test/npcs.test.mjs, server/test/cave-floors.test.mjs, server/test/combat.test.mjs, server/test/sleepers.test.mjs
+- Tested: all server tests, and single player compared with the version before. The fixes were played online in a browser, except the full backpack, which only has tests. Not played by hand.
+
+## 2026-12-22 14:40 ET · Grok · GCA V1 v1.0.105: Hip Hugger dancers use the new rigged model
+
+- The stage dancers and the people dancing on the floor of the Hip Hugger are now the attached `hip-hugger-dancer.glb` (1.70 m, feet on the floor, facing the dance floor on stage). The DJ, bartender, dirty cop, police and street NPCs are unchanged.
+- The model's animation clips are static rest poses, so the `SmartRigArmature` bones are posed to the club beat: hip sway, knee bounce, arm wave, and a spin when you tip a stage dancer. During the dirty-cop panic they duck.
+- `BakedMaterial` was a flat grey because the original FBX textures were missing. It now uses the same tan as the `cheeks` materials, and the material name is unchanged so a texture can be dropped on later.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/characters/hip-hugger-dancer.glb` (+ `assets-js` copy).
+- Rollback revision: `e042af9`
+## 2026-12-22 21:12 ET · Claude · What the Deck?!: play with friends online
+CM: "mobile version needs to be easier to find the multiplayer / join button"; CM chose "What the Deck: add online play"
+- **Play with friends / Join.** Two big buttons right under Play on every screen size. The host gets a five-character code and an invite link; up to eight players, with bots in the empty seats.
+- **At the table.** Friends sit as their own jesters with their names and hats. A face photo is only shown to the other players if its owner switches that on.
+- **Dropouts.** A bot plays for anyone who leaves or loses connection, and they get their seat back when they return. The match survives a page reload by the host or a player. If the host leaves, the match ends.
+- Each player's browser only receives what that player may see, never other hands.
+- Phone and tablet menus rearranged so the characters keep their room.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new net.js and room.js), games/what-the-deck/vendor/peerjs-1.5.4.js
+- Tested headless in Chrome with three browsers connected to each other through a local matchmaking server: full match, rematch, late joiner, reloads, silent host, wrong code. Not tested over the public matchmaking server, between real phones, or in Safari. There is no relay, so some mobile networks may not connect.
+- Rollback revision: `da2d781`
+
+## 2026-12-22 20:42 ET · Claude · What the Deck?!: new menu, new characters, jesters with your face
+CM: "The menu needs to look more like the game and less like the generic claude menus. The character models need to look better. You need to be able to upload a picture of your face that can go onto the front of the jester character models"
+- **Menu.** The logo is a hand of the game's own cards, each mode is a painted card, and players are picked with character tokens. Rules, settings, pause and win screens share the same card look. The two "not built yet" modes (Team Battle and Survival) are off the menu.
+- **Characters.** All seven bots are re-sculpted with painted eyes, brows, mouths, arms and hands.
+- **Jesters.** The contestants and five hats from Jacko'd Up are in the game. "Swap bots for jesters" on the menu seats them, and your own jester always sits by your hand.
+- **Your face.** "Your face" on the menu opens the Jester booth: pick a photo, line it up, choose a hat and a name, for you or any of the other seven jesters. Photos stay in the browser and are never uploaded.
+- **Animations.** Cards are dealt, twirl and land with a bounce, the camera glides, characters throw, flinch, point and celebrate, and whoever has the most cards at the end gets the Loser Hat.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new jesters.js and booth.js)
+- Tested headless in Chrome at desktop, tablet and phone sizes: the photo booth, Custom rules, Continue, no-3D mode, and full matches with 3, 5 and 8 players. Not tested on a real phone or in Safari.
+- Rollback revision: `a68fbc0`
+
 ## 2026-12-22 19:21 ET · Claude · Looting Legends v0.7.407: poisonous creatures poison you
 CM chose "Poison on half the bites"
 - Bites of Poison Spider, Giant Spider, Snake, Scorpion, Tarantula, Centipede, Wasp, Toad, Swamp Troll and Necromancer never poisoned, though the creature data gives each a strength. Now half of the bites that hurt you do, in single player and online. A blocked or missed bite, or one your magic shield takes, doesn't.
