@@ -1,5 +1,6 @@
 // Poison on players (S64), as main.js poisonPlayer / updatePoison / curePoison: poison spiders and other earth spells poison
-// you half the time they hurt you (a third of the hit, at least 3), and a poison field does 8 more. Every 2 s it takes a
+// you half the time they hurt you (a third of the hit, at least 3), and a poison field does 8 more. A poisonous creature's bite
+// does too, for the poison on its melee attack (combat.mjs). Every 2 s it takes a
 // fading bite (Tibia style: a sixth of what's left, at least 1) but never kills: it stops at 1 health. The Antidote rune and
 // an antidote potion cure it (player:cure), and so does dying.
 //

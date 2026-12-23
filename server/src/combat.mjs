@@ -386,6 +386,11 @@ export function start(ctx) {
   // Who gets the experience for a kill: returns [[session, amount], ...]. Parties (S34) replace this; by default the
   // killer gets it all. Every session listed is saved together with the killer.
   ctx.xpShares ||= (killer, xp) => [[killer, xp]];
-  ctx.on('creature:hit', (hit) => bitten(ctx, hit));
+  ctx.on('creature:hit', (hit) => {
+    const lost = bitten(ctx, hit), melee = hit.kind === 'melee' || hit.kind === 'special';
+    // a poisonous creature's bite that drew blood poisons half the time, by the game's rule (main.js creatures.onBite)
+    const venom = lost > 0 && melee && ctx.poison ? ctx.game['app/sim/combat-rules.js'].bitePoison(hit.creature.def) : 0;
+    if (venom) ctx.poison.give(hit.session, venom);
+  });
 }
 

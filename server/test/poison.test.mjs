@@ -9,6 +9,7 @@ import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { bite } from '../src/poison.mjs';
+import { loadGameModules } from '../shared/game-modules.mjs';
 
 test('poison: the game\'s sums', () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -63,5 +64,37 @@ test('poison: an earth spell poisons, it bites every 2 s, never kills, and the A
   assert.equal(ctx.poison.left(session), 0);
   await until('cured', () => p.of('buff').some((m) => m.kind === 'poison' && m.secs === 0));
   assert.ok(p.of('sys').some((m) => /You feel better/.test(m.text)));
+  // a poisonous creature's bite: half of those that draw blood, for the poison in its file
+  const def = (k) => ctx.game['app/data/monsters.js'].MONSTERS[k];
+  const biteBy = (d, roll, dmg = 40) => {
+    ctx.emit('player:cure', session); c.hp = 100;
+    Math.random = () => roll;
+    ctx.emit('creature:hit', { session, dmg, kind: 'melee', creature: { nid: 1, def: d } });
+    Math.random = random;
+    return ctx.poison.left(session);
+  };
+  assert.equal(biteBy(def('Scorpion'), 0.1), 80);
+  assert.equal(biteBy(def('Scorpion'), 0.6), 0, 'the other half');
+  assert.equal(biteBy(def('Rat'), 0.1), 0, 'a rat is not poisonous');
+  assert.equal(biteBy(def('Scorpion'), 0.1, 0), 0, 'a bite that misses');
+  session.dead = true;
+  assert.equal(biteBy(def('Scorpion'), 0.1), 0, 'the dead');
+  session.dead = false;
   ws.close();
+});
+
+test('poison: the ten poisonous creatures, half their bites', () => {
+  const G = loadGameModules().modules, { bitePoison } = G['app/sim/combat-rules.js'], { MONSTERS } = G['app/data/monsters.js'];
+  const want = { 'Poison Spider': 30, 'Giant Spider': 160, Necromancer: 160, Wasp: 20, Snake: 15, Scorpion: 80, Centipede: 30, Tarantula: 40, Toad: 20, 'Swamp Troll': 1 };
+  const got = {};
+  for (const [k, def] of Object.entries(MONSTERS)) {
+    const m = (def.attacks || []).find((a) => a.name === 'melee' && a.poison > 0);
+    if (m) got[k] = m.poison;
+  }
+  assert.deepEqual(got, want);
+  let n = 0; for (let i = 0; i < 4000; i++) if (bitePoison(MONSTERS['Poison Spider']) === 30) n++;
+  assert.ok(n > 1800 && n < 2200, `${n} of 4000`);
+  // single player's bite uses the same rule, after armour, shield and magic shield
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('health.hp < before ? COMBAT_RULES.bitePoison(r.def) : 0'));
 });
