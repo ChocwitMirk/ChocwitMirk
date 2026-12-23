@@ -3,6 +3,23 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.116 (2026-12-23)
+
+- **L1** Special arrows and bolts do online what they do in single player: venom poisons, blast hurts everything around, ember burns, rime
+  slows and storm jumps to a second creature. A storm arrow no longer uses up two. (game v0.7.419)
+
+## 0.0.114 (2026-12-22)
+
+- **S43, third security review**, of everything added since 0.0.58. Levitating respects walls, floors and drawbridges; starting training again
+  and again gains nothing; the Oracle changes no class in a fight between players or with marked eyes; only the look you were
+  given is passed on when you shapeshift; dead players open no drops, and a failed save no longer uses one up; asking for taken
+  account names runs out after 40 in an hour. The server window says so when an account becomes an admin. ([PR 533](https://github.com/ChocwitMirk/ChocwitMirk/pull/533))
+
+## 0.0.113 (2026-12-23)
+
+- **CM's answer to Q4** A class you've never played starts with a first weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a
+  snakebite rod. `giveFirstWeapon` in the page's `app/data/oracle.js`, used by `becomeClass` (game v0.7.416). A class you already had gets nothing new.
+
 ## 0.0.112 (2026-12-23)
 
 - **T8** Test only: the burning test's player pings, as the game does. Before, the server could sign them off after 30 silent

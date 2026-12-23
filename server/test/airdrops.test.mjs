@@ -56,6 +56,13 @@ test('phoenix chests and supply drops: shown, opened once, gone for everyone', a
   await until('nothing here', () => sys(/nothing here to open/));
   place(ctx, session, { area: 'island', x: phoenix.x + 0.5, y: phoenix.y, z: phoenix.z });
   const gold0 = inv.gold;
+  // S43: not for the dead, and a failed save doesn't use up the chest
+  session.dead = true; A.messages.airdrop(session, {}, ctx); session.dead = false;
+  const { saveMany } = ctx.db.characters; ctx.db.characters.saveMany = () => { throw new Error('disk full'); };
+  assert.throws(() => A.messages.airdrop(session, {}, ctx), /disk full/);
+  ctx.db.characters.saveMany = saveMany;
+  assert.equal(inv.gold, gold0);
+  assert.ok(A.dropsIn(ctx, 'island', Date.now(), 0).some((d) => d.id === phoenix.id), 'still there');
   p.send({ t: 'airdrop' });
   await until('opened', () => sys(/phoenix chest bursts/));
   assert.ok(inv.gold >= gold0 + 80, 'at least 80 gold');

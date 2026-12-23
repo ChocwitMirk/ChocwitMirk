@@ -117,3 +117,9 @@ test('special arrows and bolts: venom, blast, ember, rime, storm, bodkin and hea
     await clear(r, pet);
   }
 });
+
+test('the page leaves what special arrows do to the server', () => {
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('if (!c.dead && !ONLINE) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul))'), "a storm's jump isn't a second shot");
+  assert.ok(page.includes('  poisonCreature = () => {};\n'), "venom's bites aren't shots");
+});
