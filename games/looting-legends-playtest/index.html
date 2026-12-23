@@ -46222,7 +46222,9 @@ const { itemById, isHundreds, syncCoinSlots } = __M["app/game/inventory.js"];
 const { Build, WALLISH } = __M["app/game/build.js"];
 
 const RAID_CONFIG = {
-  home: 'island',
+  // Freddy (Dec 19): raids only hit Settler's Isle, and only once its quest is done; the tutorial island is left
+  // behind for good when you sail, so it is never raided (it was 'island' before)
+  home: 'homestead',
   minLevel: 8,                   // raids start once any of your characters reaches this level
   meanActiveDays: 5,             // one raid per this many active days, on average
   activeDaySecs: 2 * 3600,       // PLAY seconds that make an "active day" (2 hours, your call)
@@ -46255,6 +46257,10 @@ class Raids {
     this.live = null;
     this.s = { pressure: 0, lastRaidPlay: -1e9, pending: null, reports: [], done: [], awaySince: null };
     try { Object.assign(this.s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) { /* fresh */ }
+    // an old warning for the tutorial island: called off, no report, nothing taken
+    if (this.s.pending && !this.s.pending.resolved && this.s.pending.area !== RAID_CONFIG.home) { this.s.pending = null; this.save(); }
+    // reports of raids on the tutorial island aren't shown on Settler's Isle
+    if (!this.s.settlers) { for (const r of this.s.reports || []) r.unseen = false; this.s.settlers = true; this.save(); }
     this._t = 0;
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch (_) { /* storage off */ } }
@@ -46308,6 +46314,8 @@ class Raids {
     if (this.s.pending && !this.s.pending.resolved) return;
     // no raids until one of your characters reaches the starting level (8)
     if (c.maxLevel && c.maxLevel() < RAID_CONFIG.minLevel) return;
+    // and none until Settler's Isle is yours (its quest finished)
+    if (c.unlocked && !c.unlocked()) return;
     // raid chance per second of play, so the average gap is meanActiveDays active days
     const gapOk = clock.now() - this.s.lastRaidPlay > RAID_CONFIG.minGapDays * RAID_CONFIG.activeDaySecs;
     if (!gapOk) return;
@@ -46340,7 +46348,7 @@ class Raids {
     if (this.live) return 'A raid is already on';
     type = type || this.pick(this.property(), 99) || 'goblin';
     if (awaySecs > 0) { this.warnAway(type); this.s.pending.at = Date.now() + awaySecs * 1000; this.save(); return null; }
-    if (this.ctx.area() !== RAID_CONFIG.home) return 'Go to the Home Island first';
+    if (this.ctx.area() !== RAID_CONFIG.home) return "Go to Settler's Isle first";
     this.warnHome(type); this.s.pending.at = Date.now() + 3000; this.save();
     return null;
   }
@@ -51518,6 +51526,7 @@ const raids = new Raids({
   creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
   player: () => ctrl.pos, area: () => areaKey, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
+  unlocked: () => { try { return hqState().step >= 6; } catch (_) { return false; } },   // Settler's Isle quest done
   banner: (p, secs, home) => raidBanner(p, secs, home),
   report: (r, live) => raidReport(r, live),
 });
@@ -51536,7 +51545,7 @@ function starterIsland() { return { v: 1, animals: [], eggs: [], heaters: [] }; 
   const FLAG = 'll-bare-island-v1';
   try {
     if (localStorage.getItem(FLAG)) return;
-    const home = RAID_CONFIG.home;
+    const home = 'island';
     if (grinder.data[home]) { delete grinder.data[home]; grinder.save(); }
     if (carry.data[home]) { delete carry.data[home]; localStorage.setItem('ll-props-v1', JSON.stringify(carry.data)); }
     const F = farm.data[home];
@@ -56058,7 +56067,7 @@ function raidBanner(p, secs, home) {
   if (!p) { raidBannerEl.hidden = true; return; }
   raidBannerEl.hidden = false;
   const T = RAID_TYPES[p.type];
-  const html = p.away && !home ? `WARNING — YOUR HOME IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching your farm on the Home Island. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
+  const html = p.away && !home ? `WARNING — YOUR HOME IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching your farm on Settler's Isle. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
     : `${T.name} approaching your farm!<small>Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
@@ -57149,7 +57158,7 @@ menu.ctx.worldTools = () => [
     ['w-grind', 'Place the grinder here (testing: it unlocks much later)', () => { const why = build.zoneMsg(ctrl.pos.x, ctrl.pos.z); if (why) { hud.toast(why); return; } grinder.moveTo(ctrl.pos.x + Math.sin(ctrl.facing) * 3, ctrl.pos.z + Math.cos(ctrl.facing) * 3, ctrl.facing); }],
     ['w-fire', 'Light a campfire here', () => { const why = build.zoneMsg(ctrl.pos.x, ctrl.pos.z); if (why) { hud.toast(why); return; } farm.addHeater('campfire', ctrl.pos.x + Math.sin(ctrl.facing) * 2, ctrl.pos.z + Math.cos(ctrl.facing) * 2); }],
     ['w-bucket', 'Give a water bucket', () => { inv.give(2005, 1); hud.toast('Water bucket in your backpack: use it beside a fire.'); }],
-    ['w-raid', 'Start a home raid now (Home Island)', () => { const why = raids.debugStart(); if (why) hud.toast(why); }],
+    ['w-raid', "Start a home raid now (Settler's Isle)", () => { const why = raids.debugStart(); if (why) hud.toast(why); }],
     ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { raids.debugStart(null, 60); }],
   ], note: `Raids: about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
   { title: 'Zombie Survival', items: [
