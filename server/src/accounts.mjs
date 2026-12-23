@@ -75,7 +75,7 @@ export function addressKey(ip) {
 const limits = new WeakMap();   // ctx -> its limiters
 function limitsFor(ctx) {
   let l = limits.get(ctx);
-  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000) });
+  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000) });
   return l;
 }
 const tooMany = (message) => fail(429, 'too_many_tries', message);
@@ -131,7 +131,8 @@ async function register(req, body, ctx) {
   const { register: limit } = limitsFor(ctx), key = addressKey(req.ip);
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
   checkServerPassword(body, ctx);
-  const taken = () => { limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken.'); };
+  // a taken name doesn't use up a try, but asking for name after name to find out who plays here does run out
+  const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken.'); };
   // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
   const forAdmin = (ctx.config?.admin?.accounts || []).some((n) => n.toLowerCase() === account.toLowerCase());
   if (forAdmin || ctx.db.accounts.byName(account)) throw taken();

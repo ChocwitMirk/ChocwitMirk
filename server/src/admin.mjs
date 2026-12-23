@@ -201,7 +201,13 @@ function setAdmins(ctx) {
     if (a) want.add(a.id); else missing.push(name);
   }
   for (const a of ctx.db.accounts.admins()) if (!want.has(a.id)) ctx.db.accounts.setAdmin(a.id, false);
-  for (const id of want) ctx.db.accounts.setAdmin(id, true);
+  for (const id of want) {
+    const a = ctx.db.accounts.byId(id);
+    if (a.isAdmin) continue;
+    ctx.db.accounts.setAdmin(id, true);
+    // someone may have taken that name before server.ini named it
+    ctx.log.warn(`The account "${a.name}" is an admin from now on. If it isn't yours, take it over by typing here: account ${a.name} <password>`);
+  }
   return missing;
 }
 

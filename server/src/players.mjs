@@ -71,15 +71,16 @@ export function checkMove(ctx, session, to, now) {
   const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, mine) : mine);
   const budget = Math.min(top * 1.5, m.budget + dt * top);
   const far = len > budget;
-  // levitating (spells.mjs): up or down one ledge or a hover, near where the spell was cast, into a clear spot
-  const lev = session.levitate;
-  if (lev && now < lev.until && !far && Math.hypot(to.x - lev.x, to.z - lev.z) <= 3.5 && Math.abs(to.y - lev.y) <= 4.2
-    && !ctx.world.blocked(area, to.x, to.y + 0.05, to.z, { r: 0.15, soft: false })) { land(); m.budget = budget - len; return accept(); }
   let why = far ? 'speed' : ctx.world.step(area, from, to);
   // walls from runes (fields.mjs): you can't walk into one, though you can walk out of one that rose round you
   if (!why && ctx.wallAt && ctx.wallAt(area, to.x, to.y, to.z) && !ctx.wallAt(area, from.x, from.y, from.z)) why = 'wall';
   // a raised drawbridge (bridges.mjs): its deck is a gap until someone pays the toll; you can still walk off one
   if (!why && ctx.bridgeGap && ctx.bridgeGap(area, to) && !ctx.bridgeGap(area, from)) why = 'bridge';
+  // levitating (spells.mjs): up or down one ledge or a hover, near where the spell was cast. Only the height check is skipped:
+  // walls, floors, rune walls and a raised bridge stop you as always
+  const lev = session.levitate;
+  if (!why && lev && now < lev.until && Math.hypot(to.x - lev.x, to.z - lev.z) <= 3.5 && Math.abs(to.y - lev.y) <= 4.2
+    && !ctx.world.blocked(area, to.x, to.y + 0.05, to.z, { r: 0.15, soft: false })) { land(); m.budget = budget - len; return accept(); }
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
     const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);

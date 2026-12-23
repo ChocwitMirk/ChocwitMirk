@@ -39,7 +39,7 @@ export function bridgeGap(ctx, area, P) {
 function bridge(session, msg, ctx) {
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
   const b = bridgesOf(ctx, session.area)[msg.i], P = session.pos;
-  if (!b || !P) return say('There is no drawbridge here.', 'warn');
+  if (!b || !P || session.dead) return say('There is no drawbridge here.', 'warn');
   if (b.until) return say('The drawbridge is already down.');
   if (Math.abs(P.y - b.y) > 3 || !ends(b).some(([x, z]) => Math.hypot(P.x - x, P.z - z) < 5)) return say('There is no drawbridge here.', 'warn');
   const inv = inventoryOf(ctx, session);
