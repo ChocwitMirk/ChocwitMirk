@@ -55,6 +55,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 
 ## Fixed: online play
 - An outfit add-on you had taken off was back on after logging in again (512)
+- **The goblin raid test failed about one run in eight** (T1). Two chances the test didn't allow for: a wave of three goblins, and a goblin that had bumped into the base. Test only, nothing changed in the game.
 - After signing off mid-raid, nothing ever told you what the raiders had stolen (499)
 - The dwarven halls' people and Pickle and Fickle said they couldn't help you (498)
 - Other players were drawn bare for a moment while their class outfit loaded (498)

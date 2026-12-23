@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.107 (2026-12-23)
+
+- **T1** Tests only: the goblin raid test no longer fails now and then. A third goblin could take one of the chest's two things, and a goblin that had
+  walked into the base went back to break its wall before it stole. The game was right both times.
+
 ## 0.0.106 (2026-12-23)
 
 - **T1** Online, an outfit add-on you took off stays off when you log in again; it used to come back on (game v0.7.412). New test. ([PR 512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
