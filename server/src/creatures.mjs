@@ -3,6 +3,7 @@
 // cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
 // See server/WIRING.md.
 
+import { giveMoves, moveOn } from './creature-moves.mjs';
 import { guardWait } from './combat.mjs';
 import { soon, trail } from './late.mjs';
 import { nearby } from './players.mjs';
@@ -67,6 +68,10 @@ export function fastSim(CreatureSim) {
         this.owner = this.ownerHurt = null;
       }
     }
+    // its moves: a bite lands part of the way through the attack (creature-moves.mjs)
+    _initRecord(r, ...a) { const y = super._initRecord(r, ...a); giveMoves(r); return y; }
+    _play(r, name, ...a) { return (r.model && !r.actions[name]) ? false : super._play(r, name, ...a); }
+    _viewAnimate(r, dt) { moveOn(r, dt); }
     /** the same spot asked for again within half a second has the same ground: most creatures stand still, and moving ones ask
      *  for the same spot two or three times a tick (L10) */
     known = new Float64Array(KNOWN * 5).fill(NaN);

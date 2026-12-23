@@ -16926,7 +16926,7 @@ class ServerNet extends Net {
     const from = m.from || {}, to = m.to || {}, dmg = Math.max(0, +m.dmg || 0), me = this.myId;
     const wf = from.nid !== undefined ? this.wild.get(from.nid) : null, pf = from.player !== undefined && from.player !== me ? this.remotes.get(from.player) : null;
     const at = wf ? wf.r || wf : pf ? pf.view.root.position : this.ctx.myPos();
-    if (wf && (m.kind === 'melee' || m.kind === 'special')) this._act(wf, 'attack');
+    if (wf && (m.kind === 'melee' || m.kind === 'special') && !(performance.now() / 1000 - wf.actAt < 1.5)) this._act(wf, 'attack');   // unless you saw it swing already
     if (to.nid !== undefined) {
       const w = this.wild.get(to.nid), r = w ? w.r : this.bodies.get(to.nid);
       if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
