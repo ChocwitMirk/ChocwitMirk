@@ -164,7 +164,45 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- None open. Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
+- **Some creatures are invisible while the Santa hats are on** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: moved around Lootalulu and the dwarven city and counted the creatures.
+  - What happened: now and then a creature never appears. It is alive and walks around, but it isn't drawn. I caught it on a Minotaur Mage and a Dwarf
+    Soldier. In one test 80 creatures appeared and it went wrong 8 times. The console says "Cannot read properties of undefined (reading 'isReady')".
+  - Why: all the holiday hats share the same red and white materials (`dressCreature`). When a creature is taken away, `_remove` (about line 23825) throws
+    its materials away, the shared hat ones too. If another creature is being prepared at that moment, `compileAsync` never finishes, so
+    `r.compiling` stays true and it stays hidden. Pumpkins and witch hats probably do the same.
+  - What I expected: to see everything that can hit me.
+  - Class, level and place: Knight, level 20, Lootalulu
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
+- **The front door of the dwarven halls is buried in the mountain** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
+  - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
+    in the hall's corner does work, but it leads to the glowing cave.
+  - What I expected: to walk through the door into the Gate Hall, where Gatewarden Olaf says everyone comes in.
+  - Class, level and place: Knight, level 20, the dwarven city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
+- **Leaving the dwarven halls by the front door drops you under the map** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: walked out of the door in the Gate Hall (30, 35, 41.6), twice.
+  - What happened: I fell through the world and "Fell out of the lab. Respawned." came up again and again for about 10 seconds. Then the server noticed I was
+    stuck and put me in the hall above. The door puts you at z 35.8, inside the mountain, so it's the same cause as the report above.
+  - What I expected: to step out into the hall.
+  - Class, level and place: Knight, level 20, the dwarven city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
+- **The crater stairs and the mine entrance are blocked** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: tried to walk down the stairs in the snowy valley (36, 62, 120), and into the mine beside the top hall (20.4, 36, 35.9).
+  - What happened: a "Snowy Rock" stands on the crater stairs, so you can come up them but never go down. The mine entrance is shut in between a Hall Tower,
+    a dwarf statue and the wall of a house, so you can't reach it or see it.
+  - What I expected: to go down both. Olaf, Hilda and Pickle all send you to them.
+  - Class, level and place: Knight, level 20, the dwarven city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
+- **Three houses in Venore can't be walked into** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: tried 9 of Venore's 11 houses.
+  - What happened: the house at (-362, 9) has its door over open water, 10 m from the nearest walkway. The ones at (-362, 24) and (-370, 40) have a gap of
+    about 2 m in front of the door, so you need a running jump, and miss it easily. The other six are fine.
+  - What I expected: a plank to each door.
+  - Class, level and place: Knight, level 20, Venore
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
+- Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
 ## Waiting for CM
