@@ -1,6 +1,6 @@
 # What others see in a fight: pick-up note
 
-- **Status:** finished, waiting to be merged after L11 (PR PRNUM, server 0.0.131, game 0.7.432)
+- **Status:** finished, waiting to be merged after L11 (PR PRNUM, server 0.0.133, game 0.7.434)
 - **Who:** Levi's Claude   **Last update:** 2026-12-23
 - Not a job on the board: these were the "Still open" lines of L2, L4 and L7.
 
