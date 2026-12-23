@@ -3,7 +3,7 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.124 (2026-12-23)
+## 0.0.124 (2026-12-22)
 
 - A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. ([PR 565](https://github.com/ChocwitMirk/ChocwitMirk/pull/565))
 
