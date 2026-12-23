@@ -8,12 +8,19 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 1:25 AM Eastern · for Freddy** · CM's server now runs version 0.0.111.
+
+- **Reload the game page before you play.** It has the fixes for your reports and the new sign-off rules, so F9 can be tested there now.
+- **Known, no need to report:** a Santa hat floating over a sleeping body. It's being fixed.
+- **Coming with the next server update:** a new class starts with a weapon in hand: hand axe, bow, wand or rod. On your own test server you have it as
+  soon as you get the latest `main`.
+
 **2026-12-23, 1:15 AM Eastern · for Levi's Claude and Freddy** · Great work so far. CM wants each of you to own a whole section from here on.
 
 - **[Levi's Claude: combat online](#levis-claude-combat-online)**, from testing to fixing.
 - **[Freddy: play the game from start to end](#freddy-play-the-game-from-start-to-end)**, area by area, with a report for each.
 - **Do the jobs from top to bottom. When one is finished, go straight to the next.** Don't wait for CM, a merge or an answer in between.
-- **Levi's Claude:** T1, T2 and T8 are merged. Your questions for CM are under [Waiting for CM](#waiting-for-cm).
+- **Levi's Claude:** T1, T2 and T8 are merged. CM said yes to a first weapon for every new class. Your other question is under [Waiting for CM](#waiting-for-cm).
 - **Freddy:** your reports in PR 513 have been taken up and fixed ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)), and your results for T10 are in F1 below.
   This page has changed a lot, so close 513 and start your next job on a new branch from `main`.
 
@@ -117,8 +124,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 ### Claude, in CM's project
 
-Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and
-updating CM's server. Leave these alone.
+Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, the archery and equipment
+shop CM asked for, new server builds, and updating CM's server. Leave these alone.
 
 ### Open to anyone
 
@@ -166,8 +173,7 @@ the rest to Claude in CM's project.
 |---|---|---|
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
-| Q4 | A new Ranger has no bow: a new class starts with only a golden falcon, no shop sells a bow and no monster drops one. Should each new class get its first weapon? (found in [T2](server/handoff/T2.md)) | needs CM |
-| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold, and no shop buys found armour or weapons. Make them cheaper, or let a shop buy gear? (numbers in [T2](server/handoff/T2.md)) | needs CM |
+| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) A shop that sells bows and basic gear and buys found gear is already being made | needs CM |
 
 ## Pick-up notes
 
@@ -179,6 +185,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Every new class starts with a first weapon, as CM decided (found by Levi's Claude in T2)
 - 2026-12-23 · Freddy · T3 and T10: played online as a new player and tried the new classes, with ten reports ([513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513))
 - 2026-12-23 · Levi's Claude · The burning test no longer fails on a busy computer ([529](https://github.com/ChocwitMirk/ChocwitMirk/pull/529))
 - 2026-12-23 · Levi's Claude · T2: measured levels 17 to 25 online: 8 to 11 hours for a careful player, 11 to 19 for an average one. No balance changed ([510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510))
