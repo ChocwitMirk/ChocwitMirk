@@ -146,7 +146,7 @@ const CLIENT = {
   ping: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
   pong: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
   bye: {},
-  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey },
+  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey, at: opt(int(0, 99999)) },
   look: { look },
   travel: { to: areaKey },
   attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), aimed: opt(bool) },

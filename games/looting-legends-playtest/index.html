@@ -16465,6 +16465,7 @@ const { Net, cleanHair } = __M["app/net/p2p.js"];
 const { PROTOCOL, serverAddress, packAnim, unpackAnim, chatLine } = __M["app/net/server-codec.js"];
 
 const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
+const AT_WRAP = 100000, LATE_MAX = 0.6;   // a player's clock in `move` and `st` (ms, starts over); the furthest behind another player is drawn (s)
 const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
 // a creature's body is made NEAR metres before the creature distance and taken away AWAY past it, LOADING at a time, BODIES at
 // most (the nearest; the game itself keeps 40 creatures: view/creatures.js MAX_CREATURES)
@@ -16676,7 +16677,7 @@ class ServerNet extends Net {
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
     this.lastMove = sig; this.moveAt = now;
-    out.seq = ++this.seq; this._out(out);
+    out.seq = ++this.seq; out.at = Math.round(now * 1000) % AT_WRAP; this._out(out);   // when we were there: the others' games play it back at that pace
   }
   anim(name, loop, hold, o = {}) {
     if (!this.on) return;
@@ -16971,9 +16972,36 @@ class ServerNet extends Net {
     this._renderUi();
   }
   _states(list) { if (Array.isArray(list)) for (const row of list) if (Array.isArray(row)) this._state(row); }
-  _state([id, x, y, z, yaw, anim]) {
+  /** When another player really was at a place, on our clock. Their moves come to us in fits and starts over a slow connection; `at`
+   *  is their own clock, so they can be drawn walking evenly, a little further behind the more their messages bunch up */
+  _when(rp, at, now) {
+    const c = rp.clk;
+    if (!c) { rp.clk = { at, src: 0, off: now, late: 0, seen: now, delay: 0.1, drawn: now }; return now; }
+    const d = ((at - c.at + AT_WRAP * 1.5) % AT_WRAP) - AT_WRAP / 2;
+    c.src += d / 1000; c.at = at;
+    const off = now - c.src, dt = now - c.seen; c.seen = now;
+    if (off < c.off || off - c.off > 3) c.off = off; else c.off += (off - c.off) * Math.min(1, dt * 0.05);   // the quickest any came, forgotten slowly
+    c.late = Math.max(off - c.off, c.late - dt * 0.05);
+    return c.src + c.off;
+  }
+  _interp(rp, t) {
+    const c = rp.clk; if (!c) return super._interp(rp, t);
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - c.drawn), want = Math.min(LATE_MAX, 0.1 + c.late); c.drawn = now;
+    c.delay += Math.max(-dt * 0.1, Math.min(dt * 0.3, want - c.delay));   // so slowly that you don't see them hurry or dawdle
+    return super._interp(rp, now - c.delay);
+  }
+  _state([id, x, y, z, yaw, anim, at]) {
     const rp = this.remotes.get(id); if (!rp || id === this.myId || ![x, y, z, yaw].every(Number.isFinite)) return;
-    const t = performance.now() / 1000, a = unpackAnim(anim), last = rp.buf[rp.buf.length - 1];
+    const a = unpackAnim(anim), now = performance.now() / 1000;
+    let t = now, last = rp.buf[rp.buf.length - 1];
+    if (Number.isFinite(at)) {
+      if (rp.clk && at === rp.clk.at) {
+        if (last && x === last.s[0] && Math.abs(y - (last.s[1] - last.s[18])) < 0.011 && z === last.s[2]) return;   // nothing new from them
+        rp.clk = null; rp.buf.length = 0; last = undefined;                    // the server moved them
+      }
+      t = this._when(rp, at, now);
+      if (last && t <= last.t) t = last.t + 0.001;
+    } else rp.clk = null;
     let vx = 0, vz = 0;
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait

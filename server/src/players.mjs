@@ -149,7 +149,7 @@ function look(ctx, session) {
   for (const s of near) if (!session.sees.has(s)) { session.sees.add(s); session.send({ t: 'join', ...ctx.characters.playerLook(s) }); }
 }
 
-const row = (s) => [s.character.id, s.pos.x, s.pos.y, s.pos.z, s.pos.yaw, s.anim];
+const row = (s) => [s.character.id, s.pos.x, s.pos.y, s.pos.z, s.pos.yaw, s.anim, ...(s.movedAt === undefined ? [] : [s.movedAt])];
 
 const send = (ctx, session, seq) => { const { x, y, z } = session.pos; session.send({ t: 'fix', seq, x, y, z }); };
 
@@ -282,7 +282,7 @@ function move(session, msg, ctx) {
     return;
   }
   const why = checkMove(ctx, session, msg, now);
-  if (!why) { session.anim = msg.anim; return; }
+  if (!why) { session.anim = msg.anim; session.movedAt = msg.at; return; }
   m.badSince ??= now;
   if (now - m.badSince > STUCK_MS) {
     const s = ctx.world.standSpot(session.area, session.pos.x, session.pos.z, { y: session.pos.y, allowRoof: true });

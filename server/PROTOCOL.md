@@ -50,9 +50,9 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area` | Where I am now (up to 15 a second) |
+| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area`, `at?` (my game's clock when I was there, in ms, 0 to 99999 and over again) | Where I am now (up to 15 a second) |
 | server → client | `fix` | `seq`, `x`, `y`, `z` | That move wasn't allowed: you're here |
-| server → client | `st` | `p: [[id, x, y, z, yaw, anim], ...]` | Nearby players (15 a second) |
+| server → client | `st` | `p: [[id, x, y, z, yaw, anim, at?], ...]` | Nearby players (15 a second). `at` is the one from their last `move`: moves bunch up on a slow connection, and with it they can be drawn walking evenly |
 | server → client | `join` | `PlayerLook` | A player came near or logged in |
 | server → client | `leave` | `id`, `puff?` | A player went away or logged out. `puff`: they signed off somewhere safe, not in a bed, and vanish in a puff of smoke |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |

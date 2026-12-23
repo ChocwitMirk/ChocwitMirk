@@ -54,7 +54,7 @@ export function seen(session, r, now) {
   const P = session.pos;
   let best = r, bd = Math.hypot(r.x - P.x, r.z - P.z);
   if ((session.rtt || 0) < FAST || !r.trail) return best;
-  const from = now - Math.min(1, session.rtt + (session.jitter || 0) + 0.15);
+  const from = now - Math.min(1, session.rtt + (session.jitter || 0) + (r.player ? 0.5 : 0.15));   // other players are drawn further behind
   for (let i = r.trail.length - 1; i >= 0; i--) {
     const o = r.trail[i], d = Math.hypot(o.x - P.x, o.z - P.z);
     if (d < bd) { bd = d; best = o; }
