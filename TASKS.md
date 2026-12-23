@@ -165,6 +165,27 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Scarlet Anne stands in the way of the coastal city's archery target** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: stood at the archery station in the coastal city with a spear in my hand and pressed E.
+  - What happened: the button says "Talk to Scarlet Anne", because she stands 2.7 m behind it at (26, 186). From 14 spots around the station the game offered her,
+    Marlo Saltgrip, or nothing, and not once the target. I did get my five shots in there on my very first try, before trying the other spots, but I couldn't do it
+    again.
+  - What I expected: "Train distance fighting", as at the other six yards. The trainers' trial needs it.
+  - Class, level and place: Knight, level 20, Kyra's coastal city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+- **The turtle ride names the wrong place** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: took "Ride the giant turtle to the turtle islands" on Kyra's north shore.
+  - What happened: the message says "It swims for the big island", but it does swim to the turtle islands. `turtleStart` uses the far pier's `place`, and
+    each pier's `place` is where its own ride goes. `startFerry` uses `to.place` too, so the boats may show the wrong name as well.
+  - What I expected: "It swims for the turtle islands."
+  - Class, level and place: Knight, level 20, Kyra
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+- **Feels: the houses in Kyra never open** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: walked up to the doors of 8 houses in the coastal city, and 3 old houses in the desert.
+  - What happened: the doors are solid, and no button comes up. Nothing says they're locked.
+  - What I expected: to walk in, as in Carlin and Darashia, or a word that the door is locked.
+  - Class, level and place: Knight, level 20, Kyra
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
 - **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought goblin and troll raids with a sword.
   - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
