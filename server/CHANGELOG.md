@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.128 (2026-12-23)
 
 - **L9** Players together, compared with single player: a raised shield blocks other players' blows, hard blows stagger, the party
-  sees your pings (`pin`), and spells, runes and shared kills use up stamina. (PRNUM)
+  sees your pings (`pin`), and spells, runes and shared kills use up stamina. ([PR 556](https://github.com/ChocwitMirk/ChocwitMirk/pull/556))
 
 ## 0.0.127 (2026-12-23)
 

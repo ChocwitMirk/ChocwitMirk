@@ -93,7 +93,6 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L9 | Players together: party experience and healing, fights between players where they're allowed, and safe zones | next |
 | L10 | Many players at once: teach the test bots in `server/tools/bots/` to fight, then measure 10, 25 and 50 players hunting in different places. The numbers to beat are in [S42](server/handoff/S42.md): a tick must stay under 50 ms. Fix what's slow | assigned |
 | L11 | Cheating in combat: go through "Not checked yet" in the notes [S23](server/handoff/S23.md) and [S37](server/handoff/S37.md), and make the server refuse what a changed game could still get away with. Only on your own test server | assigned |
 
@@ -212,6 +211,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · players together compared with single player; shields block other players, the party sees pings, stamina counts every hunt ([556](https://github.com/ChocwitMirk/ChocwitMirk/pull/556))
 - 2026-12-23 · Levi's Claude · Pets and mounts online: all nets and mounts tried; creatures you convinced or raised are marked as yours ([554](https://github.com/ChocwitMirk/ChocwitMirk/pull/554))
 - 2026-12-23 · Levi's Claude · All the runes online: Paralyze on players, cutting Wild Growth, seeing fields and walls laid before you came, and five smaller fixes ([553](https://github.com/ChocwitMirk/ChocwitMirk/pull/553))
 - 2026-12-23 · Levi's Claude · A Druid online: every spell, rod, healing and poison compared with single player; a healing rune heals the creature you aim at ([551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
