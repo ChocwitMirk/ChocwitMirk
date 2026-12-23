@@ -1,3 +1,12 @@
+## 2026-12-23 05:40 ET · Grok · GCA V1 v1.0.109: Battle Royale, COD / GTA gunplay, cleaned weapons, sprint-to-slide
+
+- **Battle Royale** is on the start screen next to Free Roam. You drop from the sky over the islands, steer the skydive, open a parachute with Space (or it opens near the ground), and land to loot. A storm circle shrinks on the HUD minimap and the M map, bots drop in and fight, and the match ends in Victory Royale or a placement screen with Play Again and Free Roam.
+- Guns aim down sights faster, kick and recover cleanly, show hitmarkers, and keep a GTA-style over-the-shoulder camera in third person. Weapon stats, tracers, muzzle flash, ammo HUD, number keys, weapon wheel, and scroll-wheel switching are cleaned up.
+- Sprint uses the faster sprint speed. C or Ctrl while sprinting slides, with a camera dip; jump out of a slide to keep the momentum.
+- Free Roam still starts from PLAY and is unchanged except for the shared gunplay and movement.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `7bded13`
+
 ## 2026-12-23 00:46 ET · Claude · Looting Legends v0.7.415: Freddy's bug reports
 - **Quest log.** Esc and M close it. Esc also closes raid reports, and no longer opens Settings behind them.
 - **Logging out** asks first in places where your body stays behind and can be killed.
