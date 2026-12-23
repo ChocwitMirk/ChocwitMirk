@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { openDb } from '../src/db/index.mjs';
 import { createEvents } from '../src/events.mjs';
@@ -111,4 +114,22 @@ test('the server starts where nothing can be typed', (t) => {
   const { ctx, logged } = server(t);
   start(ctx, null);
   assert.match(logged.join('\n'), /can't be typed/);
+});
+
+test('backup, backups and restore: only in the window, and only after a yes', async (t) => {
+  const { ctx, player, run, begin } = server(t, ['boss']); const boss = player('boss', 'Boss'); begin();
+  for (const c of ['backup', 'backups', 'restore 1']) assert.match(await command(c, ctx, boss), /no command/);
+  assert.match(await run('backups'), /no copies yet/); assert.match(await run('restore 1'), /no copy 1/);
+  await ctx.db.close();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-adm-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  ctx.db = openDb(path.join(dir, 'world.db'));
+  assert.match(await run('backup'), /copied to .*backups/); await settle(); await run('backup');
+  const list = await run('backups'); assert.match(list, /^1: .*MB\)\n2: .*restore <number>$/s);
+  assert.match(await run('restore'), /Which one/); assert.match(await run('restore 2 yes'), /First type: restore 2/);
+  const second = ctx.db.backups()[1];
+  assert.match(await run('restore 2'), /type: restore 2 yes/); assert.match(await run('restore 1 yes'), /First type/);
+  assert.ok(!fs.existsSync(path.join(dir, 'restore.db')) && !ctx.down);
+  await settle(); await run('backup');   // now it's number 3, but it's still the one that was asked about
+  assert.match(await run('restore 2 yes'), /Start the server again/); await settle();
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'restore.db')), fs.readFileSync(second.file)); assert.equal(ctx.down, 1);
 });
