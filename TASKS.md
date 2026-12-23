@@ -93,7 +93,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L11 | Cheating in combat: go through "Not checked yet" in the notes [S23](server/handoff/S23.md) and [S37](server/handoff/S37.md), and make the server refuse what a changed game could still get away with. Only on your own test server | assigned |
+| L11 | Cheating in combat: go through "Not checked yet" in the notes [S23](server/handoff/S23.md) and [S37](server/handoff/S37.md), and make the server refuse what a changed game could still get away with. Only on your own test server | next |
 
 ### Freddy: play the game from start to end
 
