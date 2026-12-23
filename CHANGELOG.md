@@ -1,3 +1,10 @@
+## 2026-12-23 08:20 ET · Claude · Looting Legends v0.7.436: Santa hats off, and creatures no longer stay invisible
+CM: "christmas hats are making creatures vanish so lets just disable that for now".
+- Nobody wears a Santa hat for now. Townspeople have their own hats back.
+- What made creatures invisible is fixed as well, so Halloween's hats won't do it either.
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 569.
+- Rollback revision: `0ca29cb`
+
 ## 2026-12-23 04:53 ET · Levi's Claude · Looting Legends server 0.0.134: quick combos land online, and cheating in a fight is refused
 - Quick sword and fist combos lost blows online: the server let one through every 0.3 s, and they land faster than that. Now they all land.
 - A changed game can't swing the strongest move over and over, skip the start of a combo, use another class's weapons, parry every bite, fight unseen or keep a mount's speed on foot.
