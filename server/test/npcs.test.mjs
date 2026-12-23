@@ -359,3 +359,43 @@ test('the Oracle\'s outfit hunts: every class has its own, and changing class ke
   a.to('The Oracle', 'add-ons');
   assert.deepEqual(book('knight').done, [first.tag]);
 });
+
+test('the gear shops: both keepers stand in their towns, sell bows and gear, and buy found gear cheaply', async (t) => {
+  const { GEAR_SHOPS } = game['app/data/npcs.js'], { GEAR_MOST } = game['app/data/gear-shop.js'];
+  const kyra = await createWorld({ game, keys: ['newisland'] });
+  for (const [area, name, [x, z]] of GEAR_SHOPS) {
+    const at = npcsIn({ world: area === 'lootalulu' ? world : kyra, game }, area).get(name);
+    assert.ok(at && Math.hypot(at.x - x, at.z - z) <= 4.5 && at.y > 0, `${name} ${JSON.stringify(at)}`);
+  }
+  const { ctx, player } = server(t), a = player('Anna', 10000), all = npcsIn(ctx, 'rookgaard'), name = GEAR_SHOPS[0][1];
+  all.set(name, all.get('Xodet'));
+  t.after(() => all.delete(name));
+  a.goTo(name); a.to(name, 'hi'); a.to(name, 'shop');
+  assert.ok(a.last.trade.buy.every((r) => r.price > 0 && itemById(r.item)) && a.last.trade.sell.every((r) => r.price > 0 && r.price <= GEAR_MOST && itemById(r.item)));
+  a.to(name, { buy: { item: 2456 } });
+  assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2456)], [9700, true], 'a bow is 300 gold');
+  assert.match(a.to(name, { sell: { item: 2456 } }), /doesn't trade that/);
+  a.inv.give(2465); a.inv.give(2465);
+  a.to(name, 'hi');
+  a.to(name, { sell: { item: 2465, all: true } });
+  assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2465)], [9860, false], 'brass armour is worth 80 each');
+  a.inv.L.equip.body = 2472;
+  assert.match(a.to(name, { sell: { item: 2472 } }), /don't have any/, 'what you wear is safe');
+});
+
+test('nobody pays as much for a thing as another shop asks, and the free first weapons are worth nothing at the gear shops', () => {
+  const paid = new Map();
+  const asks = (n) => {   // every price an NPC asks, from the shop page and from the talk
+    const rows = [...(n.shopList || [])], walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy') rows.push(k); walk(k.children); } };
+    walk(n.keywords);
+    return rows;
+  };
+  for (const n of Object.values(NPCS)) for (const { item, price } of n.sellList || []) if (price > (paid.get(item)?.price || 0)) paid.set(item, { price, by: n.name });
+  for (const n of Object.values(NPCS)) for (const r of asks(n)) {
+    const p = paid.get(r.item);
+    assert.ok(!p || p.price < r.price / (r.n || 1), `${itemById(r.item)?.name}: ${n.name} asks ${r.price} for ${r.n || 1}, ${p?.by} pays ${p?.price}`);
+  }
+  const buys = new Set(game['app/data/gear-shop.js'].GEAR_BUYS.map((r) => r.item));
+  for (const id of Object.values(game['app/data/oracle.js'].FIRST_WEAPON)) assert.ok(!buys.has(id), itemById(id).name);
+  for (const id of game['app/data/ammo.js'].AMMO_BY_ID.keys()) assert.ok(!buys.has(id), itemById(id).name);
+});
