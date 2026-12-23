@@ -1,3 +1,31 @@
+## 2026-12-23 08:38 ET · Claude · Looting Legends v0.7.439: Mass Healing heals your party, a safe dwarven city, and a fairer sea chart
+- **Mass Healing heals your party too** (CM: "Heal the party too"): every member within 4 m, and it ends their paralysis. The ring grows as far as it heals. Online and in games with friends.
+- **Lootalulu's dwarven city is a safe zone** (CM: "Make it safe"), from the depot square up the mountain and through King's Street: no wild creatures, no fights outside a party, and safe to sign off.
+- **The home island quest's giant spider no longer rushes you** (CM: "so they are not instantly killed"). The sea chart's chest now stands in the tunnel, 28 m before its nest, and you can take the chart without killing it. It is as strong as before, and killing it still gives the trophy. Gully and the quest log say so.
+- Files: games/looting-legends-playtest/index.html, server/src/{spells,hq}.mjs, server/test/{players-fighting,areas,hq}.test.mjs. Server 0.0.136.
+- Rollback revision: `3cef483`
+
+## 2026-12-23 08:27 ET · Claude · Looting Legends v0.7.438: seven of Freddy's reports
+- The crafting bench no longer opens Settings behind it, so you can move again after closing it.
+- The prompt always says what the button does. "Talk to" used to stay up when E took something from the ground or started training, which made Kyra's archery target seem blocked.
+- Turtles and small boats name the place they take you to.
+- Shops say when a weapon isn't for your class, and item text says "ranger" instead of "paladin".
+- Kyra's shut houses have a "Try the door" button that says they're locked.
+- Works in single player and online. Files: `games/looting-legends-playtest/index.html`, `TASKS.md`, `server/handoff/BUGS.md`. PR 572.
+- Rollback revision: `25638cf`
+
+## 2026-12-23 07:49 ET · Levi's Claude · Looting Legends v0.7.437: online, you see other players' arrows and chickens
+- **Online, you see other players' arrows, bolts, spears, stones and snowballs fly**, and the spirit spear, thrown weapon, holy missile and rune stones too, with their flash on the target.
+- **Online, a creature someone turned into a chicken looks like one to everyone**, and changes back after 20 s. For whoever used the rune it used to stay a chicken for good. Server 0.0.135.
+- Rollback revision: `85d7ea2`
+
+## 2026-12-23 08:20 ET · Claude · Looting Legends v0.7.436: Santa hats off, and creatures no longer stay invisible
+CM: "christmas hats are making creatures vanish so lets just disable that for now".
+- Nobody wears a Santa hat for now. Townspeople have their own hats back.
+- What made creatures invisible is fixed as well, so Halloween's hats won't do it either.
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 569.
+- Rollback revision: `0ca29cb`
+
 ## 2026-12-23 04:53 ET · Levi's Claude · Looting Legends server 0.0.134: quick combos land online, and cheating in a fight is refused
 - Quick sword and fist combos lost blows online: the server let one through every 0.3 s, and they land faster than that. Now they all land.
 - A changed game can't swing the strongest move over and over, skip the start of a combo, use another class's weapons, parry every bite, fight unseen or keep a mount's speed on foot.

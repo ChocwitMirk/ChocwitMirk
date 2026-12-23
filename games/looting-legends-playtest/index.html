@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.434 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.439 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6628,7 +6628,7 @@ function describe(it) {
   if (it.cure) p.push('Cures poison');
   if (it.eat) p.push('Food: restores health over time');
   if (it.desc) p.push(it.desc);
-  if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.join(', ') + ')' : ''));
+  if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.map((v) => (v === 'paladin' ? 'ranger' : v)).join(', ') + ')' : ''));
   if (it.kind === 'tool' && ({ rope: 1, dig: 1, mine: 1, douse: 1 })[it.use]) p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
   if (it.element) p.push(it.element.replace(':', ' +'));
   if (it.weight) p.push(it.weight + ' oz');
@@ -15594,7 +15594,7 @@ const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js
 const ROOM_PREFIX = 'looting-legends-test-';
 const STATE_HZ = 15, CREATURE_HZ = 10;
 const INTERP_DELAY = 0.1;                 // remote players are drawn this many seconds behind (smooth)
-const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'ppara', 'pkill', 'pxp']);
+const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'ppara', 'pheal', 'pkill', 'pxp']);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function loadPeerJs() {
@@ -15620,6 +15620,7 @@ function peerOptions() {
 }
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const r2 = (v) => Math.round(v * 100) / 100;
+const STRIKES = ['brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];   // v0.7.434: the looks of strikes that others see too
 
 /** a name tag that floats over a remote player */
 function nameTag(text) {
@@ -15840,7 +15841,7 @@ class Net {
         try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); }
         break;
       }
-      case 'phit': case 'ppara': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
+      case 'phit': case 'ppara': case 'pheal': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
       case 'pack': if (this.isHost) this._relay(from, m); try { this.ctx.onPack && this.ctx.onPack(m); } catch (e) { console.warn('net pack', e); } break;   // v0.7.156
       // v0.7.179: a player blocked a blow: sparks off their shield or blade, for everyone in that area
       case 'dis': {   // v0.7.241: a player's chameleon disguise
@@ -16204,20 +16205,29 @@ class Net {
       };
     };
     this.fxObj = { s: spellFx, r: runeFx };
-    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, align: opts.align } : {}] : null);
+    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj || opts.look) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, align: opts.align, look: opts.look } : {}] : null);   // v0.7.434: look: what flies, when it isn't a bolt of magic (main.js shotMesh)
     wrap(spellFx, 's', 'burst', (pos, el, n, power, style) => mine(pos) ? [V(pos), el, n, power, style] : null);
     wrap(spellFx, 's', 'wave', (origin, facing, len, el) => mine(origin) ? [V(origin), facing, len, el] : null);
     wrap(spellFx, 's', 'heal', (pos, opts) => mine(pos) ? [V(pos), opts || {}] : null);
     wrap(spellFx, 's', 'darkPuff', (pos, n, power) => mine(pos) ? [V(pos), n, power] : null);
     wrap(spellFx, 's', 'zaps', (pos, n, spread, cols) => mine(pos) ? [V(pos), n, spread, cols] : null);
+    for (const n of STRIKES) wrap(spellFx, 's', n, (pos, how) => mine(pos, 14) ? [V(pos), typeof how === 'number' ? r2(how) : !!how] : null);   // v0.7.434: a strike's own look, on its target
     wrap(runeFx, 'r', 'blast', (tiles, el) => [tiles.map((t) => [r2(t.x), r2(t.z), t.ring || 0]), el]);
+  }
+  /** main.js: our arrow, spear or stone leaves the hand: it flies on everyone else's screen too (only for show) */
+  shows(look, from, v, g) {
+    if (this.on && this.fxObj) this._broadcast({ t: 'fx', id: this.myId, ar: this.ctx.areaKey(), o: 's', n: 'shot', a: [look, [from.x, from.y, from.z].map(r2), [v.x, v.y, v.z].map(r2), r2(g)] });
   }
   _replayFx(m) {
     if (!this.fxObj || m.ar !== this.ctx.areaKey()) return;
     const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), S = this.fxObj.s, R = this.fxObj.r, a = m.a;
     this.replaying = true;
     try {
-      if (m.n === 'missile') S.missile(V(a[0]), V(a[1]), a[2], null, a[3], a[4] || {});
+      if (m.n === 'missile') {
+        const o = a[4] || {}, obj = o.look && this.ctx.shotMesh ? this.ctx.shotMesh(String(o.look)) : null;
+        S.missile(V(a[0]), V(a[1]), a[2], obj && obj.userData.magic ? () => S._drop(obj) : null, a[3], obj ? { ...o, obj } : o);
+      } else if (m.n === 'shot') { if (this.ctx.shotFlies) this.ctx.shotFlies(String(a[0]), V(a[1]), V(a[2]), +a[3]); }
+      else if (STRIKES.includes(m.n)) S[m.n](V(a[0]), a[1]);
       else if (m.n === 'burst') S.burst(V(a[0]), a[1], a[2], a[3], a[4]);
       else if (m.n === 'wave') S.wave(V(a[0]), a[1], a[2], a[3]);
       else if (m.n === 'heal') S.heal(V(a[0]), a[1] || {});
@@ -16724,6 +16734,7 @@ class ServerNet extends Net {
       case 'cspawn': this._cspawn(m); break;
       case 'cs': this._cs(m.c); break;
       case 'cgone': this._cgone(m); break;
+      case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.434
       case 'hit': this._hit(m); break;
       case 'thrown': { const w = this.wild.get(m.from), rp = m.to === this.myId ? null : this.remotes.get(m.to); if (w && w.r && this.ctx.thrown && (rp || m.to === this.myId)) this.ctx.thrown(w.r, rp && rp.view.root.position, m.look, m.secs, m.big); break; }   // v0.7.421
       case 'stats': this._stats(m); break;
@@ -16843,6 +16854,7 @@ class ServerNet extends Net {
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
       if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
       if (w.pet) this.ctx.petLook(w);
+      const chicken = (w.polyUntil || 0) - performance.now() / 1000; if (chicken > 0) C.polymorph(r, chicken);
       this._wildNow(w);
     }).catch((e) => { w.failed = true; console.warn('server creature', w.kind, e); }).finally(() => { w.loading = false; this.loading--; });
   }
@@ -21293,8 +21305,11 @@ function getOverride() { try { return localStorage.getItem(OVERRIDE_KEY) || 'aut
 function setOverride(v) { try { if (!v || v === 'auto') localStorage.removeItem(OVERRIDE_KEY); else localStorage.setItem(OVERRIDE_KEY, v); } catch (_) { /* storage off */ } }
 const OV = getOverride();
 const HOLIDAY = OV === 'off' ? null : (HOLIDAY_NAMES[OV] ? OV : holidayOn());
+// v0.7.436 (CM: "christmas hats are making creatures vanish so lets just disable that for now"): no Santa hats on anyone.
+// What made them vanish is fixed too (Creatures._remove and _common), so `true` brings the hats back.
+const SANTA_HATS = false;
 const GREETING = {
-  christmas: 'Merry Christmas! Everyone on the islands is wearing a Santa hat this week.',
+  christmas: SANTA_HATS ? 'Merry Christmas! Everyone on the islands is wearing a Santa hat this week.' : 'Merry Christmas!',
   halloween: 'Happy Halloween! The creatures are dressed up in pumpkins and witch hats this week.',
   thanksgiving: 'Happy Thanksgiving! Turkeys are loose on the Home Island and the Mainland this week.',
 };
@@ -21363,7 +21378,7 @@ const MAKERS = { santa: santaHat, witch: witchHat, pumpkin: pumpkinHat };
 //   opts.bone   use this bone (the player's head bone, which shrinks away in first person)
 //   opts.parent what to hang it on when there's no bone (default: root)
 function wearHat(root, kind, opts = {}) {
-  const make = MAKERS[kind]; if (!make || !root) return null;
+  const make = MAKERS[kind]; if (!make || !root || (kind === 'santa' && !SANTA_HATS)) return null;
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), M = new THREE.Matrix4(), v = new THREE.Vector3();
   const P = [];
@@ -21445,7 +21460,7 @@ function turkeyLook(r) {
 }
 
 
-return { HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
+return { SANTA_HATS: SANTA_HATS, HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
 })();
 
 // ===== app/view/rat-data.js
@@ -23034,6 +23049,7 @@ class CreatureSim {
       const cull = this.cullDist || CULL_DIST;   // v0.7.138: Menu → Graphics → creature distance
       if (r.mirror && this.net) {
         this.net.mirrorStep(this, r, dt);
+        if (r.poly && this.clock > r.polyUntil) this._unpoly(r);   // v0.7.434: online it stayed a chicken for good
         const farM = !!player && Math.hypot(r.x - player.x, r.z - player.z) > cull;
         this._viewMirror(r, dt, farM);
         continue;
@@ -23805,7 +23821,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       r.compiling = true; r.root.visible = false;
       // v0.7.293 (Tim: "i went back to my dead body and its not there"): a body made already dead (yours when you die, every body
       // brought back when you load the game) was hidden here and never shown again: only a living creature's update shows it
-      R.compileAsync(r.root, this.camera, this.scene).catch(() => {}).then(() => { r.compiling = false; if (r.dead && !r.removeMe) r.root.visible = true; });
+      // v0.7.436: a material thrown away meanwhile makes compileAsync fail without ever answering, and the creature stayed invisible
+      // while it hunted you. After 8 seconds it's shown in any case.
+      Promise.race([R.compileAsync(r.root, this.camera, this.scene).catch(() => {}), new Promise((ok) => setTimeout(ok, 8000))]).then(() => { r.compiling = false; if (r.dead && !r.removeMe) r.root.visible = true; });
     }
     this.scene.add(r.root);
     this.list.push(r);
@@ -23958,7 +23976,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _remove(r) {
     if (r.noodle && r.noodle.geo) r.noodle.geo.dispose();   // v0.7.237: a dead snake's own copy of the model
     this.scene.remove(r.root);
-    if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling
+    if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared && !o.userData.holiday) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling; v0.7.436: nor a holiday hat's materials, which every hat shares
     else if (!r.compiling) r.mat?.dispose();
     if (r.bones) r.bones.mixer && r.bones.mixer.stopAllAction();
   }
@@ -25029,7 +25047,7 @@ const SPELLS = {
   },
   massHealing: {
     healingSound: 'greater',
-    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 1.6,
+    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
     formula: (s) => lm(4.6, 100, 9.6, 125)(s.level, s.magic),
   },
   recovery: {
@@ -25220,17 +25238,23 @@ class CombatController {
 
   profile() { return ATTACK_PROFILES[this.h.cls()] || ATTACK_PROFILES.none; }
 
+  // which moves a weapon has: 'fist' for none
+  kindOf(w) {
+    if (!w) return 'fist';
+    if (w.weaponType === 'wand') return 'wand';
+    if (w.id === 1294 || w.id === 2111) return 'stone';   // v0.7.145: small stones: every class can throw them (the fists of distance fighting); v0.7.315: snowballs
+    if (w.weaponType === 'distance') return /bow/.test(w.name) ? 'bow' : 'spear';
+    // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
+    return ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType + (w.slotType === 'two-handed' ? '2' : '') : 'fist';
+  }
+  /** false: a weapon this class fights with its fists in */
+  canUse(it) { const k = it.slot === 'weapon' ? this.kindOf(it) : 'fist'; return k === 'fist' || k === 'stone' || !!this.profile()[k]; }
+
   // what the class is actually allowed to fight with right now
   weaponKind(quiet = false) {
     const w = this.h.weapon(), P = this.profile();
-    let k = 'fist';
-    if (w) {
-      if (w.weaponType === 'wand') k = 'wand';
-      else if (w.id === 1294 || w.id === 2111) return 'stone';   // v0.7.145: small stones: every class can throw them (the fists of distance fighting); v0.7.315: snowballs
-      else if (w.weaponType === 'distance') k = /bow/.test(w.name) ? 'bow' : 'spear';
-      // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
-      else if (['sword', 'axe', 'club'].includes(w.weaponType)) k = w.weaponType + (w.slotType === 'two-handed' ? '2' : '');
-    }
+    let k = this.kindOf(w);
+    if (k === 'stone') return k;
     // v0.7.289: a Sorcerer or Druid holding a weapon only Knights and Rangers can use (put on before): fists, and say why once
     const no = w && this.h.mageOnly ? this.h.mageOnly(w) : null;
     if (no) { if (!quiet && this._warned !== 'm' + w.id) { this._warned = 'm' + w.id; this.h.toast && this.h.toast(no + ' Using fists.', 2.2); } return 'fist'; }
@@ -39881,7 +39905,7 @@ class Npcs {
     // opts.surface: stand on whatever is there (a deck, a dock), not just the terrain
     let y = Number.isFinite(opts.y) ? opts.y : world.terrainHeight(x, z);
     if (!Number.isFinite(opts.y) && opts.surface && world.surfaceAt) { const h = world.surfaceAt(x, z, opts.hint != null ? opts.hint : 4).h; if (h > -100) y = h; }
-    const xmas = HOL.HOLIDAY === 'christmas';   // Christmas week: a Santa hat instead of their own
+    const xmas = HOL.SANTA_HATS && HOL.HOLIDAY === 'christmas';   // Christmas week: a Santa hat instead of their own
     if (def.dress === 'banker') dressBanker(m, def.suit);   // v0.7.321
     if (def.hat === 'sailor') dressSailor(m, xmas);
     else if (def.hat === 'farmer') dressFarmer(m, xmas);
@@ -40225,7 +40249,7 @@ class Npcs {
       n.m.root.rotation.y += a * Math.min(1, dt * 4);
       if (this.talking === n && d > WALKAWAY) { this.npcSay(n, n.def.walkaway); this.end(); }
     }
-    const near = !this.talking && this.nearest(px, pz, py);
+    const near = !this.talking && !(this.otherFirst && this.otherFirst()) && this.nearest(px, pz, py);   // v0.7.438: the button does something else here
     this.prompt.hidden = !near;
     if (near) { const t = (near.def.catalog ? 'Read the ' : 'Talk to ') + near.name; if (this.prompt.dataset.t !== t) { this.prompt.dataset.t = t; this.prompt.innerHTML = `<kbd>${this.talkKey ? this.talkKey() : 'T'}</kbd> ${esc(t)}`; } }
   }
@@ -42743,6 +42767,8 @@ function convertCmworld(d, opts = {}) {
   // v0.7.299 (Tim): Zone markers set to "safe zone": no wild creatures, no PvP outside a party (a circle, or an outline in gm.poly)
   out.safeAreas = (d.objects || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /safe/i.test(String(o.metadata?.gm?.zone || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 20), name: String(o.metadata.gm.tag || 'a safe zone'), poly: Array.isArray(o.metadata.gm.poly) && o.metadata.gm.poly.length > 2 ? o.metadata.gm.poly : null }));
+  // v0.7.439 (CM: "Make it safe"): Lootalulu's dwarven city, from the depot square up the mountain and through King's Street
+  if (d.meta && d.meta.name === 'Lootalulu') out.safeAreas.push({ x: 25, z: -16, r: 92, name: 'the dwarven city', poly: [[-14, -96], [64, -96], [64, 63], [-14, 63]] });
   // v0.7.299 (Tim: "beach chairs you can sit in"): chairs you can lie in (beach chairs, deck chairs, sun loungers, or metadata.seat)
   out.seats = (d.objects || []).filter((o) => o.visible !== false && (o.metadata?.seat || /beach[ _]?chair|deck[ _]?chair|sun[ _]?lounger/i.test(String(o.assetId || '') + ' ' + String(o.name || ''))))
     .map((o) => ({ x: o.position[0], y: o.position[1], z: o.position[2], yaw: (o.rotation && o.rotation[1]) || 0, name: String(o.name || 'beach chair').toLowerCase() }));
@@ -42877,7 +42903,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.434';   // v0.7.434: L10: online, creatures are only sent when they move or change, so a creature that starts walking after a pause is drawn at its real pace;   v0.7.433: L9: online, your shield blocks other players, hard blows stagger, your party sees your pings, and stamina counts every hunt;   v0.7.432: online, creatures you convinced or raised are marked as yours, and your attacks don't aim at them;   v0.7.431: online, every rune works as in single player: Paralyze on players, cutting wild growth, seeing fields laid before you came;   v0.7.430: online, a healing rune heals the creature you aim at in first person;   v0.7.429: online, Magic Shield and Protector work against players, and every wand shot uses its mana;   v0.7.428: online, arrows, bolts and stones can be picked up again, drawing the bow counts, aimed shots hit what they meet, and walls stop them;   v0.7.427: online, sweeps hurt everything in front of you, clubs push and stun, and what creatures throw flies and can be blocked;   v0.7.426 (CM): no looting a body through a wall or a shut door;   v0.7.425 (CM): no home raids below level 20, zombie raids from level 30 and fire raids from level 40;   v0.7.424: online, Change Password at your characters;   v0.7.423 (CM): archery and equipment shops, Durgan Ironbeard in Lootalulu's dwarven city and Scarlet Anne in Kyra's coastal city: they sell bows, arrows and plain gear and buy found gear for a little gold (app/data/gear-shop.js);   // v0.7.422: the raid report no longer counts normal wear on wood as damage by raiders;   // v0.7.421: online, spears can be thrown as in single player;   v0.7.420: online, special arrows and bolts poison, burst, burn, slow and jump;   v0.7.419: online, deer and nomads spread out over their island;   v0.7.418: no logging out or sleeping in a bed within 60 seconds of a battle with a creature or a player (CM's rule);   v0.7.417: Santa hats stay on the heads of people who lie down; the quest log says the Oracle can change your class;   // v0.7.416: a new class starts with its first weapon (hand axe, bow, wand of vortex or snakebite rod);   v0.7.415 (Freddy's reports): Esc and M close the quest log, a question before you log out where your body can be killed, the building panel no longer covers your health, spells and shops show the level you need, the Oracle says your human's things stay behind, a full backpack points you to Captain Seahorse's bag, "2 gold coins";   v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.439';   // v0.7.439 (CM): Mass Healing heals your party members close by, Lootalulu's dwarven city is a safe zone, and the sea chart lies in the tunnel before the giant spider's nest;   v0.7.438: seven of Freddy's reports (the crafting bench, prompts, ferries, shops, shut houses);   v0.7.437: online, others see your shots fly and your chickens;   v0.7.436: Santa hats are off for now, and creatures no longer stay invisible;   // v0.7.434: L10: online, creatures are only sent when they move or change, so a creature that starts walking after a pause is drawn at its real pace;   v0.7.433: L9: online, your shield blocks other players, hard blows stagger, your party sees your pings, and stamina counts every hunt;   v0.7.432: online, creatures you convinced or raised are marked as yours, and your attacks don't aim at them;   v0.7.431: online, every rune works as in single player: Paralyze on players, cutting wild growth, seeing fields laid before you came;   v0.7.430: online, a healing rune heals the creature you aim at in first person;   v0.7.429: online, Magic Shield and Protector work against players, and every wand shot uses its mana;   v0.7.428: online, arrows, bolts and stones can be picked up again, drawing the bow counts, aimed shots hit what they meet, and walls stop them;   v0.7.427: online, sweeps hurt everything in front of you, clubs push and stun, and what creatures throw flies and can be blocked;   v0.7.426 (CM): no looting a body through a wall or a shut door;   v0.7.425 (CM): no home raids below level 20, zombie raids from level 30 and fire raids from level 40;   v0.7.424: online, Change Password at your characters;   v0.7.423 (CM): archery and equipment shops, Durgan Ironbeard in Lootalulu's dwarven city and Scarlet Anne in Kyra's coastal city: they sell bows, arrows and plain gear and buy found gear for a little gold (app/data/gear-shop.js);   // v0.7.422: the raid report no longer counts normal wear on wood as damage by raiders;   // v0.7.421: online, spears can be thrown as in single player;   v0.7.420: online, special arrows and bolts poison, burst, burn, slow and jump;   v0.7.419: online, deer and nomads spread out over their island;   v0.7.418: no logging out or sleeping in a bed within 60 seconds of a battle with a creature or a player (CM's rule);   v0.7.417: Santa hats stay on the heads of people who lie down; the quest log says the Oracle can change your class;   // v0.7.416: a new class starts with its first weapon (hand axe, bow, wand of vortex or snakebite rod);   v0.7.415 (Freddy's reports): Esc and M close the quest log, a question before you log out where your body can be killed, the building panel no longer covers your health, spells and shops show the level you need, the Oracle says your human's things stay behind, a full backpack points you to Captain Seahorse's bag, "2 gold coins";   v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -48426,6 +48452,15 @@ function healPlayer(n) {
   spellFx.text(chestPos(1.75), '+' + got, '#5ff07a', { h: 0.2 });
   return got;
 }
+// v0.7.439 (CM): Mass Healing heals your party members close by as well. Their own game does it (onSocial); on a server, the server does
+function healParty(sp, kit) {
+  const p = !ONLINE && net && net.on && net.party.mine(); if (!p) return;
+  for (const id of p.members) {
+    const rp = id !== net.myId && net.remotes.get(id), at = rp && rp.area === areaKey && rp.view && rp.view.root.position;
+    if (!at || Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z) > sp.party || Math.abs(at.y - ctrl.pos.y) > 3) continue;
+    net.sendTo(id, { t: 'pheal', hp: Math.round(rollSpell(sp, kit) * (1 + (inv.perks.healing || 0))), name: playerName() });
+  }
+}
 function spellState() {
   const w = inv.equipped('weapon');
   return { mana: magic.mana, now: performance.now() / 1000, cd: magic.cd, group: magic.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) };
@@ -48483,6 +48518,7 @@ function castSpell(slot) {
     } else {
       spellFx.heal(p, { area: sp.area || 0 });
       healPlayer(rollSpell(sp, kit));
+      if (sp.party) healParty(sp, kit);
     }
     return;
   }
@@ -48608,18 +48644,18 @@ function strikeLook(id, sp, kit, target, opts) {
   if (id === 'physicalStrike') {
     const to = target ? hitPos(target, 0.25) : from.clone().addScaledVector(fwd, sp.range).add(new THREE.Vector3(0, -0.4, 0)), dmg = rollSpell(sp, kit);
     const obj = spellFx.airSlashObj();
-    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.physicalStrike(to, f); if (target) damageCreature(target, dmg, opts, 0.6); }, 18, { obj, style: 'air', align: true, arc: 0.03, burst: false });
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.physicalStrike(to, f); if (target) damageCreature(target, dmg, opts, 0.6); }, 18, { obj, look: 'air', style: 'air', align: true, arc: 0.03, burst: false });
     return true;
   }
   if ((id === 'etherealSpear' || id === 'strongEtherealSpear') && target) {
     const strong = id === 'strongEtherealSpear', to = hitPos(target, 0.25), dmg = rollSpell(sp, kit), obj = spellFx.spearObj(strong);
-    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.spiritHit(to, strong); damageCreature(target, dmg, opts, 0.6); }, strong ? 24 : 21, { obj, style: 'spear', align: true, arc: 0.06, burst: false, heavy: strong });
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.spiritHit(to, strong); damageCreature(target, dmg, opts, 0.6); }, strong ? 24 : 21, { obj, look: strong ? 'spirit2' : 'spirit', style: 'spear', align: true, arc: 0.06, burst: false, heavy: strong });
     return true;
   }
   if (id === 'whirlwindThrow' && target) {
     const w = inv.equipped('weapon'), kind = w && ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType : 'sword';   // v0.7.325: throw your weapon's type
     const to = hitPos(target, 0.3), dmg = rollSpell(sp, kit), obj = spellFx.swordObj(kind);
-    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, style: 'sword', align: true, arc: 0.12, burst: false });
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, look: kind, style: 'sword', align: true, arc: 0.12, burst: false });
     return true;
   }
   if (id === 'divineMissile') {
@@ -48634,7 +48670,7 @@ function strikeLook(id, sp, kit, target, opts) {
       spellFx._drop(obj); spellFx.divineBlast(to, gy);
       const list = hit || creatures.list.filter((c) => !c.dead && Math.hypot(c.x - to.x, c.z - to.z) - (c.radius || 0.2) < 0.5 && Math.abs(c.y - gy) < 1.5);
       for (const c of list) if (!c.dead) damageCreature(c, dmg, opts, 0.6);
-    }, 17, { obj, style: 'holy', arc: 0.1, burst: false });
+    }, 17, { obj, look: 'holy', style: 'holy', arc: 0.1, burst: false });
     return true;
   }
   const st = STRIKE_STYLE[sp.element];
@@ -49219,7 +49255,7 @@ function runeFlash(rune) {
 function throwStone(rune, to, el, onLand, speed = 16) {
   const st = runeStone(rune.id);
   if (st) st.scale.setScalar(1.3);
-  spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, spin: 14, arc: 0.6, trail: true } : {});
+  spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, look: 'rune:' + rune.id, spin: 14, arc: 0.6, trail: true } : {});
 }
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
@@ -51578,7 +51614,8 @@ const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.k
 npcs.needOf = (id) => {
   const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
   if (rn) return [rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
-  if (!it || it.kind !== 'potion' || !(it.level || it.voc)) return '';
+  if (it && it.kind !== 'potion') return fighter.canUse(it) && !mageOnlyGear(it) ? '' : 'not for your class';   // v0.7.438 (Freddy): a Knight bought a rod
+  if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
 };
 // v0.7.320: selling to an NPC (Pickle and Fickle): how many you carry in the backpack (not worn, not the safe pocket), and taking them out
@@ -53238,8 +53275,10 @@ var HQ_NPCS = [
 var HQ_HOUSE_CHEST = { x: -7.5, z: 12 };   // v0.7.329: chapter 5's reward, your house chest (it opens your depot)
 var HQ_TASKS = [['foundation', 'a foundation', 1, (k) => k === 'foundation' || k === 'tri'], ['walls', 'walls', 3, (k) => k === 'wall' || k === 'window' || k === 'doorframe'], ['door', 'a door', 1, (k) => k === 'door'], ['bed', 'a bed or sleeping bag', 1, (k) => k === 'bed' || k === 'sleepbag'], ['crops', 'crops planted', 4, null]];
 var HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
-// the sea chart's chest and its guardian: the far south chamber of the Rolling Hills caves' bottom floor (Kyra)
-var HQ_CHART = { x: 41, z: -168, y: -51.2, boss: 'Giant Spider', bx: 37, bz: -162 };
+// the sea chart's chest and the giant spider: the far south of the Rolling Hills caves' bottom floor (Kyra). v0.7.439 (CM: "so they are
+// not instantly killed"): the chest is in the tunnel, about 28 m before the spider's nest, and the spider only comes when it notices you.
+// You can take the chart without killing it; killing it still gives the trophy
+var HQ_CHART = { x: 65, z: -151, y: -51.2, boss: 'Giant Spider', bx: 41, bz: -166 };
 // the island's camps: [id, name, [[creature, n]...], x, z]
 var HQ_CAMPS = [
   ['smugglers', "the smugglers' camp", [['Pirate Marauder', 2], ['Pirate Cutthroat', 1]], 38, 28],
@@ -53736,7 +53775,7 @@ function hqRows() {
     return [['A Home of Your Own: Proof of Settler', need.length ? 'To earn the deed: ' + need.join(', ') + '. Then pay Registrar Quill ' + HQ.deed.toLocaleString() + ' gold.' : `Ready: bring Registrar Quill ${HQ.deed.toLocaleString()} gold for the deed.`]];
   }
   if (s.step === 2) return [['A Home of Your Own: A Captain Who Knows the Way', lv < HQ.lvl[2] ? `Reach level ${HQ.lvl[2]} (now ${lv}), then find First Mate Gully in Kyra's harbour.` : 'Find First Mate Gully in Kyra\'s harbour and ask about the chart.']];
-  if (s.step === 3) return [['A Home of Your Own: The Sea Chart', s.chart ? 'You have the sea chart. Bring it to First Mate Gully in Kyra\'s harbour.' : `Find Gully's chart in a chest on the bottom floor of the Rolling Hills caves (Kyra), far to the south. ${s.boss ? 'Its guardian is dead.' : 'A giant spider guards it.'}`]];
+  if (s.step === 3) return [['A Home of Your Own: The Sea Chart', s.chart ? 'You have the sea chart. Bring it to First Mate Gully in Kyra\'s harbour.' : `Find Gully's chart in a chest on the bottom floor of the Rolling Hills caves (Kyra), far to the south. ${s.boss ? 'The giant spider is dead.' : 'It is in the tunnel just before a giant spider\'s nest: take it and turn back, or bring friends.'}`]];
   if (s.step === 4) {
     const left = hqCampsLeft();
     if (lv < HQ.lvl[3]) return [['A Home of Your Own: Clearing the Island', `Reach level ${HQ.lvl[3]} (now ${lv}), then ask First Mate Gully to sail you to the island.`]];
@@ -53793,10 +53832,10 @@ function hqTalk(npc, topic) {
     if (!yes) return { ask: true, text: 'A deed to Settler\'s Isle! Only my old sea chart shows the way through its reefs, and I lost it running from a giant spider, down on the bottom floor of the Rolling Hills caves, far to the south. Fetch it?' };
     s.step = 3; done();
     if (areaKey === 'newisland') hqOnArea('newisland');   // the chest and its guardian, now
-    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves and head far south. The chart\'s in a chest, and the spider\'s still sitting on it, I\'d wager.' };
+    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves and head far south. The chart\'s in a chest in the tunnel, just before the spider\'s nest. Grab it and go: that beast kills seasoned heroes, so leave it be or bring friends.' };
   }
   if (s.step === 3) {
-    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves, far south. Mind the spider.' };
+    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves, far south. The chest is in the tunnel before the spider\'s nest, so don\'t go any further in.' };
     s.step = 4; done();
     return { text: `My chart! Every reef marked in my own hand. ${lv >= HQ.lvl[3] ? 'Ask me to sail and I\'ll take you over.' : `When you're level ${HQ.lvl[3]}, ask me to sail. The island's overrun, and I won't land a weakling there.`}` };
   }
@@ -53810,7 +53849,7 @@ function hqTalk(npc, topic) {
 function hqKill(c) {
   if (c && c.hqCamp === 'cave') return;   // v0.7.332: the lighthouse cave's guards aren't a camp
   const s = hqState();
-  if (c.hqBoss && areaKey === 'newisland') { s.boss = true; inv.save(); setTimeout(() => hud.toast('The chart\'s guardian is dead. Open the chest!', 2.8), 900); return; }
+  if (c.hqBoss && areaKey === 'newisland') { s.boss = true; inv.save(); setTimeout(() => hud.toast(s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.', 2.8), 900); return; }
   if (c.hqCamp && areaKey === 'homestead' && s.step === 4) {
     const camp = HQ_CAMPS.find((q) => q[0] === c.hqCamp); if (!camp) return;
     s.camps[camp[0]] = Math.min(hqCampTotal(camp), (s.camps[camp[0]] || 0) + 1); inv.save();
@@ -53878,11 +53917,11 @@ function hqOnArea(key) {
   }
 }
 function hqGuardian(c, s) {
-  if (s.boss || s.chart || Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) > 40 || Math.abs(c.y - ctrl.pos.y) > 6) return;
+  if (s.boss || Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) > 40 || Math.abs(c.y - ctrl.pos.y) > 6) return;
   if (hqHere.boss && (hqHere.boss === 'coming' || (!hqHere.boss.dead && creatures.list.includes(hqHere.boss)))) return;
   hqHere.boss = 'coming';
   const bs = findStandSpot(world, HQ_CHART.bx, HQ_CHART.bz, { y: HQ_CHART.y + 0.3, area: 'newisland', keepY: true, inCave: true, allowRoof: true, maxR: 6 });
-  creatures.spawn(HQ_CHART.boss, bs.x, bs.z, 0, bs.y).then((r) => { if (r) { r.hqBoss = true; r.aggro = true; } hqHere.boss = r || null; }).catch((e) => { hqHere.boss = null; console.warn('chart guardian', e); });
+  creatures.spawn(HQ_CHART.boss, bs.x, bs.z, 0, bs.y).then((r) => { if (r) r.hqBoss = true; hqHere.boss = r || null; }).catch((e) => { hqHere.boss = null; console.warn('chart guardian', e); });
 }
 function hqContext(P) {
   if (areaKey === 'homestead' && hqHere.cave) {   // v0.7.332
@@ -53901,7 +53940,6 @@ function hqContext(P) {
     const c = hqHere.chest, s = hqState();
     hqGuardian(c, s);
     if (Math.hypot(c.x - P.x, c.z - P.z) < 2 && Math.abs(c.y - P.y) < 1.8 && !s.chart) return { label: 'Open the chest', run: () => {
-      if (!s.boss) { hud.toast('The giant spider won\'t let you near the chest. Kill it first.', 2.4); return; }
       s.chart = true; inv.save(); itemSound();
       spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
       spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, "+ Gully's sea chart", ['#ffffff', '#ffd27a'], { h: 0.2, life: 1.8, rise: 0.5 });
@@ -54686,6 +54724,11 @@ function onSocial(m) {
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
     hurt(+m.dmg || 1, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
+  } else if (m.t === 'pheal') {   // a party member's Mass Healing
+    if (health.dead || !inParty(from)) return;
+    const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
+    cureParalyze(); spellFx.heal(chestPos(0), {}); spellFx.text(chestPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
+    hud.toast(`${String(m.name || 'A party member').slice(0, 24)} heals you.`, 1.6);
   } else if (m.t === 'pkill') {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
     const res = pvp.onKill('me', 'net:' + from, { killer: playerName(), victim: m.name });
@@ -55865,11 +55908,23 @@ function regrowPlants() {
   const L = world.gatherables; if (!L) return; const now = performance.now() / 1000;
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
+// v0.7.438 (Freddy): Kyra's houses are shut, and nothing said so. Their doors are part of the wall; the side the door is on is +z.
+function lockedDoor(P) {
+  const M = mapMeta();
+  if (!M._shutDoors) M._shutDoors = (M.editorObjects || []).filter((o) => / House$|^Safehouse$/.test(o.name || '') && (/^kit\.wall_door\./.test(o.assetId) || o.assetId === 'struct.house_city')).map((o) => {
+    const a = (o.rotation && o.rotation[1]) || 0, out = o.assetId === 'struct.house_city' ? 2.51 * ((o.scale && o.scale[2]) || 1) : 0;
+    return { x: o.position[0] + Math.sin(a) * out, y: o.position[1], z: o.position[2] + Math.cos(a) * out };
+  });
+  return M._shutDoors.find((d) => Math.hypot(d.x - P.x, d.z - P.z) < 1.4 && Math.abs(d.y - P.y) < 1.5) || null;
+}
 // taking a thing that lies on the ground
 function takeContext(o) {
   if (o.inside) return { label: `Open the ${itemById(o.item).name} (${o.inside.length} thing${o.inside.length === 1 ? '' : 's'} in it${o.by ? ', dropped by ' + o.by : ''})`, run: () => takePack(o) };   // v0.7.156
   return { label: 'Take ' + o.name, run: () => takeWorldItem(o) };
 }
+// v0.7.438 (Freddy): the prompt says what the button does. The person's own prompt used to stay up when something closer, or a
+// training station, had the button.
+npcs.otherFirst = () => !build.active && !health.dead && !!curAct && !curAct.talk;
 function interaction() {
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -55881,8 +55936,8 @@ function interaction() {
   const npc = npcs.nearest(P.x, P.z, P.y);
   // v0.7.409: a thing on the ground closer to you than the person standing there gets the button (your own backpack, if you died beside one)
   if (npc && !carry.held && !corpses.dragging) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && Math.hypot(o.x - P.x, o.z - P.z) < Math.hypot(npc.x - P.x, npc.z - P.z)) return takeContext(o); }
-  if (npc && npc.def.catalog) return { label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
-  if (npc) return { label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
+  if (npc && npc.def.catalog) return { talk: true, label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
+  if (npc) return { talk: true, label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
   const held = carry.held;
   if (held) {
     if (grinder.near(P)) return { label: `Put ${held.name} in the grinder`, run: () => { const why = grinder.feed(held); if (why) hud.toast(why, 1.8); } };
@@ -55909,6 +55964,7 @@ function interaction() {
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
   { const sv = seaContext(P); if (sv) return sv; }   // v0.7.296: boats, ferries, ships to other islands, drawbridges
+  { const ld = lockedDoor(P); if (ld) return { label: 'Try the door', run: () => hud.toast('The door is locked. Nobody answers.', 1.8) }; }
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
@@ -57489,7 +57545,7 @@ menu.ctx.worldTools = () => [
   ], note: 'Every character, level, item, building, animal and setting is cleared; you get the first-start screen (name, body, skin colour) again. Press it twice to confirm.' },
   { title: 'Holidays (now: ' + (HOL.HOLIDAY ? HOL.HOLIDAY_NAMES[HOL.HOLIDAY] : 'none') + (HOL.getOverride() !== 'auto' ? ', previewing' : ', by the calendar') + ')', items: [
     ['w-hol-auto', 'Holidays by the calendar (normal)', () => { HOL.setOverride('auto'); location.reload(); }],
-    ['w-hol-xmas', 'Preview Christmas (Santa hats)', () => { HOL.setOverride('christmas'); location.reload(); }],
+    ['w-hol-xmas', HOL.SANTA_HATS ? 'Preview Christmas (Santa hats)' : 'Preview Christmas (Santa hats are off)', () => { HOL.setOverride('christmas'); location.reload(); }],
     ['w-hol-hall', 'Preview Halloween (pumpkins, witch hats)', () => { HOL.setOverride('halloween'); location.reload(); }],
     ['w-hol-tg', 'Preview Thanksgiving (turkeys)', () => { HOL.setOverride('thanksgiving'); location.reload(); }],
     ['w-hol-off', 'No holiday', () => { HOL.setOverride('off'); location.reload(); }],
@@ -59218,7 +59274,7 @@ function updateLoot(dt) {
       spellFx.spark({ x: c.x + (Math.random() - 0.5) * c.radius, y: c.y + 0.25, z: c.z + (Math.random() - 0.5) * c.radius }, 0xffd34a, { size: 0.035, vel: [0, 0.6, 0], life: 0.5 });
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
-  const act = !npcs.talking && !npcs.nearest(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y) && !build.active && !health.dead && curAct && !curAct.door ? curAct : null;
+  const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
   lootPrompt.hidden = !act;
   placeBuildPanel();
   if(act?.loot){
@@ -59341,6 +59397,7 @@ function freeThrow(power = 0.6, snow = false) {
   const from = handPos();
   const v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(7 + 11 * power);   // v0.7.147: 7 m/s tossed .. 18 m/s wound up
   const mesh = snow ? snowballMesh(1.6) : smallStoneMesh(1.4); mesh.position.copy(from); scene.add(mesh);
+  net.shows(snow ? 'snowball' : 'stone', from, v, STONE_G);
   flyingStones.push({ mesh, p: from.clone(), v, t: 0, skips: 0, spin: 18 + Math.random() * 8, snow, shot: ONLINE ? { kind: 'ranged', move: 'stoneThrow', flies: true, power } : null });
   rig.kick(0.05);
 }
@@ -59430,8 +59487,7 @@ function spearWearPool(id) { const W = inv.L.spearWear || (inv.L.spearWear = {})
 function putSpearWear(id, n) { if (!(n > 0)) return; const p = spearWearPool(id); p.push(n); if (p.length > 40) p.shift(); inv.changed(); }
 function takeSpearWear(id) { const p = spearWearPool(id); return p.length ? p.shift() : 0; }
 // the spear's model, turned so its point is +Z and its middle at the origin (hand models lie any way); half = half its length
-function spearMesh(w) {
-  const name = weaponArt(w) || 'spear';
+function spearMesh(w, name = weaponArt(w) || 'spear') {
   let T = spearTpl.get(name);
   if (!T) {
     const art = makeArt(name) || GEAR.spear(); if (!art) return null;
@@ -59481,6 +59537,7 @@ function throwSpear(power, move) {
   // v0.7.421: online the server does all that, and says where the spear is, when this one gets there (updateSpears)
   if (ONLINE) {
     const mesh = spearMesh(w); if (mesh) { mesh.position.copy(from); scene.add(mesh); }
+    net.shows('art:' + (weaponArt(w) || 'spear'), from, v, STONE_G);
     flyingSpears.push({ mesh, w, p: from.clone(), v, t: 0, wear: 0, breaks: false, dmg, power, roll: Math.random() * 6.28 });
     spearLast = { power, speed: +speed.toFixed(1), aimed: !!(target && !fp) };
     sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: 0.5 + 0.4 * power, rate: 0.8 });
@@ -59699,7 +59756,7 @@ function fireShot(move) {
     else spellFx.missile(handPos(), to, 'physical', () => {
       if (target && !target.dead) snowballHit(target); else shotAtNothing(move.id);
       snowPoof(to.x, to.y, to.z);
-    }, 22, { obj: snowballMesh(1.6), align: false, arc: 0.45, style: 'plain' });
+    }, 22, { obj: snowballMesh(1.6), look: 'snowball', align: false, arc: 0.45, style: 'plain' });
     rig.kick(0.04);
     if (!inv.coins(SNOWBALL)) { hud.toast('That was your last snowball.', 1.4); updateGear(); }
     return;
@@ -59718,7 +59775,7 @@ function fireShot(move) {
       else shotAtNothing(move.id, Math.random() < 0.7 ? land : undefined);
       // 70% of them fall by the target and can be picked up again (like Tibia)
       if (Math.random() < 0.7) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5; try { carry.addItem(SMALL_STONE, 1, land.x + Math.cos(a) * r, land.z + Math.sin(a) * r, { pickup: true }); } catch (e) { /* nowhere to drop */ } }
-    }, 24, { obj: stone, align: false, arc: 0.45, style: 'plain' });
+    }, 24, { obj: stone, look: 'stone', align: false, arc: 0.45, style: 'plain' });
     rig.kick(0.05);
     if (!inv.coins(SMALL_STONE)) { hud.toast('That was your last small stone.', 1.4); updateGear(); }
     return;
@@ -59923,9 +59980,57 @@ function crosshairPoint(max = ARROW_FLY.far) {
 function launchArrow(from, v, g, ammo, phys, elem, move, xb, how = {}) {
   const mesh = makeArt('arrow');
   if (mesh) { if (xb) mesh.scale.setScalar(0.6); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(_az, v.clone().normalize()); scene.add(mesh); }
+  net.shows(xb ? 'bolt' : 'arrow', from, v, g);
   flyingArrows.push({ mesh, p: from.clone(), v: v.clone(), g, t: 0, ammo, phys, elem, move, from: from.clone(), shot: ONLINE ? { kind: 'ranged', move: move.id, flies: true, ...how } : null });
   sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: xb ? 0.45 : 0.35, rate: xb ? 1.3 : 1.5 });
 }
+// v0.7.434: what another player shot or threw, online. Only for show: it flies as theirs does and is gone where it lands
+// (the server does the damage, and says what is left lying there)
+const seenShots = [];
+function shotMesh(look) {
+  const [kind, id] = look.split(':'), S = spellFx;
+  if (kind === 'rune') { const st = runeStone(id); if (st) st.scale.setScalar(1.3); return st || null; }
+  if (kind === 'art') return spearMesh(null, id);
+  if (kind === 'arrow' || kind === 'bolt') { const m = makeArt('arrow'); if (m && kind === 'bolt') m.scale.setScalar(0.6); return m; }
+  if (kind === 'stone') return smallStoneMesh(1.4);
+  if (kind === 'snowball') return snowballMesh(1.6);
+  const m = kind === 'air' ? S.airSlashObj() : kind === 'spirit' || kind === 'spirit2' ? S.spearObj(kind === 'spirit2') : kind === 'holy' ? S.holyObj() : ['sword', 'axe', 'club'].includes(kind) ? S.swordObj(kind) : null;
+  if (m) m.userData.magic = true;
+  return m;
+}
+function shotFlies(look, p, v, g) {
+  const mesh = shotMesh(look); if (!mesh || ![p.x, p.y, p.z, v.x, v.y, v.z, g].every(Number.isFinite)) return;
+  if (seenShots.length > 60) scene.remove(seenShots.shift().mesh);
+  mesh.position.copy(p); scene.add(mesh);
+  seenShots.push({ mesh, p, v, g, t: 0, look, spin: look === 'stone' || look === 'snowball' });
+  sfxAt('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), p.x, p.z, 0.35);
+}
+function updateSeenShots(dt) {
+  for (let i = seenShots.length - 1; i >= 0; i--) {
+    const S = seenShots[i], n = Math.min(10, Math.max(1, Math.ceil(S.v.length() * dt / 0.4))), h = dt / n; let done = false;
+    for (let k = 0; k < n && !done; k++) {
+      _ap.copy(S.p); S.v.y -= S.g * h; S.p.addScaledVector(S.v, h); S.t += h;
+      const { x, y, z } = S.p;
+      const at = [...creatures.list, ...(S.t > 0.12 ? netFoes() : [])].some((c) => !c.dead && !c.friend && Math.hypot(c.x - x, c.z - z) < (c.radius || 0.3) + 0.15 && y > c.y - 0.1 && y < c.y + Math.max(c.height || 0, (c.hitH || 0.3) * 2) + 0.2)
+        || (Math.hypot(ctrl.pos.x - x, ctrl.pos.z - z) < 0.45 && y > ctrl.pos.y && y < ctrl.pos.y + 1.8);
+      if (at) { sfxAt(S.look === 'snowball' ? 'stone_land_1' : 'atk_strike', x, z, 0.5); done = true; }
+      else {
+        const ground = groundY(x, z, _ap.y + 0.05), wl = world.waterAt ? world.waterAt(x, z, y) : undefined, wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
+        if (wet && y <= wl) { if (waterFx) { waterFx.splash(x, wl, z, 10, 0.5); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.9, life: 1.6, a: 0.5 }); } sfxAt('stone_plunk', x, z, 0.5); done = true; }
+        else if (Number.isFinite(ground) && y <= ground) { sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.3); done = true; }
+        else if (!S.spin && !S.look.startsWith('art:')) {   // arrows and bolts stop at walls; stones and spears don't, for the one who throws them either
+          _ad.copy(S.p).sub(_ap); const len = _ad.length();
+          if (len > 1e-6 && world.raycast(_ap.toArray(), _ad.multiplyScalar(1 / len).toArray(), len) < len) done = true;
+        }
+      }
+      if (S.t > ARROW_FLY.life) done = true;
+    }
+    if (done) { if (S.look === 'snowball') snowPoof(S.p.x, S.p.y, S.p.z); scene.remove(S.mesh); seenShots.splice(i, 1); continue; }
+    S.mesh.position.copy(S.p);
+    if (S.spin) { S.mesh.rotation.y += 20 * dt; S.mesh.rotation.x += 6 * dt; } else S.mesh.quaternion.setFromUnitVectors(_az, _ad.copy(S.v).normalize());
+  }
+}
+net.ctx.shotMesh = shotMesh; net.ctx.shotFlies = shotFlies;
 const _ap = new THREE.Vector3(), _ad = new THREE.Vector3();
 function updateArrows(dt) {
   for (let i = flyingArrows.length - 1; i >= 0; i--) {
@@ -60024,7 +60129,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
+  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -61323,7 +61428,7 @@ function turtleStart(rec, f, to) {
   rec.busy = true; rec.swimming = true;
   tride = { rec, f, to, path: p, s: 0, v: 0, max: big ? 8 : 5, phase: 'board', t: 0, top, yaw: rec.root.rotation.y, startY: ctrl.pos.y, sx: ctrl.pos.x, sz: ctrl.pos.z };
   if (sneak.on) sneak.on = false;
-  hud.toast(`You climb onto the turtle's shell. It swims for ${to.place}. (Jump to dive off.)`, 2.4);
+  hud.toast(`You climb onto the turtle's shell. It swims for ${f.place || 'the other side'}. (Jump to dive off.)`, 2.4);
 }
 function standOnShell(T_) {
   const r = T_.rec.root, c = Math.cos(r.rotation.y), sn = Math.sin(r.rotation.y);
@@ -61361,7 +61466,7 @@ function turtleStep(dt, wx, wz, e) {
       const s_ = safeSpawn({ x: T_.to.x, y: T_.to.y + 0.2, z: T_.to.z, facing: T_.to.facing });
       turtleRelease();
       ctrl.reset(s_, s_.facing); prev = ctrl.snapshot(); rig.yaw = s_.facing; rig.pivotInit = false;
-      hud.toast(`The turtle sets you down at ${T_.to.place}.`, 2);
+      hud.toast(`The turtle sets you down at ${T_.f.place || 'the pier'}.`, 2);
       return;
     }
   }
@@ -61387,7 +61492,7 @@ function turtleHome(rec, dt) {
   if (left <= 0.05 && Math.abs(dy) < 0.02) { rec.back = null; rec.busy = false; rec.swimming = false; root.rotation.y = rec.yaw0; }
 }
 function startFerry(from, to) {
-  voyage = { key: areaKey, route: 'ferry', to, dest: to.place || 'the other side', start: performance.now(), dur: 4, ready: true, docking: false, failed: null };
+  voyage = { key: areaKey, route: 'ferry', to, dest: from.place || 'the other side', start: performance.now(), dur: 4, ready: true, docking: false, failed: null };
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 }
 function startSail(v) {
@@ -61681,6 +61786,7 @@ function renderFrame(dt) {
     const wl = ctrl.waterHere();
     updateStones(dt);   // v0.7.146: thrown small stones (skipping on water)
   updateSpears(dt);   // v0.7.269: thrown spears
+  updateSeenShots(dt);   // v0.7.434: what other players shoot and throw
   updateArrows(dt);   // v0.7.360: arrows and bolts in flight
     waterFx.update(dt, { pos: ctrl.pos, vel: ctrl.vel, facing: ctrl.facing, grounded: ctrl.grounded, water: wl, ground: ctrl.pos.y, hidden: !hud.started || areaKey === 'underwater' || health.dead });
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }

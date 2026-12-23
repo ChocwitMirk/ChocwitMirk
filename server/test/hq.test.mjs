@@ -79,15 +79,17 @@ test('a home of your own, chapter by chapter', async (t) => {
   assert.equal(s().step, 3);
   const chartAt = ctx.world.standSpot('newisland', HQ_CHART.x, HQ_CHART.z, { y: HQ_CHART.y + 0.3, keepY: true, inCave: true, allowRoof: true, maxR: 6 });
   place(ctx, session, { area: 'newisland', ...chartAt });
-  p.send({ t: 'hq', act: 'chart' });
-  await until('the spider guards it', () => sys(/Kill it first/));
   const C = ctx.creatures.get('newisland');
   const boss = await until('the guardian wakes', () => C.all.find((r) => r.hqBoss === session.character.id));
   assert.equal(boss.def.name, 'Giant Spider');
-  ctx.emit('creature:death', boss, session);
-  assert.ok(s().boss);
+  // CM: "so they are not instantly killed": its nest is well away from the chest, and it doesn't come for you there
+  assert.ok(Math.hypot(boss.x - chartAt.x, boss.z - chartAt.z) > 20);
+  await until('three seconds', ((t0) => () => ctx.tick.now - t0 > 3000)(ctx.tick.now));
+  assert.ok(!boss.aggro && Math.hypot(boss.x - session.pos.x, boss.z - session.pos.z) > 15, 'it stays in its nest');
   p.send({ t: 'hq', act: 'chart' });
-  await until('the chart', () => s().chart);
+  await until('the chart, with the spider alive', () => s().chart);
+  ctx.emit('creature:death', boss, session);
+  assert.ok(s().boss, 'killing it still counts');
   ask('First Mate Gully', 'hq-gully');
   assert.equal(s().step, 4);
   // chapter 4: level 25, sail, the camps, the lighthouse

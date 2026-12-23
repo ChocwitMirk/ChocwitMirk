@@ -17,6 +17,12 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Some creatures stayed invisible but could still attack you, because of the Santa hats. The hats are off for now (`SANTA_HATS` in `app/game/holidays.js`), and the cause is fixed, online too (569)
+- The crafting bench opened Settings behind it, and you couldn't move after closing the bench, online too (found by Freddy, 572)
+- The button said "Talk to" when E picked something up or started training, so Kyra's archery target seemed blocked by Scarlet Anne, online too (found by Freddy, 572)
+- The turtles and the small boats named the place you came from, online too (found by Freddy, 572)
+- The shops didn't say when a weapon isn't for your class, and items said "paladin" for the Ranger, online too (found by Freddy, 572)
+- Kyra's shut houses gave no sign that they're locked, online too (found by Freddy, 572)
 - The raid report said every wooden piece was damaged when it had only worn down by itself, online too (found by Freddy, 546)
 - The quest log still said "Choose a class" after you had one; it says the Oracle can change it now, online too (534)
 - Esc and M didn't close the quest log, and Esc opened Settings behind it, online too (found by Freddy, 527)
@@ -62,6 +68,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Online, a creature you turned into a chicken stayed one on your screen for good, and other players never saw it change, or your arrows, spears and stones fly (564)
 - Online, quick sword and fist combos lost some of their blows (561)
 - L10: every creature within 90 m was sent to every player 10 times a second, also when it stood still. (559)
 - L9: a raised shield did nothing against players, pings stayed with their maker, and spells used no stamina online. (556)
