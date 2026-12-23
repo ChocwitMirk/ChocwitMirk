@@ -247,6 +247,20 @@ the rest to Claude in CM's project.
   - Class, level and place: Knight, level 19; Settler's Isle
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
   - Likely cause: the page counts missions with `kitno.s.m`, which it reads from the browser's own storage. The server sends the right number in `inv.data.kitno` (2), but nothing copies it over, so the page says 0. The same number is used for the home quest's "missions 0/2", the quest points and the ability points shown.
+- **After signing in, the server may not see you move** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: signed back in with a character whose body had been sleeping in the wild, and walked about.
+  - What happened: I walked on my own screen, but the server kept me where I had woken up. Nobody else would have seen me move. It lasted until I signed in again, about 3 minutes later. It happened once in several sign-ins, and I couldn't make it happen again.
+  - What I expected: the server follows me.
+  - Class, level and place: Sorcerer, level 20; Lootalulu, by Registrar Quill (28, -62)
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. The machine was slow at the time.
+  - What I found: the position the page sends had no height (`y` was not a number), so `_move` in the online code drops every message. `ctrl.pos.y` was fine, but `lastHeroState.y` and the figure's own height were not. My guess is `stepOffset`: it is added in between, and once it isn't a number it can never become one again. I don't know what broke it. A check that resets it would at least let the player recover.
+- **The button says "Talk to", but it takes the thing on the ground** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: stood by things on the ground that were closer to me than Durgan Ironbeard, and pressed E.
+  - What happened: the button said "Talk to Durgan Ironbeard", but E took the wood on the ground. After everything was picked up, E talked to Durgan.
+  - What I expected: the button to say "Take wood". Players will think the person is in the way and leave their things behind.
+  - Class, level and place: Sorcerer, level 20; Lootalulu, the hall above the dwarven city (22, -62)
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+  - Likely cause: since v0.7.409 the closer thing gets the button (`interaction()`), but the person's own prompt still shows whenever `npcs.nearest` finds someone, and it hides the other one.
 - **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought goblin and troll raids with a sword.
   - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
