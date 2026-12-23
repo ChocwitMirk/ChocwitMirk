@@ -14,15 +14,11 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- **Waiting for CM's choice** (asked 2026-12-22): bites of Poison Spider, Giant Spider, Snake, Scorpion, Tarantula, Centipede,
-  Wasp, Toad, Swamp Troll and Necromancer never poison, in single player or online. Their melee attacks carry a `poison` total in
-  the creature data, and nothing reads it. Don't fix it before CM answers, because it makes fights harder. Where: the page's
-  `poisonPlayer(total)` and where creatures' melee hits land; on the server `ctx.poison.give(session, total)` (`src/poison.mjs`).
-  Suggested to CM: poison on half the bites that hurt you, as earth spells do now.
 - Online, deer don't spread out over the whole island as they do in single player.
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Bites of ten poisonous creatures, such as spiders, snakes and scorpions, never poisoned; half of those that hurt you do now, online too (494)
 - With two raid reports at the same moment, only one was shown; closing the first shows the second now, online too (489)
 - Raiders could start in the sea and never arrive, which stalled the raid, online too (488)
 - A raider carrying loot could get stuck on rocks by its exit and hold up the next wave, online too (488)
