@@ -70,6 +70,8 @@ test('phoenix chests and supply drops: shown, opened once, gone for everyone', a
   const k = p.of('sys').length;
   p.send({ t: 'airdrop' });
   await until('once', () => p.of('sys').length > k && sys(/nothing here to open/));
+  // and it stays opened after a restart: another server on the same database
+  assert.ok(!A.dropsIn({ db: ctx.db, game: ctx.game, world: ctx.world }, 'island', Date.now(), 0).some((d) => d.id === phoenix.id));
   // a crate above your level stays shut
   const high = list.find((d) => d.kind === 'supply' && A.SUPPLY.tiers[d.tier].level > session.character.level);
   if (high) {
