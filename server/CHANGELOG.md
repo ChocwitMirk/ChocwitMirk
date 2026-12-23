@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.125 (2026-12-23)
 
 - **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
-  you aim at. (PRNUM)
+  you aim at. ([PR 551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
 
 ## 0.0.124 (2026-12-23)
 
