@@ -1,3 +1,5 @@
+**Helping with Looting Legends?** Start with [TASKS.md](TASKS.md): what to work on, who is on it, and what changed.
+
 # Chocwit Mirk Studios — Discord contact update
 
 This is a one-file update for the existing sponsor wall system.
