@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.110 (2026-12-23)
+
+- **S72** Signing off somewhere safe without a bed (you vanish in a puff) now gives no rest while you're away, as CM said:
+  no bed recovery. It used to give a quarter. You're told so when you come back. ([PR TBD])
+
 ## 0.0.109 (2026-12-23)
 
 - **S71** Signing off by CM's rules. In a bed, your body lies there and nobody can hurt it, and you get the bed's full

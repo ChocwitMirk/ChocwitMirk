@@ -186,9 +186,14 @@ test('CM\'s rules: in a bed nobody can hurt you; somewhere safe you vanish in a 
   const left = await w.until('Bertil sees her go', () => b.got.find((m) => m.t === 'leave' && m.id === anna.id));
   assert.equal(left.puff, true);
   assert.equal(w.body(anna.id), undefined);
+  // and 8 hours away like that is no rest at all (S72)
+  let c0 = anna.saved(); c0.data.inv.stamina = { m: 1000 }; c0.data.sleep.at -= 490 * 60000; w.ctx.db.characters.save(c0);
 
   // in a bed in the wild: the body lies there, and nobody can hurt it
-  a = await anna.join(); carry(w, a); a.to(...WILD);
+  a = await anna.join();
+  await w.until('told', () => a.said(/no rest while you were away/));
+  assert.equal(anna.saved().data.inv.stamina.m, 1000);
+  carry(w, a); a.to(...WILD);
   const bedNear = w.ctx.buildings.bedNear, bed = { kind: 'bed', x: a.me.pos.x, y: a.me.pos.y, z: a.me.pos.z };
   w.ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
   b.to(WILD[0] + 1, WILD[1]);
