@@ -16738,9 +16738,9 @@ class ServerNet extends Net {
   /** how the server knows this creature, or this other player (main.js netFoes) */
   _target(r) { return !r || r.dead ? null : r.netPlayer !== undefined ? { player: r.netPlayer } : r.mirror ? { nid: r.mirror } : null; }
   /** main.js: a blow that reaches this creature or player. The server decides what it does */
-  attack(r, kind, move) {
+  attack(r, kind, move, more) {
     const target = this._target(r); if (!this.on || !target) return;
-    this._out({ t: 'attack', target, kind, ...(move ? { move } : {}) });
+    this._out({ t: 'attack', target, kind, ...(move ? { move } : {}), ...more });
     r.flinch = Math.max(r.flinch || 0, 0.35);
   }
   /** main.js: a spell of ours goes off. at: where a wave or beam points */
@@ -16777,6 +16777,7 @@ class ServerNet extends Net {
       if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
       if (!r) return;
       if (m.miss || !dmg) this.ctx.showMiss(r, true); else this.ctx.showHit(r, dmg, Math.min(1, 0.3 + dmg / 60), at);
+      if (m.stuck && this.ctx.spearIn) this.ctx.spearIn(r, m.stuck, at);   // v0.7.420: a thrown spear stays in it
       r.flinch = Math.max(r.flinch || 0, 0.35);
     } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked);
     else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
@@ -17077,14 +17078,14 @@ class ServerItems {
   // ------------------------------------------------------------------ things on the ground
   _ground() {
     const { carry } = this, add = carry.addItem, attach = carry.attach;
-    this._put = (e) => { const [gid, item, n, x, y, z] = e.row, [, count, by] = e.pack || []; e.obj = add.call(carry, item, n, x, z, { id: 'net-' + gid, y, save: false, by, inside: count && Array(count).fill(null) }); if (e.obj) e.obj.gid = gid; };
+    this._put = (e) => { const [gid, item, n, x, y, z] = e.row, [, count, by] = e.pack || []; e.obj = add.call(carry, item, n, x, z, { id: 'net-' + gid, y, save: false, by, inside: count && Array(count).fill(null) }); if (e.obj) { e.obj.gid = gid; if (e.lean && this.lean) this.lean(e.obj, e.lean[1], e.lean[2]); } };
     carry.addItem = () => null;                     // what the game itself would drop here isn't real
     carry.save = () => {};
     carry.attach = (world, group, area) => { attach.call(carry, world, group, area); for (const e of this.ground.values()) if (e.area === area) this._put(e); };
   }
   _sweep() { for (const e of this.ground.values()) this._gone(e); this.ground.clear(); }
   _gone(e) { if (e.obj && !e.obj.gone) this.carry.remove(e.obj); }
-  items({ add, gone, packs = [] }) {
+  items({ add, gone, packs = [], leans = [] }) {
     for (const gid of gone || []) {
       const e = this.ground.get(gid), name = this.asked.get(gid);
       if (e) { this._gone(e); this.ground.delete(gid); }
@@ -17093,7 +17094,7 @@ class ServerItems {
     }
     for (const row of add || []) {
       if (!Array.isArray(row) || !itemById(row[1]) || !row.slice(2, 6).every(Number.isFinite)) continue;
-      const old = this.ground.get(row[0]), e = { row, area: this.net.area, pack: packs.find((p) => p[0] === row[0]) };
+      const old = this.ground.get(row[0]), e = { row, area: this.net.area, pack: packs.find((p) => p[0] === row[0]), lean: leans.find((p) => p[0] === row[0]) };
       if (old) this._gone(old);
       this.ground.set(row[0], e);
       if (this.carry.area === e.area) this._put(e);
@@ -56766,6 +56767,13 @@ if (ONLINE) {
   // A snowball does no harm, so snowballHit says it landed. A stone, snowball, arrow or bolt that hit nobody says `shoot`
   // where it comes down, so the server uses it up too
   snowballHit = (c) => net.attack(c, 'ranged', 'stoneThrow');
+  // v0.7.420: a thrown spear (anyone's) that stays in a creature; it falls beside the body as an item when the server says so
+  net.ctx.spearIn = (r, id, from) => {
+    const w = itemById(id), d = new THREE.Vector3(r.x - from.x, 0, r.z - from.z); if (!isThrowSpear(w)) return;
+    if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
+    d.normalize(); d.y = -0.25;
+    stickSpear({ w, wear: 0, mesh: null, v: d, p: new THREE.Vector3(r.x - d.x, r.y + (r.height || 0.6) * 0.55, r.z - d.z) }, r);
+  };
   shotAtNothing = (move) => net.request({ t: 'shoot', move });
   { const shoot = fireShot; fireShot = (move) => {
     net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id };
@@ -57015,6 +57023,12 @@ if (ONLINE) {
 // v0.7.380: online mode: the inventory, the things on the ground and the NPCs (net/server-items.js)
 if (ONLINE) {
   const items = net.items = new ServerItems({
+    lean: (o, yaw, pitch) => {   // v0.7.420: a spear stuck in the ground, at the angle it came in
+      const w = itemById(o.item), m = isThrowSpear(w) && spearMesh(w); if (!m) return;
+      const d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      while (o.mesh.children.length) o.mesh.remove(o.mesh.children[0]);
+      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); m.position.copy(d).multiplyScalar(-(m.userData.half - SPEAR.bury)); o.mesh.add(m);
+    },
     net, inv, invUI, npcs, carry, earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
   });
@@ -59198,7 +59212,8 @@ function throwSpear(power, move) {
     // third person: thrown at the creature, true if the hit roll says so, else wide
     const dist = Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
     const at = new THREE.Vector3(target.x, target.y + (target.hitH || 0.25), target.z);
-    if (Math.random() * 100 >= hitChance(sk, dist, 75)) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 0.6; at.x += Math.cos(a) * r; at.z += Math.sin(a) * r; }
+    if (!ONLINE && Math.random() * 100 >= hitChance(sk, dist, 75)) {   // online the server rolls it
+      const a = Math.random() * 6.283, r = 0.8 + Math.random() * 0.6; at.x += Math.cos(a) * r; at.z += Math.sin(a) * r; }
     v = ballisticVel(from, at, speed);
   }
   if (!v) {
@@ -59210,6 +59225,15 @@ function throwSpear(power, move) {
   ctrl.facing = Math.atan2(v.x, v.z);
   const k = 1 + 0.05 * inv.L.attackSkill;
   const dmg = Math.max(1, Math.round(rollDamage(lvl, sk, (w.attack || 20) * SHOTS.throw.mul) * k * (0.55 + 0.45 * power) * (move && move.heavy && power >= 1 ? 1.15 : 1)));
+  // v0.7.420: online the server does all that, and says where the spear is, when this one gets there (updateSpears)
+  if (ONLINE) {
+    const mesh = spearMesh(w); if (mesh) { mesh.position.copy(from); scene.add(mesh); }
+    flyingSpears.push({ mesh, w, p: from.clone(), v, t: 0, wear: 0, breaks: false, dmg, power, roll: Math.random() * 6.28 });
+    spearLast = { power, speed: +speed.toFixed(1), aimed: !!(target && !fp) };
+    sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: 0.5 + 0.4 * power, rate: 0.8 });
+    rig.kick(0.08 + 0.06 * power);
+    return;
+  }
   // it leaves your hand; the next one of the same kind from the backpack takes its place
   const wear = takeSpearWear(w.id) + 1;
   const breaks = wear >= SPEAR.maxThrows || (wear >= SPEAR.minThrows && Math.random() < spearBreakChance(sk));
@@ -59237,6 +59261,7 @@ const _sq = new THREE.Quaternion(), _sz = new THREE.Vector3(0, 0, 1), _sd = new 
 // where a spear ends up: an item to take again (stuck in the ground point first, or lying), or splinters if it broke
 function spearDown(S, x, y, z, how) {
   scene.remove(S.mesh);
+  if (ONLINE) { if (S.power !== undefined) net.request({ t: 'shoot', move: 'spearThrow', power: S.power, x, z }); return; }   // v0.7.420: the server puts it there (`items`)
   if (S.breaks) {
     try { spellFx.burst(new THREE.Vector3(x, y + 0.1, z), 'physical', 10, 0.5); } catch (e) { /* no sparks */ }
     sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.6);
@@ -59304,6 +59329,7 @@ function updateSpears(dt) {
       // the point meets a creature
       for (const c of creatures.list) {
         if (c.dead || c.friend || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.12 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.5) continue;
+        if (ONLINE) { net.attack(c, 'ranged', 'spearThrow', { power: S.power }); scene.remove(S.mesh); sfxAt('atk_strike', c.x, c.z, 0.7); done = true; break; }   // v0.7.420
         const lost = damageCreature(c, S.dmg, { element: 'physical', blockArmor: true }, 0.6);
         const up = inv.addSkillTry('distance', triesFor(lost > 0)); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2);
         sfxAt('atk_strike', c.x, c.z, 0.7);
