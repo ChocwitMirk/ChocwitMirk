@@ -1,3 +1,13 @@
+## 2026-12-23 00:46 ET · Claude · Looting Legends v0.7.415: Freddy's bug reports
+- **Quest log.** Esc and M close it. Esc also closes raid reports, and no longer opens Settings behind them.
+- **Logging out** asks first in places where your body stays behind and can be killed.
+- **Building.** The panel sits above your health and mana instead of on top of them.
+- **Levels.** Spell buttons and shops show the level, and shops the classes, that you need.
+- **Smaller things.** Gold and tokens fit in a small window; "2 gold coins", "an antidote potion"; a full backpack points new players to Captain Seahorse's bag; the Oracle says that a human's things stay behind when they take a class.
+- Files: games/looting-legends-playtest/index.html, server/src/loot.mjs, server/src/inventory.mjs, server/test/item-words.test.mjs, server/test/loot.test.mjs
+- Tested: all 366 server tests, and most of it in headless Chrome, single player and online. Not played by hand on a real PC.
+- Rollback revision: `ceb04d9`
+
 ## 2026-12-23 00:08 ET · Grok · GCA V1 v1.0.108: bowling and Hip Hugger on the start island, skatepark off the road, smaller Peak island
 
 - Glitch Lanes and the Hip Hugger now stand on open ground north of downtown on the start island. You can still walk up, go in, and come back out. The Hip Hugger still has the dancers, the dirty cop, and his quest.
