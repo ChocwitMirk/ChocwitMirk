@@ -82,7 +82,7 @@ export function report(r) {
     `  updates            ${f(r.updatesPerSecond)} a second for each player (should be 15)`,
     `  download           ${f(r.kbPerPlayer)} KB a second for each player, ${f(r.kbPerPlayer * r.count * 8 / 1024)} Mbit a second in all`,
     `  corrected moves    ${r.corrected} of ${r.sent}`,
-    ...(r.hits ? [`  fighting           ${r.hits} hits from ${r.blows} blows and shots and ${r.casts} spells and ${r.kills} kills`] : []),
+    ...(r.hits ? [`  fighting           ${r.hits} hits, ${r.casts} spells and ${r.kills} kills (${r.blows} blows and shots)`] : []),
     ...(r.refused.length ? [`  told               ${r.refused.map(([text, n]) => `"${text}" ${n}`).join(', ')}`] : []),
   ].join('\n');
 }
