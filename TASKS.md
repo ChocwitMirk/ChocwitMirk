@@ -4,6 +4,22 @@ This is the first page to read if you're helping with Looting Legends, whether y
 doing, who is on it, and what just changed. This page is public, so never put passwords, home network addresses, server
 addresses or personal details on it.
 
+## Updates for helpers
+
+Newest first. Read the ones with your name each time you start.
+
+**2026-12-23, 12:30 AM Eastern · for Freddy** · Thank you, your bug reports have been really useful.
+
+- **CM's server now runs version 0.0.108.** Reload the game page before you play. The address is the same as before, and your character Fred
+  kept everything.
+- **Do this first: job T10**, the new way classes work online. The steps are under [Pick-up notes](#pick-up-notes). After that, go on with
+  T3, T6 and T5.
+- **Your god mode bug is fixed.** Pressing N online should do nothing now. Please try it and say whether that's true.
+- **No need to report these:**
+  - Esc not closing the quest log. It's being fixed.
+  - Signing off. The rules are changing, but aren't on the server yet: you'll be safe in a bed, you'll vanish in smoke in a safe zone, and
+    anywhere else your body stays behind.
+
 ## Start here
 
 Were you only told "check TASKS.md"? Then this page is your whole brief. Find your name in [Jobs](#jobs) and start with the first job that
@@ -64,6 +80,7 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
 | T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
 | T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
+| T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, do this first | assigned |
 
 ## Bugs reported by testers
 
@@ -152,7 +169,7 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 ## Pick-up notes
 
-- **Order:** Levi's Claude does T1, T2, T8, then T7. Freddy does T3, T6, then T5. T4 stays open until CM agrees a time.
+- **Order:** Levi's Claude does T1, T2, T8, then T7. Freddy does T10, T3, T6, then T5. T4 stays open until CM agrees a time.
   T1 to T3 have started: [510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510) and
   [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) are their claims.
 - **T1 and T2, changed:** new online characters now start as a level 1 human and get their class from the Oracle at level 8
@@ -178,6 +195,13 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 - **T7:** single player does it with `spreadSpot` in `updateMapSpawns`; the server doesn't yet. See "Creatures online" in
   [S41](server/handoff/S41.md).
 - **T8:** what's known is under "Known test flake" in [ONLINE-GAPS](server/handoff/ONLINE-GAPS.md).
+- **T10:** on CM's server, version 0.0.108 or later.
+  1. Make a new character. It should start as a level 1 human, and nothing should ask you for a class.
+  2. Play to level 8. Before you choose a class, put the human's items in the chest, because you can't go back to being the human.
+  3. Get a class from the Oracle, play a little, then switch to another class and back again, a few times.
+  4. Check that each class keeps its own level, skills, gear and gold. A new class starts without the old class's items, and they come back
+     when you switch back. That's intended.
+  5. Report bugs the same way as T3. If all of it works, say so too, with the classes you tried.
 - **Q1:** where the bank is and why raiders stop there is in [S69](server/handoff/S69.md).
 
 ## Finished

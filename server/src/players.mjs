@@ -252,7 +252,8 @@ function leave(ctx, session) {
   if (!c || ctx.players.get(c.id) !== session) return undefined;
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
-  for (const s of ctx.players.values()) if (s.sees.delete(session)) s.send({ t: 'leave', id: c.id });
+  // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)
+  for (const s of ctx.players.values()) if (s.sees.delete(session)) s.send({ t: 'leave', id: c.id, ...(session.puff && { puff: true }) });
   session.sees.clear();
   ctx.log.info(`${c.name} left (${ctx.players.size} online)`);
   return saved;

@@ -53,7 +53,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | server → client | `fix` | `seq`, `x`, `y`, `z` | That move wasn't allowed: you're here |
 | server → client | `st` | `p: [[id, x, y, z, yaw, anim], ...]` | Nearby players (15 a second) |
 | server → client | `join` | `PlayerLook` | A player came near or logged in |
-| server → client | `leave` | `id` | A player went away or logged out |
+| server → client | `leave` | `id`, `puff?` | A player went away or logged out. `puff`: they signed off somewhere safe, not in a bed, and vanish in a puff of smoke |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
 | client → server | `travel` | `to` (area) | Take me to another area: the ship here, a dive, or back up from under the sea |
 | server → client | `area` | `area`, `pos {x,y,z,yaw}`, `players: [PlayerLook]` | You're in another area now, here |
