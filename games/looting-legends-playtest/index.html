@@ -36912,6 +36912,22 @@ function addEditorCollision(world, o, def, parts, M) {
     world.addBox(x - r, y, z - r, x + r, y + h, z + r, { color: 'none', tag: 'trunk' });
     return 1;
   }
+  // a wall with an open door, a gateway or an archway: one box round the whole piece would shut the hole, so it gets a box on
+  // each side of the opening and one over it (the opening's half width and height are the model's, see R.wallOpening)
+  const hole = /^kit\.wall_(open|gate|arch)\./.exec(o.assetId);
+  if (hole) {
+    const hw = { open: 0.44, gate: 0.76, arch: 0.6 }[hole[1]], top = hole[1] === 'gate' ? 0.8 : 0.72;
+    const whole = new THREE.Box3();
+    for (const { geo, rel } of parts) { if (!geo.boundingBox) geo.computeBoundingBox(); whole.union(geo.boundingBox.clone().applyMatrix4(rel)); }
+    if (whole.isEmpty()) return 0;
+    const head = whole.min.y + (whole.max.y - whole.min.y) * top;
+    for (const [x0, x1, y0] of [[whole.min.x, -hw, whole.min.y], [hw, whole.max.x, whole.min.y], [-hw, hw, head]]) {
+      _b.min.set(x0, y0, -0.2); _b.max.set(x1, whole.max.y, 0.2); _b.applyMatrix4(M);
+      world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
+      added++;
+    }
+    return added;
+  }
   for (const { geo, rel } of parts) {
     if (!geo.boundingBox) geo.computeBoundingBox();
     _b.copy(geo.boundingBox).applyMatrix4(_m.multiplyMatrices(M, rel));
