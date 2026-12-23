@@ -89,7 +89,9 @@ INSERT INTO schema_version VALUES (1);
 
 - **Saving a character** only works if its `rev` still matches the row, so an old copy can't overwrite a newer one.
 - **Deleting a character** sets `deleted_at` and renames it to `<name>#<id>`, which frees the name and lets an admin restore it.
-- **Backups** go to `backups/` next to the database file, every `backup_every_minutes`, keeping the newest `backups_to_keep`.
+- **Backups** (`src/db/backups.mjs`) go to `backups/` next to the database file: at the start, before a migration, and every
+  `backup_every_minutes`. Each is checked. The newest `backups_to_keep` stay, plus the last of each day for 14 days. A `restore.db` next to
+  the database takes its place at the next start.
 
 ## `characters.data`
 
