@@ -62,7 +62,7 @@ test('the druid: spells, rods, healing, conjuring and poison', async (t) => {
       assert.equal(behind.hp < 1e6, sp.shape === 'area', `${id} and the one behind`);
     } else if (sp.group === 'healing') {
       await until(id, () => c.hp > 60);
-      const [low, high] = sp.formula({ level: 150, magic: 30 }); assert.ok(c.hp - 50 >= Math.floor(low) && c.hp - 50 <= Math.ceil(high), `${id} ${low} ${c.hp - 50} ${high}`);
+      const [low, high] = sp.formula({ cls: 'Druid', level: 150, magic: 30 }); assert.ok(c.hp - 50 >= Math.floor(low) && c.hp - 50 <= Math.ceil(high), `${id} ${low} ${c.hp - 50} ${high}`);
     } else await until(id, () => p.of('buff').some((m) => m.kind === sp.buff.kind && m.secs === sp.buff.duration));
     await used(sp.mana, id);
   }
@@ -71,6 +71,7 @@ test('the druid: spells, rods, healing, conjuring and poison', async (t) => {
   const had = inv.coins(SPELLS.makeChameleon.makes);
   p.send({ t: 'cast', spell: 'makeChameleon' }); await used(SPELLS.makeChameleon.mana, 'Make Chameleon Rune'); assert.equal(inv.coins(SPELLS.makeChameleon.makes), had + 1);
 
+  const { wandPower } = ctx.game['app/sim/combat-rules.js'];
   // every rod, plain and charged
   const rods = [...WANDS.values()].filter((w) => w.kind === 'rod'); assert.ok(rods.length > 8, String(rods.length));
   for (const w of rods) for (const move of ['rodBolt', 'rodPulse']) {
@@ -78,7 +79,7 @@ test('the druid: spells, rods, healing, conjuring and poison', async (t) => {
     const big = move === 'rodPulse';
     p.send({ t: 'attack', target: { nid: near.nid }, kind: 'wand', move });
     const hit = await until(`${w.id} ${move}`, () => p.of('hit').find((m) => m.to.nid === near.nid));
-    assert.ok(hit.dmg > 0 && hit.dmg <= w.max * (big ? SHOTS.wand.heavyMul : 1) * 1.5, `${w.id} ${move} ${hit.dmg}`);
+    assert.ok(hit.dmg > 0 && hit.dmg <= w.max * wandPower('druid', (inv.L.mlvl || 0) + (w.ml || 0)) * (big ? SHOTS.wand.heavyMul : 1) * 1.5, `${w.id} ${move} ${hit.dmg}`);
     await used(w.mana * (big ? 3 : 1), `${w.id} ${move}`);
     assert.equal(side.hp < 1e6, big, `${move} and the one beside it`);
   }

@@ -146,6 +146,12 @@ function second(ctx, session, now) {
   if (!c || session.dead) return;
   R.s.play = (R.s.play || 0) + 1;
   if (R.s.play % 60 === 0) S.dirty = true;
+  // CM: no raids once you sailed for the Mainland, since you can't go back to defend the island
+  if (R.over()) {
+    if (R.live) endLive(ctx, S, 'left');
+    if (R.s.pending) { R.s.pending = null; S.dirty = true; }
+    return;
+  }
   const home = session.area === HOME;
   const pend = R.s.pending;
   if (pend && !pend.resolved && now >= pend.at) {
