@@ -40,5 +40,6 @@ test('chat commands', () => {
   assert.deepEqual(C.chatLine('/party join'), { ch: 'say', text: '/party join' });
   assert.deepEqual(C.chatLine('*Sir Bob* hi'), { ch: 'pm', to: 'Sir Bob', text: 'hi' });
   assert.deepEqual(C.chatLine('/w Sir Bob: hi: you'), { ch: 'pm', to: 'Sir Bob', text: 'hi: you' });
+  assert.deepEqual(C.chatLine('/tell Sir Bob: hi'), { ch: 'pm', to: 'Sir Bob', text: 'hi' });
   assert.equal(C.chatLine('   '), null);
 });

@@ -46,7 +46,7 @@ export function throwSpear(ctx, session, msg, { r = null, C = null, at = null })
   session.lastShot = from + Math.max(cd * 0.85, cd / 2 + power * WIND_UP);
 
   const { rollDamage, hitChance, triesFor } = ctx.game['app/data/ammo.js'], skill = L.skills?.distance || 10;
-  const dmg = Math.max(1, Math.round(rollDamage(inv.level, skill, (w.attack || 20) * SHOTS.throw.mul) * (1 + 0.05 * (L.attackSkill || 0)) * (0.55 + 0.45 * power) * (MOVES.spearThrow.heavy && power >= 1 ? 1.15 : 1)));
+  const dmg = Math.max(1, Math.round(rollDamage(inv.level, skill, (w.attack || 20) * SHOTS.throw.mul) * ctx.game['app/sim/combat-rules.js'].pointPower(L.attackSkill) * (0.55 + 0.45 * power) * (MOVES.spearThrow.heavy && power >= 1 ? 1.15 : 1)));
   const wear = (L.spearWear?.[w.id]?.[0] || 0) + 1, breaks = wear >= SPEAR.maxThrows || (wear >= SPEAR.minThrows && Math.random() < breakChance(skill));
   const hits = !!r && Math.random() * 100 < hitChance(skill, dist, HITS);
   let lost = 0, stuck = false;

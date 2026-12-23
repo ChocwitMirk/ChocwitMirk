@@ -80,6 +80,23 @@ test('dig, plant, water, wait, harvest, break up', async (t) => {
   assert.equal(s.rows().length, 0);
 });
 
+test('a plant that grows back is dug up with the pick, at the second swing (L19)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil');
+  a.give(PEAS, 1); a.farm('till', { yaw: 0 }); const [[id]] = a.plots(); a.farm('plant', { id, item: PEAS }); a.farm('water', { yaw: 0 });
+  s.clock.now += 3 * HOUR;
+  assert.match(a.farm('clear', { id }), /Harvest it first/, 'ripe peas are not lost by a swing');
+  a.farm('harvest', { id });
+  assert.match(a.farm('clear', { id }), /Swing the pick again to dig up the /);
+  s.clock.now -= 800; assert.match(a.farm('clear', { id }), /again/, 'a double click is one swing');
+  s.clock.now += 7000; assert.match(a.farm('clear', { id }), /again/, 'and later on it asks again');
+  assert.equal(b.farm('clear', { id }), 'That belongs to someone else.');
+  assert.equal(a.farm('clear', { id }), undefined);
+  assert.equal(a.plots().at(-1)[3], 0, 'the plot is empty');
+  assert.equal(s.rows().length, 1); assert.equal(s.rows()[0].data.crop, 0, 'and saved like that');
+  assert.equal(a.farm('clear', { id }), undefined);
+  assert.equal(s.rows().length, 0);
+});
+
 test('it is all still there after a restart, and grew meanwhile', async (t) => {
   const s = await server(t), a = s.player('Anna');
   a.give(PEAS, 1); a.farm('till', { yaw: 0 }); const [[id]] = a.plots(); a.farm('plant', { id, item: PEAS }); a.farm('water', { yaw: 0 });

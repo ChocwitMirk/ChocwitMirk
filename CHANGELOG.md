@@ -1,3 +1,10 @@
+## 2026-12-23 14:33 ET · Claude and Levi's Claude · Looting Legends v0.7.441: train your skills to hit harder, and stronger bows
+- **Your trained skills decide more of your damage** (CM: skills "should be what increases the damage of the characters"). Every skill level over 10 adds 6% to sword, axe, club and fist blows; it was 3%. A level point spent on attack adds 2%, for every weapon; it was 5%. The skills page says how much yours add.
+- **Bows and crossbows** do 2.2 times the damage. A shot you didn't draw has half of the full strength (it was 35%), and the heavy shot is 1.3 times a full one (it was 1.8), so it's no longer the only good one. Thrown spears hit 1.5 times as hard.
+- **Online, a new Ranger gets the 100 starting arrows**, a mistyped private message is no longer read by everyone, the pick digs up plants that grow back (single player too), and a worn-out animal gets the button first. (L19, PR 592)
+- Single player and online. Files: the game page, server/src/{combat,spears,chat,creatures,farm}.mjs, shared/protocol.mjs and tests. Server 0.0.138.
+- Rollback revision: `99a17d0`
+
 ## 2026-12-23 13:18 ET · Levi's Claude · Looting Legends v0.7.440: blocked places opened, and online plays much more like single player
 - **Places nobody could get into:** the dwarven halls' front door, the crater stairs, the mine, three houses in Venore, two in Carlin, 22 in the dwarven city, and two piers that ended short of the shore. (L12)
 - **Pushing against a house wall on the Mainland no longer takes you through it**, in single player too. (L14)

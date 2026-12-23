@@ -259,6 +259,22 @@ test('a creature turned into a chicken is one for everyone near, and for who com
   assert.equal(told(a).length, 3);
 });
 
+test('everyone near is told when a creature is stunned or worn out, and when that ends early (L19)', async () => {
+  const { ctx } = makeCtx();
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard'), r = C.all[0], a = player(ctx, 1, r.x + 5, r.z);
+  run(ctx, 0.2);
+  const told = (p) => p.sent.filter((m) => m.t === 'cstun' && m.nid === r.nid);
+  assert.equal(told(a).length, 0);
+  C.sim.stun(r, 9); run(ctx, 1);
+  assert.equal(told(a).length, 1); assert.ok(told(a)[0].secs > 8 && !told(a)[0].worn);
+  const late = player(ctx, 2, r.x + 8, r.z); r.tame = { calm: true, t: C.sim.clock, again: C.sim.clock + 60, by: {} }; run(ctx, 0.3);
+  assert.ok(told(late)[0].secs < 8.5 && told(late)[0].worn);
+  r.stunUntil = 0; run(ctx, 0.3);
+  assert.equal(told(a).at(-1).secs, 0);
+  run(ctx, 1); assert.equal(told(a).length, 2);
+});
+
 test('every kind of creature has its height, and a blast throws it over for as long as its animation takes (L17)', () => {
   const { CREATURE_TYPES, } = game['app/data/creature-types.js'], sim = new (creatures.fastSim(game['app/sim/creature-ai.js'].CreatureSim))();
   for (const [kind, T] of Object.entries(CREATURE_TYPES)) {

@@ -145,7 +145,8 @@ function harvest(ctx, session, inv, { id }) {
 function clear(ctx, session, inv, { id }) {
   needTool(ctx, inv, 'pick', 'pick');
   plotOf(ctx, session, id);
-  farm(ctx, session, (act) => { simple(act({ type: 'clear', id })); });
+  const { dug } = farm(ctx, session, (act) => simple(act({ type: 'clear', id })));
+  if (dug) session.send({ t: 'sys', kind: 'info', text: `You dig up the ${dug}. The plot is free again.` });
 }
 /** the scythe: every ripe crop of yours within reach in front of you, as useScythe() in the game's main script */
 function reap(ctx, session, inv, { yaw }) {

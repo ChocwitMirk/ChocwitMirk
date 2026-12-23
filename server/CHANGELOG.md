@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.138 (2026-12-23)
+
+- Damage follows the game's new rules (`pointPower` in `app/sim/combat-rules.js`, `SHOTS.bow.mul` and `soft`): skills count for more, level points for less.
+- **L19** The first arrows and bolts come with the first shot, lines starting with `/` are never said out loud, and `cstun` tells who is stunned
+  or worn out. ([PR 592](https://github.com/ChocwitMirk/ChocwitMirk/pull/592))
+
 ## 0.0.137 (2026-12-23)
 
 - **L12** Both map files: blocked doors, stairs, piers and houses opened. `test/reach.test.mjs` checks that every place can be reached. ([PR 577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577))
