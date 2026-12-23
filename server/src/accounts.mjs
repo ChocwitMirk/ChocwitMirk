@@ -143,6 +143,37 @@ async function register(req, body, ctx) {
   return { status: 200, json: { ok: true } };
 }
 
+function newToken(accountId, ip, ctx) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  ctx.db.sessions.create({ token, accountId, expiresAt: Date.now() + SESSION_MS, ip });
+  return token;
+}
+/** After a new password: whoever is playing on that account has to log in again (their tokens are gone already). */
+export function signOut(accountId, ctx) {
+  const message = 'The password of this account was changed. Please log in again.';
+  for (const s of [...(ctx.players?.values() ?? [])]) if (s.account?.id === accountId) { s.send({ t: 'kick', message }); s.close(4001, message); }
+}
+
+/** A player's own new password. Everyone else on the account is logged out; the one who asked gets a new token. */
+async function changePassword(req, body, ctx) {
+  const account = requireAccount(req, ctx);
+  if (!isObject(body) || !isPassword(body.newPassword)) throw badRequest('A password is 8 to 72 characters.');
+  if (body.newPassword.toLowerCase() === account.name.toLowerCase()) throw badRequest('The password can\'t be the account name.');
+  if (body.newPassword === body.password) throw badRequest('That is the password you have now.');
+  await confirmPassword(account, body.password, ctx);
+  const passHash = await hashPassword(body.newPassword);
+  if (requireAccount(req, ctx).passHash !== account.passHash) throw fail(401, 'bad_token', 'Your login has run out. Please log in again.');   // changed or banned meanwhile
+  let token;
+  ctx.db.transaction(() => {
+    ctx.db.accounts.setPassHash(account.id, passHash);
+    ctx.db.sessions.removeForAccount(account.id);
+    token = newToken(account.id, req.ip, ctx);
+    ctx.db.audit.add('password_changed', { accountId: account.id, detail: { ip: req.ip } });
+  });
+  signOut(account.id, ctx);
+  return { status: 200, json: { token } };
+}
+
 async function login(req, body, ctx) {
   if (!isObject(body) || typeof body.account !== 'string' || typeof body.password !== 'string') throw badRequest('Send an account name and a password.');
   const { login: limit } = limitsFor(ctx), key = addressKey(req.ip);
@@ -157,10 +188,11 @@ async function login(req, body, ctx) {
   }
   limit.giveBack(key);
   const account = ctx.db.accounts.byId(known.id), banned = banMessage(account);   // read again: it may have changed meanwhile
+  if (account.passHash !== known.passHash) throw fail(401, 'bad_login', 'Account name or password is not right.');   // changed while this one was checked
   if (banned) throw fail(403, 'banned', banned);
-  const token = crypto.randomBytes(32).toString('base64url');
+  let token;
   ctx.db.transaction(() => {
-    ctx.db.sessions.create({ token, accountId: account.id, expiresAt: Date.now() + SESSION_MS, ip: req.ip });
+    token = newToken(account.id, req.ip, ctx);
     ctx.db.accounts.touchLogin(account.id);
     ctx.db.audit.add('login', { accountId: account.id, detail: { ip: req.ip } });
   });
@@ -176,6 +208,7 @@ export const routes = [
   { method: 'POST', path: '/api/register', handler: register },
   { method: 'POST', path: '/api/login', handler: login },
   { method: 'POST', path: '/api/logout', handler: logout },
+  { method: 'POST', path: '/api/password', handler: changePassword },
 ];
 
 export async function start(ctx) {
