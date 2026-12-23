@@ -1,3 +1,8 @@
+## 2026-12-23 02:55 ET · Levi's Claude · Looting Legends v0.7.427: a Druid fights and heals online as in single player
+- Online, a healing rune heals the creature you aim at in first person, such as your pet, as in single player. Before, it healed you instead while the rune flew at the creature.
+- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, server/test/druid.test.mjs, server/handoff/L6.md. Server 0.0.125.
+- Rollback revision: `3df625f`
+
 ## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.426: a Sorcerer fights online as in single player
 - Online, Magic Shield and Protector now work against other players too, as in single player. You see in blue how much mana the shield used.
 - A wand fired at nothing, or at something that dies before the bolt lands, uses its mana as in single player. Before, it cost nothing.

@@ -203,15 +203,17 @@ export function rune(session, msg, ctx) {
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos, range = RN.RUNE_RANGE;
   let creature = null;
-  if (msg.target && msg.target.player !== undefined) {
+  if (r.kind === 'heal') {   // yourself, or the creature you aim at in first person (healCreature in main.js)
+    creature = msg.target?.nid !== undefined && C ? C.byNid(msg.target.nid) : null;
+    if (msg.target && (!creature || creature.dead || creature.asleep || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) return warn('Aim at a creature close by, or at nothing to heal yourself.');
+  } else if (msg.target && msg.target.player !== undefined) {
     if (r.kind !== 'missile') return warn("Only missile runes work on players on the server so far.");
     if (!(C && ctx.pvp && (creature = ctx.pvp.foe(session, msg.target.player)))) return;   // foe() says why not
   } else if (msg.target && C) creature = C.byNid(msg.target.nid);
-  if (creature && (!alive(creature) || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) creature = null;
+  if (creature && r.kind !== 'heal' && (!alive(creature) || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) creature = null;
   const single = ['missile', 'paralyze', 'convince'].includes(r.kind);   // the others can be aimed at a spot
   if (!creature && !msg.target && r.kind !== 'heal' && C && (single || msg.x === undefined)) creature = nearest(C, P, range);
   if ((r.kind === 'missile' || r.kind === 'paralyze') && !creature) return warn('No creature in range.');
-  if (r.kind === 'heal' && msg.target) return warn('Healing runes work on yourself on the server so far.');
   // where an area rune lands: on the creature, at x/z (within range), else 4 m ahead
   let cx, cz, yaw = P.yaw || 0;
   if (creature) { cx = creature.x; cz = creature.z; yaw = Math.atan2(cx - P.x, cz - P.z); }
@@ -304,6 +306,7 @@ export function rune(session, msg, ctx) {
     let got = 0;
     change(ctx, [session], () => {
       spend(inv);
+      if (creature) { creature.hp = Math.min(creature.maxHp, creature.hp + RN.rollRune(r, kit)); return; }
       const before = c.hp;
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(RN.rollRune(r, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
       got = c.hp - before;

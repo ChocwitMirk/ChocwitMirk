@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.125 (2026-12-23)
+
+- **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
+  you aim at. (PRNUM)
+
 ## 0.0.124 (2026-12-23)
 
 - **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,

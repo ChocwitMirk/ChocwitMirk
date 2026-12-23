@@ -203,6 +203,7 @@ the rest to Claude in CM's project.
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q6 | Zombie raids (from level 8) and fire raids (from level 10) killed a lone Knight every time, hurt raiders keep running so a raid drags on, and one Scorpion poisoning takes 80 health. Make them gentler? (numbers in [F8](server/handoff/F8.md)) | needs CM |
 | Q7 | A new human has no weapon, and rats killed Freddy's twice before level 4. Give every new human a simple weapon? ([F2](server/handoff/F2.md)) | needs CM |
+| Q8 | Mass Healing and healing runes heal nobody but you, in single player and online. Should Mass Healing heal your party members close by, and healing runes the player you aim at? ([L6](server/handoff/L6.md)) | needs CM |
 
 ## Pick-up notes
 
