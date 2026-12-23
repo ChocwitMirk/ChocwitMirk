@@ -1,3 +1,9 @@
+## 2026-12-23 07:40 ET · Claude · Looting Legends v0.7.425: home raids start at level 20
+- CM: no home raids below level 20, zombie raids from level 30 and fire raids from level 40. Goblins, trolls, wolves and Cyclopes can come from 20, Frost Giants from 30 as before.
+- What counts is the level of the class you're playing, in single player too. The notices in the game say so.
+- Files: games/looting-legends-playtest/index.html, server/test/raids.test.mjs, TASKS.md (server 0.0.123).
+- Rollback revision: `fc38de8`
+
 ## 2026-12-23 07:35 ET · Claude · Looting Legends v0.7.424: change your password online
 - Online, **Change Password** at your characters gives your account a new password. Everyone else logged in to the account is signed out, also in the middle of playing.
 - A supply drop that was opened stays opened after the server restarts.
