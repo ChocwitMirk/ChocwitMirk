@@ -80,7 +80,6 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 | T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | Freddy, after T6 | assigned |
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
 | T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
-| T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
 | T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, do this first | assigned |
 
 ## Bugs reported by testers
@@ -147,7 +146,6 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
   ([PR 494](https://github.com/ChocwitMirk/ChocwitMirk/pull/494)).
 - **T7:** single player does it with `spreadSpot` in `updateMapSpawns`; the server doesn't yet. See "Creatures online" in
   [S41](server/handoff/S41.md).
-- **T8:** what's known is under "Known test flake" in [ONLINE-GAPS](server/handoff/ONLINE-GAPS.md).
 - **T10:** on CM's server, version 0.0.108 or later.
   1. Make a new character. It should start as a level 1 human, and nothing should ask you for a class.
   2. Play to level 8. Before you choose a class, put the human's items in the chest, because you can't go back to being the human.
@@ -161,6 +159,7 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · The burning test no longer fails on a busy computer ([529](https://github.com/ChocwitMirk/ChocwitMirk/pull/529))
 - 2026-12-23 · Claude · Freddy's bug reports: the quest log closes with Esc, logging out asks first where it's unsafe, and more ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527))
 - 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
 - 2026-12-23 · Levi's Claude · The goblin raid test no longer fails now and then ([515](https://github.com/ChocwitMirk/ChocwitMirk/pull/515), merged through [517](https://github.com/ChocwitMirk/ChocwitMirk/pull/517), so GitHub shows 515 as closed)

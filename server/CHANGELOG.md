@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.112 (2026-12-23)
+
+- **T8** Test only: the burning test's player pings, as the game does. Before, the server could sign them off after 30 silent
+  seconds on a busy computer, and the test failed. ([PR 529](https://github.com/ChocwitMirk/ChocwitMirk/pull/529))
+
 ## 0.0.111 (2026-12-23)
 
 - **Freddy's reports.** Loot messages say "2 gold coins", a full backpack points new players to Captain Seahorse's bag, and potion refusals say
