@@ -61,8 +61,24 @@ async function base(ctx, p, until) {
 
 test('raids: the game\'s rules are the ones the server runs', () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
-  assert.ok(page.includes("fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 10, weight: 1.5 },"));
+  assert.ok(page.includes("fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 40, weight: 1.5 },"));
   assert.ok(page.includes('raids.update = adventurers.update = () => {};'), 'the page turns its own raids off online');
+});
+
+test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => {
+  const { Raids, RAID_CONFIG } = loadGameModules().modules['app/game/raids.js'], R = Object.create(Raids.prototype);
+  assert.equal(RAID_CONFIG.minLevel, 20);
+  const P = { chest: [1], animals: [1], pieces: [{ kind: 'wall', tier: 'wood' }] }, at = (lvl) => R.eligibleTypes(P, lvl).map(([k]) => k).sort();
+  assert.deepEqual(at(20), ['cyclops', 'goblin', 'troll', 'wolf']);
+  assert.deepEqual(at(29), at(20));
+  assert.deepEqual(at(30), ['cyclops', 'giant', 'goblin', 'troll', 'wolf', 'zombie']);
+  assert.deepEqual(at(39), at(30));
+  assert.ok(at(40).includes('fire'));
+  // the game page's own clock: level 19 never gets one, level 20 does
+  const tries = (lvl) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
+    Object.assign(R, { ctx: { level: () => lvl, maxLevel: () => 99, area: () => 'island' }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
+    R.update(1); } finally { Math.random = random; } return n; };
+  assert.equal(tries(19), 0); assert.equal(tries(20), 1);
 });
 
 test('raids: coins taken from the chest leave the slots of what is left', () => {

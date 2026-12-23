@@ -12,6 +12,7 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 | `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired }` |
 | `POST /api/register` | `{ account, password, email?, serverPassword? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
 | `POST /api/login` | `{ account, password, serverPassword? }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
+| `POST /api/password` | bearer token, `{ password, newPassword }` | `{ token }`: a new one. Every other login of the account ends, and whoever is playing on it is signed out |
 | `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
 | `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
 | `POST /api/characters` | bearer token, `{ name, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Everyone starts as a level 1 human (vocation `none`); the Oracle gives a class from level 8 (`class` below). At most 10 per account (`full`) |
