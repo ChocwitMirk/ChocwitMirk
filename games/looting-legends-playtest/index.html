@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.414 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.415 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -408,7 +408,7 @@ table.layout td { padding: 3px 14px 3px 0; }
 #mp .spell-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 #mp .slot { position: relative; overflow: hidden; padding: 5px 6px 6px; border-radius: 9px; background: rgba(210, 110, 30, .28); border: 1px solid rgba(255, 190, 120, .35); }
 #mp .slot.heal { background: rgba(40, 160, 110, .26); border-color: rgba(140, 255, 190, .35); }
-#mp .slot.nomana { filter: grayscale(.8) brightness(.7); }
+#mp .slot.nomana, #mp .slot.toolow { filter: grayscale(.8) brightness(.7); }
 #mp .slot .sl-top { display: flex; align-items: flex-start; gap: 4px; }
 #mp .slot .sp-name { flex: 1; min-width: 0; font: 700 11.5px/1.15 var(--f-body); color: #fff3e0; overflow-wrap: anywhere; }
 #mp .slot .sp-name.long { font-size: 10px; letter-spacing: -.3px; }   /* v0.7.254: Apprentice's Strike */
@@ -1020,9 +1020,8 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 :is(#inv, #outfit-win) .inv-outfit .of-btns {display:flex;flex-wrap:wrap;gap:4px}
 :is(#inv, #outfit-win) .inv-outfit .of-skin {margin:3px 0}
 :is(#inv, #outfit-win) .inv-outfit .of-skinpal {margin-top:6px}
-#inv .pd-stat.two {gap:0;font-size:12px;line-height:1.05;padding:1px 0;overflow:hidden}
+#inv .pd-stat.two {display:grid;grid-template-columns:auto auto;gap:2px 8px;justify-content:center;align-content:center;align-items:baseline;font-size:12px;line-height:1.05;padding:1px 4px;overflow:hidden}   /* v0.7.415: label and number side by side, so both lines fit in a small window */
 #inv .pd-stat.two small {font-size:8px;letter-spacing:.03em}
-#inv .pd-stat.two b+small {margin-top:2px}
 #inv .container {border:1px solid #6d5942;border-radius:7px;background:#302922}
 #inv .container .cont-head {display:flex;align-items:center;gap:8px;background:linear-gradient(#473627,#30271f);padding:7px 10px}
 #inv .cont-head b {flex:1;text-align:left}
@@ -6524,6 +6523,14 @@ for (const g of GOODS) {
   BY_ID.set(it.id, it); CATALOG.push(it);
 }
 const itemById = (id) => BY_ID.get(id);
+// v0.7.415: "2 gold coins", "an antidote potion", "5 wood", "3 pieces of iron"
+const NO_PLURAL = /(wood|thatch|fiber|leather|meat|ham|cheese|bread|ore|garlic|wheat|dust|fish|perch|pike|trout|salmon|shrimp|s)$/i;
+/** an item's name with how many there are, or "a" / "an" for one */
+function countName(n, name) {
+  const many = /^(.*?)( of .*)$/.exec(name), one = many ? many[1] : name, rest = many ? many[2] : '';
+  if (n > 1) return n + ' ' + (NO_PLURAL.test(one) ? /[^s]ss$/.test(one) ? one + 'es' : one : /(ch|sh|x|z|potato|tomato)$/i.test(one) ? one + 'es' : /[^aeiou]y$/i.test(one) ? one.slice(0, -1) + 'ies' : one + 's') + rest;
+  return (NO_PLURAL.test(one) && !/([^s]ss|fish|perch|pike|trout|salmon|shrimp|cheese|ham)$/i.test(one) ? '' : /^[aeiou]/i.test(one) ? 'an ' : 'a ') + name;
+}
 
 // ---- shared item database (shared/items.json, also read by the map editor).
 // The built-in copy is applied first; a file loaded from the menu replaces it and is remembered.
@@ -6989,6 +6996,8 @@ class Inventory {
     st[to] = (st[to] || 0) + nTo; syncCoinSlots(this.L.bag, st, to);
     this.changed(); return '';
   }
+  /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : ''); }
   hasBless(i) { return (this.L.bless || []).includes(i); }
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
 
@@ -7059,7 +7068,7 @@ class Inventory {
   }
 }
 
-return { get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -7692,10 +7701,11 @@ const offer = (kw, item, n, price, what, group) => ({
     { keywords: ['no'], action: 'say', reset: true, text: 'Maybe another time.', children: [] },
   ],
 });
+const an = (s) => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;   // v0.7.415: "an antidote potion"
 const XODET_OFFERS = [
-  ...RUNE_SHOP.map((r) => offer(r.name.toLowerCase().replace(/ rune$/, ''), r.item, r.charges, r.price, `a ${r.name.toLowerCase().replace(/ rune$/, '')} rune with ${r.charges} charge${r.charges > 1 ? 's' : ''}`, 'runes')),
-  ...XODET_POTIONS.map(([kw, item, price, nm]) => offer(kw, item, 1, price, 'a ' + nm, 'potions')),
-  ...XODET_WANDS.map(([kw, item, price]) => offer(kw, item, 1, price, 'a ' + kw, 'wands')),
+  ...RUNE_SHOP.map((r) => offer(r.name.toLowerCase().replace(/ rune$/, ''), r.item, r.charges, r.price, `${an(r.name.toLowerCase().replace(/ rune$/, ''))} rune with ${r.charges} charge${r.charges > 1 ? 's' : ''}`, 'runes')),
+  ...XODET_POTIONS.map(([kw, item, price, nm]) => offer(kw, item, 1, price, an(nm), 'potions')),
+  ...XODET_WANDS.map(([kw, item, price]) => offer(kw, item, 1, price, an(kw), 'wands')),
   // v0.7.105 (owner): soul shards are expensive, 10,000 (a quest from the captain, or loot from strong creatures)
   offer('soul shard', 5944, 1, 10000, 'an empty soul shard', 'shards'),
 ];
@@ -24535,11 +24545,12 @@ class Hud {
     }
     const atk = m.equipped || kit.attack;
     const sup = m.support || kit.heal;
-    const key = kit.cls + atk + sup + (m.keys || '') + (spells[atk] && spells[atk].sub || '');
+    const low = (sp) => !!sp && kit.level < (sp.lvl || 0);   // v0.7.415 (Freddy): a spell above your level says which level it needs
+    const key = kit.cls + atk + sup + (m.keys || '') + (spells[atk] && spells[atk].sub || '') + low(spells[atk]) + low(spells[sup]);
     if (this._kitKey !== key) {
       this._kitKey = key;
       const fill = (el, sp, k) => {
-        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = sp.sub || sp.mana + ' MP';   // v0.7.159: a rune on RB shows its charges
+        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = low(sp) ? 'Needs level ' + sp.lvl : sp.sub || sp.mana + ' MP'; el.classList.toggle('toolow', low(sp));   // v0.7.159: a rune on RB shows its charges
         el.querySelector('.sp-btn').innerHTML = k;
       };
       fill(this.slotA, spells[atk], (m.keys || '').split('|')[0] || '');
@@ -39957,7 +39968,7 @@ class Npcs {
         const poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
-          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}</span>
+          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${r.note || (this.needOf && this.needOf(r.item)) ? `<small>${esc([r.note, this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</small>` : ''}</span>
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
@@ -42641,7 +42652,7 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. Do you wish to become a ${L.name}?`, ask: true };
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it, so put what you want to keep in your chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -42662,7 +42673,7 @@ return { get ORACLE_CLASSES() { return ORACLE_CLASSES; }, get ORACLE_WAIT() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.414';   // v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.415';   // v0.7.415 (Freddy's reports): Esc and M close the quest log, a question before you log out where your body can be killed, the building panel no longer covers your health, spells and shops show the level you need, the Oracle says your human's things stay behind, a full backpack points you to Captain Seahorse's bag, "2 gold coins";   v0.7.414: online, signing off in a bed keeps you safe, and in a safe place you vanish in a puff of smoke (CM's rules);   v0.7.413: online, a new character starts as a level 1 human and the Oracle gives a class from level 8, each class with its own level, skills and things, as in single player; no god mode online;   v0.7.412: online, an outfit add-on you took off stays off when you log in again;   v0.7.411: online: what you lost when you die, where your sleeping body isn't safe, no class line in the quest log; a tab icon;   v0.7.410: First Mate Gully no longer says his chart is lost after you brought it to him;   v0.7.409: creatures in a cave far below can't hit you through the rock; the quest box on the Mainland; other players dressed while their outfit loads; things on the ground beside a person can be picked up;   v0.7.408: a raid report counts the pieces its fires burnt down after the raider had gone, "3 wolves";   v0.7.407: spiders, snakes, scorpions and other poisonous creatures poison you with half their bites;   v0.7.406: the Oracle gives her outfit add-on hunts online too;   v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -47283,7 +47294,7 @@ const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { Inventory, findItem, itemById, countName, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -49341,7 +49352,7 @@ function useItem(i, it) {
   if (it.kind === 'potion') {
     if (now < potionReady) return 'You are exhausted.';
     const kit = syncKit();
-    if (it.voc && !it.voc.includes(vocOf())) return `This potion can only be drunk by ${it.voc.map((v) => v + 's').join(' and ')}${it.level ? ' of level ' + it.level + ' or higher' : ''}.`;
+    if (it.voc && !it.voc.includes(vocOf())) return `This potion can only be drunk by ${potionClasses(it).join(' and ')}${it.level ? ' of level ' + it.level + ' or higher' : ''}.`;
     if (it.level && kit.level < it.level) return `This potion can only be drunk from level ${it.level}.`;
     potionReady = now + 1;
     inv.takeOne(i);
@@ -49902,7 +49913,9 @@ function healFull() {
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'Escape' || e.repeat || !hud.started || menu.open || input.rebinding) return;
   if (!npcs.talking && e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing (the chat)
-  if (npcs.talking) { if (npcs.shopping) npcs.closeShop(); else npcs.end(); }
+  if (askEl) askEl.close();
+  else if (!reportEl.hidden) closeReport();   // v0.7.415 (Freddy): the quest log and raid reports
+  else if (npcs.talking) { if (npcs.shopping) npcs.closeShop(); else npcs.end(); }
   else if (invUI.open) toggleInventory(false);
   else return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -51130,7 +51143,7 @@ function openQuestLog() {
 hud.createQuestLog(openQuestLog);
 document.addEventListener('keydown', (event) => {
   if (event.code !== 'KeyM' || event.repeat || event.ctrlKey || event.altKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || '')) return;
-  openQuestLog();
+  if (!reportEl.hidden && reportEl.dataset.kind === 'quest') closeReport(); else openQuestLog();   // v0.7.415: M closes it too
 });
 // Grizzly Adams' hunting missions (game/kitno.js)
 const kitno = new KillingInTheNameOf();
@@ -51320,6 +51333,14 @@ npcs.info = (npc, k) => {
 invUI.lootList = lootListApi;   // v0.7.320: the item options' Add to / Remove from loot list
 npcs.iconFor = (id) => { const it = itemById(id); if (!it) return null; return invUI.iconFor(it) || it.icon || null; };
 npcs.itemName = (id) => { const it = itemById(id); return it ? it.name : '?'; };
+// v0.7.415 (Freddy): the shop says what you need to use a potion or a rune, before you buy it
+const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.key === v) || { name: v }).name + 's');
+npcs.needOf = (id) => {
+  const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
+  if (rn) return [rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
+  if (!it || it.kind !== 'potion' || !(it.level || it.voc)) return '';
+  return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
+};
 // v0.7.320: selling to an NPC (Pickle and Fickle): how many you carry in the backpack (not worn, not the safe pocket), and taking them out
 npcs.countOf = (id) => { const it = itemById(id); if (!it || isHundreds(id)) return 0; const b = inv.L.bag; return it.stack ? (b.includes(id) ? inv.count(id) : 0) : b.filter((x) => x === id).length; };
 npcs.takeFromBag = (id, k) => {
@@ -53957,7 +53978,7 @@ function openPhoenixChest() {
   const k = phx.chestK, loot = phoenixLoot(k, areaKey), got = [];
   for (const e of loot) {
     const it = itemById(e.id); if (!it) continue;
-    const nm = e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : 'a ' + it.name;
+    const nm = countName(e.n, it.name);
     if (inv.give(e.id, e.n)) got.push(nm);
     else { const o = carry.addItem(e.id, e.n, c.position.x + (Math.random() - 0.5), c.position.z + (Math.random() - 0.5), {}); if (o) got.push(nm + ' (on the ground: your backpack is full)'); }
   }
@@ -56015,7 +56036,7 @@ function takeWorldItem(o) {
     if (isThrowSpear(it)) { if (o.wear) putSpearWear(o.item, o.wear); if (!inv.L.equip.weapon) { const bi = inv.bagIndex(o.item); if (bi >= 0 && !inv.equipFromBag(bi)) updateGear(); } }
   }
   else if (carry.canLift(o)) { carry.pick(o); hud.toast('Your backpack is full: you carry it instead.', 1.6); }
-  else hud.toast('Your backpack is full.', 1.4);
+  else hud.toast(inv.fullText(), 1.8);
 }
 function openGrindPicker() {
   toggleInventory(true);
@@ -56040,6 +56061,7 @@ function hintContext(act) {
   if (menu.open) return null;
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
   if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
+  if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', 'Material'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
   if (wheel.isOpen && wheel.pet) return { title: 'Pet orders', rows: [['look', 'Point at a command'], ['talk', 'Let go / press to pick'], ['dodge', 'Cancel']] };   // v0.7.334
   if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], ['wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
@@ -56073,12 +56095,13 @@ panelCss.textContent = `
 #voyage .bar { width: min(560px, 80vw); height: 10px; border-radius: 6px; background: rgba(255,255,255,.3); overflow: hidden; margin: 0 auto; }
 #voyage .bar i { display: block; height: 100%; background: #ffd34a; }
 #voyage p { opacity: .9; margin-top: 10px; }
-#ll-report { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.45); }
-#ll-report .card { min-width: 300px; max-width: 460px; padding: 18px 22px; border-radius: 16px; background: #f4e7c8; border: 3px solid #7a4a1e; color: #3a2410; font: 600 14px var(--f-body, sans-serif); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-#ll-report h3 { margin: 0 0 10px; font: 900 18px var(--f-body, sans-serif); color: #8a1e10; letter-spacing: .04em; }
-#ll-report table { width: 100%; border-collapse: collapse; } #ll-report td { padding: 3px 0; } #ll-report td:last-child { text-align: right; font-weight: 800; }
-#ll-report td.para { text-align: left !important; font-weight: 600 !important; padding: 6px 0; line-height: 1.4; } #ll-report td.para b { color: #8a1e10; }
-#ll-report p { font-size: 12px; opacity: .8; } #ll-report button { margin-top: 12px; width: 100%; padding: 8px; border-radius: 10px; border: 2px solid #7a4a1e; background: #e2c48a; font: 800 14px var(--f-body, sans-serif); cursor: pointer; }
+:is(#ll-report, .ll-card-screen) { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.45); }
+:is(#ll-report, .ll-card-screen) .card { min-width: 300px; max-width: 460px; padding: 18px 22px; border-radius: 16px; background: #f4e7c8; border: 3px solid #7a4a1e; color: #3a2410; font: 600 14px var(--f-body, sans-serif); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+:is(#ll-report, .ll-card-screen) h3 { margin: 0 0 10px; font: 900 18px var(--f-body, sans-serif); color: #8a1e10; letter-spacing: .04em; }
+:is(#ll-report, .ll-card-screen) table { width: 100%; border-collapse: collapse; } :is(#ll-report, .ll-card-screen) td { padding: 3px 0; } :is(#ll-report, .ll-card-screen) td:last-child { text-align: right; font-weight: 800; }
+:is(#ll-report, .ll-card-screen) td.para { text-align: left !important; font-weight: 600 !important; padding: 6px 0; line-height: 1.4; } :is(#ll-report, .ll-card-screen) td.para b { color: #8a1e10; }
+:is(#ll-report, .ll-card-screen) p { font-size: 12px; opacity: .8; } :is(#ll-report, .ll-card-screen) button { margin-top: 12px; width: 100%; padding: 8px; border-radius: 10px; border: 2px solid #7a4a1e; background: #e2c48a; color: #3a2410; font: 800 14px var(--f-body, sans-serif); cursor: pointer; }
+.ll-card-screen .card { box-sizing: border-box; max-width: min(460px, 94vw); } .ll-card-screen p { font-size: 14px; line-height: 1.45; opacity: 1; margin: 0; }
 .hint-title { font: 900 11px var(--f-body, sans-serif); letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-bottom: 2px; }
 `;
 document.head.appendChild(panelCss);
@@ -56102,7 +56125,21 @@ function showReport(title, rows, note) {
   // short values sit on the right; longer explanations get a line of their own under their heading
   reportEl.innerHTML = `<div class="card"><h3>${title}</h3><table>${rows.map(([a, b]) => String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}<button id="rep-ok">OK</button></div>`;
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
-  reportEl.querySelector('#rep-ok').onclick = () => { reportEl.hidden = true; if (reportQueue.length) { showReport(...reportQueue.shift()); return; } if (!TOUCH && hud.started) input.requestLock(); };
+  reportEl.querySelector('#rep-ok').onclick = closeReport;
+}
+function closeReport() { reportEl.hidden = true; if (reportQueue.length) { showReport(...reportQueue.shift()); return; } if (!TOUCH && hud.started) input.requestLock(); }
+// v0.7.415: a yes / no question in the middle of the screen; Esc or the second button leaves everything as it was
+let askEl = null;
+function askFirst(title, text, yes, no, run) {
+  if (askEl) askEl.close(true);
+  const el = document.createElement('div'); el.className = 'll-card-screen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
+  el.innerHTML = `<div class="card"><h3>${title}</h3><p>${text}</p><button data-a="no">${no}</button><button data-a="yes">${yes}</button></div>`;
+  el.close = (quiet) => { el.remove(); askEl = null; if (!quiet && !TOUCH && hud.started) input.requestLock(); };
+  el.querySelector('[data-a="no"]').onclick = () => el.close();
+  el.querySelector('[data-a="yes"]').onclick = () => { el.close(true); run(); };
+  document.body.appendChild(el); askEl = el;
+  if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
+  el.querySelector('[data-a="no"]').focus();
 }
 function raidReport(r, live) {
   const took = new Map();   // several raiders may have run off with the same thing
@@ -58609,7 +58646,16 @@ function sleeperSlain(c) {
 // a client: someone else's sleeping body in the host's world
 function onSleeperMirror(r, name) { decorateSleeper(r, name); }
 // ---- logging out
-function logOut() {
+function logOut(sure = false) {
+  // v0.7.415 (Freddy: "a question first"): where your body stays behind for others to find, the game asks before you go
+  if (!sure && net && net.on && !health.dead && !sleepState.on) {
+    const spot = sleepSpot();
+    if (!spot.safe) {
+      if (menu.open) menu.show(false);
+      askFirst('Log out here?', spot.why + (ONLINE ? ' You are safe in a bed, in a town and on your own islands.' : ' You are safe in a town and on your own islands.'), 'Log out anyway', 'Keep playing', () => logOut(true));
+      return;
+    }
+  }
   if (net && net.isServer) { net.logout(); return; }   // v0.7.373
   if (sleepState.on) return;
   if (health.dead) { hud.toast('You can\'t log out while you\'re dead.', 2); return; }
@@ -58873,9 +58919,9 @@ function lootAll() {
     spellFx.burst(new THREE.Vector3(c.x, c.y + 0.2, c.z), 'holy', 8, 0.4);
   }
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
-  const names = [...got].map(([id, n]) => { const nm = itemById(id).name; return n > 1 ? n + ' ' + nm : (/^[aeiou]/.test(nm) ? 'an ' : 'a ') + nm; });
+  const names = [...got].map(([id, n]) => countName(n, itemById(id).name));
   const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
-  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? 'Your backpack is full.' : 'Nothing worth taking.') + skip, 2.4);
+  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, 2.4);
   return true;
 }
 // the "loot" prompt and a glint over bodies that still hold something
@@ -58894,6 +58940,7 @@ function updateLoot(dt) {
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
   const act = !npcs.talking && !npcs.nearest(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y) && !build.active && !health.dead && curAct && !curAct.door ? curAct : null;
   lootPrompt.hidden = !act;
+  placeBuildPanel();
   if(act?.loot){
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
     if(bars){lootPrompt.style.top=Math.max(0,bars.top-5)+'px';lootPrompt.style.bottom='auto';lootPrompt.style.transform='translate(-50%,-100%)';}
@@ -61236,6 +61283,18 @@ function updateWorldSystems(dt, wdt, vis, facing) {
   if (!menu.open && !invUI.open && !npcs.talking) corpses.inspect(camera, vis, canvas.clientWidth, canvas.clientHeight); else corpses.panel.hidden = true;
   hud.ctx = hintContext(curAct);
   if (hud.ctx) hud.ctx.key = JSON.stringify([hud.ctx.title, hud.ctx.rows, hud.ctx.extra]);
+}
+// v0.7.415 (Freddy): while you build, your health and mana stay at the bottom, the building panel sits on top of them, and the
+// controller's button hints go above the panel (they used to lie on top of each other)
+let buildPlaced = false;
+function placeBuildPanel() {
+  const bar = build.el, hints = document.getElementById('hints'), on = build.active && !TOUCH;
+  if (!on) { if (buildPlaced) { buildPlaced = false; bar.style.bottom = ''; if (hints) hints.style.bottom = ''; } return; }
+  buildPlaced = true;
+  const pad = input.device === 'gamepad', help = bar.querySelector('.help'); if (help.hidden !== pad) help.hidden = pad;
+  const v = document.getElementById('vitals'), top = v && !v.hidden ? v.getBoundingClientRect().top : 0;
+  const b = Math.round(top > 0 ? innerHeight - top + 8 : 14) + 'px'; if (bar.style.bottom !== b) bar.style.bottom = b;
+  if (hints && !hints.hidden) { const h = Math.round(innerHeight - bar.getBoundingClientRect().top + 8) + 'px'; if (hints.style.bottom !== h) hints.style.bottom = h; }
 }
 let homeTask = '', homeTaskT = 0;
 function renderFrame(dt) {

@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.111 (2026-12-23)
+
+- **Freddy's reports.** Loot messages say "2 gold coins", a full backpack points new players to Captain Seahorse's bag, and potion refusals say
+  Rangers instead of paladins. The rest is in the game page (v0.7.415), such as the question before you log out where your body can be
+  killed. ([PR 527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527))
+
 ## 0.0.110 (2026-12-23)
 
 - **S72** Signing off somewhere safe without a bed (you vanish in a puff) now gives no rest while you're away, as CM said:

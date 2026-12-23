@@ -18,6 +18,13 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Esc and M didn't close the quest log, and Esc opened Settings behind it, online too (found by Freddy, 527)
+- The building panel covered the key hints and your health and mana, online too (found by Freddy, 527)
+- Gold and tokens were cut off in the inventory in a small window, online too (found by Freddy, 527)
+- "You loot 2 gold coin" and "a antidote potion", online too (found by Freddy, 527)
+- Spell buttons and shops didn't show the level you need, online too (found by Freddy, 527)
+- A new character's backpack was full and nothing said that Captain Seahorse has a bag for you, online too (found by Freddy, 527)
+- The Oracle didn't say that a human's things stay behind when they take a class, online too (found by Freddy, 527)
 - Creatures in a cave far below or above you could notice and hunt you through the rock, online too (498)
 - A charged wand shot splashed onto creatures on the cave floor below its target, online too (498)
 - On the Mainland the quest box still showed the starter island's Voyage Supplies and Hunting Island, online too (498)
@@ -54,6 +61,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Log out gave no warning where your body can be killed; it asks first now (found by Freddy, 527)
 - An outfit add-on you had taken off was back on after logging in again (512)
 - **The goblin raid test failed about one run in eight** (T1). Two chances the test didn't allow for: a wave of three goblins, and a goblin that had bumped into the base. Test only, nothing changed in the game.
 - After signing off mid-raid, nothing ever told you what the raiders had stolen (499)

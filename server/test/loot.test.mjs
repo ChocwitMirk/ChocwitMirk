@@ -81,7 +81,7 @@ test('too far, dead, a full backpack, a failed save', (t) => {
   a.character.hp = 0; assert.match(a.loot({ all: true }), /dead/); a.character.hp = 1;
   while (a.inv.L.bag.length < a.inv.bagSize() - 1) a.inv.give(MACE, 1);
   assert.match(a.loot({ all: true }), /^You loot a gold coin\. Your backpack is full/);
-  assert.match(a.loot({ all: true }), /^Your backpack is full\.$/);
+  assert.match(a.loot({ all: true }), /^Your backpack is full\. Talk to Captain Seahorse/);
   assert.equal(a.bodies()[0].length, 2);
   a.inv.dropFromBag(0);
   const real = s.ctx.db.characters.saveMany; s.ctx.db.characters.saveMany = () => { throw new Error('disk full'); };

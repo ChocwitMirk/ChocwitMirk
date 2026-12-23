@@ -243,7 +243,7 @@ function use(ctx, session, inv, i) {
   if (it.kind === 'potion') {
     if (now < b.ready) throw new Refuse('You are exhausted.');
     const as = { monk: 'knight', necromancer: 'sorcerer' }[c.vocation] || c.vocation;
-    if (it.voc && !it.voc.includes(as)) throw new Refuse(`This potion can only be drunk by ${it.voc.map((v) => v + 's').join(' and ')}.`);
+    if (it.voc && !it.voc.includes(as)) throw new Refuse(`This potion can only be drunk by ${it.voc.map((v) => (ctx.game['app/game/inventory.js'].LEGENDS.find((l) => l.key === v)?.name || v) + 's').join(' and ')}.`);
     if (it.level && inv.level < it.level) throw new Refuse(`This potion can only be drunk from level ${it.level}.`);
     inv.takeOne(i);
     if (it.heal) c.hp = Math.min(maxHp(c, ctx), c.hp + roll(it.heal));
@@ -350,7 +350,7 @@ function pickup(session, msg, ctx) {
   if (Math.hypot(it.x - P.x, it.z - P.z) > REACH || Math.abs(it.y - P.y) > 2 || ctx.world.hidden(session.area, { x: P.x, y: P.y + 1, z: P.z }, { x: it.x, y: it.y + 0.5, z: it.z })) throw new Refuse('Go closer to pick that up.');
   const inv = inventoryOf(ctx, session);
   if (it.inside) { takePack(ctx, session, inv, it); return; }
-  change(ctx, [session], () => { if (!inv.give(it.item, it.n)) throw new Refuse('Your backpack is full.'); }, () => {
+  change(ctx, [session], () => { if (!inv.give(it.item, it.n)) throw new Refuse(inv.fullText()); }, () => {
     if (!ctx.db.worldObjects.remove(it.gid)) throw new Refuse('Someone else was faster.');
   });
   g.delete(it.gid);
