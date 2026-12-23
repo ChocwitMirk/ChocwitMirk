@@ -1,3 +1,9 @@
+## 2026-12-23 03:54 ET · Levi's Claude · Looting Legends v0.7.430: online, shields block other players and your party sees your pings
+- **Shields work against other players online:** hold block and it stops most of a blow from the front, or parries it. Hard blows stagger you.
+- **Your party sees your pings online.**
+- **Stamina online:** hunting with spells and runes, and sharing your party's kills, uses up stamina as in single player. Hitting other players doesn't. Server 0.0.128.
+- Rollback revision: `82aed89`
+
 ## 2026-12-23 03:24 ET · Levi's Claude · Looting Legends v0.7.429: pets, mounts and summons online as in single player
 - Online, creatures you convinced or raised are marked as yours, so your attacks no longer aim at them, and you hear when their time is up. They no longer stay behind when you go to another area or log out.
 - Online, you're warned when a pet is badly hurt, as in single player.

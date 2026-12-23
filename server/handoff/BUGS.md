@@ -62,6 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- L9: a raised shield did nothing against players, pings stayed with their maker, and spells used no stamina online. (PRNUM)
 - Your own raised or convinced creatures were drawn as enemies, and your attacks and spells aimed at them (554)
 - Runes: fields and walls were invisible to whoever came later, wild growth couldn't be cut, bombs hurt twice, missiles aimed at nothing hit the nearest creature (553)
 - A healing rune aimed at a pet healed you instead (551)
