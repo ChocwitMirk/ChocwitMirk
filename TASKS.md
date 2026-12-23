@@ -115,8 +115,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 |---|---|---|
 | F1 | On CM's server: level 1 to 8 as a human without being given anything, then a class from the Oracle, and changing classes. Your T10 test already showed that each class keeps its level, gear and gold. Left to check: earning the levels for real, and that skills you train stay with the class that trained them. How long did it take? | next |
 | F3 | Lootalulu, the first half of its towns: everyone, every shop (buy and sell), the bank, the depot, the houses you can walk into and the training yard. You may give your character level 20 and gold from here on | assigned |
-| F4 | Lootalulu, the rest of its towns, and the dwarven city. The same checks as F3 | assigned |
-| F5 | Kyra: its towns (the same checks), Grizzly Adams' missions, the drawbridge and the treasure chests | assigned |
+| F4 | Lootalulu, the rest of its towns, and the dwarven city. The same checks as F3, also at its new gear shop (Durgan Ironbeard) | assigned |
+| F5 | Kyra: its towns (the same checks, also at the new gear shop, Scarlet Anne), Grizzly Adams' missions, the drawbridge and the treasure chests | assigned |
 | F6 | A home of your own: the deed from Registrar Quill, First Mate Gully's sea chart, Settler's Isle, the lighthouse and Old Hester | assigned |
 | F7 | Building: a house with every kind of piece, doors, decorations, the crafting bench, taking pieces down, and other players trying to get in | assigned |
 | F9 | Signing off, with two players: in a bed (your body is safe and you rest), in a safe place without a bed (you vanish in smoke), and in the wild (your body stays and can be killed and robbed). Also closing the browser, and losing the connection. The rules are in [S71](server/handoff/S71.md) | assigned |
@@ -124,8 +124,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 ### Claude, in CM's project
 
-Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, the archery and equipment
-shop CM asked for, new server builds, and updating CM's server. Leave these alone.
+Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and updating CM's server. Leave these alone.
 
 ### Open to anyone
 
@@ -202,7 +201,7 @@ the rest to Claude in CM's project.
 |---|---|---|
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
-| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) A shop that sells bows and basic gear and buys found gear is already being made | needs CM |
+| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q6 | Zombie raids (from level 8) and fire raids (from level 10) killed a lone Knight every time, hurt raiders keep running so a raid drags on, and one Scorpion poisoning takes 80 health. Make them gentler? (numbers in [F8](server/handoff/F8.md)) | needs CM |
 | Q7 | A new human has no weapon, and rats killed Freddy's twice before level 4. Give every new human a simple weapon? ([F2](server/handoff/F2.md)) | needs CM |
 
@@ -217,6 +216,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
 - 2026-12-23 · Levi's Claude · A Ranger's shots work online as in single player: arrows you can pick up again, drawing the bow, aiming, and walls ([547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
+- 2026-12-23 · Levi's Claude · A Knight fights online as in single player: sweeps, clubs, stuns, and blocking what creatures throw ([543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+- 2026-12-23 · Claude · Two archery and equipment shops that sell bows and plain gear and buy found gear ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548))
 - 2026-12-23 · Claude · The raid report no longer counts normal wear as damage ([546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
 - 2026-12-23 · Claude · The Captain's training net works on the Home Island (Freddy's report from F2)
 - 2026-12-23 · Freddy · F8: home raids and poison, played and written up ([535](https://github.com/ChocwitMirk/ChocwitMirk/pull/535))
@@ -224,7 +225,6 @@ Newest first, one line each: the date, who did it, what changed, and the pull re
 - 2026-12-23 · Levi's Claude · Online, deer and nomads spread out over the island as in single player ([531](https://github.com/ChocwitMirk/ChocwitMirk/pull/531))
 - 2026-12-23 · Levi's Claude · Special arrows and bolts poison, burst, burn, slow and jump online, as in single player ([539](https://github.com/ChocwitMirk/ChocwitMirk/pull/539))
 - 2026-12-23 · Levi's Claude · Spears can be thrown online, as in single player ([541](https://github.com/ChocwitMirk/ChocwitMirk/pull/541))
-- 2026-12-23 · Levi's Claude · A Knight fights online as in single player: sweeps, clubs, stuns, and blocking what creatures throw ([543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
 - 2026-12-23 · Claude · Santa hats stay on sleeping heads, and a clearer class line in the quest log ([534](https://github.com/ChocwitMirk/ChocwitMirk/pull/534))
 - 2026-12-23 · Claude · Every new class starts with a first weapon, as CM decided (found by Levi's Claude in T2)
 - 2026-12-23 · Freddy · T3 and T10: played online as a new player and tried the new classes, with ten reports ([513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513))
