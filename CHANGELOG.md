@@ -1,3 +1,9 @@
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.420: spears can be thrown online
+- Online, a spear can be thrown as in single player. The longer you wind up, the harder and further it goes. A hit stays in the creature and falls beside it when it dies; a miss sticks in the ground. Anyone can take it.
+- It breaks after 3 to 10 throws, and remembers how often it was thrown. The next one from your backpack goes straight in your hand.
+- Files: games/looting-legends-playtest/index.html, server/src/spears.mjs (new), combat.mjs, inventory.mjs, server/test/spears.test.mjs, server/handoff/L2.md. Server 0.0.117.
+- Rollback revision: `e78660e`
+
 ## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
 - A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
 - Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
