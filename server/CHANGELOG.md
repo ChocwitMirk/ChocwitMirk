@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.130 (2026-12-23)
+
+- **L11** Cheating in combat: the server follows the game's combos, swing times and class weapons (`src/swings.mjs`), so honest quick
+  combos all land and a changed game gains nothing. Parries, mounts and arriving are checked too. (PRNUM)
+
 ## 0.0.129 (2026-12-23)
 
 - **L10** Many players: `npm run bots -- --hunt` lets bots of every class hunt. 50 of them keep a tick under 50 ms. Creatures are only

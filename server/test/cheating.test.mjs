@@ -105,7 +105,7 @@ test('on a server: parries, fighting while arriving, a mount\'s speed, and gear 
   const made = asClass(server.ctx, await post('/api/characters', { name: 'Sly', look: {} }, token), 'druid');
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
-  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.432' }));
+  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.431' }));
   t.after(() => ws.close());
   const { area } = await until('welcome', () => p.of('welcome')[0]);
   const { ctx } = server, session = [...ctx.players.values()][0], P = session.pos, C = ctx.creatures.get(area);

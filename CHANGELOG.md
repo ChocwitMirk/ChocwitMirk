@@ -1,3 +1,8 @@
+## 2026-12-23 04:53 ET · Levi's Claude · Looting Legends server 0.0.130: quick combos land online, and cheating in a fight is refused
+- Quick sword and fist combos lost blows online: the server let one through every 0.3 s, and they land faster than that. Now they all land.
+- A changed game can't swing the strongest move over and over, skip the start of a combo, use another class's weapons, parry every bite, fight unseen or keep a mount's speed on foot.
+- Rollback revision: `82aed89`
+
 ## 2026-12-23 04:35 ET · Levi's Claude · Looting Legends v0.7.431: online with many players, half the download
 - **Online with many players:** the server only sends the creatures that move or change, so everyone downloads about half as much.
 - A creature that starts walking after standing still doesn't play a slow walk. Server 0.0.129.
