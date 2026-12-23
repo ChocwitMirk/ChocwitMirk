@@ -26,7 +26,7 @@ export function toolTalk(ctx, session, topic) {
   const m = /^tool-(up|bless|salvage)(-yes)?(?::(\w+))?$/.exec(topic || '');
   if (!m) return null;
   const [, what, yes, kind] = m;
-  if (what === 'bless' && session.area !== 'rookgaard') return { text: 'Enchanting is only done on the Mainland.' };
+  if (what === 'bless' && !['rookgaard', 'lootalulu'].includes(session.area)) return { text: 'Enchanting is only done on the Mainland.' };
   const owns = (k) => { const id = FT.FARM_TOOLS[k].item; return L.bag.includes(id) || inv.data.chest.includes(id) || Object.values(L.equip).includes(id); };
   const name = (k) => FT.toolName(L, k), enchants = (k) => FT.toolState(L, k).b;
   if (!kind) {

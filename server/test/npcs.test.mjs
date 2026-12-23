@@ -70,6 +70,11 @@ test('the people of the dwarven halls stand on their floor, and the shops by the
   }
   assert.equal(HALLS.lootalulu.length, /const KAZ_NPCS = \[\n([^;]+)\];/.exec(page)[1].trim().split('\n').length, 'someone new in the halls');
   for (const name of ['Pickle', 'Fickle']) assert.ok(all.get(name).y > 0, name);
+  for (const [name, x, z] of STANDING.lootalulu.filter(([n]) => ['Farmer John', 'Cipfried', 'Professor Nullius'].includes(n))) {
+    assert.ok(page.includes(`['${name}', ${x}, ${z}, `), `the game moved ${name}: update STANDING in src/npcs.mjs`);
+    const at = all.get(name);
+    assert.ok(Math.hypot(at.x - x, at.z - z) < 1 && Math.abs(at.y - 6) < 1 && world.inSafeZone('lootalulu', at.x, at.z), `${name} ${JSON.stringify(at)}`);
+  }
 });
 
 test('the Oracle and the catalog on the starter island answer, and every statue is one of the game\'s', () => {
@@ -81,17 +86,17 @@ test('the Oracle and the catalog on the starter island answer, and every statue 
 test('talking: hi first, only close by, bye ends it, and walking away too', (t) => {
   const { ctx, player } = server(t), a = player('Anna');
   assert.match(a.to('Nobody', 'hi'), /Go closer/);
-  a.goTo('Cipfried', 4);
-  assert.match(a.to('Cipfried', 'hi'), /Go closer/);
-  a.goTo('Cipfried');
-  assert.equal(a.to('Cipfried', 'job'), undefined, 'no answer before hi');
-  assert.match(a.to('Cipfried', 'hi'), /Anna/);
+  a.goTo('Xodet', 4);
+  assert.match(a.to('Xodet', 'hi'), /Go closer/);
+  a.goTo('Xodet');
+  assert.equal(a.to('Xodet', 'job'), undefined, 'no answer before hi');
+  assert.match(a.to('Xodet', 'hi'), /Anna/);
   assert.ok(a.last.choices.includes('bye'));
-  assert.match(a.to('Cipfried', 'hello'), /already talking/);
-  a.to('Cipfried', 'bye');
+  assert.match(a.to('Xodet', 'hello'), /already talking/);
+  a.to('Xodet', 'bye');
   assert.equal(a.last.end, true);
-  a.to('Cipfried', 'hi');
-  a.goTo('Cipfried', 7);
+  a.to('Xodet', 'hi');
+  a.goTo('Xodet', 7);
   a.got.length = 0; ctx.tick.n = 5; tick(ctx);
   assert.equal(a.got[0].end, true);
 });

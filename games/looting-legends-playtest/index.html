@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.442 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.443 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7531,7 +7531,7 @@ captain.keywords = [
     ...FISH_SHOP(),
   ] },
   // v0.7.116 (owner: "Captain seahorse should not sell farming stuff"): he only points you to Farmer John now
-  { keywords: ['farming', 'farm', 'crops', 'garden', 'seeds'], action: 'say', text: "Farming? Not my trade, matey. Farmer John on the Mainland sells seeds and tools. Until you get there, his farmer's catalog lies by the campfire on the Home Island: order from it and he sends it over.", children: [] },
+  { keywords: ['farming', 'farm', 'crops', 'garden', 'seeds'], action: 'say', text: "Farming? Not my trade, matey. Farmer John sells seeds and tools by the depot in Lootalulu's dwarven city. Until you get there, his farmer's catalog lies by the campfire on the Home Island: order from it and he sends it over.", children: [] },
   // v0.7.104: catching creatures. v0.7.105: the rat job (main.js npcs.info answers it); v0.7.106: it gives a training net, and
   // the soul shard comes from a treasure chest on the Hunting Island instead of a captain's job
   { keywords: ['creatures', 'catching', 'nets', 'pets'], action: 'say', text: 'Catching critters, are we? A net holds rats, cave rats, rabbits, dogs, bugs and other small fry, but only once you have worn them down to red health, and it breaks after 3 catches. Swing it like you mean it: quick sweeps, a slam from a jump, or hold to spin. A net costs 10,000 gold, or do my rat job and I give you my old training net (one catch, Home Island only). A catch follows you, 3 at most, unless you have a soul shard to put it in. I hear there is one in a treasure chest somewhere on the Hunting Island.', children: [
@@ -43031,7 +43031,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.442';   // v0.7.442: wrong and outdated texts Freddy found (F22)
+const VERSION = '0.7.443';   // v0.7.443 (CM): Farmer John, Cipfried and Professor Nullius moved to Lootalulu's dwarven city
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -51547,7 +51547,7 @@ function questRows() {
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands on your Home Island and in every town.`]
       : ['Choose a class', classOpen() ? 'Unlocked. Talk to the Oracle on your Home Island or in any town.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}`]]; })(),
-    ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Mainland, by the temple) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
+    ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
 }
 function openQuestLog() {
@@ -51637,24 +51637,24 @@ function spawnAreaNpcs(key) {
     cap.x >= box.min[0] && cap.x <= box.max[0] && cap.z >= box.min[2] && cap.z <= box.max[2]);
   // The helm belongs to the boat layout. A shore marker is only useful if there is no deck.
   const placed = spawnMapNpcs((world.home || world.rook)?.meta, deck ? 'Captain Seahorse' : undefined);
-  // Cipfried stands at the north end of the temple, facing the spawn
-  if (key === 'rookgaard' && !placed.has('Cipfried')) npcs.spawn('Cipfried', 3, -4, 0, areaGroup, world, 'monk').catch((e) => console.error('NPC', e));
   // Grizzly Adams (Killing in the Name of): v0.7.322 (Freddy: "Grizzly adams should spawn in the rolling hills area on Kyra island"):
   // Kyra's map places him (a gameplay.npc marker on top of the Rolling Hills, Map\New_Island.cmworld); he no longer stands by the old temple here
   // v0.7.22: Xodet's magic shop (runes, potions, wands, rods), just south of the temple
   if (key === 'rookgaard' && !placed.has('Xodet')) { const xs = findStandSpot(world, 0, 5, { area: key, maxR: 8 }); npcs.spawn('Xodet', xs.x, xs.z, Math.PI, areaGroup, world, 'sorcerer').catch((e) => console.error('NPC', e)); }
-  // v0.7.116 (owner): Farmer John sells seeds and farm tools on the Mainland, east of the temple (a map can place him instead)
   // v0.7.140: Paulie the banker, west of the temple (a map can place him, or Naji, anywhere: World Editor > Game > Banker spawn)
   if (key === 'rookgaard' && !placed.has('Paulie')) { const ps = findStandSpot(world, -9, 6, { area: key, maxR: 10 }); npcs.spawn('Paulie', ps.x, ps.z, Math.PI / 2, areaGroup, world, 'none').catch((e) => console.error('NPC', e)); }
-  // v0.7.153 (owner: "the mirn ring is something later on for the mainland area, the only npc thats going to be on the tutorial island
-  // is captain seahorse for now and the oracle"): Professor Nullius stands on the Mainland, south-east of the temple (a map can place him)
-  if (key === 'rookgaard' && !placed.has('Professor Nullius')) { const ns = findStandSpot(world, 9, 12, { area: key, maxR: 10 }); npcs.spawn('Professor Nullius', ns.x, ns.z, -Math.PI * 0.75, areaGroup, world, 'none').catch((e) => console.error('NPC', e)); }
-  if (key === 'rookgaard' && !placed.has('Farmer John')) { const fs = findStandSpot(world, 9, 6, { area: key, maxR: 10 }); npcs.spawn('Farmer John', fs.x, fs.z, -Math.PI / 2, areaGroup, world, 'none').catch((e) => console.error('NPC', e)); }
   // Captain Seahorse: on the deck of the Home Island boat, and on the shore by the Rookgaard ship (west coast)
   if (key === 'island' && world.home) {
     // v0.7.109: at the helm of his boat at the north tip of the Hunting Island's east beach, behind the wheel
     npcs.spawn('Captain Seahorse', HUNT_DOCK.x, HUNT_DOCK.z, HUNT_DOCK.facing, areaGroup, world, 'none', { y: HUNT_PORT.boat.top }).catch((e) => console.error('NPC', e));
     const f = HUNT_DOCK.facing, wh = shipWheel(HUNT_DOCK.x + Math.sin(f) * 1.05, HUNT_PORT.boat.top, HUNT_DOCK.z + Math.cos(f) * 1.05); wh.rotation.y = f; areaGroup.add(wh);
+  }
+  // v0.7.443 (CM: "Move them to Lootalulu"): Farmer John (seeds, tool upgrades), Cipfried (blessings, enchanting) and Professor Nullius
+  // (the MIRN ring) stood on the old mainland, where no ship goes. Now they're round the depot square of the dwarven city
+  if (key === 'lootalulu') for (const [nm, x, z, f, look] of [['Farmer John', 34, -62, -Math.PI / 2, 'none'], ['Cipfried', 14, -68, Math.PI / 2, 'monk'], ['Professor Nullius', 38, -68, -Math.PI / 2, 'none']]) {
+    if (placed.has(nm)) continue;
+    const sp = findStandSpot(world, x, z, { area: key, maxR: 5 });
+    npcs.spawn(nm, sp.x, sp.z, f, areaGroup, world, look, { surface: true }).catch((e) => console.error('NPC', e));
   }
   // v0.7.320 (Freddy): Pickle (gems and ore) and Fickle (tools), either side of the depot in Lootalulu's dwarven city, facing the street
   if (key === 'lootalulu') for (const [nm, x, z, f] of [['Pickle', 21.5, -70, Math.PI / 2], ['Fickle', 31.5, -70, -Math.PI / 2]]) {
@@ -53341,7 +53341,7 @@ function toolTalk(k) {
   if (!/^tool-(up|bless|salvage)/.test(t)) return null;
   const bless = t.startsWith('tool-bless'), salvage = t.startsWith('tool-salvage'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
   // v0.7.137 (owner: "Enchanting items can only happen once getting to the mainland area")
-  if (bless && areaKey !== 'rookgaard') return { text: 'Enchanting is only done on the Mainland.' };
+  if (bless && areaKey !== 'rookgaard' && areaKey !== 'lootalulu') return { text: 'Enchanting is only done on the Mainland.' };
   const owned = Object.keys(FT.FARM_TOOLS).filter(ownsTool);
   if (!kind) {
     if (!owned.length) return { text: bless || salvage ? 'Bring me a farm tool first.' : "You don't have any farm tools yet. Have a look at my shop first!" };
