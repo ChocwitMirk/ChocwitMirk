@@ -46,6 +46,12 @@ test('utility spells: levitate lifts you, the rope and Hunter\'s Eye are taken',
   await until('levitating', () => p.of('buff').some((m) => m.kind === 'levitate'));
   assert.ok(c.mana < mana0, 'mana spent');
   assert.equal(up(), null, 'now you can');
+  // S43: but not through a wall
+  { const W = ctx.world.get(session.area).world, h = { ...session.pos }, go = (dx) => { session.motion.at = Date.now() - 500; return checkMove(ctx, session, { area: session.area, x: h.x + dx, y: h.y, z: h.z, yaw: 0 }, Date.now()); };
+    const wall = W.addBox(h.x + 0.5, h.y - 3, h.z - 2, h.x + 0.7, h.y + 3, h.z + 2, { color: 'none', tag: 'build' }); W._grid = null;
+    assert.equal(go(1.2), 'wall', 'a wall stops you, also in the air');
+    W.boxes.splice(W.boxes.indexOf(wall), 1); W._grid = null;
+    assert.equal(go(1.2), null, 'without the wall you float there'); }
   p.send({ t: 'cast', spell: 'levitate' });
   await until('once at a time', () => sys(/already levitating|exhausted/i));
   // Hunter's Eye needs rank 3 in the tree

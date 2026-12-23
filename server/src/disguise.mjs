@@ -25,10 +25,11 @@ function dis(session, msg, ctx) {
   if (msg.d === null) return end(ctx, session);
   const ok = session.disguiseOk, now = Date.now();
   if (!ok || now > ok.until || session.dead) return session.send({ t: 'sys', kind: 'warn', text: 'Cast Shapeshift or use a Chameleon rune first.' });
-  const d = msg.d;
+  let { d } = msg;
   if (!ok.any) {   // shapeshift: a creature the game knows
     const { MONSTERS } = ctx.game['app/data/monsters.js'];
-    if (d.k !== 'l' || typeof d.n !== 'string' || !MONSTERS[d.n]) return session.send({ t: 'sys', kind: 'warn', text: "You can't turn into that." });
+    if (d.k !== 'l' || typeof d.n !== 'string' || !Object.hasOwn(MONSTERS, d.n)) return session.send({ t: 'sys', kind: 'warn', text: "You can't turn into that." });
+    d = { k: 'l', n: d.n };
   }
   session.disguiseOk = null;
   session.disguise = { d, until: now + ok.secs * 1000, told: now };

@@ -97,6 +97,7 @@ function stationAt(ctx, session, kind) {
 
 function stop(session, text, kind = 'info') {
   if (!session.training) return;
+  session.trained = session.training.spent;   // seconds trained but not paid for yet: the next start pays them
   session.training = null;
   if (text) say(session, text, kind);
 }
@@ -112,7 +113,9 @@ function train(session, msg, ctx) {
   if (timeLeft(t) <= 0) return say(session, `You have no training time. Hunt to earn it: every creature you slay gives ${TRAIN_PER_KILL / 60} minute, up to ${TRAIN_CAP / 3600} hour.`, 'warn');
   const sk = skillAt(ctx, inv, msg.station);
   if (sk.why) return say(session, sk.why, 'warn');
-  session.training = { ...at, key: sk.key, x: session.pos.x, z: session.pos.z, next: at.st.K.every * 0.3, spent: 0 };
+  // starting again pays for the time before it and waits out the last action, so pressing the button fast gains nothing
+  const spent = session.training?.spent ?? session.trained ?? 0, wait = ((session.trainNext ?? 0) - Date.now()) / 1000;
+  session.training = { ...at, key: sk.key, x: session.pos.x, z: session.pos.z, next: spent + Math.max(at.st.K.every * 0.3, wait), spent };
   say(session, `Training ${sk.what} at the ${at.st.K.name}. ${words(timeLeft(t))} of training time left. Step away to stop.`);
 }
 
@@ -149,6 +152,7 @@ function step(ctx, session, dt) {
     if (timeLeft(t) <= 0) return stop(session, `Your training time is used up. Go hunting to earn more: every creature you slay gives ${TRAIN_PER_KILL / 60} minute, up to ${TRAIN_CAP / 3600} hour.`, 'warn');
     if ((T.next -= dt) > 0) return;
     T.next = T.st.K.every;
+    session.trainNext = Date.now() + T.next * 1000;
     const sk = skillAt(ctx, inv, T.st.kind);
     if (sk.why || sk.key !== T.key) return stop(session, sk.why || 'You changed weapons. Press the button again to train with it.', 'warn');
     if (T.st.kind === 'magic') {   // the crystal draws your mana: half of it counts towards magic level

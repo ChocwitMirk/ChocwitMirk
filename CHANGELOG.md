@@ -1,3 +1,18 @@
+## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
+- A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
+- Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
+- Rollback revision: `9d2a28d`
+
+## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
+
+- Parked and traffic cars sit on the road, keep a sensible width, get glossier paint, darker glass, rubber tyres, and small headlights and tail lights. Wheels are cut in as soon as the car is placed.
+- Traffic cars spawn off the crosswalks, already rolling, hold a clearer right-hand lane, leave more room behind the car ahead, and turn onto an open street when they get stuck.
+- People walking around spawn farther apart, stay on pavements and crossings, recover along the sidewalk when a kerb or prop blocks them, and are put back on the walk if they wander into the road.
+- Parked cars and police cruisers that were sitting on a zebra crossing are slid back to the kerb. Downtown and Peak City streets, crossings and lots stay in place, including Glitch Lanes, the Hip Hugger, the skatepark, bridges, interiors and quests. Battle Royale, gunplay, and the island ground fill from v1.0.109 and v1.0.110 stay in place.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `501e9a6`
+
 ## 2026-12-23 01:25 ET · Claude · Looting Legends v0.7.416: every new class starts with a weapon
 CM chose "Give every class one".
 - When the Oracle gives you a class you've never played, it starts with a weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a snakebite rod. The Ranger's first shot already came with 100 arrows. Single player and online.

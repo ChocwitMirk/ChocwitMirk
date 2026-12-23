@@ -184,7 +184,7 @@ function show(ctx, session, now = Date.now()) {
 
 function airdrop(session, msg, ctx) {
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text }), now = Date.now(), Q = session.pos;
-  if (!Q) return;
+  if (!Q || session.dead || !(session.character.hp > 0)) return;
   const fall = (d) => (d.kind === 'phoenix' ? P(ctx).PHOENIX.fall : SUPPLY.fall) * 1000;
   const reach = (d) => (d.kind === 'phoenix' ? PHOENIX_REACH : SUPPLY.reach) + 0.4;   // a little slack for the connection
   const d = dropsIn(ctx, session.area, now, 0).filter((d) => now >= d.t + fall(d))
@@ -199,7 +199,6 @@ function airdrop(session, msg, ctx) {
     if (session.character.level < T.level) return say(`This ${T.name.toLowerCase()} supply drop needs level ${T.level} to open. You're level ${session.character.level}.`, 'warn');
     loot = supplyLoot(ctx, d.tier, supplyRandom(ctx, session.area, d.s, d.k, 'loot'));
   }
-  S.opened.add(d.id);
   const got = [];
   let chested = 0;
   change(ctx, [session], () => {
@@ -210,6 +209,7 @@ function airdrop(session, msg, ctx) {
     }
     inv.changed();
   });
+  S.opened.add(d.id);   // only once it's saved
   const full = chested ? ` Your backpack is full: ${chested === 1 ? 'one thing went' : chested + ' things went'} to your depot chest.` : '';
   say((T ? `${T.name} supply drop: ` : 'The phoenix chest bursts into flame as you open it: ') + got.join(', ') + '.' + full);
   for (const s of ctx.players.values()) if (s.area === session.area) show(ctx, s, now);   // gone for everyone

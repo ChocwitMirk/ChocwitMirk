@@ -11,6 +11,7 @@ import { bestLevel, captainTalk, kitnoOf, missionReward } from './quests.mjs';
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
 const CLASS_LEVEL = 8;                           // CLASS_LEVEL in the game's main script
+const FIGHT_MS = 10000;                          // this long after a blow between players counts as a fight, as for the falcon
 const NOT_YET = "I can't help you with that online yet.";
 
 // Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
@@ -73,6 +74,12 @@ export function npcsIn(ctx, area) {
 
 const reach = (session, at) => (Math.abs(at.y - session.pos.y) > FLOOR ? Infinity : Math.hypot(at.x - session.pos.x, at.z - session.pos.z));
 const distance = (session, at) => Math.min(reach(session, at), ...(at.also || []).map((q) => reach(session, q)));
+
+/** Another class has its own level and things, so changing in a fight, or with marked eyes, would be a way out of losing any */
+function calm(session) {
+  if (session.eyes) throw new Refuse('The Oracle turns away from you while your eyes glow.');
+  if (Date.now() - (session.foughtAt ?? 0) < FIGHT_MS) throw new Refuse("You can't change your class while you are fighting.");
+}
 
 // ---------- a conversation: the game's Npcs without the parts that draw
 
@@ -141,7 +148,7 @@ function conversation(ctx, session, name) {
   // rules (app/data/oracle.js, app/data/addon-hunts.js). The hunts' kills are counted in quests.mjs.
   if (name === 'The Oracle') {
     const { oracleTalk, oracleTopic, ORACLE_WAIT } = ctx.game['app/data/oracle.js'], { canUseClass } = ctx.game['app/data/class-access.js'];
-    const s = { allowed: (key) => canUseClass(key, false), become: (key) => becomeClass(ctx, session, key), get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
+    const s = { allowed: (key) => canUseClass(key, false), become: (key) => { calm(session); becomeClass(ctx, session, key); }, get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
     Object.assign(talk, {
       greeting: () => (s.open ? null : { text: ORACLE_WAIT, children: [] }),
       topicVisible: (_, k) => oracleTopic(k, s),
