@@ -84,13 +84,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 5:50 PM Eastern.
+As of 2026-12-23, 6:01 PM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.444, server 0.0.140 |
 | CM's server | server 0.0.136, since 1:15 PM Eastern |
-| Newest finished build | server 0.0.138, waiting for CM's go-ahead to install it |
+| Newest finished build | server 0.0.140, waiting for CM's go-ahead to install it |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
