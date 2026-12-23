@@ -1,3 +1,12 @@
+## 2026-12-22 · Claude · Baby Battle Central: tidy band corner
+
+- The band set is now 8 separate instruments plus a stage rug, set up in an L in a room corner instead of one jumbled model in the middle of the room. The drums sit angled in the corner, the keyboard runs along the back wall, the bass, guitar and DJ deck stand along the side wall, and the sax, mic and trumpet stand out front.
+- New spots: the default house living room corner by the window, the Grand House living room back corner and the Garden House living room corner. The office, mid-living-room and yard spots are gone.
+- To make room in the default house: the pink armchair moved to the office, one floor lamp shifted over, and the living room spawn point moved from (7, 0.8) to (11.6, 1.3).
+- The keyboard and sax stand were rotated square. Stands have slim pole colliders so babies don't snag on tripod legs. Every instrument still plays when punched or bumped.
+- Tests: self-tests passed in all 4 houses, along with the smoke test, the Lava bot sims (no stuck bots) and the two-player sync check. Every instrument can be punched in all 3 houses, and screenshots of each corner were checked.
+- Rollback revision: `5ae6e79` (main before this release).
+
 ## 2026-12-22 22:20 ET · Claude · Looting Legends v0.7.410: Gully and his sea chart (PR 501)
 From playing the home island quest online to its end (thread C31).
 - If you brought First Mate Gully his sea chart before level 25 and asked him to sail, he said the chart was lost. Now he tells you to come back at level 25. Single player and online.
