@@ -56,7 +56,7 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 |---|---|---|---|
 | T1 | Play the Oracle's outfit hunts online with every class except Knight, and fix the bugs you find. One pull request per fix | Levi's Claude | assigned |
 | T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | assigned |
-| T3 | Join the server from another PC as a normal player, play, and add your bugs to [Bugs reported by testers](#bugs-reported-by-testers). No code changes | Freddy | assigned |
+| T3 | Join the server from another PC as a normal player, play, and add your bugs to [Bugs reported by testers](#bugs-reported-by-testers). No code changes | Freddy, with Claude | in progress |
 | T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and fix any that are wrong or unclear. Agree a time with CM, who runs the server | nobody | open |
 | T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | nobody | open |
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | nobody | open |
