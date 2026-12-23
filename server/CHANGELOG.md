@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.115 (2026-12-23)
+
+- **S73** No signing off and no sleeping in a bed within 60 seconds of a battle, with a creature or a player (CM). The server refuses a
+  `bye` and says how long is left (new message `battle`). Closing the game cannot be refused, so then a bed only starts to protect you once
+  the 60 seconds are over, and coming back does not end the battle. The same wait is in single player and rooms (game v0.7.418). (PR_LINK)
+
 ## 0.0.114 (2026-12-22)
 
 - **S43, third security review**, of everything added since 0.0.58. Levitating respects walls, floors and drawbridges; starting training again
