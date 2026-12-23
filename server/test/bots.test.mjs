@@ -15,3 +15,10 @@ test('a small load test: everyone stays connected, gets updates, and is never co
 test('it refuses to flood a server that is not its own', async () => {
   await assert.rejects(loadTest({ count: 11, url: 'http://localhost:1' }), /at most 10/);
 });
+
+test('bots that hunt: every class lands its blows, and creatures die', async () => {
+  const r = await loadTest({ count: 4, seconds: 6, hunt: true });
+  assert.equal(r.online, 4);
+  assert.ok(r.hits > 3 && r.kills > 0, `${r.hits} hits, ${r.kills} kills`);
+  assert.match(report(r), /hits, \d+ spells and \d+ kills/);
+});

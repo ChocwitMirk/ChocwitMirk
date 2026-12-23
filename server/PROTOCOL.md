@@ -85,7 +85,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures (10 a second) |
+| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
 | server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
 

@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.129 (2026-12-23)
+
+- **L10** Many players: `npm run bots -- --hunt` lets bots of every class hunt. 50 of them keep a tick under 50 ms. Creatures are only
+  sent when they move or change, and far ones half as often, so players download about 40 to 50% less. (PRNUM)
+
 ## 0.0.128 (2026-12-23)
 
 - **L9** Players together, compared with single player: a raised shield blocks other players' blows, hard blows stagger, the party

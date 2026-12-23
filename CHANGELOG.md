@@ -1,3 +1,8 @@
+## 2026-12-23 04:35 ET · Levi's Claude · Looting Legends v0.7.431: online with many players, half the download
+- **Online with many players:** the server only sends the creatures that move or change, so everyone downloads about half as much.
+- A creature that starts walking after standing still doesn't play a slow walk. Server 0.0.129.
+- Rollback revision: `82aed89`
+
 ## 2026-12-23 03:54 ET · Levi's Claude · Looting Legends v0.7.430: online, shields block other players and your party sees your pings
 - **Shields work against other players online:** hold block and it stops most of a blow from the front, or parries it. Hard blows stagger you.
 - **Your party sees your pings online.**

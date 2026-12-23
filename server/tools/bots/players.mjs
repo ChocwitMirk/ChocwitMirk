@@ -10,7 +10,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const r2 = (v) => Math.round(v * 100) / 100;
 const letters = (n) => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(97 + ((n - 1) % 26)) + s; return s; };
 
-const zero = () => ({ sent: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
+// how the hunters fight: how near they go, their weapon's kind, move and pace (seconds), and the spells they cast in turn
+const REST = { wand: ['fireWave', 'energyStrike'], rod: ['iceWave', 'iceStrike'] };
+const FIGHT = {
+  knight: { reach: 1.3, kind: 'melee', every: 0.6, spells: ['berserk', 'groundshaker', 'whirlwindThrow'] },
+  paladin: { reach: 7, kind: 'ranged', move: 'bowShot', every: 1.4, spells: ['etherealSpear', 'divineCaldera'] },
+  sorcerer: { reach: 2.6, kind: 'wand', move: 'wandBolt', every: 0.7, spells: REST.wand },
+  druid: { reach: 2.6, kind: 'wand', move: 'wandBolt', every: 0.7, spells: REST.rod },
+};
+const LOOK_FOR = 45, SPELL_EVERY = 2.2;
+
+const zero = () => ({ sent: 0, hits: 0, casts: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
 let stats = zero(), world, bots = [];
 
 async function post(url, body, token, ok = [200]) {
@@ -21,7 +31,7 @@ async function post(url, body, token, ok = [200]) {
 }
 
 class Bot {
-  constructor(n) { this.n = n; this.seq = 0; this.turnIn = 0; this.angle = 0; this.sayIn = 5 + Math.random() * 25; this.pingAt = null; this.closed = false; }
+  constructor(n) { this.n = n; this.seq = 0; this.turnIn = 0; this.angle = 0; this.sayIn = 5 + Math.random() * 25; this.pingAt = null; this.closed = false; this.wild = new Map(); this.hitIn = this.castIn = 0; this.stuck = 0; }
 
   async login(url, token) {
     if (token) this.token = token;
@@ -48,6 +58,11 @@ class Bot {
         else if (m.t === 'chat') stats.chat++;
         else if (m.t === 'pong') { stats.pings.push(performance.now() - this.pingAt); this.pingAt = null; }
         else if (m.t === 'fix') { stats.corrected++; this.body.reset({ x: m.x, y: m.y, z: m.z }, this.body.facing); }
+        else if (m.t === 'cspawn') this.wild.set(m.nid, { x: m.x, y: m.y, z: m.z, mine: false });
+        else if (m.t === 'cs') { for (const [nid, x, y, z] of m.c) { const w = this.wild.get(nid); if (w) { w.x = x; w.y = y; w.z = z; } } }
+        else if (m.t === 'cgone') { if (m.dead && this.prey === m.nid) this.send({ t: 'loot', corpse: m.nid, all: true }); this.wild.delete(m.nid); }
+        else if (m.t === 'hit') { if (m.from.player === this.id && m.dmg) stats.hits++; }
+        else if (m.t === 'area') { this.area = m.area; this.wild.clear(); this.body = new Controller(world.get(m.area).world, MOVE); this.body.reset(m.pos, m.pos.yaw); }
         else if (m.t === 'refuse') no(new Error(`bot ${this.n} was refused: ${m.message}`));
         else if (m.t === 'welcome') {
           this.area = m.area;
@@ -61,11 +76,30 @@ class Bot {
 
   send(m) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
 
+  /** go to the nearest creature and fight it; false when there's none about */
+  hunt() {
+    const P = this.body.pos, F = FIGHT[this.fights];
+    let r = null, best = LOOK_FOR;
+    for (const [nid, w] of this.wild) { const d = Math.hypot(w.x - P.x, w.z - P.z) + Math.abs(w.y - P.y) * 4; if (d < best && !(w.not > this.seq)) { best = d; r = w; this.prey = nid; } }
+    if (!r) return false;
+    const d = Math.hypot(r.x - P.x, r.z - P.z), was = this.near ?? Infinity;
+    this.gait = 'sprint'; this.angle = Math.atan2(r.x - P.x, r.z - P.z); this.rest = d < F.reach;
+    // something is in the way: look for another one for a while
+    if (this.rest || this.nearest !== this.prey || d < was - 0.5) { this.near = d; this.nearest = this.prey; this.stuck = 0; } else if (++this.stuck > 45) { r.not = this.seq + 300; this.stuck = 0; }
+    this.hitIn -= 1 / SENDS; this.castIn -= 1 / SENDS;
+    if (!this.rest) return true;
+    this.body.facing = this.angle;
+    if (this.hitIn <= 0) { this.hitIn = F.every; this.send({ t: 'attack', target: { nid: this.prey }, kind: F.kind, ...(F.move && { move: F.move, power: 0.6 }) }); }
+    if (this.castIn <= 0) { this.castIn = SPELL_EVERY; stats.casts++; this.send({ t: 'cast', spell: F.spells[this.turn = ((this.turn ?? 0) + 1) % F.spells.length], target: { nid: this.prey } }); }
+    return true;
+  }
+
   /** one fifteenth of a second */
   play() {
     if (this.closed) return;
     const b = this.body;
-    if (--this.turnIn <= 0) { this.angle = Math.random() * 7; this.gait = Math.random() < 0.4 ? 'sprint' : 'run'; this.rest = Math.random() < 0.15; this.turnIn = 15 + Math.random() * 45; }
+    if (this.fights && this.hunt()) this.turnIn = 0;
+    else if (--this.turnIn <= 0) { this.angle = Math.random() * 7; this.gait = Math.random() < 0.4 ? 'sprint' : 'run'; this.rest = Math.random() < 0.15; this.turnIn = 15 + Math.random() * 45; }
     for (let i = 0; i < 4; i++) {
       b.step({ moveX: this.rest ? 0 : Math.sin(this.angle), moveZ: this.rest ? 0 : Math.cos(this.angle), gait: this.gait, jumpPressed: Math.random() < 0.005, jumpHeld: true }, 1 / 60);
     }
@@ -88,9 +122,10 @@ function playAll() {
   step();
 }
 
-async function enter({ url, first, n, logins }) {
+async function enter({ url, first, n, logins, hunt }) {
   world = await createWorld({ game });
   bots = Array.from({ length: n }, (_, i) => new Bot(first + i));
+  if (hunt) for (const b of bots) b.fights = Object.keys(FIGHT)[(b.n - 1) % 4];   // the class server.mjs gives them
   // one at a time, because the server only lets a few connections per address wait at the door
   for (const [i, b] of bots.entries()) { await b.login(url, logins && logins[i]); await b.enter(url); }
   playAll();
