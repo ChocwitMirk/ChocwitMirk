@@ -16,6 +16,7 @@
 // change(), so a crash can never leave the item with both or with nobody.
 
 import { maxHp, maxMana, openInventory, playerLook, syncSession } from './characters.mjs';
+import { isSpear, putWear } from './spears.mjs';
 
 export class Refuse extends Error {}
 
@@ -188,10 +189,10 @@ function inFront(ctx, session) {
   return ctx.world.hidden(area, { x, y: y + 1, z }, { ...to, y: h + 0.5 }) ? null : { ...to, y: h };
 }
 function showGround(ctx, session) {
-  const { sees } = bagOf(ctx, session), g = groundOf(ctx, session.area), P = session.pos, add = [], gone = [], packs = [];
+  const { sees } = bagOf(ctx, session), g = groundOf(ctx, session.area), P = session.pos, add = [], gone = [], packs = [], leans = [];
   for (const it of sees) if (g.get(it.gid) !== it || Math.hypot(it.x - P.x, it.z - P.z) > UNSEE) { sees.delete(it); gone.push(it.gid); }
-  for (const it of g.values()) if (!sees.has(it) && Math.hypot(it.x - P.x, it.z - P.z) <= SEE) { sees.add(it); add.push([it.gid, it.item, it.n, it.x, it.y, it.z]); if (it.inside) packs.push([it.gid, it.inside.length, it.by]); }
-  if (add.length || gone.length) session.send({ t: 'items', add, gone, ...(packs.length && { packs }) });
+  for (const it of g.values()) if (!sees.has(it) && Math.hypot(it.x - P.x, it.z - P.z) <= SEE) { sees.add(it); add.push([it.gid, it.item, it.n, it.x, it.y, it.z]); if (it.inside) packs.push([it.gid, it.inside.length, it.by]); if (it.lean) leans.push([it.gid, ...it.lean]); }
+  if (add.length || gone.length) session.send({ t: 'items', add, gone, ...(packs.length && { packs }), ...(leans.length && { leans }) });
 }
 
 // ---------- the depot chest
@@ -351,7 +352,15 @@ function pickup(session, msg, ctx) {
   if (Math.hypot(it.x - P.x, it.z - P.z) > REACH || Math.abs(it.y - P.y) > 2 || ctx.world.hidden(session.area, { x: P.x, y: P.y + 1, z: P.z }, { x: it.x, y: it.y + 0.5, z: it.z })) throw new Refuse('Go closer to pick that up.');
   const inv = inventoryOf(ctx, session);
   if (it.inside) { takePack(ctx, session, inv, it); return; }
-  change(ctx, [session], () => { if (!inv.give(it.item, it.n)) throw new Refuse(inv.fullText()); }, () => {
+  change(ctx, [session], () => { 
+    if (!inv.give(it.item, it.n)) throw new Refuse(inv.fullText());
+    if (!isSpear(ctx.game['app/game/inventory.js'].itemById(it.item))) return;
+    // a thrown spear keeps its throws, and goes straight back in an empty hand (main.js takeWorldItem)
+    putWear(inv.L, it.item, it.wear);
+    const at = inv.bagIndex(it.item);
+    if (!inv.L.equip.weapon && at >= 0) inv.equipFromBag(at);
+    inv.changed();
+  }, () => {
     if (!ctx.db.worldObjects.remove(it.gid)) throw new Refuse('Someone else was faster.');
   });
   g.delete(it.gid);

@@ -1,3 +1,40 @@
+## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
+- Durgan Ironbeard in the dwarven city on Lootalulu and Scarlet Anne in Kyra's coastal city sell bows, crossbows, spears, arrows, bolts and plain weapons, shields and armour. Knight armour and better still has to be found (CM's request).
+- They buy about 200 kinds of found gear for a fifth of its new price, at most 1,000 gold each. They don't buy the first weapons, arrows or bolts, and never what you wear.
+- What they sell and pay comes from CM's Tibia reference files. The spear prices are our own. No shop pays as much for a thing as another asks for it. Works in single player and online.
+- Files: `games/looting-legends-playtest/index.html` (new `app/data/gear-shop.js`), `server/src/npcs.mjs`, `server/test/npcs.test.mjs`, notes (server 0.0.121). PR 548.
+- Rollback revision: `04c3a5a`
+
+## 2026-12-23 02:32 ET · Claude · Looting Legends v0.7.422: the raid report no longer counts normal wear as damage
+- A raid report said every wooden piece of your house was damaged, even when no raider touched it. Now only what raiders and their fires did counts (found by Freddy).
+- Files: games/looting-legends-playtest/index.html, server/test/raids68.test.mjs, server 0.0.120, TASKS.md. PR 546.
+- Rollback revision: `f6867e0`
+
+## 2026-12-23 02:17 ET · Claude · Looting Legends server 0.0.119: the Captain's training net works
+- Online, Captain Seahorse's training net catches a small creature on the Home Island, as he says. Before, the server refused it there (Freddy's report).
+- Merged with it: the three changes below from Levi's Claude, and Freddy's reports on raids, poison and the first two islands (server/handoff/F8.md and F2.md).
+- Files: server/src/pets.mjs, server/test/pets.test.mjs, TASKS.md, server/handoff/BUGS.md.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.421: spears can be thrown online
+- Online, a spear can be thrown as in single player. The longer you wind up, the harder and further it goes. A hit stays in the creature and falls beside it when it dies; a miss sticks in the ground. Anyone can take it.
+- It breaks after 3 to 10 throws, and remembers how often it was thrown. The next one from your backpack goes straight in your hand.
+- Files: games/looting-legends-playtest/index.html, server/src/spears.mjs (new), combat.mjs, inventory.mjs, server/test/spears.test.mjs, server/handoff/L2.md. Server 0.0.118.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 02:00 ET · Levi's Claude · Looting Legends v0.7.420: special arrows and bolts work online
+- Online, venom arrows and bolts poison, blast ones hurt everything around, ember ones burn, rime ones slow and storm ones jump to a second creature. Before, they did only their plain damage.
+- A storm arrow no longer uses up two arrows.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/poison.mjs, server/test/ammo.test.mjs, server/handoff/L1.md. Server 0.0.117.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.419: online, deer spread out over the island as in single player
+- Online, deer no longer stand bunched up in small herds. They spread out over their whole island, as in single player, and so do nomads. There are as many as before.
+- One that comes back appears at least 12 m away from every player.
+- Single player plays the same: its rule moved to a list that the page and the server share.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.116). PR 531.
+- Rollback revision: `2cb209c`
+
 ## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
 - A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
 - Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
