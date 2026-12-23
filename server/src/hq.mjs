@@ -81,7 +81,6 @@ export function hqTalk(ctx, session, name, topic) {
     const c = taskCounts(ctx, session, s);
     if (tasksLeft(c).length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${taskList(c)}.` };
     s.step = 6;
-    say(session, '+2 quest points');
     return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. And make it yours: in build mode press L to decorate with furniture, paintings, your trophies and your best loot. (2 quest points earned.)' };
   }
   if (topic.startsWith('hq-sail')) {
@@ -203,13 +202,13 @@ function killed(ctx, creature, killer) {
   const inv = inventoryOf(ctx, killer), s = hqState(inv);
   if (creature.hqBoss && killer.area === 'newisland' && s.step === 3 && !s.boss) {
     change(ctx, [killer], () => { s.boss = true; inv.changed(); });
-    say(killer, s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.');
+    say(killer, s.chart ? 'The giant spider is dead!' : 'The giant spider is dead! The chart is in the chest in the tunnel.', 'note');
     return;
   }
   const camp = creature.hqCamp && HQ_CAMPS.find((q) => q[0] === creature.hqCamp);
   if (camp && killer.area === 'homestead' && s.step === 4) {
     change(ctx, [killer], () => { s.camps[camp[0]] = Math.min(campTotal(camp), (s.camps[camp[0]] || 0) + 1); inv.changed(); });
-    say(killer, campsLeft(s).length ? `${camp[1][0].toUpperCase() + camp[1].slice(1)}: ${s.camps[camp[0]]}/${campTotal(camp)}` : 'The island is clear! Light the old lighthouse on the hill.');
+    say(killer, campsLeft(s).length ? `${camp[1][0].toUpperCase() + camp[1].slice(1)}: ${s.camps[camp[0]]}/${campTotal(camp)}` : 'The island is clear! Light the old lighthouse on the hill.', 'note');
   }
 }
 
@@ -222,21 +221,21 @@ function act(session, msg, ctx) {
     const c = session.area === 'newisland' && s.step === 3 && !s.chart && spotOf(ctx, 'chart');
     if (!c || !near(P, c, 2.6, 1.8)) return no('There is no chest for you here.');
     change(ctx, [session], () => { s.chart = true; inv.changed(); });
-    return say(session, 'You found Gully\'s old sea chart! Bring it back to him in Kyra\'s harbour.');
+    return say(session, 'You found Gully\'s old sea chart! Bring it back to him in Kyra\'s harbour.', 'note');
   }
   if (msg.act === 'light') {
     if (session.area !== 'homestead' || s.step !== 4 || flat(P, HQ_LIGHT) >= 6) return no('There is nothing to light here.');
     const left = campsLeft(s);
     if (left.length) return no(`Clear the island first: ${left.map((c) => c[1]).join(', ')}.`);
     change(ctx, [session], () => { s.lit = true; s.step = 5; inv.changed(); });
-    return say(session, 'The old lighthouse burns again! Chapter 4 done: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra now sail you to Settler\'s Isle. Talk to Old Hester by the campfire.');
+    return say(session, 'The old lighthouse burns again! Chapter 4 done: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra now sail you to Settler\'s Isle. Talk to Old Hester by the campfire.', 'note');
   }
   // the lighthouse cave's chest
   const c = session.area === 'homestead' && s.step >= 5 && !s.cave && spotOf(ctx, 'cave');
   if (!c || !near(P, c, 2.6, 1.8)) return no('There is no chest for you here.');
   if (raisedFor(ctx, session).cave.some((r) => alive(C, r))) return no('Deal with the creatures in the cave first.');
   change(ctx, [session], () => { s.cave = true; inv.changed(); });
-  return say(session, 'The old keeper\'s chest! Rare decorations unlocked: the old lighthouse lens and a ship in a bottle. Place them from the Decor tab (L in build mode).');
+  return say(session, 'The old keeper\'s chest! Rare decorations unlocked: the old lighthouse lens and a ship in a bottle. Place them from the Decor tab (L in build mode).', 'note');
 }
 
 export const messages = { hq: act };

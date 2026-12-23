@@ -43,7 +43,7 @@ export function missionReward(ctx, session, r) {
   const inv = inventoryOf(ctx, session);
   if (r.gold) inv.addGold(r.gold);
   const lv = inv.addExp(r.exp || 0);
-  session.send({ t: 'sys', kind: 'info', text: `Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point${lv ? `. You advanced to level ${lv}!` : ''}` });
+  session.send({ t: 'sys', kind: 'note', text: `Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point${lv ? `. You advanced to level ${lv}!` : ''}` });
 }
 
 function star(session, msg, ctx) {
@@ -129,7 +129,7 @@ export function boatTrip(ctx, session, boat) {
     v.completed = true;
     inv.changed();
   });
-  session.send({ t: 'sys', kind: 'info', text: 'Voyage Supplies complete. You earned 1 ability point.' });
+  session.send({ t: 'sys', kind: 'note', text: 'Voyage Supplies complete. You earned 1 ability point.' });
   return true;
 }
 
@@ -199,7 +199,10 @@ export function tick(ctx) {   // the ring's charge runs down while it's worn (sa
     const L = inventoryOf(ctx, s).L;
     if (L.equip && L.equip.ring === M.MIRN && L.mirn && L.mirn.left > 0) {
       L.mirn.left = Math.max(0, L.mirn.left - dt);
-      if (L.mirn.left === 0) s.send({ t: 'sys', kind: 'warn', text: 'Your MIRN ring has run out. Professor Nullius can recharge it.' });
+      const left = L.mirn.left, low = !L.mirn.warned && left < 600;
+      if (low) L.mirn.warned = true;
+      if (!left) s.send({ t: 'sys', kind: 'warn', text: 'Your MIRN ring is drained. Professor Nullius on the Mainland can recharge it.' });
+      else if (low) s.send({ t: 'sys', kind: 'warn', text: 'Your MIRN ring is running low: about 10 minutes left.' });
     }
   }
 }
@@ -239,7 +242,7 @@ export function start(ctx) {
       const inv = inventoryOf(ctx, killer), c = cardOf(inv);
       c.k = (c.k || 0) + 1; inv.changed();
     }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
-    if (said) killer.send({ t: 'sys', kind: 'info', text: `Mission: ${said}` });
+    if (said) killer.send({ t: 'sys', kind: 'note', text: `Mission: ${said}` });
   });
   // the Oracle's outfit hunts (npcs.mjs): the count is in the class's own record, legends[class].quests.addons
   ctx.on('creature:death', (creature, killer) => {
@@ -248,6 +251,6 @@ export function start(ctx) {
     if (!inv.L.quests?.addons || !huntBook(inv.L).on) return;
     let said = null;
     change(ctx, [killer], () => { said = huntKill(inv.L, killer.character.vocation, creature.def.name); if (said) inv.changed(); });
-    if (said) killer.send({ t: 'sys', kind: 'info', text: said });
+    if (said) killer.send({ t: 'sys', kind: 'note', text: said });
   });
 }

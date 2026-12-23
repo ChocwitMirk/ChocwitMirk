@@ -32,3 +32,19 @@ test('a picture time from the past or a step without a height cannot leave you w
   assert.match(page, /let real = Math\.max\(0, Math\.min\(0\.1, \(now - last\) \/ 1000\)\)/);
   assert.match(page, /if \(!\(Math\.abs\(stepOffset\) >= 1e-4\)\) stepOffset = 0;/);
 });
+
+test('on a touch screen the Slash button and the prompts are held keys, and a finger sliding on them looks round', () => {
+  const from = page.indexOf('class TouchControls {'), code = page.slice(from, page.indexOf('return {', page.indexOf('\nclass ', from) > 0 ? page.indexOf('updateStick() {', from) : from));
+  const el = () => { const on = new Map(), cls = new Set(); return { style: {}, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), toggle() {}, contains: (c) => cls.has(c) }, addEventListener: (t, f) => on.set(t, [...(on.get(t) || []), f]), setPointerCapture() {}, fire: (t, e = {}) => (on.get(t) || []).forEach((f) => f({ preventDefault() {}, stopPropagation() {}, ...e })) }; };
+  const parts = new Map(), part = (id) => parts.get(id) || parts.set(id, el()).get(id), window = Object.assign(el(), { innerWidth: 390 }), input = { latched: {}, device: 'mouse' };
+  const Touch = vm.runInNewContext(`${code}\nTouchControls`, { window, document: { activeElement: null, querySelector: () => null }, Math, Set });
+  const touch = new Touch({ querySelector: part }, input), slash = part('#t-attack');
+  slash.fire('pointerdown', { pointerId: 1, clientX: 300, clientY: 500 });
+  assert.equal(input.device, 'touch'); assert.equal(input.latched.attack, true);
+  assert.equal(touch.hold.has('attack'), true, 'held, so a bow draws and a combo goes on');
+  window.fire('pointermove', { pointerId: 1, clientX: 320, clientY: 490 }); window.fire('pointermove', { pointerId: 2, clientX: 0, clientY: 0 });
+  assert.deepEqual([touch.state.lookX, touch.state.lookY], [20, -10]);
+  window.fire('pointerup', { pointerId: 2 }); assert.equal(touch.hold.has('attack'), true, 'another finger lets nothing go');
+  window.fire('pointerup', { pointerId: 1 }); assert.equal(touch.hold.size, 0);
+  assert.match(page, /\[npcs\.prompt, lootPrompt, build\.prompt\]\) input\.touch\.press\(el, 'talk'\)/, 'the three prompts are buttons');
+});

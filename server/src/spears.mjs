@@ -68,7 +68,7 @@ export function throwSpear(ctx, session, msg, { r = null, C = null, at = null })
   });
   show?.();
   if (stuck) stickIn(ctx, r, session.area, { id: w.id, wear });
-  if (breaks) session.send({ t: 'sys', kind: 'info', text: `Your ${w.name} broke (after ${wear} throw${wear > 1 ? 's' : ''}).` });
+  if (breaks) session.send({ t: 'sys', kind: 'note', text: `Your ${w.name} broke (after ${wear} throw${wear > 1 ? 's' : ''}).` });
   if (!r) return;
   tell(ctx, session, { t: 'hit', from: { player: session.character.id }, to: whom(r), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }), ...(stuck && { stuck: w.id }) });
   if (hits) reward(ctx, session, r, { skill: 'distance', tries: triesFor(lost > 0) });

@@ -158,7 +158,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |
 | server → client | `body` | `corpse`, `x`, `y`, `z`, `items: [[slot, item, n], ...]` | What you may take from a dead creature (below) |
 | client → server | `loot` | `corpse`, `slot` or `all: true` | Take one thing from a body, or everything that fits |
-| client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first), or trade with the one you're talking to |
+| client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first, with `open: true` when you open the talk: one you had closed starts over), or trade with the one you're talking to |
 | server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons |
 
 **`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
@@ -201,7 +201,7 @@ number of backpack slots).
 | client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
 | client → server | `gather` | `yaw`, `axe?` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me. `axe: true` when it was the axe tool (40200) and not a weapon, so its upgrades count |
 | client → server | `douse` | (nothing) | The water bucket: put out the burning building pieces within 4 m (anyone's). Refused in `sys` without a bucket or with nothing burning (S63) |
-| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine, fire, burnt], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away. `fire`: it's burning now; `burnt`: charred (S63) |
+| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine, fire, burnt], ...]`, `gone: [id, ...]`, `hits?: [[id, damage], ...]` | Buildings came into view or changed, or went away. `fire`: it's burning now; `burnt`: charred (S63). `hits`: blows to show on pieces you see within 60 m; damage 0 means that it broke (its `gone` follows) |
 | server → client | `bridge` | `i`, `down` | A drawbridge came down or went up, for everyone in the area. On arriving in an area you get one for each bridge that is down |
 | server → client | `airdrops` | `add: [[id, kind, tier, x, y, z, yaw, t], ...]`, `gone: [id, ...]`, `now` (the server's time in ms) | Phoenix chests and supply drops in your area, from 30 s before each one's moment `t` (ms of the real time, as the game's `dropTime` and `supplyTime`) until it's opened or replaced. `kind` is `phoenix` or `supply`; `tier` is the supply tier (0 white to 5 red; 0 for a phoenix); `yaw` is the phoenix's heading or the crate's turn. The game draws the bird and the fall from `t` as it does offline. `id` is the game's supply id (`area:slot:k`) or `phoenix:area:k` |
 | server → client | `raid` | `warn?: { type, secs, away }`, `stole?: { nid, id, n }`, `report?`, `live?` | A home raid of yours (S66, C31), one of three things: raiders of this `type` (`app/game/raids.js` `RAID_TYPES`) come in `secs` seconds; the raider `nid` just took `n` of item `id` from your chest; or it's over, with the game's own report (`live`: you were there). The other lines come as `sys` |
@@ -265,7 +265,7 @@ number of backpack slots).
 |---|---|---|---|
 | client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` (`pm` only: character name or id) | Say something |
 | server → client | `chat` | `ch`, `from`, `name`, `text` | Someone said something |
-| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
+| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`, `note`) | A message from the server. It goes in the chat; a warning, a note (news of a quest, say) and the answer to something you asked also show on the screen for a moment |
 | client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
 | server → client | `emote` | `from`, `id` | A nearby player played an emote |
 | client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]`. `swing` is a move beginning, `[id in MOVES, aim up or down]`; `draw` a bow being drawn, `[seconds until fully drawn, aim]`, 0 when it's let down; `castFlash` and `strikeHit` the flash at the hand and where an elemental strike lands; `smoke` the puff of a fist. What a player's own missile does by itself on its way isn't sent |

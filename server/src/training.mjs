@@ -95,7 +95,7 @@ function stationAt(ctx, session, kind) {
   return null;
 }
 
-function stop(session, text, kind = 'info') {
+function stop(session, text, kind = 'note') {
   if (!session.training) return;
   session.trained = session.training.spent;   // seconds trained but not paid for yet: the next start pays them
   session.training = null;
@@ -116,7 +116,7 @@ function train(session, msg, ctx) {
   // starting again pays for the time before it and waits out the last action, so pressing the button fast gains nothing
   const spent = session.training?.spent ?? session.trained ?? 0, wait = ((session.trainNext ?? 0) - Date.now()) / 1000;
   session.training = { ...at, key: sk.key, x: session.pos.x, z: session.pos.z, next: spent + Math.max(at.st.K.every * 0.3, wait), spent };
-  say(session, `Training ${sk.what} at the ${at.st.K.name}. ${words(timeLeft(t))} of training time left. Step away to stop.`);
+  say(session, `Training ${sk.what} at the ${at.st.K.name}. ${words(timeLeft(t))} of training time left. Step away to stop.`, 'note');
 }
 
 export const messages = { train };
@@ -130,9 +130,9 @@ function gain(ctx, session, inv, T) {
   r[kind] = (r[kind] || 0) + 1;
   if (r[kind] < N) return;
   const left = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < N).map((k) => TRAIN_KINDS[k].name);
-  if (left.length) return say(session, `Trainer's trial: ${TRAIN_KINDS[kind].name} done here. Still to do in ${T.Y.town}: ${left.join(', ')}.`);
+  if (left.length) return say(session, `Trainer's trial: ${TRAIN_KINDS[kind].name} done here. Still to do in ${T.Y.town}: ${left.join(', ')}.`, 'note');
   const all = yards(ctx), done = all.filter((y) => roundDone(t, y.name)).length;
-  say(session, done >= all.length ? `Trainer's trial: all ${all.length} training yards done! Go back to any trainer for your reward.` : `Trainer's trial: full round done in ${T.Y.town} (${done} of ${all.length} yards).`);
+  say(session, done >= all.length ? `Trainer's trial: all ${all.length} training yards done! Go back to any trainer for your reward.` : `Trainer's trial: full round done in ${T.Y.town} (${done} of ${all.length} yards).`, 'note');
 }
 
 function step(ctx, session, dt) {
@@ -216,6 +216,6 @@ export function start(ctx) {
     const inv = inventoryOf(ctx, killer), t = trainState(inv);
     if (t.bank >= TRAIN_CAP) return;
     change(ctx, [killer], () => { t.bank = Math.min(TRAIN_CAP, t.bank + TRAIN_PER_KILL); inv.changed(); });
-    if (t.bank >= TRAIN_CAP) say(killer, `Your training time is full: ${words(TRAIN_CAP)}.`);
+    if (t.bank >= TRAIN_CAP) say(killer, `Your training time is full: ${words(TRAIN_CAP)}.`, 'note');
   });
 }
