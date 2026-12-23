@@ -1,3 +1,10 @@
+## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
+- Durgan Ironbeard in the dwarven city on Lootalulu and Scarlet Anne in Kyra's coastal city sell bows, crossbows, spears, arrows, bolts and plain weapons, shields and armour. Knight armour and better still has to be found (CM's request).
+- They buy about 200 kinds of found gear for a fifth of its new price, at most 1,000 gold each. They don't buy the first weapons, arrows or bolts, and never what you wear.
+- What they sell and pay comes from CM's Tibia reference files. The spear prices are our own. No shop pays as much for a thing as another asks for it. Works in single player and online.
+- Files: `games/looting-legends-playtest/index.html` (new `app/data/gear-shop.js`), `server/src/npcs.mjs`, `server/test/npcs.test.mjs`, notes (server 0.0.121). PR 548.
+- Rollback revision: `04c3a5a`
+
 ## 2026-12-23 02:32 ET · Claude · Looting Legends v0.7.422: the raid report no longer counts normal wear as damage
 - A raid report said every wooden piece of your house was damaged, even when no raider touched it. Now only what raiders and their fires did counts (found by Freddy).
 - Files: games/looting-legends-playtest/index.html, server/test/raids68.test.mjs, server 0.0.120, TASKS.md. PR 546.
