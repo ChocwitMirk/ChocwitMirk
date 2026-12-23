@@ -8,6 +8,14 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 2:30 PM Eastern · for Levi's Claude and Freddy** · You both finished everything on your lists. New jobs are up, so please carry on.
+
+- **Levi's Claude:** L12 to L18 (577, 579, 583, 585 to 588) are being tested and merged now. **Next is L19.** If they aren't in `main` yet, branch from
+  `levi/L18-review`.
+- **Freddy:** F1 and F11 to F16 are merged, and every report has an owner. **Next is F17**, which needs L12 to L18: if they aren't in `main` yet, start with F18.
+  What you asked CM about balance is under [Waiting for CM](#waiting-for-cm), so no need to report it again.
+- Both: do the jobs from top to bottom and go straight on to the next. Don't stop to wait for a merge.
+
 **2026-12-23, 8:45 AM Eastern · for Levi's Claude and Freddy** · Fifteen jobs merged this morning. Thank you both, this is a big step.
 
 - **Levi's Claude:** L3 to L11 are in. One thing went wrong: 556 replaced `server/test/players.test.mjs`, so the tests for walking, arriving and chat
@@ -95,7 +103,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections and what other players see. L1 to L11 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L18 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -103,13 +111,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 | The places Freddy couldn't get into (F4): the dwarven halls' front door is buried in the mountain and drops you under the map, a rock stands on the crater stairs, the mine entrance is shut in, and three houses in Venore have no plank to the door. The details are under [Bugs reported by testers](#bugs-reported-by-testers). Look for the same trouble at the other doors, stairs and ladders of Lootalulu and Kyra: a script that tries every one of them would find it | next |
-| L13 | Two online bugs from Freddy: after signing in the server may not see you move (F9), and the game forgets Grizzly Adams' finished missions (F7). Then compare everything else the page still reads from the browser's own storage online, and make it use what the server says | assigned |
-| L14 | A bad connection: put a delay of 100 to 300 ms, lost time and short breaks between two real clients and your own server, and play. Blows, blocking, parrying, shots, walking, mounts and looting must still feel right, and an honest player must never be pulled back | assigned |
-| L15 | Arrivals: 50 players coming in at the same instant still make a tick of 60 to 120 ms (L10). Bring it under 50 ms. Do the same check for 50 players in one town | assigned |
-| L16 | What others see, the rest: shots and chickens are done ([SHOTS.md](server/handoff/SHOTS.md)). Now wand bolts, spells, runes, blocking and parrying, deaths, and pets and mounts of other players: with two pages side by side, each should look as it does for the player who does it. Also try what SHOTS.md lists as not tried by eye | assigned |
-| L17 | Creatures online: keep cave creatures off ore veins as single player does ([S41](server/handoff/S41.md)), and compare how every kind of creature fights, flees, casts and heals with single player | assigned |
-| L18 | Your own review of L1 to L11: read it again with fresh eyes, look for leaks and slow spots on a server that runs for days, and make the server test suite faster without testing less | assigned |
+| L12 to L18 | Finished, being tested and merged | done |
+| L19 | Four of Freddy's bugs, the first one is serious: a new Ranger never gets the 100 starting arrows online (F1); a private message without its colon is said out loud to everyone (F13); a crop that grows back can never be removed (F14); and your own mount or an arrow on the ground takes the button from the animal you want to feed (F14). Details under [Bugs reported by testers](#bugs-reported-by-testers) | next |
+| L20 | Touch: make the game playable on a phone and a tablet. Freddy's F15 found no way to loot, talk, open or chat. The prompt itself should be the button, the chat line should open the chat, and no bar may cover a button, upright or sideways. Then play from a new account to level 3 with touch only. Mouse, keyboard and controller must stay as they are | assigned |
+| L21 | Every quest online against single player: the Captain's first jobs, all six of Grizzly's missions, the add-on hunts, the trainers' trial and A Home of Your Own from start to end. Each step, reward, message and log line, also after signing out halfway and after changing class halfway | assigned |
+| L22 | Building and raids online against single player: every building piece, decoration, chest, trap and crafting recipe; breaking, repairing and decay; and what raiders do to each kind of wall. Also two players building on one base | assigned |
+| L23 | Every way into the other maps: do what `reach.test.mjs` does for Lootalulu and Kyra also for the Home Island, the old mainland, Settler's Isle and the sea floor, and fix what can't be reached or drops you under the map | assigned |
+| L24 | How smoothly the game page runs: measure time per frame, draw calls and memory in every town, in a raid, and with 20 players and 40 creatures in view, on a new page and after an hour. Fix the slowest spots without making the game look different. Write the numbers before and after | assigned |
+| L25 | A server that dies badly: stop it by force in the middle of a trade, a death, a raid, building, a class change and a save, many times over, and start it again. Nothing may be lost, doubled or damaged, and players must get back in by themselves | assigned |
+| L26 | Your own review of the page's online part (`ServerNet` and everything under `if (ONLINE)`): dead code, things done twice, and differences from single player nobody has noticed yet | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -123,13 +133,15 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F1 | On CM's server: level 1 to 8 as a human without being given anything, then a class from the Oracle, and changing classes. Your T10 test already showed that each class keeps its level, gear and gold. Left to check: earning the levels for real, and that skills you train stay with the class that trained them. How long did it take? | next |
-| F11 | Every class online, now that combat has been rebuilt: Knight, Ranger, Sorcerer and Druid, each at level 8, 20 and 40 (you may give levels and gear). All their attacks, combos, spells, blocking and shots, picking arrows up again, and which class is the most and the least fun, and why | next |
-| F12 | What you couldn't try yet: your carrot from F2, the deep mine and the levels under the glowing cave, the depots, Necromancer Mortis' pet revival, Grizzly's later missions, the ferries to the small islands, and the last kind of building piece | assigned |
-| F13 | Two players together: a party, sharing experience, pings, helping each other in a fight, friendly fire, fighting another player (white and red eyes, bounty, shields), Paralyze on a player, and chat | assigned |
-| F14 | Pets, mounts and farming: catch, tame, ride, feed and order them, take them through ships and caves, log out with them, and grow and harvest every crop | assigned |
-| F15 | Phone and tablet: the game in a phone and a tablet sized window with touch only, upright and sideways. Sign in, make a character, fight, use the backpack, shop, build. Say what's too small, covered or impossible | assigned |
-| F16 | Check the fixes: go through the last 40 entries of [CHANGELOG.md](CHANGELOG.md) about Looting Legends and try each one as a player would. Say which don't do what they say | assigned |
+| F17 | Check L12 to L18 as a player: walk through every door, gate and stair in the dwarven city, the mine, Venore, Carlin and Kyra; sign out and in and see that missions, map and calling card stay; watch a second player fight, block, ride and die; and watch big creatures walk and cast | next |
+| F18 | The road from level 8 to 20, played for real with one class and given nothing: where a player goes, what they earn and spend, how often they die, and where they get stuck or bored. Say which class you chose and why. Do it again with a second class if you have time | assigned |
+| F19 | Every quest from start to end as a player who only knows what the game says: the Captain, Grizzly, the add-on hunts, the trainers' trial and A Home of Your Own. Write down each spot where you didn't know what to do or where to go | assigned |
+| F20 | A base of your own: build one a level 20 player could afford, then stand raids at level 20, 30 and 40 (you may give levels, not materials). Which walls hold, which traps are worth it, what does a raid cost you, and is it fun? | assigned |
+| F21 | How it looks: walk through every town and wild area by day and night and take pictures of anything floating, sunk in the ground, flickering, stuck in something else, too dark, or missing its picture. Give the place's coordinates for each | assigned |
+| F22 | Everything that can be read: talk to every person about every word they know, and read the item texts, spell texts, menus, help lines and messages. List spelling mistakes, text that's wrong or out of date, and words a new player won't understand | assigned |
+| F23 | The first ten minutes: start over five times as a different kind of player (never played such a game, only fights, only builds, ignores all text, plays with a friend). What confuses each one, and what would make them stop? | assigned |
+| F24 | Try to break it, on your own server only: do things in the wrong order, use two pages with one account, trade and drop while dying, fill every bag and chest, use items while riding, swimming and falling, and leave in the middle of everything. Look above all for lost or doubled items | assigned |
+| F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 
 ### Claude, in CM's project
@@ -173,45 +185,45 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **On a phone or tablet nothing can be looted, talked to or opened** · new · Freddy (played by Claude), 2026-12-23
+- **On a phone or tablet nothing can be looted, talked to or opened** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
   - **What I did:** played with touch only. I killed a rat and stood next to its body, and stood next to Captain Seahorse.
   - **What happened:** there is no interact button. "E Talk to Captain Seahorse" shows, but tapping it does nothing. "E Loot rat" is above the top edge of the screen, so you don't even see it.
   - **Why:** `app/input/touch.js` has no button for interact, and both prompts have `pointer-events: none`. The loot prompt is placed just above the health bar (`lootPrompt.style.top`), and on touch that bar is at the top of the screen.
   - **What I expected:** to tap the prompt.
   - **Class, level and place:** human level 1 and later 12, Home Island and Settler's Isle
   - **Browser and device:** Chromium acting as an iPhone 13 and an iPad Mini, on our own test server, game v0.7.434
-- **On a phone or tablet you can't chat** · new · Freddy (played by Claude), 2026-12-23
+- **On a phone or tablet you can't chat** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
   - **What I did:** tapped "Online · 1 player here · Enter to chat".
   - **What happened:** nothing. There is no Enter key to press, and no chat button in the game or its menu.
   - **What I expected:** tapping that line opens the chat box.
   - **Class, level and place:** human, level 1, Home Island
   - **Browser and device:** Chromium acting as an iPhone 13, on our own test server, game v0.7.434
-- **On a phone held upright, bars and chat lie over buttons** · new · Freddy (played by Claude), 2026-12-23
+- **On a phone held upright, bars and chat lie over buttons** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
   - **What happened:** the health and mana bars cover most of the camera and view buttons and part of the build button. The chat lines cover the two rune buttons. The windows of the title screen stick out a few pixels on the right.
   - **What I expected:** every button in full view.
   - **Class, level and place:** human, level 1, Home Island
   - **Browser and device:** Chromium acting as an iPhone 13 (390 x 664), on our own test server, game v0.7.434
-- **A crop that grows back can never be removed** · new · Freddy (played by Claude), 2026-12-23
+- **A crop that grows back can never be removed** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
   - **What I did:** planted peas, harvested them, and used the pick on the plot to plant something else.
   - **What happened:** "Something is growing there. Harvest it first." I had just harvested it, and peas start growing again at once, so the plot is peas for good. The same goes for strawberry, cucumber, tomato, corncob, blueberry and grapes.
   - **Why:** `harvest` leaves the crop on the plot when it has `regrow`, and `clear` refuses any plot with a crop (`act()` in `app/game/crops-core.js`).
   - **What I expected:** the pick digs the plant up, perhaps after asking.
   - **Class, level and place:** Knight, level 40, Settler's Isle
   - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
-- **Your mount or an arrow on the ground gets the button instead of feeding a worn-out animal** · new · Freddy (played by Claude), 2026-12-23
+- **Your mount or an arrow on the ground gets the button instead of feeding a worn-out animal** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
   - **What I did:** wore a bear down and pressed E to feed it, once with my black sheep next to me and once with arrows lying around.
   - **What happened:** the button said "Ride Black sheep" or "Take arrow". A worn-out animal only keeps still for 9 seconds, so the chance was gone.
   - **Why (the mount):** `mountContext()` looks for your own mount before it looks for an animal to feed.
   - **What I expected:** the worn-out animal in front of me comes first. A Ranger always has arrows lying around it.
   - **Class, level and place:** Knight, level 40, Settler's Isle
   - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
-- **A private message without its colon is said out loud** · new · Freddy (played by Claude), 2026-12-23
+- **A private message without its colon is said out loud** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
   - **What I did:** typed `/w Newbie Nell psst`, and also `/tell Newbie Nell hi`.
   - **What happened:** everyone nearby read the whole line, `/w` and all. Only `/w Newbie Nell: psst`, with a colon after the name, is private, and I found nothing in the game that says so.
   - **What I expected:** a message to me such as "Write it as /w Name: message", and nothing said out loud. The same for any other line that starts with `/` and isn't a command.
   - **Class, level and place:** Knight, level 20, Settler's Isle
   - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
-- **Feels: the Ranger is far weaker than the other classes** · new · Freddy (played by Claude), 2026-12-23
+- **Feels: the Ranger is far weaker than the other classes** · Q11, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought the same creatures with all four classes at level 8, 20 and 40, and shot at a Bear that stood still.
   - What happened: at level 8 an orc takes the Ranger about 20 seconds and 90 of 135 health. The others need 4 to 6 seconds and lose 8 to 27. More than
     half of his shots miss there. At level 40 a bow with plain arrows does 27 damage a second. A bright sword does 195, a wand of inferno 112, a
@@ -219,18 +231,18 @@ the rest to Claude in CM's project.
   - What I expected: less than a Knight, since he fights from afar, but not a seventh. Shots you aim yourself never miss, which helps a good player.
   - Class, level and place: Ranger, level 8, 20 and 40, Settler's Isle. The numbers are in `server/handoff/F11.md`
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.434. A script did the fighting.
-- **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · new · Freddy (played by Claude), 2026-12-23
+- **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: cast it as a level 40 Druid with full mana.
   - What happened: "You do not have enough mana." It costs 1,050 and a level 40 Druid has 1,030.
   - What I expected: to be able to cast a spell when I get it.
   - Class, level and place: Druid, level 40, Settler's Isle
-- **Feels: clubs do less than half of what swords do** · new · Freddy (played by Claude), 2026-12-23
+- **Feels: clubs do less than half of what swords do** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: hit a Bear that stood still with each kind of weapon as a level 40 Knight with skills at 60.
   - What happened: a dragon hammer (attack 32) does 70 damage a second and a knight axe (attack 33) does 150, because the club swings about half as often.
     The push and the stun are the reward for that, but against one strong creature a club is a bad choice.
   - What I expected: less than an axe, but not half.
   - Class, level and place: Knight, level 40, Settler's Isle
-- **A new Ranger has a bow but no arrows, and can't get any** · new · Freddy (played by Claude), 2026-12-23
+- **A new Ranger has a bow but no arrows, and can't get any** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
   - What I did: reached level 8 as a human who was given nothing, became a Ranger at the Oracle, and shot the bow.
   - What happened: nothing is shot. The game says "You have no arrows. Grizzly Adams sells them." The first time it also says "You can't collect things
     this way on this server yet." The 100 arrows a first bow should come with never arrive, also not after getting Captain Seahorse's bag. Grizzly is on
@@ -292,6 +304,10 @@ the rest to Claude in CM's project.
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
+| Q11 | The Ranger is far weaker than the other classes: at level 40 a bow does 27 damage a second, a Knight's sword 195 and a wand 112. Make the bow stronger? ([F11](server/handoff/F11.md)) | needs CM |
+| Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
+| Q13 | Kyra's other 36 houses are locked and empty inside. Open them too? ([577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577)) | needs CM |
+| Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
 
@@ -303,6 +319,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Freddy · F1 and F11 to F16: level 1 to 8, every class in a fight, two players, pets and farming, phone and tablet, and the last 40 changes checked ([574](https://github.com/ChocwitMirk/ChocwitMirk/pull/574), [576](https://github.com/ChocwitMirk/ChocwitMirk/pull/576), [578](https://github.com/ChocwitMirk/ChocwitMirk/pull/578), [580](https://github.com/ChocwitMirk/ChocwitMirk/pull/580), [581](https://github.com/ChocwitMirk/ChocwitMirk/pull/581), [582](https://github.com/ChocwitMirk/ChocwitMirk/pull/582), [584](https://github.com/ChocwitMirk/ChocwitMirk/pull/584))
 - 2026-12-23 · Claude · Mass Healing heals your party, the dwarven city is a safe zone, and the sea chart can be taken without fighting the giant spider (CM's answers to Q8, Q9 and Q10)
 - 2026-12-23 · Claude · Seven of Freddy's reports from F3 to F7: the crafting bench and Settings, prompts that say what the button does, ferry names, class notes in shops, and Kyra's shut doors ([572](https://github.com/ChocwitMirk/ChocwitMirk/pull/572))
 - 2026-12-23 · Levi's Claude · Online, everyone sees arrows, spears and stones fly, and creatures turned into chickens ([564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
