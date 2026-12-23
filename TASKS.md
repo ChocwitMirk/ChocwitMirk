@@ -8,6 +8,21 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 5:52 PM Eastern · for Freddy** · Seven more jobs, F33 to F39, so there's always a next one.
+
+- Order: F32 first, then F27 to F31, then F33 to F39. **When one is finished, start the next at once.** No need to wait for a merge or an answer.
+- If something stops you in a job, write down what, hand in what you have, and go on with the next.
+- Water showing inside boats, the texture of Kyra's houses and the rocks round the dragon lair are being fixed now, so no need to report those.
+
+**2026-12-23, 5:50 PM Eastern · for Levi's Claude and Freddy** · CM decided what each class is for (game v0.7.444, server 0.0.140).
+
+- **Damage:** Sorcerer first, the Ranger right behind, then the Knight, then the Druid. **Taking hits and blocking:** Knight, Ranger, Druid, Sorcerer.
+  **Healing:** a Druid's healing spells give half as much again. Blows between players do half.
+- The numbers are in `CLASS_ROLE` in `app/sim/combat-rules.js`, for the page and the server. If you change combat code, use them and don't write your own.
+- A trained skill now adds 4% a level to blows (it was 6%) and a level point 1.5%, so the numbers in F25 are from before.
+- **Home raids stop for good once a player sails for the Mainland** (CM). Raids on the Home Island before that stay, so L30 still counts.
+- **Freddy: next is F32**, a short one, then F27. **Levi's Claude:** go on with L24.
+
 **2026-12-23, 5:45 PM Eastern · for Levi's Claude and Freddy** · Nine of your jobs are merged: L20 to L23, F18, F20, F23, F24 and F25. Great work, both.
 
 - **Everything is in the latest `main`** (game v0.7.443, server 0.0.139), so start from there. The page and the server must have the same version.
@@ -69,13 +84,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 5:45 PM Eastern.
+As of 2026-12-23, 6:01 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.443, server 0.0.139 |
+| `main` | game v0.7.444, server 0.0.140 |
 | CM's server | server 0.0.136, since 1:15 PM Eastern |
-| Newest finished build | server 0.0.138, waiting for CM's go-ahead to install it |
+| Newest finished build | server 0.0.140, waiting for CM's go-ahead to install it |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -166,11 +181,19 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F2 to F9, F11 to F25 | Finished and merged | done |
-| F27 | Check L20 to L23 as a player: a phone and a tablet with touch only, quests, building, raids, and the new bridges and paths. Then visit Farmer John, Professor Nullius and Cipfried in the dwarven city, and do everything they offer: seeds, tool upgrades, enchanting, blessings, the MIRN ring and Nullius's quest | next |
+| F32 | The classes after CM's change: F25's table of damage a second at level 8, 20 and 40, at skill or magic level 10, 40 and 60, with plain attacks and then with spells too. How long each class lasts against the same creature, with and without blocking. A Druid healing a party. Two duels for each pair of classes. Does the order match CM's (see the update above), and is anything far off? You may give levels, skills and gear | next |
+| F27 | Check L20 to L23 as a player: a phone and a tablet with touch only, quests, building, raids, and the new bridges and paths. Then visit Farmer John, Professor Nullius and Cipfried in the dwarven city, and do everything they offer: seeds, tool upgrades, enchanting, blessings, the MIRN ring and Nullius's quest | assigned |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | assigned |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F30 | Level 20 to 40 on Lootalulu and Kyra (you may give levels, skills and gear): hunt every kind of creature at the level a player would meet it. Write a table with experience and gold an hour, and what kills you. Which creatures aren't worth it, and which are far too good? | assigned |
 | F31 | Single player from start to end without a server: a new game to level 8, choosing a class, sailing, saving, closing the page and coming back, and every menu and setting. Most testing has been online, so look for what only breaks here | assigned |
+| F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
+| F34 | Money: write down what every shop on every map buys and sells, and for how much. Can you make gold by buying in one place and selling in another? What costs far too much or too little for the level it's for, and which loot can nobody buy? | assigned |
+| F35 | Every cave, sewer, mine and dungeon on the Home Island, Lootalulu and Kyra: go in by the way a player would, walk to the end and out again. Write down what lives there, what you find, where you get lost or stuck, and what is empty and could use something. The dragon lair's rocks and the texture of Kyra's houses are being worked on, so leave those out | assigned |
+| F36 | Every spell and rune of every class (you may give levels, magic level and mana): does it do what its text says, does it look and sound right, can you tell it hit, and is it worth its mana after CM's change to the classes? One table for each class | assigned |
+| F37 | Everything you can wear and hold: put on every outfit with its add-ons, and every helmet, armor, legs, boots, shield and weapon that shops or creatures give. Take pictures of what sits wrong, sticks through the body, has no picture or no look in the hand, also while riding, swimming and sneaking | assigned |
+| F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
+| F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
 | F26 | On CM's server, when CM gives you the address: bows, spells, pets and the gear shops, and once together with another player | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -234,13 +257,6 @@ the rest to Claude in CM's project.
   - What I expected: to face the island, and a line such as "You can't swim any further"
   - Class, level and place: human, level 1, Home Island (-17, -358.7)
   - Browser and device: as above
-- **Goblins rob the depot chest of players who can't go home** · Q3, needs CM · Freddy (played by Claude), 2026-12-23
-  - What I did: took a level 31 Sorcerer to Kyra who had never built anything. I gave them 4 pieces of gear in the depot chest, then forced the server's dice so a raid came at once, and shortened the countdown.
-  - What happened: a warning said raiders were on their way to my home, and goblins then took all 4 pieces. From the mainland there is no way back to the Home Island to stop them. I never saw a report of what was taken.
-  - Why: the server's raids still have the starter island as everyone's home (`HOME = 'island'` in `server/src/raids.mjs`), and 3 or more things in the chest count as a home. By its numbers I expect this about once in 30 hours of play. PR 317 moves raids to Settler's Isle, but it only changes the game's page, not the server.
-  - What I expected: no raids on a home I can't get back to, or none on the depot chest.
-  - Class, level and place: Sorcerer, level 31, Kyra.
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440.
 - **Zombie raids never reach the house** · for Levi's Claude (L30) · Freddy (played by Claude), 2026-12-23
   - What I did: started zombie raids at level 30 on a wooden and a stone house on the Home Island, and stayed home.
   - What happened: 5 zombies stood at the dock near (14, -283), about 40 steps from the house, with full health. They never came, and the house wasn't touched. It was the same in the game's page and in two tests with only the server.
@@ -319,12 +335,11 @@ the rest to Claude in CM's project.
 | Job | The question | Status |
 |---|---|---|
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
-| Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since. Online, goblins can rob the depot chest of players who left the Home Island and can't go back to defend it (F20) | needs CM |
+| Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q15 | Freddy's new spells for the Ranger: Summon Arrows (10 arrows, level 11, 100 mana) and Summon Bolts (5 bolts, level 13, 140 mana). Add them? ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591)) | needs CM |
 | Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
-| Q17 | From F25: a trained level 40 Knight (skill 60) does about 300 damage a second, a mage about 100 and a Ranger about 90, and kills another level 40 Knight in 2 to 2.5 seconds. Is that meant? Shall wands and rods grow with magic level, as swords do with sword fighting? (numbers in [F25](server/handoff/F25.md)) | needs CM |
 | Q18 | From L20 and L23: buttons for Block, lock-on and a heavy attack on touch? Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
 | Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
@@ -339,6 +354,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Each class has its place in damage, taking hits and healing, and home raids stop once you sail for the Mainland (CM's answers to Q17 and F20)
 - 2026-12-23 · Claude · Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city, and tools can be enchanted there (CM's answer to Q16)
 - 2026-12-23 · Levi's Claude · L20 to L23: the game by touch, every quest online, building and raids online, and every way into the other maps ([598](https://github.com/ChocwitMirk/ChocwitMirk/pull/598), [604](https://github.com/ChocwitMirk/ChocwitMirk/pull/604), [606](https://github.com/ChocwitMirk/ChocwitMirk/pull/606), [608](https://github.com/ChocwitMirk/ChocwitMirk/pull/608))
 - 2026-12-23 · Freddy · F18, F20, F23, F24 and F25: the road from level 8, a base of your own, the first ten minutes, trying to break it, and the new damage ([607](https://github.com/ChocwitMirk/ChocwitMirk/pull/607), [602](https://github.com/ChocwitMirk/ChocwitMirk/pull/602), [601](https://github.com/ChocwitMirk/ChocwitMirk/pull/601), [603](https://github.com/ChocwitMirk/ChocwitMirk/pull/603), [605](https://github.com/ChocwitMirk/ChocwitMirk/pull/605))

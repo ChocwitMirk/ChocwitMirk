@@ -69,6 +69,7 @@ test('the sorcerer: spells, wands, mana, magic level, the magic shield and Shape
     ask(); await told(/exhausted/);
   }
 
+  const { wandPower } = ctx.game['app/sim/combat-rules.js'];
   // every wand: its mana (3 times as much charged), its damage, always a hit, and the charged pulse's splash
   const wands = [...WANDS.values()].filter((w) => w.kind === 'wand'); assert.ok(wands.length > 8, String(wands.length));
   for (const w of wands) for (const move of ['wandBolt', 'wandPulse']) {
@@ -76,7 +77,7 @@ test('the sorcerer: spells, wands, mana, magic level, the magic shield and Shape
     const big = move === 'wandPulse';
     p.send({ t: 'attack', target: { nid: near.nid }, kind: 'wand', move });
     const hit = await until(`${w.id} ${move}`, () => p.of('hit').find((m) => m.to.nid === near.nid));
-    assert.ok(hit.dmg > 0 && hit.dmg <= w.max * (big ? SHOTS.wand.heavyMul : 1) * 1.5, `${w.id} ${move} ${hit.dmg}`);
+    assert.ok(hit.dmg > 0 && hit.dmg <= w.max * wandPower('sorcerer', (inv.L.mlvl || 0) + (w.ml || 0)) * (big ? SHOTS.wand.heavyMul : 1) * 1.5, `${w.id} ${move} ${hit.dmg}`);
     await used(w.mana * (big ? 3 : 1), `${w.id} ${move}`);
     assert.equal(side.hp < 1e6, big, `${move} and the one beside it`);
   }

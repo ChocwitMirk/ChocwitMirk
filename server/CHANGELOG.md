@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.140 (2026-12-23)
+
+- `CLASS_ROLE` in `app/sim/combat-rules.js`: what a class takes and blocks, how wands grow with magic level and bows with level. Blows between players do half (`PVP_SHARE`).
+- No home raids once a player has sailed for the Mainland (`Raids.over()`). One on its way, or going on, ends without taking anything more.
+
 ## 0.0.139 (2026-12-23)
 
 Update the page and the server together: the page needs the new `note` messages.
