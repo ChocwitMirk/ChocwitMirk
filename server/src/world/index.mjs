@@ -143,10 +143,20 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     return { ...t, arrive: s ? { ...standSpot(to, s.x, s.z, { y: s.y }), yaw: s.yaw } : spawnPoint(to) };
   }
 
+  /** the box round a zone: every creature awake asks for the zones it's in twice a tick */
+  const boxes = new WeakMap();
+  function boxOf(q) {
+    let b = boxes.get(q);
+    if (!b) { const xs = q.poly.map((p) => p[0]), zs = q.poly.map((p) => p[1]); boxes.set(q, b = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]); }
+    return b;
+  }
+
   /** the map's own safe zones: no wild creatures, and no fights between players who aren't in a party together */
   function calmAt(area, x, z) {
     for (const q of (areas.has(area) && get(area).meta.safeAreas) || []) {
       if (!q.poly) { if (Math.hypot(x - q.x, z - q.z) < q.r) return q; continue; }
+      const b = boxOf(q);
+      if (x < b[0] || z < b[1] || x > b[2] || z > b[3]) continue;
       let inside = false;
       for (let i = 0, j = q.poly.length - 1; i < q.poly.length; j = i++) {
         const [ax, az] = q.poly[i], [bx, bz] = q.poly[j];
@@ -167,7 +177,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
 export async function start(ctx) {
   const t = performance.now();
   const startArea = (ctx.config && ctx.config.world && ctx.config.world.start_area) || 'rookgaard';
-  ctx.world = await createWorld({ game: ctx.game, dir: ctx.gameDir, startArea });
+  ctx.world = await createWorld({ game: ctx.game, dir: ctx.gameDir, startArea, keys: ctx.onlyAreas });
   ctx.log.info(`world built: ${[...ctx.world.areas.values()].map((a) => a.name).join(', ')} (${Math.round(performance.now() - t)} ms)`);
   for (const a of ctx.world.areas.values()) if (a.missing.length) ctx.log.warn(`${a.name}: these models are missing, so players can walk through them: ${a.missing.join(', ')}`);
 }

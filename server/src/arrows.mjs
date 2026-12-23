@@ -7,6 +7,7 @@
 // fell. They crumble before anything else when an area is full of dropped things (`shot`, inventory.mjs).
 // Also here: is there a wall or rock in the way, and how far the bow was drawn.
 
+import { lull } from './late.mjs';
 import { busySince } from './swings.mjs';
 import { lay, beside, stickIn } from './spears.mjs';
 
@@ -56,7 +57,7 @@ export function clearShot(ctx, session, r) {
  */
 export function drawn(session, now, { cd, draw = 0, want = 0.6 }) {
   const full = (cd + draw) * 0.85, free = busySince(session);
-  const from = Math.max(free, now - 2 * full), spare = now - from;
+  const from = Math.max(free, now - 2 * full - lull(session)), spare = now - from;
   if (spare < cd * 0.85) return null;
   const power = draw ? Math.max(0, Math.min(1, want, (spare / 0.85 - cd) / draw)) : 1;
   session.shotFree = from + (cd + power * draw) * 0.85;

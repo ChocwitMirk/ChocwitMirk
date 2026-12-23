@@ -50,9 +50,9 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area` | Where I am now (up to 15 a second) |
+| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area`, `at?` (my game's clock when I was there, in ms, 0 to 99999 and over again) | Where I am now (up to 15 a second) |
 | server → client | `fix` | `seq`, `x`, `y`, `z` | That move wasn't allowed: you're here |
-| server → client | `st` | `p: [[id, x, y, z, yaw, anim], ...]` | Nearby players (15 a second) |
+| server → client | `st` | `p: [[id, x, y, z, yaw, anim, at?], ...]` | Nearby players (15 a second). `at` is the one from their last `move`: moves bunch up on a slow connection, and with it they can be drawn walking evenly |
 | server → client | `join` | `PlayerLook` | A player came near or logged in |
 | server → client | `leave` | `id`, `puff?` | A player went away or logged out. `puff`: they signed off somewhere safe, not in a bed, and vanish in a puff of smoke |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
@@ -88,6 +88,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 |---|---|---|---|
 | server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
 | server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
+| server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
 | server → client | `cpoly` | `nid`, `secs` | This creature looks like a chicken for `secs` more seconds (Polymorph). Sent to everyone near, again when the rune is used on it again, and to who comes near later. `secs` 0: it is itself again |
 
@@ -134,7 +135,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
 | client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where an area, field or wall rune lands when there's no `target`) | I want to use this rune from my backpack. Healing (on yourself, or the `nid` you aim at), missile, paralyse, area, bomb, polymorph, drunk, field, wall, convince, animate dead and chameleon runes work, and since S60 Antidote, Stealth, Destroy Field, Destroy Magic Wall and Disintegrate (aimed like an area rune) |
 | server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`), `hard?` (a player's hard blow: it staggers), `fx?` (`poisoned`, `burning`, `slowed` or `stunned`: the word over a creature), `stuck?` (the item id of a thrown spear, arrow or bolt that stays in the creature), `soak?` (what a player's magic shield took, out of their mana) | Someone hit someone (for numbers and effects). `from: { nid: 0 }` is a fire, energy or poison field |
-| server → client | `thrown` | `from` (nid), `to` (player), `look` (`stone`, `spear`, `arrow`), `secs`, `big?` | A creature threw or shot something that lands in `secs`. Its `hit` comes then, with `kind: 'thrown'`; a raised shield or two-hander can block or parry it |
+| server → client | `thrown` | `from` (nid), `to` (player), `look` (`stone`, `spear`, `arrow`, or a spell: its element, `eye` for a Bonelord's), `secs`, `big?` | A creature threw, shot or cast something that lands in `secs`. Its `hit` comes then, with `kind: 'thrown'` (a raised shield or two-hander can block or parry it), or `flown` for a spell |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
 | server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it |
@@ -143,6 +144,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `battle` | `secs`, `stay`? | You gave or took a blow, from a creature or a player: you can't log out or sleep for `secs` more seconds. `stay: true` answers a `bye` that was refused |
 | server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
 | server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
+| server → client | `fell` | `id`, `x`, `y`, `z`, `yaw` | A player you see died there. The server has already put them where they wake up (`leave` or `st` may follow at once); the game shows them lying there for as long as the death screen lasts |
 
 ### Items (M3)
 
@@ -265,7 +267,7 @@ number of backpack slots).
 | server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
 | client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
 | server → client | `emote` | `from`, `id` | A nearby player played an emote |
-| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]` |
+| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]`. `swing` is a move beginning, `[id in MOVES, aim up or down]`; `draw` a bow being drawn, `[seconds until fully drawn, aim]`, 0 when it's let down; `castFlash` and `strikeHit` the flash at the hand and where an elemental strike lands; `smoke` the puff of a fist. What a player's own missile does by itself on its way isn't sent |
 | server → client | `fx` | `from`, `ar`, `o`, `n`, `a` | A nearby player's effect |
 
 - `say` is heard 40 m away and `yell` 150 m. You get your own lines back too, so show those and not what was typed. After a `pm`

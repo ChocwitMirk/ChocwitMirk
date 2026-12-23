@@ -10,9 +10,11 @@
 //   ctx.players                    Map character id -> session, with session.pos { x, y, z, yaw }, session.area, session.anim
 
 import { mayLeave } from './world/ways.mjs';
+import { lull, trail } from './late.mjs';
 
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
+const JOINS = 10;                         // a player hears of so many others at a time: 50 arriving at once are all there in a third of a second (L15)
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
 const JUMP = 1.7, HANG = 1.2;            // the highest a jump takes your feet, with every perk, and the seconds you may stay up
 const FLOAT = 3.6, FLOAT_HANG = 5;       // the same under the sea
@@ -44,13 +46,13 @@ const RUN = 4.6 / 7;                     // MOVE.runSpeed to MOVE.sprintSpeed: p
 /** the Paralyze rune (spells.mjs) slows you to this share of topSpeed, once your game has had a second to hear of it */
 function crawl(ctx, session) {
   const p = session.buffs?.paralyze, now = p && ctx.tick.now / 1000;
-  if (p && now < p.until && now > p.from + 1) return p.mul * RUN;
-  return session.guard && ctx.tick.now / 1000 > session.guard.at + 1 ? GUARDED : 1;   // and so does a guard you hold up
+  if (p && now < p.until && now > p.from + 1 + (session.rtt || 0) + lull(session)) return p.mul * RUN;
+  return session.guard && ctx.tick.now / 1000 > session.guard.at + 1 + lull(session) ? GUARDED : 1;   // and so does a guard you hold up
 }
 
 // ---------- could they have got there
 
-const startMoving = (session, now) => { session.motion = { at: now, budget: 3, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
+const startMoving = (session, now) => { session.motion = { at: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
 
 /** climbing out of the water onto a steep bank (CLIMB_OUT in app/sim/controller.js): is there land that high close by? */
 function bankAbove(w, x, y, z) {
@@ -68,19 +70,20 @@ export function checkMove(ctx, session, to, now) {
   if (to.area !== area) return 'area';
   if (session.eyes && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35)
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
-  const dt = Math.max(0, Math.min(1.5, (now - m.at) / 1000));
+  const save = Math.max(1.5, lull(session, now) + 0.5);     // seconds of walking that may arrive at once: more after a break in the connection (late.mjs)
+  const dt = Math.max(0, Math.min(save, (now - m.at) / 1000));
   const len = Math.hypot(to.x - from.x, to.z - from.z);
   const accept = () => { session.pos = { x: to.x, y: to.y, z: to.z, yaw: to.yaw }; m.at = now; m.first = false; m.badSince = null; return null; };
   const land = (y = to.y) => { m.groundY = y; m.air = 0; };
 
-  if (m.first && len <= NUDGE && Math.abs(to.y - from.y) <= NUDGE && !ctx.world.blocked(area, to.x, to.y, to.z, { r: 0.15, soft: false })) { land(); return accept(); }
+  if (m.first && len <= NUDGE && Math.abs(to.y - from.y) <= NUDGE && !ctx.world.blocked(area, to.x, to.y, to.z, { r: 0.15, soft: false })) { land(); m.budget = Math.max(m.budget, lull(session, now) * session.topSpeed * SLACK); return accept(); }
 
   // speed: distance is earned with time, and a little can be saved up, so a hiccup in the connection doesn't count against you
   const mine0 = session.topSpeed * (session.swift && now < session.swift.until ? session.swift.mul : 1);   // faster on a mount (S37)
   const mine = mine0 * crawl(ctx, session) * (ctx.slowAt ? ctx.slowAt(area, from) : 1);   // slower wading through swamp water or tar (hazards.mjs)
   const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, mine) : mine);
-  const budget = Math.min(top * 1.5, m.budget + dt * top);
-  const far = len > budget;
+  const budget = Math.min(Math.max(top, SLACK * mine0) * save, m.budget + dt * top);
+  const far = len > Math.min(budget, top * 1.5);
   let why = far ? 'speed' : ctx.world.step(area, from, to);
   // walls from runes (fields.mjs): you can't walk into one, though you can walk out of one that rose round you
   if (!why && ctx.wallAt && ctx.wallAt(area, to.x, to.y, to.z) && !ctx.wallAt(area, from.x, from.y, from.z)) why = 'wall';
@@ -94,15 +97,15 @@ export function checkMove(ctx, session, to, now) {
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
     const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);
-    if (ride && dist <= Math.min(ride.speed * 1.5, m.budget + dt * ride.speed)) { land(); m.budget = 3; m.rideAt = now; return accept(); }
+    if (ride && dist <= Math.min(ride.speed * 1.5, m.budget + dt * ride.speed)) { land(); m.budget = Math.max(3, budget); m.rideAt = now; return accept(); }
     if (now - m.rideAt > 2000) m.rideAt = undefined;
-    if (why === 'speed' && m.rideAt !== undefined && len <= m.budget + dt * FLING && !ctx.world.step(area, from, to)) { land(); m.budget = 3; return accept(); }
+    if (why === 'speed' && m.rideAt !== undefined && len <= m.budget + dt * FLING && !ctx.world.step(area, from, to)) { land(); m.budget = Math.max(3, budget); return accept(); }
   }
   if (why) {
     const way = (len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to));
     // Captain Seahorse's boat: quests.mjs may refuse it (the voyage supplies) and takes the meat when it sails
     if (way && way.boat && ctx.boatTrip && !ctx.boatTrip(session, way.boat)) return 'boat';
-    if (way) { land(); m.budget = 3; return accept(); }
+    if (way) { land(); m.budget = Math.max(3, budget); return accept(); }
     return why;
   }
 
@@ -144,10 +147,11 @@ function look(ctx, session) {
     session.sees.delete(s);
     session.send({ t: 'leave', id: s.character.id });
   }
-  for (const s of near) if (!session.sees.has(s)) { session.sees.add(s); session.send({ t: 'join', ...ctx.characters.playerLook(s) }); }
+  let n = 0;
+  for (const s of near) if (!session.sees.has(s) && ++n <= JOINS) { session.sees.add(s); session.send({ t: 'join', ...ctx.characters.playerLook(s) }); }
 }
 
-const row = (s) => [s.character.id, s.pos.x, s.pos.y, s.pos.z, s.pos.yaw, s.anim];
+const row = (s) => [s.character.id, s.pos.x, s.pos.y, s.pos.z, s.pos.yaw, s.anim, ...(s.movedAt === undefined ? [] : [s.movedAt])];
 
 const send = (ctx, session, seq) => { const { x, y, z } = session.pos; session.send({ t: 'fix', seq, x, y, z }); };
 
@@ -280,7 +284,7 @@ function move(session, msg, ctx) {
     return;
   }
   const why = checkMove(ctx, session, msg, now);
-  if (!why) { session.anim = msg.anim; return; }
+  if (!why) { session.anim = msg.anim; session.movedAt = msg.at; return; }
   m.badSince ??= now;
   if (now - m.badSince > STUCK_MS) {
     const s = ctx.world.standSpot(session.area, session.pos.x, session.pos.z, { y: session.pos.y, allowRoof: true });
@@ -325,6 +329,7 @@ export function tick(ctx) {
   sendIn = Math.max(0, sendIn + 1 / SEND_HZ);
   for (const session of ctx.players.values()) {
     if (session.nextLook) changeLook(session, { look: session.nextLook }, ctx);
+    trail(session, ctx.tick.now / 1000, session.pos);
     session.row = row(session);            // made once, for everyone who sees them
   }
   for (const session of ctx.players.values()) {

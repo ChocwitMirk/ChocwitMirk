@@ -12,6 +12,7 @@
 // Destroy Field, Destroy Magic Wall and Disintegrate runes clear them, walls and bodies. Antidote cures, Stealth hides you from
 // creatures until you attack (creatures.mjs). Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
+import { begun, seen } from './late.mjs';
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby } from './players.mjs';
@@ -19,7 +20,6 @@ import { arrived, reward, tell, whom } from './combat.mjs';
 import { addFields, addWall, clearFields, clearWalls } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
-const EARLY = 0.15;     // seconds a cast may come before its cooldown ends (lag)
 const EYES = 3;         // metres further that a rune can be aimed in first person (traceRay in main.js)
 const r2 = (v) => Math.round(v * 100) / 100;
 const LAG = 1.2;        // metres: melee-shaped spells
@@ -68,7 +68,7 @@ export function cast(session, msg, ctx) {
   if (kit.vocation === 'none' && !/^practise/.test(id) && !sp.anyone) return warn('A Human only knows Practice Light and Practice Healing.');
   const now = ctx.tick.now / 1000, M = session.magic ||= { cd: {}, group: {} };
   const w = inv.equipped('weapon');
-  const why = S.spellBlock(id, kit, { mana: c.mana, now: now + EARLY, cd: M.cd, group: M.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) });
+  const why = S.spellBlock(id, kit, { mana: c.mana, now, cd: M.cd, group: M.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) });
   if (why) return warn({ 'Cooling down': 'You are exhausted.', Exhausted: 'You are exhausted.', 'Not enough mana': 'You do not have enough mana.' }[why] || `${sp.name}: ${why.toLowerCase()}.`);
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
   const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
@@ -89,7 +89,7 @@ export function cast(session, msg, ctx) {
     target = target || (msg.target && C ? C.byNid(msg.target.nid) : C ? nearest(C, P, sp.range) : null);
     if (target && !alive(target)) target = null;
     if (target) {
-      const d = Math.hypot(target.x - P.x, target.z - P.z) - (target.radius || 0.2);
+      const there = seen(session, target, now), d = Math.hypot(there.x - P.x, there.z - P.z) - (target.radius || 0.2);
       if (d > (sp.shape === 'melee' ? 1.6 + LAG : sp.range + SLACK) || Math.abs(target.y - P.y) > 6) target = null;
     }
     if (sp.needTarget && !target) return warn(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.');
@@ -97,7 +97,8 @@ export function cast(session, msg, ctx) {
 
   if (isAttack) session.stealth = 0;   // attacking breaks invisibility
   // the mana and the cooldowns are spent now, as in the game
-  M.cd[id] = now + sp.cooldown; M.group[sp.group] = now + (S.GROUP_CD[sp.group] || 1);
+  const from = begun(session, now, Math.max(M.cd[id] || 0, M.group[sp.group] || 0));
+  M.cd[id] = from + sp.cooldown; M.group[sp.group] = from + (S.GROUP_CD[sp.group] || 1);
   const spend = (iv) => { c.mana = Math.max(0, c.mana - sp.mana); const up = iv.addManaSpent(sp.mana); if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 }); };
 
   if (isBuff) {   // the game's applyBuff: haste, magic shield, protector, light
@@ -240,7 +241,8 @@ export function rune(session, msg, ctx) {
   if (kit.magic < r.maglv) return warn(`${r.name} needs magic level ${r.maglv} (yours: ${kit.magic})`);
   if (!RUNE_KINDS.has(r.kind)) return warn(`${r.name} doesn't work on the server yet.`);
   const now = ctx.tick.now / 1000, M = session.magic ||= { cd: {}, group: {} }, key = 'rune' + runeCdKey(r);
-  if (now + EARLY < (M.group[key] || 0)) return warn('You are exhausted.');
+  const from = begun(session, now, M.group[key]);
+  if (from > now) return warn('You are exhausted.');
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos, range = RN.RUNE_RANGE + EYES;
   let creature = null;
@@ -266,13 +268,13 @@ export function rune(session, msg, ctx) {
 
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
   if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
-    M.group[key] = now + RN.RUNE_COOLDOWN.heal;
+    M.group[key] = from + RN.RUNE_COOLDOWN.heal;
     takeRune();
     ctx.emit('player:cure', session);
     return;
   }
   if (r.kind === 'stealth') {   // custom/invisible.lua: creatures can't see you until it wears off, or you attack
-    M.group[key] = now + 2;
+    M.group[key] = from + 2;
     takeRune();
     session.stealth = Date.now() + r.duration * 1000;
     session.send({ t: 'buff', kind: 'stealth', secs: r.duration, name: r.name });
@@ -280,7 +282,7 @@ export function rune(session, msg, ctx) {
   }
   if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
   if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
-    M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
     takeRune();
     let n = 0;
     if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6);
@@ -290,7 +292,7 @@ export function rune(session, msg, ctx) {
     return;
   }
   if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)
-    M.group[key] = now + 2;
+    M.group[key] = from + 2;
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
     session.disguiseOk = { until: Date.now() + 10000, secs: r.duration, any: true };
     return;
@@ -305,7 +307,7 @@ export function rune(session, msg, ctx) {
       const cost = CONVINCE_MANA[creature.def.name] || 0, name = creature.def.name.toLowerCase();
       if (!(creature.def.flags && creature.def.flags.convinceable) || !cost) return warn(`You can't convince a ${name}.`);
       if (c.mana < cost) return warn(`Convincing a ${name} takes ${cost} mana.`);
-      M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+      M.group[key] = from + RN.RUNE_COOLDOWN.attack;
       change(ctx, [session], () => { c.mana -= cost; const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
       summon(ctx, C, session, creature);
       session.send({ t: 'sys', kind: 'info', text: `The ${name} follows you now (${SUMMON_SECS / 60} min).` });
@@ -317,7 +319,7 @@ export function rune(session, msg, ctx) {
     let body = null, bd = 3.5;
     for (const o of C.sim.list) if (o.dead && !o.risen) { const d = Math.hypot(o.x - ax, o.z - az); if (d < bd) { bd = d; body = o; } }
     if (!body) return warn('There is no corpse close by.');
-    M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
     body.risen = true;
     const sk = C.add('Skeleton', body.x, body.z, P.yaw || 0, body.y);
@@ -334,7 +336,7 @@ export function rune(session, msg, ctx) {
       const no = ctx.pvp.spared(session, s);
       if (no) return warn(no);
     }
-    M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
     const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
     for (const [i, j] of spots) {
@@ -343,7 +345,7 @@ export function rune(session, msg, ctx) {
     }
     return;
   }
-  M.group[key] = now + (r.kind === 'heal' ? RN.RUNE_COOLDOWN.heal : RN.RUNE_COOLDOWN.attack);
+  M.group[key] = from + (r.kind === 'heal' ? RN.RUNE_COOLDOWN.heal : RN.RUNE_COOLDOWN.attack);
   const spend = (iv) => { const i = iv.bagIndex(r.item); if (i >= 0) iv.takeOne(i); };
   if (r.kind === 'heal') {
     let got = 0;

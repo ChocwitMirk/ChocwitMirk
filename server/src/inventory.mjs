@@ -15,6 +15,7 @@
 // Everything that moves an item from one owner to another (dropping, picking up, trading, looting, paying) must go through
 // change(), so a crash can never leave the item with both or with nobody.
 
+import { begun } from './late.mjs';
 import { maxHp, maxMana, openInventory, playerLook, syncSession } from './characters.mjs';
 import { isSpear, putWear } from './spears.mjs';
 import { classOnly } from './swings.mjs';
@@ -235,7 +236,7 @@ function equip(ctx, session, inv, i, slot) {
   ok(inv.equipToSlot(i, slot ?? it.slot ?? 'none'));
 }
 function use(ctx, session, inv, i) {
-  const { itemById } = ctx.game['app/game/inventory.js'], it = itemById(inv.L.bag[i]), c = session.character, b = bagOf(ctx, session), now = Date.now();
+  const { itemById } = ctx.game['app/game/inventory.js'], it = itemById(inv.L.bag[i]), c = session.character, b = bagOf(ctx, session), now = Date.now(), from = begun(session, now / 1000, b.ready / 1000) * 1000;
   const roll = ([min, max]) => Math.round(min + Math.random() * (max - min));
   if (!it.kind) return equip(ctx, session, inv, i, it.slot);
   if (it.kind === 'ammo') {
@@ -245,20 +246,20 @@ function use(ctx, session, inv, i) {
     return undefined;
   }
   if (it.kind === 'potion') {
-    if (now < b.ready) throw new Refuse('You are exhausted.');
+    if (from > now) throw new Refuse('You are exhausted.');
     const as = { monk: 'knight', necromancer: 'sorcerer' }[c.vocation] || c.vocation;
     if (it.voc && !it.voc.includes(as)) throw new Refuse(`This potion can only be drunk by ${it.voc.map((v) => (ctx.game['app/game/inventory.js'].LEGENDS.find((l) => l.key === v)?.name || v) + 's').join(' and ')}.`);
     if (it.level && inv.level < it.level) throw new Refuse(`This potion can only be drunk from level ${it.level}.`);
     inv.takeOne(i);
     if (it.heal) c.hp = Math.min(maxHp(c, ctx), c.hp + roll(it.heal));
     if (it.mana) c.mana = Math.min(maxMana(c, ctx), c.mana + Math.round(roll(it.mana) * (1 + (inv.perks.manaPotion || 0))));
-    return () => { b.ready = now + 1000; sendStats(ctx, session); if (it.cure) ctx.emit('player:cure', session); };
+    return () => { b.ready = from + 1000; sendStats(ctx, session); if (it.cure) ctx.emit('player:cure', session); };
   }
   if (it.kind === 'food') {
-    if (now < b.ready) throw new Refuse('You are exhausted.');
+    if (from > now) throw new Refuse('You are exhausted.');
     if (!inv.eatFood(it)) throw new Refuse('You are full.');
     inv.takeOne(i);
-    return () => { b.ready = now + 600; };
+    return () => { b.ready = from + 600; };
   }
   if (it.kind === 'shard' && ctx.pets) return ctx.pets.useShard(session, i, it);   // soul shards (S37)
   throw new Refuse(`The ${it.name} can't be used online yet.`);

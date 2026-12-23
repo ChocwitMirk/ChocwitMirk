@@ -36,10 +36,11 @@ export function startOrder(names) {
 }
 
 /**
- * Start a server. opts: config (parsed), log, and for tests: pieces, protocol, game, gameDir, limits.
+ * Start a server. opts: config (parsed), log, and for tests: pieces, protocol, game, gameDir, limits, areas (only these: building them
+ * all takes most of the start).
  * Returns { ctx, port, stop() }.
  */
-export async function startServer({ config, log, pieces, protocol, game, gameDir = path.dirname(GAME_PAGE), limits }) {
+export async function startServer({ config, log, pieces, protocol, game, gameDir = path.dirname(GAME_PAGE), limits, areas }) {
   pieces ??= await loadPieces();
   const protocolFile = path.join(ROOT, 'shared/protocol.mjs');
   if (protocol === undefined) protocol = fs.existsSync(protocolFile) ? await import(pathToFileURL(protocolFile).href) : null;
@@ -54,7 +55,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
   const events = createEvents(log);
   const ctx = {
     config, log, game, db: pieces.get('db') ?? null, world: pieces.get('world') ?? null, players: new Map(),
-    tick: { now: Date.now(), dt: 0, n: 0 }, protocolVersion: protocol?.PROTOCOL_VERSION ?? 1, on: events.on, emit: events.emit,
+    tick: { now: Date.now(), dt: 0, n: 0 }, protocolVersion: protocol?.PROTOCOL_VERSION ?? 1, on: events.on, emit: events.emit, onlyAreas: areas,
   };
 
   const routes = [], handlers = new Map(), started = [];

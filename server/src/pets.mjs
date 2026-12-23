@@ -8,6 +8,7 @@
 //                   ctx.pets.ownerOf(session)             the owner record pets (and summons, S39) follow
 //                   creature.owner.session                whose pet a creature is
 
+import { lull, seen } from './late.mjs';
 import { change, inventoryOf, Refuse } from './inventory.mjs';
 import { reward, tell } from './combat.mjs';
 
@@ -45,7 +46,7 @@ const ownerOf = (session) => {
 const say = (session, text, kind = 'info') => session.send({ t: 'sys', kind, text });
 const low = (kind) => kind.toLowerCase();
 const an = (word) => (/^[aeiou]/i.test(word) ? 'an ' : 'a ') + word;
-const away = (session, r) => Math.hypot(r.x - session.pos.x, r.z - session.pos.z);
+const away = (session, r) => { const at = seen(session, r, Date.now() / 1000); return Math.hypot(at.x - session.pos.x, at.z - session.pos.z); };   // where you saw it (late.mjs)
 const area = (ctx, session) => ctx.creatures?.get(session.area);
 
 // ---------- the record of a pet
@@ -271,7 +272,7 @@ function getOff(ctx, session) {
   const o = owners.get(session), R = o?.ride;
   if (!R) return;
   o.ride = null;
-  hop(session, 'hopOff', FLIGHT * session.swift.mul * (session.topSpeed || 0));   // moves already on their way
+  hop(session, 'hopOff', (FLIGHT + (session.rtt || 0) + lull(session)) * session.swift.mul * (session.topSpeed || 0));   // moves already on their way
   session.swift = null;
   R.r.ridden = null; R.r.goal = null; R.r.speed = 0;
   retag(R.r);

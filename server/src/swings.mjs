@@ -2,12 +2,13 @@
 // the server follows the game's own tables (ATTACK_PROFILES in app/data/attacks.js) and refuses a move the class doesn't have,
 // a combo's last blow without the blows before it, and blows closer together than the swings take.
 
+import { early } from './late.mjs';
+
 const MAGES = new Set(['sorcerer', 'druid', 'necromancer']);
 const MAGE_BASIC = new Set([2376, 2386, 2512]);   // main.js MAGE_BASIC: the plain sword, axe and wooden shield
 const HANDS = new Set([1294, 2111]);              // a small stone or a snowball in the hand
 const CONTACT = 0.45, CHAIN = 0.85;               // view/combat.js: how far into a swing it lands, and the next one may begin
 const QUICK = 0.9;                                // a fist strike may be 7% quicker than the table says
-const SAVED = 0.6;                                // seconds the connection may hold a blow up before the next one arrives
 
 /** main.js mageOnlyGear: why this class can't use it, or null */
 export function classOnly(vocation, it) {
@@ -85,12 +86,18 @@ function needs(MOVES, moves, id, last) {
 /** when this player last began something: blows and shots share the hands, whichever weapon is in them */
 export const busySince = (session) => Math.max(session.lastBlow ?? -1e9, (session.lastShot === session.lastDrawn ? session.shotFree : session.lastShot) ?? -1e9);
 
+/** the same for a shot, spear or bolt that takes `gap` seconds: the moment its time started, or null when it comes too soon */
+export function shotStart(session, now, gap) {
+  const from = Math.max(busySince(session), now - gap - early(session));
+  return from + gap <= now + 1e-6 ? from : null;
+}
+
 /** may this blow land now? Takes its time when it may. `vocation` and `weapon` as for swingsOf */
 export function swing(game, session, { vocation, weapon, move, now }) {
   const { MOVES } = game['app/data/attacks.js'], { kind, moves } = swingsOf(game, vocation, weapon);
   const last = session.combo?.kind === kind ? session.combo : null, busy = busySince(session);
   // a move outside the table is the plain one meleeMove() made of it
-  const ways = needs(MOVES, moves, move.id, last), ready = (need) => Math.max(busy, now - need - SAVED);
+  const ways = needs(MOVES, moves, move.id, last), saved = early(session), ready = (need) => Math.max(busy, now - need - saved);
   if (!ways.length) ways.push(['', between(MOVES, move.id, move.id)]);
   const open = ways.filter(([, need]) => ready(need) + need <= now + 1e-6);
   if (!open.length) return false;
