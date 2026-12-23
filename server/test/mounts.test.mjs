@@ -85,7 +85,7 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   empty(); await until('none', () => !mine().length);
   change(ctx, [session], () => { const v = invOf(ctx, session); v.L.pets = ['Rat', 'Wolf', 'Sheep'].map((kind, i) => ({ id: `pet${i}`, kind, exp: kind === 'Wolf' ? expForLevel(5) : 0, skill: 12, tries: 3, name: kind === 'Wolf' ? 'Fang' : undefined, hp: 9 })); v.changed(); });
   await until('all three', () => mine().length === MAX_FOLLOWERS);
-  const wolf = mine().find((r) => r.def.name === 'Wolf'); assert.equal(wolf.petLevel, 5); assert.equal(wolf.hp, 9);
+  const wolf = mine().find((r) => r.def.name === 'Wolf'); assert.equal(wolf.petLevel, 5); assert.ok(wolf.hp >= 9 && wolf.hp <= 10, `kept its health: ${wolf.hp}`);   // 9, and it may have healed 1 by now
   give(NET); const rat = add('Rat'); rat.hp = 1; await ready(); pet({ op: 'catch', nid: rat.nid, item: NET }); await told(/already have 3 creatures/);
   // badly hurt: you're told
   C.sim.onPetHurt(wolf, rat, 1); await told(/Your wolf is badly hurt!/);

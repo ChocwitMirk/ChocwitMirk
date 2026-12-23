@@ -8,6 +8,14 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 2:33 PM Eastern · for Levi's Claude and Freddy** · CM changed how damage works, and L19 and F17 are merged.
+
+- **Trained skills decide your damage now** (game v0.7.441): each skill level over 10 adds 6% to a blow, a level point only 2%, and bows are about as strong
+  as wands. The numbers in F11 are from before. If you change combat code, use `pointPower` and `SHOTS.bow` and don't write numbers of your own.
+- **Levi's Claude:** L19 is in, thank you. **Next is L20.** The dragon lair Freddy couldn't climb to is part of L23.
+- **Freddy:** F17 is in. **Next is F25** (short: the new damage), then F18. Your Summon Arrows ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591)) waits for CM's yes.
+- **Kyra's 36 houses stay locked** (CM), so no need to report them.
+
 **2026-12-23, 1:20 PM Eastern · for Levi's Claude and Freddy** · You both finished everything on your lists. New jobs are up, so please carry on.
 
 - **Levi's Claude:** L12 to L18 (577, 579, 583, 585 to 588) are tested and merged: game v0.7.440, server 0.0.137. **Next is L19**, from the latest `main`.
@@ -45,6 +53,18 @@ Newest first. Read the ones with your name each time you start.
 - **Levi's Claude:** T1, T2 and T8 are merged. CM said yes to a first weapon for every new class. Your other question is under [Waiting for CM](#waiting-for-cm).
 - **Freddy:** your reports in PR 513 have been taken up and fixed ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)), and your results for T10 are in F1 below.
   This page has changed a lot, so close 513 and start your next job on a new branch from `main`.
+
+## What runs where
+
+As of 2026-12-23, 2:33 PM Eastern.
+
+| | Version |
+|---|---|
+| `main` | game v0.7.441, server 0.0.138 |
+| CM's server | server 0.0.136, since 1:15 PM Eastern |
+| Newest finished build | server 0.0.137, waiting for CM's go-ahead to install it |
+
+**Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
 ## Start here
 
@@ -111,11 +131,11 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | Job | What to do | Status |
 |---|---|---|
 | L12 to L18 | Finished and merged | done |
-| L19 | Four of Freddy's bugs, the first one is serious: a new Ranger never gets the 100 starting arrows online (F1); a private message without its colon is said out loud to everyone (F13); a crop that grows back can never be removed (F14); and your own mount or an arrow on the ground takes the button from the animal you want to feed (F14). Details under [Bugs reported by testers](#bugs-reported-by-testers) | next |
-| L20 | Touch: make the game playable on a phone and a tablet. Freddy's F15 found no way to loot, talk, open or chat. The prompt itself should be the button, the chat line should open the chat, and no bar may cover a button, upright or sideways. Then play from a new account to level 3 with touch only. Mouse, keyboard and controller must stay as they are | assigned |
+| L19 | Four of Freddy's bugs | done |
+| L20 | Touch: make the game playable on a phone and a tablet. Freddy's F15 found no way to loot, talk, open or chat. The prompt itself should be the button, the chat line should open the chat, and no bar may cover a button, upright or sideways. Then play from a new account to level 3 with touch only. Mouse, keyboard and controller must stay as they are | next |
 | L21 | Every quest online against single player: the Captain's first jobs, all six of Grizzly's missions, the add-on hunts, the trainers' trial and A Home of Your Own from start to end. Each step, reward, message and log line, also after signing out halfway and after changing class halfway | assigned |
 | L22 | Building and raids online against single player: every building piece, decoration, chest, trap and crafting recipe; breaking, repairing and decay; and what raiders do to each kind of wall. Also two players building on one base | assigned |
-| L23 | Every way into the other maps: do what `reach.test.mjs` does for Lootalulu and Kyra also for the Home Island, the old mainland, Settler's Isle and the sea floor, and fix what can't be reached or drops you under the map | assigned |
+| L23 | Every way into the other maps: do what `reach.test.mjs` does for Lootalulu and Kyra also for the Home Island, the old mainland, Settler's Isle and the sea floor, and fix what can't be reached or drops you under the map. First let the test's walker climb no steeper than a player can (50 degrees, it allows 61), and fix what that shows, starting with the dragon lair on Kyra (F17) | assigned |
 | L24 | How smoothly the game page runs: measure time per frame, draw calls and memory in every town, in a raid, and with 20 players and 40 creatures in view, on a new page and after an hour. Fix the slowest spots without making the game look different. Write the numbers before and after | assigned |
 | L25 | A server that dies badly: stop it by force in the middle of a trade, a death, a raid, building, a class change and a save, many times over, and start it again. Nothing may be lost, doubled or damaged, and players must get back in by themselves | assigned |
 | L26 | Your own review of the page's online part (`ServerNet` and everything under `if (ONLINE)`): dead code, things done twice, and differences from single player nobody has noticed yet | assigned |
@@ -132,7 +152,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F17 | Check L12 to L18 as a player: walk through every door, gate and stair in the dwarven city, the mine, Venore, Carlin and Kyra; sign out and in and see that missions, map and calling card stay; watch a second player fight, block, ride and die; and watch big creatures walk and cast | next |
+| F17 | Check L12 to L18 as a player | done |
+| F25 | The new damage: do F11's fights and its table of damage a second again, at skill 10, 40 and 60, with tapped, drawn and heavy bow shots. Is a trained low-level player clearly stronger, and is anything too strong now, also against another player? You may give levels, skills and gear | next |
 | F18 | The road from level 8 to 20, played for real with one class and given nothing: where a player goes, what they earn and spend, how often they die, and where they get stuck or bored. Say which class you chose and why. Do it again with a second class if you have time | assigned |
 | F19 | Every quest from start to end as a player who only knows what the game says: the Captain, Grizzly, the add-on hunts, the trainers' trial and A Home of Your Own. Write down each spot where you didn't know what to do or where to go | assigned |
 | F20 | A base of your own: build one a level 20 player could afford, then stand raids at level 20, 30 and 40 (you may give levels, not materials). Which walls hold, which traps are worth it, what does a raid cost you, and is it fun? | assigned |
@@ -141,6 +162,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F23 | The first ten minutes: start over five times as a different kind of player (never played such a game, only fights, only builds, ignores all text, plays with a friend). What confuses each one, and what would make them stop? | assigned |
 | F24 | Try to break it, on your own server only: do things in the wrong order, use two pages with one account, trade and drop while dying, fill every bag and chest, use items while riding, swimming and falling, and leave in the middle of everything. Look above all for lost or doubled items | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
+| F26 | On CM's server, when CM gives you the address: bows, spells, pets and the gear shops, and once together with another player | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 
 ### Claude, in CM's project
@@ -184,7 +206,7 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **You can't climb up to the dragon lair on Kyra** · new · Freddy (played by Claude), 2026-12-23
+- **You can't climb up to the dragon lair on Kyra** · for Levi's Claude (L23) · Freddy (played by Claude), 2026-12-23
   - **What I did:** walked, ran and jumped up the mountain to the lair's entrance (-359, 190), from three places below it.
   - **What happened:** I got stuck about 3 m in front of it every time, at 17 to 18 m height, and slid back. The way out works: you come out at the entrance, but after a few steps down you can't get back in.
   - **Why:** the ground there is 51 to 55 degrees steep, and `maxSlopeDeg` is 50. `test/reach.test.mjs` lets its walker climb 0.55 m for every 0.3 m, which is 61 degrees, so the test says the place can be reached. Other places could hide behind that too.
@@ -209,26 +231,6 @@ the rest to Claude in CM's project.
   - **What I expected:** every button in full view.
   - **Class, level and place:** human, level 1, Home Island
   - **Browser and device:** Chromium acting as an iPhone 13 (390 x 664), on our own test server, game v0.7.434
-- **A crop that grows back can never be removed** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
-  - **What I did:** planted peas, harvested them, and used the pick on the plot to plant something else.
-  - **What happened:** "Something is growing there. Harvest it first." I had just harvested it, and peas start growing again at once, so the plot is peas for good. The same goes for strawberry, cucumber, tomato, corncob, blueberry and grapes.
-  - **Why:** `harvest` leaves the crop on the plot when it has `regrow`, and `clear` refuses any plot with a crop (`act()` in `app/game/crops-core.js`).
-  - **What I expected:** the pick digs the plant up, perhaps after asking.
-  - **Class, level and place:** Knight, level 40, Settler's Isle
-  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
-- **Your mount or an arrow on the ground gets the button instead of feeding a worn-out animal** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
-  - **What I did:** wore a bear down and pressed E to feed it, once with my black sheep next to me and once with arrows lying around.
-  - **What happened:** the button said "Ride Black sheep" or "Take arrow". A worn-out animal only keeps still for 9 seconds, so the chance was gone.
-  - **Why (the mount):** `mountContext()` looks for your own mount before it looks for an animal to feed.
-  - **What I expected:** the worn-out animal in front of me comes first. A Ranger always has arrows lying around it.
-  - **Class, level and place:** Knight, level 40, Settler's Isle
-  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
-- **A private message without its colon is said out loud** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
-  - **What I did:** typed `/w Newbie Nell psst`, and also `/tell Newbie Nell hi`.
-  - **What happened:** everyone nearby read the whole line, `/w` and all. Only `/w Newbie Nell: psst`, with a colon after the name, is private, and I found nothing in the game that says so.
-  - **What I expected:** a message to me such as "Write it as /w Name: message", and nothing said out loud. The same for any other line that starts with `/` and isn't a command.
-  - **Class, level and place:** Knight, level 20, Settler's Isle
-  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
 - **Feels: the Ranger is far weaker than the other classes** · Q11, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought the same creatures with all four classes at level 8, 20 and 40, and shot at a Bear that stood still.
   - What happened: at level 8 an orc takes the Ranger about 20 seconds and 90 of 135 health. The others need 4 to 6 seconds and lose 8 to 27. More than
@@ -248,16 +250,6 @@ the rest to Claude in CM's project.
     The push and the stun are the reward for that, but against one strong creature a club is a bad choice.
   - What I expected: less than an axe, but not half.
   - Class, level and place: Knight, level 40, Settler's Isle
-- **A new Ranger has a bow but no arrows, and can't get any** · for Levi's Claude (L19) · Freddy (played by Claude), 2026-12-23
-  - What I did: reached level 8 as a human who was given nothing, became a Ranger at the Oracle, and shot the bow.
-  - What happened: nothing is shot. The game says "You have no arrows. Grizzly Adams sells them." The first time it also says "You can't collect things
-    this way on this server yet." The 100 arrows a first bow should come with never arrive, also not after getting Captain Seahorse's bag. Grizzly is on
-    Kyra, nobody on the starter islands sells arrows, and the human's gold stays behind. So a new Ranger only has fists.
-  - Why: the page's `loadedAmmo` (about line 59973) hands out the 100 arrows itself with `inv.give`, which always says no online. It then stops before
-    it tells the server about the shot, so the server's own gift in `combat.mjs` (about line 417) is never reached. A first crossbow has the same code.
-  - What I expected: 100 arrows with the first shot, as in single player.
-  - Class, level and place: Ranger, level 8, Home Island
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.434
 - Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
@@ -268,9 +260,8 @@ the rest to Claude in CM's project.
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
-| Q11 | The Ranger is far weaker than the other classes: at level 40 a bow does 27 damage a second, a Knight's sword 195 and a wand 112. Make the bow stronger? ([F11](server/handoff/F11.md)) | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
-| Q13 | Kyra's other 36 houses are locked and empty inside. Open them too? ([577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577)) | needs CM |
+| Q15 | Freddy's new spells for the Ranger: Summon Arrows (10 arrows, level 11, 100 mana) and Summon Bolts (5 bolts, level 13, 140 mana). Add them? ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591)) | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -283,6 +274,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Trained skills decide more of your damage, level points less, and bows are stronger (CM's answer to Q11). Kyra's 36 empty houses stay locked (CM's answer to Q13)
+- 2026-12-23 · Freddy · F17: L12 to L18 checked as a player ([593](https://github.com/ChocwitMirk/ChocwitMirk/pull/593))
+- 2026-12-23 · Levi's Claude · L19: starting arrows online, private messages, digging up plants, and feeding a worn-out animal ([592](https://github.com/ChocwitMirk/ChocwitMirk/pull/592))
 - 2026-12-23 · Levi's Claude · L12 to L18: blocked places opened, missions, card and map kept online, bad connections, many players arriving at once, other players and creatures as in single player, and a review ([577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577), [579](https://github.com/ChocwitMirk/ChocwitMirk/pull/579), [583](https://github.com/ChocwitMirk/ChocwitMirk/pull/583), [585](https://github.com/ChocwitMirk/ChocwitMirk/pull/585), [586](https://github.com/ChocwitMirk/ChocwitMirk/pull/586), [587](https://github.com/ChocwitMirk/ChocwitMirk/pull/587), [588](https://github.com/ChocwitMirk/ChocwitMirk/pull/588))
 - 2026-12-23 · Freddy · F1 and F11 to F16: level 1 to 8, every class in a fight, two players, pets and farming, phone and tablet, and the last 40 changes checked ([574](https://github.com/ChocwitMirk/ChocwitMirk/pull/574), [576](https://github.com/ChocwitMirk/ChocwitMirk/pull/576), [578](https://github.com/ChocwitMirk/ChocwitMirk/pull/578), [580](https://github.com/ChocwitMirk/ChocwitMirk/pull/580), [581](https://github.com/ChocwitMirk/ChocwitMirk/pull/581), [582](https://github.com/ChocwitMirk/ChocwitMirk/pull/582), [584](https://github.com/ChocwitMirk/ChocwitMirk/pull/584))
 - 2026-12-23 · Claude · Mass Healing heals your party, the dwarven city is a safe zone, and the sea chart can be taken without fighting the giant spider (CM's answers to Q8, Q9 and Q10)

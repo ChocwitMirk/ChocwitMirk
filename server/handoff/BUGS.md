@@ -70,6 +70,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- A new Ranger never got the 100 starting arrows, a private message without its colon was said out loud, and you couldn't see that a creature was stunned (found by Freddy, 592)
 - The game forgot Grizzly Adams' missions, your calling card and the uncovered map after signing in, and could stop telling the server where you are (found by Freddy, 579)
 - A short break in the connection threw you off or pulled you back, and bites couldn't be parried (583)
 - Big creatures crept along, slid from blows and never spoke, and some stood on ore veins (587)
