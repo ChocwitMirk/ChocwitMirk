@@ -1,6 +1,6 @@
 ## 2026-12-23 07:55 ET · Claude · Looting Legends v0.7.426: no looting through walls
 - A body behind a wall, a shut door or cave rock can't be looted until you walk around to it (CM's rule). Over a fence and through a window still works. Works in single player and online.
-- Files: `games/looting-legends-playtest/index.html` (`World.wallBetween()`), `server/src/loot.mjs`, tests, notes (server 0.0.124). PR_NUM.
+- Files: `games/looting-legends-playtest/index.html` (`World.wallBetween()`), `server/src/loot.mjs`, tests, notes (server 0.0.124). PR 565.
 - Rollback revision: `d93ce8e`
 
 ## 2026-12-23 07:40 ET · Claude · Looting Legends v0.7.425: home raids start at level 20
