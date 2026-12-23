@@ -1,24 +1,44 @@
-## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.426: a Sorcerer fights online as in single player
+## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.428: a Sorcerer fights online as in single player
 - Online, Magic Shield and Protector now work against other players too, as in single player. You see in blue how much mana the shield used.
 - A wand fired at nothing, or at something that dies before the bolt lands, uses its mana as in single player. Before, it cost nothing.
 - A wand bolt still in the air when you cast a spell now does its damage.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, pvp.mjs, server/test/sorcerer.test.mjs, pvp.test.mjs, server/handoff/L5.md. Server 0.0.124.
-- Rollback revision: `3df625f`
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, pvp.mjs, server/test/sorcerer.test.mjs, pvp.test.mjs, server/handoff/L5.md. Server 0.0.126.
+- Rollback revision: `3bcc80e`
 
-## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.425: a Ranger's shots work online as in single player
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.427: a Ranger's shots work online as in single player
 - Online, arrows and bolts stay where they land, as in single player: in the ground, or in the creature, which drops them when it dies. 4 in 5 can be picked up again. Small stones fall beside what they hit.
 - How far you draw a bow or wind up a stone counts online now. Before, every shot counted as a little over half drawn.
 - An arrow or bolt you aim yourself hits what it meets, however far away. Before, crossbows did nothing past 8 m and aimed shots could still miss.
 - The server no longer lets arrows, bolts and thrown spears through walls and rock.
 - An arrow still in the air when you cast a spell now does its damage.
-- Files: games/looting-legends-playtest/index.html, server/src/arrows.mjs (new), combat.mjs, spears.mjs, inventory.mjs, server/test/ranger.test.mjs, server/handoff/L4.md. Server 0.0.123.
-- Rollback revision: `3df625f`
+- Files: games/looting-legends-playtest/index.html, server/src/arrows.mjs (new), combat.mjs, spears.mjs, inventory.mjs, server/test/ranger.test.mjs, server/handoff/L4.md. Server 0.0.125.
+- Rollback revision: `3bcc80e`
 
-## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.424: a Knight fights online as in single player
+## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.426: a Knight fights online as in single player
 - Online, a sweeping blow hurts everything in front of you, as in single player. Before, it hurt only one creature. Clubs knock back harder and their big blows stun, and trained fists can stun small creatures.
 - Stones, spears, arrows and bolts from creatures really fly online, and a raised shield or two-handed weapon can block or parry them. Magic still goes through.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.122.
-- Rollback revision: `3df625f`
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.124.
+- Rollback revision: `3bcc80e`
+
+## 2026-12-23 07:50 ET · Grok · GCA V1 v1.0.112: FPS feel, stylized weapons, and gunplay cleanup
+
+- Camera, ADS, sprint and slide FOV, crouch and landing height, and viewmodel sway now ease with frame-rate-independent damping. Sprint-to-slide keeps momentum, slides ease out, and slide-jumps carry speed.
+- Every gun, the launcher, grenade, and C4 use clean stylized GCA V1 silhouettes in first person, third person, and ground loot. ADS lines up on each weapon's sight, with slide/bolt kick, magazine motion, and a short inspect on equip.
+- Weapon spread, falloff, headshot multipliers, reload cancel, switching, ammo HUD, and hitmarkers are cleaned up for Free Roam and Battle Royale. Battle Royale no longer writes its loaned guns into the Free Roam loadout.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `d93ce8e`
+
+## 2026-12-23 07:40 ET · Claude · Looting Legends v0.7.425: home raids start at level 20
+- CM: no home raids below level 20, zombie raids from level 30 and fire raids from level 40. Goblins, trolls, wolves and Cyclopes can come from 20, Frost Giants from 30 as before.
+- What counts is the level of the class you're playing, in single player too. The notices in the game say so.
+- Files: games/looting-legends-playtest/index.html, server/test/raids.test.mjs, TASKS.md (server 0.0.123).
+- Rollback revision: `fc38de8`
+
+## 2026-12-23 07:35 ET · Claude · Looting Legends v0.7.424: change your password online
+- Online, **Change Password** at your characters gives your account a new password. Everyone else logged in to the account is signed out, also in the middle of playing.
+- A supply drop that was opened stays opened after the server restarts.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/accounts.mjs`, `admin.mjs`, `airdrops.mjs`, tests, notes (server 0.0.122). PR 562.
+- Rollback revision: `82aed89`
 
 ## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
 - Durgan Ironbeard in the dwarven city on Lootalulu and Scarlet Anne in Kyra's coastal city sell bows, crossbows, spears, arrows, bolts and plain weapons, shields and armour. Knight armour and better still has to be found (CM's request).
