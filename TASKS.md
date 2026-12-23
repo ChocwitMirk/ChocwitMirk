@@ -54,8 +54,8 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 
 | Job | What to do | Who | Status |
 |---|---|---|---|
-| T1 | Play the Oracle's outfit hunts online with every class except Knight, and fix the bugs you find. One pull request per fix | Levi's Claude | assigned |
-| T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | assigned |
+| T1 | Play the Oracle's outfit hunts online with every class except Knight, and fix the bugs you find. One pull request per fix | Levi's Claude | in progress |
+| T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | in progress |
 | T3 | Join the server from another PC as a normal player, play, and list the bugs. No code changes | Freddy | assigned |
 | T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and fix any that are wrong or unclear. Agree a time with CM, who runs the server | nobody | open |
 | T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | nobody | open |
