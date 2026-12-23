@@ -177,14 +177,14 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   // someone who dies with a full backpack leaves it whole: one thing on the ground, and whoever takes it has everything back
   {
     const { dropAll } = await import('../src/inventory.mjs'), { area } = session, at = { ...session.pos };
-    const lost = [{ id: 3031, n: 7 }, { id: 3264, n: 1 }, { id: 2854, n: 1, pack: true }, { id: 2148, n: 55 }, { id: 2509, n: 1, worn: 'shield' }];
+    const lost = [{ id: 2376, n: 1 }, { id: 2383, n: 1 }, { id: 1988, n: 1, pack: true }, { id: 2148, n: 55 }, { id: 2509, n: 1, worn: 'shield' }];
     change(ctx, [session], () => { inv.L.bag = []; inv.L.stack = {}; delete inv.L.equip.pack; inv.L.gold = 0; inv.changed(); }, () => dropAll(ctx, area, lost, 'Someone', at))();
     const lies = await until('the backpack on the ground', () => p.of('items').flatMap((m) => m.packs || []).find((k) => k[2] === 'Someone'));
-    assert.deepEqual([lies[1], lies[2]], [3, 'Someone'], 'the ring, the sword and the gold are in it');
+    assert.deepEqual([lies[1], lies[2]], [3, 'Someone'], 'two swords and the gold are in it');
     p.send({ t: 'pickup', gid: lies[0] });
-    await until('the backpack is worn', () => inv.L.equip.pack === 2854);
-    assert.equal(inv.L.gold, 55);
-    for (const id of [3031, 3264]) assert.ok(inv.L.bag.includes(id), `item ${id} is back`);
+    await until('the backpack is worn', () => inv.L.equip.pack === 1988);
+    assert.equal(inv.L.stack[2148], 55);
+    for (const id of [2376, 2383]) assert.ok(inv.L.bag.includes(id), `item ${id} is back`);
     assert.ok(!inv.L.bag.includes(2509), 'what was worn lies beside it');
   }
   ws.close();

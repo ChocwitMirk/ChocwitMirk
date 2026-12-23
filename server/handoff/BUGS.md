@@ -56,6 +56,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 ## Fixed: online play
 - The dwarven halls' people and Pickle and Fickle said they couldn't help you (498)
 - Other players were drawn bare for a moment while their class outfit loaded (498)
+- Things on the ground right beside a person couldn't be picked up, single player too (498)
+- A backpack lost by dying fell apart into up to 20 loose things, which you couldn't pick up again without a backpack (498)
 - The Oracle never offered her outfit hunts, so nobody could earn a helmet, hood, hat or cape (492)
 - Other players were drawn wearing every helmet and cape, earned or not (489)
 - Other players' alternate outfit style, hat and outfit colours never showed, and your own were forgotten at log-out (489)
