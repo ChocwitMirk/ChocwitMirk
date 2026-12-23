@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S43, third security review**, of everything added since 0.0.58. Levitating respects walls, floors and drawbridges; starting training again
   and again gains nothing; the Oracle changes no class in a fight between players or with marked eyes; only the look you were
   given is passed on when you shapeshift; dead players open no drops, and a failed save no longer uses one up; asking for taken
-  account names runs out after 40 in an hour. The server window says so when an account becomes an admin. (PR_LINK)
+  account names runs out after 40 in an hour. The server window says so when an account becomes an admin. ([PR 533](https://github.com/ChocwitMirk/ChocwitMirk/pull/533))
 
 ## 0.0.112 (2026-12-23)
 
