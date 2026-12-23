@@ -161,3 +161,34 @@ test('creatures on high mountains stand on them, not inside', async () => {
   }
   assert.ok(high > 10, `${high} creatures above 50 m`);
 });
+
+test('deer spread out over their whole island, as in single player, and come back away from players', async () => {
+  const w = await createWorld({ game, startArea: 'island', keys: ['island'] });
+  const { ctx } = makeCtx(); ctx.world = { ...w };
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('island'), area = w.get('island').world, deer = C.all.filter((r) => r.kind === 'Deer');
+  const { spreadSpot } = game['app/game/map-spawns.js'], slots = C.slots.filter((s) => s.kind === 'Deer');
+  assert.ok(deer.length >= 12, `${deer.length} deer`);
+  // the closest other deer: a few metres when each herd fills its own small circle
+  const near = deer.map((a) => Math.min(...deer.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.z - b.z)))).sort((a, b) => a - b);
+  assert.ok(near[near.length >> 1] > 15, `the usual distance to the next deer is ${near[near.length >> 1].toFixed(1)} m`);
+  for (const r of deer) {
+    const home = r.slot.from.pos;
+    assert.ok(Math.hypot(r.x - home[0], r.z - home[2]) < 130, 'within reach of its spawn area');
+    assert.equal(r.z < -235, home[2] < -235, 'on its own island');
+    assert.ok(!area.isDeepWater(r.x, r.z) && !C.sim._wet(r.x, r.z), 'on dry land');
+  }
+  // one is killed while a player stands in the middle of its spawn area: another comes back, but not in front of them
+  const home = slots[0].from.pos, s = { id: 1, area: 'island', pos: { x: home[0], y: 0, z: home[2], yaw: 0 }, character: { id: 1 }, send() {} };
+  ctx.players.set(1, s);
+  const gone = slots[0].alive[0], before = slots[0].alive.length; gone.gone = true; C.remove(gone);
+  C.sim.update = () => {};   // nobody wanders off
+  ctx.tick.now += 50; creatures.tick(ctx);
+  assert.equal(slots[0].alive.length, before - 1);
+  ctx.tick.now += (slots[0].respawn + 1) * 1000; creatures.tick(ctx);
+  assert.equal(slots[0].alive.length, before, 'back after its time');
+  const back = slots[0].alive.at(-1);
+  assert.ok(Math.hypot(back.x - s.pos.x, back.z - s.pos.z) >= 12);
+  // never on somebody's building
+  assert.equal(spreadSpot(slots[0].from, { areaKey: 'island', world: area, stand: game['app/game/zones.js'].findStandSpot, others: [], near: [], wet: () => false, built: () => true }), null);
+});
