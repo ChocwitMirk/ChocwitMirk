@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - Going back to a backup: type `backups`, then `restore <number>`, in the server window. If the database is damaged and the server cannot start, it says which file to copy where. The old database is always kept.
 - Every backup is checked, and a damaged database can no longer push the good copies out. The database is checked at each start.
-- The server also backs up when it starts, and keeps the last copy of each day for 14 days. (PR_LINK)
+- The server also backs up when it starts, and keeps the last copy of each day for 14 days. ([PR 566](https://github.com/ChocwitMirk/ChocwitMirk/pull/566))
 
 ## 0.0.124 (2026-12-23)
 
