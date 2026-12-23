@@ -82,7 +82,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Blueberry bushes on the Home Island and wild mushrooms couldn't be picked (469)
 - The Home Island's stash chest opened but refused to take anything (469)
 - The Farmer's Catalog on the Home Island refused to talk or sell (464)
-- The Oracle refused to talk; a character keeps its vocation online, so she says to make a new character for another one (464)
+- The Oracle refused to talk (464; since 519 she also gives and changes classes online)
 - Creatures could appear on top of players' foundations (464)
 - Milking cows, digging up graves, making snowballs and digging in sand put nothing in your backpack (457, 461, 464)
 - The maps had far fewer creatures than in single player: wildlife, sewer rats, sheep and the sand island's minotaurs were missing (460)
