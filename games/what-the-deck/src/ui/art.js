@@ -74,6 +74,9 @@
     clone: O(14, 14, 8, '#5fd0a8') + I('M3 36Q4 23 14 23T25 36Z', '#5fd0a8') + O(26, 14, 8, '#a4ecd1') + I('M15 36Q16 23 26 23T37 36Z', '#a4ecd1'),
     dragon: I('M3 15 13 6 16 11Q28 9 30 18L22 20 30 25Q24 33 11 30 4 25 3 15Z', '#2ba35a') + `<circle cx="14" cy="17" r="2.400" fill="${INK}"/>` + I('M28 22Q34 17 38 22 34 24 38 29 31 31 27 26Z', '#ff7a59'),
   };
+  /* Line icons for the round buttons. */
+  const UI = { book: 'M4 5Q8 3 12 6 16 3 20 5V19Q16 17 12 20 8 17 4 19ZM12 6V20', gear: 'M12 3V6M12 18V21M3 12H6M18 12H21M5.600 5.600 7.800 7.800M16.200 16.200 18.400 18.400M18.400 5.600 16.200 7.800M7.800 16.200 5.600 18.400M17 12A5 5 0 1 1 7 12 5 5 0 1 1 17 12Z', pause: 'M8 5V19M16 5V19', log: 'M8 6H20M8 12H20M8 18H20M4 6H4.100M4 12H4.100M4 18H4.100', mask: 'M4 9Q12 3 20 9 21 20 12 21 3 20 4 9ZM8.500 11.500H9M15 11.500H15.500M8.500 15.500Q12 18.500 15.500 15.500M4 9 2 4M20 9 22 4' };
+  A.ui = id => `<svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI[id]}" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   A.item = id => `<svg class="icon" viewBox="0 0 40 40" aria-hidden="true">${ICON[id]}</svg>`;
   A.box = () => `<svg class="icon" viewBox="0 0 40 40" aria-hidden="true">${I('M5 14H35V36H5Z', '#ff7a59') + I('M3 8H37V16H3Z', '#ffa285') + I('M17 8H23V36H17Z', '#ffd9a8') + L('M20 8Q10-3 8 4T20 8 32 4 20 8')}</svg>`;
   A.bomb = n => `<svg class="bombicon" viewBox="0 0 44 48" aria-hidden="true"><path d="M27 12Q32 2 39 8" fill="none" stroke="#c98d4a" stroke-width="4" stroke-linecap="round"/><path class="spark" d="M40 1 42 6 44 9 40 11 37 14 36 9 34 5 38 5Z" fill="#ffd23f"/><circle cx="20" cy="29" r="17" fill="#33213a" stroke="${CREAM}" stroke-width="3"/><path d="M9 23Q12 16 19 16" stroke="#8d7497" stroke-width="3" fill="none" stroke-linecap="round"/>${text(20, 37, 22, n, '#fff')}</svg>`;

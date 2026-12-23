@@ -59,7 +59,7 @@
   D.pause = () => D.open(`<h2>Paused</h2><div class="row"><button class="primary big" data-dlg="close">Resume</button><button data-dlg="settings">Settings</button><button data-dlg="rules">Rules</button><button data-dlg="restart">Restart match</button><button data-dlg="menu">Main menu</button></div>`, 'over');
   D.over = function (v, wins, played) {
     const won = v.winner === v.me, p = v.players[v.winner];
-    D.open(`${won ? A.item('gamble').replace('class="icon"', 'class="icon" style="width:110px"') : A.face(v.winner - 1, 'happy')}<h2>${won ? 'You win!' : esc(p.name) + ' wins!'}</h2>
+    D.open(`${won ? A.me('happy') : A.face(v.winner - 1, 'happy')}<h2>${won ? 'You win!' : esc(p.name) + ' wins!'}</h2>
       <ol>${v.players.slice().sort((a, b) => a.count - b.count).map(q => `<li><span>${q.id === v.me ? 'You' : esc(q.name)}</span><b>${plural(q.count, 'card')}</b></li>`).join('')}</ol>
       <p>${plural(v.turnNo, 'turn')} this match. You have won ${wins} of ${played}.</p>
       <div class="row"><button class="primary big" data-dlg="restart">Rematch</button><button data-dlg="menu">Main menu</button></div>`, 'over');

@@ -31,19 +31,22 @@
     const a = W.scene.screen(p), h = W.scene.head(p), x = Math.max(innerWidth < 560 ? 36 : 54, Math.min(innerWidth - (innerWidth < 560 ? 36 : 54), a.x));
     return `left:${Math.round(x)}px;top:${Math.round(a.y)}px;--head:${Math.round(h.y - a.y)}px;`;
   }
+  let said = {}, seatsNow = '';
   T.seats = function (v, moods, bubbles) {
     const n = v.players.length, order = [];
     for (let i = 1; i < n; i++) order.push(v.players[(v.me + i) % n]);
     const mid = (order.length - 1) / 2;
     const S = W.scene;
-    $('seats').innerHTML = order.map((p, i) => {
+    const html = order.map((p, i) => {
       const bombs = v.bombs.filter(b => b.p === p.id), now = v.turn && v.turn.p === p.id && v.winner === null;
       return `<div class="seat${now ? ' now' : ''}" id="seat-${p.id}" style="${S ? place(p.id) : ''}--arc:${Math.round(Math.pow(Math.abs(i - mid) / Math.max(mid, 1.5), 2) * 34)}px">` +
         (S ? '' : A.face(p.id - 1, mood(v, p, moods[p.id]))) + (bombs.length ? `<div class="bombs">${bombs.map(b => A.bomb(b.count)).join('')}</div>` : '') +
         `<div class="plate"><b>${esc(p.name)}</b><div class="n"><span title="Cards" aria-label="${p.count === null ? 'cards hidden' : plural(p.count, 'card')}">${A.back()}${p.count === null ? '?' : p.count}</span>` +
         (v.cfg.powerups ? `<span title="Power-ups" aria-label="${plural(p.items, 'power-up')}">${A.box()}${p.items}</span>` : '') + `</div><div class="tags">${p.last === 'declared' ? '<span class="tag last">LAST CARD</span>' : ''}${tags(v, p)}</div></div>` +
-        (p.callable ? `<button class="callout" data-callout="${p.id}">Call out</button>` : '') + (bubbles[p.id] ? `<div class="bubble">${esc(bubbles[p.id])}</div>` : '') + '</div>';
+        (p.callable ? `<button class="callout" data-callout="${p.id}">Call out</button>` : '') + (bubbles[p.id] ? `<div class="bubble${said[p.id] === bubbles[p.id] ? '' : ' new'}">${esc(bubbles[p.id])}</div>` : '') + '</div>';
     }).join('');
+    said = Object.assign({}, bubbles);
+    if (html !== seatsNow || !$('seats').firstChild) { seatsNow = html; $('seats').innerHTML = html; } // left alone when nothing changed, so its animations aren't restarted
   };
   T.center = function (v) {
     const d = $('deck');
@@ -107,7 +110,7 @@
   };
   T.render = function (v, moods, bubbles) {
     T.status(v); T.hand(v); T.dock(v);
-    if (W.scene) { T.fit(); T.sync(v, moods); }
+    if (W.scene) { T.fit(); T.me(); T.sync(v, moods); }
     T.seats(v, moods, bubbles); T.center(v);
   };
   T.sync = (v, moods) => { if (W.scene) W.scene.sync(v, p => mood(v, p, moods[p.id])); };
@@ -116,6 +119,11 @@
   T.fit = function (force) {
     const top = $('game').querySelector('header').offsetHeight, foot = $('me').offsetHeight, r = { x: 0, y: top, w: innerWidth, h: Math.max(160, innerHeight - top - foot) }, k = [r.w, r.h, r.y].join();
     if (k !== last || force) { last = k; document.documentElement.style.setProperty('--foot', foot + 'px'); W.scene.layout(r); }
+  };
+  /* Your jester sits on the status chip, at the left end of your cards. */
+  T.me = () => {
+    const r = $('statusRow').getBoundingClientRect(), small = innerWidth <= 760, h = Math.max(74, Math.min(small ? 124 : 190, innerHeight * (small ? 0.15 : 0.26)));
+    W.scene.seat = { x: Math.max(r.left + h * 0.5, h * 0.8), y: r.top + 8, h };
   };
   T.forgetFit = () => { last = ''; };
 

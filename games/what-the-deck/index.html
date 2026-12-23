@@ -6,23 +6,25 @@
 <meta name="description" content="What the Deck?! A color and number matching party card game against computer opponents, with power-ups and a ticking Time Bomb.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="src/ui/style.css?v=20261221">
+<link rel="stylesheet" href="src/ui/style.css?v=20261222">
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <main id="menu" class="screen">
   <div class="menu-art" id="menuArt" aria-hidden="true"></div>
-  <div class="menu-body">
-    <h1>What the Deck?!</h1>
-    <p class="lede">Empty your hand first. Everyone else will try to ruin that.</p>
-    <div class="menu-actions"><button id="btnPlay" class="big primary">Play against bots</button><button id="btnContinue" class="big" hidden>Continue match</button></div>
-    <fieldset id="modes"><legend>Mode</legend><div class="chips" id="modeChips"></div><p id="modeText"></p></fieldset>
-    <div class="field"><span id="lblPlayers">Players</span><div class="chips" id="playerChips" role="group" aria-labelledby="lblPlayers"></div></div>
-    <div class="field" id="worldRow"><span id="lblWorld">Setting</span><div class="chips" id="worldChips" role="group" aria-labelledby="lblWorld"></div></div>
-    <div id="custom" hidden></div>
-    <p id="setupProblem" role="alert"></p>
-    <div class="menu-links"><button id="btnRules" class="quiet">Rules and power-ups</button><button id="btnSettings" class="quiet">Settings</button></div>
-    <p class="fine">Offline prototype <span id="version"></span>. Every opponent is a bot.</p>
+  <div class="menu-top">
+    <div id="worldRow" role="group" aria-label="Setting"></div>
+    <h1 id="logo" aria-label="What the Deck?!"></h1>
+    <nav class="medals" aria-label="Extras">
+      <button id="btnBooth" class="medal"><span>Your face</span></button>
+      <button id="btnRules" class="medal"><span>Rules</span></button>
+      <button id="btnSettings" class="medal"><span>Settings</span></button>
+    </nav>
+  </div>
+  <div class="menu-dock">
+    <div class="who"><p id="playersText"></p><div class="tokens" id="playerChips" role="group" aria-label="Players"></div><button id="btnCast" type="button"></button></div>
+    <div class="pick"><p id="modeText" aria-live="polite"></p><div id="modeChips" role="group" aria-label="Mode"></div></div>
+    <div class="menu-actions"><button id="btnPlay" class="big primary">Play</button><button id="btnContinue" class="big" hidden>Continue match</button><button id="btnCustom" hidden>Change the rules</button><p id="setupProblem" role="alert"></p><p class="fine">Version <span id="version"></span>. Every opponent is a bot.</p></div>
   </div>
 </main>
 
@@ -30,9 +32,9 @@
   <header>
     <span id="modeName"></span>
     <span class="grow"></span>
-    <button id="btnLog" class="quiet">Log</button>
-    <button id="btnHelp" class="quiet">Rules</button>
-    <button id="btnPause" class="quiet">Pause</button>
+    <button id="btnLog" class="medal"><span>Log</span></button>
+    <button id="btnHelp" class="medal"><span>Rules</span></button>
+    <button id="btnPause" class="medal"><span>Pause</span></button>
   </header>
   <section id="table" aria-label="Table">
     <div id="felt"></div>
@@ -56,18 +58,21 @@
 </main>
 
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
-<script src="src/catalog.js?v=20261221"></script>
-<script src="src/engine.js?v=20261221"></script>
-<script src="src/bots.js?v=20261221"></script>
-<script src="vendor/three-0.160.0.js?v=20261221"></script>
-<script src="src/ui/art.js?v=20261221"></script>
-<script src="src/ui/cards.js?v=20261221"></script>
-<script src="src/ui/creatures.js?v=20261221"></script>
-<script src="src/ui/scene.js?v=20261221"></script>
-<script src="src/ui/sound.js?v=20261221"></script>
-<script src="src/ui/audio-data.js?v=20261221" async></script>
-<script src="src/ui/table.js?v=20261221"></script>
-<script src="src/ui/dialogs.js?v=20261221"></script>
-<script src="src/ui/app.js?v=20261221"></script>
+<dialog id="customDlg" aria-label="Custom rules"><div id="custom"></div></dialog>
+<script src="src/catalog.js?v=20261222"></script>
+<script src="src/engine.js?v=20261222"></script>
+<script src="src/bots.js?v=20261222"></script>
+<script src="vendor/three-0.160.0.js?v=20261222"></script>
+<script src="src/ui/art.js?v=20261222"></script>
+<script src="src/ui/cards.js?v=20261222"></script>
+<script src="src/ui/creatures.js?v=20261222"></script>
+<script src="src/ui/jesters.js?v=20261222"></script>
+<script src="src/ui/scene.js?v=20261222"></script>
+<script src="src/ui/sound.js?v=20261222"></script>
+<script src="src/ui/audio-data.js?v=20261222" async></script>
+<script src="src/ui/table.js?v=20261222"></script>
+<script src="src/ui/dialogs.js?v=20261222"></script>
+<script src="src/ui/booth.js?v=20261222"></script>
+<script src="src/ui/app.js?v=20261222"></script>
 </body>
 </html>

@@ -115,6 +115,20 @@
     x.beginPath(); x.arc(w / 2, h / 2, 93, 0, TAU); x.fillStyle = '#2a0a2c'; x.fill(); word(x, '?!', w / 2, h / 2, 138);
     return cv;
   }
+  /* One card per game mode, for the menu: color, gem and what sits on it. */
+  const MODE = { classic: ['red', '7'], quick: ['yellow', 'bolt'], chaos: [null, '?!'], nomercy: ['red', '+8', ['#ff8f8f', '#6e0f22', '#14020a']], potato: ['yellow', 'bomb', ['#ffd08a', '#e2571a', '#4a0f04']], pure: ['blue', 'double'], custom: ['green', 'gear'] };
+  function paintMode(id, name) {
+    const [cv, x] = canvas(), [col, mark, own] = MODE[id] || MODE.custom, p = own || PAL[col] || ['#d59aff', '#5a2a86', '#0d0518'], s = col ? shape(col) : 'circle', cy = h * 0.42;
+    base(x, () => { const g = x.createRadialGradient(w / 2, cy, 20, w / 2, h / 2, h * 0.62); g.addColorStop(0, mix(p[1], p[0], 0.35)); g.addColorStop(0.45, p[1]); g.addColorStop(1, p[2]); x.fillStyle = g; x.fillRect(0, 0, w, h); rays(x, '#ffffff14', 14); });
+    if (col) gem(x, s, w / 2, cy, s === 'star' ? 140 : s === 'triangle' ? 134 : 122, p, 11); else [['red', -1, -1], ['blue', 1, -1], ['yellow', -1, 1], ['green', 1, 1]].forEach(([k, a, b]) => gem(x, shape(k), w / 2 + a * 78, cy + b * 82, 58, PAL[k], 6));
+    const ty = cy + (s === 'triangle' && col ? 28 : 4);
+    if (mark === 'double') glyph(x, mark, w / 2, ty, 3.3);
+    else if (mark === 'bolt' || mark === 'gear') { const d = new Path2D(mark === 'bolt' ? 'M5-22-17 6H-3L-8 23 17-6H2L10-22Z' : Array.from({ length: 16 }, (_, i) => [0, 1].map(k => { const a = (i + k * 0.5 - 0.25) / 16 * TAU, q = i % 2 ? 16 : 23; return `${i || k ? 'L' : 'M'}${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join('')).join('') + 'ZM8 0A8 8 0 1 0-8 0 8 8 0 1 0 8 0Z'); x.save(); x.translate(w / 2, ty); x.scale(3.1, 3.1); x.lineJoin = 'round'; x.shadowColor = '#000a'; x.shadowBlur = 8; x.shadowOffsetY = 5; x.strokeStyle = INK; x.lineWidth = 8; x.stroke(d); x.shadowColor = 'transparent'; const g = x.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, '#fff'); g.addColorStop(1, '#ffdf9e'); x.fillStyle = g; x.fill(d, 'evenodd'); x.restore(); }
+    else if (mark === 'bomb') { x.save(); x.translate(w / 2 - 6, ty + 12); x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = 24; x.beginPath(); x.moveTo(38, -52); x.quadraticCurveTo(58, -96, 86, -76); x.stroke(); x.strokeStyle = '#ffdf9e'; x.lineWidth = 11; x.stroke(); const g = x.createRadialGradient(-24, -28, 6, 0, 0, 72); g.addColorStop(0, '#8d7497'); g.addColorStop(0.4, '#33213a'); g.addColorStop(1, '#0d0512'); x.fillStyle = g; x.strokeStyle = '#ffe9c0'; x.lineWidth = 7; x.shadowColor = '#000a'; x.shadowBlur = 16; x.beginPath(); x.arc(0, 0, 66, 0, TAU); x.fill(); x.stroke(); x.shadowColor = 'transparent'; x.fillStyle = '#ffd23f'; x.strokeStyle = INK; x.lineWidth = 5; poly(x, outline('star').map(([a, b]) => [92 + a * 25, -80 + b * 25])); x.stroke(); x.fill(); x.restore(); word(x, '3', w / 2 - 6, ty + 14, 84, '#ff9a5a'); }
+    else word(x, mark, w / 2, ty, mark.length > 1 ? 142 : 180);
+    let size = 66; x.font = `${size}px "Lilita One", Impact, sans-serif`; size = Math.min(size, size * (w - 104) / x.measureText(name).width); word(x, name, w / 2, h - 84, size);
+    return cv;
+  }
   const keyOf = (c, m) => (c ? [c.kind, c.color, c.value, m || 1].join() : 'back');
   W.cards = {
     w, h, PAL, gem, shape, key: keyOf,
@@ -127,6 +141,7 @@
   const img = (c, m) => { const k = keyOf(c, m); return `<img class="card" alt="" src="${urls[k] || (urls[k] = W.cards.canvas(c, m).toDataURL('image/webp', 0.92))}">`; };
   A.card = (c, mult) => img(c, mult);
   A.back = () => img(null);
+  A.mode = (id, name) => { const k = 'mode' + id; return `<img class="card" alt="" draggable="false" src="${urls[k] || (urls[k] = paintMode(id, name).toDataURL('image/webp', 0.92))}">`; };
   const gems = {};
   A.shape = color => { if (!gems[color]) { const c = document.createElement('canvas'); c.width = c.height = 128; gem(c.getContext('2d'), shape(color), 64, 66, 46, PAL[color], 6); gems[color] = c.toDataURL(); } return `<img class="shape" alt="" src="${gems[color]}">`; };
 })(globalThis);

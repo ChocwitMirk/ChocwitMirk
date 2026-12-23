@@ -7,6 +7,24 @@ From the C31 thread's second home island playthrough (a new Knight, levels 8 to 
 - Online, other players were drawn bare for a moment while their class outfit loaded.
 - Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/creatures.mjs, server/src/npcs.mjs, server/test/npcs.test.mjs, server/test/cave-floors.test.mjs
 - Tested: all 358 server tests. The fixes were played online in a browser by the first thread; not played by hand.
+
+## 2026-12-22 14:40 ET · Grok · GCA V1 v1.0.105: Hip Hugger dancers use the new rigged model
+
+- The stage dancers and the people dancing on the floor of the Hip Hugger are now the attached `hip-hugger-dancer.glb` (1.70 m, feet on the floor, facing the dance floor on stage). The DJ, bartender, dirty cop, police and street NPCs are unchanged.
+- The model's animation clips are static rest poses, so the `SmartRigArmature` bones are posed to the club beat: hip sway, knee bounce, arm wave, and a spin when you tip a stage dancer. During the dirty-cop panic they duck.
+- `BakedMaterial` was a flat grey because the original FBX textures were missing. It now uses the same tan as the `cheeks` materials, and the material name is unchanged so a texture can be dropped on later.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/characters/hip-hugger-dancer.glb` (+ `assets-js` copy).
+- Rollback revision: `e042af9`
+
+## 2026-12-22 20:42 ET · Claude · What the Deck?!: new menu, new characters, jesters with your face
+CM: "The menu needs to look more like the game and less like the generic claude menus. The character models need to look better. You need to be able to upload a picture of your face that can go onto the front of the jester character models"
+- **Menu.** The logo is a hand of the game's own cards, each mode is a painted card, and players are picked with character tokens. Rules, settings, pause and win screens share the same card look. The two "not built yet" modes (Team Battle and Survival) are off the menu.
+- **Characters.** All seven bots are re-sculpted with painted eyes, brows, mouths, arms and hands.
+- **Jesters.** The contestants and five hats from Jacko'd Up are in the game. "Swap bots for jesters" on the menu seats them, and your own jester always sits by your hand.
+- **Your face.** "Your face" on the menu opens the Jester booth: pick a photo, line it up, choose a hat and a name, for you or any of the other seven jesters. Photos stay in the browser and are never uploaded.
+- **Animations.** Cards are dealt, twirl and land with a bounce, the camera glides, characters throw, flinch, point and celebrate, and whoever has the most cards at the end gets the Loser Hat.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new jesters.js and booth.js)
+- Tested headless in Chrome at desktop, tablet and phone sizes: the photo booth, Custom rules, Continue, no-3D mode, and full matches with 3, 5 and 8 players. Not tested on a real phone or in Safari.
 - Rollback revision: `a68fbc0`
 
 ## 2026-12-22 19:21 ET · Claude · Looting Legends v0.7.407: poisonous creatures poison you
