@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.124 (2026-12-23)
+
+- A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. (PR_LINK)
+
 ## 0.0.123 (2026-12-23)
 
 - **CM's answer to Q6** No home raids below level 20, zombie raids from level 30, fire raids from level 40 (game v0.7.425)

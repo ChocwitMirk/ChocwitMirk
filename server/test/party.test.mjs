@@ -18,7 +18,7 @@ function server(t) {
   const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:');
   const rat = { nid: 7, kind: 'Rat', x: 1, y: 0, z: 0, radius: 0.3, def: { name: 'Rat', experience: 100, loot: [{ id: 2148, chance: 100000 }] } };
   const sim = { list: [rat], hit: (r) => { r.dead = true; return 20; } };
-  const ctx = { db, game, players: new Map(), config: { world: { xp_rate: 1, loot_rate: 1 }, server: {} }, tick: { n: 0, now: clock.now }, log, creatures: new Map([['rookgaard', { sim, byNid: () => rat }]]), ...createEvents(log) };
+  const ctx = { db, game, players: new Map(), config: { world: { xp_rate: 1, loot_rate: 1 }, server: {} }, tick: { n: 0, now: clock.now }, log, world: { get: () => ({ world: { wallBetween: () => false } }) }, creatures: new Map([['rookgaard', { sim, byNid: () => rat }]]), ...createEvents(log) };
   for (const p of [chat, combat, loot, party]) p.start(ctx);
   t.after(() => { assert.deepEqual(errors, []); db.close(); });
   const step = (ms = 1000) => { clock.now += ms; ctx.tick.now = clock.now; ctx.tick.n = 20; party.tick(ctx); };
