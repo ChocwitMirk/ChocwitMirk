@@ -1,3 +1,16 @@
+## 2026-12-22 22:45 ET · Claude · Motorcycle Metalhead Apocalypse: Batflies stay out of buildings, and a smoother game
+Freddy: "the bat creatures shouldnt be able to fly into buildings and the game needs to run smoother"
+- Batflies now collide with walls, towers, cars and trees while flying, and steer over or around them. Whole building footprints are closed to them, including doorways, windows and open garage sides, and they no longer hang from ceilings indoors. They can still land on roofs.
+- Batflies on foot can't hit you through a wall or from the roof above you.
+- 18 scenery models were far more detailed than they needed to be (one rock pile was 233,000 triangles, drawn 20 times). They are slimmed down, some with smaller textures. A city view drops from about 10 million triangles a frame to about 2 million, and the models are about 100 MB smaller to download.
+- Lights use a fixed set of 8 real lights that follow the brightest ones near you. A grenade no longer makes the game rebuild its shaders.
+- City shaders and textures are prepared from the menu and the hub instead of all at once at the rift.
+- Bullet, spit and line-of-sight checks use a search tree (three-mesh-bvh, MIT).
+- Automatic resolution now works in every area, starts below 45 fps and can go down to 60%.
+- Files: games/motorcycle-metalhead/index.html, 18 models under games/motorcycle-metalhead/assets/models/
+- Tested in a headless browser with software graphics: six Batfly situations with 7 bats for a minute each, before and after pictures of six views, and the boss arena and labyrinth. Not played by hand or on a real graphics card.
+- Rollback revision: `e654243`
+
 ## 2026-12-22 22:45 ET · Claude · Looting Legends v0.7.411: what you lost when you die online, and where it is unsafe (PR 503)
 From the Elite PC test of the server (thread C31).
 - Online, when you get up after dying, the game says which backpack and gear you lost, as single player does.
