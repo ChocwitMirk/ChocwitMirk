@@ -369,7 +369,8 @@ function installFactLecterns(blockers){
     const chosen=[];
     // Spread the lecterns: each new one goes as far as possible from the others.
     const cx=(area.minX+area.maxX)/2,cz=(area.minZ+area.maxZ)/2;
-    while(chosen.length<theme.facts.length&&spots.length){
+    const wanted=theme.facts.length+(galleryQuizzes[room]?1:0);
+    while(chosen.length<wanted&&spots.length){
       let best=-1,bestScore=-Infinity;
       spots.forEach((spot,i)=>{
         const nearest=chosen.length?Math.min(...chosen.map(c=>Math.hypot(c.x-spot.x,c.z-spot.z))):100-Math.hypot(spot.x-cx,spot.z-cz)*.01;
@@ -377,6 +378,14 @@ function installFactLecterns(blockers){
       });
       if(chosen.length&&bestScore<3.2)break;
       chosen.push(spots.splice(best,1)[0]);
+    }
+    // The kiosk takes the spot nearest the room's centre; fact stands take the rest.
+    if(galleryQuizzes[room]&&chosen.length){
+      // Keep the kiosk well clear of episode screens so it never stands in front of one.
+      const clear=spot=>screenSpots.every(s=>Math.hypot(spot.x-s.x,spot.z-s.z)>7);
+      const score=spot=>Math.hypot(spot.x-cx,spot.z-cz)+(clear(spot)?0:1000);
+      let k=0;chosen.forEach((spot,i)=>{if(score(spot)<score(chosen[k]))k=i;});
+      const [spot]=chosen.splice(k,1);addKiosk(room,spot.x,spot.z,spot.facing);
     }
     chosen.forEach((spot,i)=>{
       const [title,text]=theme.facts[i];
@@ -682,29 +691,6 @@ function buildCrystal(x,z){
   return ()=>pulse(6,p=>{const k=Math.sin(Math.min(1,p)*Math.PI);crystal.emissiveIntensity=.3+k*2.2;light.intensity=k*3;});
 }
 
-function buildTornado(x,z){
-  const h=plinth(x,z,1.3,.25,0x3a4148);
-  const funnel=new THREE.Group();funnel.position.set(x,h,z);scene.add(funnel);exhibitGroups.push(funnel);
-  const glass=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,3.6,32,1,true),new THREE.MeshPhysicalMaterial({color:0xbfd8e6,transparent:true,opacity:.16,roughness:.05,side:THREE.DoubleSide,depthWrite:false}));
-  glass.position.y=1.8;funnel.add(glass);
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.12,32),exhibitMat(0x3a4148));cap.position.y=3.62;funnel.add(cap);
-  const count=900,positions=new Float32Array(count*3),seeds=[];
-  for(let i=0;i<count;i++)seeds.push([Math.random(),Math.random()*Math.PI*2,Math.random()]);
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-  const points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0x9fb3c0,size:.05,transparent:true,opacity:.8,depthWrite:false}));
-  funnel.add(points);
-  let strength=1;
-  animatedExhibits.push(t=>{
-    const boost=strength>interactionClock?2.6:1;
-    seeds.forEach(([hgt,phase,jit],i)=>{
-      const y=((hgt+t*.12*boost)%1)*3.4+.05,r=.08+y*.24*(1+.3*Math.sin(t*.7)),a=phase+t*(3.5*boost)-y*.8;
-      positions[i*3]=Math.cos(a)*r*(1+jit*.25)+Math.sin(t*1.3+y)*.06;positions[i*3+1]=y;positions[i*3+2]=Math.sin(a)*r*(1+jit*.25);
-    });
-    geometry.attributes.position.needsUpdate=true;
-  });
-  return ()=>{strength=interactionClock+6;};
-}
-
 // Value noise for rock surfaces.
 function hash3(x,y,z){const n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return n-Math.floor(n);}
 function noise3(x,y,z){
@@ -861,85 +847,238 @@ function buildAmmonite(x,z,colors=[0xc9a77c,0x8a6a45],name='ammonite'){
   animatedExhibits.push(t=>{shell.rotation.y=.4+Math.sin(t*.2)*.4;});
 }
 
+// Tornado in a storm chamber: dark rotating cloud deck, a dense funnel of
+// dust, debris swirling at the base and a small farm scene to give it scale.
+function buildTornado(x,z){
+  const h=plinth(x,z,1.3,.25,0x3a4148);
+  const funnel=new THREE.Group();funnel.position.set(x,h,z);funnel.name='Gallery_TornadoChamber';scene.add(funnel);exhibitGroups.push(funnel);
+  const glass=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,3.6,40,1,true),new THREE.MeshPhysicalMaterial({color:0xbfd8e6,transparent:true,opacity:.14,roughness:.05,side:THREE.DoubleSide,depthWrite:false}));
+  glass.position.y=1.8;funnel.add(glass);
+  const metal=new THREE.MeshStandardMaterial({color:0x3a4148,metalness:.6,roughness:.4});
+  for(const y of [.03,3.62]){const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.12,40),metal);ring.position.y=y;funnel.add(ring);}
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4;const post=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,3.6,8),metal);post.position.set(Math.cos(a)*1.18,1.8,Math.sin(a)*1.18);funnel.add(post);}
+  // Ground: grassy field with a dirt path.
+  const fieldCanvas=noiseCanvas(256,(g,s)=>{g.fillStyle='#6d8f3c';g.fillRect(0,0,s,s);for(let i=0;i<1500;i++){g.fillStyle=`rgba(${Math.random()<.5?'60,90,30':'150,170,80'},.4)`;g.fillRect(Math.random()*s,Math.random()*s,2,3);}g.strokeStyle='#8a6b45';g.lineWidth=14;g.beginPath();g.moveTo(0,s*.7);g.quadraticCurveTo(s*.5,s*.5,s,s*.8);g.stroke();});
+  const field=new THREE.Mesh(new THREE.CircleGeometry(1.14,40),new THREE.MeshStandardMaterial({map:canvasTexture(fieldCanvas),roughness:1}));
+  field.rotation.x=-Math.PI/2;field.position.y=.1;funnel.add(field);
+  // Small barn, fence and trees for scale.
+  const barn=new THREE.Group();barn.position.set(.55,.1,.45);barn.rotation.y=-.6;funnel.add(barn);
+  const red=exhibitMat(0x9b2b22),white=exhibitMat(0xf1ede4);
+  const walls=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.22),red);walls.position.y=.1;barn.add(walls);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.34,3),exhibitMat(0x3e3a38));roof.rotation.z=Math.PI/2;roof.rotation.x=Math.PI/6;roof.position.y=.25;barn.add(roof);
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(.08,.12),white);door.position.set(.161,.06,0);door.rotation.y=Math.PI/2;barn.add(door);
+  for(let i=0;i<9;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.015,.07,.015),white);const a=-1.6+i*.14;post.position.set(Math.cos(a)*.9,.14,Math.sin(a)*.9);funnel.add(post);}
+  for(const [tx,tz] of [[-.6,.5],[-.7,.2],[.2,.8]]){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.14,6),exhibitMat(0x5b4029));trunk.position.set(tx,.17,tz);funnel.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.08,1),exhibitMat(0x3d6b2a,{flatShading:true}));crown.position.set(tx,.28,tz);funnel.add(crown);}
+  // Storm cloud deck under the lid.
+  const cloudMat=new THREE.MeshStandardMaterial({color:0x4a515a,roughness:1,transparent:true,opacity:.92});
+  const cloud=new THREE.Group();cloud.position.y=3.3;funnel.add(cloud);
+  for(let i=0;i<26;i++){const a=i*2.4,r=Math.sqrt(i/26)*.95;const puff=new THREE.Mesh(new THREE.SphereGeometry(.22+((i*7)%4)*.05,14,10),cloudMat);puff.position.set(Math.cos(a)*r,-((i*3)%4)*.04,Math.sin(a)*r);puff.scale.y=.55;cloud.add(puff);}
+  // Funnel and debris particles.
+  const count=1800,positions=new Float32Array(count*3),colors=new Float32Array(count*3),seeds=[];
+  for(let i=0;i<count;i++){seeds.push([Math.random(),Math.random()*Math.PI*2,Math.random()]);const c=.45+Math.random()*.25;colors.set([c,c*.96,c*.9],i*3);}
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  const points=new THREE.Points(geometry,new THREE.PointsMaterial({vertexColors:true,size:.055,transparent:true,opacity:.85,depthWrite:false}));
+  points.frustumCulled=false;funnel.add(points);
+  const debrisGeo=new THREE.BoxGeometry(.03,.012,.02),debrisMat=exhibitMat(0x6b4a2f);
+  const debris=new THREE.InstancedMesh(debrisGeo,debrisMat,40);funnel.add(debris);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
+  let strength=1;
+  animatedExhibits.push(t=>{
+    const boost=strength>interactionClock?2.6:1;
+    const sway=Math.sin(t*.6)*.12;
+    seeds.forEach(([hgt,phase,jit],i)=>{
+      const y=((hgt+t*.12*boost)%1)*3.2+.12,k=y/3.2;
+      const r=(.05+Math.pow(k,1.8)*.75)*(1+.25*Math.sin(t*.7+y))*(1+jit*.35);
+      const a=phase+t*(3.5*boost)-y*.9;
+      positions[i*3]=Math.cos(a)*r+sway*(1-k);positions[i*3+1]=y;positions[i*3+2]=Math.sin(a)*r;
+    });
+    geometry.attributes.position.needsUpdate=true;
+    cloud.rotation.y=t*.25*boost;
+    for(let i=0;i<40;i++){
+      const a=i*.9+t*2.4*boost,r=.25+((i*13)%7)*.06,y=.15+((i*7+t*boost*.6)%1)*.5;
+      p.set(Math.cos(a)*r+sway,y,Math.sin(a)*r);e.set(t*3+i,t*2+i,0);q.setFromEuler(e);m.compose(p,q,one);debris.setMatrixAt(i,m);
+    }
+    debris.instanceMatrix.needsUpdate=true;
+  });
+  return ()=>{strength=interactionClock+6;};
+}
+
+// Habitat dioramas, each a small world on its own turntable.
 function buildDiorama(x,z,kind){
   const h=plinth(x,z,1.5,.7,kind==='arctic'?0x1d4f73:kind==='island'?0x1f6f9a:0xc9a56b);
-  const group=new THREE.Group();group.position.set(x,h,z);scene.add(group);exhibitGroups.push(group);
+  const group=new THREE.Group();group.position.set(x,h,z);group.name='Gallery_Diorama_'+kind;scene.add(group);exhibitGroups.push(group);
   if(kind==='arctic'){
-    const water=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.04,40),new THREE.MeshPhysicalMaterial({color:0x2a6f9a,roughness:.1,transparent:true,opacity:.85}));group.add(water);
-    const ice=new THREE.MeshPhysicalMaterial({color:0xe8f6ff,roughness:.2,transmission:.15,thickness:.4});
-    const berg=new THREE.Mesh(new THREE.IcosahedronGeometry(.6,0),ice);berg.scale.set(1.2,1.4,1);berg.position.y=.45;group.add(berg);
-    const flat=new THREE.Mesh(new THREE.DodecahedronGeometry(.4,0),ice);flat.scale.set(1.6,.35,1.1);flat.position.set(.7,.08,.5);group.add(flat);
-    const bear=new THREE.Group();bear.position.set(.7,.2,.45);group.add(bear);
-    const fur=exhibitMat(0xf4f1e8);const b=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),fur);b.scale.set(1.6,1,1);bear.add(b);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),fur);head.position.set(.27,.06,0);bear.add(head);
+    const water=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.04,48),new THREE.MeshPhysicalMaterial({color:0x1d5f86,roughness:.08,clearcoat:1,transparent:true,opacity:.9}));water.position.y=.02;group.add(water);
+    const ice=new THREE.MeshPhysicalMaterial({color:0xe8f6ff,roughness:.25,clearcoat:.6,flatShading:true});
+    const under=new THREE.MeshPhysicalMaterial({color:0x8fd3f0,roughness:.1,transparent:true,opacity:.55,flatShading:true});
+    // Iceberg: craggy top above the water and the much bigger part below.
+    const bergGeo=new THREE.IcosahedronGeometry(.55,2),bp=bergGeo.attributes.position;
+    for(let i=0;i<bp.count;i++){const v=new THREE.Vector3().fromBufferAttribute(bp,i);v.multiplyScalar(1+(fbm(v.x*3,v.y*3,v.z*3,3)-.5)*.6);bp.setXYZ(i,v.x,v.y,v.z);}
+    bergGeo.computeVertexNormals();
+    const berg=new THREE.Mesh(bergGeo,ice);berg.scale.set(1,1.3,.9);berg.position.set(-.45,.45,-.25);group.add(berg);
+    const below=new THREE.Mesh(bergGeo,under);below.scale.set(1.3,.5,1.2);below.position.set(-.45,-.02,-.25);group.add(below);
+    const floe=new THREE.Mesh(new THREE.CylinderGeometry(.55,.6,.08,9),ice);floe.position.set(.55,.06,.4);floe.rotation.y=.4;group.add(floe);
+    for(let i=0;i<5;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.08+i%3*.04,.09+i%3*.04,.04,6),ice);f.position.set(Math.cos(i*1.3)*1.1,.04,Math.sin(i*1.3)*1.1);group.add(f);}
+    // Polar bear: shaped body, shoulder hump, long neck, snout, ears and legs.
+    const bear=new THREE.Group();bear.position.set(.55,.1,.4);bear.rotation.y=-.5;bear.scale.setScalar(.85);group.add(bear);
+    const fur=new THREE.MeshStandardMaterial({color:0xf3efe2,roughness:.95});const black=new THREE.MeshStandardMaterial({color:0x111111,roughness:.4});
+    const body=new THREE.Mesh(new THREE.SphereGeometry(.17,24,16),fur);body.scale.set(1.75,.95,1);body.position.y=.22;bear.add(body);
+    const rump=new THREE.Mesh(new THREE.SphereGeometry(.15,20,14),fur);rump.position.set(-.2,.22,0);bear.add(rump);
+    const hump=new THREE.Mesh(new THREE.SphereGeometry(.14,20,14),fur);hump.position.set(.13,.27,0);bear.add(hump);
+    const neck=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.12,6,12),fur);neck.rotation.z=-1.1;neck.position.set(.29,.26,0);bear.add(neck);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.08,20,14),fur);head.scale.set(1.2,.95,.95);head.position.set(.4,.27,0);bear.add(head);
+    const snout=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.06,6,10),fur);snout.rotation.z=Math.PI/2;snout.position.set(.49,.25,0);bear.add(snout);
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),black);nose.position.set(.54,.26,0);bear.add(nose);
+    for(const s of [-1,1]){
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.011,8,6),black);eye.position.set(.45,.3,s*.04);bear.add(eye);
+      const ear=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8),fur);ear.scale.z=.5;ear.position.set(.37,.34,s*.055);bear.add(ear);
+      for(const lx of [.17,-.2]){
+        const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.13,6,10),fur);leg.position.set(lx,.09,s*.09);bear.add(leg);
+        const paw=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),fur);paw.scale.set(1.3,.5,1);paw.position.set(lx+.02,.02,s*.09);bear.add(paw);
+      }
+    }
+    // A seal resting on a far floe.
+    const seal=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.16,6,12),new THREE.MeshStandardMaterial({color:0x6b6660,roughness:.6}));seal.rotation.z=Math.PI/2;seal.position.set(Math.cos(1.3)*1.1,.1,Math.sin(1.3)*1.1);group.add(seal);
   }else if(kind==='desert'){
     const sand=exhibitMat(0xe3c48a,{roughness:1});
-    const dune=new THREE.Mesh(new THREE.SphereGeometry(1.4,32,12,0,Math.PI*2,0,Math.PI*.18),sand);dune.position.y=-1.25;group.add(dune);
+    const duneGeo=new THREE.CircleGeometry(1.45,64,0,Math.PI*2);const dp=duneGeo.attributes.position;
+    for(let i=0;i<dp.count;i++){const vx=dp.getX(i),vy=dp.getY(i),d=Math.hypot(vx,vy);dp.setZ(i,Math.max(0,(1-d/1.45))*(.12+.1*Math.sin(vx*4+vy*2)));}
+    duneGeo.computeVertexNormals();
+    const dune=new THREE.Mesh(duneGeo,sand);dune.rotation.x=-Math.PI/2;dune.position.y=.01;group.add(dune);
     const cactus=exhibitMat(0x3d7a3b,{roughness:.7});
     const ribbed=(r,len)=>{const g=new THREE.CapsuleGeometry(r,len,8,24);const p=g.attributes.position;for(let i=0;i<p.count;i++){const vx=p.getX(i),vz=p.getZ(i),a=Math.atan2(vz,vx),k=1+.12*Math.cos(a*12);p.setX(i,vx*k);p.setZ(i,vz*k);}g.computeVertexNormals();return g;};
     const stem=new THREE.Mesh(ribbed(.18,1.5),cactus);stem.position.y=.95;group.add(stem);
     const spineMat=new THREE.MeshBasicMaterial({color:0xf3ecd2});
-    for(let i=0;i<120;i++){const a=(i%12)/12*Math.PI*2,y=.3+Math.floor(i/12)*.15;const sp=new THREE.Mesh(new THREE.ConeGeometry(.006,.07,3),spineMat);sp.position.set(Math.cos(a)*.205,y,Math.sin(a)*.205);sp.rotation.set(0,-a,-Math.PI/2);group.add(sp);}
-    const bloom=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshStandardMaterial({color:0xfff6e0}));bloom.position.y=1.9;group.add(bloom);
-    for(let i=0;i<7;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.08+i%3*.04,0),new THREE.MeshStandardMaterial({color:0xa4774a,flatShading:true}));rock.position.set(Math.cos(i*1.9)*.9,.05,Math.sin(i*1.9)*.9);group.add(rock);}
+    const spines=new THREE.InstancedMesh(new THREE.ConeGeometry(.006,.07,3),spineMat,144);let n=0;
+    const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),one=new THREE.Vector3(1,1,1);
+    for(let i=0;i<144;i++){const a=(i%12)/12*Math.PI*2,y=.25+Math.floor(i/12)*.13;e.set(0,-a,-Math.PI/2);q.setFromEuler(e);m.compose(new THREE.Vector3(Math.cos(a)*.205,y,Math.sin(a)*.205),q,one);spines.setMatrixAt(n++,m);}
+    group.add(spines);
     for(const [side,hgt] of [[-1,.9],[1,1.2]]){
       const arm=new THREE.Mesh(ribbed(.11,.5),cactus);arm.position.set(side*.34,hgt+.28,0);group.add(arm);
       const elbow=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.2,6,10),cactus);elbow.rotation.z=Math.PI/2;elbow.position.set(side*.2,hgt,0);group.add(elbow);
     }
+    for(let i=0;i<5;i++){const bloom=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),exhibitMat(0xfff3d6));bloom.scale.y=.6;bloom.position.set(Math.cos(i*1.26)*.12,1.88,Math.sin(i*1.26)*.12);group.add(bloom);}
+    // Barrel cactus, rocks, bleached branch and a lizard.
+    const barrel=new THREE.Mesh(ribbed(.16,.05),exhibitMat(0x4f8a3c));barrel.position.set(-.75,.2,.45);group.add(barrel);
+    const rockMat=new THREE.MeshStandardMaterial({color:0xa4774a,flatShading:true,roughness:1});
+    for(let i=0;i<9;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.07+i%3*.05,0),rockMat);rock.position.set(Math.cos(i*1.9)*1.05,.05,Math.sin(i*1.9)*1.05);rock.rotation.set(i,i*2,0);group.add(rock);}
+    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.6,6),exhibitMat(0xd9cfbf));branch.rotation.set(0,.8,Math.PI/2-.1);branch.position.set(.6,.06,-.6);group.add(branch);
+    const lizard=new THREE.Group();lizard.position.set(.75,.11,-.15);lizard.rotation.y=1.2;group.add(lizard);
+    const scales=exhibitMat(0xb5874a);
+    const lb=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.12,4,8),scales);lb.rotation.z=Math.PI/2;lizard.add(lb);
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(.02,.22,8),scales);tail.rotation.z=Math.PI/2;tail.position.x=-.18;lizard.add(tail);
+    for(const s of [-1,1])for(const lx of [.05,-.05]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.06,4),scales);l.rotation.x=s*1.2;l.position.set(lx,-.01,s*.03);lizard.add(l);}
   }else{
-    const sea=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.04,40),new THREE.MeshPhysicalMaterial({color:0x1f8fb8,roughness:.1}));group.add(sea);
-    const sand=new THREE.Mesh(new THREE.SphereGeometry(.8,24,12,0,Math.PI*2,0,Math.PI*.32),exhibitMat(0xe9d3a0));sand.position.y=-.55;group.add(sand);
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,1.3,8),exhibitMat(0x8a6a45));trunk.position.set(.1,.85,0);trunk.rotation.z=-.18;group.add(trunk);
-    for(let i=0;i<6;i++){
-      const leaf=new THREE.Mesh(new THREE.ConeGeometry(.12,.8,4),exhibitMat(0x2f8a3a));
-      leaf.position.set(.22+Math.cos(i*1.05)*.3,1.48,Math.sin(i*1.05)*.3);leaf.rotation.set(Math.sin(i*1.05)*1.2,0,-Math.cos(i*1.05)*1.2-.2);group.add(leaf);
-    }
+    const sea=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.04,48),new THREE.MeshPhysicalMaterial({color:0x1f8fb8,roughness:.05,clearcoat:1}));sea.position.y=.02;group.add(sea);
+    const reef=new THREE.Mesh(new THREE.TorusGeometry(1.05,.06,8,48),new THREE.MeshStandardMaterial({color:0x58c4d6,roughness:.6,transparent:true,opacity:.7}));reef.rotation.x=Math.PI/2;reef.position.y=.03;group.add(reef);
+    const foam=new THREE.Mesh(new THREE.TorusGeometry(.78,.025,6,48),exhibitMat(0xf4fbff));foam.rotation.x=Math.PI/2;foam.position.y=.045;group.add(foam);
+    const sandGeo=new THREE.SphereGeometry(.8,40,16,0,Math.PI*2,0,Math.PI*.32);
+    const sand=new THREE.Mesh(sandGeo,exhibitMat(0xe9d3a0,{roughness:1}));sand.position.y=-.55;group.add(sand);
+    const grass=new THREE.Mesh(new THREE.SphereGeometry(.45,24,10,0,Math.PI*2,0,Math.PI*.3),exhibitMat(0x4f9a3c,{roughness:1}));grass.position.set(-.1,-.15,-.05);group.add(grass);
+    const trunkMat=exhibitMat(0x8a6a45),leafMat=new THREE.MeshStandardMaterial({color:0x2f8a3a,side:THREE.DoubleSide,roughness:.7});
+    const palm=(px,pz,height,lean)=>{
+      const pts=[];for(let i=0;i<=6;i++){const t=i/6;pts.push(new THREE.Vector3(px+Math.sin(lean)*t*t*.35,.15+t*height,pz+Math.cos(lean)*t*t*.35));}
+      const curve=new THREE.CatmullRomCurve3(pts);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,14,.035,8,false),trunkMat));
+      for(let i=1;i<6;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.038,.008,4,12),trunkMat);const pt=curve.getPointAt(i/6);ring.position.copy(pt);ring.rotation.x=Math.PI/2;group.add(ring);}
+      const top=pts[pts.length-1];
+      for(let i=0;i<8;i++){
+        const a=i/8*Math.PI*2;const frond=new THREE.Mesh(new THREE.PlaneGeometry(.12,.55,1,4),leafMat);
+        const fp=frond.geometry.attributes.position;for(let k=0;k<fp.count;k++){const fy=fp.getY(k)+.275;fp.setZ(k,-fy*fy*.6);}frond.geometry.translate(0,.275,0);
+        frond.position.copy(top);frond.rotation.set(-Math.PI/2+.5,0,0);frond.rotateOnWorldAxis(new THREE.Vector3(0,1,0),a);group.add(frond);
+      }
+      for(let i=0;i<3;i++){const nut=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),exhibitMat(0x5b3a1e));nut.position.set(top.x+Math.cos(i*2.1)*.04,top.y-.04,top.z+Math.sin(i*2.1)*.04);group.add(nut);}
+    };
+    palm(.1,0,1.05,.3);palm(-.25,.15,.8,2.4);palm(.15,-.3,.65,4.2);
+    const rockMat=new THREE.MeshStandardMaterial({color:0x6b6660,flatShading:true});
+    for(let i=0;i<6;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.06+i%2*.04,0),rockMat);r.position.set(Math.cos(i*1.05+.3)*.72,.05,Math.sin(i*1.05+.3)*.72);group.add(r);}
+    const boat=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.22,4,8),exhibitMat(0xb5473a));boat.rotation.z=Math.PI/2;boat.scale.y=.6;boat.position.set(1.2,.06,.3);group.add(boat);
   }
   animatedExhibits.push(t=>{group.rotation.y=t*.08;});
 }
 
+// Brass orrery on a carved base: arms to every planet, Earth with its Moon,
+// Saturn's rings, Jupiter's bands and a ring of gears.
 function buildOrrery(x,z){
   const h=plinth(x,z,1.7,.85,0x1b2333);
-  const system=new THREE.Group();system.position.set(x,h+1.35,z);system.scale.setScalar(1.6);scene.add(system);exhibitGroups.push(system);
-  const sun=new THREE.Mesh(new THREE.SphereGeometry(.32,32,16),new THREE.MeshBasicMaterial({color:0xffc443,toneMapped:false}));system.add(sun);
-  const sunLight=new THREE.PointLight(0xffd27a,1.6,5,2);system.add(sunLight);
-  const brass=new THREE.MeshStandardMaterial({color:0xb08d57,metalness:.8,roughness:.3});
+  const system=new THREE.Group();system.position.set(x,h+1.35,z);system.scale.setScalar(1.6);system.name='Gallery_Orrery';scene.add(system);exhibitGroups.push(system);
+  const brass=new THREE.MeshStandardMaterial({color:0xb08d57,metalness:.85,roughness:.28});
+  const darkBrass=new THREE.MeshStandardMaterial({color:0x7a5c33,metalness:.8,roughness:.35});
+  const sunCanvas=noiseCanvas(256,(g,s)=>{const grad=g.createRadialGradient(s/2,s/2,10,s/2,s/2,s/2);grad.addColorStop(0,'#fff2b0');grad.addColorStop(1,'#ff9d1a');g.fillStyle=grad;g.fillRect(0,0,s,s);for(let i=0;i<400;i++){g.fillStyle=`rgba(255,${120+Math.random()*80|0},20,.35)`;g.beginPath();g.arc(Math.random()*s,Math.random()*s,2+Math.random()*5,0,7);g.fill();}});
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(.32,40,24),new THREE.MeshBasicMaterial({map:canvasTexture(sunCanvas),toneMapped:false}));system.add(sun);
+  const corona=new THREE.Mesh(new THREE.SphereGeometry(.38,32,16),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false}));system.add(corona);
+  system.add(new THREE.PointLight(0xffd27a,1.6,5,2));
   const rod=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.84,8),brass);rod.position.y=-.42;system.add(rod);
+  // Base: stepped brass drum with a ring of gear teeth.
+  const drum=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.12,48),darkBrass);drum.position.y=-.8;system.add(drum);
+  const gear=new THREE.Mesh(new THREE.TorusGeometry(.46,.02,6,64),brass);gear.rotation.x=Math.PI/2;gear.position.y=-.73;system.add(gear);
+  for(let i=0;i<36;i++){const tooth=new THREE.Mesh(new THREE.BoxGeometry(.03,.04,.04),brass);const a=i/36*Math.PI*2;tooth.position.set(Math.cos(a)*.49,-.73,Math.sin(a)*.49);tooth.rotation.y=-a;system.add(tooth);}
+  const banded=(base,stripes)=>canvasTexture(noiseCanvas(128,(g,s)=>{g.fillStyle=base;g.fillRect(0,0,s,s);stripes.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,(i+.5)*s/stripes.length,s,s/stripes.length/2);});}));
   const planets=[
-    [.5,.05,0x9e9e9e,88],[.68,.08,0xe0c07a,225],[.88,.085,0x3d7bd9,365],[1.05,.065,0xc1502e,687],
-    [1.3,.17,0xd8b48a,4333],[1.52,.14,0xe6d29a,10759],[1.68,.1,0x9fd6e0,30687],[1.82,.1,0x4466d6,60190]
+    [.5,.05,{color:0x9e9e9e},88],[.68,.08,{color:0xe0c07a},225],[.88,.085,{color:0x3d7bd9},365],[1.05,.065,{color:0xc1502e},687],
+    [1.3,.17,{map:banded('#d8b48a',['#b5835a','#e8d2b0','#a86e45','#e0c39a'])},4333],[1.52,.14,{map:banded('#e6d29a',['#cdb47a','#f1e2b8'])},10759],[1.68,.1,{color:0x9fd6e0},30687],[1.82,.1,{color:0x4466d6},60190]
   ];
-  const bodies=planets.map(([radius,size,color,days],i)=>{
+  let earthMoon=null;
+  const bodies=planets.map(([radius,size,look,days],i)=>{
     const arm=new THREE.Group();system.add(arm);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.004,4,96),new THREE.MeshBasicMaterial({color:0x6b7a99,transparent:true,opacity:.5}));ring.rotation.x=Math.PI/2;system.add(ring);
-    const p=new THREE.Mesh(new THREE.SphereGeometry(size,20,12),exhibitMat(color,{roughness:.5}));p.position.x=radius;arm.add(p);
-    if(i===5){const r=new THREE.Mesh(new THREE.RingGeometry(size*1.3,size*2,32),new THREE.MeshStandardMaterial({color:0xd9c79a,side:THREE.DoubleSide}));r.rotation.x=Math.PI/2.4;p.add(r);}
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.004,4,128),new THREE.MeshBasicMaterial({color:0x6b7a99,transparent:true,opacity:.45}));ring.rotation.x=Math.PI/2;system.add(ring);
+    const hub=-.06-i*.035;
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(radius,.012,.016),brass);beam.position.set(radius/2,hub,0);arm.add(beam);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,-hub,6),brass);post.position.set(radius,hub/2,0);arm.add(post);
+    const p=new THREE.Mesh(new THREE.SphereGeometry(size,28,18),new THREE.MeshStandardMaterial({roughness:.5,...look}));p.position.x=radius;arm.add(p);
+    if(i===2){
+      const moonArm=new THREE.Group();moonArm.position.x=radius;arm.add(moonArm);
+      const moon=new THREE.Mesh(new THREE.SphereGeometry(.025,14,10),exhibitMat(0xcfcfcf));moon.position.x=.15;moonArm.add(moon);
+      const mb=new THREE.Mesh(new THREE.BoxGeometry(.15,.006,.006),brass);mb.position.x=.075;moonArm.add(mb);
+      earthMoon=moonArm;
+    }
+    if(i===5){const r=new THREE.Mesh(new THREE.RingGeometry(size*1.3,size*2.1,48),new THREE.MeshStandardMaterial({color:0xd9c79a,side:THREE.DoubleSide,transparent:true,opacity:.85}));r.rotation.x=Math.PI/2.4;p.add(r);}
     arm.rotation.y=i*1.7;
-    return {arm,days};
+    return {arm,days,planet:p};
   });
   let fast=0,clock=0,last=0;
   animatedExhibits.push(t=>{
     const dt=Math.min(.05,t-last);last=t;
     clock+=dt*(fast>interactionClock?60:2);
-    bodies.forEach(({arm,days},i)=>arm.rotation.y=i*1.7+clock*(365/days)*.35);
+    bodies.forEach(({arm,days,planet},i)=>{arm.rotation.y=i*1.7+clock*(365/days)*.35;planet.rotation.y=clock*2;});
+    if(earthMoon)earthMoon.rotation.y=clock*(365/27.3)*.35;
+    sun.rotation.y=t*.1;
   });
   return ()=>{fast=interactionClock+10;};
 }
 
+// Giant eye on a stand: veined white, detailed iris, glossy cornea,
+// eye muscles and the optic nerve leaving the back.
 function buildEyeball(x,z){
   const h=plinth(x,z,1,.9,0x2a2433);
-  const eye=new THREE.Group();eye.position.set(x,h+1.45,z);scene.add(eye);exhibitGroups.push(eye);
-  const white=new THREE.Mesh(new THREE.SphereGeometry(1.1,48,32),new THREE.MeshPhysicalMaterial({color:0xf7f3ee,roughness:.25,clearcoat:.8}));eye.add(white);
-  const veinCanvas=document.createElement('canvas');veinCanvas.width=veinCanvas.height=256;
-  const v=veinCanvas.getContext('2d');
-  const iris=v.createRadialGradient(128,128,20,128,128,128);iris.addColorStop(0,'#173a5a');iris.addColorStop(.6,'#2f7fb0');iris.addColorStop(1,'#0d2236');
-  v.fillStyle=iris;v.beginPath();v.arc(128,128,128,0,Math.PI*2);v.fill();
-  v.strokeStyle='rgba(180,220,255,.35)';v.lineWidth=2;for(let i=0;i<48;i++){v.beginPath();v.moveTo(128,128);v.lineTo(128+Math.cos(i*.13)*128,128+Math.sin(i*.13)*128);v.stroke();}
-  const irisMesh=new THREE.Mesh(new THREE.CircleGeometry(.48,48),new THREE.MeshStandardMaterial({map:canvasTexture(veinCanvas),roughness:.4}));
+  const eye=new THREE.Group();eye.position.set(x,h+1.45,z);eye.name='Gallery_GiantEye';scene.add(eye);exhibitGroups.push(eye);
+  const scleraCanvas=noiseCanvas(512,(g,s)=>{
+    g.fillStyle='#f7f1ea';g.fillRect(0,0,s,s);
+    g.strokeStyle='rgba(190,40,40,.5)';
+    for(let i=0;i<26;i++){ // veins growing from the back toward the iris
+      let px=Math.random()*s,py=s*.95;g.lineWidth=2.4;g.beginPath();g.moveTo(px,py);
+      for(let k=0;k<12;k++){px+=(Math.random()-.5)*30;py-=s*.045;g.lineTo(px,py);g.lineWidth*=.85;}
+      g.stroke();
+    }
+  });
+  const white=new THREE.Mesh(new THREE.SphereGeometry(1.1,64,40),new THREE.MeshPhysicalMaterial({map:canvasTexture(scleraCanvas),roughness:.25,clearcoat:.8}));
+  white.rotation.x=-Math.PI/2;eye.add(white);
+  const irisCanvas=noiseCanvas(512,(g,s)=>{
+    const c=s/2;
+    const iris=g.createRadialGradient(c,c,30,c,c,c);iris.addColorStop(0,'#8a5a1f');iris.addColorStop(.3,'#2f7fb0');iris.addColorStop(.85,'#1b5a86');iris.addColorStop(1,'#0b1e30');
+    g.fillStyle=iris;g.beginPath();g.arc(c,c,c,0,Math.PI*2);g.fill();
+    for(let i=0;i<220;i++){const a=Math.random()*Math.PI*2,r0=c*.25,r1=c*(.7+Math.random()*.28);g.strokeStyle=`rgba(${Math.random()<.5?'170,215,245':'20,50,80'},.35)`;g.lineWidth=1+Math.random()*2;g.beginPath();g.moveTo(c+Math.cos(a)*r0,c+Math.sin(a)*r0);g.lineTo(c+Math.cos(a+.05)*r1,c+Math.sin(a+.05)*r1);g.stroke();}
+    g.strokeStyle='rgba(10,25,40,.8)';g.lineWidth=12;g.beginPath();g.arc(c,c,c-6,0,Math.PI*2);g.stroke();
+  });
+  const irisMesh=new THREE.Mesh(new THREE.CircleGeometry(.48,64),new THREE.MeshStandardMaterial({map:canvasTexture(irisCanvas),roughness:.4}));
   irisMesh.position.z=1.11;eye.add(irisMesh);
-  const pupil=new THREE.Mesh(new THREE.CircleGeometry(.2,40),new THREE.MeshBasicMaterial({color:0x050505}));pupil.position.z=1.115;eye.add(pupil);
-  const cornea=new THREE.Mesh(new THREE.SphereGeometry(.56,32,16,0,Math.PI*2,0,Math.PI*.32),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.18,roughness:0,clearcoat:1,depthWrite:false}));
+  const pupil=new THREE.Mesh(new THREE.CircleGeometry(.17,48),new THREE.MeshBasicMaterial({color:0x050505}));pupil.position.z=1.115;eye.add(pupil);
+  const cornea=new THREE.Mesh(new THREE.SphereGeometry(.56,40,16,0,Math.PI*2,0,Math.PI*.32),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.16,roughness:0,clearcoat:1,depthWrite:false}));
   cornea.rotation.x=Math.PI/2;cornea.position.z=.71;eye.add(cornea);
+  const glint=new THREE.Mesh(new THREE.CircleGeometry(.06,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));glint.position.set(.14,.16,1.2);eye.add(glint);
+  const muscle=new THREE.MeshStandardMaterial({color:0xa8443c,roughness:.6});
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2;const m=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.7,6,12),muscle);m.position.set(Math.cos(a)*.75,Math.sin(a)*.75,-.6);m.lookAt(Math.cos(a)*.2,Math.sin(a)*.2,-1.8);m.rotateX(Math.PI/2);eye.add(m);}
+  const nerve=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.9,20),new THREE.MeshStandardMaterial({color:0xe9d8a8,roughness:.6}));nerve.rotation.x=Math.PI/2;nerve.position.z=-1.35;eye.add(nerve);
   const target=new THREE.Vector3();
   animatedExhibits.push(()=>{
     target.copy(player.position);target.y=Math.max(1.2,target.y);
@@ -947,7 +1086,7 @@ function buildEyeball(x,z){
     const q=new THREE.Quaternion().setFromRotationMatrix(look);
     eye.quaternion.slerp(q,.15);
   });
-  return ()=>pulse(4,p=>{const k=Math.sin(Math.min(1,p)*Math.PI);pupil.scale.setScalar(1+k*1.2);});
+  return ()=>pulse(4,p=>{const k=Math.sin(Math.min(1,p)*Math.PI);pupil.scale.setScalar(1+k*1.4);});
 }
 
 function installGalleryExhibits(){
@@ -972,6 +1111,7 @@ function installGalleryExhibits(){
   return out;
 }
 
+const screenSpots=[];
 // Called by museum.js once the episode screens are in place.
 function installGalleries(){
   let last=0;
@@ -980,7 +1120,7 @@ function installGalleries(){
   // Keep lecterns away from displays, exhibits and existing fact markers.
   const blockers=[...exhibitSpots];
   scene.traverse(o=>{
-    if(o.name?.startsWith('EyewitnessScreen_'))blockers.push({x:o.position.x,z:o.position.z,r:4.6});
+    if(o.name?.startsWith('EyewitnessScreen_')){blockers.push({x:o.position.x,z:o.position.z,r:4.6});screenSpots.push({x:o.position.x,z:o.position.z});}
   });
   for(const group of exhibitGroups){
     const box=new THREE.Box3().setFromObject(group);
@@ -999,4 +1139,308 @@ function installGalleries(){
   const panels=installFactLecterns(blockers);
   window.museumGalleries={panels,exhibits:exhibitSpots.length};
   console.info('Eyewitness galleries',window.museumGalleries);
+}
+
+// ---------------------------------------------------------------------------
+// Mini games: one kiosk per gallery with a quiz, plus themed games in some rooms.
+
+// [question, [answers], index of the correct answer, explanation]
+const galleryQuizzes={
+  'Entrance Hall':[
+    ['What do museums do with most of their collection?',['Throw it away','Keep it safe for study','Sell it every year'],1,'Most museums show only part of their collection and keep the rest safe for research.'],
+    ['Which button opens an exhibit card?',['E (or A on a controller)','Q','Space'],0,'Walk up to an i marker and press E, or A on a controller.']
+  ],
+  'Long White Corridor':[
+    ['Where do scarlet macaws live in the wild?',['Africa','Central and South America','Australia'],1,'Scarlet macaws live in rainforests in Central and South America.'],
+    ['Where do wild tigers live?',['Asia','South America','Antarctica'],0,'Tigers live in forests and grasslands in Asia.']
+  ],
+  'Tiger & Macaw Welcome Room':[
+    ['What family do all cats belong to?',['Canidae','Felidae','Ursidae'],1,'All cats, from house cats to tigers, are Felidae.'],
+    ['Which big cat is a strong swimmer that often cools off in rivers?',['Tiger','Cheetah','Snow leopard'],0,'Tigers love water.'],
+    ['What makes a cat’s eyes shine in the dark?',['Tiny lights','A reflecting layer called the tapetum lucidum','Tears'],1,'The tapetum lucidum reflects light back through the eye.']
+  ],
+  'Biplane Junction':[
+    ['In what year did the Wright brothers make the first powered flight?',['1803','1903','1953'],1,'17 December 1903, at Kitty Hawk.'],
+    ['How long did the first flight last?',['12 seconds','12 minutes','2 hours'],0,'About 12 seconds, covering about 37 m (120 ft).'],
+    ['What is the upward push on a wing called?',['Drag','Thrust','Lift'],2,'Lift holds a plane up.']
+  ],
+  'Underwater Portholes':[
+    ['How much of Earth’s surface does the ocean cover?',['About 30%','About 50%','About 71%'],2,'Roughly 71%.'],
+    ['What do fish use to breathe underwater?',['Lungs','Gills','Their fins'],1,'Gills take oxygen from the water.']
+  ],
+  'Insects & Close-Up':[
+    ['How many legs does an adult insect have?',['Four','Six','Eight'],1,'Six legs, and three body parts.'],
+    ['How do butterflies taste a leaf?',['With their feet','With their wings','With their antennae only'],0,'Sensors on their feet taste the leaf.'],
+    ['Spiders have eight legs. Are they insects?',['Yes','No, they are arachnids'],1,'Spiders are arachnids, not insects.']
+  ],
+  'Sports Car Atrium':[
+    ['What turns the crankshaft in an engine?',['Pistons','Wheels','The radio'],0,'Each burst of burning fuel pushes a piston, which turns the crankshaft.'],
+    ['Brakes stop a car by turning movement into…',['Light','Heat','Sound'],1,'Friction makes heat.']
+  ],
+  'T. rex Star Dome':[
+    ['About when did T. rex live?',['66 to 68 million years ago','6,000 years ago','500 million years ago'],0,'At the very end of the age of dinosaurs.'],
+    ['Which animals alive today are dinosaurs?',['Lizards','Birds','Crocodiles'],1,'Birds are living dinosaurs.'],
+    ['What did T. rex mainly eat?',['Plants','Other animals','Fish only'],1,'T. rex was a meat-eater.']
+  ],
+  'Mammal Gallery':[
+    ['What do all mammal mothers feed their babies?',['Seeds','Milk','Insects'],1,'All mammals feed their young on milk.'],
+    ['What colour is a polar bear’s skin?',['White','Pink','Black'],2,'Black skin under see-through fur.'],
+    ['Which of these is an ape?',['Gorilla','Lemur','Baboon'],0,'Apes have no tails. Lemurs and baboons are not apes.']
+  ],
+  'Dog Gallery':[
+    ['Which wild animal did pet dogs descend from?',['Fox','Wolf','Hyena'],1,'All dogs descend from wolves.'],
+    ['About how many scent receptors does a dog’s nose have?',['6 thousand','300 million','3 billion'],1,'Around 300 million, compared to about 6 million for people.']
+  ],
+  'Elephant Great Hall':[
+    ['About how many muscles are in an elephant’s trunk?',['40','400','40,000'],2,'Around 40,000.'],
+    ['What is the largest land animal alive today?',['Giraffe','African elephant','Hippo'],1,'The African elephant.']
+  ],
+  'Geology & Volcanoes':[
+    ['What is magma called once it reaches the surface?',['Lava','Ash','Basalt'],0,'Magma above ground is lava.'],
+    ['How tall is Mount Everest above sea level?',['About 4,800 m','About 8,849 m','About 12,000 m'],1,'8,849 m (29,032 ft).'],
+    ['Which rock forms from cooled melted rock?',['Sedimentary','Igneous','Metamorphic'],1,'Igneous rock forms from magma or lava.']
+  ],
+  'Fossils & Skeletons':[
+    ['How many bones does an adult human have?',['106','206','306'],1,'206 bones.'],
+    ['Where is your smallest bone?',['In your toe','In your ear','In your nose'],1,'The stapes, in your ear.'],
+    ['When did ammonites die out?',['66 million years ago','10,000 years ago','They are still alive'],0,'Along with the non-bird dinosaurs.']
+  ],
+  'Birds & Jungle':[
+    ['Which animals are the only ones alive today with feathers?',['Bats','Birds','Butterflies'],1,'Only birds have feathers.'],
+    ['What gas do plants release when they make food from sunlight?',['Oxygen','Carbon dioxide','Helium'],0,'Photosynthesis releases oxygen.'],
+    ['About how tall is the tallest known tree?',['36 m','116 m','316 m'],1,'Hyperion, a coast redwood, is about 116 m.']
+  ],
+  'Marine Life':[
+    ['Which came first on Earth?',['Trees','Sharks','Dinosaurs'],1,'Sharks are over 400 million years old, older than trees.'],
+    ['What mostly causes the tides?',['The wind','The Moon’s gravity','Whales'],1,'The Moon pulls on the oceans.'],
+    ['About how deep is the Challenger Deep?',['1,100 m','11,000 m','110,000 m'],1,'Nearly 11,000 m.']
+  ],
+  'Reptile Hall':[
+    ['How do reptiles warm up?',['By shivering','In the sun','By eating more'],1,'Reptiles bask in the sun.'],
+    ['What does a baby frog start life as?',['A tadpole','A caterpillar','A chick'],0,'Tadpoles live in water and breathe with gills.'],
+    ['Some frogs can jump how far?',['2 times their length','More than 20 times their length','100 times their length'],1,'More than 20 times their body length.']
+  ],
+  'Habitats & Adaptation':[
+    ['What is the largest desert on Earth?',['Sahara','Antarctica','Gobi'],1,'A desert is about low rainfall, not heat.'],
+    ['How much of an iceberg is underwater?',['About 10%','About 50%','About 90%'],2,'About 90% is hidden.'],
+    ['What helps an animal hide by blending in?',['Camouflage','Hibernation','Migration'],0,'Camouflage.']
+  ],
+  'Astronomy':[
+    ['Which is the biggest planet?',['Saturn','Jupiter','Earth'],1,'More than 1,000 Earths could fit inside Jupiter.'],
+    ['How long does sunlight take to reach Earth?',['8 seconds','About 8 minutes','8 days'],1,'About 8 minutes 20 seconds.'],
+    ['How many planets are in our solar system?',['Seven','Eight','Nine'],1,'Eight planets.']
+  ],
+  'Optical Illusions':[
+    ['What does your pupil do in dim light?',['Gets bigger','Gets smaller','Closes'],0,'It widens to let in more light.'],
+    ['Why don’t you notice your blind spot?',['It is too small','Your brain fills in the gap','You blink it away'],1,'Your brain fills in the missing part.'],
+    ['The picture on your retina is…',['Upside down','Sideways','In black and white'],0,'Your brain turns it the right way up.']
+  ]
+};
+
+const miniGameStyle=`
+#miniGame{position:fixed;inset:0;z-index:26;display:grid;place-items:center;background:#060c14cc;padding:16px;font-family:system-ui,Segoe UI,sans-serif}
+#miniGame[hidden]{display:none}
+#miniGame .panel{width:min(640px,100%);max-height:92vh;overflow:auto;background:#101c28f7;border:1px solid #e4d9ad66;border-radius:14px;padding:22px 26px;color:#ebf1f6;box-shadow:0 20px 60px #0008}
+#miniGame header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-22px -26px 16px;padding:14px 26px;border-radius:14px 14px 0 0;background:var(--accent,#2f6f8f)}
+#miniGame header h2{margin:0;font-size:20px}
+#miniGame header span{font-size:14px;opacity:.9}
+#miniGame p{line-height:1.45;font-size:16px}
+#miniGame .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+#miniGame button{font:inherit;font-size:15px;padding:11px 14px;border-radius:9px;border:1px solid #ffffff33;background:#1d2e40;color:#ebf1f6;cursor:pointer;text-align:left}
+#miniGame button:hover,#miniGame button:focus-visible,#miniGame button.focus{background:#2a4560;outline:2px solid #e4d9ad;outline-offset:1px}
+#miniGame button.right{background:#1f6b3a}
+#miniGame button.wrong{background:#7a2a2a}
+#miniGame button.picked{opacity:.45}
+#miniGame button[disabled]{cursor:default}
+#miniGame .bins{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+#miniGame .bin{border:1px dashed #ffffff44;border-radius:10px;padding:10px;min-height:70px;font-size:14px}
+#miniGame .bin b{display:block;margin-bottom:6px}
+#miniGame .dig{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px auto;max-width:380px}
+#miniGame .dig button{aspect-ratio:1;padding:0;text-align:center;font-size:22px;background:#a8875a}
+#miniGame .dig button.dug{background:#5e4a33}
+#miniGame .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#miniGame .note{font-size:14px;opacity:.8}
+#miniGame .feedback{min-height:44px;font-size:15px}
+`;
+let miniGameRoot=null;
+function miniGameShell(room,title){
+  if(!miniGameRoot){
+    const style=document.createElement('style');style.textContent=miniGameStyle;document.head.appendChild(style);
+    miniGameRoot=document.createElement('div');miniGameRoot.id='miniGame';miniGameRoot.hidden=true;document.body.appendChild(miniGameRoot);
+  }
+  miniGameRoot.style.setProperty('--accent',galleryThemes[room]?.color||'#2f6f8f');
+  miniGameRoot.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${title}"><header><h2>${title}</h2><span>${room}</span></header><div class="body"></div><div class="row"><button type="button" data-close>Back to the museum</button></div></div>`;
+  miniGameRoot.querySelector('[data-close]').onclick=()=>closeDiscovery();
+  miniGameRoot.hidden=false;
+  window.miniGameOpen=true;
+  return miniGameRoot.querySelector('.body');
+}
+window.closeMiniGame=()=>{if(miniGameRoot)miniGameRoot.hidden=true;window.miniGameOpen=false;};
+// Gamepad: move between buttons with the D-pad and press A.
+window.miniGameNavigate=step=>{
+  const buttons=[...miniGameRoot.querySelectorAll('button:not([disabled])')];if(!buttons.length)return;
+  let i=buttons.findIndex(b=>b.classList.contains('focus'));
+  buttons.forEach(b=>b.classList.remove('focus'));
+  i=(i+step+buttons.length)%buttons.length;buttons[i].classList.add('focus');buttons[i].focus();
+};
+window.miniGamePress=()=>{miniGameRoot.querySelector('button.focus')?.click();};
+const shuffle=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const button=(text,onClick,extra='')=>{const b=document.createElement('button');b.type='button';b.innerHTML=text;b.className=extra;b.onclick=onClick;return b;};
+
+function playQuiz(room){
+  const body=miniGameShell(room,'Gallery quiz');
+  const questions=shuffle(galleryQuizzes[room]||[]);
+  let index=0,score=0;
+  const show=()=>{
+    body.innerHTML='';
+    if(index>=questions.length){
+      body.innerHTML=`<p><b>You scored ${score} out of ${questions.length}.</b></p><p>${score===questions.length?'Perfect! You know this gallery inside out.':'Read the fact stands around the room and try again.'}</p>`;
+      const grid=document.createElement('div');grid.className='grid';grid.append(button('Play again',()=>playQuiz(room)));body.append(grid);return;
+    }
+    const [q,answers,right,why]=questions[index];
+    body.insertAdjacentHTML('beforeend',`<p class="note">Question ${index+1} of ${questions.length}</p><p><b>${q}</b></p>`);
+    const grid=document.createElement('div');grid.className='grid';body.append(grid);
+    const feedback=document.createElement('p');feedback.className='feedback';body.append(feedback);
+    answers.forEach((answer,i)=>grid.append(button(answer,()=>{
+      [...grid.children].forEach((b,k)=>{b.disabled=true;if(k===right)b.classList.add('right');else if(k===i)b.classList.add('wrong');});
+      if(i===right)score++;
+      feedback.innerHTML=(i===right?'Correct! ':'Not quite. ')+why;
+      const next=button(index+1<questions.length?'Next question':'See your score',()=>{index++;show();});
+      body.append(next);next.focus();
+    })));
+  };
+  show();
+}
+
+function playPlanetOrder(room){
+  const body=miniGameShell(room,'Planet parade');
+  const order=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
+  const facts={Mercury:'Mercury is closest to the Sun and goes round it in 88 days.',Venus:'Venus is the hottest planet, because its thick clouds trap heat.',Earth:'Earth is the only planet known to have life.',Mars:'Mars looks red because its dust contains rusty iron.',Jupiter:'Jupiter is the biggest planet.',Saturn:'Saturn’s rings are made of ice and rock.',Uranus:'Uranus spins on its side.',Neptune:'Neptune is the windiest planet and takes about 165 years to orbit the Sun.'};
+  let next=0,mistakes=0;
+  body.innerHTML='<p>Click the planets in order, starting with the one closest to the Sun.</p>';
+  const grid=document.createElement('div');grid.className='grid';body.append(grid);
+  const feedback=document.createElement('p');feedback.className='feedback';body.append(feedback);
+  for(const name of shuffle(order))grid.append(button(name,e=>{
+    const b=e.currentTarget;
+    if(name===order[next]){b.disabled=true;b.classList.add('right');b.innerHTML=`${next+1}. ${name}`;feedback.textContent=facts[name];next++;
+      if(next===order.length)feedback.innerHTML=`<b>All eight in order${mistakes?` with ${mistakes} mistake${mistakes>1?'s':''}`:', with no mistakes'}!</b> A trick to remember them: My Very Easy Method Just Speeds Up Naming.`;}
+    else{mistakes++;b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),500);feedback.textContent=`Not yet. Which planet comes after ${next?order[next-1]:'the Sun'}?`;}
+  }));
+}
+
+function playSortGame(room,title,intro,bins,items){
+  const body=miniGameShell(room,title);
+  body.innerHTML=`<p>${intro}</p>`;
+  let selected=null,placed=0,right=0;
+  const pool=document.createElement('div');pool.className='grid';body.append(pool);
+  const binRow=document.createElement('div');binRow.className='bins';body.append(binRow);
+  const feedback=document.createElement('p');feedback.className='feedback';body.append(feedback);
+  const binEls=bins.map(name=>{const el=document.createElement('div');el.className='bin';el.innerHTML=`<b>${name}</b>`;
+    const drop=button('Put it here',()=>{
+      if(!selected)return feedback.textContent='First pick an item above.';
+      const [label,answer,why]=selected.item;
+      selected.el.disabled=true;selected.el.classList.add('picked');
+      const ok=answer===name;if(ok)right++;placed++;
+      el.insertAdjacentHTML('beforeend',`<div>${ok?'✓':'✗'} ${label}</div>`);
+      feedback.innerHTML=(ok?'Yes! ':`Not quite, that one goes in ${answer}. `)+why;
+      selected=null;
+      if(placed===items.length)feedback.innerHTML+=`<br><b>Finished: ${right} of ${items.length} correct.</b>`;
+    });el.append(drop);binRow.append(el);return el;});
+  for(const item of shuffle(items))pool.append(button(item[0],e=>{
+    [...pool.children].forEach(b=>b.classList.remove('focus'));
+    selected={item,el:e.currentTarget};e.currentTarget.classList.add('focus');feedback.textContent=`Where does ${item[0]} go?`;
+  }));
+}
+
+function playRockSort(room){
+  playSortGame(room,'Rock detective','Geologists sort rocks by how they formed. Pick a rock, then choose its group.',['Igneous','Sedimentary','Metamorphic'],[
+    ['Granite','Igneous','Granite cooled slowly from magma deep underground, so it has big crystals.'],
+    ['Pumice','Igneous','Pumice is lava full of gas bubbles. It is so light it can float.'],
+    ['Basalt','Igneous','Basalt is cooled lava. Most of the ocean floor is made of it.'],
+    ['Sandstone','Sedimentary','Sandstone is grains of sand pressed and cemented together.'],
+    ['Limestone','Sedimentary','Limestone often forms from the shells of sea creatures.'],
+    ['Chalk','Sedimentary','Chalk is made of tiny shells of ocean plankton.'],
+    ['Marble','Metamorphic','Marble is limestone changed by heat and pressure.'],
+    ['Slate','Metamorphic','Slate is mudstone squeezed into thin, flat layers.'],
+    ['Quartzite','Metamorphic','Quartzite is sandstone baked hard by heat and pressure.']
+  ]);
+}
+function playHabitatMatch(room){
+  playSortGame(room,'Who lives where?','Every animal is adapted to its home. Pick an animal, then choose its habitat.',['Polar','Desert','Rainforest'],[
+    ['Polar bear','Polar','Thick fat and fur keep polar bears warm in the Arctic.'],
+    ['Emperor penguin','Polar','Emperor penguins huddle together to survive Antarctic winters.'],
+    ['Arctic fox','Polar','Its white winter coat is camouflage in the snow.'],
+    ['Camel','Desert','Camels can go for days without drinking water.'],
+    ['Fennec fox','Desert','Its huge ears let heat escape from its body.'],
+    ['Thorny devil lizard','Desert','Grooves in its skin carry dew to its mouth.'],
+    ['Poison dart frog','Rainforest','Bright colours warn predators that it is poisonous.'],
+    ['Sloth','Rainforest','Sloths move so slowly that algae grows in their fur.'],
+    ['Toucan','Rainforest','A toucan’s big bill helps it reach fruit and lose heat.']
+  ]);
+}
+function playFossilDig(room){
+  const body=miniGameShell(room,'Fossil dig');
+  const finds=[['🦴','Leg bone','Long leg bones helped some dinosaurs run fast.'],['🦷','Tooth','Sharp, serrated teeth belonged to meat-eaters. Flat teeth ground plants.'],['🐚','Ammonite','Ammonites help geologists date rock layers.'],['🦶','Footprint','Trace fossils like footprints show how animals moved.'],['💀','Skull','A skull shows what an animal ate and how big its brain was.']];
+  const cells=shuffle([...Array(30).keys()]).slice(0,finds.length);
+  let brushes=14,found=0;
+  body.innerHTML='<p>Palaeontologists dig carefully, one small patch at a time. You have <b class="left">14</b> brushes to find all 5 fossils.</p>';
+  const grid=document.createElement('div');grid.className='dig';body.append(grid);
+  const feedback=document.createElement('p');feedback.className='feedback';body.append(feedback);
+  for(let i=0;i<30;i++)grid.append(button('',e=>{
+    const b=e.currentTarget;if(brushes<=0||found===finds.length)return;
+    b.disabled=true;b.classList.add('dug');brushes--;body.querySelector('.left').textContent=brushes;
+    const hit=cells.indexOf(i);
+    if(hit>=0){const [icon,name,why]=finds[hit];b.textContent=icon;found++;feedback.innerHTML=`<b>You found a ${name.toLowerCase()}!</b> ${why}`;}
+    else{
+      const near=cells.some(c=>Math.abs((c%6)-(i%6))<=1&&Math.abs((c/6|0)-(i/6|0))<=1);
+      b.textContent=near?'·':'';feedback.textContent=near?'Just sand, but something is buried close by.':'Just sand.';
+    }
+    if(found===finds.length)feedback.innerHTML+=`<br><b>Dig complete with ${brushes} brushes to spare!</b>`;
+    else if(brushes===0){feedback.innerHTML+=`<br><b>Out of brushes. You found ${found} of ${finds.length}.</b>`;cells.forEach((c,k)=>{const cell=grid.children[c];if(!cell.disabled){cell.textContent=finds[k][0];cell.disabled=true;}});}
+  }));
+}
+
+const roomGames={
+  'Astronomy':['Planet parade',playPlanetOrder],
+  'Geology & Volcanoes':['Rock detective',playRockSort],
+  'Habitats & Adaptation':['Who lives where?',playHabitatMatch],
+  'Fossils & Skeletons':['Fossil dig',playFossilDig]
+};
+function openRoomGames(room){
+  const game=roomGames[room];
+  if(!game){playQuiz(room);return 'modal';}
+  const body=miniGameShell(room,'Games');
+  body.innerHTML='<p>Pick a game.</p>';
+  const grid=document.createElement('div');grid.className='grid';body.append(grid);
+  grid.append(button(`<b>${game[0]}</b>`,()=>game[1](room)),button('<b>Gallery quiz</b>',()=>playQuiz(room)));
+  grid.firstChild.focus();
+  return 'modal';
+}
+
+// Kiosk: a slim pedestal with an angled touch screen.
+function kioskTexture(room){
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=512;
+  const g=canvas.getContext('2d'),accent=galleryThemes[room].color;
+  const bg=g.createLinearGradient(0,0,0,512);bg.addColorStop(0,accent);bg.addColorStop(1,'#0b1520');g.fillStyle=bg;g.fillRect(0,0,768,512);
+  g.fillStyle='#ffffff';g.textAlign='center';
+  g.font='700 92px system-ui,Segoe UI,sans-serif';g.fillText(roomGames[room]?'GAMES':'QUIZ',384,200);
+  g.font='500 40px system-ui,Segoe UI,sans-serif';g.fillText(roomGames[room]?roomGames[room][0]+' + quiz':'Test what you learned',384,280);
+  g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect?.(234,340,300,90,45);g.fill();
+  g.fillStyle=accent;g.font='700 40px system-ui,Segoe UI,sans-serif';g.fillText('Press E to play',384,400);
+  return canvasTexture(canvas);
+}
+function addKiosk(room,x,z,facing){
+  const group=new THREE.Group();group.name='GalleryKiosk_'+room.replace(/\W+/g,'_');
+  group.position.set(x,0,z);group.rotation.y=Math.atan2(facing.x,facing.z);
+  const body=new THREE.MeshStandardMaterial({color:0x232b33,metalness:.5,roughness:.35});
+  const accent=new THREE.MeshStandardMaterial({color:themeColor(room),emissive:themeColor(room),emissiveIntensity:.5});
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.8,.06,.6),body);base.position.y=.03;group.add(base);
+  const column=new THREE.Mesh(new THREE.BoxGeometry(.36,1.05,.26),body);column.position.y=.58;group.add(column);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.04,.9,.005),accent);stripe.position.set(0,.58,.133);group.add(stripe);
+  const head=new THREE.Group();head.position.y=1.18;head.rotation.x=-.5;group.add(head);
+  const bezel=new THREE.Mesh(new THREE.BoxGeometry(1.0,.7,.06),body);head.add(bezel);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(.92,.62),new THREE.MeshBasicMaterial({map:kioskTexture(room),toneMapped:false}));screen.position.z=.031;head.add(screen);
+  scene.add(group);
+  walls.push(new THREE.Box3(new THREE.Vector3(x-.4,0,z-.4),new THREE.Vector3(x+.4,1.5,z+.4)));
+  discoveryEntries.push([roomGames[room]?'Games: '+roomGames[room][0]:'Quiz: '+room,x+facing.x*.2,2.0,z+facing.z*.2,'Mini games',undefined,undefined,()=>openRoomGames(room)]);
 }

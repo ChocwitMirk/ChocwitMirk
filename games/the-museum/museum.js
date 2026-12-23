@@ -966,8 +966,8 @@ function openDiscovery(){
   const item=discoveryTarget;
   if(item.episode){openMuseumEpisode(item.episode);return;}
   discoveries.add(item.title);
-  // Interactive exhibits start moving as the fact card opens.
-  item.interact?.();
+  // Interactive exhibits start moving as the fact card opens; mini game kiosks open their own screen.
+  if(item.interact?.()==='modal'){inputX=inputZ=0;keys.clear();document.exitPointerLock?.();discoveryOpen=true;return;}
   inputX=inputZ=0;
   keys.clear();
   document.exitPointerLock?.();
@@ -981,6 +981,7 @@ function openDiscovery(){
   $('discoveryCard').hidden=false;
 }
 function closeDiscovery(){
+  window.closeMiniGame?.();
   discoveryOpen=false;
   $('discoveryCard').hidden=true;
   keys.clear();
@@ -1027,6 +1028,11 @@ function controllerInput(dt){
     if(tapped(0)||tapped(5))$('nextTank').click();
     if(tapped(2))$('quietTank').click();
     if(tapped(3))toggleMusic();
+  }else if(discoveryOpen&&window.miniGameOpen){
+    if(tapped(1))closeDiscovery();
+    else if(tapped(12)||tapped(14))miniGameNavigate(-1);
+    else if(tapped(13)||tapped(15))miniGameNavigate(1);
+    else if(tapped(0))miniGamePress();
   }else if(discoveryOpen){
     if(tapped(1))closeDiscovery();
     else if(tapped(0)){
@@ -1064,7 +1070,7 @@ document.addEventListener('keydown',event=>{
   if(!['KeyE','Escape'].includes(event.code)){usingPad=false;return;}
   if(event.repeat)return;
   if(discoveryOpen){
-    if(event.code==='Escape'||event.code==='KeyE')closeDiscovery();
+    if(event.code==='Escape'||(event.code==='KeyE'&&!window.miniGameOpen))closeDiscovery();
   }else if(event.code==='KeyE'){
     usingPad=false;
     openDiscovery();
