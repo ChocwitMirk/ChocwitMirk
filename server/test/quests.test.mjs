@@ -72,6 +72,13 @@ test('missions and the skill tree', async (t) => {
   assert.equal(inv.L.exp, exp0 + reward.exp);
   assert.equal(inv.gold, gold0 + reward.gold);
   void missionReward;
+  // what the page needs to show it, and the calling card: 15 creatures, and the design they picked
+  const told = () => Object.assign({}, ...p.of('invset').map((m) => m.slots.shared || {}));
+  await until('the page is told', () => told().kitno?.m === 1);
+  assert.deepEqual(told().card, { k: n1 + n2, p: 0, d: 'driftwood' });
+  p.send({ t: 'card', d: 'hunter' });
+  await until('the design is kept', () => told().card.d === 'hunter');
+  assert.equal(ctx.db.characters.byId(session.character.id).data.inv.card.k, n1 + n2, 'saved with the character');
   assert.equal(missionsDone(ctx, session), 1, 'one mission done: one more ability point');
   assert.equal(ctx.game['app/data/constellation.js'].questPointBalance(inv.data, missionsDone(ctx, session)), 1);
   void npcsIn;

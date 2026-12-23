@@ -178,7 +178,19 @@ export function captainTalk(ctx, session) {
   };
 }
 
-export const messages = { star };
+/** the calling card: the game counts creatures and players killed on it (cardCount in the game's main script) and you pick its design */
+export const cardOf = (inv) => (inv.data.card ||= { k: 0, p: 0, d: 'driftwood' });
+export function cardCount(ctx, session, key) {
+  const inv = inventoryOf(ctx, session);
+  change(ctx, [session], () => { const c = cardOf(inv); c[key] = (c[key] || 0) + 1; inv.changed(); });
+}
+function card(session, { d }, ctx) {
+  if (!session.character) return;
+  const inv = inventoryOf(ctx, session);
+  change(ctx, [session], () => { cardOf(inv).d = d; inv.changed(); });
+}
+
+export const messages = { star, card };
 
 export function tick(ctx) {   // the ring's charge runs down while it's worn (saved with the character's next save)
   const M = ctx.game['app/game/mirn.js'], dt = ctx.tick.dt;
@@ -222,7 +234,11 @@ export function start(ctx) {
   ctx.on('creature:death', (creature, killer) => {
     if (!killer || !creature.def || creature.friend || !killer.character) return;
     let said = null;
-    try { change(ctx, [killer], () => { said = kitnoOf(ctx, killer).onKill(creature.def.name); }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
+    try { change(ctx, [killer], () => { said = kitnoOf(ctx, killer).onKill(creature.def.name);
+      if (creature.byPet) return;
+      const inv = inventoryOf(ctx, killer), c = cardOf(inv);
+      c.k = (c.k || 0) + 1; inv.changed();
+    }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
     if (said) killer.send({ t: 'sys', kind: 'info', text: `Mission: ${said}` });
   });
   // the Oracle's outfit hunts (npcs.mjs): the count is in the class's own record, legends[class].quests.addons

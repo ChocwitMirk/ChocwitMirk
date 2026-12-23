@@ -153,6 +153,7 @@ const CLIENT = {
   shoot: { move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), x: opt(coord), z: opt(coord) },
   chop: { x: coord, z: coord, move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   star: { id: word },
+  card: { d: str(1, 20, /^[a-z]+$/) },
   falcon: {},
   hq: { act: oneOf('chart', 'light', 'cave') },
   chest: {},
