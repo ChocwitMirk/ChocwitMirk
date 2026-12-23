@@ -86,5 +86,14 @@ test('training time, a station, and the trial', async (t) => {
   assert.equal(T().q, 'done');
   assert.equal(T().bonus, TRAIN_BONUS);
   assert.match(ask(yard.name, 'train-time').text ?? ask(yard.name, 'train-time'), /2 hours/);
+  // S43: starting again and again is no faster, and the time is still paid for
+  stand();
+  let swings = 0; const { addSkillTry } = inv; inv.addSkillTry = function (...a) { swings++; return addSkillTry.apply(this, a); };
+  const again = async (every, ms) => { for (const end = Date.now() + ms; Date.now() < end;) { p.send({ t: 'train', station: 'melee', on: true }); await new Promise((r) => setTimeout(r, every)); } };
+  await again(600, 4000);
+  assert.ok(swings >= 1 && swings <= 4, `${swings} swings in 4 seconds, one takes ${TRAIN_KINDS.melee.every}`);
+  const left = T().bonus;
+  await again(100, 2500);
+  assert.ok(left - T().bonus >= 1, 'pressing the button fast still uses up training time');
   ws.close();
 });

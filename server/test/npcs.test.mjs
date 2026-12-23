@@ -309,6 +309,10 @@ test('the Oracle: no class before level 8, then every class is a character of it
   assert.ok(!a.got.some((m) => m.t === 'class'));
 
   a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
+  // S43: not as a way out of a fight between players, or of being wanted
+  a.foughtAt = Date.now(); a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
+  a.foughtAt = 0; a.eyes = 'red'; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
+  a.eyes = undefined; a.to('The Oracle', 'bye'); a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
   assert.match(a.to('The Oracle', 'yes'), /From now on you are a Knight/);
   const told = a.got.map((m) => m.t);
   assert.ok(told.indexOf('class') >= 0 && told.indexOf('class') < told.indexOf('stats'), String(told));

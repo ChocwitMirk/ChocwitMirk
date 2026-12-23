@@ -55,7 +55,9 @@ test('a shapeshift shows to the others while it lasts, and only after the spell'
   await until('cast', () => a.of('buff').some((m) => m.kind === 'shapeshift'));
   a.send({ t: 'dis', d: { k: 'l', n: 'Not A Creature' } });
   await until('no such creature', () => sys(/can't turn into that/));
-  a.send({ t: 'dis', d: wolf });
+  a.send({ t: 'dis', d: { k: 'l', n: 'constructor' } });
+  await until('nor that', () => a.of('sys').filter((m) => /can't turn into that/.test(m.text)).length === 2);
+  a.send({ t: 'dis', d: { ...wolf, more: 'things' } });
   const seen = await until('Bertil sees a wolf', () => b.of('dis').find((m) => m.id === A.character.id && m.d));
   assert.deepEqual(seen.d, wolf);
   assert.ok(seen.l <= 30 && seen.l >= 29);

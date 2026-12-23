@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.113 (2026-12-23)
+
+- **S43, third security review**, of everything added since 0.0.58. Levitating respects walls, floors and drawbridges; starting training again
+  and again gains nothing; the Oracle changes no class in a fight between players or with marked eyes; only the look you were
+  given is passed on when you shapeshift; dead players open no drops, and a failed save no longer uses one up; asking for taken
+  account names runs out after 40 in an hour. The server window says so when an account becomes an admin. (PR_LINK)
+
 ## 0.0.112 (2026-12-23)
 
 - **T8** Test only: the burning test's player pings, as the game does. Before, the server could sign them off after 30 silent
