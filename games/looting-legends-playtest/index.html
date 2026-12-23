@@ -633,7 +633,48 @@ body.touch #mp { display: none; }
 #hints { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 6px 12px; border-radius: 999px; max-width: min(560px, 90vw); }
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
-body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, 52vw); }
+body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, calc(100vw - 352px)); }
+/* L20: touch: what's at hand is a button you tap (it says so itself), above the thumb cluster; the chat above that; nothing over a button.
+   Upright the health bars go below the row of buttons. On its side the screen is low: Run moves beside Spell, what's at hand left of it. */
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; cursor: pointer; bottom: calc(env(safe-area-inset-bottom, 0px) + 216px); min-height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; max-width: calc(100vw - 28px); width: max-content; padding: 8px 20px; }
+body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px); }
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt)[hidden] { display: none; }
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) kbd:empty { display: none; }
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt).on { filter: brightness(1.35); }
+body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
+body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
+body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
+body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 106px); bottom: auto; width: min(480px, calc(100vw - 28px)); z-index: 25; }
+body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
+body.touch.building :is(#netchat, #netbadge) { display: none; }
+body.touch #build-bar .pcs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; touch-action: pan-x; }   /* one line you swipe along */
+body.touch #build-bar .pcs .pc { flex: none; font-size: 13px; padding: 8px 12px; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
+body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: 12.5px; }
+body.touch #netchat.open #netbadge, body.touch:has(#netchat.open) #quest-hud { display: none; }
+body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 200px); }
+body.touch #npc-chat { box-sizing: border-box; }
+body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }   /* smaller, and an iPhone zooms in when you type */
+@media (max-width: 620px) and (orientation: portrait) {
+  body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 58px); width: auto; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; }
+  body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  body.touch #menu .row:has([type="range"]) { grid-template-columns: minmax(0, 1fr) 58px; } body.touch #menu .row:has([type="range"]) > span:first-child { grid-column: 1 / -1; }
+  body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px); }
+  body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  body.touch #netbadge { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); max-width: calc(100vw - 234px); box-sizing: border-box; }
+  body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 208px); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) { left: auto; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 236px); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); max-width: calc(100vw - 272px - env(safe-area-inset-right, 0px)); }
+  body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }
+  body.touch #t-sprint { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 214px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  body.touch.building #t-sprint { display: none; }
+  body.touch #build-bar:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 5px 8px; } body.touch #build-bar :is(.pcs, .tbtns) { flex: 0 0 100%; margin: 0; }
+  body.touch #build-bar .mid { margin: 0; } body.touch #build-bar .pcs .pc { padding: 5px 10px; } body.touch #build-bar .tbtns button { min-height: 36px; padding: 4px 6px; }
+  body.touch #quest-hud { max-width: 38vw; font-size: .7rem; padding: .4rem .6rem; }
+  body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); width: min(420px, 44vw); }
+  body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 58px); bottom: auto; }
+}
 #menu:not(.devwin) .menu-card { box-sizing:border-box; width:min(800px,100%); height:min(660px,calc(100dvh - 40px)); }
 #menu:not(.devwin) .menu-body { flex:1 1 auto; min-height:0; align-content:start; overflow-y:auto; scrollbar-gutter:stable; }
 </style>
@@ -1106,7 +1147,7 @@ body #intro .skp-sw{width:30px;height:30px}
 #home .h-ver{position:absolute;right:14px;bottom:10px;font:600 12px "JetBrains Mono",monospace;color:#c9bfa4aa;text-shadow:0 1px 2px #000}
 #home .h-load{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font:italic 600 15px "Cormorant Garamond",Georgia,serif;color:#e8d6a8;text-shadow:0 1px 3px #000;transition:opacity .6s}
 #home .h-dlg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,4,8,.55)}
-#home .h-dlg > div{width:min(460px,92vw);max-height:86vh;overflow:auto;padding:18px 22px 16px;border-radius:6px;color:#f1e6cc;
+#home .h-dlg > div{box-sizing:border-box;width:min(504px,96vw);max-height:86vh;overflow:auto;padding:18px 22px 16px;border-radius:6px;color:#f1e6cc;
   background:linear-gradient(180deg,rgba(70,75,86,.94),rgba(34,37,45,.96)),url(assets/tex/stone.jpg) center/200px;
   border:2px solid #15171c;box-shadow:inset 0 0 0 2px #8d929c66,inset 0 0 0 4px #1d2027,0 14px 40px #000}
 #home .h-dlg h2{margin:0 0 10px;text-align:center;font:700 22px Cinzel,Georgia,serif;letter-spacing:.08em;color:#ffd46e;text-shadow:0 2px 0 #000}
@@ -10839,7 +10880,7 @@ class Input {
   }
 
   frameStick() { return this.device === 'gamepad' && this._lstick ? this._lstick : [0, 0]; }   // v0.7.141
-  held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)); }
+  held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)) || !!(this.touch && this.touch.hold.has(action)); }
 
   readPad() {
     if (!this.padAvailable || !navigator.getGamepads) return null;
@@ -10987,6 +11028,7 @@ class Input {
       const T = this.touch.state;
       if (T.mag > 0) { f.moveX = T.moveX; f.moveY = T.moveY; f.analog = true; }
       const [lx, ly] = this.touch.takeLook();
+      f.mouseRawX += lx; f.mouseRawY += ly;          // points on the command wheel, as the mouse does
       const ts = 0.0055 * (s.touchSens || 1);
       f.lookX += -lx * ts;
       f.lookY += -ly * ts * (s.invertY ? -1 : 1);
@@ -16393,7 +16435,9 @@ class Net {
     document.head.appendChild(st);
     this.chatEl = document.createElement('div'); this.chatEl.id = 'netchat'; this.chatEl.hidden = true;
     this.chatBox = document.createElement('div');
-    this.chatInput = document.createElement('input'); this.chatInput.placeholder = 'Say something… (Enter to send, Esc to close)'; this.chatInput.hidden = true; this.chatInput.maxLength = 200;
+    const touch = document.body.classList.contains('touch');
+    this.tapToChat = touch ? 'Tap to chat' : 'Enter to chat';
+    this.chatInput = document.createElement('input'); this.chatInput.placeholder = touch ? 'Say something…' : 'Say something… (Enter to send, Esc to close)'; this.chatInput.enterKeyHint = 'send'; this.chatInput.hidden = true; this.chatInput.maxLength = 200;
     this.badge = document.createElement('div'); this.badge.id = 'netbadge'; this.badge.hidden = true;
     // v0.7.393: the status line sits under the chat, not over the messages at the top, and menus cover both
     this.chatEl.append(this.chatBox, this.chatInput, this.badge);
@@ -16409,15 +16453,22 @@ class Net {
       if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
       e.preventDefault(); e.stopPropagation(); this.openChat();
     }, true);
+    if (touch) {   // L20: the line under the chat opens it. It closes with the keyboard; what you typed so far stays
+      this.badge.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+      this.badge.addEventListener('click', () => { if (this.on) this.openChat(); });
+      this.chatInput.addEventListener('blur', () => { if (!this.chatInput.hidden) this.closeChat(); });
+    }
     setInterval(() => this._fadeChat(), 1000);
   }
   openChat() {
     this.chatEl.hidden = false; this.chatInput.hidden = false;
     try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { /* fine */ }
+    this.chatEl.classList.add('open');
+    this.chatInput.focus();   // an iPhone only shows its keyboard if this happens during the tap
     setTimeout(() => this.chatInput.focus(), 0);
     this._renderChat(true);
   }
-  closeChat() { this.chatInput.hidden = true; this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
+  closeChat() { this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
   _renderChat(all) {
     if (!this.chatBox) return;
     const now = performance.now(), open = !this.chatInput.hidden;
@@ -16434,8 +16485,8 @@ class Net {
     if (!this.badge) return;
     this.badge.hidden = !this.on;
     const n = this.remotes.size + 1;
-    this.badge.textContent = this.isHost ? `Hosting · code ${this.code} · ${n} player${n > 1 ? 's' : ''}` : this.isClient ? `Online · room ${this.code} · ${n} player${n > 1 ? 's' : ''} · Enter to chat` : '';
-    if (this.isHost) this.badge.textContent += ' · Enter to chat';
+    this.badge.textContent = this.isHost ? `Hosting · code ${this.code} · ${n} player${n > 1 ? 's' : ''}` : this.isClient ? `Online · room ${this.code} · ${n} player${n > 1 ? 's' : ''} · ${this.tapToChat}` : '';
+    if (this.isHost) this.badge.textContent += ' · ' + this.tapToChat;
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -17116,7 +17167,7 @@ class ServerNet extends Net {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
-    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · Enter to chat` : this.status || '';
+    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · ${this.tapToChat}` : this.status || '';
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -24708,6 +24759,7 @@ const FIXED = {
 function glyphFor(action, device, bindings) {
   const k = (a) => `<kbd>${keyName((bindings[a] || [])[0])}</kbd>`;
   const fx = FIXED[action];
+  if (device === 'touch') return '';                 // the button on the screen says what it does
   if (device === 'gamepad') {
     if (fx && 'pad' in fx && !CONTEXT_PAD[action]) return fx.pad;
     const b = CONTEXT_PAD[action] || padLayout()[action] || (action === 'rune' && padLayout().lbTapRune ? 'LB' : null);
@@ -24753,7 +24805,7 @@ class Hud {
 
   questSummary(place, safety, task) {
     const button = this.questButton;
-    const label = `${place} · ${safety}\n${task}\nQuest log [M]`;
+    const label = `${place} · ${safety}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : ' [M]'}`;
     if (button.textContent !== label) button.textContent = label;
     button.hidden = false;
   }
@@ -39325,6 +39377,7 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
 }
 // v0.7.156: icons drawn a size smaller (the small stone, so it reads apart from the stone)
 const SMALL_ICON = new Set([1294, 2111]);
+const touchUi = () => document.body.classList.contains('touch');
 class InventoryUI {
   constructor(inv, { onDrop, onDropPack, onLegend, toast, areaName, legendName, onClose, canUseClass, completedMissions, chestAccess }) {
     this.canUseClass = canUseClass; this.completedMissions = completedMissions;
@@ -39338,8 +39391,10 @@ class InventoryUI {
     el.addEventListener('mousedown', (e) => e.stopPropagation());
     document.body.appendChild(el);
     this.el = el;
-    el.addEventListener('click', (e) => this._click(e, false));
-    el.addEventListener('contextmenu', (e) => this._click(e, true));
+    el.addEventListener('click', (e) => { if (performance.now() - this.heldAt < 700) { this.heldAt = -1e9; e.preventDefault(); return; } this._click(e, false); });
+    el.addEventListener('contextmenu', (e) => { if (!touchUi()) this._click(e, true); });
+    this.heldAt = -1e9;
+    this._holdForOptions(el);
     // v0.7.69 (owner): drag and drop. Backpack items onto their equipment slot (only the right slot takes them),
     // worn items back into the backpack, and backpack <-> chest while the chest is open.
     el.addEventListener('dragstart', (e) => {
@@ -39484,6 +39539,19 @@ class InventoryUI {
     if (src === 'slot' && dst === 'slot' && v !== w) return `That goes in the ${inv.slotName(v)} slot.`;
     if (src === 'chest' && dst === 'bag') { const why = this.chestAccess(); if (why) return why; return inv.fromChest(+v); }
     return null;
+  }
+
+  // L20: a finger held on an item is a right-click. Moving it scrolls instead, and letting go afterwards doesn't use the item.
+  _holdForOptions(el) {
+    let t = 0, x = 0, y = 0;
+    const off = () => clearTimeout(t);
+    el.addEventListener('pointerdown', (e) => {
+      off(); if (e.pointerType !== 'touch' || !e.target.closest('[data-a^="bag:"], [data-a="slot:pack"]')) return;
+      x = e.clientX; y = e.clientY;
+      t = setTimeout(() => { this.heldAt = Infinity; this._click(e, true); }, 450);
+    });
+    el.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 12) off(); });
+    for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { off(); if (this.heldAt === Infinity) this.heldAt = performance.now(); });
   }
 
   _click(e, right) {
@@ -39658,7 +39726,7 @@ class InventoryUI {
     const slot = (k) => {
       const s = slotDef(k), id = L.equip[k];
       const label = k === 'weapon' && !id && leg ? leg.weapon : s.label;
-      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="true" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + ' (click to take off)' : label}" aria-label="${id ? esc(itemById(id).name) : label}">
+      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + ' (click to take off)' : label}" aria-label="${id ? esc(itemById(id).name) : label}">
         ${id ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
@@ -39668,7 +39736,7 @@ class InventoryUI {
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
-      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="true" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
+      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
     }
     // v0.7.116: the backpack is a Tibia container: its name and how full it is on top, the slots in rows you scroll
     const packIt = L.equip.pack && itemById(L.equip.pack);
@@ -39677,7 +39745,7 @@ class InventoryUI {
       : (inv.level < 8 ? `${size} slots: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
-      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="true" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
+      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
     // v0.7.125 (owner): no "Switch character" in the inventory: the class list shows only while the Oracle is asking (later also the Mainland)
     const legends = LEGENDS.filter((l) => this.canUseClass(l.key)).map((l) => {
       const d = inv.data.legends[l.key];
@@ -39704,7 +39772,7 @@ class InventoryUI {
           <div class="bgrid cont-grid" data-drop="bag:0">${bag}</div>
           <p class="inv-hint">${packNote}</p>
         </div>
-        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
+        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : touchUi() ? "Tap to use or wear · Hold your finger on an item for its options (safe pocket, loot list, drop) · Hold it on the backpack slot to drop the whole backpack" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
         ${this.partyHtml ? this.partyHtml() : ''}
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
@@ -41848,7 +41916,7 @@ class Build {
     d.t = (performance.now() - d.at) / 1000;   // wall-clock time, so a slow frame rate doesn't make the hold longer
     if (!held()) {
       this.demo = null;
-      if (d.act) d.act.run(); else this.toast('Hold ' + this.glyph('talk').replace(/<[^>]+>/g, '') + ' to demolish ' + this.pieceName(d.q));
+      if (d.act) d.act.run(); else this.toast('Hold ' + (this.glyph('talk').replace(/<[^>]+>/g, '') || 'the button') + ' to demolish ' + this.pieceName(d.q));
       return false;
     }
     if (!this.pieces.includes(d.q)) { this.demo = null; return false; }
@@ -42126,14 +42194,14 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
       const L = this.decorList(), cur = this.decorSel();
       this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
         + `<span class="pc dbook">📖 Decor Book</span>`;
-      this.el.querySelector('.tier').textContent = 'Decorate · Q / E turn 45°';
+      this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : 'Decorate · Q / E turn 45°';
       this.el.querySelector('.help').textContent = 'Left click place · Q / E turn · 1–0, [ ] = decoration · tap G pick up · L back to building · B done';
       this.lastCost = ''; this.renderCost();
       return;
     }
     this.el.querySelector('.help').textContent = 'Left click place · Q / E rotate · 1–0, - = piece · Tab tier · tap G pick up (30 s) · hold G demolish · R repair · L decorate · B done';
     this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']'}</b>${p.short || p.name}</span>`).join('');
-    this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + ' (Tab)';
+    this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + (touchUi() ? '' : ' (Tab)');
     this.lastCost = ''; this.renderCost();
   }
   renderCost() {
@@ -42144,6 +42212,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
   status(t, bad) { const s = this.el.querySelector('.st'); if (s.textContent !== t) s.textContent = t; s.classList.toggle('bad', !!bad); }
 }
 
+const touchUi = () => document.body.classList.contains('touch');
 const BUILD_GUIDE = `
 <div class="group build-guide"><h4>How building works</h4>
 <p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land except inside the mainland town. Everything you build is saved.</p>
@@ -43938,6 +44007,7 @@ class TouchControls {
     this.base = root.querySelector('#t-stick');
     this.knob = root.querySelector('#t-knob');
     this.R = 56;                // stick radius in px
+    this.hold = new Set();      // actions a finger holds down now (Input.held)
     this.bind();
   }
 
@@ -43947,6 +44017,7 @@ class TouchControls {
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.input.device = 'touch';
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();   // back to the game: the keyboard goes away
       const leftSide = e.clientX < window.innerWidth * 0.45;
       if (leftSide && !this.stick) {
         this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
@@ -44000,10 +44071,11 @@ class TouchControls {
       el.addEventListener('pointerup', off);
       el.addEventListener('pointercancel', off);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });   // no click afterwards on the panel that opened under the finger
     };
     btn('#t-jump', () => { this.input.latched.jump = true; this.state.jumpHeld = true; }, () => { this.state.jumpHeld = false; });
     btn('#t-roll', () => { this.input.latched.dodge = true; });
-    btn('#t-attack', () => { this.input.latched.attack = true; });
+    this.press(this.root.querySelector('#t-attack'), 'attack');
     btn('#t-spell', () => { this.input.latched.spell = true; });
     btn('#t-heal', () => { this.input.latched.heal = true; });
     btn('#t-rune', () => { this.input.latched.rune = true; });
@@ -44013,6 +44085,23 @@ class TouchControls {
     btn('#t-view', () => { this.input.latched.camera = true; });
     btn('#t-menu', () => { this.input.latched.menu = true; });
     btn('#t-zoom', () => { this.input.latched.zoomCycle = true; });
+  }
+
+  // An element that is a key: pressed and held like the key for this action on a keyboard. Sliding the finger looks round (or
+  // points on the command wheel) meanwhile. The element may go away under the finger, so letting go is heard on the window.
+  press(el, action) {
+    let id = null, x = 0, y = 0;
+    const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+    el.addEventListener('touchstart', stop, { passive: false });   // no click afterwards on whatever opened under the finger
+    el.addEventListener('contextmenu', stop);
+    el.addEventListener('pointerdown', (e) => {
+      stop(e); if (id !== null) return;
+      id = e.pointerId; x = e.clientX; y = e.clientY;
+      this.input.device = 'touch'; this.input.latched[action] = true; this.hold.add(action); el.classList.add('on');
+    });
+    const off = (e) => { if (e.pointerId === id) { id = null; this.hold.delete(action); el.classList.remove('on'); } };
+    window.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.state.lookX += e.clientX - x; this.state.lookY += e.clientY - y; x = e.clientX; y = e.clientY; });
+    window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off);
   }
 
   syncSprint() { this.root.querySelector('#t-sprint').classList.toggle('active', this.state.sprint); }
@@ -50867,7 +50956,7 @@ inv.onLevelUp = (level, previous) => {
   spellFx.celebrateLevel(chestPos(1.25), milestone);
   spellFx.text(chestPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
-  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. Press K to spend your skill point.`, 3);
+  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. ${input.device === 'touch' ? 'Open your backpack' : 'Press K'} to spend your skill point.`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
 };
 // v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
@@ -51578,7 +51667,7 @@ const questSound = () => sfx.play('quest_complete', { vol: 0.8, exact: true });
 npcs.onGift = itemSound;
 // v0.7.140: coins that don't fit in the backpack (change, rewards) go to the chest
 inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} gold in coins went to your chest.`, 3);
-npcs.talkKey = () => (input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
+npcs.talkKey = () => (input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
 function spawnMapNpcs(meta, reservedName) {
   const defs = NPCS;
   const placed = new Set();
@@ -52750,7 +52839,7 @@ function mountTame(c) {
   creatures.poof(c.x, y, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
   sfx.play('skill_up', { vol: 0.7, exact: true });
-  const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  const btn = input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
   hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
 }
 // v0.7.356 (CM: "there also needs to be an option to give mounts under the developer menu"): the dev menu's Lab tools ›
@@ -52768,7 +52857,7 @@ async function devGiveMount(kind) {
   const rec = newPetRec(kind); petCmd(rec).group = 'mounts';
   creatures.makePet(c); applyPetStats(c, addPet(rec), true); inv.changed();
   creatures.poof(c.x, c.y + 0.3, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
-  const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  const btn = input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
   hud.toast(`You have ${anOf(kind.toLowerCase())} mount (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3);
 }
 // where you sit on its back: a ray down onto its mesh at its middle, as a height above its feet (and a step back from its middle)
@@ -53208,7 +53297,7 @@ function useShard(i, it) {
   hud.toast(`Your ${k.toLowerCase()} goes into the soul shard.`, 1.8);
   return null;
 }
-function attackKeyName() { return input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
+function attackKeyName() { return input.device === 'touch' ? 'Slash' : input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
 // v0.7.73 (owner): crops on farm plots, Stardew style (game/crops.js draws, game/crops-core.js holds the rules).
 // v0.7.74: real-time growth (hours) and the basic tool set: hoe, watering can, pick, scythe / sickles, axe.
 // Every farm change is an action sent to crops.act() - the same call a live-world server will answer later.
@@ -59422,6 +59511,7 @@ function lootAll() {
 const lootPrompt = document.createElement('div');
 lootPrompt.id = 'interaction-prompt'; lootPrompt.className = 'loot-prompt'; lootPrompt.hidden = true;
 document.body.appendChild(lootPrompt);
+if (TOUCH) for (const el of [npcs.prompt, lootPrompt, build.prompt]) input.touch.press(el, 'talk');   // L20: the prompt is the button
 let glintT = 0;
 function updateLoot(dt) {
   glintT -= dt;
@@ -59435,12 +59525,12 @@ function updateLoot(dt) {
   const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
   lootPrompt.hidden = !act;
   placeBuildPanel();
-  if(act?.loot){
+  if(act?.loot && !TOUCH){
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
     if(bars){lootPrompt.style.top=Math.max(0,bars.top-5)+'px';lootPrompt.style.bottom='auto';lootPrompt.style.transform='translate(-50%,-100%)';}
   }else{lootPrompt.style.top='';lootPrompt.style.bottom='';lootPrompt.style.transform='';}
   if (act) {
-    const key = input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
+    const key = input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
   }
