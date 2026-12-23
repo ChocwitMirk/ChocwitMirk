@@ -173,6 +173,25 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: the Ranger is far weaker than the other classes** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: fought the same creatures with all four classes at level 8, 20 and 40, and shot at a Bear that stood still.
+  - What happened: at level 8 an orc takes the Ranger about 20 seconds and 90 of 135 health. The others need 4 to 6 seconds and lose 8 to 27. More than
+    half of his shots miss there. At level 40 a bow with plain arrows does 27 damage a second. A bright sword does 195, a wand of inferno 112, a
+    hailstorm rod 80, and a Knight's bare hands 28.
+  - What I expected: less than a Knight, since he fights from afar, but not a seventh. Shots you aim yourself never miss, which helps a good player.
+  - Class, level and place: Ranger, level 8, 20 and 40, Settler's Isle. The numbers are in `server/handoff/F11.md`
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.434. A script did the fighting.
+- **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: cast it as a level 40 Druid with full mana.
+  - What happened: "You do not have enough mana." It costs 1,050 and a level 40 Druid has 1,030.
+  - What I expected: to be able to cast a spell when I get it.
+  - Class, level and place: Druid, level 40, Settler's Isle
+- **Feels: clubs do less than half of what swords do** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: hit a Bear that stood still with each kind of weapon as a level 40 Knight with skills at 60.
+  - What happened: a dragon hammer (attack 32) does 70 damage a second and a knight axe (attack 33) does 150, because the club swings about half as often.
+    The push and the stun are the reward for that, but against one strong creature a club is a bad choice.
+  - What I expected: less than an axe, but not half.
+  - Class, level and place: Knight, level 40, Settler's Isle
 - **A new Ranger has a bow but no arrows, and can't get any** · new · Freddy (played by Claude), 2026-12-23
   - What I did: reached level 8 as a human who was given nothing, became a Ranger at the Oracle, and shot the bow.
   - What happened: nothing is shot. The game says "You have no arrows. Grizzly Adams sells them." The first time it also says "You can't collect things
