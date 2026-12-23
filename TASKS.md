@@ -94,6 +94,39 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 **Reports** (newest first)
 
+- **The building panel covers the key hints and your health and mana** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: pressed B to build, in a 1280x720 window.
+  - What happened: the panel with the pieces lies on top of the "Building" key hints, which show through it, so both are hard to read. The
+    health and mana bars are behind it too.
+  - What I expected: one panel at a time, and my health still visible.
+  - Class, level and place: Sorcerer, level 20, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
+- **Gold and tokens are cut off in the inventory when the window is small** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: opened the inventory in a 1000x700 window.
+  - What happened: in the box with your gold, the word "Gold" is cut off at the top and the number of tokens at the bottom. At 1600x900 it's fine.
+  - What I expected: all four lines readable.
+  - Class, level and place: Ranger, level 20, Mainland
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
+- **Small text mistakes when you loot and buy** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: looted a troll, and bought an antidote potion from Emberly Cinderwick.
+  - What happened: "You loot 2 gold coin." and "Here you are: a antidote potion."
+  - What I expected: "2 gold coins" and "an antidote potion".
+  - Class, level and place: Ranger, level 8 in the old mainland and level 20 on the Mainland
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
+- **Feels: Log out gives no warning where your body can be killed** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: pressed Log out in the wild on the Mainland. Another player then killed my sleeping body.
+  - What happened: I was logged out at once. The only warning was the small line in the corner, "No PvP, but unsafe to sign off". I lost everything
+    I carried and 9,890 experience.
+  - What I expected: a question first, such as "Your body can be killed and robbed here. Log out anyway?"
+  - Class, level and place: Druid, level 20, Mainland
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
+- **Feels: the level you need isn't shown until it's too late** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: pressed R as a new Ranger, and bought a strong mana potion at level 20.
+  - What happened: a new Ranger's R button shows Ethereal Spear, and pressing it says "needs level 16". The shop sold me the potion without
+    a word, and drinking it says it's only from level 50.
+  - What I expected: the level on the spell button and in the shop.
+  - Class, level and place: Ranger, level 8 on the Home Island and level 20 on the Mainland
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
 - **Any player can turn on god mode with the N key** · new · Freddy (played by Claude), 2026-12-22
   - What I did: pressed N in the game, without opening the developer menu and without an admin account. Then I double-tapped jump, held it and ran.
   - What happened: "God mode: invincible. Double-tap jump to fly" came up, and I flew. I went about 8 m up and 20 m across before the server
@@ -131,6 +164,10 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
   ([C31](server/handoff/C31.md)).
 - **T3:** follow "If you only play and test" above. Try whatever a new player would: quests, fighting, shops, building, dying, signing off and
   coming back. Your reports go in [Bugs reported by testers](#bugs-reported-by-testers). Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
+  So far (2026-12-23): played on our own copy of the server only, as a Ranger, a Druid and a Sorcerer. The level 20 characters were given their
+  level and gold, and admin teleports saved walking. Worked: accounts, chat, parties, hunting, looting, dying, being killed asleep, taking
+  a lost backpack back, shops, potions, runes, chopping, and getting back in after the server stopped. Next: play on CM's server from another
+  PC, place some buildings, and do the quests. Branch `claude/t3-playtest-online`, [PR 513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513).
 - **T4:** ask CM first, because it opens the server to the internet for a while. Hand back which steps worked and which didn't.
 - **T5:** report bugs the same way as T3, and add the PC's graphics card and how smoothly it ran.
 - **T4, T5:** what has and hasn't been tried with the server program is in [S41](server/handoff/S41.md).
