@@ -121,7 +121,9 @@ function sweep(ctx, L) {
 function endLive(ctx, S, how) {
   const L = S.raid.live;
   if (!L) return;
-  S.raid.finishLive(how);
+  const rep = S.raid.finishLive(how);
+  // S69: signed off mid-raid: what was taken by then waits for you, shown when you're next home (it used to be lost)
+  if (rep && how === 'left' && (rep.stolen.length || rep.destroyed || rep.damaged)) rep.unseen = true;
   const C = ctx.creatures.get(HOME);
   for (const r of L.list) if (!r.gone && C) C.remove(r);
 }

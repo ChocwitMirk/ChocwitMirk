@@ -24,10 +24,10 @@ async function setup(t) {
     return r.json();
   };
   const until = async (what, fn, n = 1500) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
-  const join = async (name) => {
-    await post('/api/register', { account: name.toLowerCase(), password: 'a long password' });
+  const join = async (name, again) => {
+    if (!again) await post('/api/register', { account: name.toLowerCase(), password: 'a long password' });
     const { token } = await post('/api/login', { account: name.toLowerCase(), password: 'a long password' });
-    const made = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const made = again ? { character: { id: again } } : await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
     const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { ws, got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
     ws.on('message', (d) => p.got.push(JSON.parse(d)));
     ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
@@ -174,4 +174,28 @@ test('raids: one that was worked out without you is reported when you get home',
   const m = await until('the report', () => a.of('raid').find((q) => q.report));
   assert.equal(m.live, false);
   assert.ok(m.report.stolen.length > 0);
+});
+
+test('raids: signing off mid-raid, you are told what was stolen when you are next home', async (t) => {
+  const { ctx, until, join } = await setup(t);
+  const a = await join('Edgar'), s = a.session, id = s.character.id;
+  await base(ctx, a, until);
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
+  assert.equal(ctx.raids.start(s, 'goblin'), null);
+  ctx.raids.of(s).pending.at = 0;
+  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length && L; });
+  const w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one] = live.list;
+  Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z });
+  await until('it took something', () => one.carrying);
+  a.ws.close();
+  await until('signed off', () => !ctx.players.size);
+  const b = await join('Edgar', id), s2 = b.session;
+  assert.equal(s2.area, 'island');
+  b.send({ t: 'move', seq: 1, ...s2.pos, anim: 'idle' });
+  s2.motion.first = false;
+  const m = await until('the report', () => b.of('raid').find((q) => q.report));
+  assert.equal(m.report.outcome, 'left');
+  assert.deepEqual(m.report.stolen, [{ id: one.carrying.id, n: 1 }]);
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
 });
