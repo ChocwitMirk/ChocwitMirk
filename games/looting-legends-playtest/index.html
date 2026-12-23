@@ -9943,6 +9943,15 @@ function addLevels(w, L, M) {
   runs(dry, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) - 0.3, wx(y) - T / 2, wx(x1) + T / 2, fy(z), wx(y) + T / 2, 'cave-floor'));
   runs(wet, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) - 0.6, wx(y) - T / 2, wx(x1) + T / 2, fy(z) - 0.35, wx(y) + T / 2, 'cave-floor'));
   runs(wall, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) - 0.3, wx(y) - T / 2, wx(x1) + T / 2, fy(z) + WALL_H, wx(y) + T / 2, 'cave-wall'));
+  // where a beach lies as low as the top of a wall of floor 8, the rock goes on up: or you could step onto it from the beach,
+  // walk in under the hill and fall out of the map
+  const out = new Set([...wall, ...block.keys()].filter((k) => {
+    if (Math.floor(k / 360000) !== 8 || !w._hf || open.has(k - 360000)) return false;
+    const x = wx(k % 600), y = wx(Math.floor(k / 600) % 600);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (w._hf(x + i * T / 2, y + j * T / 2) < fy(8) + WALL_H + 0.45) return true;
+    return false;
+  }));
+  runs(out, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) + WALL_H, wx(y) - T / 2, wx(x1) + T / 2, 1.6, wx(y) + T / 2, 'cave-wall'));
   runs(ceil, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) + FH - 0.6, wx(y) - T / 2, wx(x1) + T / 2, fy(z) + FH - 0.35, wx(y) + T / 2, 'ceiling'));
   for (const [k, b] of block) {
     const x = k % 600, y = Math.floor(k / 600) % 600, z = Math.floor(k / 360000);
@@ -10501,6 +10510,9 @@ function buildRookgaard(data) {
   for (const p of M.props) add(p[0] - 0.6, p[2], p[1] - 0.6, p[0] + 0.6, p[2] + 0.95, p[1] + 0.6, 'prop');
   // caves, cellars, stairs and openings (before the upper floors: openings take floor tiles away)
   if (data.levels) w.levels = addLevels(w, data.levels, M);
+  // the map ends here: beaches and caves that touch its edge would go on without end
+  const E = M.half, F = E + 2;
+  for (const [x0, z0, x1, z1] of [[-F, -F, -E, F], [E, -F, F, F], [-F, -F, F, -E], [-F, E, F, F]]) add(x0, -60, z0, x1, 60, z1, 'edge');
   // upper floors and roofs you can stand on (ground-floor floors are the terrain itself)
   for (const s of M.slabs) if (s[2] > w.terrainHeight(s[0], s[1]) + 1) add(s[0] - 1, s[2] - 0.18, s[1] - 1, s[0] + 1, s[2], s[1] + 1, 'slab');
   return w;
@@ -56274,6 +56286,7 @@ function floorSpot(tx, ty, z) {
     const x = LV.wx(x0), zz = LV.wx(y1);
     const s = world.surfaceAt(x, zz, y0 + (z === 7 ? 3 : 0.6)).h;
     if (!(s > -Infinity)) continue;
+    if (z === 7 && world.terrainHeight(x, zz) > s + 0.5) continue;   // a rock inside a hill: you'd fall out of the map from there
     if (z === 7 ? (s < -1.2 || s > 4 || world.isDeepWater(x, zz)) : Math.abs(s - y0) > 0.7) continue;
     let blocked = false;
     for (const b of world.near(x, zz)) {
