@@ -213,6 +213,24 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Standing still, you hit where your hero faces, not where you look** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: stood still next to a troll, turned the camera to it and clicked to attack.
+  - What happened: 4 swings in a row went the other way and missed, at less than a step away. After one tap on W the hero turned round, and the next swing hit.
+  - What I expected: that the first swing turns the hero to where the camera looks.
+  - Class, level and place: Knight, level 8, Hunting Island. It was the same with a level 40 Knight against another player.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440 and v0.7.442.
+- **Feels: a new Knight has no spell to cast** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: opened the spell wheel as a new level 8 Knight.
+  - What happened: every spell is locked. The first attack, Brutal Strike, needs level 12, and the heal key says it needs level 9. Practice Healing works, but isn't on the wheel.
+  - What I expected: that Practice Healing is on the wheel, or one small attack to start with.
+  - Class, level and place: Knight, level 8, Hunting Island.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440.
+- **Feels: the smith doesn't say that a weapon needs both hands** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: bought a brass shield and then a battle axe from Durgan Ironbeard, with nearly all my gold.
+  - What happened: "Your weapon needs both hands." only came when I put the shield on. The shop's list shows attack and defense, nothing about hands.
+  - What I expected: "two-handed" next to such weapons in the shop.
+  - Class, level and place: Knight, level 10, the dwarven city on Lootalulu.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.442.
 - **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
   - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
