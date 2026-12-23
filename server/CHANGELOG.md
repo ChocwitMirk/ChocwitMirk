@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.106 (2026-12-23)
+
+- **T1** Online, an outfit add-on you took off stays off when you log in again; it used to come back on (game v0.7.412). New test. ([PR 512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
+
 ## 0.0.105 (2026-12-22)
 
 **S41** `HOSTING.md` has plain steps for a friend joining from another PC, at home or from another home, with what's safe to open and what isn't. The firewall command now opens the port on private networks only. Tried under a plain network address in the browser: logging in, chat and walking work.
