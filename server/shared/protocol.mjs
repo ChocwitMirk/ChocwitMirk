@@ -179,7 +179,7 @@ const CLIENT = {
   farm: { op: oneOf('till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear', 'milk', 'grave'), yaw: opt(yaw), id: opt(plotId), item: opt(id) },
   loot: { corpse: id, slot: opt(int(0, 999)), all: opt(bool) },
   pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
-  npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
+  npc: { npc: word, say: opt(speech(255)), open: opt(bool), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
   party: { op: oneOf('invite', 'accept', 'decline', 'leave', 'kick', 'ff'), id: opt(id), on: opt(bool) },
   pin: { x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
@@ -264,7 +264,7 @@ const SERVER = {
   pinv: { from: id, name: str(1, 40) },
   pin: { from: id, name: str(1, 40), x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
-  sys: { text: line, kind: oneOf('info', 'warn', 'loot') },
+  sys: { text: line, kind: oneOf('info', 'warn', 'loot', 'note') },
   emote: { from: id, id: word },
   fx: { from: id, ...CLIENT.fx },
 };

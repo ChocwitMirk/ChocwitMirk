@@ -275,7 +275,7 @@ function remove(ctx, session, A, q) {
   }, () => { for (const x of gone) if (!ctx.db.worldObjects.remove(x.id)) throw new Refuse('That is not there any more.'); });
   for (const x of gone) A.b.removePiece(x);
   const fell = gone.size - 1;
-  session.send({ t: 'sys', kind: 'info', text: `${fresh ? 'Picked up' : 'Demolished'} ${nameOf(q)}${back.length ? ': ' + back.join(', ') + ' back' : ''}${fell ? `. ${fell} piece${fell > 1 ? 's' : ''} collapsed` : ''}.` });
+  session.send({ t: 'sys', kind: 'note', text: `${fresh ? 'Picked up' : 'Demolished'} ${nameOf(q)}${back.length ? ': ' + back.join(', ') + ' back' : ''}${fell ? `. ${fell} piece${fell > 1 ? 's' : ''} collapsed` : ''}.` });
 }
 
 // ---------- gathering
@@ -292,7 +292,7 @@ function gather(session, msg, ctx) {
     change(ctx, [session], () => { b.gather(P.x, P.z, msg.yaw, axe ?? inv.equipped('weapon')); });
   } catch (e) { for (const [n, was] of before) Object.assign(n, was); throw e; } finally { b.nodes = A.nodes; }
   for (const [n] of before) if (n.felled || n.regrow > performance.now() / 1000) A.down.add(n);
-  if (b.said) session.send({ t: 'sys', kind: 'info', text: b.said });
+  if (b.said) session.send({ t: 'sys', kind: 'note', text: b.said });
 }
 
 // ---------- messages
@@ -321,7 +321,7 @@ function douse(session, msg, ctx) {
   if (!inv.L.bag.some(bucket) && !Object.values(inv.L.equip).some(bucket)) throw new Refuse('You need a bucket.');
   const n = A.b.extinguishNear(session.pos, 4, 1);
   if (!n) throw new Refuse('Nothing burning close enough. Stand by the fire and use the bucket.');
-  session.send({ t: 'sys', kind: 'info', text: n > 1 ? `You put out ${n} fires.` : 'You put out the fire.' });
+  session.send({ t: 'sys', kind: 'note', text: n > 1 ? `You put out ${n} fires.` : 'You put out the fire.' });
 }
 export const messages = { build: guarded('build', build), decor: guarded('build', decor), piece: guarded('build', piece), gather: guarded('gather', gather), douse: guarded('gather', douse) };
 

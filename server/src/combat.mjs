@@ -337,7 +337,7 @@ function ammoOrGift(ctx, session, inv, weapon) {
   let got = false;
   change(ctx, [session], () => { got = inv.give(ammo.id, 100); if (got) { L.ammoGift = { ...L.ammoGift, [kind]: 1 }; inv.changed(); } });
   if (!got) { warn(session, `Make room in your backpack for your first ${kind}s.`); return null; }
-  session.send({ t: 'sys', kind: 'info', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.` });
+  session.send({ t: 'sys', kind: 'note', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.` });
   return ctx.game['app/data/ammo.js'].AMMO_BY_ID.get(ammo.id);
 }
 
@@ -425,7 +425,7 @@ function shoot(ctx, session, msg, r, C) {
       if (!r.dead) { const up = inv.addSkillTry('distance', 1); if (up) session.send({ t: 'skill', skill: 'distance', level: up, pct: 0 }); }
       inv.changed();
     });
-    if (!inv.coins(SNOWBALL)) session.send({ t: 'sys', kind: 'info', text: 'That was your last snowball.' });
+    if (!inv.coins(SNOWBALL)) session.send({ t: 'sys', kind: 'note', text: 'That was your last snowball.' });
     return;
   }
   if (move.stone) {

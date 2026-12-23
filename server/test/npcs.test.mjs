@@ -96,6 +96,17 @@ test('talking: hi first, only close by, bye ends it, and walking away too', (t) 
   assert.equal(a.got[0].end, true);
 });
 
+test('a talk you closed and open again starts over, with its first question', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('Captain Seahorse');
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  change(ctx, [a], () => { a.inv.data.voyageQuest = { rats: 3, completed: false }; a.inv.give(2666, 5); });
+  a.to('Captain Seahorse', 'hi');
+  assert.match(a.to('Captain Seahorse', 'hi'), /already talking to you/, 'typed again');
+  assert.match(a.to('Captain Seahorse', { say: 'hi', open: true }), /Want to sail to the Hunting Island/);
+  a.to('Captain Seahorse', 'yes');
+  assert.equal(a.last.sail, 'hunt', 'his yes counts');
+});
+
 test('two players talk to the same NPC without mixing up', (t) => {
   const { player } = server(t), a = player('Anna', 500), b = player('Bertil', 500);
   for (const p of [a, b]) { p.goTo('Paulie'); p.to('Paulie', 'hi'); }

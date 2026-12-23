@@ -99,6 +99,12 @@ test('missions and the skill tree', async (t) => {
   assert.equal(mirnCut(ctx, session, 100, 'fire'), 10, 'worn: 90% less magic');
   assert.equal(mirnCut(ctx, session, 100, 'physical'), 100, 'not blows');
   await until('the charge runs down', () => M.mirnState(inv.L).left < M.MIRN_FULL);
+  const ring = () => p.got.filter((m) => m.t === 'sys' && /MIRN ring is/.test(m.text)).map((m) => m.text.replace(/[:.].*/, ''));
+  change(ctx, [session], () => { inv.L.mirn.left = 600.2; inv.changed(); });
+  await until('it runs low', () => ring().length);
+  change(ctx, [session], () => { inv.L.mirn.left = 0.3; inv.changed(); });
+  await until('it is empty', () => ring().length > 1);
+  assert.deepEqual(ring(), ['Your MIRN ring is running low', 'Your MIRN ring is drained'], 'each said once');
 
   // the voyage supplies: Captain Seahorse's boat to the Hunting Island needs 3 rats on the starter island and 5 meat
   const W = ctx.world, { HUNT_PORT } = ctx.game['app/sim/island.js'];

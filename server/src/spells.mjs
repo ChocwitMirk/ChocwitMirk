@@ -288,7 +288,7 @@ export function rune(session, msg, ctx) {
     if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6);
     else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8);
     else n = ctx.loot?.crumble?.(session.area, cx, cz, 1.6) ?? 0;
-    if (!n) session.send({ t: 'sys', kind: 'info', text: r.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.' });
+    if (!n) session.send({ t: 'sys', kind: 'note', text: r.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.' });
     return;
   }
   if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)
@@ -310,7 +310,7 @@ export function rune(session, msg, ctx) {
       M.group[key] = from + RN.RUNE_COOLDOWN.attack;
       change(ctx, [session], () => { c.mana -= cost; const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
       summon(ctx, C, session, creature);
-      session.send({ t: 'sys', kind: 'info', text: `The ${name} follows you now (${SUMMON_SECS / 60} min).` });
+      session.send({ t: 'sys', kind: 'note', text: `The ${name} follows you now (${SUMMON_SECS / 60} min).` });
       sendStats(ctx, session);
       return;
     }
@@ -323,7 +323,7 @@ export function rune(session, msg, ctx) {
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
     body.risen = true;
     const sk = C.add('Skeleton', body.x, body.z, P.yaw || 0, body.y);
-    if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'info', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
+    if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'note', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
     return;
   }
   if (['wall', 'prison', 'field'].includes(r.kind) && ctx.world.inSafeZone?.(session.area, cx, cz)) return warn("You can't do that in a protection zone.");
