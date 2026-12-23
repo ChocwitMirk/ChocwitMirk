@@ -9,6 +9,7 @@ import { maxHp } from './characters.mjs';
 import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
+import { isSpear, throwSpear } from './spears.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -240,7 +241,7 @@ export function shotMove(game, id, weapon, kind) {
     return m && m.shot === 'wand' ? m : MOVES.wandBolt;
   }
   if (m && m.stone) return m;   // anyone can throw a small stone
-  if (!weapon || weapon.weaponType !== 'distance' || /spear/.test(weapon.name)) return null;   // spears: still to come
+  if (!weapon || weapon.weaponType !== 'distance' || /spear/.test(weapon.name)) return null;   // spears: spears.mjs
   if (m && m.shot === 'bow') return m;
   return game['app/data/ammo.js'].ammoKindOf(weapon) ? MOVES.bowShot : null;
 }
@@ -296,6 +297,7 @@ function ammoSplash(ctx, C, session, r, ammo, phys, elem) {
 }
 
 function shoot(ctx, session, msg, r, C) {
+  if (msg.move === 'spearThrow' && isSpear(inventoryOf(ctx, session).equipped('weapon'))) return throwSpear(ctx, session, msg, { r, C });
   const c = session.character, inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
   const move = shotMove(G, msg.move, weapon, msg.kind);
   if (!move) return warn(session, msg.kind === 'wand' ? 'You need a wand or rod for that.' : 'You need a bow, a crossbow or small stones for that.');
@@ -397,6 +399,7 @@ function shootAir(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return;
   const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
+  if (msg.move === 'spearThrow') { if (msg.x !== undefined && msg.z !== undefined) throwSpear(ctx, session, msg, { at: { x: msg.x, z: msg.z } }); return; }
   const move = shotMove(G, msg.move, weapon, 'ranged');
   if (!move) return;
   const now = ctx.tick.now / 1000;

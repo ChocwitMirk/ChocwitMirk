@@ -63,6 +63,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 ## Fixed: online play
 - Online, deer stood bunched up instead of spreading out over the whole island (531)
 - Special arrows and bolts did only their plain damage, and a storm arrow used up two (539)
+- Spears couldn't be thrown at all (541)
 - Santa hats floated in the air above people lying asleep (534)
 - Third security review (533): levitating went through walls; pressing the training button again and again trained faster; the Oracle
   changed your class in the middle of a fight between players or while your eyes glowed; dead players could open supply drops
