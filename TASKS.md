@@ -185,16 +185,6 @@ the rest to Claude in CM's project.
   - What happened: "Level 50+ (sorcerer, druid, paladin)". The shop says "Sorcerers, Druids, Rangers".
   - What I expected: "ranger".
   - Class, level and place: Knight, level 20, Carlin
-- **Some creatures are invisible while the Santa hats are on** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: moved around Lootalulu and the dwarven city and counted the creatures.
-  - What happened: now and then a creature never appears. It is alive and walks around, but it isn't drawn. I caught it on a Minotaur Mage and a Dwarf
-    Soldier. In one test 80 creatures appeared and it went wrong 8 times. The console says "Cannot read properties of undefined (reading 'isReady')".
-  - Why: all the holiday hats share the same red and white materials (`dressCreature`). When a creature is taken away, `_remove` (about line 23825) throws
-    its materials away, the shared hat ones too. If another creature is being prepared at that moment, `compileAsync` never finishes, so
-    `r.compiling` stays true and it stays hidden. Pumpkins and witch hats probably do the same.
-  - What I expected: to see everything that can hit me.
-  - Class, level and place: Knight, level 20, Lootalulu
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
 - **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
   - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
   - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
@@ -303,6 +293,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
 - 2026-12-23 · Levi's Claude · Online, everyone sees arrows, spears and stones fly, and creatures turned into chickens ([564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
+- 2026-12-23 · Claude · Santa hats are off for now, and creatures no longer stay invisible ([569](https://github.com/ChocwitMirk/ChocwitMirk/pull/569))
 - 2026-12-23 · Freddy · F9: signing off with two players ([560](https://github.com/ChocwitMirk/ChocwitMirk/pull/560))
 - 2026-12-23 · Freddy · F6 and F7: a home of your own, and building ([557](https://github.com/ChocwitMirk/ChocwitMirk/pull/557), [558](https://github.com/ChocwitMirk/ChocwitMirk/pull/558))
 - 2026-12-23 · Freddy · F3, F4 and F5: every town on Lootalulu and Kyra ([544](https://github.com/ChocwitMirk/ChocwitMirk/pull/544), [552](https://github.com/ChocwitMirk/ChocwitMirk/pull/552), [555](https://github.com/ChocwitMirk/ChocwitMirk/pull/555))
