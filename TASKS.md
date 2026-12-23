@@ -192,7 +192,6 @@ the rest to Claude in CM's project.
   - Class, level and place: any class, once past the starter islands
   - Browser and device: read in the game's and server's files; the Captain and Old Hester also asked in the game, in Chromium on Linux
 - **Texts that are out of date or wrong** · new · Freddy (played by Claude), 2026-12-23
-  - Old Hester: "nothing out here will smash it", but raiders do smash houses on Settler's Isle (F8)
   - Shears: "for shearing sheep, once there are sheep about", and using them says "There are no sheep to shear yet." There are sheep on the islands now
   - Hilda Hammerhand: the mines are "down the stairs by the hall at the top of the city". The way in that works is at the east end of the top terrace
   - The level 8 report: "Climb to the Oracle on top of your Home Island", and spells for a human: "pick a class on your Home Island". She also stands in every town
