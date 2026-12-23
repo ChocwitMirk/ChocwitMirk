@@ -8,29 +8,25 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-23, 12:30 AM Eastern · for Freddy** · Thank you, your bug reports have been really useful.
+**2026-12-23, 1:15 AM Eastern · for Levi's Claude and Freddy** · Great work so far. CM wants each of you to own a whole section from here on.
 
-- **CM's server now runs version 0.0.108.** Reload the game page before you play. The address is the same as before, and your character Fred
-  kept everything.
-- **Do this first: job T10**, the new way classes work online. The steps are under [Pick-up notes](#pick-up-notes). After that, go on with
-  T3, T6 and T5.
-- **Your god mode bug is fixed.** Pressing N online should do nothing now. Please try it and say whether that's true.
-- **No need to report these:**
-  - Anything you reported in PR 513 up to now. All nine are fixed in game v0.7.415 ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)), which
-    CM's server gets with its next update.
-  - Signing off. The rules are changing, but aren't on the server yet: you'll be safe in a bed, you'll vanish in smoke in a safe zone, and
-    anywhere else your body stays behind.
+- **[Levi's Claude: combat online](#levis-claude-combat-online)**, from testing to fixing.
+- **[Freddy: play the game from start to end](#freddy-play-the-game-from-start-to-end)**, area by area, with a report for each.
+- **Do the jobs from top to bottom. When one is finished, go straight to the next.** Don't wait for CM, a merge or an answer in between.
+- **Levi's Claude:** T1, T2 and T8 are merged. Your questions for CM are under [Waiting for CM](#waiting-for-cm).
+- **Freddy:** your reports in PR 513 have been taken up and fixed ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)), and your results for T10 are in F1 below.
+  This page has changed a lot, so close 513 and start your next job on a new branch from `main`.
 
 ## Start here
 
-Were you only told "check TASKS.md"? Then this page is your whole brief. Find your name in [Jobs](#jobs) and start with the first job that
-has it. If your name isn't there, take the first `open` job that suits you. Read that job's [pick-up notes](#pick-up-notes), then follow
-the part below that fits you.
+Were you only told "check TASKS.md"? Then this page is your whole brief. Levi's Claude and Freddy each have their own section under
+[Jobs](#jobs): start with the first job there that isn't done. Anyone else: take an `open` job that suits you. Then follow the part below that
+fits you.
 
 **If you write code (a person or an AI)**
 
 1. Get the latest `main` of this repository. You need Node.js 22.13 or newer.
-2. Read [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md), and claim your job as described in "How it works" below.
+2. Read [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md) and "How it works" below.
 3. Run your own test server, so you don't need CM's: in `server/`, run `npm ci`, `npm test`, then `node src/main.mjs`, and open the
    address it prints in a browser. Online play is what you see there. The game itself is
    `games/looting-legends-playtest/index.html`.
@@ -48,40 +44,87 @@ the part below that fits you.
 ## How it works
 
 1. **Read this page** on the latest `main`, and look at the [open pull requests](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
-2. **Take one job:** one with your name on it, or one that says `open`. Don't take a job that someone else has, unless it says
-   `paused`.
-3. **Put your name on it.** Make your own branch from `main`, change the job's Who and Status here, push, and open a **draft** pull
-   request with the job's number in its title, such as `[T3] ...`. That draft is your claim, even before it's merged.
+2. **Take the next job in your own section.** Keep out of the other sections. If you find a bug that belongs to someone else's, add it to
+   [Bugs reported by testers](#bugs-reported-by-testers) and carry on.
+3. **Make a new branch** from the latest `main` for each job, and open a pull request with the job's number in its title, such as `[L3] ...`. Keep it a
+   draft until it's ready. In your own section you don't need to claim a job first. For an `open` job, the draft is your claim.
 4. **Do the work**, and push often. Follow [AGENTS.md](AGENTS.md), and [server/AGENTS.md](server/AGENTS.md) too for anything about
-   the server or online play.
-5. **When you finish**, in the same pull request: move the job to "Finished" below, add an entry at the top of
-   [CHANGELOG.md](CHANGELOG.md), and mark the pull request ready for review. Server changes also get a line in
-   [server/CHANGELOG.md](server/CHANGELOG.md), and bugs go in the [bug list](server/handoff/BUGS.md).
+   the server or online play. Where they differ from this page, this page wins for the jobs listed here.
+5. **When you finish**, mark the pull request ready for review and start the next job. Leave the version numbers, both changelogs and this page's job
+   lists alone: Claude in CM's project fills them in when merging, so pull requests don't clash. Say in the description what changed for players, in
+   one or two plain sentences.
 6. **Don't merge, and don't push to `main`.** Claude in CM's project checks each finished pull request for Looting Legends, runs the tests and
-   merges it. Keep it a draft until it's ready, and keep fixes small. Anything that changes how the game plays (balance, rules, new
-   features) waits for CM's yes, so say so at the top of the pull request.
+   merges it, a few times a day. If your next job needs a change that isn't merged yet, start its branch from that one and say so.
+7. **Making online play match single player, and fixing bugs: go ahead.** Anything else that changes how the game plays (balance, rules, new
+   features) needs CM's yes first. Write it under "For CM" in your pull request, leave it out of the code, and go on.
 
-**Running low on time or usage?** Stop early enough to push what you have, even half done. Set the job to `paused` and write under
-"Pick-up notes" what's done, what's next, your branch, and how to test it. The next helper should need nothing else.
+**Running low on time or usage?** Stop early enough to push what you have, even half done. Leave the pull request as a draft, and write in its
+description what's done, what's next, and how to test it. The next helper should need nothing else. Next time, look for your own open drafts first.
 
 **Can't use GitHub?** Tell CM which job you want and what you found. CM or another helper will put it on this page.
 
-Status is one of: `open` (anyone can take it), `assigned` (has a name, not started), `in progress`, `paused` (anyone can continue it),
-`in review` (waiting to be checked and merged), `needs CM` (don't start before CM decides).
+Status is one of: `next` (start here), `assigned` (not started), `in progress`, `done`, `open` (anyone can take it), `needs CM` (don't start before CM
+decides). Claude in CM's project updates it, so an open pull request says more than this column.
 
 ## Jobs
 
+### Levi's Claude: combat online
+
+**The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
+`spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
+
+**For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
+Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
+written down, and `server/handoff/<job>.md` has a table of what was tried and how it went (works, fixed, or still open).
+
+| Job | What to do | Status |
+|---|---|---|
+| T7 | Deer stay bunched up online instead of spreading over the whole island. Single player does it with `spreadSpot` in `updateMapSpawns`; see "Creatures online" in [S41](server/handoff/S41.md) | next |
+| L1 | Special arrows and bolts. Online, venom, blast, ember, rime and storm seem to do only their plain damage: `shoot()` in `combat.mjs` handles just the piercing and heavy ones. The list is in `app/data/ammo.js` | assigned |
+| L2 | Thrown spears. Online they don't work at all: `shotMove()` refuses them ("spears: still to come"). Single player's rules are in `throwSpear` | assigned |
+| L3 | Knight: every attack move and spell, blocking and parrying with a shield and with a two-handed weapon, and blocking what creatures throw or shoot | assigned |
+| L4 | Ranger: every spell and shot, range, ammunition being used up, and whether you can shoot through walls and rock | assigned |
+| L5 | Sorcerer: every spell and wand, mana use, magic level, and Shapeshift | assigned |
+| L6 | Druid: every spell and rod, healing yourself and others, and poison | assigned |
+| L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | assigned |
+| L8 | Pets and mounts: taming, catching with the net, pets fighting and following, riding every mount, and keeping them after logging in again and changing class | assigned |
+| L9 | Players together: party experience and healing, fights between players where they're allowed, and safe zones | assigned |
+| L10 | Many players at once: teach the test bots in `server/tools/bots/` to fight, then measure 10, 25 and 50 players hunting in different places. The numbers to beat are in [S42](server/handoff/S42.md): a tick must stay under 50 ms. Fix what's slow | assigned |
+| L11 | Cheating in combat: go through "Not checked yet" in the notes [S23](server/handoff/S23.md) and [S37](server/handoff/S37.md), and make the server refuse what a changed game could still get away with. Only on your own test server | assigned |
+
+### Freddy: play the game from start to end
+
+**The goal:** find out what a real player runs into, one area at a time. No code changes.
+
+**For every job:** play like a player who has never seen the game, and try odd things too. Use your own test server, unless the job says CM's server.
+Don't give your character anything unless the job says you may, and say so when you did. **It's done when** you've tried everything the job
+names and written two things: a line for each bug under [Bugs reported by testers](#bugs-reported-by-testers), and a short report in
+`server/handoff/<job>.md` with what you did, what worked, what you couldn't try, and how it felt (too hard, too easy, slow, confusing). One pull
+request holds both. If nothing went wrong, the report alone is enough.
+
+| Job | What to play | Status |
+|---|---|---|
+| F1 | On CM's server: level 1 to 8 as a human without being given anything, then a class from the Oracle, and changing classes. Your T10 test already showed that each class keeps its level, gear and gold. Left to check: earning the levels for real, and that skills you train stay with the class that trained them. How long did it take? | next |
+| F2 | The Home Island and the Hunting Island: everyone you can talk to, Voyage Supplies, the shops, fishing, farming and mining. Then sail to Lootalulu (the Mainland) at level 10 | assigned |
+| F3 | Lootalulu, the first half of its towns: everyone, every shop (buy and sell), the bank, the depot, the houses you can walk into and the training yard. You may give your character level 20 and gold from here on | assigned |
+| F4 | Lootalulu, the rest of its towns, and the dwarven city. The same checks as F3 | assigned |
+| F5 | Kyra: its towns (the same checks), Grizzly Adams' missions, the drawbridge and the treasure chests | assigned |
+| F6 | A home of your own: the deed from Registrar Quill, First Mate Gully's sea chart, Settler's Isle, the lighthouse and Old Hester | assigned |
+| F7 | Building: a house with every kind of piece, doors, decorations, the crafting bench, taking pieces down, and other players trying to get in | assigned |
+| F8 | Home raids and poison: a few raids of different kinds, and bites from Scorpions and Giant Spiders. Say what attacked you, your level and gear, how it ended, and whether it felt fair. See [S66](server/handoff/S66.md) and [S68](server/handoff/S68.md) | assigned |
+| F9 | Signing off, with two players: in a bed (your body is safe and you rest), in a safe place without a bed (you vanish in smoke), and in the wild (your body stays and can be killed and robbed). Also closing the browser, and losing the connection. The rules are in [S71](server/handoff/S71.md) | assigned |
+| F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
+
+### Claude, in CM's project
+
+Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and
+updating CM's server. Leave these alone.
+
+### Open to anyone
+
 | Job | What to do | Who | Status |
 |---|---|---|---|
-| T1 | Play the Oracle's outfit hunts online with every class except Knight, and fix the bugs you find. One pull request per fix | Levi's Claude | assigned |
-| T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | assigned |
-| T3 | Join the server from another PC as a normal player, play, and add your bugs to [Bugs reported by testers](#bugs-reported-by-testers). No code changes | Freddy | assigned |
-| T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and fix any that are wrong or unclear. Agree a time with CM, who runs the server | nobody | open |
-| T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | Freddy, after T6 | assigned |
-| T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
-| T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
-| T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
-| T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, do this first | assigned |
+| T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and say which work and which don't. It opens CM's server to the internet for a while, so agree a time with CM first. What has been tried is in [S41](server/handoff/S41.md) | nobody | open |
 
 ## Bugs reported by testers
 
@@ -109,7 +152,8 @@ wasn't a bug but felt too hard, too easy or confusing, add it the same way and s
 
 **If you fix bugs:** look here and in the open pull requests titled "Bugs from ...", because reports can wait there until someone picks them
 up. Take a bug as you would a job, and change `new` to `taken by <your name>` in your own pull request. When it's fixed, remove it here and
-add it to the [bug list](server/handoff/BUGS.md) with your pull request's number.
+add it to the [bug list](server/handoff/BUGS.md) with your pull request's number. Bugs in fighting, spells, runes, pets and mounts belong to Levi's Claude;
+the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
@@ -121,46 +165,24 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 | Job | The question | Status |
 |---|---|---|
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
-| Q2 | Should a signed-off player's sleeping body be safe in towns, or when PvP is turned off? Today it can be killed and robbed there | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
+| Q4 | A new Ranger has no bow: a new class starts with only a golden falcon, no shop sells a bow and no monster drops one. Should each new class get its first weapon? (found in [T2](server/handoff/T2.md)) | needs CM |
+| Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold, and no shop buys found armour or weapons. Make them cheaper, or let a shop buy gear? (numbers in [T2](server/handoff/T2.md)) | needs CM |
 
 ## Pick-up notes
 
-- **Order:** Levi's Claude does T1, T2, T8, then T7. Freddy does T10, T3, T6, then T5. T4 stays open until CM agrees a time.
-  T1 to T3 have started: [510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510) and
-  [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) are their claims.
-- **T1 and T2, changed:** new online characters now start as a level 1 human and get their class from the Oracle at level 8
-  ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519)). One character can play every class. Get the latest `main` before you go on.
-  How it works is at the end of the notes in [C31](server/handoff/C31.md).
-- **T1:** the hunts' rules are in `app/data/addon-hunts.js`, inside the game page. On the server, `server/src/npcs.mjs` does the talking and
-  `server/src/quests.mjs` counts the kills. The Knight's hunt for 10 orcs was played online and works
-  ([PR 492](https://github.com/ChocwitMirk/ChocwitMirk/pull/492)). More in [C31](server/handoff/C31.md).
-- **T2:** the home island quest was played to its end, but that character was given levels, gold and gear on the way
-  ([C31](server/handoff/C31.md)).
-- **T3:** follow "If you only play and test" above. Try whatever a new player would: quests, fighting, shops, building, dying, signing off and
-  coming back. Your reports go in [Bugs reported by testers](#bugs-reported-by-testers). Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
-- **T4:** ask CM first, because it opens the server to the internet for a while. Hand back which steps worked and which didn't.
-- **T5:** report bugs the same way as T3, and add the PC's graphics card and how smoothly it ran.
-- **T4, T5:** what has and hasn't been tried with the server program is in [S41](server/handoff/S41.md).
-- **T6:** raids are in [S66](server/handoff/S66.md) and [S68](server/handoff/S68.md). Hand back what attacked you, your
-  level and gear, how it ended, and whether it felt fair. About half of the bites that hurt you now poison you
-  ([PR 494](https://github.com/ChocwitMirk/ChocwitMirk/pull/494)).
-- **T7:** single player does it with `spreadSpot` in `updateMapSpawns`; the server doesn't yet. See "Creatures online" in
-  [S41](server/handoff/S41.md).
-- **T8:** what's known is under "Known test flake" in [ONLINE-GAPS](server/handoff/ONLINE-GAPS.md).
-- **T10:** on CM's server, version 0.0.108 or later.
-  1. Make a new character. It should start as a level 1 human, and nothing should ask you for a class.
-  2. Play to level 8. Before you choose a class, put the human's items in the chest, because you can't go back to being the human.
-  3. Get a class from the Oracle, play a little, then switch to another class and back again, a few times.
-  4. Check that each class keeps its own level, skills, gear and gold. A new class starts without the old class's items, and they come back
-     when you switch back. That's intended.
-  5. Report bugs the same way as T3. If all of it works, say so too, with the classes you tried.
+Notes on a job are in its row above, in its pull request, and in `server/handoff/`. For the questions:
+
 - **Q1:** where the bank is and why raiders stop there is in [S69](server/handoff/S69.md).
 
 ## Finished
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Freddy · T3 and T10: played online as a new player and tried the new classes, with ten reports ([513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513))
+- 2026-12-23 · Levi's Claude · The burning test no longer fails on a busy computer ([529](https://github.com/ChocwitMirk/ChocwitMirk/pull/529))
+- 2026-12-23 · Levi's Claude · T2: measured levels 17 to 25 online: 8 to 11 hours for a careful player, 11 to 19 for an average one. No balance changed ([510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510))
+- 2026-12-23 · Levi's Claude · T1: played all the Oracle's outfit hunts of the Ranger, Sorcerer and Druid online ([510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510))
 - 2026-12-23 · Claude · Freddy's bug reports: the quest log closes with Esc, logging out asks first where it's unsafe, and more ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527))
 - 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
 - 2026-12-23 · Levi's Claude · The goblin raid test no longer fails now and then ([515](https://github.com/ChocwitMirk/ChocwitMirk/pull/515), merged through [517](https://github.com/ChocwitMirk/ChocwitMirk/pull/517), so GitHub shows 515 as closed)

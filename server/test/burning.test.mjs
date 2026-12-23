@@ -31,6 +31,10 @@ test('burning: the damage and the kill are the burner\'s', async (t) => {
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
   ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
+  // the server signs off a player who says nothing for 30 seconds, which this test can take on a busy computer; then nobody is
+  // near the rat, it falls asleep and never burns. The game's page pings too.
+  const alive = setInterval(() => ws.readyState === ws.OPEN && p.send({ t: 'ping' }), 5000);
+  t.after(() => clearInterval(alive));
   const welcome = await until('welcome', () => p.of('welcome')[0]);
   const { ctx } = server, session = [...ctx.players.values()][0], c = session.character;
   session.motion && (session.motion.first = false);
