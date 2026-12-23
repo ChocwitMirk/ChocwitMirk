@@ -18,6 +18,7 @@ import { die } from './combat.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
 import { nearby, place } from './players.mjs';
+import { buffOf } from './spells.mjs';
 
 const FAR = 60;                    // metres: nothing in the game reaches further
 const WARN_S = 3;                  // seconds between two times of hearing why not
@@ -73,7 +74,11 @@ function hurt(ctx, by, r, dmg) {
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
   dmg = Math.max(1, Math.round(dmg));
-  if (inv.equipped('shield')) {
+  // Protector and the magic shield work against players too (hurt() in the game)
+  const guard = buffOf(ctx, victim, 'guard');
+  if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));
+  if (buffOf(ctx, victim, 'manaShield') && c.mana > 0) { victim.soaked = Math.min(Math.floor(c.mana), dmg); c.mana -= victim.soaked; dmg -= victim.soaked; }
+  if (dmg > 0 && inv.equipped('shield')) {
     dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.3, 0.01 * ((inv.L.skills?.shielding || 10) - 10)))));
     const up = inv.addSkillTry('shielding', 1);
     if (up) victim.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 });

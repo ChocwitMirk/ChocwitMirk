@@ -19,7 +19,13 @@ const GAP = 0.3;                      // seconds: the fastest one player can lan
 const MAGES = new Set(['sorcerer', 'druid', 'necromancer']);   // app/main.js MAGE_CLASSES
 const FIST_MOVE = 'jab', BLADE_MOVE = 'cutR';
 
-export const tell = (ctx, session, msg) => { session.send(msg); for (const s of nearby(ctx, session, SEE)) s.send(msg); };
+export const tell = (ctx, session, msg) => {
+  // what a player's magic shield took of this hit (bitten() here, hurt() in pvp.mjs)
+  const hurt = msg.t === 'hit' && msg.to.player !== undefined && ctx.players.get(msg.to.player);
+  if (hurt?.soaked) { msg = { ...msg, soak: hurt.soaked }; hurt.soaked = 0; }
+  session.send(msg);
+  for (const s of nearby(ctx, session, SEE)) s.send(msg);
+};
 /** the `to` of a `hit`: a creature, or the player a stand-in from pvp.mjs is for */
 export const whom = (r) => (r.player ? { player: r.player.character.id } : { nid: r.nid });
 const warn = (session, text) => session.send({ t: 'sys', kind: 'warn', text });
@@ -56,7 +62,7 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
       try { change(ctx, [session], () => { const up = inv.addSkillTry('shielding', 1); if (up) session.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 }); }); } catch (e) { ctx.log.warn(`shielding: ${e.message}`); }
     }
   }
-  if (shielded) sendStats(ctx, session);
+  if (shielded) { session.soaked = shielded; sendStats(ctx, session); }
   tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: thrown ? 'thrown' : String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
   if (!dmg) return 0;
   c.hp = Math.max(0, c.hp - dmg);
@@ -440,16 +446,27 @@ function shootAir(session, msg, ctx) {
   if (!c || session.dead || !(c.hp > 0)) return;
   const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
   if (msg.move === 'spearThrow') { if (msg.x !== undefined && msg.z !== undefined) throwSpear(ctx, session, msg, { at: { x: msg.x, z: msg.z } }); return; }
-  const move = shotMove(G, msg.move, weapon, 'ranged');
+  const move = shotMove(G, msg.move, weapon, weapon?.weaponType === 'wand' ? 'wand' : 'ranged');
   if (!move) return;
   const now = ctx.tick.now / 1000;
   let id, ammo = null;
+  if (move.shot === 'wand') return castAir(ctx, session, inv, weapon, move, now);
   if (move.stone) id = weapon && weapon.id === SNOWBALL ? SNOWBALL : SMALL_STONE;
   else { ammo = loadedAmmo(ctx, inv, weapon); if (!ammo || ammo.gift) return; id = ammo.id; }
   const i = inv.bagIndex(id);
   if (i < 0 || drawn(session, now, drawOf(G, move, weapon, msg)) === null) return;
   change(ctx, [session], () => { inv.takeOne(i); inv.changed(); });
   if (ammo ? arrowKept(ammo) : id === SMALL_STONE) comesDown(ctx, session, id, msg);
+}
+/** a wand or rod fired at nothing, or at something that died before it got there: the mana is used up and trains magic level (L5) */
+function castAir(ctx, session, inv, weapon, move, now) {
+  const { WANDS, wandCheck } = ctx.game['app/data/wands.js'], { CLASS_KIT } = ctx.game['app/data/spells.js'], c = session.character, spec = WANDS.get(weapon.id);
+  if (!spec || now - (session.lastShot || -1e9) < shotCooldown(ctx.game, move, weapon) * 0.85) return;
+  const cost = spec.mana * (move.heavy ? 3 : 1);
+  if (wandCheck(spec, CLASS_KIT[c.vocation] ? c.vocation : 'none', inv.level, c.mana, cost)) return;
+  session.lastShot = now;
+  change(ctx, [session], () => { c.mana = Math.max(0, c.mana - cost); const up = inv.addManaSpent(cost); if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 }); });
+  sendStats(ctx, session);
 }
 export const messages = { attack, block, shoot: shootAir };
 

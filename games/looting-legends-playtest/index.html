@@ -16350,7 +16350,7 @@ class ServerNet extends Net {
     this.clip = { n: 0, name: '', until: 0 };
     this.fxT = 0; this.fxN = 0; this.lag = 0;
     this.wild = new Map(); this.bodies = new Map();   // the server's creatures by nid, and the bodies of the dead
-    this.loading = 0; this.vitals = null; this.shot = null; this.shotT = 0;
+    this.loading = 0; this.vitals = null; this.shot = null;
     // the party window's wishes go to the server (ids come out of the page as text). It answers with `party`, and says in the chat what happened
     this.party.op = ({ op, to, id, inviter, on }) => {
       const who = Number(to ?? id ?? inviter);
@@ -16774,9 +16774,10 @@ class ServerNet extends Net {
   /** main.js damageCreature: an arrow, stone or bolt of ours arrived (its damage is the server's to roll). One attack a shot */
   remoteHit(c, dmg) {
     const now = performance.now();
-    // v0.7.424: an arrow in flight carries its own shot (how far it was drawn, whether you aimed it), and hits once
-    const s = this.shot; if (!s || (s.flies ? s.done : now - this.shotT <= 150)) return dmg;
-    if (s.flies) s.done = true; else this.shotT = now;
+    // v0.7.424: whatever flies carries its own shot (how far it was drawn, whether you aimed it), and hits once
+    const s = this.shot; if (!s || s.done) return dmg;
+    s.done = true;
+    if (s.kind === 'wand' && c.dead) { this.request({ t: 'shoot', move: s.move }); return dmg; }   // v0.7.425: it died before the bolt came: the mana is spent all the same
     this.attack(c, s.kind, s.move, { ...(s.power === undefined ? {} : { power: s.power }), ...(s.aimed ? { aimed: true } : {}) });
     return dmg;
   }
@@ -16793,7 +16794,7 @@ class ServerNet extends Net {
       if (m.fx) this.ctx.showFx(r, m.fx);   // what the hit did besides
       if (m.stuck && this.ctx.spearIn) this.ctx.spearIn(r, m.stuck, at);   // v0.7.421: a thrown spear stays in it
       r.flinch = Math.max(r.flinch || 0, 0.35);
-    } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked);
+    } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked, Math.max(0, +m.soak || 0));
     else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
   }
   _stats(m) {
@@ -56726,7 +56727,7 @@ if (ONLINE) {
     skillAdvanced(`You advanced in ${SKILL_NAME[skill] || skill} (${level}).`, 2);
   };
   // a creature's bite or spell on you. The server has taken armour and shield into account; `stats` brings your health
-  net.ctx.bitten = (r, at, dmg, kind, blocked) => {
+  net.ctx.bitten = (r, at, dmg, kind, blocked, soak = 0) => {
     if (health.dead) return;
     if (kind === 'poison' && !r) { if (dmg) spellFx.text(chestPos(1.75), String(dmg), '#7ad12a', { h: 0.17 }); return; }   // a bite of poison: `stats` brings the health
     const melee = kind === 'melee' || kind === 'special' || kind === 'thrown', d = Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z);
@@ -56739,9 +56740,11 @@ if (ONLINE) {
       rig.kick(0.05); blockSparks(toward, parry); net.blockFx(blockState.kind === 'weapon' ? 2 : 1, toward, parry);
       if (parry) { spellFx.text(chestPos(1.8), 'parried', '#ffe9a0', { h: 0.2 }); sfx.play('punch_final', { vol: 0.7, rate: 1.4 }); hitStop = 0.08; return; }
     }
-    if (!dmg) { spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
+    if (soak) spellFx.text(chestPos(1.75), String(soak), '#6a8cff', { h: 0.18 });   // v0.7.425: the magic shield took it, out of your mana
+    if (!dmg) { if (!soak) spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
     health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
-    hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special', noShield: true });
+    const buffs = magic.buffs; magic.buffs = {};        // the server has already counted Protector and the magic shield
+    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special', noShield: true }); } finally { magic.buffs = buffs; }
     spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
   };
   // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did
@@ -56824,10 +56827,16 @@ if (ONLINE) {
     if (c) net.remoteHit(c, phys);
     return burst(at, phys, first);
   }; }
+  // v0.7.425: a bolt in the air keeps the shot (or the spell: none) it came from, whatever you do before it lands
+  { const fly = spellFx.missile; spellFx.missile = function (from, to, el, onHit, ...a) {
+    const shot = net.shot;
+    if (!onHit && shot && shot.kind === 'wand' && !shot.done) { shot.done = true; net.request({ t: 'shoot', move: shot.move }); }   // a wand fired at nothing uses its mana
+    return fly.call(this, from, to, el, onHit && ((...h) => { const other = net.shot; net.shot = shot; try { return onHit(...h); } finally { net.shot = other; } }), ...a);
+  }; }
   { const shoot = fireShot; fireShot = (move) => {
     net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id, ...(move.shot === 'wand' ? {} : { power: nextShotPower == null ? 0.6 : nextShotPower }) };
     const take = inv.takeOne; inv.takeOne = () => {};
-    try { shoot(move); } finally { inv.takeOne = take; }
+    try { shoot(move); } finally { inv.takeOne = take; net.shot = null; }
   }; }
   lootAll = () => {
     const bodies = lootable().filter((c) => c.mirror);

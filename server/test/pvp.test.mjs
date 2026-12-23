@@ -91,6 +91,12 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   c.me.character.mana = 500; was = hp(a); c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
   await until('the spell hits', () => hp(a) < was);
   assert.equal(c.me.eyes, undefined, 'marked players are fair game');
+  // the magic shield takes it out of the mana, and they hear how much
+  a.me.buffs = { manaShield: { until: 1e12 } }; a.me.character.mana = 400; was = hp(a); a.got.length = 0; c.me.magic = null; c.me.character.mana = 500;
+  c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
+  const soaked = await until('the shield takes it', () => a.got.find((m) => m.t === 'hit' && m.to.player === a.id));
+  assert.ok(soaked.soak > 0); assert.equal(soaked.dmg, 0); assert.ok(hp(a) >= was); assert.ok(a.me.character.mana < 400);
+  a.me.buffs = {};
 
   // marked eyes stay out of town and off the ship
   place(ctx, a.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', 10, 5) });
