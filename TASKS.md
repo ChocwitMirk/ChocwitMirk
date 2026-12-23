@@ -233,6 +233,20 @@ the rest to Claude in CM's project.
   - What I expected: a hard fight, but one a level 20 player can win, or a word from Gully to bring friends. He only says "Mind the spider".
   - Class, level and place: Knight, level 20; Kyra, the bottom floor of the Rolling Hills caves, at about 37, -162
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. A script did the fighting and never backed off.
+- **The crafting bench opens Settings behind it** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: built a crafting bench, stood at it with the mouse steering the camera, and pressed E. Later I closed the bench with Esc.
+  - What happened: the bench opened with the Settings window behind it. After closing the bench, Settings was still open, and my character couldn't move until I clicked Resume.
+  - What I expected: only the bench, and back to playing when I close it.
+  - Class, level and place: Knight, level 19; Settler's Isle
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+  - Likely cause: the bench lets go of the mouse, and `input.onLockChange` opens Settings unless a known window is open. It checks for the inventory, a talk, a report and so on, but not for `craftUI.open`.
+- **Online, the game forgets Grizzly Adams' finished missions** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: finished two of Grizzly's missions online, logged back in, and opened the Decor tab (B, then L) on Settler's Isle.
+  - What happened: the rat, poison spider, wolf and goblin trophies were missing from the list, although two missions unlock them. The server does know: when I asked it for the rat trophy directly, it hung it on my wall.
+  - What I expected: the trophies in the list.
+  - Class, level and place: Knight, level 19; Settler's Isle
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+  - Likely cause: the page counts missions with `kitno.s.m`, which it reads from the browser's own storage. The server sends the right number in `inv.data.kitno` (2), but nothing copies it over, so the page says 0. The same number is used for the home quest's "missions 0/2", the quest points and the ability points shown.
 - **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought goblin and troll raids with a sword.
   - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
