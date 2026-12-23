@@ -14796,9 +14796,10 @@ const ATTACK_PROFILES = {
 
 // the projectile side of shots (provisional)
 const SHOTS = {
-  bow:   { cd: 0.75, xbowCd: 1.1, heavyMul: 1.8, heavyCd: 1.6 },
+  // v0.7.441: mul makes arrows and bolts about as strong as a wand; soft: the part of it a shot you didn't draw has
+  bow:   { cd: 0.75, xbowCd: 1.1, mul: 2.2, soft: 0.5, heavyMul: 1.3, heavyCd: 1.6 },
   wand:  { cd: 0.6, heavyMul: 2.2, heavyCd: 2.0, heavyArea: 1.3 },
-  throw: { cd: 1.0, range: 8, mul: 1.6 },   // v0.7.269: spears fly for real now (range 5 -> 8, a bit quicker)
+  throw: { cd: 1.0, range: 8, mul: 2.4 },   // v0.7.269: spears fly for real now (range 5 -> 8, a bit quicker)
   stone: { cd: 0.85, range: 6 },   // v0.7.145: small stones (Tibia: range 4 squares)
 };
 
@@ -22116,14 +22117,18 @@ function meleeSkill(weapon, fist) { return fist ? 'fist' : (weapon && BLADES.inc
  * how hard a melee blow lands, as a multiplier of the move's damage. The weapon's attack and your attack skill scale every
  * blow (a plain sword, attack 14, is the baseline); fists use the class's own number (a monk hits harder bare-handed than a
  * sorcerer). weapon: the item in hand; fist: a fist or foot move; fists: the class fights with fists (monk);
- * skills: { sword, axe, club, fist, ... }; attackSkill: the skill tree's attack points; mage: a Sorcerer or Druid;
+ * skills: { sword, axe, club, fist, ... }; attackSkill: the level points spent on attack; mage: a Sorcerer or Druid;
  * mul: anything else (the zombie match).
  */
+// v0.7.441 (CM: skills "should be what increases the damage of the characters"): every skill level over 10 adds 6% (was 3%), and a level
+// point only 2% (was 5%), for blows, spears, arrows and bolts alike
+const SKILL_GAIN = 0.06, POINT_GAIN = 0.02;
+const pointPower = (attackSkill) => 1 + POINT_GAIN * (attackSkill || 0);
 function meleePower({ weapon, fist, fists, skills, attackSkill, mage, mul = 1 }) {
   const w = weapon;
   const atk = !fist && w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType) ? (w.attack || 10) : (fists ? 18 : 14);
   const skillLv = (skills && skills[meleeSkill(w, fist)]) || 10;
-  return atk / 14 * (1 + 0.05 * attackSkill) * (1 + 0.03 * (skillLv - 10)) * mul
+  return atk / 14 * pointPower(attackSkill) * (1 + SKILL_GAIN * (skillLv - 10)) * mul
     * (!fist && mage ? 0.5 : 1);   // v0.7.289 (L): Sorcerers and Druids are very weak with blades and clubs
 }
 /** one blow's damage: a roll in the move's range (app/data/attacks.js MOVES), times meleePower */
@@ -22145,7 +22150,7 @@ function bitePoison(def) {
   return m && m.poison > 0 && Math.random() < 0.5 ? m.poison : 0;
 }
 
-return { meleeSkill, meleePower, blowDamage, soakBite, bitePoison };
+return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -39544,7 +39549,7 @@ class InventoryUI {
         const level = L.skills[key] || 10;
         return progress(SKILL_NAME[key], level, L.tries?.[key] || 0, triesForSkill(inv.current, key, level), 'training attempts');
       }).join('')}
-      <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill}</span><button class="spend" data-a="spend">Spend a level point (${L.points})</button></div>
+      <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill} (+${2 * L.attackSkill}% damage)</span><button class="spend" data-a="spend">Spend a level point (${L.points})</button></div>
       <small class="skill-note">${(() => { const c = inv.fistStunChance(); return c ? `Fist stun chance ${Math.round(c * 1000) / 10}% (creatures worth 100 exp or less).` : 'Fist fighting 20 gives your punches a chance to stun small creatures.'; })()}</small>
     </section>`;
   }
@@ -59665,7 +59670,7 @@ function throwSpear(power, move) {
     v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(speed);
   }
   ctrl.facing = Math.atan2(v.x, v.z);
-  const k = 1 + 0.05 * inv.L.attackSkill;
+  const k = COMBAT_RULES.pointPower(inv.L.attackSkill);
   const dmg = Math.max(1, Math.round(rollDamage(lvl, sk, (w.attack || 20) * SHOTS.throw.mul) * k * (0.55 + 0.45 * power) * (move && move.heavy && power >= 1 ? 1.15 : 1)));
   // v0.7.421: online the server does all that, and says where the spear is, when this one gets there (updateSpears)
   if (ONLINE) {
@@ -59840,7 +59845,7 @@ function fireShot(move) {
   // flies where you look (first person: the crosshair) and comes down where it meets the ground, or at the end of its range
   if (!target && move.shot === 'bow') { to = freeShotPoint(range, tr); ctrl.facing = Math.atan2(to.x - ctrl.pos.x, to.z - ctrl.pos.z); }
   if (target) ctrl.facing = Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
-  const k = 1 + 0.05 * inv.L.attackSkill;
+  const k = COMBAT_RULES.pointPower(inv.L.attackSkill);
   if (move.shot === 'wand') {
     const el = weaponElement(w);
     // v0.7.183 (distance): the reference server's wands and rods (app/data/wands.js): the class and level they need, mana
@@ -59930,7 +59935,7 @@ function fireShot(move) {
   const need = Math.max((ammo && ammo.level) || 0, BOW_LEVEL[w.id] || 0), under = lvl < need;
   if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo && ammo.level === need ? ammo.name + 's' : 'this ' + w.name} properly: half damage until then.`, 2.4); }
   let mul = k * (under ? 0.5 : 1);
-  if (move.shot === 'bow') mul *= move.heavy ? SHOTS.bow.heavyMul : 0.35 + 0.65 * power;   // v0.7.147: a half-drawn bow hits softer
+  if (move.shot === 'bow') mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power);   // v0.7.147: a half-drawn bow hits softer
   const physAtk = move.shot === 'throw' ? (w.attack || 20) * SHOTS.throw.mul : ammo.atk + (w.attack || 0);
   const elAtk = ammo && ammo.el ? ammo.elAtk + (w.attack || 0) : 0;
   const phys = Math.max(1, Math.round(rollDamage(lvl, sk, physAtk) * mul));

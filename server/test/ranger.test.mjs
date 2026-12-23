@@ -17,7 +17,7 @@ test("arrows: the game's numbers", () => {
   assert.match(page, new RegExp(`const ARROW = \\{ keep: ${ARROW.keep}, bury: [\\d.]+, inCreature: ${ARROW.inCreature} \\};`));
   assert.ok(page.includes(`const CHARGE_T = { stone: ${DRAW.stone}, bow: ${DRAW.bow.toFixed(1)}, `));
   assert.ok(page.includes(`if (Math.random() < ${STONES_KEPT}) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5;`));
-  assert.ok(page.includes('SHOTS.bow.heavyMul : 0.35 + 0.65 * power;'));
+  assert.ok(page.includes('SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power);'));
 });
 
 test('drawing: nobody shoots faster than the bow can be drawn', () => {
@@ -26,11 +26,11 @@ test('drawing: nobody shoots faster than the bow can be drawn', () => {
   assert.ok(drawn(s, 100, { ...bow, want: 1 }) > 0.9);         // two may land together after a pause
   assert.equal(drawn(s, 100.1, { ...bow, want: 0 }), null);    // not three
   let shots = 0, power = 0;                                    // a changed game asks for a full draw all the time
-  for (let now = 110; now < 210; now += 0.05) { const p = drawn(s, now, { ...bow, want: 1 }); if (p !== null) { shots++; power += 0.35 + 0.65 * p; } }
+  for (let now = 110; now < 210; now += 0.05) { const p = drawn(s, now, { ...bow, want: 1 }); if (p !== null) { shots++; power += 0.5 + 0.5 * p; } }
   const honest = 100 / 1.75;                                   // full draws, one after the other
   const quick = 100 / 0.75;                                    // no drawing at all
   assert.ok(shots <= quick / 0.85 + 3, String(shots));
-  assert.ok(power <= Math.max(honest, quick * 0.35) / 0.85 * 1.05 + 3, `${power} ${honest}`);
+  assert.ok(power <= Math.max(honest, quick * 0.5) / 0.85 * 1.05 + 3, `${power} ${honest}`);
 });
 
 test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
@@ -106,7 +106,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
 
   // the further it's drawn the harder it hits; the page's word counts only as far as there was time
   const soft = (await shoot(calm, 0.3, { power: 0 })).dmg, half = (await shoot(calm, 0.3, { power: 0.5 })).dmg, full = (await shoot(calm, 0.3, { power: 1 })).dmg;
-  assert.ok(soft < half && half < full, `${soft} ${half} ${full}`); assert.ok(Math.abs(soft / full - 0.35) < 0.06, `${soft} ${full}`);
+  assert.ok(soft < half && half < full, `${soft} ${half} ${full}`); assert.ok(Math.abs(soft / full - 0.5) < 0.06, `${soft} ${full}`);
 
   // a shot you aim yourself hits what it meets, further off than the bow picks targets for you; one that isn't can miss
   const away = bear(0, 30); await awake(away);

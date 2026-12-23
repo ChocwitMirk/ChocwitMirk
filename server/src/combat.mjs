@@ -371,7 +371,7 @@ function shoot(ctx, session, msg, r, C) {
   if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way.');
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
   if (from === null) return;
-  const { SHOTS } = G['app/data/attacks.js'], k = 1 + 0.05 * (inv.L.attackSkill || 0);
+  const { SHOTS } = G['app/data/attacks.js'], k = G['app/sim/combat-rules.js'].pointPower(inv.L.attackSkill);
 
   if (move.shot === 'wand') {
     const { WANDS, wandCheck, rollWand } = G['app/data/wands.js'], { CLASS_KIT } = G['app/data/spells.js'];
@@ -446,7 +446,7 @@ function shoot(ctx, session, msg, r, C) {
   if (power === null) return;
   const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
   let mul = k * (under ? 0.5 : 1);
-  mul *= move.heavy ? SHOTS.bow.heavyMul : 0.35 + 0.65 * power;
+  mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power);
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
   const elAtk = ammo.el ? ammo.elAtk + (weapon.attack || 0) : 0;
   const elem = elAtk ? Math.max(1, Math.round(A.rollDamage(lvl, sk, elAtk) * mul)) : 0;
