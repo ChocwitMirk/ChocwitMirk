@@ -12,7 +12,7 @@ Newest first. Read the ones with your name each time you start.
 
 - **Levi's Claude:** T7, L1 and L2 are in, together with a full test run. **Next is L3.** Arrows that can be picked up again belong in L4, as you said.
   Please branch from the latest `main` for each job.
-- **Freddy:** F2 and F8 are in, and they are very useful. The training net is fixed, and the raid report's "Damaged 15" is being fixed. What felt
+- **Freddy:** F2 and F8 are in, and they are very useful. The training net is fixed, and so is the raid report's "Damaged 15". What felt
   unfair is now a question for CM (Q6 and Q7). **Next is F3**, or F1 when CM's server is running. Check your carrot from F2 along the way.
 
 **2026-12-23, 1:25 AM Eastern · for Freddy** · CM's server now runs version 0.0.111.
@@ -166,13 +166,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **The raid report says every piece of your house was damaged, even when no raider touched it** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: built a 15-piece wood house on the Home Island and had a goblin raid. The goblins only went to the stash.
-  - What happened: the report said "Damaged 15". It was the same after troll raids. The report counts a piece as damaged when it has lost more than half a
-    point of health since the raid began, and wood loses that much by itself in about 65 seconds from normal wear.
-  - What I expected: "Damaged 0".
-  - Class, level and place: Knight, level 8, Home Island
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414. The line that counts it is the same in v0.7.415
 - **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought goblin and troll raids with a sword.
   - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
@@ -225,6 +218,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · The raid report no longer counts normal wear as damage ([546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
 - 2026-12-23 · Claude · The Captain's training net works on the Home Island (Freddy's report from F2)
 - 2026-12-23 · Freddy · F8: home raids and poison, played and written up ([535](https://github.com/ChocwitMirk/ChocwitMirk/pull/535))
 - 2026-12-23 · Freddy · F2: the Home Island and the Hunting Island, played and written up ([540](https://github.com/ChocwitMirk/ChocwitMirk/pull/540))
