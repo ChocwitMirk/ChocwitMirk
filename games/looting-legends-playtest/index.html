@@ -55908,13 +55908,11 @@ function regrowPlants() {
   const L = world.gatherables; if (!L) return; const now = performance.now() / 1000;
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
-// v0.7.438 (Freddy): Kyra's houses are shut, and nothing said so. Their doors are part of the wall; the side the door is on is +z.
+// v0.7.438 (Freddy): Kyra's houses are shut, and nothing said so. Their doors are part of the wall.
+// The town houses of one piece (struct.house_city) are not among them: their doors stand open (view/house-interiors.js).
 function lockedDoor(P) {
   const M = mapMeta();
-  if (!M._shutDoors) M._shutDoors = (M.editorObjects || []).filter((o) => / House$|^Safehouse$/.test(o.name || '') && (/^kit\.wall_door\./.test(o.assetId) || o.assetId === 'struct.house_city')).map((o) => {
-    const a = (o.rotation && o.rotation[1]) || 0, out = o.assetId === 'struct.house_city' ? 2.51 * ((o.scale && o.scale[2]) || 1) : 0;
-    return { x: o.position[0] + Math.sin(a) * out, y: o.position[1], z: o.position[2] + Math.cos(a) * out };
-  });
+  if (!M._shutDoors) M._shutDoors = (M.editorObjects || []).filter((o) => / House$|^Safehouse$/.test(o.name || '') && /^kit\.wall_door\./.test(o.assetId)).map((o) => ({ x: o.position[0], y: o.position[1], z: o.position[2] }));
   return M._shutDoors.find((d) => Math.hypot(d.x - P.x, d.z - P.z) < 1.4 && Math.abs(d.y - P.y) < 1.5) || null;
 }
 // taking a thing that lies on the ground
