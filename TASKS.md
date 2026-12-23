@@ -156,6 +156,47 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: the magic shops don't say that a wand or rod isn't for your class** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: as a Knight, bought a Snakebite Rod from Azurine and put it in my hand.
+  - What happened: the shop row only says "500". Potions and runes now say "(not for your class)" or "(too high for you)", but wands and rods don't.
+    The rod does go in the hand, and then the game says "Knights can't fight with a snakebite rod. Using fists."
+  - What I expected: the same note in the shop as the potions have.
+  - Class, level and place: Knight, level 20, Carlin
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- **Item text still says "paladin" for the Ranger** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: pointed at a strong mana potion in the backpack.
+  - What happened: "Level 50+ (sorcerer, druid, paladin)". The shop says "Sorcerers, Druids, Rangers".
+  - What I expected: "ranger".
+  - Class, level and place: Knight, level 20, Carlin
+- **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: fought goblin and troll raids with a sword.
+  - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
+    out. One goblin with 13 health ran up the hill by the Oracle, stopped at about (24, -333) and stood there for over 4 minutes, where I couldn't reach it.
+    That is the bank from Q1, but it didn't get free after 10 seconds.
+  - What I expected: a raider that gives up leaves the island, so the next wave comes or the raid ends.
+  - Class, level and place: Knight, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: zombie and fire raids are too deadly for the level they start at** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: defended the house alone against each kind of raider. The numbers are in [F8](server/handoff/F8.md).
+  - What happened: zombies killed me at level 8 and level 15, and Emberfang fire-raiders at level 10 and level 20, every time. At level 8 to 10 I was
+    dead 7 to 15 seconds after the raid began.
+  - What I expected: a raid that can come at my level is one I can survive with fitting gear.
+  - Class, level and place: Knight, level 8 to 20, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: a Scorpion's poison is far worse than its bite** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: fought Scorpions at level 8.
+  - What happened: I killed them in 3 to 4 seconds and they bit me for 7 to 21. One poisoning then takes 80 more health over 36 seconds, 50 of it
+    in the first 10. I had 135.
+  - What I expected: poison that hurts about as much as the creature does.
+  - Class, level and place: Knight, level 8, fought on the Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: the first levels are slow and rats are deadly without a weapon** · Q7, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: played a new human who was given nothing, on rats and cave rats.
+  - What happened: rats killed me twice before level 4, because several come at once and health comes back slowly (7 points in 40 seconds after eating).
+    A rat pays about 3 gold, so the first weapon in the catalog (a hand axe, 40 gold) took 18 rats. I was level 5 after about 25 minutes of hunting.
+  - What I expected: a starting weapon for the human, as each class now gets, or a hint to buy the hand axe first.
+  - Class, level and place: Human, level 1 to 5, Home Island and Hunting Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
 - Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
