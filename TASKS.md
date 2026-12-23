@@ -217,6 +217,23 @@ the rest to Claude in CM's project.
   - What happened: Registrar Quill sends you to Grizzly Adams on Kyra and to the trainers, but says nothing at all when you type "kyra", "grizzly", "trial" or "trainers". I found nobody who says where Kyra's ship lies (it is about 350 m from the depot) or where on Kyra Grizzly lives. The towns of the trial and the Rolling Hills aren't named on any map or sign I found
   - What I expected: an answer from Quill, and town names on the map or on signs
   - Class, level and place: Sorcerer, level 33, Quill's desk in the dwarven city
+- **Street lamps give no light at night** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: set the clock to midnight and looked round the towns
+  - What happened: the lamp posts are black shapes and the streets under them are black. Only the open fires in the dwarven city and Svargrond give light. In Carlin, Venore, Darashia and Kyra's coastal city you can hardly see your own hero
+  - What I expected: lit lamps with a pool of light. The black nights themselves are on purpose, so this is only about the lamps
+  - Class, level and place: Knight, level 37; for example Carlin's fountain square, Lootalulu (-84, -218)
+  - Browser and device: Chromium on Linux without a graphics card, on our own test server, game v0.7.440
+- **At night, far hills and houses glow pale grey** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: looked across the land at midnight, on Lootalulu and Kyra
+  - What happened: the sky and everything near you are black, but whatever is far away is light grey, so the far side of a town is brighter than the house in front of you
+  - Why, as far as I can read it: the fog keeps a tenth of its daytime colour (`lerp(NIGHT_FOG, nd * 0.9)`). That still shows as #46535a, while the sky is #000002
+  - What I expected: far things to fade into the dark
+  - Class, level and place: Knight, level 37; for example Kyra's coastal city (40, 206)
+  - Browser and device: as above
+- **Trees and stones that float or grow out of cliffs** · new · Freddy (played by Claude), 2026-12-23
+  - What happened: a dry bush in the sky at Lootalulu (299, 12.5, 164), a birch out of a cliff at (136, 16, 118), a tree over the edge at Kyra's harbour (81, 4, 232), and an obelisk inside the pyramid's side at Kyra (-274, 5, -141). The full list is in [F21](server/handoff/F21.md)
+  - What I expected: everything standing on the ground
+  - Class, level and place: any
   - Browser and device: as above
 - **You can't climb up to the dragon lair on Kyra** · for Levi's Claude (L23) · Freddy (played by Claude), 2026-12-23
   - **What I did:** walked, ran and jumped up the mountain to the lair's entrance (-359, 190), from three places below it.
