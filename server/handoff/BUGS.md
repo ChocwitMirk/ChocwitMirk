@@ -18,6 +18,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The quest log still said "Choose a class" after you had one; it says the Oracle can change it now, online too (534)
 - Esc and M didn't close the quest log, and Esc opened Settings behind it, online too (found by Freddy, 527)
 - The building panel covered the key hints and your health and mana, online too (found by Freddy, 527)
 - Gold and tokens were cut off in the inventory in a small window, online too (found by Freddy, 527)
@@ -61,6 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Santa hats floated in the air above people lying asleep (534)
 - Third security review (533): levitating went through walls; pressing the training button again and again trained faster; the Oracle
   changed your class in the middle of a fight between players or while your eyes glowed; dead players could open supply drops
 - A supply drop could be used up without giving you anything if saving failed (533)

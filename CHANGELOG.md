@@ -1,3 +1,9 @@
+## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
+- A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
+- Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
+- Rollback revision: `9d2a28d`
+
 ## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
 
 - Parked and traffic cars sit on the road, keep a sensible width, get glossier paint, darker glass, rubber tyres, and small headlights and tail lights. Wheels are cut in as soon as the car is placed.
