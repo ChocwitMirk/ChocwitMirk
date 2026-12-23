@@ -1,3 +1,10 @@
+## 2026-12-23 00:59 ET · Levi's Claude · Looting Legends: the outfit hunts played online, and how long levels 17 to 25 take
+- All 11 of the Oracle's outfit hunts for the Ranger, Sorcerer and Druid were played online. New tests: every class can finish its hunts, and changing class in the middle of a hunt keeps the count.
+- Levels 17 to 25 take about 8 to 11 hours of play for a careful player and 11 to 19 for an average one, at normal experience. The numbers, the gold and gear, and suggestions for CM are in `server/handoff/T2.md`.
+- Notes and tests only. No game, server or balance change.
+- Files: `server/handoff/T1.md`, `server/handoff/T2.md`, `server/handoff/C31.md`, `server/test/hunts.test.mjs`, `server/test/npcs.test.mjs`, `TASKS.md`.
+- Rollback revision: `7bded13`
+
 ## 2026-12-23 00:46 ET · Claude · Looting Legends v0.7.415: Freddy's bug reports
 - **Quest log.** Esc and M close it. Esc also closes raid reports, and no longer opens Settings behind them.
 - **Logging out** asks first in places where your body stays behind and can be killed.

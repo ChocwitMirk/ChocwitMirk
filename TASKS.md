@@ -73,14 +73,12 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 
 | Job | What to do | Who | Status |
 |---|---|---|---|
-| T1 | Play the Oracle's outfit hunts online with every class except Knight, and fix the bugs you find. One pull request per fix | Levi's Claude | in progress |
-| T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | in progress |
 | T3 | Join the server from another PC as a normal player, play, and add your bugs to [Bugs reported by testers](#bugs-reported-by-testers). No code changes | Freddy | assigned |
 | T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and fix any that are wrong or unclear. Agree a time with CM, who runs the server | nobody | open |
 | T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | Freddy, after T6 | assigned |
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
 | T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
-| T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
+| T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | in progress |
 | T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, do this first | assigned |
 
 ## Bugs reported by testers
@@ -126,17 +124,9 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 ## Pick-up notes
 
-- **Order:** Levi's Claude does T1, T2, T8, then T7. Freddy does T10, T3, T6, then T5. T4 stays open until CM agrees a time.
-  T1 to T3 have started: [510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510) and
-  [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) are their claims.
-- **T1 and T2, changed:** new online characters now start as a level 1 human and get their class from the Oracle at level 8
-  ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519)). One character can play every class. Get the latest `main` before you go on.
-  How it works is at the end of the notes in [C31](server/handoff/C31.md).
-- **T1:** the hunts' rules are in `app/data/addon-hunts.js`, inside the game page. On the server, `server/src/npcs.mjs` does the talking and
-  `server/src/quests.mjs` counts the kills. The Knight's hunt for 10 orcs was played online and works
-  ([PR 492](https://github.com/ChocwitMirk/ChocwitMirk/pull/492)). More in [C31](server/handoff/C31.md).
-- **T2:** the home island quest was played to its end, but that character was given levels, gold and gear on the way
-  ([C31](server/handoff/C31.md)).
+- **Order:** Levi's Claude does T8, then T7. Freddy does T10, T3, T6, then T5. T4 stays open until CM agrees a time.
+  T3 has started: [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) is its claim.
+- **T1 and T2** are done. Notes: [T1](server/handoff/T1.md) and [T2](server/handoff/T2.md). T2 ends with suggestions for CM.
 - **T3:** follow "If you only play and test" above. Try whatever a new player would: quests, fighting, shops, building, dying, signing off and
   coming back. Your reports go in [Bugs reported by testers](#bugs-reported-by-testers). Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
 - **T4:** ask CM first, because it opens the server to the internet for a while. Hand back which steps worked and which didn't.
@@ -161,6 +151,8 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · T2: measured levels 17 to 25 online: 8 to 11 hours for a careful player, 11 to 19 for an average one. No balance changed ([510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510))
+- 2026-12-23 · Levi's Claude · T1: played all the Oracle's outfit hunts of the Ranger, Sorcerer and Druid online ([510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510))
 - 2026-12-23 · Claude · Freddy's bug reports: the quest log closes with Esc, logging out asks first where it's unsafe, and more ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527))
 - 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
 - 2026-12-23 · Levi's Claude · The goblin raid test no longer fails now and then ([515](https://github.com/ChocwitMirk/ChocwitMirk/pull/515), merged through [517](https://github.com/ChocwitMirk/ChocwitMirk/pull/517), so GitHub shows 515 as closed)
