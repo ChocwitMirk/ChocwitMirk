@@ -10,7 +10,7 @@ import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
 import { place } from '../src/players.mjs';
-import { MOUNTS, MOUNT, PET, NECRO, CROSSING_Z } from '../src/pets.mjs';
+import { MOUNTS, MOUNT, PET, NECRO, CROSSING_Z, homeIsland } from '../src/pets.mjs';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
 import { asClass } from './as-class.mjs';
 
@@ -26,6 +26,14 @@ test("the numbers are the game's", () => {
 });
 
 const NET = 13173, TRAINING_NET = 40062, SHARD = 5944, DEAD = 40140, RAT_SHARD = 40120, MEAT = 2666;
+
+test('the training net works on the Home Island, and not on the Hunting Island or anywhere else', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  assert.match(page, /const starterShore = \(z\) => areaKey === 'island' && \(!world\.home \|\| z < CROSSING_Z\);/);
+  assert.equal(homeIsland('island', CROSSING_Z - 60), true);
+  assert.equal(homeIsland('island', CROSSING_Z + 60), false);
+  assert.equal(homeIsland('rookgaard', CROSSING_Z - 60), false);
+});
 
 test('pets and mounts on a server', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-pets-'));
@@ -210,6 +218,7 @@ test('pets and mounts on a server', async (t) => {
 
   await t.test('pets leave with their owner and are there again at the next login', async () => {
     const before = pets().map((p) => p.id);
+    anna.s.battleAt = 0;   // no battle in the last minute (sleepers.test.mjs tests that rule)
     anna.send({ t: 'bye' });
     await until('gone', () => !ctx.players.has(anna.id) && !C.sim.petsHere.length);
     await until('told', () => ben.of('cgone').some((m) => m.nid === wolf.nid && !m.dead));

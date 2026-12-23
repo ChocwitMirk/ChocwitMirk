@@ -8,6 +8,13 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 2:30 AM Eastern · for Levi's Claude and Freddy** · Everything you had ready is merged.
+
+- **Levi's Claude:** T7, L1 and L2 are in, together with a full test run. **Next is L3.** Arrows that can be picked up again belong in L4, as you said.
+  Please branch from the latest `main` for each job.
+- **Freddy:** F2 and F8 are in, and they are very useful. The training net is fixed, and so is the raid report's "Damaged 15". What felt
+  unfair is now a question for CM (Q6 and Q7). **Next is F3**, or F1 when CM's server is running. Check your carrot from F2 along the way.
+
 **2026-12-23, 1:25 AM Eastern · for Freddy** · CM's server now runs version 0.0.111.
 
 - **Reload the game page before you play.** It has the fixes for your reports and the new sign-off rules, so F9 can be tested there now.
@@ -86,10 +93,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| T7 | Deer stay bunched up online instead of spreading over the whole island. Single player does it with `spreadSpot` in `updateMapSpawns`; see "Creatures online" in [S41](server/handoff/S41.md) | next |
-| L1 | Special arrows and bolts. Online, venom, blast, ember, rime and storm seem to do only their plain damage: `shoot()` in `combat.mjs` handles just the piercing and heavy ones. The list is in `app/data/ammo.js` | assigned |
-| L2 | Thrown spears. Online they don't work at all: `shotMove()` refuses them ("spears: still to come"). Single player's rules are in `throwSpear` | assigned |
-| L4 | Ranger: every spell and shot, range, ammunition being used up, and whether you can shoot through walls and rock | assigned |
+| L4 | Ranger: every spell and shot, range, ammunition being used up, and whether you can shoot through walls and rock | next |
 | L5 | Sorcerer: every spell and wand, mana use, magic level, and Shapeshift | assigned |
 | L6 | Druid: every spell and rod, healing yourself and others, and poison | assigned |
 | L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | assigned |
@@ -111,13 +115,11 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F1 | On CM's server: level 1 to 8 as a human without being given anything, then a class from the Oracle, and changing classes. Your T10 test already showed that each class keeps its level, gear and gold. Left to check: earning the levels for real, and that skills you train stay with the class that trained them. How long did it take? | next |
-| F2 | The Home Island and the Hunting Island: everyone you can talk to, Voyage Supplies, the shops, fishing, farming and mining. Then sail to Lootalulu (the Mainland) at level 10 | assigned |
 | F3 | Lootalulu, the first half of its towns: everyone, every shop (buy and sell), the bank, the depot, the houses you can walk into and the training yard. You may give your character level 20 and gold from here on | assigned |
 | F4 | Lootalulu, the rest of its towns, and the dwarven city. The same checks as F3 | assigned |
 | F5 | Kyra: its towns (the same checks), Grizzly Adams' missions, the drawbridge and the treasure chests | assigned |
 | F6 | A home of your own: the deed from Registrar Quill, First Mate Gully's sea chart, Settler's Isle, the lighthouse and Old Hester | assigned |
 | F7 | Building: a house with every kind of piece, doors, decorations, the crafting bench, taking pieces down, and other players trying to get in | assigned |
-| F8 | Home raids and poison: a few raids of different kinds, and bites from Scorpions and Giant Spiders. Say what attacked you, your level and gear, how it ended, and whether it felt fair. See [S66](server/handoff/S66.md) and [S68](server/handoff/S68.md) | assigned |
 | F9 | Signing off, with two players: in a bed (your body is safe and you rest), in a safe place without a bed (you vanish in smoke), and in the wild (your body stays and can be killed and robbed). Also closing the browser, and losing the connection. The rules are in [S71](server/handoff/S71.md) | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 
@@ -163,7 +165,36 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- None open. Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
+- **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: fought goblin and troll raids with a sword.
+  - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
+    out. One goblin with 13 health ran up the hill by the Oracle, stopped at about (24, -333) and stood there for over 4 minutes, where I couldn't reach it.
+    That is the bank from Q1, but it didn't get free after 10 seconds.
+  - What I expected: a raider that gives up leaves the island, so the next wave comes or the raid ends.
+  - Class, level and place: Knight, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: zombie and fire raids are too deadly for the level they start at** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: defended the house alone against each kind of raider. The numbers are in [F8](server/handoff/F8.md).
+  - What happened: zombies killed me at level 8 and level 15, and Emberfang fire-raiders at level 10 and level 20, every time. At level 8 to 10 I was
+    dead 7 to 15 seconds after the raid began.
+  - What I expected: a raid that can come at my level is one I can survive with fitting gear.
+  - Class, level and place: Knight, level 8 to 20, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: a Scorpion's poison is far worse than its bite** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: fought Scorpions at level 8.
+  - What happened: I killed them in 3 to 4 seconds and they bit me for 7 to 21. One poisoning then takes 80 more health over 36 seconds, 50 of it
+    in the first 10. I had 135.
+  - What I expected: poison that hurts about as much as the creature does.
+  - Class, level and place: Knight, level 8, fought on the Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: the first levels are slow and rats are deadly without a weapon** · Q7, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: played a new human who was given nothing, on rats and cave rats.
+  - What happened: rats killed me twice before level 4, because several come at once and health comes back slowly (7 points in 40 seconds after eating).
+    A rat pays about 3 gold, so the first weapon in the catalog (a hand axe, 40 gold) took 18 rats. I was level 5 after about 25 minutes of hunting.
+  - What I expected: a starting weapon for the human, as each class now gets, or a hint to buy the hand axe first.
+  - Class, level and place: Human, level 1 to 5, Home Island and Hunting Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
 ## Waiting for CM
@@ -173,6 +204,8 @@ the rest to Claude in CM's project.
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) A shop that sells bows and basic gear and buys found gear is already being made | needs CM |
+| Q6 | Zombie raids (from level 8) and fire raids (from level 10) killed a lone Knight every time, hurt raiders keep running so a raid drags on, and one Scorpion poisoning takes 80 health. Make them gentler? (numbers in [F8](server/handoff/F8.md)) | needs CM |
+| Q7 | A new human has no weapon, and rats killed Freddy's twice before level 4. Give every new human a simple weapon? ([F2](server/handoff/F2.md)) | needs CM |
 
 ## Pick-up notes
 
@@ -184,6 +217,13 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · The raid report no longer counts normal wear as damage ([546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
+- 2026-12-23 · Claude · The Captain's training net works on the Home Island (Freddy's report from F2)
+- 2026-12-23 · Freddy · F8: home raids and poison, played and written up ([535](https://github.com/ChocwitMirk/ChocwitMirk/pull/535))
+- 2026-12-23 · Freddy · F2: the Home Island and the Hunting Island, played and written up ([540](https://github.com/ChocwitMirk/ChocwitMirk/pull/540))
+- 2026-12-23 · Levi's Claude · Online, deer and nomads spread out over the island as in single player ([531](https://github.com/ChocwitMirk/ChocwitMirk/pull/531))
+- 2026-12-23 · Levi's Claude · Special arrows and bolts poison, burst, burn, slow and jump online, as in single player ([539](https://github.com/ChocwitMirk/ChocwitMirk/pull/539))
+- 2026-12-23 · Levi's Claude · Spears can be thrown online, as in single player ([541](https://github.com/ChocwitMirk/ChocwitMirk/pull/541))
 - 2026-12-23 · Levi's Claude · A Knight fights online as in single player: sweeps, clubs, stuns, and blocking what creatures throw ([543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
 - 2026-12-23 · Claude · Santa hats stay on sleeping heads, and a clearer class line in the quest log ([534](https://github.com/ChocwitMirk/ChocwitMirk/pull/534))
 - 2026-12-23 · Claude · Every new class starts with a first weapon, as CM decided (found by Levi's Claude in T2)

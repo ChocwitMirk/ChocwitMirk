@@ -3,10 +3,40 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.118 (2026-12-23)
+## 0.0.121 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
   stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+
+## 0.0.120 (2026-12-23)
+
+- The raid report counts only what raiders and their fires did to a building, not normal wear (Freddy, F8; game v0.7.422).
+  ([PR 546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
+
+## 0.0.119 (2026-12-23)
+
+- The Captain's training net works on the Home Island; the check looked at the wrong island (Freddy, F2)
+
+## 0.0.118 (2026-12-23)
+
+- **L2** Spears can be thrown online: they stick in what they hit, fall beside the body, lie where they land, break after 3 to 10 throws and
+  can be taken again (`spears.mjs`, game v0.7.421). ([PR 541](https://github.com/ChocwitMirk/ChocwitMirk/pull/541))
+
+## 0.0.117 (2026-12-23)
+
+- **L1** Special arrows and bolts do online what they do in single player: venom poisons, blast hurts everything around, ember burns, rime
+  slows and storm jumps to a second creature. A storm arrow no longer uses up two. (game v0.7.420) ([PR 539](https://github.com/ChocwitMirk/ChocwitMirk/pull/539))
+
+## 0.0.116 (2026-12-23)
+
+- **T7** Deer and nomads spread out over their whole island, as in single player, instead of standing bunched up. The page and the
+  server share the rule now (`spreadSpot` in `app/game/map-spawns.js`). ([PR 531](https://github.com/ChocwitMirk/ChocwitMirk/pull/531))
+
+## 0.0.115 (2026-12-22)
+
+- **S73** No signing off and no sleeping in a bed within 60 seconds of a battle, with a creature or a player (CM). The server refuses a
+  `bye` and says how long is left (new message `battle`). Closing the game cannot be refused, so then a bed only starts to protect you once
+  the 60 seconds are over, and coming back does not end the battle. The same wait is in single player and rooms (game v0.7.418). ([PR 542](https://github.com/ChocwitMirk/ChocwitMirk/pull/542))
 
 ## 0.0.114 (2026-12-22)
 
