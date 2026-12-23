@@ -4,6 +4,8 @@
 //   npm run bots -- --count 200 --seconds 60
 //   npm run bots -- --hunt --count 25       they hunt: level 45, every class, spread over the Mainland's hunting places
 //   npm run bots -- --lag --count 10        over a bad connection: 200 to 600 ms there and back, lost bits and breaks (tools/lag.mjs)
+//   npm run bots -- --arrive --hunt --count 50   everyone signs off and all come back in the same instant, as after a restart
+//   npm run bots -- --town --count 50       everybody is in the middle of one town (also with --arrive)
 //   npm run bots -- --url http://localhost:7171 --count 5
 //
 // With --url it plays on a server that's already running, with real accounts named loadbot_1, loadbot_2, ... that stay in its
@@ -37,8 +39,8 @@ function child(name) {
 export const percentile = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0);
 
 /** one test run; returns the numbers. */
-export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false, lag = false } = {}) {
-  if (url && hunt) throw new Error('--hunt only works on its own server: it gives the bots levels and gear');
+export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false, lag = false, town = false, arrive = false } = {}) {
+  if (url && (hunt || town || arrive)) throw new Error('--hunt, --town and --arrive only work on its own server: it puts the bots where they should be');
   if (url && count > REMOTE_MAX) throw new Error(`With --url at most ${REMOTE_MAX} bots`);
   const children = [], start = (name) => { const c = child(name); children.push(c); return c; };
   let bad = null;
@@ -52,17 +54,20 @@ export async function loadTest({ count = 50, seconds = 30, url = null, hunt = fa
     const groups = [];
     for (let i = 0; i < count; i += PER_PROCESS) groups.push({ p: start('players.mjs'), first: i + 1, n: Math.min(PER_PROCESS, count - i) });
     await Promise.all(groups.map((g) => g.p.ask({ enter: { url, first: g.first, n: g.n, logins: logins && logins.slice(g.first - 1, g.first - 1 + g.n), hunt } })));
-    if (hunt) { await server.ask({ hunt: true }); await new Promise((r) => setTimeout(r, SETTLE_MS)); }
+    let arrived = null;
+    if (hunt || town) { arrived = (await server.ask({ hunt, town })).put; await new Promise((r) => setTimeout(r, SETTLE_MS)); }
+    if (arrive) await Promise.all(groups.map((g) => g.p.ask({ away: true })));
     const measured = server && server.ask({ measure: seconds });
+    if (arrive) { await new Promise((r) => setTimeout(r, 500)); await Promise.all(groups.map((g) => g.p.ask({ again: true }))); }
     const got = await Promise.all(groups.map((g) => g.p.ask({ play: seconds })));
     const srv = measured ? await measured : null;
     await Promise.all(groups.map((g) => g.p.ask({ leave: true })));
 
     const sum = (k) => got.reduce((t, g) => t + g[k], 0), pings = got.flatMap((g) => g.pings).sort((a, b) => a - b);
     return {
-      count, seconds, online: sum('online'), dropped: sum('dropped'), sent: sum('sent'), corrected: sum('corrected'),
+      arrived, count, seconds, online: sum('online'), dropped: sum('dropped'), sent: sum('sent'), corrected: sum('corrected'),
       kbPerPlayer: sum('bytesIn') / 1024 / seconds / count, updatesPerSecond: sum('updates') / seconds / count,
-      chatHeard: sum('chat'), refused: got.flatMap((g) => Object.entries(g.refused)), hits: sum('hits'), blows: sum('blows'), casts: sum('casts'), kills: srv ? srv.kills : 0, ping: { median: percentile(pings, 0.5), p99: percentile(pings, 0.99) }, server: srv,
+      chatHeard: sum('chat'), refused: Object.entries(got.reduce((all, g) => { for (const [text, n] of Object.entries(g.refused)) all[text] = (all[text] || 0) + n; return all; }, {})), hits: sum('hits'), blows: sum('blows'), casts: sum('casts'), kills: srv ? srv.kills : 0, ping: { median: percentile(pings, 0.5), p99: percentile(pings, 0.99) }, server: srv,
     };
   } finally { for (const c of children) c.kill(); await bad?.stop(); }
 }
@@ -72,10 +77,12 @@ export function report(r) {
   return [
     `${r.count} players for ${r.seconds} seconds`,
     `  stayed connected   ${r.online} of ${r.count}${r.dropped ? ` (${r.dropped} were dropped)` : ''}`,
+    ...(r.arrived ? [`  all put at once    ${f(r.arrived.ms)} ms for the longest tick (${r.arrived.pieces.map(([name, ms]) => `${name} ${f(ms)} ms`).join(', ')}), ${f(r.arrived.stall)} ms for the longest wait`] : []),
     ...(s ? [
       `  tick time          ${f(s.tick.median, 2)} ms usually, ${f(s.tick.p99, 2)} ms at the 99th percentile, ${f(s.tick.max, 2)} ms at worst (must stay under 50)`,
       `  most of it         ${s.pieces.map(([name, ms]) => `${name} ${f(ms, 2)} ms`).join(', ')} (average)`,
       `  ticks              ${f(s.ticksPerSecond)} a second (should be 20)`,
+      `  worst wait         ${f(s.stall)} ms in which the server could do nothing else (ticks, sign-ins and everything between them)`,
       `  processor          ${f(s.cpu * 100, 0)}% of one core, ${f(s.memory, 0)} MB of memory`,
     ] : []),
     `  answer time        ${f(r.ping.median)} ms usually, ${f(r.ping.p99)} ms at the 99th percentile`,
@@ -88,8 +95,8 @@ export function report(r) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values: o } = parseArgs({ options: { count: { type: 'string', default: '50' }, seconds: { type: 'string', default: '30' }, url: { type: 'string' }, hunt: { type: 'boolean', default: false }, lag: { type: 'boolean', default: false } } });
+  const { values: o } = parseArgs({ options: { count: { type: 'string', default: '50' }, seconds: { type: 'string', default: '30' }, url: { type: 'string' }, hunt: { type: 'boolean', default: false }, lag: { type: 'boolean', default: false }, town: { type: 'boolean', default: false }, arrive: { type: 'boolean', default: false } } });
   const count = Number(o.count), seconds = Number(o.seconds);
   if (!Number.isInteger(count) || count < 1 || count > 1000 || !(seconds >= 1)) { console.error('--count is 1 to 1000 and --seconds at least 1'); process.exit(1); }
-  try { console.log(report(await loadTest({ count, seconds, url: o.url?.replace(/\/$/, ''), hunt: o.hunt, lag: o.lag }))); } catch (e) { console.error(e.message); process.exitCode = 1; }
+  try { console.log(report(await loadTest({ count, seconds, url: o.url?.replace(/\/$/, ''), hunt: o.hunt, lag: o.lag, town: o.town, arrive: o.arrive }))); } catch (e) { console.error(e.message); process.exitCode = 1; }
 }

@@ -124,6 +124,7 @@ function playAll() {
 }
 
 async function enter({ url, first, n, logins, hunt }) {
+  home = url;
   world = await createWorld({ game });
   bots = Array.from({ length: n }, (_, i) => new Bot(first + i));
   if (hunt) for (const b of bots) b.fights = Object.keys(FIGHT)[(b.n - 1) % 4];   // the class server.mjs gives them
@@ -146,7 +147,16 @@ async function leave() {
   return { gone: true };
 }
 
+/** everyone signs off, and then all come back in the same instant */
+let home = '';
+async function away() { clearTimeout(timer); for (const b of bots) { b.leaving = true; b.ws.terminate(); } await sleep(1500); return { away: true }; }
+async function again() {
+  await Promise.all(bots.map((b) => { b.leaving = b.closed = false; b.wild.clear(); return b.enter(home); }));
+  playAll();
+  return { ready: true };
+}
+
 process.on('message', async (m) => {
-  try { process.send(m.enter ? await enter(m.enter) : m.play ? await play(m.play) : await leave()); } catch (e) { process.send({ error: e.message }); }
+  try { process.send(m.enter ? await enter(m.enter) : m.away ? await away() : m.again ? await again() : m.play ? await play(m.play) : await leave()); } catch (e) { process.send({ error: e.message }); }
 });
 process.on('disconnect', () => process.exit(0));

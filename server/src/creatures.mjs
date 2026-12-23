@@ -21,6 +21,9 @@ const SPOT_TRIES = 6;               // tries to find a creature a free spot befo
 const CALM = 100;
 const KNOWN = 4096, NOTHING = -1e9;   // spots whose ground is remembered (a power of 2), and no ground at all
 export const AWAKE = 115, AWAKE_EVERY = 1;
+// Many players arriving in one instant (L15): a player hears of so many new creatures at a time, the nearest first, and so many wake up in
+// one tick. The nearest are there at once, all of it within about a second.
+const NEWS = 16, WAKE = 150;
 const THROWN = { smallstone: 'stone', largerock: 'stone', spear: 'spear', arrow: 'arrow', bolt: 'arrow' };   // a monster attack's shootEffect (main.js creatures.onSpell)
 
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
@@ -311,15 +314,14 @@ export function createAreaCreatures(ctx, areaKey) {
       if ((session.character.id + turn) % parts) continue;
       let known = seen.get(session);
       if (!known) seen.set(session, (known = new Map()));
-      const P = session.pos, seenRows = [];
+      const P = session.pos, seenRows = [], news = [];
       for (const r of sim.list) {   // the awake ones: everything within SEE of a player is awake
         if (!r.nid || r.dead) continue;
         const dx = r.x - P.x, dz = r.z - P.z, d2 = dx * dx + dz * dz;
         let k = known.get(r);
         if (!k) {
-          if (d2 > SEE * SEE) continue;
-          known.set(r, (k = { tag: undefined, poly: 0, at: -1, again: false }));
-          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
+          if (d2 <= SEE * SEE) news.push([d2, r]);
+          continue;
         } else if (d2 > UNSEE * UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
         if (r.tag !== k.tag) { k.tag = r.tag; session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
         // Turned into a chicken: everyone near sees it, and so does whoever comes near later
@@ -330,6 +332,15 @@ export function createAreaCreatures(ctx, areaKey) {
         if (d2 > NEAR * NEAR && k.at >= 0 && ((turn >> 1) + r.nid) % 2) continue;
         const o = rowOf(r), moved = o.since > k.at;
         if (moved || k.again) { seenRows.push(o.row); k.at = turn; k.again = moved; }
+      }
+      if (news.length > NEWS) news.sort((a, b) => a[0] - b[0]);
+      for (const [, r] of news.slice(0, NEWS)) {
+        const o = rowOf(r);
+        known.set(r, { tag: r.tag, poly: r.poly ? r.polyUntil : 0, at: turn, again: true });
+        session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
+        if (r.tag) session.send(r.tag);
+        if (r.poly && r.polyUntil > sim.clock) session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) });
+        seenRows.push(o.row);
       }
       for (const r of known.keys()) {
         if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead && !r.removeMe }); }   // removeMe: a raider that got away
@@ -342,7 +353,11 @@ export function createAreaCreatures(ctx, areaKey) {
   // wake the creatures near players, let the others sleep; the dead stay in the list until their bodies are gone
   let wakeIn = 0;
   function wake(sessions) {
-    sim.list = [...all].filter((r) => r.dead || r.pet || r.friend || r.raid || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
+    const list = [...all].filter((r) => r.dead || r.pet || r.friend || r.raid || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
+    const was = new Set(sim.list);
+    let n = 0;
+    sim.list = list.filter((r) => was.has(r) || ++n <= WAKE);
+    if (n > WAKE) wakeIn = 0;   // the rest with the next tick
   }
   function gone(before) {
     if (sim.list.length === before.length) return;

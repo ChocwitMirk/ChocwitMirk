@@ -14,6 +14,7 @@ import { lull, trail } from './late.mjs';
 
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
+const JOINS = 10;                         // a player hears of so many others at a time: 50 arriving at once are all there in a third of a second (L15)
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
 const JUMP = 1.7, HANG = 1.2;            // the highest a jump takes your feet, with every perk, and the seconds you may stay up
 const FLOAT = 3.6, FLOAT_HANG = 5;       // the same under the sea
@@ -146,7 +147,8 @@ function look(ctx, session) {
     session.sees.delete(s);
     session.send({ t: 'leave', id: s.character.id });
   }
-  for (const s of near) if (!session.sees.has(s)) { session.sees.add(s); session.send({ t: 'join', ...ctx.characters.playerLook(s) }); }
+  let n = 0;
+  for (const s of near) if (!session.sees.has(s) && ++n <= JOINS) { session.sees.add(s); session.send({ t: 'join', ...ctx.characters.playerLook(s) }); }
 }
 
 const row = (s) => [s.character.id, s.pos.x, s.pos.y, s.pos.z, s.pos.yaw, s.anim, ...(s.movedAt === undefined ? [] : [s.movedAt])];
