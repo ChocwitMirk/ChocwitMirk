@@ -15,8 +15,7 @@
 //          each one's moment (t, in ms of the real time) until it's opened or replaced
 //   client `airdrop {}`   open the landed chest or crate you stand at; answered in `sys`, the loot in `invset`
 //
-// Which drops were opened is kept in memory, so a restart can bring back a chest nobody had opened by then... and one
-// that someone had (a known gap).
+// Which drops were opened is saved with the loot, so a restart brings back only what nobody had opened.
 
 import { change, inventoryOf, giveOrChest } from './inventory.mjs';
 import { CROSSING_Z } from './world/ways.mjs';
@@ -136,8 +135,9 @@ function supplySpot(ctx, area, s, k) {
 }
 
 // ---------- the drops of an area now
+const OPENED = 'airdrops-opened', KEEP = 400;   // server_kv: the ids of the last drops that were opened, so a restart doesn't bring them back
 const state = new WeakMap();   // ctx -> { spots: Map(id -> drop or null), opened: Set(id) }
-const stateOf = (ctx) => { let S = state.get(ctx); if (!S) state.set(ctx, S = { spots: new Map(), opened: new Set() }); return S; };
+const stateOf = (ctx) => { let S = state.get(ctx); if (!S) state.set(ctx, S = { spots: new Map(), opened: new Set(ctx.db.kv.get(OPENED, [])) }); return S; };
 function remember(S, id, make) {
   if (!S.spots.has(id)) {
     S.spots.set(id, make());
@@ -208,8 +208,9 @@ function airdrop(session, msg, ctx) {
       if (!giveOrChest(ctx, inv, e.id, e.n)) chested++;
     }
     inv.changed();
-  });
+  }, () => ctx.db.kv.set(OPENED, [...S.opened, d.id].slice(-KEEP)));
   S.opened.add(d.id);   // only once it's saved
+  if (S.opened.size > KEEP) S.opened.delete(S.opened.values().next().value);
   const full = chested ? ` Your backpack is full: ${chested === 1 ? 'one thing went' : chested + ' things went'} to your depot chest.` : '';
   say((T ? `${T.name} supply drop: ` : 'The phoenix chest bursts into flame as you open it: ') + got.join(', ') + '.' + full);
   for (const s of ctx.players.values()) if (s.area === session.area) show(ctx, s, now);   // gone for everyone
