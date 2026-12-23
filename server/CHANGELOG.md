@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.99 (2026-12-22)
+
+- **Poisonous creatures poison you.** Half the bites that hurt you from the ten creatures with poison on their melee attack (spiders, Snake,
+  Scorpion and so on) now poison, for the strength in the creature data. CM chose half. The rule is `bitePoison` in the game's
+  `app/sim/combat-rules.js`, so single player and online share it (game v0.7.407). New test. ([PR 494](https://github.com/ChocwitMirk/ChocwitMirk/pull/494))
+
 ## 0.0.98 (2026-12-22)
 
 - **The Oracle's outfit hunts work online (C31).** Ask her about add-ons, hunt what she names, and she gives you the helmet, hood, hat, cape or
