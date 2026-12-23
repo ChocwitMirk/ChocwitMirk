@@ -59516,7 +59516,7 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
     // the lightning jumps to the nearest other creature
     let best = null, bd = DIST_FX.stormJump;
     for (const c of creatures.list) { if (c === target || c.dead || c.friend) continue; const d = Math.hypot(c.x - target.x, c.z - target.z); if (d < bd) { bd = d; best = c; } }
-    if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
+    if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead && !ONLINE) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
   }
   tryUp(triesFor(lost + elLost > 0));
   if (ammo) arrowInto(target, ammo, dir);   // v0.7.347: it stays in the creature (or drops by the body if that killed it)
