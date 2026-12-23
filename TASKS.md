@@ -93,7 +93,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L6 | Druid: every spell and rod, healing yourself and others, and poison | assigned |
+| L6 | Druid: every spell and rod, healing yourself and others, and poison | next |
 | L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | assigned |
 | L8 | Pets and mounts: taming, catching with the net, pets fighting and following, riding every mount, and keeping them after logging in again and changing class | assigned |
 | L9 | Players together: party experience and healing, fights between players where they're allowed, and safe zones | assigned |
