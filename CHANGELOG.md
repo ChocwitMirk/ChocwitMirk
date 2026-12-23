@@ -5,6 +5,13 @@ CM: "can you create a changelog in the github that you can tell them what to wor
 - Notes only. No game, server or website code changed.
 - Rollback revision: `6a27086`
 
+## 2026-12-22 23:35 ET · Claude · Looting Legends v0.7.412: an add-on you took off stays off online (PR 512)
+L: "Play the Oracle's outfit hunts online with every class except Knight ... Fix any bugs you find and add tests."
+- Online, a helmet, hood, hat, cape or mantle you had switched off came back on every time you logged in, for the other players too. It stays off now. Single player is the same as before.
+- Files: games/looting-legends-playtest/index.html, server/test/characters.test.mjs
+- Tested in the real game page against a local server, with a Druid's fur mantle.
+- Rollback revision: `4ba2737`
+
 ## 2026-12-23 02:40 ET · Grok · GCA V1 v1.0.106: Hip Hugger black eyes, three stage dancers, dirty cop restored
 
 - The Hip Hugger dancers now have the Default Character's black eyes. The dancer mesh has no eye texture (`BakedMaterial` was painted tan in v1.0.105), so two black vertical-oval eyes sit on the `spine.005` head bone and follow every pose.
