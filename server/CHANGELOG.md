@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.127 (2026-12-23)
 
 - **L8** Pets and mounts, compared with single player: creatures you convinced or raised are told as yours (`pet` with `summon`) and go
-  when you leave, and you're warned when a pet is badly hurt. (PRNUM)
+  when you leave, and you're warned when a pet is badly hurt. ([PR 554](https://github.com/ChocwitMirk/ChocwitMirk/pull/554))
 
 ## 0.0.126 (2026-12-23)
 
