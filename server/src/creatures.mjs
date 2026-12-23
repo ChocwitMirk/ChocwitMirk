@@ -7,6 +7,7 @@ import { giveMoves, moveOn } from './creature-moves.mjs';
 import { guardWait } from './combat.mjs';
 import { soon, trail } from './late.mjs';
 import { nearby } from './players.mjs';
+import { veinsIn } from './tools.mjs';
 
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
 export const SEE = 90, UNSEE = 100; // metres, as for players
@@ -24,6 +25,7 @@ export const AWAKE = 115, AWAKE_EVERY = 1;
 // Many players arriving in one instant (L15): a player hears of so many new creatures at a time, the nearest first, and so many wake up in
 // one tick. The nearest are there at once, all of it within about a second.
 const NEWS = 16, WAKE = 150;
+const HEARD = 25, HEALS = NEAR;       // metres: from how far you hear it talk, and see it heal
 const THROWN = { smallstone: 'stone', largerock: 'stone', spear: 'spear', arrow: 'arrow', bolt: 'arrow' };   // a monster attack's shootEffect (main.js creatures.onSpell)
 
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
@@ -73,8 +75,14 @@ export function fastSim(CreatureSim) {
     }
     // its moves: a bite lands part of the way through the attack (creature-moves.mjs)
     _initRecord(r, ...a) { const y = super._initRecord(r, ...a); giveMoves(r); return y; }
-    _play(r, name, ...a) { return (r.model && !r.actions[name]) ? false : super._play(r, name, ...a); }
+    _play(r, name, fade, once, dur) { return (r.model && !r.actions[name]) ? false : super._play(r, name, fade, once, dur || (name === 'flyup' ? r.flyS : 0)); }
     _viewAnimate(r, dt) { moveOn(r, dt); }
+    // A blow's push slows down a little every step. The game takes 60 steps a second and the server 20, which would carry it 14% further
+    hit(r, ...a) {
+      const lost = super.hit(r, ...a), dt = this.step || 0.05, k = (1 - Math.exp(-8 * dt)) / dt / ((1 - Math.exp(-8 / 60)) * 60);
+      r.kx *= k; r.kz *= k;
+      return lost;
+    }
     /** the same spot asked for again within half a second has the same ground: most creatures stand still, and moving ones ask
      *  for the same spot two or three times a tick (L10) */
     known = new Float64Array(KNOWN * 5).fill(NaN);
@@ -180,6 +188,8 @@ export function createAreaCreatures(ctx, areaKey) {
   const sim = new (fastSim(CreatureSim))();
   sim.world = A.world;
   sim.cullDist = CALM;
+  sim.playerRunSpeed = ctx.game['app/sim/config.js'].MOVE.runSpeed;   // as in the game: how fast they run goes by it
+  sim.underwater = () => areaKey === 'underwater';                     // fire is weak there
   // a town's protection zone: wild creatures don't come in or chase you there (the game sets this per map as keepOut)
   if (ctx.world.inSafeZone) sim.keepOut = (x, z) => middleOf(ctx.world.inSafeZone(areaKey, x, z));
 
@@ -194,11 +204,15 @@ export function createAreaCreatures(ctx, areaKey) {
         onHit: (r, dmg, special) => hitPlayer(r, session, dmg, special ? 'special' : 'melee'),
         onSpellHit: (r, a, dmg, el) => {
           const look = THROWN[a && a.shootEffect], d = Math.hypot(session.pos.x - r.x, session.pos.z - r.z);
-          if (!look || !(dmg > 0)) return hitPlayer(r, session, dmg, el || 'spell', a && a.name);
-          // a stone, spear, arrow or bolt really flies, as in the game (main.js creatures.onSpell), so a shield can go up in time
-          const secs = (a.range || 1) > 1 ? Math.round(d / (look === 'stone' ? 11 : 18) * 100) / 100 : 0;
-          if (secs) { const m = { t: 'thrown', from: r.nid, to: session.character.id, look, secs, ...(a.shootEffect === 'largerock' && { big: true }) }; session.send(m); for (const s of nearby(ctx, session, 30)) s.send(m); }
-          flying.push({ at: ctx.tick.now + secs * 1000, land: () => { if (session.character && !session.dead && session.area === areaKey && ctx.players.get(session.character.id) === session) hitPlayer(r, session, dmg, el || 'spell', a.name, true); } });
+          if (el === 'fire' && areaKey === 'underwater') dmg = Math.round(dmg * 0.5);
+          if (!(dmg > 0)) return;
+          // a stone, spear, arrow, bolt or spell really flies, as in the game (main.js creatures.onSpell), so a shield can go up in time. A
+          // spell can't be blocked; a Bonelord's all look like one
+          const eye = r.kind === 'Bonelord' || r.kind === 'Beholder', far = a && (a.range || 1) > 1;
+          const secs = far ? Math.round(d / (look ? (look === 'stone' ? 11 : 18) : eye ? 15 : 13) * 100) / 100 : 0;
+          if (secs) { const m = { t: 'thrown', from: r.nid, to: session.character.id, look: look || (eye ? 'eye' : el || 'physical'), secs, ...(a.shootEffect === 'largerock' && { big: true }) }; session.send(m); for (const s of nearby(ctx, session, 30)) s.send(m); }
+          else if (!look) return hitPlayer(r, session, dmg, el || 'spell', a && a.name);
+          flying.push({ at: ctx.tick.now + secs * 1000, land: () => { if (session.character && !session.dead && session.area === areaKey && ctx.players.get(session.character.id) === session) hitPlayer(r, session, dmg, el || 'spell', a.name, !!look, secs > 0); } });
         },
       };
       targets.set(session, o);
@@ -206,6 +220,7 @@ export function createAreaCreatures(ctx, areaKey) {
     const P = session.pos;
     o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
     o.sneak = !!session.sneak;
+    o.hover = !!session.levitate && session.levitate.until > Date.now();   // too high above it to bite
     return o;
   };
   sim.net = {
@@ -223,16 +238,20 @@ export function createAreaCreatures(ctx, areaKey) {
   // a bite or spell with no target object (the single player path): nobody to hurt on the server
   sim.onBite = () => {};
   sim.onSpell = () => {};
+  // what it says, and healing itself: for whoever is near enough
+  const does = (r, m, metres) => { if (r.nid) for (const [s, known] of seen) if (known.has(r) && Math.hypot(s.pos.x - r.x, s.pos.z - r.z) < metres) s.send({ t: 'cdoes', nid: r.nid, ...m }); };
+  sim.say = (r, text) => does(r, { say: String(text).slice(0, 100) }, HEARD);
+  sim.onCreatureHeal = (r, heal) => { if (heal > 0) does(r, { heal }, HEALS); };
 
   /** someone who could raise a shield against it gets the moment their connection takes (late.mjs) */
-  function hitPlayer(r, session, dmg, kind, spell, thrown = false) {
+  function hitPlayer(r, session, dmg, kind, spell, thrown = false, flew = false) {
     if (!(dmg > 0)) return;
     const wait = thrown || kind === 'melee' || kind === 'special' ? guardWait(ctx, session) : 0;
-    if (!wait) return strike(r, session, dmg, kind, spell, thrown);
+    if (!wait) return strike(r, session, dmg, kind, spell, thrown, flew);
     soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); });
   }
-  function strike(r, session, dmg, kind, spell, thrown) {
-    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }) });
+  function strike(r, session, dmg, kind, spell, thrown, flew) {
+    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }), ...(flew && { flew }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
   }
@@ -241,7 +260,7 @@ export function createAreaCreatures(ctx, areaKey) {
   const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
-  const { spreads, spreadSpot } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const { spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
   const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
@@ -257,6 +276,7 @@ export function createAreaCreatures(ctx, areaKey) {
       const s = slot.inCave
         ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
         : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
+      if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s)) continue;   // not on an ore vein, a crate or a rock
       if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
       if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
     }
@@ -386,7 +406,7 @@ export function createAreaCreatures(ctx, areaKey) {
     /** one world tick: think and move, bring back the dead, tell nearby players */
     tick(dt, now, sessions) {
       const tg = sessions.map(targetFor);
-      sim.others = tg;
+      sim.others = tg; sim.step = dt;
       wakeIn -= dt;
       if (wakeIn <= 0) { wakeIn = AWAKE_EVERY; wake(sessions); }
       const before = sim.list.slice();

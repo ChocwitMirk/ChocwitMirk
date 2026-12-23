@@ -258,3 +258,58 @@ test('a creature turned into a chicken is one for everyone near, and for who com
   assert.equal(told(a).at(-1).secs, 0, 'and everyone hears when it is over');
   assert.equal(told(a).length, 3);
 });
+
+test('every kind of creature has its height, and a blast throws it over for as long as its animation takes (L17)', () => {
+  const { CREATURE_TYPES, } = game['app/data/creature-types.js'], sim = new (creatures.fastSim(game['app/sim/creature-ai.js'].CreatureSim))();
+  for (const [kind, T] of Object.entries(CREATURE_TYPES)) {
+    if (T.puppet || kind.startsWith('Sleeping ')) continue;   // a player asleep doesn't walk
+    const r = sim.spawnData(kind, 0, 0);
+    assert.ok(r.height > 0, `${kind}: measure it and add it to shared/creature-bodies.json (src/creature-moves.mjs says how)`);
+    if (T.size && T.size.h && T.file) assert.ok(Math.abs(r.height - T.size.h) < 0.02, `${kind}: its size changed, measure it again`);
+    if (!r.actions.flyup) continue;
+    assert.ok(r.flyS > 0.3, `${kind}: how long its flyup animation takes is missing`);
+    sim.hit(r, 1, 1, 0, { blast: true, blockArmor: false, element: 'none' });
+    if (r.hp < r.maxHp) assert.ok(r.atkT >= r.flyS, `${kind} bites again while it is still in the air`);
+  }
+});
+
+test('a tall creature walks faster and a heavy one is pushed less, as in the game (L17)', () => {
+  const sim = new (creatures.fastSim(game['app/sim/creature-ai.js'].CreatureSim))();
+  sim.world = { surfaceAt: () => ({ h: 0 }), near: () => [], terrainHeight: () => 0, isDeepWater: () => false };
+  const far = { x: 80, y: 0, z: 0, alive: false }, walk = (kind) => {
+    const r = sim.spawnData(kind, 0, 0); let v = 0;
+    for (let i = 0; i < 1200; i++) { sim.update(0.05, far); v = Math.max(v, r.speed); }
+    sim.list = []; return v;
+  }, push = (kind) => { const r = sim.spawnData(kind, 0, 0); r.wait = 9; sim.hit(r, 1, -1, 0, { special: true, blockArmor: false }); r.aggro = false; for (let i = 0; i < 20; i++) sim.update(0.05, far); sim.list = []; return r.x; };
+  assert.ok(walk('Dragon') > 1.2 && walk('Rat') < 0.5);
+  const rat = push('Rat'), k = 1.8 + 0.1, once = (dt) => { let v = k, x = 0; for (let t = 0; t < 1; t += dt) { x += v * dt; v *= Math.exp(-8 * dt); } return x; };
+  assert.ok(Math.abs(rat - once(1 / 60)) < 0.01, `a rat slides ${rat} m, ${once(1 / 60)} in the game`);
+  assert.ok(push('Dragon') < rat / 4);
+});
+
+test('no cave creature stands on an ore vein or right beside one (L17)', async () => {
+  const { veinsIn } = await import('../src/tools.mjs'), { ctx } = makeCtx(), w = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu'] });
+  ctx.world = { ...w };
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('lootalulu'), veins = veinsIn(ctx, 'lootalulu'), caves = C.all.filter((r) => r.slot.inCave);
+  assert.ok(veins.length > 10 && caves.length > 10, `${veins.length} veins, ${caves.length} cave creatures`);
+  for (const r of caves) assert.ok(!veins.some((v) => Math.abs(v.y - r.y) < 2.5 && Math.hypot(v.x - r.x, v.z - r.z) < 2.1), `${r.kind} at ${r.x}, ${r.z}`);
+});
+
+test('players near hear what a creature says and see it heal; its spell flies before it hurts (L17)', async () => {
+  const { ctx, events } = makeCtx();
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard'), g = C.all.find((q) => !q.slot.inCave), r = C.add('Bonelord', g.x, g.z);
+  const a = player(ctx, 1, r.x + 6, r.z), b = player(ctx, 2, r.x + 40, r.z);
+  run(ctx, 0.3);
+  C.sim.say(r, 'Eye for eye!'); C.sim.onCreatureHeal(r, 12);
+  const does = (p) => p.sent.filter((m) => m.t === 'cdoes');
+  assert.deepEqual(does(a), [{ t: 'cdoes', nid: r.nid, say: 'Eye for eye!' }, { t: 'cdoes', nid: r.nid, heal: 12 }]);
+  assert.deepEqual(does(b), [{ t: 'cdoes', nid: r.nid, heal: 12 }]);
+  C.all.forEach((q) => { if (q !== r) C.remove(q); }); events.length = a.sent.length = 0; r.spellT = 1e9;
+  C.sim.others[0].onSpellHit(r, { name: 'fire', range: 7 }, 30, 'fire');
+  const m = a.sent.find((q) => q.t === 'thrown'), hits = () => events.filter(([e, h]) => e === 'creature:hit' && h.kind === 'fire');
+  assert.equal(m.look, 'eye'); assert.ok(m.secs > 0.3 && m.secs < 0.5, String(m.secs));
+  run(ctx, 0.1); assert.equal(hits().length, 0, 'still in the air');
+  run(ctx, 0.5); assert.equal(hits().length, 1); assert.ok(hits()[0][1].flew);
+});

@@ -6,6 +6,10 @@ import { readFileSync } from 'node:fs';
 const CLIPS = JSON.parse(readFileSync(new URL('../shared/creature-clips.json', import.meta.url), 'utf8'));   // tools/creature-clips.mjs
 const MOVES = ['attack', 'attack2', 'cast', 'roar', 'hit', 'flyup'];   // the ones that matter to what it does
 const known = new Map();
+// { kind: [height in metres, seconds its thrown-over animation takes] }, measured on the drawn models: the taller it is the faster it walks and
+// the less a blow moves it. For a new kind or model, in the browser's console with the game open:
+//   const c = await __lab.creatures._build('Dragon'); [c.height, c.actions.flyup?.getClip().duration]
+const BODIES = JSON.parse(readFileSync(new URL('../shared/creature-bodies.json', import.meta.url), 'utf8'));
 
 /** { attack: 1, ... } for this kind (CREATURE_TYPES), or null for one without a model (the rats), whose bites land at once */
 export function movesOf(kind, T) {
@@ -18,9 +22,10 @@ export function movesOf(kind, T) {
   return known.get(kind);
 }
 
-/** give it its moves, when it comes into the world */
+/** give it its height and its moves, when it comes into the world */
 export function giveMoves(r) {
-  const M = movesOf(r.kind, r.type);
+  const M = movesOf(r.kind, r.type), B = BODIES[r.kind];
+  if (B) { r.height = B[0]; if (B[1]) r.flyS = B[1]; }
   if (M) { r.model = true; r.actions = M; }
 }
 /** the game's _animateModel, as far as it matters here: a move takes its time, then it walks or stands again */

@@ -40,7 +40,7 @@ export function meleeMove(game, id, weapon, vocation) {
 }
 
 /** what a creature's bite or spell does to a player */
-export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
+export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew = false }) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return 0;
   const R = ctx.game['app/sim/combat-rules.js'];
@@ -64,7 +64,7 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
     }
   }
   if (shielded) { session.soaked = shielded; sendStats(ctx, session); }
-  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: thrown ? 'thrown' : String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
+  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: thrown ? 'thrown' : flew ? 'flown' : String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
   if (!dmg) return 0;
   c.hp = Math.max(0, c.hp - dmg);
   if (c.hp <= 0) die(ctx, session, creature.def?.name || creature.kind || 'a creature');
