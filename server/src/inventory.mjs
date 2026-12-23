@@ -7,6 +7,7 @@
 //   change(ctx, sessions, fn, also?)   run fn (it may change those players' inventories) and save them, all or nothing.
 //                                      also() can write other rows in the same save. Throw Refuse('why') in fn to undo it all.
 //   dropAt(ctx, area, item, n, pos)    put items on the ground, inside a change()'s `also`; returns what announces them
+//   dropAll(ctx, area, lost, by, pos)  what a dead player lost, their backpack as one thing with everything in it
 //   giveOrChest(ctx, inv, id, n)       into the backpack, or the chest when that's full, inside a change()
 //   sendStats(ctx, session)            health, mana, level and so on to that player
 //
@@ -126,6 +127,14 @@ export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
+}
+/** What someone lost by dying, at the spot where they fell, as dropAt: the backpack with everything from it still inside, and what
+ *  they wore beside it. lost: deathLosses' items, by: their name. */
+export function dropAll(ctx, area, lost, by, at) {
+  const { DAY_SECS } = ctx.game['app/view/sky.js'], pack = lost.find((it) => it.pack), inside = pack ? lost.filter((it) => !it.pack && !it.worn).map((it) => [it.id, it.n]) : [];
+  const shows = lost.filter((it) => it !== pack && (!pack || it.worn)).map((it) => dropAt(ctx, area, it.id, it.n, at));
+  if (pack) shows.push(dropAt(ctx, area, pack.id, 1, at, inside.length ? { inside, until: Date.now() + PACK_DAYS * DAY_SECS * 1000, by } : {}));
+  return () => shows.forEach((f) => f());
 }
 /** the spot in front of a player where something can be put down, or null */
 function inFront(ctx, session) {

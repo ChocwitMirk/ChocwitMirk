@@ -111,10 +111,12 @@ test('a body in the wild can be killed and robbed; everything it held changes ha
   r.hp = 1;
   await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) swing(); return b.said(/Bertil killed Anna in their sleep/); });
   assert.equal(w.ctx.db.sleepers.get(anna.id), null);
-  const ground = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').map((o) => o.data);
+  const ground = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').map((o) => o.data)
+    .flatMap((g) => [g, ...(g.inside || []).map(([item, n]) => ({ item, n }))]);   // their backpack lies there with their things in it
   for (const item of [sword, MACE]) assert.equal(ground.filter((g) => g.item === item).length, 1);
   assert.equal(ground.filter((g) => g.item === GOLD).reduce((s, g) => s + g.n, 0), 30);
-  await w.until('Bertil sees them', () => b.got.filter((m) => m.t === 'items').flatMap((m) => m.add).some((i) => i[1] === MACE));
+  await w.until('Bertil sees them', () => b.got.filter((m) => m.t === 'items').flatMap((m) => m.add).some((i) => i[1] === sword));
+  await w.until('and the full backpack', () => b.got.filter((m) => m.t === 'items').flatMap((m) => m.packs || []).some((p) => p[2] === 'Anna'));
   const L = anna.saved().data.inv.legends.knight;
   assert.deepEqual([L.bag, L.equip, L.gold || 0], [[], { safe: HELMET }, 0]);
   assert.ok(L.exp < before);

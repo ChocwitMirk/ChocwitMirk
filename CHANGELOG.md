@@ -1,3 +1,15 @@
+## 2026-12-22 20:20 ET · Claude · Looting Legends v0.7.409: fixes from the second online playthrough (PR 498)
+From the C31 thread's second home island playthrough (a new Knight, levels 8 to 16, sailing to the Mainland, Registrar Quill, Grizzly Adams' first mission), finished and opened as a pull request by a new thread after the first ran out of usage.
+- Creatures in a cave far below or above you (stacked caves, such as a labyrinth under the dwarven halls) could notice and hunt you through the rock. Now they can't, in single player and online.
+- A charged wand shot splashed onto creatures on another cave floor right below. Now only those on the target's floor.
+- Online: the dwarven halls' people (Gatewarden Olaf, King Brombur and the others) and Pickle and Fickle answered "can't help you"; they talk and trade now.
+- On the Mainland the quest box still showed Voyage Supplies and the Hunting Island, which you can't go back to. It shows the home island quest now.
+- Online, other players were drawn bare for a moment while their class outfit loaded.
+- Things lying on the ground right beside a person couldn't be picked up, because E always went to the person. Now the nearer one gets it.
+- Online, when you die and lose your backpack (or your sleeping body is robbed), it lies there as one full backpack instead of up to 20 loose things.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/creatures.mjs, server/src/npcs.mjs, server/src/inventory.mjs, server/src/sleepers.mjs, server/test/npcs.test.mjs, server/test/cave-floors.test.mjs, server/test/combat.test.mjs, server/test/sleepers.test.mjs
+- Tested: all server tests, and single player compared with the version before. The fixes were played online in a browser, except the full backpack, which only has tests. Not played by hand.
+
 ## 2026-12-22 14:40 ET · Grok · GCA V1 v1.0.105: Hip Hugger dancers use the new rigged model
 
 - The stage dancers and the people dancing on the floor of the Hip Hugger are now the attached `hip-hugger-dancer.glb` (1.70 m, feet on the floor, facing the dance floor on stage). The DJ, bartender, dirty cop, police and street NPCs are unchanged.

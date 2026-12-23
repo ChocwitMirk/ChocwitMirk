@@ -8,7 +8,7 @@ import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
-import { messages, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
+import { messages, HALLS, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
 import { start as startQuests } from '../src/quests.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] });
@@ -54,10 +54,22 @@ test('everyone stands where the game puts them', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
   for (const [name, x, z, maxR] of STANDING.rookgaard) {
     assert.ok(Object.hasOwn(NPCS, name), name);
+    if (page.includes(`['${name}', ${x}, ${z}, `) && ['Pickle', 'Fickle'].includes(name)) continue;      // in a list of two there
     const there = name === 'Captain Seahorse' ? `rookgaard: { x: ${x}, z: ${z},`
       : maxR ? new RegExp(`placed\\.has\\('${name}'\\)\\) \\{ const \\w+ = findStandSpot\\(world, ${x}, ${z}, \\{ area: key, maxR: ${maxR} \\}\\)`) : `npcs.spawn('${name}', ${x}, ${z},`;
     assert.ok(typeof there === 'string' ? page.includes(there) : there.test(page), `the game moved ${name}: update STANDING in src/npcs.mjs`);
   }
+});
+
+test('the people of the dwarven halls stand on their floor, and the shops by the depot are there', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), all = npcsIn({ world, game }, 'lootalulu');
+  for (const [name, x, z, y] of HALLS.lootalulu) {
+    assert.ok(page.includes(`['${name}', ${x}, ${z}, ${y}, `), `the game moved ${name}: update HALLS in src/npcs.mjs`);
+    const at = all.get(name);
+    assert.ok(at && Math.hypot(at.x - x, at.z - z) <= 4.5 && Math.abs(at.y - y) < 2, `${name} ${JSON.stringify(at)}`);
+  }
+  assert.equal(HALLS.lootalulu.length, /const KAZ_NPCS = \[\n([^;]+)\];/.exec(page)[1].trim().split('\n').length, 'someone new in the halls');
+  for (const name of ['Pickle', 'Fickle']) assert.ok(all.get(name).y > 0, name);
 });
 
 test('the Oracle and the catalog on the starter island answer, and every statue is one of the game\'s', () => {
