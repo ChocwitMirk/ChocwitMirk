@@ -1,3 +1,10 @@
+## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps
+
+The black ovals from v1.0.106 sat on the dancers' foreheads, above the sculpted eye bumps on `hip-hugger-dancer.glb`.
+- Each dancer's black eyes now sit on those two bumps: left around x=0.095, y=1.33 and right around x=−0.097, y=1.34, sized to cover the ridge so no tan bump shows from the front or the side. They stay on the `spine.005` head bone.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `bf437f0`
+
 ## 2026-12-22 23:05 ET · Claude · Looting Legends: one page that says what to work on
 CM: "can you create a changelog in the github that you can tell them what to work on in?"
 - New `TASKS.md` in the top folder: the open jobs, who has each one, pick-up notes, what is waiting for CM, and what was finished lately.
