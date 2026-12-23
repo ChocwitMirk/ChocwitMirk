@@ -1,5 +1,7 @@
 # Task board
 
+**What to work on now is in [TASKS.md](../TASKS.md) in the top folder.** This page is the server's build list.
+
 How to use this: `AGENTS.md`. Status is one of `done`, `ready` (all its needs are done, anyone can take it), `waiting` (a need
 isn't done yet). Someone working on a task shows as an open `[ID]` pull request plus `handoff/<ID>.md`, not here: this file
 only changes when a pull request merges.

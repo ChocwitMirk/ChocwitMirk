@@ -1,3 +1,10 @@
+## 2026-12-22 23:05 ET · Claude · Looting Legends: one page that says what to work on
+CM: "can you create a changelog in the github that you can tell them what to work on in?"
+- New `TASKS.md` in the top folder: the open jobs, who has each one, pick-up notes, what is waiting for CM, and what was finished lately.
+- `README.md`, `AGENTS.md`, `server/AGENTS.md` and `server/TASKS.md` point to it.
+- Notes only. No game, server or website code changed.
+- Rollback revision: `6a27086`
+
 ## 2026-12-23 02:40 ET · Grok · GCA V1 v1.0.106: Hip Hugger black eyes, three stage dancers, dirty cop restored
 
 - The Hip Hugger dancers now have the Default Character's black eyes. The dancer mesh has no eye texture (`BakedMaterial` was painted tan in v1.0.105), so two black vertical-oval eyes sit on the `spine.005` head bone and follow every pose.
