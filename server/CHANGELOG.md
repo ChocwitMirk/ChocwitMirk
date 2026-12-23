@@ -3,7 +3,7 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.115 (2026-12-23)
+## 0.0.115 (2026-12-22)
 
 - **S73** No signing off and no sleeping in a bed within 60 seconds of a battle, with a creature or a player (CM). The server refuses a
   `bye` and says how long is left (new message `battle`). Closing the game cannot be refused, so then a bed only starts to protect you once
