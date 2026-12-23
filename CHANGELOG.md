@@ -4,6 +4,11 @@
 - Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
 - Rollback revision: `9d2a28d`
 
+## 2026-12-23 02:20 ET · Claude · Looting Legends v0.7.418: no logging out right after a battle
+CM's rule: no logging out and no sleeping in a bed within 60 seconds of a battle with a creature or a player.
+- The Log out button and beds say how many seconds are left. Online the server decides, and closing the game beside a bed doesn't protect you until the time is over.
+- Files: games/looting-legends-playtest/index.html, server/src/sleepers.mjs, server/src/players.mjs, server/src/pvp.mjs, server/shared/protocol.mjs, server 0.0.115
+
 ## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
 
 - Parked and traffic cars sit on the road, keep a sensible width, get glossier paint, darker glass, rubber tyres, and small headlights and tail lights. Wheels are cut in as soon as the car is placed.
