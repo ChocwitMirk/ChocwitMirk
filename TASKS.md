@@ -4,6 +4,30 @@ This is the first page to read if you're helping with Looting Legends, whether y
 doing, who is on it, and what just changed. This page is public, so never put passwords, home network addresses, server
 addresses or personal details on it.
 
+## Start here
+
+Were you only told "check TASKS.md"? Then this page is your whole brief. Find your name in [Jobs](#jobs) and start with the first job that
+has it. If your name isn't there, take the first `open` job that suits you. Read that job's [pick-up notes](#pick-up-notes), then follow
+the part below that fits you.
+
+**If you write code (a person or an AI)**
+
+1. Get the latest `main` of this repository. You need Node.js 22.13 or newer.
+2. Read [AGENTS.md](AGENTS.md) and [server/AGENTS.md](server/AGENTS.md), and claim your job as described in "How it works" below.
+3. Run your own test server, so you don't need CM's: in `server/`, run `npm ci`, `npm test`, then `node src/main.mjs`, and open the
+   address it prints in a browser. Online play is what you see there. The game itself is
+   `games/looting-legends-playtest/index.html`.
+4. **Hand back:** a pull request for each fix that says what was wrong, what you changed, how you tested it, and what you didn't check.
+   If the job asks for numbers or an opinion instead, write them in a short note in `server/handoff/`, such as `T2.md`, with a pull request.
+
+**If you only play and test (no code, no GitHub needed)**
+
+1. Ask CM for the server's address, and the join password if there is one. They are never written here.
+2. Open the address in Chrome or Edge on a computer, make an account and a character, and play. The first visit can take a few minutes
+   to load. If it doesn't open, see "If the page doesn't open for them" in [server/HOSTING.md](server/HOSTING.md).
+3. **Hand back:** send CM a list of bugs. For each one: what you did, what happened, what you expected, your class and level, where you
+   were, and a screenshot if you can. Also say what felt too hard, too easy or confusing.
+
 ## How it works
 
 1. **Read this page** on the latest `main`, and look at the [open pull requests](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
@@ -54,9 +78,13 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
   ([PR 492](https://github.com/ChocwitMirk/ChocwitMirk/pull/492)). More in [C31](server/handoff/C31.md).
 - **T2:** the home island quest was played to its end, but that character was given levels, gold and gear on the way
   ([C31](server/handoff/C31.md)).
-- **T3:** for each bug, write what you did, what happened, what you expected, your class and level, and where you were. A screenshot helps.
+- **T3:** follow "If you only play and test" above. Try whatever a new player would: quests, fighting, shops, building, dying, signing off and
+  coming back. Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
+- **T4:** ask CM first, because it opens the server to the internet for a while. Hand back which steps worked and which didn't.
+- **T5:** hand back a bug list as for T3, plus the PC's graphics card and how smoothly it ran.
 - **T4, T5:** what has and hasn't been tried with the server program is in [S41](server/handoff/S41.md).
-- **T6:** raids are in [S66](server/handoff/S66.md) and [S68](server/handoff/S68.md). About half of the bites that hurt you now poison you
+- **T6:** raids are in [S66](server/handoff/S66.md) and [S68](server/handoff/S68.md). Hand back what attacked you, your
+  level and gear, how it ended, and whether it felt fair. About half of the bites that hurt you now poison you
   ([PR 494](https://github.com/ChocwitMirk/ChocwitMirk/pull/494)).
 - **T7:** single player does it with `spreadSpot` in `updateMapSpawns`; the server doesn't yet. See "Creatures online" in
   [S41](server/handoff/S41.md).
