@@ -43,6 +43,13 @@ test('a taken name is refused, even when two register at the same moment', async
   assert.equal(ctx.db.accounts.count(), 1);
 });
 
+test('asking for taken names runs out, so nobody can list who plays here', async (t) => {
+  const { call } = server(t);
+  await call('/api/register', bob, { ip: '10.0.0.9' });
+  for (let i = 0; i < 40; i++) await assert.rejects(call('/api/register', bob), { code: 'name_taken' }, String(i));
+  await assert.rejects(call('/api/register', bob), { code: 'too_many_tries' });
+});
+
 test('5 failed logins a minute per address, also when sent all at once, and the right ones do not count', async (t) => {
   const { call } = server(t);
   await call('/api/register', bob);
