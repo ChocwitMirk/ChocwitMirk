@@ -15,9 +15,14 @@ import { asClass } from './as-class.mjs';
 test('meleeMove keeps real blows and refuses spells and shots', async () => {
   const { loadGameModules } = await import('../shared/game-modules.mjs');
   const game = loadGameModules().modules;
-  assert.equal(meleeMove(game, 'chop', { weaponType: 'sword' }).id, 'chop');
-  assert.equal(meleeMove(game, 'nonsense', { weaponType: 'sword' }).id, 'cutR');
-  assert.equal(meleeMove(game, undefined, null).id, 'jab');
+  const sword = { id: 2376, name: 'sword', weaponType: 'sword' };
+  assert.equal(meleeMove(game, 'swordHeavy', sword, 'knight').id, 'swordHeavy');
+  assert.equal(meleeMove(game, 'nonsense', sword, 'knight').id, 'swordCut');
+  assert.equal(meleeMove(game, undefined, null, 'knight').id, 'jab1');
+  // only what your class has for what you hold (L11): no slams with a fist or a sword, no combos for a Ranger
+  assert.equal(meleeMove(game, 'club2Slam', null, 'knight').id, 'jab1');
+  assert.equal(meleeMove(game, 'clubSlam', sword, 'knight').id, 'swordCut');
+  assert.equal(meleeMove(game, 'swordThrust', sword, 'paladin').id, 'swordCut');
 });
 
 test('the death penalty is the game\'s: nothing below level 8, then experience, backpack and worn items, blessings used up', async () => {
@@ -92,9 +97,15 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   {
     const { inventoryOf, change } = await import('../src/inventory.mjs'), inv = inventoryOf(ctx, session);
     change(ctx, [session], () => { inv.L.equip.weapon = 2456; inv.give(2544, 5); inv.changed(); });
+    const voc = session.character.vocation;
     const far = C.add('Rat', P.x + 10, P.z, 0, P.y);
     far.hp = 1;
     const arrows = inv.coins(2544);
+    // a Knight has no way to shoot a bow; a Ranger has (L11)
+    p.send({ t: 'attack', target: { nid: far.nid }, kind: 'ranged', move: 'bowShot' });
+    await until('no', () => p.of('sys').some((m) => /You need a bow/.test(m.text)));
+    assert.equal(inv.coins(2544), arrows);
+    session.character.vocation = 'paladin';
     for (let i = 0; i < 5 && !far.dead; i++) {
       p.send({ t: 'attack', target: { nid: far.nid }, kind: 'ranged', move: 'bowShot' });
       await new Promise((r) => setTimeout(r, 700));
@@ -102,12 +113,12 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
     }
     assert.ok(inv.coins(2544) < arrows, 'arrows were used up');
     assert.ok(p.of('hit').some((m) => m.to.nid === far.nid && m.kind === 'ranged'), 'the shot was told');
+    session.character.vocation = voc;
     // a rod: only for druids, and each bolt costs mana
     const near = C.add('Rat', P.x + 2, P.z, 0, P.y), hp = near.hp;
     change(ctx, [session], () => { inv.L.equip.weapon = 2182; inv.changed(); });
     p.send({ t: 'attack', target: { nid: near.nid }, kind: 'wand' });
     await until('a refusal', () => p.of('sys').some((m) => /druids can use rods/i.test(m.text)));
-    const voc = session.character.vocation;
     session.character.vocation = 'druid';
     const { expForLevel } = ctx.game['app/game/inventory.js'];
     change(ctx, [session], () => { inv.L.exp = Math.max(inv.L.exp, expForLevel(10)); inv.changed(); });

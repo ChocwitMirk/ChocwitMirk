@@ -206,7 +206,7 @@ test('pets and mounts on a server', async (t) => {
     anna.send({ t: 'attack', target: { nid: foe.nid }, kind: 'melee' });
     await until('off', () => !wolf.ridden && ben.of('pet').findLast((m) => m.nid === wolf.nid).ride === false);
     C.remove(foe);
-    assert.ok(anna.s.swift.until <= Date.now() + 1000);
+    assert.equal(anna.s.swift, null);   // no mount speed after getting off (L11)
     // being put somewhere else gets you off too
     wolf.x = P().x + 1; wolf.z = P().z;
     anna.pet({ op: 'ride', nid: wolf.nid });

@@ -62,6 +62,15 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Online, quick sword and fist combos lost some of their blows (561)
+- L10: every creature within 90 m was sent to every player 10 times a second, also when it stood still. (559)
+- L9: a raised shield did nothing against players, pings stayed with their maker, and spells used no stamina online. (556)
+- Your own raised or convinced creatures were drawn as enemies, and your attacks and spells aimed at them (554)
+- Runes: fields and walls were invisible to whoever came later, wild growth couldn't be cut, bombs hurt twice, missiles aimed at nothing hit the nearest creature (553)
+- A healing rune aimed at a pet healed you instead (551)
+- Magic Shield and Protector did nothing against players, a wand shot that hit nobody cost no mana, and a bolt in the air was lost when you cast a spell (549)
+- Arrows, bolts and stones were gone after a shot, a bow's draw didn't count, aimed crossbow bolts did nothing past 8 m, and arrows in the air were lost when you cast a spell (547)
+- Sweeping blows hurt only one creature, clubs didn't push or stun, and shields didn't stop thrown stones or arrows (543)
 - The Captain's training net was refused on the Home Island, the only place it should work (Freddy, F2)
 - Online, deer stood bunched up instead of spreading out over the whole island (531)
 - Special arrows and bolts did only their plain damage, and a storm arrow used up two (539)

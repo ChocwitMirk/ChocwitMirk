@@ -6,9 +6,11 @@ import path from 'node:path';
 import { parseConfig } from '../../src/config.mjs';
 import { createLog } from '../../src/log.mjs';
 import { loadPieces, startServer } from '../../src/main.mjs';
+import { change, classChanged, becomeClass, inventoryOf, sendStats } from '../../src/inventory.mjs';
+import { place } from '../../src/players.mjs';
 import { percentile } from './index.mjs';
 
-let ticks = [], server;
+let ticks = [], cost = {}, kills = 0, server;
 
 /** every piece's tick, timed: the first of them starts the clock and the last one stops it */
 function timed(pieces) {
@@ -19,6 +21,7 @@ function timed(pieces) {
       const t = performance.now();
       try { return piece.tick(ctx); } finally {
         const ms = performance.now() - t;
+        cost[name] = (cost[name] || 0) + ms;
         if (ctx.tick.n === n) ticks[ticks.length - 1] += ms; else { ticks.push(ms); n = ctx.tick.n; }
       }
     } });
@@ -45,17 +48,73 @@ async function start(count) {
   return { url: `http://localhost:${server.port}`, logins };
 }
 
+// ---------- hunting
+
+const LEVEL = 45, SKILL = 70, AREA = 'rookgaard', APART = 60, ARROW = 2544;
+const GEAR = {   // decent things for their level, so they hold out
+  knight: ['two handed sword', 'plate armor', 'plate legs', 'steel helmet', 'leather boots'],
+  paladin: ['bow', 'plate armor', 'plate legs', 'steel helmet', 'leather boots'],
+  sorcerer: ['wand of starstorm', 'plate armor', 'leather boots'],
+  druid: ['hailstorm rod', 'plate armor', 'leather boots'],
+};
+
+/** hunting places on the Mainland with something to fight, each as far from the others as it gets */
+function places(ctx, count) {
+  const C = ctx.creatures.get(AREA), out = [];
+  const free = C.slots.filter((s) => !s.inCave && !s.spread && s.alive[0]?.def.experience >= 20 && !ctx.world.inSafeZone(AREA, s.x, s.z)).map((s) => ({ s, far: Infinity }));
+  let next = free[0];
+  while (next && out.length < count) {
+    out.push(next.s);
+    for (const f of free) f.far = Math.min(f.far, Math.hypot(f.s.x - next.s.x, f.s.z - next.s.z));
+    next = free.reduce((a, b) => (b.far > a.far ? b : a));
+    if (next.far < APART) for (const f of free) f.far = Infinity;   // more hunters than places: they share
+  }
+  return out;
+}
+
+/** the bots get a class, a level and gear, and each its own hunting place. They're healed every second, so they keep on hunting. */
+function hunt() {
+  const { ctx } = server, { expForLevel, findItem } = ctx.game['app/game/inventory.js'], all = [...ctx.players.values()], spots = places(ctx, all.length);
+  all.forEach((s, i) => {
+    const cls = Object.keys(GEAR)[i % 4], at = spots[i], inv = inventoryOf(ctx, s);
+    change(ctx, [s], () => {
+      becomeClass(ctx, s, cls);
+      inv.addExp(expForLevel(LEVEL) - inv.L.exp);
+      inv.L.mlvl = cls === 'knight' ? 5 : cls === 'paladin' ? 12 : 40;
+      for (const k of ['sword', 'distance', 'shielding']) inv.L.skills[k] = SKILL;
+      inv.L.equip = {};
+      for (const name of GEAR[cls]) { const it = findItem(name); if (!it) throw new Error(`no ${name}`); inv.L.equip[it.slot] = it.id; }
+      inv.L.bag = []; inv.L.stack = {};
+      if (cls === 'paladin') inv.give(ARROW, 100);
+      inv.changed();
+    });
+    classChanged(ctx, s);
+    s.spot = { area: AREA, ...ctx.world.standSpot(AREA, at.x, at.z) };
+    place(ctx, s, s.spot);
+  });
+  ctx.on('creature:death', () => { kills++; });
+  ctx.on('player:died', (s) => { setTimeout(() => { if (ctx.players.get(s.character.id) === s) place(ctx, s, s.spot); }, 500); });
+  setInterval(() => {
+    for (const s of ctx.players.values()) {
+      const c = s.character, inv = inventoryOf(ctx, s);
+      if (s.dead || !s.spot) continue;
+      if (inv.L.bag.length > 12 || (c.vocation === 'paladin' && inv.coins(ARROW) < 30)) change(ctx, [s], () => { inv.L.bag = []; inv.L.stack = {}; if (c.vocation === 'paladin') inv.give(ARROW, 100); inv.changed(); });
+      c.hp = 1e9; c.mana = 1e9; sendStats(ctx, s);   // cut down to their most
+    }
+  }, 1000);
+}
+
 async function measure(seconds) {
-  ticks = [];
+  ticks = []; cost = {}; kills = 0;
   const cpu = process.cpuUsage(), t = performance.now();
   await new Promise((r) => setTimeout(r, seconds * 1000));
   const took = performance.now() - t, used = process.cpuUsage(cpu), all = ticks.sort((a, b) => a - b);
   return {
-    tick: { median: percentile(all, 0.5), p99: percentile(all, 0.99), max: all.at(-1) ?? 0 }, ticksPerSecond: all.length / took * 1000,
+    tick: { median: percentile(all, 0.5), p99: percentile(all, 0.99), max: all.at(-1) ?? 0 }, kills, pieces: Object.entries(cost).map(([name, ms]) => [name, ms / all.length]).sort((a, b) => b[1] - a[1]).slice(0, 4), ticksPerSecond: all.length / took * 1000,
     cpu: (used.user + used.system) / 1000 / took, memory: process.memoryUsage().rss / 1048576,
   };
 }
 
 process.on('message', async (m) => {
-  try { process.send(m.start ? await start(m.start) : await measure(m.measure)); } catch (e) { process.send({ error: e.stack }); }
+  try { process.send(m.start ? await start(m.start) : m.hunt ? (hunt(), { ready: true }) : await measure(m.measure)); } catch (e) { process.send({ error: e.stack }); }
 });

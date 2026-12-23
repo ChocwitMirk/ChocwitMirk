@@ -17,6 +17,7 @@
 
 import { maxHp, maxMana, openInventory, playerLook, syncSession } from './characters.mjs';
 import { isSpear, putWear } from './spears.mjs';
+import { classOnly } from './swings.mjs';
 
 export class Refuse extends Error {}
 
@@ -38,6 +39,7 @@ function bagOf(ctx, session) {
     b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
+    b.inv.canEquip = (it) => classOnly(c.vocation, it);
     bags.set(session, b);
   }
   return b;
@@ -167,8 +169,8 @@ function groundOf(ctx, area) {
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
 export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
   const r = (v) => Math.round(v * 100) / 100, data = { item, n, x: r(x), y: r(y), z: r(z), ...more }, g = groundOf(ctx, area);
-  // a Map keeps them oldest first; full backpacks only crumble when there is nothing else
-  const full = (gid) => (g.get(gid).inside ? 1 : 0), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
+  // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else
+  const full = (gid) => (g.get(gid).inside ? 2 : g.get(gid).shot ? 0 : 1), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };

@@ -193,3 +193,48 @@ test('deer spread out over their whole island, as in single player, and come bac
   // never on somebody's building
   assert.equal(spreadSpot(slots[0].from, { areaKey: 'island', world: area, stand: game['app/game/zones.js'].findStandSpot, others: [], near: [], wet: () => false, built: () => true }), null);
 });
+
+test('players hear of a creature when it moves and once more when it stops, half as often when it is far (L10)', async () => {
+  const { ctx } = makeCtx();
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard');
+  for (const r of C.all) C.remove(r);
+  const [x, z] = [-120, -160], near = C.add('Rat', x + 20, z), far = C.add('Rat', x + 70, z), still = C.add('Rat', x + 10, z);
+  let walking = true;
+  C.sim._behave = (r) => { if (walking && r !== still) r.x += 0.05; };
+  const both = [player(ctx, 1, x, z), player(ctx, 2, x, z)];   // one hears on the odd ticks, the other on the even ones
+  run(ctx, 1);
+  for (const p of both) p.sent.length = 0;
+  run(ctx, 2);
+  const rows = (p, r) => p.sent.filter((m) => m.t === 'cs').flatMap((m) => m.c).filter((row) => row[0] === r.nid);
+  for (const p of both) {
+    assert.ok(Math.abs(rows(p, near).length - 20) <= 1, `near: ${rows(p, near).length} in 2 s`);
+    assert.ok(Math.abs(rows(p, far).length - 10) <= 1, `far: ${rows(p, far).length} in 2 s`);
+    assert.equal(rows(p, still).length, 0, 'nothing of one that stands still');
+  }
+  walking = false;
+  for (const p of both) p.sent.length = 0;
+  run(ctx, 1);
+  for (const p of both) for (const r of [near, far]) {
+    const got = rows(p, r), last = got.at(-1);
+    assert.ok(got.length >= 1 && got.length <= 2, `${got.length} rows after it stopped`);
+    assert.ok(Math.abs(last[1] - r.x) < 0.006, 'the last place they heard is where it stands');
+  }
+  near.hp -= 5;
+  run(ctx, 0.3);
+  for (const p of both) assert.equal(rows(p, near).at(-1)[6], Math.round(near.hp / near.maxHp * 100), 'its health changed');
+});
+
+test('the remembered ground is the game\'s, and a floor that goes is noticed within half a second (L10)', () => {
+  const { CreatureSim } = game['app/sim/creature-ai.js'], Fast = creatures.fastSim(CreatureSim), a = new CreatureSim(), b = new Fast();
+  a.world = b.world = world.get('rookgaard').world;
+  for (let i = 0; i < 2000; i++) {
+    const x = Math.round((i * 37.7) % 400 - 200), z = Math.round((i * 91.3) % 400 - 200), y = i % 7;
+    for (let k = 0; k < 2; k++) assert.equal(b.ground(x, z, y), a.ground(x, z, y));
+  }
+  let h = 3;
+  b.world = { surfaceAt: () => ({ h }) };
+  assert.equal(b.ground(1.5, 2.5, 3), 3);
+  h = -Infinity; b.clock += 0.6;
+  assert.equal(b.ground(1.5, 2.5, 3), null);
+});

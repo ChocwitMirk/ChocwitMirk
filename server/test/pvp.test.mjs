@@ -91,6 +91,12 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   c.me.character.mana = 500; was = hp(a); c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
   await until('the spell hits', () => hp(a) < was);
   assert.equal(c.me.eyes, undefined, 'marked players are fair game');
+  // the magic shield takes it out of the mana, and they hear how much
+  a.me.buffs = { manaShield: { until: 1e12 } }; a.me.character.mana = 400; was = hp(a); a.got.length = 0; c.me.magic = null; c.me.character.mana = 500;
+  c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
+  const soaked = await until('the shield takes it', () => a.got.find((m) => m.t === 'hit' && m.to.player === a.id && m.soak));   // a stone thrown before may still be on its way
+  assert.ok(soaked.soak > 0); assert.equal(soaked.dmg, 0); assert.ok(hp(a) >= was); assert.ok(a.me.character.mana < 400);
+  a.me.buffs = {};
 
   // marked eyes stay out of town and off the ship
   place(ctx, a.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', 10, 5) });
@@ -160,6 +166,19 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   c.send({ t: 'rune', rune: 'magicprison', x: 0, z: 46 });
   await until('not in a town', () => c.said(/can't do that in a protection zone/));
   c.to(WILD[0] + 1, WILD[1]);
+
+  // Paralyze (L7): Bertil crawls, his healing ends it, and it's an attack like any other
+  b.to(WILD[0], WILD[1] + 1); b.me.character.hp = 100; c.me.eyes = undefined; c.me.magic = null; b.got.length = 0;
+  change(ctx, [c.me, b.me], () => { c.inv.give(2278, 2); c.inv.L.mlvl = 30; b.inv.give(2265, 1); b.inv.L.mlvl = 5; b.inv.L.exp = 2e5; b.inv.changed(); });
+  c.me.magic = null; b.me.foughtAt = 0;
+  c.send({ t: 'rune', rune: 'paralyze', target: { player: b.id } });
+  const lame = await until('paralysed', () => b.got.find((m) => m.t === 'buff' && m.kind === 'paralyze'));
+  assert.deepEqual([lame.secs, lame.name], [20, 'Cecilia']); assert.ok(b.me.foughtAt > 0); assert.equal(hp(b), 100);
+  const run = () => { const P = b.me.pos, now = Date.now(); Object.assign(b.me.motion, { at: now - 1000, budget: 0 }); return checkMove(ctx, b.me, { area: 'rookgaard', x: P.x + 3, y: P.y, z: P.z, yaw: 0 }, now); };
+  b.me.buffs.paralyze.from -= 2; assert.equal(run(), 'speed');
+  b.send({ t: 'rune', rune: 'ih' }); await until('cured', () => b.got.find((m) => m.t === 'buff' && m.kind === 'paralyze' && m.secs === 0));
+  assert.notEqual(run(), 'speed');
+  b.to(WILD[0], WILD[1] + 1);
 
   // in a party only with friendly fire on, and without marks; pulling the plug doesn't save anyone
   const say = (p, text) => p.send({ t: 'chat', ch: 'say', text });

@@ -88,7 +88,7 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   p.send({ t: 'rune', rune: 'lmm', target: { nid: rat2.nid } });
   await until('the rat dies', () => rat2.dead);
   assert.equal(inv.count(2287), lmm - 1, 'one rune used up');
-  assert.ok(p.of('hit').some((m) => m.to.nid === rat2.nid && m.kind === 'rune'), 'the hit was told');
+  await until('the hit was told', () => p.of('hit').some((m) => m.to.nid === rat2.nid && m.kind === 'rune'));
   p.send({ t: 'rune', rune: 'lmm' });
   await until('exhausted', () => p.of('sys').filter((m) => /exhausted/i.test(m.text)).length >= 2);
   assert.equal(inv.count(2287), lmm - 1, 'no rune used for a refused try');
