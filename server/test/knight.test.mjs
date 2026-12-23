@@ -63,10 +63,11 @@ test('a knight: sweeps, clubs, fists, every blow and spell, and blocking what cr
 
   // every blow in the knight's tables lands, and clubs push and stun
   const foe = bear(0, 1.5); await awake(foe);
-  const blows = new Set(Object.entries(ATTACK_PROFILES.knight).filter(([k]) => /^(sword|axe|club)2?$|^fist$/.test(k)).flatMap(([, T]) => Object.values(T).flat(3)).filter((m) => MOVES[m]));
+  const held = { sword: 2376, axe: 2386, club: 2398, sword2: 2377, axe2: 2378, club2: 2391, fist: undefined };
+  const blows = new Map(Object.keys(held).flatMap((k) => Object.values(ATTACK_PROFILES.knight[k]).flat(3).filter((m) => MOVES[m]).map((m) => [m, held[k]])));
   assert.ok(blows.size > 25, `${blows.size} blows`);
-  wear(2398);
-  for (const id of blows) {
+  for (const [id, weapon] of blows) {
+    wear(weapon);
     foe.kx = foe.kz = foe.atkT = 0; foe.x = P.x; foe.z = P.z + 1.5;
     const hit = await strike(foe, id);
     assert.ok(hit.dmg > 0, id);

@@ -17,6 +17,7 @@
 
 import { maxHp, maxMana, openInventory, playerLook, syncSession } from './characters.mjs';
 import { isSpear, putWear } from './spears.mjs';
+import { classOnly } from './swings.mjs';
 
 export class Refuse extends Error {}
 
@@ -38,6 +39,7 @@ function bagOf(ctx, session) {
     b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
+    b.inv.canEquip = (it) => classOnly(c.vocation, it);
     bags.set(session, b);
   }
   return b;

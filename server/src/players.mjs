@@ -38,12 +38,14 @@ export function topSpeed(game, character) {
   return MOVE.sprintSpeed * (1 + (perks.sprint || 0)) * (1 + (perks.stride || 0)) * haste * hunter;
 }
 
+const GUARDED = 0.5;                     // BLOCK.speed in the game's main script
 const RUN = 4.6 / 7;                     // MOVE.runSpeed to MOVE.sprintSpeed: paralysis is a share of running, topSpeed is sprinting
 
 /** the Paralyze rune (spells.mjs) slows you to this share of topSpeed, once your game has had a second to hear of it */
 function crawl(ctx, session) {
   const p = session.buffs?.paralyze, now = p && ctx.tick.now / 1000;
-  return p && now < p.until && now > p.from + 1 ? p.mul * RUN : 1;
+  if (p && now < p.until && now > p.from + 1) return p.mul * RUN;
+  return session.guard && ctx.tick.now / 1000 > session.guard.at + 1 ? GUARDED : 1;   // and so does a guard you hold up
 }
 
 // ---------- could they have got there

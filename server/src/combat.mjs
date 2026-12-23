@@ -10,14 +10,13 @@ import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
+import { busySince, swing, swingsOf, weaponKind } from './swings.mjs';
 import { DRAW, FAR, arrowKept, arrowReached, clearShot, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
 const SWEEP_LAG = 0.3;                // and for the others the blow sweeps through
-const GAP = 0.3;                      // seconds: the fastest one player can land blows (the game's combo gap is 0.4)
 const MAGES = new Set(['sorcerer', 'druid', 'necromancer']);   // app/main.js MAGE_CLASSES
-const FIST_MOVE = 'jab', BLADE_MOVE = 'cutR';
 
 export const tell = (ctx, session, msg) => {
   // what a player's magic shield took of this hit (bitten() here, hurt() in pvp.mjs)
@@ -32,12 +31,11 @@ export const tell = (ctx, session, msg) => {
 export const whom = (r) => (r.player ? { player: r.player.character.id } : { nid: r.nid });
 const warn = (session, text) => session.send({ t: 'sys', kind: 'warn', text });
 
-/** the melee move a player swings: theirs if it's a real melee blow, else the plain one for what they hold */
-export function meleeMove(game, id, weapon) {
-  const { MOVES } = game['app/data/attacks.js'];
-  const m = id && Object.hasOwn(MOVES, id) ? MOVES[id] : null;
-  if (m && Array.isArray(m.dmg) && !m.shot && !m.spell && !m.tool) return m;
-  return MOVES[weapon && ['sword', 'axe', 'club'].includes(weapon.weaponType) ? BLADE_MOVE : FIST_MOVE];
+/** the melee move a player swings: theirs if their class has it for what they hold, else the plain one */
+export function meleeMove(game, id, weapon, vocation) {
+  const { MOVES } = game['app/data/attacks.js'], { moves } = swingsOf(game, vocation, weapon);
+  for (const ids of moves.values()) if (ids.has(id)) return MOVES[id];
+  return MOVES[[...(moves.get('L') || [])][0] || 'jab1'];
 }
 
 /** what a creature's bite or spell does to a player */
@@ -107,14 +105,13 @@ export function deathLosses(ctx, inv, { wanted = false, random = Math.random } =
 // ---------- blocking (the game's BLOCK and hurt() in main.js): a raised shield, or a two-handed sword, axe or club,
 // stops most of a blow from the front; raised just in time (BLOCK.parry seconds) it parries: no damage, the attacker reels.
 
-const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, shove: 0.5 };   // main.js BLOCK
+const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, again: 0.6, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, shove: 0.5 };   // main.js BLOCK
 
 /** what a player can block with now: 'shield', 'weapon' (a two-hander) or '' */
-export function blockKind(inv) {
+export function blockKind(game, vocation, inv) {
   const sh = inv.equipped('shield');
   if (sh && sh.weaponType === 'shield') return 'shield';
-  const w = inv.equipped('weapon');
-  return w && ['sword', 'axe', 'club'].includes(w.weaponType) && w.slotType === 'two-handed' ? 'weapon' : '';
+  return /^(sword|axe|club)2$/.test(weaponKind(game, vocation, inv.equipped('weapon'))) ? 'weapon' : '';   // one your class can swing
 }
 
 /** `block`: the guard goes up or down. `held`: Block itself held (not only aiming with a shield), 20% more */
@@ -122,14 +119,17 @@ export function block(session, msg, ctx) {
   if (!session.character || session.dead) return;
   if (!msg.on) { session.guard = null; return; }
   const now = ctx.tick.now / 1000;
-  session.guard = { since: session.guard ? session.guard.since : now, held: !!msg.held };
+  let { since, at } = session.guard || { since: -1e9, at: now };
+  // a guard lifted over and over would always be 'just raised': it can parry again only a moment after the last time
+  if (!session.guard && now - (session.parryAt ?? -1e9) >= BLOCK.again) since = session.parryAt = now;
+  session.guard = { since, at, held: !!msg.held };
 }
 
 /** what a raised shield or two-hander leaves of a blow from `creature` (or from a player: pvp.mjs) */
 export function raised(ctx, session, creature, dmg) {
   const G = session.guard, P = session.pos;
   if (!G || !P) return { dmg, blocked: null };
-  const inv = inventoryOf(ctx, session), kind = blockKind(inv);
+  const inv = inventoryOf(ctx, session), kind = blockKind(ctx.game, session.character.vocation, inv);
   if (!kind) return { dmg, blocked: null };
   let a = Math.atan2(creature.x - P.x, creature.z - P.z) - (P.yaw || 0); a = Math.atan2(Math.sin(a), Math.cos(a));
   if (Math.abs(a) > BLOCK.arc * Math.PI / 180) return { dmg, blocked: null };
@@ -181,7 +181,8 @@ export function die(ctx, session, by) {
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
 export function attack(session, msg, ctx) {
   const c = session.character;
-  if (!c || session.dead) return;
+  if (!c || session.dead || !(c.hp > 0)) return;
+  arrived(session);
   session.stealth = 0;   // attacking breaks invisibility (main.js damageCreature; spells.mjs: the Stealth rune)
   const C = ctx.creatures && ctx.creatures.get(session.area);
   const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
@@ -189,12 +190,12 @@ export function attack(session, msg, ctx) {
   ctx.pets?.getOff(session);   // you don't fight from the saddle (S37)
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
   const now = ctx.tick.now / 1000;
-  if (now - (session.lastBlow || -1e9) < GAP) return;
   const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon');
-  const move = meleeMove(ctx.game, msg.move, weapon);
+  const move = meleeMove(ctx.game, msg.move, weapon, c.vocation);
   const P = session.pos, d = Math.hypot(r.x - P.x, r.z - P.z) - (r.radius || 0.2);
   if (d > (move.reach || 1.7) + 0.9 + LAG || Math.abs(r.y - P.y) > 2.5) return;
-  session.lastBlow = now;
+  if (!swing(ctx.game, session, { vocation: c.vocation, weapon, move, now })) return;
+  session.guard = null;   // you can't swing from behind a raised guard; the page raises it again after the swing
   const R = ctx.game['app/sim/combat-rules.js'], { CLASS_KIT } = ctx.game['app/data/spells.js'];
   const fist = move.trail === 'fist' || move.trail === 'swipe' || !(weapon && ['sword', 'axe', 'club', 'distance'].includes(weapon.weaponType));
   const k = R.meleePower({ weapon, fist, fists: !!(CLASS_KIT[c.vocation] || {}).fists, skills: inv.L.skills, attackSkill: inv.L.attackSkill || 0, mage: MAGES.has(c.vocation) });
@@ -270,10 +271,15 @@ const SLACK = 2;       // metres of extra range for lag
 const SMALL_STONE = 1294;   // main.js SMALL_STONE
 const SNOWBALL = 2111;      // main.js SNOWBALL (v0.7.315)
 
+/** fighting means your game is there: until then creatures don't see you and players can't hurt you (motion.first, players.mjs) */
+export const arrived = (session) => { if (session.motion) session.motion.first = false; };
+
 /** the shot move a player may use with what they hold, or null (main.js shotRange/shotCooldown need the same) */
-export function shotMove(game, id, weapon, kind) {
+export function shotMove(game, id, weapon, kind, vocation) {
   const { MOVES } = game['app/data/attacks.js'];
   const m = id && Object.hasOwn(MOVES, id) ? MOVES[id] : null;
+  // a class that can't shoot what it holds fights with its fists; for the known wands and rods wandCheck says why not
+  if (weaponKind(game, vocation, weapon) === 'fist' && !(m && m.stone) && !game['app/data/wands.js'].WANDS.has(weapon?.id)) return null;
   if (kind === 'wand') {
     if (!weapon || weapon.weaponType !== 'wand') return null;
     return m && m.shot === 'wand' ? m : MOVES.wandBolt;
@@ -337,7 +343,7 @@ function ammoSplash(ctx, C, session, r, ammo, phys, elem) {
 function shoot(ctx, session, msg, r, C) {
   if (msg.move === 'spearThrow' && isSpear(inventoryOf(ctx, session).equipped('weapon'))) return throwSpear(ctx, session, msg, { r, C });
   const c = session.character, inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
-  const move = shotMove(G, msg.move, weapon, msg.kind);
+  const move = shotMove(G, msg.move, weapon, msg.kind, c.vocation);
   if (!move) return warn(session, msg.kind === 'wand' ? 'You need a wand or rod for that.' : 'You need a bow, a crossbow or small stones for that.');
   const now = ctx.tick.now / 1000;
   const P = session.pos, dist = Math.hypot(r.x - P.x, r.z - P.z), bow = move.shot === 'bow';
@@ -345,7 +351,7 @@ function shoot(ctx, session, msg, r, C) {
   const aimed = bow && !!msg.aimed;
   if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && Math.abs(r.y - P.y) > 6)) return;
   if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way.');
-  if (move.shot === 'wand' && now - (session.lastShot || -1e9) < shotCooldown(G, move, weapon) * 0.85) return;   // a little slack for lag
+  if (move.shot === 'wand' && now - busySince(session) < shotCooldown(G, move, weapon) * 0.85) return;   // a little slack for lag
   const { SHOTS } = G['app/data/attacks.js'], k = 1 + 0.05 * (inv.L.attackSkill || 0);
 
   if (move.shot === 'wand') {
@@ -448,9 +454,10 @@ const drawOf = (game, move, weapon, msg) => ({ cd: shotCooldown(game, move, weap
 function shootAir(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return;
+  arrived(session);
   const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
   if (msg.move === 'spearThrow') { if (msg.x !== undefined && msg.z !== undefined) throwSpear(ctx, session, msg, { at: { x: msg.x, z: msg.z } }); return; }
-  const move = shotMove(G, msg.move, weapon, weapon?.weaponType === 'wand' ? 'wand' : 'ranged');
+  const move = shotMove(G, msg.move, weapon, weapon?.weaponType === 'wand' ? 'wand' : 'ranged', c.vocation);
   if (!move) return;
   const now = ctx.tick.now / 1000;
   let id, ammo = null;
@@ -465,7 +472,7 @@ function shootAir(session, msg, ctx) {
 /** a wand or rod fired at nothing, or at something that died before it got there: the mana is used up and trains magic level (L5) */
 function castAir(ctx, session, inv, weapon, move, now) {
   const { WANDS, wandCheck } = ctx.game['app/data/wands.js'], { CLASS_KIT } = ctx.game['app/data/spells.js'], c = session.character, spec = WANDS.get(weapon.id);
-  if (!spec || now - (session.lastShot || -1e9) < shotCooldown(ctx.game, move, weapon) * 0.85) return;
+  if (!spec || now - busySince(session) < shotCooldown(ctx.game, move, weapon) * 0.85) return;
   const cost = spec.mana * (move.heavy ? 3 : 1);
   if (wandCheck(spec, CLASS_KIT[c.vocation] ? c.vocation : 'none', inv.level, c.mana, cost)) return;
   session.lastShot = now;

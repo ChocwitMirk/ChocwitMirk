@@ -14,7 +14,7 @@
 
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
-import { reward, tell, whom } from './combat.mjs';
+import { arrived, reward, tell, whom } from './combat.mjs';
 import { addFields, addWall, clearFields, clearWalls } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
@@ -58,6 +58,7 @@ export const SHAPE_SECS = 30;
 export function cast(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return;
+  arrived(session);
   const warn = (text) => session.send({ t: 'sys', kind: 'warn', text });
   const S = ctx.game['app/data/spells.js'], sp = Object.hasOwn(S.SPELLS, msg.spell) ? S.SPELLS[msg.spell] : null;
   if (!sp) return warn('There is no such spell.');
@@ -205,6 +206,7 @@ const runeCdKey = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'H' : r.kind 
 export function rune(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return;
+  arrived(session);
   const warn = (text) => session.send({ t: 'sys', kind: 'warn', text });
   const RN = ctx.game['app/data/runes.js'], r = RN.RUNES.find((x) => x.id === msg.rune);
   if (!r || r.kind === 'blank') return warn('There is no such rune.');

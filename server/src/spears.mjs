@@ -12,6 +12,7 @@
 import { inventoryOf, change, dropAt } from './inventory.mjs';
 import { reward, tell, whom } from './combat.mjs';
 import { clearShot } from './arrows.mjs';
+import { busySince, weaponKind } from './swings.mjs';
 
 export const SPEAR = { minThrows: 3, maxThrows: 10, breakHi: 0.34, breakLo: 0.06, speed: [11, 25] };
 export const WIND_UP = 1.1;     // seconds to wind up all the way (CHARGE_T.spear)
@@ -32,8 +33,8 @@ export function putWear(L, id, n) {
 /** r: what it reached, or null and it came down at `at` */
 export function throwSpear(ctx, session, msg, { r = null, C = null, at = null }) {
   const inv = inventoryOf(ctx, session), w = inv.equipped('weapon'), L = inv.L, P = session.pos, now = ctx.tick.now / 1000;
-  const { SHOTS, MOVES } = ctx.game['app/data/attacks.js'], since = now - (session.lastShot ?? -1e9);
-  if (!isSpear(w) || since < SHOTS.throw.cd * 0.85) return;
+  const { SHOTS, MOVES } = ctx.game['app/data/attacks.js'], since = now - busySince(session);
+  if (!isSpear(w) || weaponKind(ctx.game, session.character.vocation, w) !== 'spear' || since < SHOTS.throw.cd * 0.85) return;
   const power = Math.max(0, Math.min(1, msg.power ?? 0.6, (since - SHOTS.throw.cd / 2) / WIND_UP));
   const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power, reach = Math.max(SHOTS.throw.range, speed * speed / G) + SLACK;
   const to = r || at, dist = to ? Math.hypot(to.x - P.x, to.z - P.z) : Infinity;

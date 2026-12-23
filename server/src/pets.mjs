@@ -28,6 +28,7 @@ export const CROSSING_Z = -235;        // the training net works on the Home Isl
 export const homeIsland = (area, z) => area === 'island' && z < CROSSING_Z;   // starterShore() in the main script
 const MOVES = ['follow', 'stay', 'wander', 'goto'], COMBAT = ['passive', 'flee', 'neutral', 'assist', 'aggressive'];
 const GROUPS = ['', 'combat', 'mounts', 'farm', 'gather', 'guards', 'companions'], WANDER = [6, 10, 16];
+const FLIGHT = 0.7, HOP_GAP = 3000;    // seconds of riding that may still be on its way when you get off; ms between two such allowances
 const NET_REACH = 2.1, LAG = 1.2;      // metres: the net's longest swing, and slack for where things were when you acted
 const HEAR = 40, FAR = 60;             // metres: pets hear your orders, and how far off you can send one
 const NO_PETS = new Set(['underwater', 'arena']);
@@ -256,14 +257,22 @@ function ride(ctx, session, msg) {
   // it stands under its rider wherever they go
   r.ridden = { get x() { return session.pos.x; }, get y() { return session.pos.y; }, get z() { return session.pos.z; }, get yaw() { return session.pos.yaw; }, get speed() { return o.speed / (M.speed * 0.9); } };
   session.swift = { mul: M.speed, until: Infinity };
-  if (session.motion) session.motion.budget = Math.max(session.motion.budget, MOUNT.ride + LAG);   // climbing on moves you to its back
+  hop(session, 'hopOn', MOUNT.ride + LAG);   // climbing on moves you to its back
   retag(r);
+}
+/** metres you may have ahead of what your own legs earn, once in a while: climbing on and off over and over is no way to run faster */
+function hop(session, key, metres) {
+  const now = Date.now();
+  if (!session.motion || now - (session[key] || 0) < HOP_GAP) return;
+  session[key] = now;
+  session.motion.budget = Math.max(session.motion.budget, metres);
 }
 function getOff(ctx, session) {
   const o = owners.get(session), R = o?.ride;
   if (!R) return;
   o.ride = null;
-  session.swift = { mul: session.swift.mul, until: Date.now() + 1000 };    // moves already on their way
+  hop(session, 'hopOff', FLIGHT * session.swift.mul * (session.topSpeed || 0));   // moves already on their way
+  session.swift = null;
   R.r.ridden = null; R.r.goal = null; R.r.speed = 0;
   retag(R.r);
 }

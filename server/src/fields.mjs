@@ -100,7 +100,7 @@ function chop(session, msg, ctx) {
   const P = session.pos, now = ctx.tick.now / 1000, L = ctx.walls?.get(session.area) || [];
   const w = L.find((o) => o.look === 'plant' && o.until > now && Math.hypot(o.x - msg.x, o.z - msg.z) < 0.1);
   if (!w || now - (w.cutAt.get(session.character.id) ?? -1e9) < CUT_GAP) return;
-  const weapon = inventoryOf(ctx, session).equipped('weapon'), move = meleeMove(ctx.game, msg.move, weapon);
+  const weapon = inventoryOf(ctx, session).equipped('weapon'), move = meleeMove(ctx.game, msg.move, weapon, session.character.vocation);
   if (Math.hypot(w.x - P.x, w.z - P.z) > (move.reach || 1.7) + 0.6 + CUT_LAG || Math.abs(w.y - P.y) > 2.5) return;
   w.cutAt.set(session.character.id, now);
   w.hp -= weapon && /machete/.test(weapon.name) ? CUTS : 1;
