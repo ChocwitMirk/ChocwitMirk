@@ -15600,7 +15600,7 @@ function peerOptions() {
 }
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const r2 = (v) => Math.round(v * 100) / 100;
-const STRIKES = ['brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];   // v0.7.432: the looks of strikes that others see too
+const STRIKES = ['brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];   // v0.7.434: the looks of strikes that others see too
 
 /** a name tag that floats over a remote player */
 function nameTag(text) {
@@ -16714,7 +16714,7 @@ class ServerNet extends Net {
       case 'cspawn': this._cspawn(m); break;
       case 'cs': this._cs(m.c); break;
       case 'cgone': this._cgone(m); break;
-      case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.432
+      case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.434
       case 'hit': this._hit(m); break;
       case 'thrown': { const w = this.wild.get(m.from), rp = m.to === this.myId ? null : this.remotes.get(m.to); if (w && w.r && this.ctx.thrown && (rp || m.to === this.myId)) this.ctx.thrown(w.r, rp && rp.view.root.position, m.look, m.secs, m.big); break; }   // v0.7.421
       case 'stats': this._stats(m); break;
