@@ -56,7 +56,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   t.after(() => { clearInterval(alive); ws.close(); });
   const welcome = await until('welcome', () => p.of('welcome')[0]);
   const { ctx } = server, session = [...ctx.players.values()][0], c = session.character, inv = inventoryOf(ctx, session), C = ctx.creatures.get(welcome.area), P = session.pos;
-  const { SPELLS, CLASS_WHEEL } = ctx.game['app/data/spells.js'], { expForLevel } = ctx.game['app/game/inventory.js'];
+  const { MOVES, ATTACK_PROFILES } = ctx.game['app/data/attacks.js'], { SPELLS, CLASS_WHEEL } = ctx.game['app/data/spells.js'], { expForLevel } = ctx.game['app/game/inventory.js'];
   const random = Math.random; t.after(() => { Math.random = random; });
   const BOW = 2456, XBOW = 2455, ARROWS = 2544, BOLTS = 2543, STONE = 1294, BLAST = 2546;
   C.sim._behave = () => {};
@@ -131,6 +131,18 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   await shoot(near, 0.6, { move: 'stoneThrow' }); await until('it falls', () => lying(STONE).length === 1);
   await shoot(near, 0.8, { move: 'stoneThrow' }); assert.equal(lying(STONE).length, 1);
   await say({ t: 'shoot', move: 'stoneThrow', x: P.x + 2, z: P.z + 2 }); await until('and one thrown at nothing', () => lying(STONE).length === 2);
+
+  // up close: every cut, chop and thrust in the ranger's tables lands
+  const foeNear = bear(0, 1.5); await awake(foeNear);
+  for (const [kind, weapon] of [['spear', 2389], ['sword', 2376], ['axe', 2386], ['club', 2398]]) {
+    change(ctx, [session], () => { inv.L.equip = { weapon }; inv.changed(); });
+    for (const id of new Set(Object.values(ATTACK_PROFILES.paladin[kind]).flat(3).filter((m) => MOVES[m] && !MOVES[m].shot))) {
+      Object.assign(foeNear, { x: P.x, z: P.z + 1.5 }); session.lastBlow = -1e9; p.got.length = 0;
+      p.send({ t: 'attack', target: { nid: foeNear.nid }, kind: 'melee', move: id });
+      assert.ok((await hitOn(foeNear)).dmg > 0, `${kind} ${id}`);
+    }
+  }
+  C.remove(foeNear);
 
   // every spell on the ranger's wheel does something
   wear(BOW, ARROWS);
