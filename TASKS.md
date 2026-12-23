@@ -173,6 +173,24 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **On a phone or tablet nothing can be looted, talked to or opened** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** played with touch only. I killed a rat and stood next to its body, and stood next to Captain Seahorse.
+  - **What happened:** there is no interact button. "E Talk to Captain Seahorse" shows, but tapping it does nothing. "E Loot rat" is above the top edge of the screen, so you don't even see it.
+  - **Why:** `app/input/touch.js` has no button for interact, and both prompts have `pointer-events: none`. The loot prompt is placed just above the health bar (`lootPrompt.style.top`), and on touch that bar is at the top of the screen.
+  - **What I expected:** to tap the prompt.
+  - **Class, level and place:** human level 1 and later 12, Home Island and Settler's Isle
+  - **Browser and device:** Chromium acting as an iPhone 13 and an iPad Mini, on our own test server, game v0.7.434
+- **On a phone or tablet you can't chat** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** tapped "Online · 1 player here · Enter to chat".
+  - **What happened:** nothing. There is no Enter key to press, and no chat button in the game or its menu.
+  - **What I expected:** tapping that line opens the chat box.
+  - **Class, level and place:** human, level 1, Home Island
+  - **Browser and device:** Chromium acting as an iPhone 13, on our own test server, game v0.7.434
+- **On a phone held upright, bars and chat lie over buttons** · new · Freddy (played by Claude), 2026-12-23
+  - **What happened:** the health and mana bars cover most of the camera and view buttons and part of the build button. The chat lines cover the two rune buttons. The windows of the title screen stick out a few pixels on the right.
+  - **What I expected:** every button in full view.
+  - **Class, level and place:** human, level 1, Home Island
+  - **Browser and device:** Chromium acting as an iPhone 13 (390 x 664), on our own test server, game v0.7.434
 - **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
   - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
   - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
