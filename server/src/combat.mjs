@@ -267,6 +267,34 @@ function loadedAmmo(ctx, inv, weapon) {
   return { gift: kind, id: kind === 'bolt' ? 2543 : 2544 };
 }
 
+/** what a special arrow or bolt does to the creature it hit (main.js shotLands): poison, fire or cold. Returns the word over it */
+function ammoEffect(ctx, C, session, r, ammo, level) {
+  if (r.dead || r.player || r.asleep) return '';   // as in the game: creatures only
+  const { FX, poisonTotal } = ctx.game['app/data/ammo.js'];
+  if (ammo.fx === 'venom' && ctx.poison) { ctx.poison.creature(C, r, poisonTotal(level), session); return 'poisoned'; }
+  if (ammo.fx === 'ember') { C.sim.burn(r, FX.emberBurn(level)); r.burnBy = session; r.aggro = true; return 'burning'; }
+  if (ammo.fx === 'rime') { C.sim.slow(r, FX.rime.slow, FX.rime.secs); return 'slowed'; }
+  return '';
+}
+/** the others it hurts: a blast everything around the target, a storm the nearest other creature. Returns [{ r, lost }] */
+function ammoSplash(ctx, C, session, r, ammo, phys, elem) {
+  const { FX } = ctx.game['app/data/ammo.js'], P = session.pos, out = [];
+  const others = ammo.fx === 'blast' || ammo.fx === 'storm' && elem ? C.sim.list.filter((o) => o !== r && !o.dead && !o.friend && !o.pet && !o.asleep) : [];
+  const hurt = (o, dmg, opts) => {
+    const lost = C.sim.hit(o, dmg, P.x, P.z, { ...opts, by: session });
+    tell(ctx, session, { t: 'hit', from: { player: session.character.id }, to: whom(o), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }) });
+    out.push({ r: o, lost });
+  };
+  if (ammo.fx === 'blast') {
+    for (const o of others) if (Math.hypot(o.x - r.x, o.z - r.z) <= FX.blastRadius + (o.radius || 0.3) && Math.abs(o.y - r.y) <= 2.5) hurt(o, Math.max(1, Math.round(phys * (0.75 + Math.random() * 0.5))), { element: 'physical', blockArmor: true });
+  } else {
+    let best = null, bd = FX.stormJump;
+    for (const o of others) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < bd) { bd = d; best = o; } }
+    if (best) hurt(best, Math.max(1, Math.round(elem * FX.stormMul)), { element: 'energy', blockArmor: false });
+  }
+  return out;
+}
+
 function shoot(ctx, session, msg, r, C) {
   const c = session.character, inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
   const move = shotMove(G, msg.move, weapon, msg.kind);
@@ -356,9 +384,11 @@ function shoot(ctx, session, msg, r, C) {
     lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
     if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
   } else r.aggro = true;
-  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }) });
+  const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
+  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }), ...(fx && { fx }) });
+  const also = hits ? ammoSplash(ctx, C, session, r, ammo, phys, elem) : [];
   const ammoId = ammo.id;
-  reward(ctx, session, r, { skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
+  reward(ctx, session, r, { kills: [r, ...also.map((h) => h.r)], skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0 || also.some((h) => h.lost > 0)) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }
 
 /** `shoot {move}` (S65): a stone, snowball, arrow or bolt thrown or shot at nothing. It hits nobody; it only uses up one, so
