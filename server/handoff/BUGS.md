@@ -60,6 +60,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Online, deer stood bunched up instead of spreading out over the whole island (531)
 - Log out gave no warning where your body can be killed; it asks first now (found by Freddy, 527)
 - An outfit add-on you had taken off was back on after logging in again (512)
 - **The goblin raid test failed about one run in eight** (T1). Two chances the test didn't allow for: a wave of three goblins, and a goblin that had bumped into the base. Test only, nothing changed in the game.

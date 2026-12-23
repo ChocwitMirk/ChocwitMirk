@@ -48,7 +48,8 @@ handoff/S<id>.md; the game page's online mode is the "online mode" thread's work
 In index.html: the `notYet(...)` calls and NOT_YET in the online blocks, the rune kinds outside SERVER_KINDS, and every
 `inv.give` / `inv.addGold` call in main.js checked against what the online blocks replace.
 
-## Known test flake
-- `test/burning.test.mjs` ("the damage and the kill are the burner's") failed twice in about ten full `npm test` runs on
-  2026-12-22 and passed every time alone. Not looked into yet. A place to start: it waits 4 s for a burning rat to lose
-  health, and the rat may have wandered or been hit by something else in that time.
+## Known test flake: fixed (T8)
+- `test/burning.test.mjs` failed now and then in full `npm test` runs. The server signs off a player who is silent for 30 seconds
+  (`silentMs` in ws.mjs), and the test's player only said hello. On a very busy computer the test can take longer than that. Then nobody is
+  near the rat, it falls asleep and never burns. The test's player now pings every 5 seconds, as the game does. Other tests that keep a
+  silent player for long could fail the same way.

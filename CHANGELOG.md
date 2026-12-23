@@ -1,3 +1,32 @@
+## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.416: online, deer spread out over the island as in single player
+- Online, deer no longer stand bunched up in small herds. They spread out over their whole island, as in single player, and so do nomads. There are as many as before.
+- One that comes back appears at least 12 m away from every player.
+- Single player plays the same: its rule moved to a list that the page and the server share.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.113). PR 531.
+- Rollback revision: `893aca1`
+
+## 2026-12-23 05:40 ET · Grok · GCA V1 v1.0.109: Battle Royale, COD / GTA gunplay, cleaned weapons, sprint-to-slide
+
+- **Battle Royale** is on the start screen next to Free Roam. You drop from the sky over the islands, steer the skydive, open a parachute with Space (or it opens near the ground), and land to loot. A storm circle shrinks on the HUD minimap and the M map, bots drop in and fight, and the match ends in Victory Royale or a placement screen with Play Again and Free Roam.
+- Guns aim down sights faster, kick and recover cleanly, show hitmarkers, and keep a GTA-style over-the-shoulder camera in third person. Weapon stats, tracers, muzzle flash, ammo HUD, number keys, weapon wheel, and scroll-wheel switching are cleaned up.
+- Sprint uses the faster sprint speed. C or Ctrl while sprinting slides, with a camera dip; jump out of a slide to keep the momentum.
+- Free Roam still starts from PLAY and is unchanged except for the shared gunplay and movement.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `7bded13`
+
+## 2026-12-23 01:01 ET · Levi's Claude · Looting Legends: the burning test no longer fails on a busy computer
+- The test's player said nothing after logging in, and the server signs off anyone silent for 30 seconds. On a slow run that stopped the burn. The player now pings, as the game does.
+- Test only. The game and the server play the same.
+- Files: `server/test/burning.test.mjs`, `server/handoff/ONLINE-GAPS.md`, `TASKS.md` (server 0.0.112). PR 529.
+- Rollback revision: `7bded13`
+
+## 2026-12-23 00:59 ET · Levi's Claude · Looting Legends: the outfit hunts played online, and how long levels 17 to 25 take
+- All 11 of the Oracle's outfit hunts for the Ranger, Sorcerer and Druid were played online. New tests: every class can finish its hunts, and changing class in the middle of a hunt keeps the count.
+- Levels 17 to 25 take about 8 to 11 hours of play for a careful player and 11 to 19 for an average one, at normal experience. The numbers, the gold and gear, and suggestions for CM are in `server/handoff/T2.md`.
+- Notes and tests only. No game, server or balance change.
+- Files: `server/handoff/T1.md`, `server/handoff/T2.md`, `server/handoff/C31.md`, `server/test/hunts.test.mjs`, `server/test/npcs.test.mjs`, `TASKS.md`.
+- Rollback revision: `7bded13`
+
 ## 2026-12-23 00:46 ET · Claude · Looting Legends v0.7.415: Freddy's bug reports
 - **Quest log.** Esc and M close it. Esc also closes raid reports, and no longer opens Settings behind them.
 - **Logging out** asks first in places where your body stays behind and can be killed.
