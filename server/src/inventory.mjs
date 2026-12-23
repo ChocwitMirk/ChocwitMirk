@@ -104,7 +104,7 @@ export function change(ctx, sessions, fn, also = null) {
 // ---------- classes: each is a character of its own (setOutfit in the game's main script)
 
 const FALCON = 40300;
-/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with nothing but a golden falcon; one
+/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with a golden falcon and a first weapon; one
  *  they played carries on with its own level, skills, things, gold and pets. The chest and the skill tree are shared. */
 export function becomeClass(ctx, session, key) {
   const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
@@ -113,6 +113,7 @@ export function becomeClass(ctx, session, key) {
   inv.setLegend(key);
   if (!((inv.L.exp || 0) >= start)) inv.L.exp = start;
   if (!inv.L.falcon) { inv.L.falcon = true; if (!inv.give(FALCON, 1)) inv.data.chest.push(FALCON); }
+  if (fresh) ctx.game['app/data/oracle.js'].giveFirstWeapon(inv);
   inv.changed();
   if (dress) c.data.dresses = dresses;     // each class's outfit stays as it was worn; the hat goes along
   c.look = { ...c.look, outfit: key, ...(dress && { dress: { style: '', addons: [], colors: {}, ...dresses[key], hat: dress.hat } }) };

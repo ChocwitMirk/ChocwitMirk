@@ -1,8 +1,37 @@
-## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.416: online, deer spread out over the island as in single player
+## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.418: online, deer spread out over the island as in single player
 - Online, deer no longer stand bunched up in small herds. They spread out over their whole island, as in single player, and so do nomads. There are as many as before.
 - One that comes back appears at least 12 m away from every player.
 - Single player plays the same: its rule moved to a list that the page and the server share.
-- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.113). PR 531.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.115). PR 531.
+- Rollback revision: `e78660e`
+
+## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
+- A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
+- Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
+- Rollback revision: `9d2a28d`
+
+## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
+
+- Parked and traffic cars sit on the road, keep a sensible width, get glossier paint, darker glass, rubber tyres, and small headlights and tail lights. Wheels are cut in as soon as the car is placed.
+- Traffic cars spawn off the crosswalks, already rolling, hold a clearer right-hand lane, leave more room behind the car ahead, and turn onto an open street when they get stuck.
+- People walking around spawn farther apart, stay on pavements and crossings, recover along the sidewalk when a kerb or prop blocks them, and are put back on the walk if they wander into the road.
+- Parked cars and police cruisers that were sitting on a zebra crossing are slid back to the kerb. Downtown and Peak City streets, crossings and lots stay in place, including Glitch Lanes, the Hip Hugger, the skatepark, bridges, interiors and quests. Battle Royale, gunplay, and the island ground fill from v1.0.109 and v1.0.110 stay in place.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `501e9a6`
+
+## 2026-12-23 01:25 ET · Claude · Looting Legends v0.7.416: every new class starts with a weapon
+CM chose "Give every class one".
+- When the Oracle gives you a class you've never played, it starts with a weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a snakebite rod. The Ranger's first shot already came with 100 arrows. Single player and online.
+- A class you have already played gets nothing new.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, server/test/npcs.test.mjs, server 0.0.113, TASKS.md
+- Rollback revision: `893aca1`
+
+## 2026-12-23 01:14 ET · Grok · GCA V1 v1.0.110: fill the blank ground on both islands
+
+- Open grass around downtown, the south peninsula by Glitch Lanes and the Hip Hugger, Peak City, and the foot of Glitch Peak now has trees, pines, bushes, rocks, and small park benches and lamps.
+- Roads, sidewalks, highways, bridges, buildings, doors, Foster Park, the skatepark, Peak City streets, the ski lift, and the Glitch Run stay clear. Props sit on the ground and use instanced meshes.
+- Files: `games/gca-v1/index.html`.
 - Rollback revision: `893aca1`
 
 ## 2026-12-23 05:40 ET · Grok · GCA V1 v1.0.109: Battle Royale, COD / GTA gunplay, cleaned weapons, sprint-to-slide
