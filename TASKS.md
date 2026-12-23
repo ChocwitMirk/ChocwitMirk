@@ -164,7 +164,20 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- None open. Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
+- **Feels: the magic shops don't say that a wand or rod isn't for your class** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: as a Knight, bought a Snakebite Rod from Azurine and put it in my hand.
+  - What happened: the shop row only says "500". Potions and runes now say "(not for your class)" or "(too high for you)", but wands and rods don't.
+    The rod does go in the hand, and then the game says "Knights can't fight with a snakebite rod. Using fists."
+  - What I expected: the same note in the shop as the potions have.
+  - Class, level and place: Knight, level 20, Carlin
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- **Item text still says "paladin" for the Ranger** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: pointed at a strong mana potion in the backpack.
+  - What happened: "Level 50+ (sorcerer, druid, paladin)". The shop says "Sorcerers, Druids, Rangers".
+  - What I expected: "ranger".
+  - Class, level and place: Knight, level 20, Carlin
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
 ## Waiting for CM
