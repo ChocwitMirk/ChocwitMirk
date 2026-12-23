@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.118 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
-  stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. (PRNUM)
+  stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
 
 ## 0.0.114 (2026-12-22)
 
