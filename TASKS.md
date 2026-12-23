@@ -184,6 +184,22 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **The game sends you to people nobody can visit** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: read what everybody and every item says, then looked up where the people they name stand
+  - What happened: the Captain and Old Hester say that Farmer John sells seeds "on the Mainland". The MIRN ring says that Professor Nullius on the Mainland recharges it, and the orb of enchantment says that Cipfried on the Mainland enchants with it. All three stand on the old mainland (Rookgaard). The Captain's ship goes to Lootalulu, and I found no way from there to the old mainland
+  - Also out of reach because of this: tool upgrades and enchanting (`tools.mjs` allows enchanting only there), Cipfried's blessings, Nullius's quest, and fights between players (`pvpLocked` allows them only there). After you sail you can't go back to the farmer's catalog either, and I found nobody else who sells seeds
+  - What I expected: these people on Lootalulu or Kyra, or a ship to them
+  - Class, level and place: any class, once past the starter islands
+  - Browser and device: read in the game's and server's files; the Captain and Old Hester also asked in the game, in Chromium on Linux
+- **Texts that are out of date or wrong** · new · Freddy (played by Claude), 2026-12-23
+  - Old Hester: "nothing out here will smash it", but raiders do smash houses on Settler's Isle (F8)
+  - Shears: "for shearing sheep, once there are sheep about", and using them says "There are no sheep to shear yet." There are sheep on the islands now
+  - Hilda Hammerhand: the mines are "down the stairs by the hall at the top of the city". The way in that works is at the east end of the top terrace
+  - The level 8 report: "Climb to the Oracle on top of your Home Island", and spells for a human: "pick a class on your Home Island". She also stands in every town
+  - Spelling: "Drunkness rune" should be "Drunkenness rune"
+  - Odd wording: thorn and blight arrows and thorn bolts say "half of its hurt is earth"; "damage" would be clearer
+  - Class, level and place: any
+  - Browser and device: read in the game's file, v0.7.440
 - **On a phone or tablet nothing can be looted, talked to or opened** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
   - **What I did:** played with touch only. I killed a rat and stood next to its body, and stood next to Captain Seahorse.
   - **What happened:** there is no interact button. "E Talk to Captain Seahorse" shows, but tapping it does nothing. "E Loot rat" is above the top edge of the screen, so you don't even see it.
