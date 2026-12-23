@@ -94,7 +94,19 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 **Reports** (newest first)
 
-- None yet.
+- **Any player can turn on god mode with the N key** · new · Freddy (played by Claude), 2026-12-22
+  - What I did: pressed N in the game, without opening the developer menu and without an admin account. Then I double-tapped jump, held it and ran.
+  - What happened: "God mode: invincible. Double-tap jump to fly" came up, and I flew. I went about 8 m up and 20 m across before the server
+    stopped me, and another player saw me up there.
+  - What I expected: nothing, or a message that it's for admins only.
+  - Class, level and place: Druid, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
+- **Esc doesn't close the quest log, and opens Settings behind it** · new · Freddy (played by Claude), 2026-12-22
+  - What I did: pressed M for the quest log, then Esc.
+  - What happened: the quest log stayed open and Settings opened behind it. Pressing M again doesn't close the log either, only its OK button.
+  - What I expected: Esc or M closes the quest log.
+  - Class, level and place: Druid, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
 
 ## Waiting for CM
 
