@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.124 (2026-12-23)
 
 - **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,
-  `soak`), and a wand fired at nothing uses its mana. (PRNUM)
+  `soak`), and a wand fired at nothing uses its mana. ([PR 549](https://github.com/ChocwitMirk/ChocwitMirk/pull/549))
 
 ## 0.0.123 (2026-12-23)
 

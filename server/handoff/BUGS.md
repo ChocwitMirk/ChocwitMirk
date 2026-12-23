@@ -62,7 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
-- Magic Shield and Protector did nothing against players, a wand shot that hit nobody cost no mana, and a bolt in the air was lost when you cast a spell (PRNUM)
+- Magic Shield and Protector did nothing against players, a wand shot that hit nobody cost no mana, and a bolt in the air was lost when you cast a spell (549)
 - Arrows, bolts and stones were gone after a shot, a bow's draw didn't count, aimed crossbow bolts did nothing past 8 m, and arrows in the air were lost when you cast a spell (547)
 - Sweeping blows hurt only one creature, clubs didn't push or stun, and shields didn't stop thrown stones or arrows (543)
 - The Captain's training net was refused on the Home Island, the only place it should work (Freddy, F2)
