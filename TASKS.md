@@ -173,6 +173,12 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A private message without its colon is said out loud** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** typed `/w Newbie Nell psst`, and also `/tell Newbie Nell hi`.
+  - **What happened:** everyone nearby read the whole line, `/w` and all. Only `/w Newbie Nell: psst`, with a colon after the name, is private, and I found nothing in the game that says so.
+  - **What I expected:** a message to me such as "Write it as /w Name: message", and nothing said out loud. The same for any other line that starts with `/` and isn't a command.
+  - **Class, level and place:** Knight, level 20, Settler's Isle
+  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
 - **Feels: the Ranger is far weaker than the other classes** · new · Freddy (played by Claude), 2026-12-23
   - What I did: fought the same creatures with all four classes at level 8, 20 and 40, and shot at a Bear that stood still.
   - What happened: at level 8 an orc takes the Ranger about 20 seconds and 90 of 135 health. The others need 4 to 6 seconds and lose 8 to 27. More than
