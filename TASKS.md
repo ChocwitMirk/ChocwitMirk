@@ -93,7 +93,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | assigned |
+| L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | next |
 | L8 | Pets and mounts: taming, catching with the net, pets fighting and following, riding every mount, and keeping them after logging in again and changing class | assigned |
 | L9 | Players together: party experience and healing, fights between players where they're allowed, and safe zones | assigned |
 | L10 | Many players at once: teach the test bots in `server/tools/bots/` to fight, then measure 10, 25 and 50 players hunting in different places. The numbers to beat are in [S42](server/handoff/S42.md): a tick must stay under 50 ms. Fix what's slow | assigned |
