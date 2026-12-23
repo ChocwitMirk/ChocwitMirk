@@ -234,14 +234,6 @@ the rest to Claude in CM's project.
   - What I expected: to walk in, as in Carlin and Darashia, or a word that the door is locked.
   - Class, level and place: Knight, level 20, Kyra
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
-- **Feels: the home quest sends you to a giant spider at level 20, with little warning** · Q10, needs CM · Freddy (played by Claude), 2026-12-23
-  - What I did: First Mate Gully sends you for the chart at level 20. I went twice as a level 20 Knight (steel helmet and shield, plate armor and legs, skills 60) and fought the Giant Spider.
-  - What happened: I died both times. The second time I went from 315 to 24 health in about 5 seconds and died soon after, having taken 78 of the spider's 1,300 health. Tarantulas were close by as well. At level 60 (885 health) I killed it and got the chart.
-  - What I expected: to be told how dangerous it is, or to be sent later. Freddy says the spider's strength is intended: a Giant Spider is very hard
-    even at level 40 to 50, so please don't weaken it. What's open is whether the quest should send players there at level 20. Gully only says
-    "Mind the spider".
-  - Class, level and place: Knight, level 20; Kyra, the bottom floor of the Rolling Hills caves, at about 37, -162
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. A script did the fighting and never backed off.
 - **The crafting bench opens Settings behind it** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
   - What I did: built a crafting bench, stood at it with the mouse steering the camera, and pressed E. Later I closed the bench with Esc.
   - What happened: the bench opened with the Settings window behind it. After closing the bench, Settings was still open, and my character couldn't move until I clicked Resume.
@@ -280,9 +272,6 @@ the rest to Claude in CM's project.
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
-| Q8 | Mass Healing and healing runes heal nobody else's character, in single player or online. Should Mass Healing heal your party? ([L6](server/handoff/L6.md)) | needs CM |
-| Q9 | Should the dwarven city be a safe zone, as the other four towns on Lootalulu are? ([F4](server/handoff/F4.md)) | needs CM |
-| Q10 | Gully sends players for the sea chart at level 20, but the Giant Spider that guards it kills them in seconds. Freddy says the spider is meant to be that strong ([568](https://github.com/ChocwitMirk/ChocwitMirk/pull/568)). Warn the player, or send them at a higher level? ([F6](server/handoff/F6.md)) | needs CM |
 
 ## Pick-up notes
 
@@ -294,6 +283,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Mass Healing heals your party, the dwarven city is a safe zone, and the sea chart can be taken without fighting the giant spider (CM's answers to Q8, Q9 and Q10)
 - 2026-12-23 · Levi's Claude · Online, everyone sees arrows, spears and stones fly, and creatures turned into chickens ([564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
 - 2026-12-23 · Claude · Santa hats are off for now, and creatures no longer stay invisible ([569](https://github.com/ChocwitMirk/ChocwitMirk/pull/569))
 - 2026-12-23 · Freddy · F9: signing off with two players ([560](https://github.com/ChocwitMirk/ChocwitMirk/pull/560))

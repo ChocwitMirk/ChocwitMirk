@@ -101,4 +101,19 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
   await until('Bertil hunts too', () => stamina(b) < 1000);
   const got = [a, b, c].map((p, i) => p.inv.L.exp - had[i]);
   assert.ok(got[0] > 0 && got[0] === got[1] && got[2] === 0, `shared evenly: ${got}`);
+
+  // Mass Healing (CM: "Heal the party too"): members close by, not strangers, not those too far off, and nobody comes back from the dead
+  const d = await (await person('Dagny', '4.4.4.4', 'druid')).join();
+  change(ctx, [d.me], () => { d.inv.L.exp = ctx.game['app/game/inventory.js'].expForLevel(60); d.inv.changed(); });
+  a.send({ t: 'party', op: 'invite', id: d.id }); await until('an invitation', () => d.got.some((m) => m.t === 'pinv')); d.send({ t: 'party', op: 'accept' });
+  await until('three of them', () => ctx.party.same(b.id, d.id));
+  const mass = async () => { await sleep(80); for (const p of [a, b, c, d]) { p.me.character.hp = 20; p.got.length = 0; } d.me.magic = null; d.me.character.mana = 500; d.send({ t: 'cast', spell: 'massHealing' }); await until('Dagny is healed', () => hp(d) > 25); await sleep(80); };
+  a.to(WILD[0] + 1, WILD[1]); d.to(...WILD); c.to(WILD[0], WILD[1] + 1); b.to(WILD[0] + 12, WILD[1]);
+  a.me.buffs = { paralyze: { from: 0, until: Infinity, mul: 0.5 } };
+  await mass();
+  assert.ok(hp(a) > 25, 'Anna is close by'); assert.ok(!a.me.buffs.paralyze, 'and can walk again');
+  assert.ok(hp(b) <= 25, 'Bertil is too far off'); assert.ok(hp(c) <= 25, 'Cecilia is not in the party');
+  assert.ok(a.said(/Dagny's Mass Healing: \+\d+/)); assert.ok(d.said(/Mass Healing: Anna \+\d+/));
+  for (const p of [a, c, d]) assert.ok(p.got.some((m) => m.t === 'fx' && m.n === 'heal'), 'everyone near sees it');
+  b.to(WILD[0], WILD[1] - 1); b.me.dead = true; await mass(); assert.equal(hp(b), 20); b.me.dead = false;
 });

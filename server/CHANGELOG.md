@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.136 (2026-12-23)
+
+- Mass Healing heals the caster's party members within 4 m, and the others see it (`fx`, sent by the server).
+- Lootalulu's dwarven city is a safe zone: the maps' `safeAreas` now hold it, so creatures keep out and players can sign off there.
+- The sea chart can be taken with the giant spider alive. Its nest is 28 m from the chest, and it no longer wakes hunting.
+
 ## 0.0.135 (2026-12-23)
 
 - **L11b** The page shares arrows, bolts, spears, stones and strike effects (`fx`, only for show), and `cpoly` tells everyone near which

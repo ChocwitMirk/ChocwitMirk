@@ -14,12 +14,14 @@
 
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
+import { nearby } from './players.mjs';
 import { arrived, reward, tell, whom } from './combat.mjs';
 import { addFields, addWall, clearFields, clearWalls } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
 const EARLY = 0.15;     // seconds a cast may come before its cooldown ends (lag)
 const EYES = 3;         // metres further that a rune can be aimed in first person (traceRay in main.js)
+const r2 = (v) => Math.round(v * 100) / 100;
 const LAG = 1.2;        // metres: melee-shaped spells
 
 /** the game's currentKit() for a player on the server */
@@ -140,6 +142,7 @@ export function cast(session, msg, ctx) {
     if (isHeal) cureParalyze(session);
     if (got) session.send({ t: 'sys', kind: 'info', text: `${sp.name}: +${got}` });
     sendStats(ctx, session);
+    if (sp.party && isHeal) healParty(ctx, session, sp, kit, inv);
     return;
   }
 
@@ -195,6 +198,27 @@ function paralyzePlayer(ctx, by, victim, r) {
   const now = ctx.tick.now / 1000;
   (victim.buffs ||= {}).paralyze = { from: now, until: now + r.pvpSecs, mul: r.pvpSpeed, name: by.character.name };
   victim.send({ t: 'buff', kind: 'paralyze', secs: r.pvpSecs, mul: r.pvpSpeed, name: by.character.name });
+}
+/** Mass Healing (healParty in the game): your party members close by are healed as well, each with a roll of their own */
+function healParty(ctx, session, sp, kit, inv) {
+  const c = session.character, P = session.pos, healed = [];
+  if (!ctx.party) return;
+  for (const s of ctx.players.values()) {
+    const o = s.character;
+    if (s === session || !s.pos || s.area !== session.area || s.dead || !(o.hp > 0) || !ctx.party.same(c.id, o.id)) continue;
+    if (Math.hypot(s.pos.x - P.x, s.pos.z - P.z) > sp.party + LAG || Math.abs(s.pos.y - P.y) > 3) continue;
+    const before = o.hp;
+    o.hp = Math.min(maxHp(o, ctx), o.hp + Math.round(ctx.game['app/data/spells.js'].rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
+    cureParalyze(s);
+    const got = Math.round(o.hp - before);
+    if (got) { healed.push(`${o.name} +${got}`); s.send({ t: 'sys', kind: 'info', text: `${c.name}'s ${sp.name}: +${got}` }); }
+    sendStats(ctx, s);
+    // the green sparks on them, for everyone who sees them and for themselves
+    const show = { t: 'fx', from: c.id, ar: s.area, o: 's', n: 'heal', a: [[r2(s.pos.x), r2(s.pos.y), r2(s.pos.z)], {}] };
+    s.send(show);
+    for (const near of nearby(ctx, s, 60)) if (near !== s && (near === session || near.sees.has(s))) near.send(show);
+  }
+  if (healed.length) session.send({ t: 'sys', kind: 'info', text: `${sp.name}: ${healed.join(', ')}` });
 }
 function cureParalyze(session) {
   if (!session.buffs?.paralyze) return;
