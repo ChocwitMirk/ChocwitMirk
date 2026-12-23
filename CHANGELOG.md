@@ -1,3 +1,11 @@
+## 2026-12-23 00:08 ET · Grok · GCA V1 v1.0.108: bowling and Hip Hugger on the start island, skatepark off the road, smaller Peak island
+
+- Glitch Lanes and the Hip Hugger now stand on open ground north of downtown on the start island. You can still walk up, go in, and come back out. The Hip Hugger still has the dancers, the dirty cop, and his quest.
+- Foster Park Skatepark sat in the west highway because lot search only saw street tiles. It now sits on grass north of the gazebo, clear of the road.
+- The big west island is trimmed to Glitch Peak, Peak City, and the Route 73 / Kokomo Beach / bridge landing. Empty land west, north, and south of the mountain is water again. The mountain, Peak City, and the bridge still sit on dry ground.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `0d5442b`
+
 ## 2026-12-23 00:06 ET · Claude · Looting Legends v0.7.413: online, you start as a level 1 human and choose a class at level 8
 CM: "The game should spawn you in at lvl 1 as a regular human just like it was on the browser version? once you reach lvl 8 you can choose which class you want to lvl up."
 - New online characters start at level 1 as a human, without choosing a class.
