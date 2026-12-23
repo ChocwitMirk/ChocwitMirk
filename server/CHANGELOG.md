@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.126 (2026-12-23)
 
 - **L7** All the runes, compared with single player: Paralyze on players, wild growth can be cut (`chop`), fields and walls are told to
-  whoever comes later, bombs hurt once at a time, and aiming in first person counts. (PRNUM)
+  whoever comes later, bombs hurt once at a time, and aiming in first person counts. ([PR 553](https://github.com/ChocwitMirk/ChocwitMirk/pull/553))
 
 ## 0.0.125 (2026-12-23)
 

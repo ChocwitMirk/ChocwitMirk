@@ -93,7 +93,6 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | next |
 | L8 | Pets and mounts: taming, catching with the net, pets fighting and following, riding every mount, and keeping them after logging in again and changing class | assigned |
 | L9 | Players together: party experience and healing, fights between players where they're allowed, and safe zones | assigned |
 | L10 | Many players at once: teach the test bots in `server/tools/bots/` to fight, then measure 10, 25 and 50 players hunting in different places. The numbers to beat are in [S42](server/handoff/S42.md): a tick must stay under 50 ms. Fix what's slow | assigned |
@@ -214,6 +213,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · All the runes online: Paralyze on players, cutting Wild Growth, seeing fields and walls laid before you came, and five smaller fixes ([553](https://github.com/ChocwitMirk/ChocwitMirk/pull/553))
 - 2026-12-23 · Levi's Claude · A Druid online: every spell, rod, healing and poison compared with single player; a healing rune heals the creature you aim at ([551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
 - 2026-12-23 · Levi's Claude · A Sorcerer fights online as in single player: Magic Shield and Protector work against players, and every wand shot uses its mana ([549](https://github.com/ChocwitMirk/ChocwitMirk/pull/549))
 - 2026-12-23 · Levi's Claude · A Ranger's shots work online as in single player: arrows you can pick up again, drawing the bow, aiming, and walls ([547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
