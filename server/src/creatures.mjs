@@ -305,10 +305,13 @@ export function createAreaCreatures(ctx, areaKey) {
         let k = known.get(r);
         if (!k) {
           if (d2 > SEE * SEE) continue;
-          known.set(r, (k = { tag: undefined, at: -1, again: false }));
+          known.set(r, (k = { tag: undefined, poly: 0, at: -1, again: false }));
           session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
         } else if (d2 > UNSEE * UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
         if (r.tag !== k.tag) { k.tag = r.tag; session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
+        // Turned into a chicken: everyone near sees it, and so does whoever comes near later
+        if (r.poly && r.polyUntil !== k.poly && r.polyUntil > sim.clock) { k.poly = r.polyUntil; session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) }); }
+        else if (k.poly && !r.poly) { k.poly = 0; session.send({ t: 'cpoly', nid: r.nid, secs: 0 }); }
         // Creatures are nearly all a player downloads, so (L10): the far ones 5 times a second, and only what changed, and once more
         // after that, so their game sees it stand still.
         if (d2 > NEAR * NEAR && k.at >= 0 && ((turn >> 1) + r.nid) % 2) continue;

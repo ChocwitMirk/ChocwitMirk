@@ -139,7 +139,7 @@ const pos = shape({ x: coord, y: height, z: coord, yaw });
 
 // ---------- client to server
 
-const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast'];
+const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];
 
 const CLIENT = {
   enter: { token: str(1, 200, /^[A-Za-z0-9_-]+$/), characterId: id, protocol: int(0, 1000), gameVersion: str(1, 32, /^[\x20-\x7e]+$/) },
@@ -224,6 +224,7 @@ const SERVER = {
   st: { p: list(row(id, coord, height, coord, yaw, anim), 1000) },
   join: LOOK_FIELDS,
   leave: { id, puff: opt(bool) },
+  cpoly: { nid: id, secs: num(0, 3600) },
   cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },

@@ -238,3 +238,23 @@ test('the remembered ground is the game\'s, and a floor that goes is noticed wit
   h = -Infinity; b.clock += 0.6;
   assert.equal(b.ground(1.5, 2.5, 3), null);
 });
+
+test('a creature turned into a chicken is one for everyone near, and for who comes near later', async () => {
+  const { ctx } = makeCtx();
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard'), r = C.all[0];
+  const a = player(ctx, 1, r.x + 5, r.z), b = player(ctx, 2, r.x + 500, r.z + 500);
+  run(ctx, 0.2);
+  C.sim.polymorph(r, 20); run(ctx, 1);
+  const told = (p) => p.sent.filter((m) => m.t === 'cpoly' && m.nid === r.nid);
+  assert.equal(told(a).length, 1, 'once, not on every tick');
+  assert.ok(told(a)[0].secs > 19 && told(a)[0].secs <= 20);
+  assert.equal(told(b).length, 0);
+  const late = player(ctx, 3, r.x + 8, r.z); run(ctx, 0.3);
+  assert.ok(told(late)[0].secs < 19.5, 'only what is left of it');
+  C.sim.polymorph(r, 20); run(ctx, 0.3);
+  assert.equal(told(a).length, 2, 'a second rune starts it again');
+  r.polyUntil = C.sim.clock; run(ctx, 0.3);
+  assert.equal(told(a).at(-1).secs, 0, 'and everyone hears when it is over');
+  assert.equal(told(a).length, 3);
+});

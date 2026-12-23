@@ -62,6 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Online, a creature you turned into a chicken stayed one on your screen for good, and other players never saw it change, or your arrows, spears and stones fly (564)
 - Online, quick sword and fist combos lost some of their blows (561)
 - L10: every creature within 90 m was sent to every player 10 times a second, also when it stood still. (559)
 - L9: a raised shield did nothing against players, pings stayed with their maker, and spells used no stamina online. (556)
