@@ -40,7 +40,9 @@ the part below that fits you.
 5. **When you finish**, in the same pull request: move the job to "Finished" below, add an entry at the top of
    [CHANGELOG.md](CHANGELOG.md), and mark the pull request ready for review. Server changes also get a line in
    [server/CHANGELOG.md](server/CHANGELOG.md), and bugs go in the [bug list](server/handoff/BUGS.md).
-6. **Leave merging to CM**, and don't push to `main`, unless CM told you that you may.
+6. **Don't merge, and don't push to `main`.** Claude in CM's project checks each finished pull request for Looting Legends, runs the tests and
+   merges it. Keep it a draft until it's ready, and keep fixes small. Anything that changes how the game plays (balance, rules, new
+   features) waits for CM's yes, so say so at the top of the pull request.
 
 **Running low on time or usage?** Stop early enough to push what you have, even half done. Set the job to `paused` and write under
 "Pick-up notes" what's done, what's next, your branch, and how to test it. The next helper should need nothing else.
@@ -48,7 +50,7 @@ the part below that fits you.
 **Can't use GitHub?** Tell CM which job you want and what you found. CM or another helper will put it on this page.
 
 Status is one of: `open` (anyone can take it), `assigned` (has a name, not started), `in progress`, `paused` (anyone can continue it),
-`in review` (waiting for CM to merge), `needs CM` (don't start before CM decides).
+`in review` (waiting to be checked and merged), `needs CM` (don't start before CM decides).
 
 ## Jobs
 
