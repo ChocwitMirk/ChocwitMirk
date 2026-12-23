@@ -1,33 +1,38 @@
-## 2026-12-23 02:17 ET · Claude · Looting Legends server 0.0.118: the Captain's training net works
+## 2026-12-23 02:17 ET · Claude · Looting Legends server 0.0.119: the Captain's training net works
 - Online, Captain Seahorse's training net catches a small creature on the Home Island, as he says. Before, the server refused it there (Freddy's report).
 - Merged with it: the three changes below from Levi's Claude, and Freddy's reports on raids, poison and the first two islands (server/handoff/F8.md and F2.md).
 - Files: server/src/pets.mjs, server/test/pets.test.mjs, TASKS.md, server/handoff/BUGS.md.
-- Rollback revision: `e78660e`
+- Rollback revision: `2cb209c`
 
-## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.420: spears can be thrown online
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.421: spears can be thrown online
 - Online, a spear can be thrown as in single player. The longer you wind up, the harder and further it goes. A hit stays in the creature and falls beside it when it dies; a miss sticks in the ground. Anyone can take it.
 - It breaks after 3 to 10 throws, and remembers how often it was thrown. The next one from your backpack goes straight in your hand.
-- Files: games/looting-legends-playtest/index.html, server/src/spears.mjs (new), combat.mjs, inventory.mjs, server/test/spears.test.mjs, server/handoff/L2.md. Server 0.0.117.
-- Rollback revision: `e78660e`
+- Files: games/looting-legends-playtest/index.html, server/src/spears.mjs (new), combat.mjs, inventory.mjs, server/test/spears.test.mjs, server/handoff/L2.md. Server 0.0.118.
+- Rollback revision: `2cb209c`
 
-## 2026-12-23 02:00 ET · Levi's Claude · Looting Legends v0.7.419: special arrows and bolts work online
+## 2026-12-23 02:00 ET · Levi's Claude · Looting Legends v0.7.420: special arrows and bolts work online
 - Online, venom arrows and bolts poison, blast ones hurt everything around, ember ones burn, rime ones slow and storm ones jump to a second creature. Before, they did only their plain damage.
 - A storm arrow no longer uses up two arrows.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/poison.mjs, server/test/ammo.test.mjs, server/handoff/L1.md. Server 0.0.116.
-- Rollback revision: `e78660e`
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/poison.mjs, server/test/ammo.test.mjs, server/handoff/L1.md. Server 0.0.117.
+- Rollback revision: `2cb209c`
 
-## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.418: online, deer spread out over the island as in single player
+## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.419: online, deer spread out over the island as in single player
 - Online, deer no longer stand bunched up in small herds. They spread out over their whole island, as in single player, and so do nomads. There are as many as before.
 - One that comes back appears at least 12 m away from every player.
 - Single player plays the same: its rule moved to a list that the page and the server share.
-- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.115). PR 531.
-- Rollback revision: `e78660e`
+- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.116). PR 531.
+- Rollback revision: `2cb209c`
 
 ## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
 - A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
 - Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
 - Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
 - Rollback revision: `9d2a28d`
+
+## 2026-12-23 02:20 ET · Claude · Looting Legends v0.7.418: no logging out right after a battle
+CM's rule: no logging out and no sleeping in a bed within 60 seconds of a battle with a creature or a player.
+- The Log out button and beds say how many seconds are left. Online the server decides, and closing the game beside a bed doesn't protect you until the time is over.
+- Files: games/looting-legends-playtest/index.html, server/src/sleepers.mjs, server/src/players.mjs, server/src/pvp.mjs, server/shared/protocol.mjs, server 0.0.115
 
 ## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
 

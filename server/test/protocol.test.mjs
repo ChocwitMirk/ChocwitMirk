@@ -50,7 +50,7 @@ const GOOD_SERVER = {
   pet: { t: 'pet', nid: 9, owner: 4, id: 'pabc12', name: 'Nibbles', level: 3, ride: false },
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
-  skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, wall: { t: 'wall', look: 'magic', x: 1, y: 0, z: 2, secs: 20 }, field: { t: 'field', kind: 'fire', x: 1, y: 0, z: 2, secs: 120 }, buff: { t: 'buff', kind: 'speed', secs: 33, mul: 1.3, name: 'Haste' }, marks: { t: 'marks', eyes: 'red', left: 3600, bounty: 500 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
+  battle: { t: 'battle', secs: 60, stay: true }, skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, wall: { t: 'wall', look: 'magic', x: 1, y: 0, z: 2, secs: 20 }, field: { t: 'field', kind: 'fire', x: 1, y: 0, z: 2, secs: 120 }, buff: { t: 'buff', kind: 'speed', secs: 33, mul: 1.3, name: 'Haste' }, marks: { t: 'marks', eyes: 'red', left: 3600, bounty: 500 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
   class: { t: 'class', vocation: 'knight', legend: { exp: 4200, bag: [], equip: {} }, look: { height: 1 }, fresh: true },
   invset: { t: 'invset', slots: { mine: { bag: [2148], equip: {} }, shared: { chest: [] } } }, items: { t: 'items', add: [[7, 2148, 100, 1, 0, 2]], gone: [3], packs: [[7, 4, 'Anna']] },
   body: { t: 'body', corpse: 9, x: 1, y: 0, z: 2, items: [[0, 2148, 12]] },
