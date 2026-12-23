@@ -1,3 +1,14 @@
+## 2026-12-23 13:18 ET · Levi's Claude · Looting Legends v0.7.440: blocked places opened, and online plays much more like single player
+- **Places nobody could get into:** the dwarven halls' front door, the crater stairs, the mine, three houses in Venore, two in Carlin, 22 in the dwarven city, and two piers that ended short of the shore. (L12)
+- **Pushing against a house wall on the Mainland no longer takes you through it**, in single player too. (L14)
+- **Online remembers** Grizzly Adams' missions, your calling card, the map you uncovered and your spell choices. (L13)
+- **A bad connection** no longer pulls you back, throws you off or loses your blows, and a bite can be seen coming and parried. (L14)
+- **Other players** look on your screen as on their own: swings, bows, casts, blocks, falling when they die, riding and the Stealth rune. (L16)
+- **Creatures online** walk, stagger, talk, heal and cast as in single player, and don't stand on ore veins. (L17)
+- Many players arriving at once no longer slow the server, and maps with caves open faster. (L15, L18)
+- PRs 577, 579, 583, 585 to 588, tested together. Server 0.0.137.
+- Rollback revision: `95e6b0c`
+
 ## 2026-12-23 08:38 ET · Claude · Looting Legends v0.7.439: Mass Healing heals your party, a safe dwarven city, and a fairer sea chart
 - **Mass Healing heals your party too** (CM: "Heal the party too"): every member within 4 m, and it ends their paralysis. The ring grows as far as it heals. Online and in games with friends.
 - **Lootalulu's dwarven city is a safe zone** (CM: "Make it safe"), from the depot square up the mountain and through King's Street: no wild creatures, no fights outside a party, and safe to sign off.
