@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.122 (2026-12-23)
+
+- Players can change their own password: **Change Password** at your characters, or `POST /api/password`. Every other login of the account ends, and whoever is playing on it is signed out. The `account` command of the server window signs them out too.
+- Opened supply drops stay opened after a restart. (PR_LINK)
+
 ## 0.0.121 (2026-12-23)
 
 - Two archery and equipment shops, in the dwarven city and in Kyra's coastal city. They sell bows, ammunition and plain gear and buy
