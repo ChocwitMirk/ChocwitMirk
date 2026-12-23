@@ -1,3 +1,12 @@
+## 2026-12-23 02:40 ET · Grok · GCA V1 v1.0.106: Hip Hugger black eyes, three stage dancers, dirty cop restored
+
+- The Hip Hugger dancers now have the Default Character's black eyes. The dancer mesh has no eye texture (`BakedMaterial` was painted tan in v1.0.105), so two black vertical-oval eyes sit on the `spine.005` head bone and follow every pose.
+- Only four dancers: three on the stage facing the dance floor (tipping still works) and one in the corner dancing on the dirty cop's lap. The extra floor dancers are gone.
+- The dirty cop and his quest line went missing because the DJ, bartender and cop are Leafling figures cloned from the police cop template. `clubPeople()` asked for those figures once, on entry. `figure()` returns nothing until that template is ready, and nothing asked again, so a visit that started before the template finished left the club without staff and without the secret mission. Club entry now starts and waits for the template, and the club keeps trying until the DJ, bartender, dirty cop and lap dancer are in.
+- The dirty cop sits on the south-east corner couch. Walk up, take his picture, and the rest of the v1.0.74 mission is the same: wife line, photo, 4.5 seconds to get out, or he stands up and shoots.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `7f0dc09`
+
 ## 2026-12-22 22:45 ET · Claude · Motorcycle Metalhead Apocalypse: Batflies stay out of buildings, and a smoother game
 Freddy: "the bat creatures shouldnt be able to fly into buildings and the game needs to run smoother"
 - Batflies now collide with walls, towers, cars and trees while flying, and steer over or around them. Whole building footprints are closed to them, including doorways, windows and open garage sides, and they no longer hang from ceilings indoors. They can still land on roofs.
