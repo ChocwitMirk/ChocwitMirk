@@ -1,3 +1,9 @@
+## 2026-12-23 07:40 ET · Claude · Looting Legends v0.7.424: home raids start at level 20
+- CM: no home raids below level 20, zombie raids from level 30 and fire raids from level 40. Goblins, trolls, wolves and Cyclopes can come from 20, Frost Giants from 30 as before.
+- What counts is the level of the class you're playing, in single player too. The notices in the game say so.
+- Files: games/looting-legends-playtest/index.html, server/test/raids.test.mjs, TASKS.md (server 0.0.122).
+- Rollback revision: `82aed89`
+
 ## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
 - Durgan Ironbeard in the dwarven city on Lootalulu and Scarlet Anne in Kyra's coastal city sell bows, crossbows, spears, arrows, bolts and plain weapons, shields and armour. Knight armour and better still has to be found (CM's request).
 - They buy about 200 kinds of found gear for a fifth of its new price, at most 1,000 gold each. They don't buy the first weapons, arrows or bolts, and never what you wear.

@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.122 (2026-12-23)
+
+- **CM's answer to Q6** No home raids below level 20, zombie raids from level 30, fire raids from level 40 (game v0.7.424)
+
 ## 0.0.121 (2026-12-23)
 
 - Two archery and equipment shops, in the dwarven city and in Kyra's coastal city. They sell bows, ammunition and plain gear and buy
