@@ -91,6 +91,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
 | server → client | `cpoly` | `nid`, `secs` | This creature looks like a chicken for `secs` more seconds (Polymorph). Sent to everyone near, again when the rune is used on it again, and to who comes near later. `secs` 0: it is itself again |
+| server → client | `cstun` | `nid`, `secs`, `worn?` | This creature is stunned for `secs` more seconds: stars round its head. `worn`: it is a wolf or bear that is worn out, so you can feed it (`pet` `feed`). Sent like `cpoly` |
 
 ### Pets and mounts (M3)
 
@@ -274,5 +275,6 @@ number of backpack slots).
   you get a `sys` line saying it was sent, or that the player isn't online.
 - An admin's `/goto <area> [x z [y]]` or `/goto <character>` teleports them there: `area` or `fix`, and a `sys` line with the answer.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
+- Any other line that starts with `/` and isn't a command is not passed on: you get a `sys` warning saying how to write it.
 
 Later tasks add messages for voice-chat setup. Add them here first.

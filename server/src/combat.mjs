@@ -329,6 +329,17 @@ function loadedAmmo(ctx, inv, weapon) {
   for (const id of L.bag) { const a = AMMO_BY_ID.get(id); if (a && a.ammo === kind && inv.coins(id) > 0) return a; }
   return { gift: kind, id: kind === 'bolt' ? 2543 : 2544 };
 }
+/** the arrow or bolt for this shot. A character without any gets 100 with the first shot, once for each kind. null: told why not */
+function ammoOrGift(ctx, session, inv, weapon) {
+  const ammo = loadedAmmo(ctx, inv, weapon), kind = ammo?.gift, L = inv.L;
+  if (!kind) return ammo;
+  if (L.ammoGift?.[kind]) { warn(session, `You have no ${kind}s. Grizzly Adams sells them.`); return null; }
+  let got = false;
+  change(ctx, [session], () => { got = inv.give(ammo.id, 100); if (got) { L.ammoGift = { ...L.ammoGift, [kind]: 1 }; inv.changed(); } });
+  if (!got) { warn(session, `Make room in your backpack for your first ${kind}s.`); return null; }
+  session.send({ t: 'sys', kind: 'info', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.` });
+  return ctx.game['app/data/ammo.js'].AMMO_BY_ID.get(ammo.id);
+}
 
 /** what a special arrow or bolt does to the creature it hit (main.js shotLands): poison, fire or cold. Returns the word over it */
 function ammoEffect(ctx, C, session, r, ammo, level) {
@@ -432,16 +443,8 @@ function shoot(ctx, session, msg, r, C) {
   }
 
   // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls
-  let ammo = loadedAmmo(ctx, inv, weapon);
-  if (ammo && ammo.gift) {
-    const L = inv.L, gift = L.ammoGift || {};
-    if (gift[ammo.gift]) return warn(session, ammo.gift === 'bolt' ? 'You have no bolts. Grizzly Adams sells them.' : 'You have no arrows. Grizzly Adams sells them.');
-    const id = ammo.id, kind = ammo.gift;
-    change(ctx, [session], () => { (L.ammoGift ||= {})[kind] = 1; inv.give(id, 100); inv.changed(); });
-    session.send({ t: 'sys', kind: 'info', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.` });
-    ammo = A.AMMO_BY_ID.get(id);
-    if (!ammo || inv.bagIndex(id) < 0) return;
-  }
+  const ammo = ammoOrGift(ctx, session, inv, weapon);
+  if (!ammo) return;
   const power = ready();
   if (power === null) return;
   const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
@@ -482,7 +485,7 @@ function shootAir(session, msg, ctx) {
   let id, ammo = null;
   if (move.shot === 'wand') return castAir(ctx, session, inv, weapon, move, now);
   if (move.stone) id = weapon && weapon.id === SNOWBALL ? SNOWBALL : SMALL_STONE;
-  else { ammo = loadedAmmo(ctx, inv, weapon); if (!ammo || ammo.gift) return; id = ammo.id; }
+  else { ammo = ammoOrGift(ctx, session, inv, weapon); if (!ammo) return; id = ammo.id; }
   const i = inv.bagIndex(id);
   if (i < 0 || drawn(session, now, drawOf(G, move, weapon, msg)) === null) return;
   change(ctx, [session], () => { inv.takeOne(i); inv.changed(); });

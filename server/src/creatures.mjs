@@ -327,6 +327,8 @@ export function createAreaCreatures(ctx, areaKey) {
     o.turn = turn;
     return o;
   };
+  // stunned (stars round its head), or worn out so it can be fed. secs 0: over before its time
+  const stunOf = (r) => ({ t: 'cstun', nid: r.nid, secs: r2(Math.max(0, r.stunUntil - sim.clock)), ...(r.tame?.calm && { worn: true }) });
   function send(sessions, dt) {
     turn++;
     const parts = dt * SEND_HZ > 0.9 ? 1 : 2;   // 20 ticks a second make 10 sends
@@ -347,6 +349,7 @@ export function createAreaCreatures(ctx, areaKey) {
         // Turned into a chicken: everyone near sees it, and so does whoever comes near later
         if (r.poly && r.polyUntil !== k.poly && r.polyUntil > sim.clock) { k.poly = r.polyUntil; session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) }); }
         else if (k.poly && !r.poly) { k.poly = 0; session.send({ t: 'cpoly', nid: r.nid, secs: 0 }); }
+        if ((r.stunUntil || 0) !== k.stun) { if (r.stunUntil > sim.clock || k.stun > sim.clock) session.send(stunOf(r)); k.stun = r.stunUntil || 0; }
         // Creatures are nearly all a player downloads, so (L10): the far ones 5 times a second, and only what changed, and once more
         // after that, so their game sees it stand still.
         if (d2 > NEAR * NEAR && k.at >= 0 && ((turn >> 1) + r.nid) % 2) continue;
@@ -356,10 +359,11 @@ export function createAreaCreatures(ctx, areaKey) {
       if (news.length > NEWS) news.sort((a, b) => a[0] - b[0]);
       for (const [, r] of news.slice(0, NEWS)) {
         const o = rowOf(r);
-        known.set(r, { tag: r.tag, poly: r.poly ? r.polyUntil : 0, at: turn, again: true });
+        known.set(r, { tag: r.tag, poly: r.poly ? r.polyUntil : 0, stun: r.stunUntil || 0, at: turn, again: true });
         session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
         if (r.tag) session.send(r.tag);
         if (r.poly && r.polyUntil > sim.clock) session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) });
+        if (r.stunUntil > sim.clock) session.send(stunOf(r));
         seenRows.push(o.row);
       }
       for (const r of known.keys()) {

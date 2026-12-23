@@ -16493,7 +16493,7 @@ function chatLine(text) {
   const t = String(text || '').trim().slice(0, 255); let m;
   if ((m = /^\/(?:y|yell)\s+(.+)$/i.exec(t))) return { ch: 'yell', text: m[1] };
   if ((m = /^\/p\s+(.+)$/i.exec(t))) return { ch: 'party', text: m[1] };
-  if ((m = /^\*([^*]{2,20})\*\s*(.+)$/.exec(t)) || (m = /^\/(?:w|pm|msg)\s+([^:]{2,20}):\s*(.+)$/i.exec(t))) return { ch: 'pm', to: m[1].trim(), text: m[2] };
+  if ((m = /^\*([^*]{2,20})\*\s*(.+)$/.exec(t)) || (m = /^\/(?:w|pm|msg|tell|whisper)\s+([^:]{2,20}):\s*(.+)$/i.exec(t))) return { ch: 'pm', to: m[1].trim(), text: m[2] };
   return t ? { ch: 'say', text: t } : null;
 }
 
@@ -16511,7 +16511,7 @@ const { PROTOCOL, serverAddress, packAnim, unpackAnim, chatLine } = __M["app/net
 
 const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
 // what the server tells everyone near: each game draws it for itself and doesn't pass its sparks on
-const TOLD_TO_ALL = new Set(['hit', 'thrown', 'cdoes', 'field', 'wall', 'cleared', 'plots', 'plants', 'bridge', 'airdrops', 'body', 'cspawn', 'cs', 'cgone', 'cpoly', 'pieces', 'nodes', 'decor', 'fx']);
+const TOLD_TO_ALL = new Set(['hit', 'thrown', 'cdoes', 'field', 'wall', 'cleared', 'plots', 'plants', 'bridge', 'airdrops', 'body', 'cspawn', 'cs', 'cgone', 'cpoly', 'cstun', 'pieces', 'nodes', 'decor', 'fx']);
 const AT_WRAP = 100000, LATE_MAX = 0.6;   // a player's clock in `move` and `st` (ms, starts over); the furthest behind another player is drawn (s)
 const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
 // a creature's body is made NEAR metres before the creature distance and taken away AWAY past it, LOADING at a time, BODIES at
@@ -16740,6 +16740,12 @@ class ServerNet extends Net {
       if (s !== this.lookSent && this._out({ t: 'look', look })) this.lookSent = s;
     }, 400);
   }
+  /** a creature the server says is stunned, or worn out and ready to be fed: stars round its head until then */
+  _stunned({ r, stun }) {
+    const C = this.ctx.creatures, secs = stun.until - performance.now() / 1000;
+    r.stunUntil = 0; r.worn = stun.worn;
+    if (secs > 0) C.stun(r, secs, true);
+  }
   say(text) {
     const m = chatLine(text); if (!m || !this.on) return;
     if (this._out({ t: 'chat', ...m }) && m.ch === 'pm') this._chatLine('To ' + m.to, m.text);   // say and yell come back from the server
@@ -16786,6 +16792,7 @@ class ServerNet extends Net {
       case 'cdoes': { const w = this.wild.get(m.nid); if (w && w.r && !w.r.dead) this.ctx.creatureDoes(w.r, m); break; }
       case 'cs': this._cs(m.c); break;
       case 'cgone': this._cgone(m); break;
+      case 'cstun': { const w = this.wild.get(m.nid); if (w) { w.stun = { until: performance.now() / 1000 + m.secs, worn: !!m.worn }; if (w.r) this._stunned(w); } break; }
       case 'cpoly': { const w = this.wild.get(m.nid); if (w) { w.polyUntil = performance.now() / 1000 + m.secs; if (w.r) { if (m.secs > 0) this.ctx.creatures.polymorph(w.r, m.secs); else this.ctx.creatures._unpoly(w.r); } } break; }   // v0.7.434
       case 'hit': this._hit(m); break;
       case 'thrown': { const w = this.wild.get(m.from), rp = m.to === this.myId ? null : this.remotes.get(m.to); if (w && w.r && this.ctx.thrown && (rp || m.to === this.myId)) this.ctx.thrown(w.r, rp && rp.view.root.position, m.look, m.secs, m.big); break; }   // v0.7.421
@@ -16907,6 +16914,7 @@ class ServerNet extends Net {
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
       if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
       if (w.pet) this.ctx.petLook(w);
+      if (w.stun) this._stunned(w);
       const chicken = (w.polyUntil || 0) - performance.now() / 1000; if (chicken > 0) C.polymorph(r, chicken);
       this._wildNow(w);
     }).catch((e) => { w.failed = true; console.warn('server creature', w.kind, e); }).finally(() => { w.loading = false; this.loading--; });
@@ -24160,8 +24168,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
   _dropBar(r) { if (!r.bar) return; r.root.remove(r.bar.sp); r.bar.tex.dispose(); r.bar.sp.material.dispose(); r.bar = null; }
   // v0.7.281 (L): a stunning punch: it staggers on the spot with stars circling its head and can't move or bite for `secs`
-  stun(r, secs = 2) {
-    if (r.dead || r.mirror) return;
+  // (told: the server said so, for a creature it runs)
+  stun(r, secs = 2, told = false) {
+    if (r.dead || (r.mirror && !told)) return;
     r.stunUntil = Math.max(r.stunUntil || 0, this.clock + secs);
     r.atkT = Math.max(r.atkT || 0, secs);
     if (!r.stunStars) {
@@ -24244,6 +24253,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.bar) this._drawBar(r);
     if (!farM) { if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); }
     if (r.onceT > 0 && r.speed > 0.12 && /^dance/.test(r.cur)) r.onceT = 0;   // a cow that walks on stops dancing
+    if (r.stunStars) this._stunFx(r);
     this._tickSay(r, dt);
     r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
   }
@@ -46319,6 +46329,7 @@ const MIN = 60 * 1000, HOUR = 60 * MIN;
 const WATER_MS = 6 * HOUR;       // one watering keeps a plot wet for 6 real hours (a "day", Stardew style). PROVISIONAL
 const CAN_MAX = 40;              // waterings per full can
 const MAX_PLOTS_PER_OWNER = 300;
+const DIG_UP = { after: 500, within: 6000 };   // ms: the second swing that digs up a plant that grows back
 const STAGES = 4;                // 0 seed, 1 sprout, 2 young plant, 3 ripe
 
 // grow / regrow: hours of wet real time. n: harvest size. value: rough worth (gold) for shops later. PROVISIONAL
@@ -46450,7 +46461,17 @@ class CropWorld {
     }
     if (a.type === 'clear') {           // the pick: an empty plot goes back to plain ground
       if (!p) return { ok: false };
-      if (p.crop) return { ok: false, msg: 'Something is growing there. Harvest it first.' };
+      if (p.crop) {
+        const C = CROPS[p.crop];
+        if (!C.regrow || ripe(advance(p, now))) return { ok: false, msg: 'Something is growing there. Harvest it first.' };
+        // one that grows back never leaves the plot empty by itself: the pick digs it up, at the second swing
+        const asked = this.asked || (this.asked = new Map()), q = asked.get(a.by), since = q && q.id === p.id ? now - q.at : Infinity;
+        if (since > DIG_UP.within) asked.set(a.by, { id: p.id, at: now });
+        if (since < DIG_UP.after || since > DIG_UP.within) return { ok: false, msg: `Swing the pick again to dig up the ${C.name}. It would grow back by itself.` };
+        asked.delete(a.by);
+        Object.assign(p, { crop: 0, stage: 0, grownMs: 0, plantedAt: 0, at: now });
+        return { ok: true, plot: p, dug: C.name };
+      }
       delete P[p.id];
       return { ok: true, removed: p.id };
     }
@@ -46473,7 +46494,7 @@ __M["app/game/crops.js"] = (() => {
 //      The can holds CAN_MAX waterings; use it facing water to fill it.
 //   4. Harvest: press the context button at a ripe plant, or swing a scythe or sickle over your crops.
 //      Some crops grow back for more harvests.
-//   5. Pick (2553): breaks an empty plot back into plain ground.
+//   5. Pick (2553): breaks an empty plot back into plain ground. A plant that grows back is dug up by swinging twice.
 // Most crops take an hour or two of wet real time; the valuable ones (grapes, melon, pumpkin) take many hours.
 // They keep growing while the game is closed, as long as the soil is wet.
 //
@@ -52637,7 +52658,7 @@ const lowName = (c) => c.def.name.toLowerCase();
 const anOf = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
 function mountFoodIn(M) { for (const id of M.food) { const i = inv.bagIndex(id); if (i >= 0) return { id, i }; } return null; }
 function mountFoodNames(M) { const n = [...new Set(M.food.map((id) => itemById(id).name))]; return n.length > 1 ? n.slice(0, -1).join(', ') + ' or ' + n[n.length - 1] : n[0]; }
-function wornOut(c) { return c.stunUntil > creatures.clock && c.tame && c.tame.calm; }
+function wornOut(c) { return c.stunUntil > creatures.clock && (ONLINE ? c.worn : c.tame && c.tame.calm); }
 function followerFull() { return Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS; }
 // every frame: wild mounts that drop into red health give up for a moment; checks for getting off
 let mountTickT = 0;
@@ -52670,19 +52691,30 @@ function mountContext(P) {
   if (tride || seat || cartRide || carry.held || corpses.dragging) return null;
   const pet = lookedPet(MOUNT.ride);
   if (pet && mountDef(pet) && !pet.dead) return { label: 'Ride ' + petTitle(pet), run: () => mountStart(pet) };
-  let best = null, bd = MOUNT.reach;
+  return feedContext(P, false);
+}
+// Feeding a creature to tame it. tired: only one that is worn out, which keeps still for a few seconds: that goes before your own
+// mount, arrows on the ground and everything else, if you have its food and room for it.
+function feedContext(P, tired) {
+  if (mount || tride || seat || cartRide || carry.held || corpses.dragging) return null;
+  let best = null, bd = tired ? MOUNT.reach + 2 : MOUNT.reach;
   for (const c of creatures.list) {
     const M = mountDef(c);
-    if (!M || c.dead || c.pet || c.friend || c.mirror || c.npc || Math.abs(c.y - P.y) > 1.6) continue;
-    if (M.wild && !wornOut(c)) continue;
+    if (!M || c.dead || c.pet || c.friend || !c.mirror !== !ONLINE || c.npc || Math.abs(c.y - P.y) > 1.6) continue;
+    if (M.wild ? !wornOut(c) : tired) continue;
     const d = Math.hypot(c.x - P.x, c.z - P.z) - (c.radius || 0.3);
     if (d < bd) { bd = d; best = c; }
   }
   if (!best) return null;
   const M = mountDef(best), T = best.tame, n = T ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
+  if (tired && (!food || followerFull())) return null;
+  if (bd > MOUNT.reach) {   // on the way to it: the button waits, instead of picking up an arrow
+    const o = carry.nearest(P, ctrl.facing);
+    return o && o.kind === 'item' && !o.inside && AMMO_BY_ID.has(o.item) ? { label: `Go closer to feed the ${name}`, run: () => hud.toast(`Go closer to feed the ${name}.`, 1.2) } : null;
+  }
   if (followerFull()) return { label: `Tame the ${name}`, run: () => hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4) };
   if (!food) return { label: `Tame the ${name} (needs ${mountFoodNames(M)})`, run: () => hud.toast(`The ${name} wants ${mountFoodNames(M)}. You have none with you.`, 2.2) };
-  return { label: `Feed the ${name} ${itemById(food.id).name} (${n}/${M.feeds})`, run: () => mountFeed(best) };
+  return { label: `Feed the ${name} ${itemById(food.id).name}${ONLINE ? '' : ` (${n}/${M.feeds})`}`, run: () => mountFeed(best) };
 }
 function mountFeed(c) {
   const M = mountDef(c); if (!M || c.dead || c.pet) return;
@@ -53222,7 +53254,7 @@ function pickPlot() {
   const p = crops.ahead(ctrl.pos, ctrl.facing);
   if (!p) return null;
   const r = crops.act({ type: 'clear', id: p.id, by: playerId() });
-  return r.ok ? 'You break up the farm plot.' : (r.msg || null);
+  return r.ok ? (r.dug ? `You dig up the ${r.dug}. The plot is free again.` : 'You break up the farm plot.') : (r.msg || null);
 }
 function giveHarvest(r, plenty = 0) {
   const { id } = r.give, n = r.give.n * (Math.random() < plenty ? 2 : 1);   // v0.7.135: a scythe "of Plenty" sometimes doubles it
@@ -56040,6 +56072,7 @@ function interaction() {
   if (net && net.on && net.party.invited && net.party.invited.until > Date.now()) return { label: `Join ${net.party.invited.name}'s party`, run: () => net.party.accept() };   // v0.7.158
   const aimed = caveWayContext(P);
   if (aimed?.label === 'Dig' && !carry.held && !corpses.dragging) return aimed;
+  { const fc = feedContext(P, true); if (fc) return fc; }   // a worn-out wolf or bear keeps still for only a few seconds
   { const tr = training.context && training.context(P); if (tr) return tr; }   // v0.7.326: a training station (ahead of the trainer)
   { const hq = hqContext(P); if (hq) return hq; }   // v0.7.328: the sea chart's chest, the lighthouse
   const npc = npcs.nearest(P.x, P.z, P.y);
@@ -57305,7 +57338,7 @@ if (ONLINE) {
   // pets and mounts: the server's creatures; `pet` says whose they are and who rides, and orders go to it
   {
     const ask = (op, c, more) => net.request({ t: 'pet', op, ...(c ? { nid: c.mirror } : {}), ...more });
-    const climb = mountStart, stepDown = mountEnd, order = petOrder, context = mountContext;
+    const climb = mountStart, stepDown = mountEnd, order = petOrder;
     let offAt = 0;
     net.ctx.saddle = (r) => mountSaddle(r).lift;
     net.ctx.petLook = (w) => {
@@ -57335,20 +57368,7 @@ if (ONLINE) {
     mountTick = () => { if (mount) mountCheck(); };
     mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) ask('ride', c); };
     mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
-    mountContext = (P) => {
-      const own = context(P); if (own || mount || tride || seat || cartRide || carry.held || corpses.dragging) return own;
-      let best = null, bd = MOUNT.reach;
-      for (const c of creatures.list) {
-        const M = mountDef(c);
-        if (!M || !c.mirror || c.dead || c.pet || c.friend || Math.abs(c.y - P.y) > 1.6 || (M.wild && c.hp > c.maxHp * MOUNT.red)) continue;
-        const d = Math.hypot(c.x - P.x, c.z - P.z) - (c.radius || 0.3);
-        if (d < bd) { bd = d; best = c; }
-      }
-      if (!best) return null;
-      const M = mountDef(best), food = mountFoodIn(M), name = lowName(best);
-      return food ? { label: `Feed the ${name} ${itemById(food.id).name}`, run: () => ask('feed', best) }
-        : { label: `Tame the ${name} (needs ${mountFoodNames(M)})`, run: () => hud.toast(`The ${name} wants ${mountFoodNames(M)}. You have none with you.`, 2.2) };
-    };
+    mountFeed = (c) => ask('feed', c);
     caught = (c) => ask('catch', c, { item: catchNet.item });
     petIntoShard = (c) => ask('shard', c);
     useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
@@ -59922,8 +59942,9 @@ function fireShot(move) {
   if (move.shot === 'bow') {
     ammo = loadedAmmo(w);
     if (!ammo) { hud.toast(xb ? 'You have no bolts. Grizzly Adams sells them.' : 'You have no arrows. Grizzly Adams sells them.', 1.8); return; }
-    inv.takeOne(inv.bagIndex(ammo.id));
-    const left = inv.coins(ammo.id);
+    const first = inv.bagIndex(ammo.id) < 0;                                     // online: the 100 to start with are on their way
+    if (!first) inv.takeOne(inv.bagIndex(ammo.id));
+    const left = first ? 100 : inv.coins(ammo.id);
     if (!left) hud.toast(`That was your last ${ammo.name}.`, 1.6); else if (left === 10) hud.toast(`10 ${ammo.name}s left.`, 1.4);
   }
   // below the ammo's or the bow's level it works "unproperly" (reference weapons.xml): here at half damage
@@ -60231,7 +60252,9 @@ function loadedAmmo(w) {
   for (const id of L.bag) { const a = AMMO_BY_ID.get(id); if (a && a.ammo === kind && inv.coins(id) > 0) return a; }
   const gift = L.ammoGift || (L.ammoGift = {});
   if (!gift[kind]) {
-    gift[kind] = 1; const id = kind === 'bolt' ? 2543 : 2544;
+    const id = kind === 'bolt' ? 2543 : 2544;
+    if (ONLINE) return AMMO_BY_ID.get(id);   // the server gives them with this shot, and says so
+    gift[kind] = 1;
     if (inv.give(id, 100)) { hud.toast(`${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.`, 4); return AMMO_BY_ID.get(id); }
     inv.changed();
   }
