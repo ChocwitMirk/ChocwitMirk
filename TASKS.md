@@ -173,6 +173,16 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A new Ranger has a bow but no arrows, and can't get any** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: reached level 8 as a human who was given nothing, became a Ranger at the Oracle, and shot the bow.
+  - What happened: nothing is shot. The game says "You have no arrows. Grizzly Adams sells them." The first time it also says "You can't collect things
+    this way on this server yet." The 100 arrows a first bow should come with never arrive, also not after getting Captain Seahorse's bag. Grizzly is on
+    Kyra, nobody on the starter islands sells arrows, and the human's gold stays behind. So a new Ranger only has fists.
+  - Why: the page's `loadedAmmo` (about line 59973) hands out the 100 arrows itself with `inv.give`, which always says no online. It then stops before
+    it tells the server about the shot, so the server's own gift in `combat.mjs` (about line 417) is never reached. A first crossbow has the same code.
+  - What I expected: 100 arrows with the first shot, as in single player.
+  - Class, level and place: Ranger, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.434
 - **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
   - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
   - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
