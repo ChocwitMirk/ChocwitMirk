@@ -45,7 +45,7 @@ const GOOD_SERVER = {
   falcon: { t: 'falcon', to: 'your bed' },
   refuse: { t: 'refuse', code: 'bad_token', message: 'Log in again.' }, ping: GOOD.ping, pong: GOOD.pong,
   kick: { t: 'kick', message: 'Bye' }, fix: { t: 'fix', seq: 3, x: 0, y: 0, z: 0 }, st: { t: 'st', p: [[4, 1, 2, 3, 0.5, 'run']] },
-  join: { t: 'join', ...player }, leave: { t: 'leave', id: 4 }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },
+  join: { t: 'join', ...player }, leave: { t: 'leave', id: 4, puff: true }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },
   cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 },
   pet: { t: 'pet', nid: 9, owner: 4, id: 'pabc12', name: 'Nibbles', level: 3, ride: false },
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },

@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.109 (2026-12-23)
+
+- **S71** Signing off by CM's rules. In a bed, your body lies there and nobody can hurt it, and you get the bed's full
+  rest. Somewhere safe without a bed, you vanish in a puff of smoke that those nearby see (`leave` has `puff`). Anywhere
+  else the body stays and can be killed, as before. Bodies already lying somewhere safe go, with nothing lost. The online
+  page's corner label counts a bed as safe (game v0.7.414). ([PR TBD])
+
 ## 0.0.108 (2026-12-23)
 
 - **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes

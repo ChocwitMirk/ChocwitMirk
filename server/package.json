@@ -1,6 +1,6 @@
 {
   "name": "looting-legends-server",
-  "version": "0.0.108",
+  "version": "0.0.109",
   "private": true,
   "description": "Dedicated server for Looting Legends: runs the world with no screen, keeps accounts in SQL. See PLAN.md.",
   "type": "module",

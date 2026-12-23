@@ -220,7 +220,7 @@ const SERVER = {
   falcon: { to: line },
   st: { p: list(row(id, coord, height, coord, yaw, anim), 1000) },
   join: LOOK_FIELDS,
-  leave: { id },
+  leave: { id, puff: opt(bool) },
   cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },

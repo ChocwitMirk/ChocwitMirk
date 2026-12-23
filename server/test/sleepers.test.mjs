@@ -172,3 +172,51 @@ test('hunting uses stamina up, and full stamina doubles the experience', { timeo
   const rest = data.stamina.m; await new Promise((ok) => setTimeout(ok, 100));
   assert.ok(rest - data.stamina.m < 0.05);
 });
+
+test('CM\'s rules: in a bed nobody can hurt you; somewhere safe you vanish in a puff; old bodies in safe places go', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil'), cora = await w.person('Cora');
+  // signing off somewhere safe (in town, or here on the Home Island where she starts), with Bertil beside her: she vanishes
+  // in a puff of smoke, and no body stays
+  let a = await anna.join();
+  const b = await bertil.join();
+  a.to(0, 0);
+  b.to(1, 0);
+  await w.until('they see each other', () => b.me.sees.has(a.me));
+  await a.bye();
+  const left = await w.until('Bertil sees her go', () => b.got.find((m) => m.t === 'leave' && m.id === anna.id));
+  assert.equal(left.puff, true);
+  assert.equal(w.body(anna.id), undefined);
+
+  // in a bed in the wild: the body lies there, and nobody can hurt it
+  a = await anna.join(); carry(w, a); a.to(...WILD);
+  const bedNear = w.ctx.buildings.bedNear, bed = { kind: 'bed', x: a.me.pos.x, y: a.me.pos.y, z: a.me.pos.z };
+  w.ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
+  b.to(WILD[0] + 1, WILD[1]);
+  await w.until('they see each other', () => b.me.sees.has(a.me));
+  const k = b.got.length;
+  await a.bye();
+  w.ctx.buildings.bedNear = bedNear;
+  assert.ok(!b.got.slice(k).find((m) => m.t === 'leave' && m.id === anna.id).puff, 'no puff: she lies in the bed');
+  const r = w.body(anna.id);
+  assert.ok(r && r.asleep.bed);
+  b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' });
+  await w.until('told', () => b.said(/asleep in a bed/));
+  assert.equal(w.ctx.creatures.get('rookgaard').sim.hit(r, 1e4, 0, 0, { by: b.me }), 0);
+  assert.equal(r.hp, r.maxHp);
+  a = await anna.join();
+  await w.until('Anna wakes up', () => a.said(/wake up in your bed/));
+  assert.equal(w.body(anna.id), undefined);
+
+  // a body from before these rules, lying in town (not in a bed): after the update it is gone, and nothing is lost
+  let c = await cora.join(); carry(w, c);
+  const things = JSON.stringify({ ...c.inv.L, homeQuest: undefined });
+  await c.bye();
+  assert.equal(w.body(cora.id), undefined);
+  assert.ok(safeToSleep(w.ctx, 'rookgaard', { x: 0, z: 0 }, 99), 'the middle of town');
+  w.ctx.db.sleepers.put({ characterId: cora.id, area: 'rookgaard', x: 0, y: 0, z: 0 });
+  await w.restart();
+  assert.equal(w.body(cora.id), undefined);
+  assert.equal(w.ctx.db.sleepers.get(cora.id), null);
+  c = await cora.join();
+  assert.equal(JSON.stringify({ ...c.inv.L, homeQuest: undefined }), things);
+});
