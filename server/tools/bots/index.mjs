@@ -2,6 +2,7 @@
 //
 //   npm run bots                            50 bots for 30 seconds against a throwaway server started just for this
 //   npm run bots -- --count 200 --seconds 60
+//   npm run bots -- --hunt --count 25       they hunt: level 45, every class, spread over the Mainland's hunting places
 //   npm run bots -- --url http://localhost:7171 --count 5
 //
 // With --url it plays on a server that's already running, with real accounts named loadbot_1, loadbot_2, ... that stay in its
@@ -15,6 +16,7 @@ import { parseArgs } from 'node:util';
 
 const PER_PROCESS = 40;
 const REMOTE_MAX = 10;
+const SETTLE_MS = 4000;   // hunters all arrive in the same instant, which real players don't, so that isn't measured
 const file = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 /** runs one of the two programs next to this file; ask(message) resolves with its next answer */
@@ -33,7 +35,8 @@ function child(name) {
 export const percentile = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0);
 
 /** one test run; returns the numbers. */
-export async function loadTest({ count = 50, seconds = 30, url = null } = {}) {
+export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false } = {}) {
+  if (url && hunt) throw new Error('--hunt only works on its own server: it gives the bots levels and gear');
   if (url && count > REMOTE_MAX) throw new Error(`With --url at most ${REMOTE_MAX} bots`);
   const children = [], start = (name) => { const c = child(name); children.push(c); return c; };
   try {
@@ -44,7 +47,8 @@ export async function loadTest({ count = 50, seconds = 30, url = null } = {}) {
     }
     const groups = [];
     for (let i = 0; i < count; i += PER_PROCESS) groups.push({ p: start('players.mjs'), first: i + 1, n: Math.min(PER_PROCESS, count - i) });
-    await Promise.all(groups.map((g) => g.p.ask({ enter: { url, first: g.first, n: g.n, logins: logins && logins.slice(g.first - 1, g.first - 1 + g.n) } })));
+    await Promise.all(groups.map((g) => g.p.ask({ enter: { url, first: g.first, n: g.n, logins: logins && logins.slice(g.first - 1, g.first - 1 + g.n), hunt } })));
+    if (hunt) { await server.ask({ hunt: true }); await new Promise((r) => setTimeout(r, SETTLE_MS)); }
     const measured = server && server.ask({ measure: seconds });
     const got = await Promise.all(groups.map((g) => g.p.ask({ play: seconds })));
     const srv = measured ? await measured : null;
@@ -54,7 +58,7 @@ export async function loadTest({ count = 50, seconds = 30, url = null } = {}) {
     return {
       count, seconds, online: sum('online'), dropped: sum('dropped'), sent: sum('sent'), corrected: sum('corrected'),
       kbPerPlayer: sum('bytesIn') / 1024 / seconds / count, updatesPerSecond: sum('updates') / seconds / count,
-      chatHeard: sum('chat'), ping: { median: percentile(pings, 0.5), p99: percentile(pings, 0.99) }, server: srv,
+      chatHeard: sum('chat'), hits: sum('hits'), casts: sum('casts'), kills: srv ? srv.kills : 0, ping: { median: percentile(pings, 0.5), p99: percentile(pings, 0.99) }, server: srv,
     };
   } finally { for (const c of children) c.kill(); }
 }
@@ -66,6 +70,7 @@ export function report(r) {
     `  stayed connected   ${r.online} of ${r.count}${r.dropped ? ` (${r.dropped} were dropped)` : ''}`,
     ...(s ? [
       `  tick time          ${f(s.tick.median, 2)} ms usually, ${f(s.tick.p99, 2)} ms at the 99th percentile, ${f(s.tick.max, 2)} ms at worst (must stay under 50)`,
+      `  most of it         ${s.pieces.map(([name, ms]) => `${name} ${f(ms, 2)} ms`).join(', ')} (average)`,
       `  ticks              ${f(s.ticksPerSecond)} a second (should be 20)`,
       `  processor          ${f(s.cpu * 100, 0)}% of one core, ${f(s.memory, 0)} MB of memory`,
     ] : []),
@@ -73,12 +78,13 @@ export function report(r) {
     `  updates            ${f(r.updatesPerSecond)} a second for each player (should be 15)`,
     `  download           ${f(r.kbPerPlayer)} KB a second for each player, ${f(r.kbPerPlayer * r.count * 8 / 1024)} Mbit a second in all`,
     `  corrected moves    ${r.corrected} of ${r.sent}`,
+    ...(r.hits ? [`  fighting           ${r.hits} hits, ${r.casts} spells and ${r.kills} kills`] : []),
   ].join('\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values: o } = parseArgs({ options: { count: { type: 'string', default: '50' }, seconds: { type: 'string', default: '30' }, url: { type: 'string' } } });
+  const { values: o } = parseArgs({ options: { count: { type: 'string', default: '50' }, seconds: { type: 'string', default: '30' }, url: { type: 'string' }, hunt: { type: 'boolean', default: false } } });
   const count = Number(o.count), seconds = Number(o.seconds);
   if (!Number.isInteger(count) || count < 1 || count > 1000 || !(seconds >= 1)) { console.error('--count is 1 to 1000 and --seconds at least 1'); process.exit(1); }
-  try { console.log(report(await loadTest({ count, seconds, url: o.url?.replace(/\/$/, '') }))); } catch (e) { console.error(e.message); process.exitCode = 1; }
+  try { console.log(report(await loadTest({ count, seconds, url: o.url?.replace(/\/$/, ''), hunt: o.hunt }))); } catch (e) { console.error(e.message); process.exitCode = 1; }
 }

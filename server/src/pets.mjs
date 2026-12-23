@@ -28,6 +28,7 @@ export const CROSSING_Z = -235;        // the training net works on the Home Isl
 export const homeIsland = (area, z) => area === 'island' && z < CROSSING_Z;   // starterShore() in the main script
 const MOVES = ['follow', 'stay', 'wander', 'goto'], COMBAT = ['passive', 'flee', 'neutral', 'assist', 'aggressive'];
 const GROUPS = ['', 'combat', 'mounts', 'farm', 'gather', 'guards', 'companions'], WANDER = [6, 10, 16];
+const FLIGHT = 0.7, HOP_GAP = 3000;    // seconds of riding that may still be on its way when you get off; ms between two such allowances
 const NET_REACH = 2.1, LAG = 1.2;      // metres: the net's longest swing, and slack for where things were when you acted
 const HEAR = 40, FAR = 60;             // metres: pets hear your orders, and how far off you can send one
 const NO_PETS = new Set(['underwater', 'arena']);
@@ -256,14 +257,22 @@ function ride(ctx, session, msg) {
   // it stands under its rider wherever they go
   r.ridden = { get x() { return session.pos.x; }, get y() { return session.pos.y; }, get z() { return session.pos.z; }, get yaw() { return session.pos.yaw; }, get speed() { return o.speed / (M.speed * 0.9); } };
   session.swift = { mul: M.speed, until: Infinity };
-  if (session.motion) session.motion.budget = Math.max(session.motion.budget, MOUNT.ride + LAG);   // climbing on moves you to its back
+  hop(session, 'hopOn', MOUNT.ride + LAG);   // climbing on moves you to its back
   retag(r);
+}
+/** metres you may have ahead of what your own legs earn, once in a while: climbing on and off over and over is no way to run faster */
+function hop(session, key, metres) {
+  const now = Date.now();
+  if (!session.motion || now - (session[key] || 0) < HOP_GAP) return;
+  session[key] = now;
+  session.motion.budget = Math.max(session.motion.budget, metres);
 }
 function getOff(ctx, session) {
   const o = owners.get(session), R = o?.ride;
   if (!R) return;
   o.ride = null;
-  session.swift = { mul: session.swift.mul, until: Date.now() + 1000 };    // moves already on their way
+  hop(session, 'hopOff', FLIGHT * session.swift.mul * (session.topSpeed || 0));   // moves already on their way
+  session.swift = null;
   R.r.ridden = null; R.r.goal = null; R.r.speed = 0;
   retag(R.r);
 }
@@ -418,7 +427,14 @@ function watch(ctx, key, C) {
     return learn(ctx, r, by);
   };
   const seen = (r, tgt, lost) => tell(ctx, (r.owner || tgt.owner).session, { t: 'hit', from: { nid: r.nid }, to: { nid: tgt.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
-  sim.onPetHurt = (p, r, lost) => { if (p.owner && r.nid) seen(r, p, lost); };
+  sim.onPetHurt = (p, r, lost) => {
+    if (!p.owner) return;
+    if (r.nid) seen(r, p, lost);
+    if (!(lost > 0) || p.dead || !p.petRec || p.hp / (p.maxHp || 1) >= 0.3 || sim.clock < (p.lowWarnT || 0)) return;
+    p.lowWarnT = sim.clock + 8;
+    say(p.owner.session, `Your ${low(p.petRec.kind)} is badly hurt!`, 'warn');
+  };
+  sim.onFriendGone = (r) => { if (r.owner && !r.pet) say(r.owner.session, `Your ${low(r.def.name)} is gone.`); };   // a summon whose time is up
   sim.onFriendHit = (r, tgt, lost) => {
     if (!r.owner) return;
     seen(r, tgt, lost);
@@ -509,8 +525,10 @@ export function start(ctx) {
     inv.changed();
   });
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };
-  ctx.on('player:area', away1);
-  ctx.on('player:leave', away1);
+  // creatures you convinced or raised don't come along to another area, nor wait for you when you log out
+  const dismiss = (session) => { const o = owners.get(session); if (o) for (const C of ctx.creatures?.values() ?? []) for (const r of C.all) if (r.friend && !r.pet && r.owner === o) { C.tame(r, null, ctx.tick.now / 1000); C.remove(r); } };
+  ctx.on('player:area', (session) => { away1(session); dismiss(session); });
+  ctx.on('player:leave', (session) => { away1(session); dismiss(session); });
   ctx.on('player:class', away1);   // each class has its own
 }
 

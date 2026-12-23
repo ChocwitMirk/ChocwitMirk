@@ -11,13 +11,15 @@
 //   foes(session)        everyone near whom this player may hit now, for blows and spells that hit an area
 //   spared(a, b)         why a can't hurt b now, or null
 //   standIn(session)     that player as something CreatureSim.hit can hurt. Ask spared() first
+//   attacked(by, victim) an attack that takes no health (Paralyze): the marks, and neither can sign off for a while
 //   wanted(session)      true with red eyes: a death costs everything
 //   marked(session)      true with white or red eyes
 
-import { die } from './combat.mjs';
+import { die, raised } from './combat.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
 import { nearby, place } from './players.mjs';
+import { buffOf } from './spells.mjs';
 
 const FAR = 60;                    // metres: nothing in the game reaches further
 const WARN_S = 3;                  // seconds between two times of hearing why not
@@ -65,26 +67,41 @@ const foes = (ctx, session) => (alive(session) ? nearby(ctx, session, FAR).filte
 
 // ---------- hits and kills
 
-/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't. */
-function hurt(ctx, by, r, dmg) {
+/** the marks an attack brings, unless it's within a party */
+function attacked(ctx, by, victim) {
+  const st = states.get(ctx);
+  if (!ctx.party?.same(idOf(by), idOf(victim))) {
+    const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: victim.character.name });
+    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a town.", 'warn');
+    show(ctx, by);
+  }
+}
+
+/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't,
+ *  and a raised shield or two-hander stops physical blows from the front (L9). `x`, `z`: where the blow comes from */
+function hurt(ctx, by, r, dmg, x, z, { element, special } = {}) {
   const victim = r.player, c = victim.character, st = states.get(ctx);
   if (!by?.character || !alive(victim)) { r.dead = !alive(victim); return 0; }
   by.foughtAt = victim.foughtAt = Date.now();   // the golden falcon stays away from a fight
   ctx.emit('player:fight', by, victim);         // and neither can sign off for a while (sleepers.mjs)
   const inv = inventoryOf(ctx, victim);
   dmg = Math.max(1, Math.round(dmg));
-  if (inv.equipped('shield')) {
+  // Protector and the magic shield work against players too (hurt() in the game)
+  const guard = buffOf(ctx, victim, 'guard');
+  if (guard) dmg = Math.max(1, Math.round(dmg * guard.mul));
+  let blocked = null;
+  if ((element || 'physical') === 'physical') ({ dmg, blocked } = raised(ctx, victim, { x, z }, dmg));
+  if (blocked) victim.blocked = blocked;                                     // tell() in combat.mjs puts these on the `hit`
+  if (dmg > 0 && buffOf(ctx, victim, 'manaShield') && c.mana > 0) { const soak = Math.min(Math.floor(c.mana), dmg); victim.soaked = (victim.soaked || 0) + soak; c.mana -= soak; dmg -= soak; }
+  if (special && dmg > 0 && !blocked) victim.hard = true;                    // a hard blow staggers them
+  if (dmg > 0 && !blocked && inv.equipped('shield')) {
     dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.3, 0.01 * ((inv.L.skills?.shielding || 10) - 10)))));
     const up = inv.addSkillTry('shielding', 1);
     if (up) victim.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 });
   }
   const lost = Math.min(c.hp, dmg);
   c.hp -= lost;
-  if (!ctx.party?.same(idOf(by), idOf(victim))) {
-    const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: c.name });
-    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a town.", 'warn');
-    show(ctx, by);
-  }
+  attacked(ctx, by, victim);
   if (c.hp > 0) sendStats(ctx, victim);
   else {   // the rest happens in settle(), once the blow itself is finished and saved
     r.dead = victim.dead = true;
@@ -176,9 +193,10 @@ export function start(ctx) {
   states.set(ctx, { P, dying: [], second: 0 });
   for (const C of ctx.creatures?.values() ?? []) {
     const { hit } = C.sim;
-    C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg) : hit.call(this, r, dmg, x, z, opts); };
+    C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg, x, z, opts) : hit.call(this, r, dmg, x, z, opts); };
   }
-  ctx.pvp = { spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id) => foe(ctx, s, id), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
+  const mark = (by, victim) => { by.foughtAt = victim.foughtAt = Date.now(); ctx.emit('player:fight', by, victim); attacked(ctx, by, victim); };
+  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id) => foe(ctx, s, id), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
   ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
   ctx.on('player:leave', (session) => {
     settle(ctx);                   // someone who dies and pulls the plug has still died

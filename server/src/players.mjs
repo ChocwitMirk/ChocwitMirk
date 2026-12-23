@@ -38,6 +38,16 @@ export function topSpeed(game, character) {
   return MOVE.sprintSpeed * (1 + (perks.sprint || 0)) * (1 + (perks.stride || 0)) * haste * hunter;
 }
 
+const GUARDED = 0.5;                     // BLOCK.speed in the game's main script
+const RUN = 4.6 / 7;                     // MOVE.runSpeed to MOVE.sprintSpeed: paralysis is a share of running, topSpeed is sprinting
+
+/** the Paralyze rune (spells.mjs) slows you to this share of topSpeed, once your game has had a second to hear of it */
+function crawl(ctx, session) {
+  const p = session.buffs?.paralyze, now = p && ctx.tick.now / 1000;
+  if (p && now < p.until && now > p.from + 1) return p.mul * RUN;
+  return session.guard && ctx.tick.now / 1000 > session.guard.at + 1 ? GUARDED : 1;   // and so does a guard you hold up
+}
+
 // ---------- could they have got there
 
 const startMoving = (session, now) => { session.motion = { at: now, budget: 3, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
@@ -67,7 +77,7 @@ export function checkMove(ctx, session, to, now) {
 
   // speed: distance is earned with time, and a little can be saved up, so a hiccup in the connection doesn't count against you
   const mine0 = session.topSpeed * (session.swift && now < session.swift.until ? session.swift.mul : 1);   // faster on a mount (S37)
-  const mine = mine0 * (ctx.slowAt ? ctx.slowAt(area, from) : 1);   // slower wading through swamp water or tar (hazards.mjs)
+  const mine = mine0 * crawl(ctx, session) * (ctx.slowAt ? ctx.slowAt(area, from) : 1);   // slower wading through swamp water or tar (hazards.mjs)
   const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, mine) : mine);
   const budget = Math.min(top * 1.5, m.budget + dt * top);
   const far = len > budget;

@@ -11,12 +11,14 @@
 
 import { inventoryOf, change, dropAt } from './inventory.mjs';
 import { reward, tell, whom } from './combat.mjs';
+import { clearShot } from './arrows.mjs';
+import { busySince, weaponKind } from './swings.mjs';
 
 export const SPEAR = { minThrows: 3, maxThrows: 10, breakHi: 0.34, breakLo: 0.06, speed: [11, 25] };
 export const WIND_UP = 1.1;     // seconds to wind up all the way (CHARGE_T.spear)
 const G = 9.8, HITS = 75, SLACK = 2, STUCK = 6;   // gravity on a thrown spear; its best hit chance; metres for lag; spears in one creature
 const LEAN = 0.6;               // radians: how steeply one sticks in the ground
-const known = new WeakMap();    // ctx -> Map of the creatures with spears in them -> their area
+const known = new WeakMap();    // ctx -> Map of the creatures with spears or arrows in them -> their area
 
 export const isSpear = (w) => !!w && w.weaponType === 'distance' && /spear/.test(w.name);
 export const breakChance = (skill) => SPEAR.breakHi - (SPEAR.breakHi - SPEAR.breakLo) * Math.max(0, Math.min(1, (skill - 10) / 90));
@@ -31,12 +33,13 @@ export function putWear(L, id, n) {
 /** r: what it reached, or null and it came down at `at` */
 export function throwSpear(ctx, session, msg, { r = null, C = null, at = null }) {
   const inv = inventoryOf(ctx, session), w = inv.equipped('weapon'), L = inv.L, P = session.pos, now = ctx.tick.now / 1000;
-  const { SHOTS, MOVES } = ctx.game['app/data/attacks.js'], since = now - (session.lastShot ?? -1e9);
-  if (!isSpear(w) || since < SHOTS.throw.cd * 0.85) return;
+  const { SHOTS, MOVES } = ctx.game['app/data/attacks.js'], since = now - busySince(session);
+  if (!isSpear(w) || weaponKind(ctx.game, session.character.vocation, w) !== 'spear' || since < SHOTS.throw.cd * 0.85) return;
   const power = Math.max(0, Math.min(1, msg.power ?? 0.6, (since - SHOTS.throw.cd / 2) / WIND_UP));
   const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power, reach = Math.max(SHOTS.throw.range, speed * speed / G) + SLACK;
   const to = r || at, dist = to ? Math.hypot(to.x - P.x, to.z - P.z) : Infinity;
   if (dist - (r?.radius || 0) > reach || (r && Math.abs(r.y - P.y) > 6)) return;
+  if (r && !clearShot(ctx, session, r)) return session.send({ t: 'sys', kind: 'warn', text: 'Something is in the way.' });
   session.lastShot = now;
 
   const { rollDamage, hitChance, triesFor } = ctx.game['app/data/ammo.js'], skill = L.skills?.distance || 10;
@@ -46,7 +49,7 @@ export function throwSpear(ctx, session, msg, { r = null, C = null, at = null })
   let lost = 0, stuck = false;
   if (hits) {
     lost = C.sim.hit(r, dmg, P.x, P.z, { element: 'physical', blockArmor: true, by: session });
-    stuck = !breaks && !r.dead && !r.player && !r.asleep && (r.spears?.length || 0) < STUCK;
+    stuck = !breaks && !r.dead && !r.player && !r.asleep && (r.stuck?.filter((s) => !s.shot).length || 0) < STUCK;
   } else if (r) r.aggro = true;
 
   // where it lies: beside what it hit, wide of what it missed, or where it came down
@@ -61,28 +64,32 @@ export function throwSpear(ctx, session, msg, { r = null, C = null, at = null })
     show = lay(ctx, session.area, w.id, wear, r ? beside(r, hits ? (r.radius || 0.4) + 0.2 : 0.8 + Math.random() * 0.6) : at, r ? r.y : P.y, hits ? null : [Math.atan2(to.x - P.x, to.z - P.z), LEAN]);
   });
   show?.();
-  if (stuck) {
-    (r.spears ||= []).push({ id: w.id, wear });
-    known.get(ctx).set(r, session.area);
-  }
+  if (stuck) stickIn(ctx, r, session.area, { id: w.id, wear });
   if (breaks) session.send({ t: 'sys', kind: 'info', text: `Your ${w.name} broke (after ${wear} throw${wear > 1 ? 's' : ''}).` });
   if (!r) return;
   tell(ctx, session, { t: 'hit', from: { player: session.character.id }, to: whom(r), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }), ...(stuck && { stuck: w.id }) });
   if (hits) reward(ctx, session, r, { skill: 'distance', tries: triesFor(lost > 0) });
 }
 
-const beside = (r, d) => { const a = Math.random() * Math.PI * 2; return { x: r.x + Math.cos(a) * d, z: r.z + Math.sin(a) * d }; };
-/** put a spear on the ground there (it floats on deep water), as dropAt; lean: [yaw, pitch] when it sticks in the ground */
-function lay(ctx, area, id, wear, { x, z }, y, lean) {
+/** a spear or arrow stays in a creature: { id, wear?, shot? }. False when it holds `most` of that kind already */
+export function stickIn(ctx, r, area, it, most = STUCK) {
+  if ((r.stuck?.filter((s) => !s.shot === !it.shot).length || 0) >= most) return false;
+  (r.stuck ||= []).push(it);
+  known.get(ctx).set(r, area);
+  return true;
+}
+export const beside = (r, d) => { const a = Math.random() * Math.PI * 2; return { x: r.x + Math.cos(a) * d, z: r.z + Math.sin(a) * d }; };
+/** put a spear (or an arrow, with wear 0) on the ground there, on deep water it floats, as dropAt; lean: [yaw, pitch] when it sticks in the ground */
+export function lay(ctx, area, id, wear, { x, z }, y, lean) {
   const { world } = ctx.world.get(area), ground = ctx.world.heightAt(area, x, z, y + 1) ?? ctx.world.heightAt(area, x, z) ?? y;
   const water = world.waterAt?.(x, z, y), deep = Number.isFinite(water) && water - ground >= 0.7;
-  return dropAt(ctx, area, id, 1, { x, y: deep ? water - 0.03 : ground, z }, { wear, ...(lean && !deep && { lean }) });
+  return dropAt(ctx, area, id, 1, { x, y: deep ? water - 0.03 : ground, z }, { ...(wear ? { wear } : { shot: 1 }), ...(lean && !deep && { lean }) });
 }
-/** the spears in a creature fall beside it */
+/** the spears and arrows in a creature fall beside it */
 function fall(ctx, r, area) {
-  const spears = r.spears || [];
-  r.spears = null;
-  for (const s of spears) lay(ctx, area, s.id, s.wear, beside(r, (r.radius || 0.4) + 0.25), r.y, null)();
+  const stuck = r.stuck || [];
+  r.stuck = null;
+  for (const s of stuck) lay(ctx, area, s.id, s.wear || 0, beside(r, (r.radius || 0.4) + 0.25), r.y, s.shot ? [Math.random() * Math.PI * 2, 0] : null)();
 }
 
 export function start(ctx) { known.set(ctx, new Map()); }
