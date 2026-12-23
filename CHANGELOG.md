@@ -8,7 +8,11 @@
 - Tested: all 366 server tests, and most of it in headless Chrome, single player and online. Not played by hand on a real PC.
 - Rollback revision: `ceb04d9`
 
-##
+## 2026-12-23 01:01 ET · Levi's Claude · Looting Legends: the burning test no longer fails on a busy computer
+- The test's player said nothing after logging in, and the server signs off anyone silent for 30 seconds. On a slow run that stopped the burn. The player now pings, as the game does.
+- Test only. The game and the server play the same.
+- Files: `server/test/burning.test.mjs`, `server/handoff/ONLINE-GAPS.md`, `TASKS.md` (server 0.0.112). PR 529.
+- Rollback revision: `7bded13`
 
 ## 2026-12-23 00:08 ET · Grok · GCA V1 v1.0.108: bowling and Hip Hugger on the start island, skatepark off the road, smaller Peak island
 
