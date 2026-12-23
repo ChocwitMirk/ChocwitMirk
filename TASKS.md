@@ -25,8 +25,8 @@ the part below that fits you.
 1. Ask CM for the server's address, and the join password if there is one. They are never written here.
 2. Open the address in Chrome or Edge on a computer, make an account and a character, and play. The first visit can take a few minutes
    to load. If it doesn't open, see "If the page doesn't open for them" in [server/HOSTING.md](server/HOSTING.md).
-3. **Hand back:** send CM a list of bugs. For each one: what you did, what happened, what you expected, your class and level, where you
-   were, and a screenshot if you can. Also say what felt too hard, too easy or confusing.
+3. **Hand back:** add your bugs to [Bugs reported by testers](#bugs-reported-by-testers) on this page. That section says how, with or
+   without GitHub.
 
 ## How it works
 
@@ -56,12 +56,44 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 |---|---|---|---|
 | T1 | Play the Oracle's outfit hunts online with every class except Knight, and fix the bugs you find. One pull request per fix | Levi's Claude | in progress |
 | T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | in progress |
-| T3 | Join the server from another PC as a normal player, play, and list the bugs. No code changes | Freddy | assigned |
+| T3 | Join the server from another PC as a normal player, play, and add your bugs to [Bugs reported by testers](#bugs-reported-by-testers). No code changes | Freddy | assigned |
 | T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and fix any that are wrong or unclear. Agree a time with CM, who runs the server | nobody | open |
 | T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | nobody | open |
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | nobody | open |
 | T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | nobody | open |
 | T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | nobody | open |
+
+## Bugs reported by testers
+
+**To add your bugs**
+
+1. Signed in to GitHub, open [this page's editor](https://github.com/ChocwitMirk/ChocwitMirk/edit/main/TASKS.md). If GitHub offers to make your own
+   copy (a "fork"), say yes.
+2. Copy the format below to the top of the "Reports" list, once for each bug, and fill it in. Change nothing else on the page.
+3. Press **Commit changes**, choose to make a **new branch** and a **pull request** if it asks, and title it `Bugs from <your name>`.
+   You don't need to do anything after that. A report counts as soon as its pull request is open, even before it's merged.
+
+No GitHub? Send CM the same list in a message, and CM or another helper will put it here.
+
+```
+- **Short name of the bug** · new · <your name>, <date>
+  - What I did:
+  - What happened:
+  - What I expected:
+  - Class, level and place:
+  - Browser and device:
+```
+
+A screenshot helps: drag it into the pull request's description. Check first that it doesn't show the server's address. If something
+wasn't a bug but felt too hard, too easy or confusing, add it the same way and start its name with "Feels:".
+
+**If you fix bugs:** look here and in the open pull requests titled "Bugs from ...", because reports can wait there until someone picks them
+up. Take a bug as you would a job, and change `new` to `taken by <your name>` in your own pull request. When it's fixed, remove it here and
+add it to the [bug list](server/handoff/BUGS.md) with your pull request's number.
+
+**Reports** (newest first)
+
+- None yet.
 
 ## Waiting for CM
 
@@ -79,9 +111,9 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 - **T2:** the home island quest was played to its end, but that character was given levels, gold and gear on the way
   ([C31](server/handoff/C31.md)).
 - **T3:** follow "If you only play and test" above. Try whatever a new player would: quests, fighting, shops, building, dying, signing off and
-  coming back. Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
+  coming back. Your reports go in [Bugs reported by testers](#bugs-reported-by-testers). Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
 - **T4:** ask CM first, because it opens the server to the internet for a while. Hand back which steps worked and which didn't.
-- **T5:** hand back a bug list as for T3, plus the PC's graphics card and how smoothly it ran.
+- **T5:** report bugs the same way as T3, and add the PC's graphics card and how smoothly it ran.
 - **T4, T5:** what has and hasn't been tried with the server program is in [S41](server/handoff/S41.md).
 - **T6:** raids are in [S66](server/handoff/S66.md) and [S68](server/handoff/S68.md). Hand back what attacked you, your
   level and gear, how it ended, and whether it felt fair. About half of the bites that hurt you now poison you
