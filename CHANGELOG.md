@@ -1,3 +1,12 @@
+## 2026-12-23 08:27 ET · Claude · Looting Legends v0.7.438: seven of Freddy's reports
+- The crafting bench no longer opens Settings behind it, so you can move again after closing it.
+- The prompt always says what the button does. "Talk to" used to stay up when E took something from the ground or started training, which made Kyra's archery target seem blocked.
+- Turtles and small boats name the place they take you to.
+- Shops say when a weapon isn't for your class, and item text says "ranger" instead of "paladin".
+- Kyra's shut houses have a "Try the door" button that says they're locked.
+- Works in single player and online. Files: `games/looting-legends-playtest/index.html`, `TASKS.md`, `server/handoff/BUGS.md`. PR 572.
+- Rollback revision: `25638cf`
+
 ## 2026-12-23 07:49 ET · Levi's Claude · Looting Legends v0.7.437: online, you see other players' arrows and chickens
 - **Online, you see other players' arrows, bolts, spears, stones and snowballs fly**, and the spirit spear, thrown weapon, holy missile and rune stones too, with their flash on the target.
 - **Online, a creature someone turned into a chicken looks like one to everyone**, and changes back after 20 s. For whoever used the rune it used to stay a chicken for good. Server 0.0.135.

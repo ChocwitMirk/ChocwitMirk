@@ -254,7 +254,7 @@ test('CM\'s rule: no signing off or sleeping within 60 seconds of a battle, with
   t.after(() => { ctx.buildings.bedNear = bedNear; });
   a.me.ws.terminate();
   let r = await w.until('she lies in the bed', () => w.body(anna.id));
-  C.sim.hit(r, 5, 0, 0, { by: b.me });
+  C.sim.hit(r, 5, 0, 0, { by: b.me, blockArmor: false });   // her armour could swallow all 5
   assert.ok(r.hp < r.maxHp, 'she can be hurt');
   r.asleep.until = Date.now(); const { hp } = r;
   C.sim.hit(r, 50, 0, 0, { by: b.me });
