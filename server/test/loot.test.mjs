@@ -11,12 +11,14 @@ import * as bags from '../src/inventory.mjs';
 import * as loot from '../src/loot.mjs';
 
 const game = loadGameModules().modules, { MONSTERS } = game['app/data/monsters.js'], { itemById } = game['app/game/inventory.js'];
+const { World } = game[Object.keys(game).find((k) => game[k]?.World)];
 const GOLD = 2148, MACE = 2398, HELMET = 2461;
 
 function server(t, rate = 1) {
+  const world = new World();
   const clock = { now: 1.7e12 }; t.mock.method(Date, 'now', () => clock.now);
   const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:');
-  const ctx = { db, game, players: new Map(), config: { world: { loot_rate: rate } }, tick: { n: 0 }, log, errors, ...createEvents(log) };
+  const ctx = { db, game, players: new Map(), config: { world: { loot_rate: rate } }, world: { get: () => ({ world }) }, tick: { n: 0 }, log, errors, ...createEvents(log) };
   loot.start(ctx);
   t.after(() => { assert.deepEqual(errors, []); db.close(); });
   const look = () => { ctx.tick.n = 2; loot.tick(ctx); };
@@ -37,7 +39,7 @@ function server(t, rate = 1) {
     ctx.emit('creature:death', c, killer);
     return c;
   };
-  return { ctx, clock, player, kill, look };
+  return { ctx, clock, player, kill, look, world };
 }
 
 test('the rolls are still the game\'s rollLoot()', () => {
@@ -95,4 +97,19 @@ test('bodies go away; pets carry nothing; a death counts once', (t) => {
   assert.match(a.loot({ all: true }), /nothing left/); assert.deepEqual(a.bodies(), [[]]); assert.deepEqual(c.loot, []);
   s.ctx.emit('creature:death', c, a); assert.deepEqual(a.bodies(), []);
   s.kill(a, undefined, { friend: true }); assert.deepEqual(a.bodies(), []);
+});
+
+test('not through a wall or a shut door; over a fence, through a window and past a tree is fine', (t) => {
+  const s = server(t), a = s.player('Anna'), { world } = s, all = { all: true };
+  s.kill(a, [[GOLD, 1]], { x: 2 });
+  const between = (y0, y1, tag = 'build') => { world.boxes.length = 0; world.addBox(0.9, y0, -1.5, 1.15, y1, 1.5, { tag }); return a.loot(all); };
+  assert.match(between(0, 3), /in the way/); assert.match(between(0, 2.28), /in the way/, 'a door'); assert.match(between(0, 3, 'wall'), /in the way/);
+  assert.equal(a.inv.L.bag.length, 0);
+  a.pos.x = 4; assert.match(between(0, 3), /You loot/, 'walked around it');
+  // what doesn't stop it, asked of the game's own check
+  const free = (from, to, ...boxes) => { world.boxes.length = 0; for (const [y0, y1, tag = 'build'] of boxes) world.addBox(0.9, y0, -1.5, 1.15, y1, 1.5, { tag }); return !world.wallBetween(from, to); };
+  const P = { x: 0, y: 0, z: 0 }, C = { x: 2, y: 0, z: 0 };
+  assert.ok(free(P, C)); assert.ok(free(P, C, [0, 1.15]), 'a fence'); assert.ok(free(P, C, [0, 1.1], [2.1, 3]), 'a window'); assert.ok(free(P, C, [0, 4, 'trunk']));
+  assert.ok(free(P, { ...C, y: 1.6 }, [0, 1.6]), 'on a ledge'); assert.ok(!free(P, { ...C, y: 0.5 }, [0.5, 3.5]), 'a wall on a foundation');
+  assert.ok(free({ ...P, x: 1 }, C, [0, 3]), 'you stand in it'); assert.ok(free(P, P, [0, 3]), 'right under you');
 });
