@@ -88,7 +88,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S65 | Fixes from the Windows test of 0.0.89: throwing snowballs, `shoot` at nothing | S23 | `server/src/combat.mjs` | 0.1 | Claude | done |
 | S66 | Home raids on the server (the game's raids.js), only while the base's owner is signed in | S32, S63 | `server/src/raids.mjs` | 0.5 | Claude | done |
 | S67 | Raid fixes from the 0.0.95 playtest: no raiders in the sea, none stuck at the exit, leaving mid-raid is reported (game v0.7.404) | S66 | `games/looting-legends-playtest/index.html` (raids.js only, **game page**) | 0.1 | Claude | done |
-| S68 | Raids played online in a browser; the report counts what the fires burnt down, "wolves" (game v0.7.407) | S67 | `games/looting-legends-playtest/index.html` (raids.js only, **game page**) | 0.1 | Claude | done |
+| S68 | Raids played online in a browser; the report counts what the fires burnt down, "wolves" (game v0.7.408) | S67 | `games/looting-legends-playtest/index.html` (raids.js only, **game page**) | 0.1 | Claude | done |
 
 ## Open questions (ask CM)
 

@@ -1,4 +1,4 @@
-// S68: from playing raids online in a browser (game v0.7.407): a raid's report counts the pieces its fires burnt down after
+// S68: from playing raids online in a browser (game v0.7.408): a raid's report counts the pieces its fires burnt down after
 // the raider that lit them had gone, and a wolf pack's wave line says "wolves".
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

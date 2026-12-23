@@ -6,8 +6,14 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.100 (2026-12-23)
 
 - **S68** Raids played online in a browser: fire raids on a shore base, goblins stealing and getting away, leaving
-  mid-raid, a forced wolf pack. Fixed in the game's raid code (game v0.7.407, single player too): the report now counts
+  mid-raid, a forced wolf pack. Fixed in the game's raid code (game v0.7.408, single player too): the report now counts
   the pieces a raid's fires burnt down after the raiders had gone, and "3 wolves". ([PR 496](https://github.com/ChocwitMirk/ChocwitMirk/pull/496))
+
+## 0.0.99 (2026-12-22)
+
+- **Poisonous creatures poison you.** Half the bites that hurt you from the ten creatures with poison on their melee attack (spiders, Snake,
+  Scorpion and so on) now poison, for the strength in the creature data. CM chose half. The rule is `bitePoison` in the game's
+  `app/sim/combat-rules.js`, so single player and online share it (game v0.7.407). New test. ([PR 494](https://github.com/ChocwitMirk/ChocwitMirk/pull/494))
 
 ## 0.0.98 (2026-12-22)
 

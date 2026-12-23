@@ -1,3 +1,11 @@
+## 2026-12-22 19:21 ET · Claude · Looting Legends v0.7.407: poisonous creatures poison you
+CM chose "Poison on half the bites"
+- Bites of Poison Spider, Giant Spider, Snake, Scorpion, Tarantula, Centipede, Wasp, Toad, Swamp Troll and Necromancer never poisoned, though the creature data gives each a strength. Now half of the bites that hurt you do, in single player and online. A blocked or missed bite, or one your magic shield takes, doesn't.
+- The strengths are the ones in the data, from 1 (Swamp Troll) to 160 (Giant Spider, Necromancer). Poison still wears off in small hits, never kills by itself, and an Antidote cures it.
+- Files: games/looting-legends-playtest/index.html (`bitePoison`, `creatures.onBite`), server/src/combat.mjs, server/test/poison.test.mjs
+- Tested: all 352 server tests, with a new one, and 400 bites each from a Scorpion, a Giant Spider and a Rat on the real page in Chrome. Not played by hand.
+- Rollback revision: `4b95651`
+
 ## 2026-12-22 10:20 ET · Claude · Looting Legends v0.7.397: fire can burn a building down
 CM: "please fix any bugs you find along the way and list them in a bug fix section"
 - Burning building pieces never lost health: each frame's damage was so small that it was rounded to nothing. Now a thatch wall burns down in about 18 seconds, and a wooden wall in full repair loses about 600 of its 1,000 health and stays up, charred. Worn or damaged wood can burn down. Stone still doesn't burn. Those are the numbers the game already had.
