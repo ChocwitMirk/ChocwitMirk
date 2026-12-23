@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { loadGameModules } from '../shared/game-modules.mjs';
 import { openDb } from '../src/db/index.mjs';
 import { hashPassword } from '../src/accounts.mjs';
@@ -129,4 +130,16 @@ test('a save that fails is tried again before the character can enter', async (t
   stop(ctx); ctx.players.clear();
   const c = u.enter(id).session.character;
   assert.deepEqual([c.hp, c.x, c.area], [135, 10, 'rookgaard'], 'someone who died wakes up at the start');
+});
+
+test('an add-on you took off is still off when you log in again', () => {
+  const { huntOff } = game['app/data/addon-hunts.js'], L = { quests: { addons: { done: [':hood', 'evil:hood', 'evil:mantle'], on: '', n: 0 } } };
+  assert.deepEqual(huntOff(L, 'druid', { style: 'evil', addons: ['hood'] }), ['mantle']);
+  assert.deepEqual(huntOff(L, 'druid', { style: 'evil', addons: ['hood', 'mantle'] }), [], 'all worn');
+  assert.deepEqual(huntOff(L, 'druid', { style: '', addons: [] }), ['hood'], 'the plain style has no mantle');
+  assert.deepEqual(huntOff({}, 'druid', { style: 'evil', addons: [] }), [], 'nothing earned yet: it goes on when it is earned');
+  assert.deepEqual(huntOff(L, 'druid', { style: 'evil' }), [], 'saved before add-ons were');
+  assert.deepEqual(huntOff(undefined, 'druid', undefined), []);
+  const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.match(page, /const off = huntOff\(inv\.data\.legends && inv\.data\.legends\[c\.vocation\], c\.vocation, d\);/, 'the page asks at log-in');
 });
