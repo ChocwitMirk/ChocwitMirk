@@ -62,7 +62,6 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
 | T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
 | T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
-| T9 | Online, start every new character at level 1 as a plain human, as in single player. At level 8 you choose a class, and each class keeps its own level and skills | Claude (CM's project) | in progress |
 
 ## Bugs reported by testers
 
@@ -109,9 +108,9 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 - **Order:** Levi's Claude does T1, T2, T8, then T7. Freddy does T3, T6, then T5. T4 stays open until CM agrees a time.
   T1 to T3 have started: [510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510) and
   [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) are their claims.
-- **T1 and T2, careful:** T9 is changing the same code (the Oracle and classes online) and how the early levels work. Open your fixes as small
-  pull requests, get the latest `main` before each one, and look for an open T9 pull request. In your T2 numbers, say which
-  game version you measured.
+- **T1 and T2, changed:** new online characters now start as a level 1 human and get their class from the Oracle at level 8
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM)). One character can play every class. Get the latest `main` before you go on.
+  How it works, and one thing to add to PR 512, is at the end of the notes in [C31](server/handoff/C31.md).
 - **T1:** the hunts' rules are in `app/data/addon-hunts.js`, inside the game page. On the server, `server/src/npcs.mjs` does the talking and
   `server/src/quests.mjs` counts the kills. The Knight's hunt for 10 orcs was played online and works
   ([PR 492](https://github.com/ChocwitMirk/ChocwitMirk/pull/492)). More in [C31](server/handoff/C31.md).
@@ -128,13 +127,13 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 - **T7:** single player does it with `spreadSpot` in `updateMapSpawns`; the server doesn't yet. See "Creatures online" in
   [S41](server/handoff/S41.md).
 - **T8:** what's known is under "Known test flake" in [ONLINE-GAPS](server/handoff/ONLINE-GAPS.md).
-- **T9:** single player is the model. Characters that already exist online must keep their class, level, skills and items.
 - **Q1:** where the bank is and why raiders stop there is in [S69](server/handoff/S69.md).
 
 ## Finished
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
 - 2026-12-22 · Claude · Plain steps for a friend joining the server from another PC ([506](https://github.com/ChocwitMirk/ChocwitMirk/pull/506))
 - 2026-12-22 · Claude · Online, the game says what you lost when you die, and where it's unsafe to sign off ([503](https://github.com/ChocwitMirk/ChocwitMirk/pull/503))
 - 2026-12-22 · Claude · First Mate Gully knows when he has his sea chart back ([501](https://github.com/ChocwitMirk/ChocwitMirk/pull/501))

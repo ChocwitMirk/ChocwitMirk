@@ -1,3 +1,12 @@
+## 2026-12-23 00:06 ET · Claude · Looting Legends v0.7.413: online, you start as a level 1 human and choose a class at level 8
+CM: "The game should spawn you in at lvl 1 as a regular human just like it was on the browser version? once you reach lvl 8 you can choose which class you want to lvl up."
+- New online characters start at level 1 as a human, without choosing a class.
+- From level 8 the Oracle gives you a class and changes it whenever you like. Each class has its own level, skills, magic level, gear, gold and pets.
+- Characters that already exist online keep their class, level, skills and items.
+- The quest log's "Choose a class" line is back online. Single player plays the same as before.
+- Files: `games/looting-legends-playtest/index.html`, `server/` (server 0.0.108), `TASKS.md`. Details: `server/handoff/C31.md`, PR PRNUM.
+- Rollback revision: `310836b`
+
 ## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps
 
 The black ovals from v1.0.106 sat on the dancers' foreheads, above the sculpted eye bumps on `hip-hugger-dancer.glb`.

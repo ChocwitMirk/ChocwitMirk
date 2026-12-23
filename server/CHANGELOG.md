@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.108 (2026-12-23)
+
+- **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes
+  from level 8, each with its own level, skills and things, as in single player. New `class` message in PROTOCOL.md. Characters made
+  before keep everything. Needs game v0.7.413. 0.0.106 and 0.0.107 belong to PRs 512 and 515. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.105 (2026-12-22)
 
 **S41** `HOSTING.md` has plain steps for a friend joining from another PC, at home or from another home, with what's safe to open and what isn't. The firewall command now opens the port on private networks only. Tried under a plain network address in the browser: logging in, chat and walking work.
