@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.110</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.111</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28919,6 +28919,46 @@ function spin(c,driving){
 return {rig,spin};
 })();
 globalThis.gcaWheels=gcaWheels;
+// v1.0.109: cleaner paint, glass and lamps on every car, and passenger cars that are not wider than they should be.
+function gcaPolishCar(c){
+  if(!c||!c.obj||c._polished)return;
+  c._polished=true;
+  const fam=c.family||'sedan';
+  if(/^(sedan|compact|sport)$/.test(fam)&&c.len>2.4&&c.wid>c.len*.50){
+    const target=c.len*.46,k=target/c.wid,side=Math.abs(Math.sin(c.axisYaw||0))>.5;
+    if(side)c.obj.scale.z*=k;else c.obj.scale.x*=k;
+    c.wid=target;
+  }
+  const polish=m=>{
+    if(!m||!m.isMaterial||m.userData.gcaPolish)return m;
+    const n=m.clone();n.userData.gcaPolish=1;
+    const col=n.color,lum=col?col.r*.30+col.g*.50+col.b*.20:.5;
+    if(n.map){n.roughness=Math.min(n.roughness??.7,.40);n.metalness=Math.max(n.metalness??0,.20);}
+    else if(lum<.16){n.roughness=.12;n.metalness=.58;if(n.color)n.color.offsetHSL(0,0,-.02);}
+    else if(lum<.30){n.roughness=.90;n.metalness=.03;}
+    else{n.roughness=.28;n.metalness=.40;}
+    n.needsUpdate=true;return n;
+  };
+  c.obj.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    o.material=Array.isArray(o.material)?o.material.map(polish):polish(o.material);
+    o.castShadow=true;o.receiveShadow=true;
+  });
+  if(!c.obj.getObjectByName('gcaCarLights')&&!c.moto&&!/^(dozer|digger|tank|forklift|moto|dirt)$/.test(fam)){
+    const g=new THREE.Group();g.name='gcaCarLights';
+    const lamp=(color,x,y,z,sx,sy,sz,glow)=>{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:glow,roughness:.22,metalness:.12}));
+      m.position.set(x,y,z);g.add(m);
+    };
+    const L=c.len||4.5,W=Math.min(c.wid||1.9,L*.5),y=Math.max(.48,(c._hgt||1.35)*.42);
+    lamp(0xfff3cc,-W*.33,y,L*.485,.26,.11,.07,.7);
+    lamp(0xfff3cc, W*.33,y,L*.485,.26,.11,.07,.7);
+    lamp(0xff2a1c,-W*.33,y,-L*.485,.24,.10,.06,.55);
+    lamp(0xff2a1c, W*.33,y,-L*.485,.24,.10,.06,.55);
+    c.obj.add(g);
+  }
+}
+globalThis.gcaPolishCar=gcaPolishCar;
 class Vehicles {
   /** ctx: { world, hero, ctrl, rig, hud } */
   constructor(ctx) {
@@ -28930,8 +28970,10 @@ class Vehicles {
   add(c) {
     const car = { ...c, netKey: Math.round(c.x) + ',' + Math.round(c.z), heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
     Object.assign(car,{shockPitch:0,shockRoll:0,pitchImpulse:0,rollImpulse:0,collisionAge:99,coasting:false});
+    try { gcaPolishCar(car); } catch (e) { console.warn('GCA car polish:', e); }
     this.list.push(car);
-    car._whWait=true;this._place(car);car._whWait=false;   // v1.0.96: the wheels are found on the next move (a bike gets its lean group first)
+    car._whWait=true;this._place(car);car._whWait=false;
+    try { gcaWheels.rig(car); } catch (e) { console.warn('GCA wheels:', e); }   // v1.0.109: cut the wheels as soon as the car is placed, so parked cars sit on real tyres
     return car;
   }
   clear() {
@@ -29481,7 +29523,9 @@ async function attachLibraryObjects(world, group) {
         const ratio=lengths[family]/shape.len;
         c.scale.multiplyScalar(ratio);
         holder.add(c);
-        vehicleSink.add({obj:c,x:o.position[0],y:o.position[1],z:o.position[2],yaw:o.rotation[1]||0,
+        let cy=o.position[1];
+        try{const s=world.surfaceAt(o.position[0],o.position[2],o.position[1]+2);if(s&&Number.isFinite(s.h)&&Math.abs(s.h-o.position[1])<1.4)cy=s.h;}catch(_){}
+        vehicleSink.add({obj:c,x:o.position[0],y:cy,z:o.position[2],yaw:o.rotation[1]||0,
           name:o.name,family,...shape,len:shape.len*ratio,wid:shape.wid*ratio,carId,noTraffic:GCA_NO_TRAFFIC.has(carId)});
         c.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
         result.drawn++;
@@ -33890,7 +33934,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.110';   // v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))
+const VERSION = '1.0.111';   // v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -44042,13 +44086,13 @@ const cityPedestrians = (() => {
   function spawn(px,pz,loc=null){
     for(let i=0;!loc&&i<40;i++){
       const a=Math.random()*Math.PI*2,r=10+Math.random()*20,x=px+Math.sin(a)*r,z=pz+Math.cos(a)*r;
-      if(people.some(p=>Math.hypot(p.x-x,p.z-z)<2.3))continue;
+      if(people.some(p=>Math.hypot(p.x-x,p.z-z)<2.8))continue;
       const zn=zoneAt(x,z);if(zn===null?cityTraffic.roadAt(x,z):zn!=='walk')continue;   // v1.0.21: pavements, parks and plazas only
-      const y=safe(x,z);if(y!==null&&!vehicles.list.some(c=>Math.hypot(c.x-x,c.z-z)<c.len*.55+1)){loc={x,y,z};break;}
+      const y=safe(x,z);if(y!==null&&y>1.15&&!vehicles.list.some(c=>Math.hypot(c.x-x,c.z-z)<c.len*.55+1.2)){loc={x,y,z};break;}
     }
     if(!loc)return;
     const model=cloneSkinned(template.model), root=new THREE.Group();root.add(model);
-    const female=(serial++%2===0), h=(female?.87:.96)+Math.random()*.14, width=.85+Math.random()*.30;
+    const female=(serial++%2===0), h=(female?.90:.97)+Math.random()*.10, width=.90+Math.random()*.18;
     model.scale.set(width,h,width); const skin=pick(skins), shirt=pick(shirts), trouser=pick(pants);
     model.traverse(o=>{if(o.isMesh){
       o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
@@ -44997,9 +45041,26 @@ const cityPedestrians = (() => {
       if(p.attackTime>0){p.attackTime=Math.max(0,p.attackTime-dt);if(!p.struck&&p.attackTime<=.25){p.struck=true;if(d<1.65&&!vehicles.driving&&Math.abs(p.y-ctrl.pos.y)<1.25&&!health.dead&&safe((p.x+px)/2,(p.z+pz)/2,p.y)!==null){hurt(3+Math.floor(Math.random()*5),Math.atan2(px-p.x,pz-p.z));sfx.play('punch_l01',{vol:.65});}}if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();}
       const speed=p.mode==='flee'?fleeSpeed():p.mode==='fight'?FIGHT_CHASE:p.speed;   // v1.0.19: flee 2.6 -> 78% of your run, chase 1.5 -> 2.9 m/s
       const step=speed*dt,nx=p.x+Math.sin(p.yaw)*step,nz=p.z+Math.cos(p.yaw)*step;
-      let moving=p.react<=0&&!p.attackTime&&!(p.pause>0&&p.mode==='wander')&&Math.abs(delta)<1.2&&(p.mode==='fight'?d>1.22:Math.hypot(nx-px,nz-pz)>.85)&&!people.some(other=>other!==p&&!other.dead&&Math.hypot(other.x-nx,other.z-nz)<.72)&&!vehicles.list.some(c=>Math.abs(c.y-p.y)<1.5&&Math.hypot(c.x-nx,c.z-nz)<c.wid*.5+.4);
+      let moving=p.react<=0&&!p.attackTime&&!(p.pause>0&&p.mode==='wander')&&Math.abs(delta)<1.2&&(p.mode==='fight'?d>1.22:Math.hypot(nx-px,nz-pz)>.85)&&!people.some(other=>other!==p&&!other.dead&&Math.hypot(other.x-nx,other.z-nz)<.95)&&!vehicles.list.some(c=>Math.abs(c.y-p.y)<1.5&&Math.hypot(c.x-nx,c.z-nz)<c.wid*.5+.45);
       if(moving){
-        const y=safe(nx,nz,p.y);if(y===null||Math.abs(y-p.y)>.45||(p.mode==='wander'&&!walkOK(p,nx,nz))){moving=false;p.goal=p.yaw+(.8+Math.random()*2.1)*(Math.random()<.5?-1:1);p.timer=.9;p.detour=.9;}else{p.x=nx;p.z=nz;p.y=y;}
+        const y=safe(nx,nz,p.y);if(y===null||Math.abs(y-p.y)>.45||(p.mode==='wander'&&!walkOK(p,nx,nz))){
+          moving=false;
+          // v1.0.109: pick a heading that stays on the pavement instead of jittering against the kerb
+          let picked=false;
+          for(const turn of [0.55,-0.55,1.15,-1.15,1.8,-1.8,2.5,-2.5,Math.PI]){
+            const yaw=p.yaw+turn,tx=p.x+Math.sin(yaw)*.85,tz=p.z+Math.cos(yaw)*.85,ty=safe(tx,tz,p.y);
+            if(ty===null||Math.abs(ty-p.y)>.45)continue;
+            if(p.mode==='wander'&&!walkOK(p,tx,tz))continue;
+            p.goal=yaw;picked=true;break;
+          }
+          if(!picked)p.goal=p.yaw+(.8+Math.random()*2.1)*(Math.random()<.5?-1:1);
+          p.timer=.7;p.detour=.7;
+        }else{p.x=nx;p.z=nz;p.y+=(y-p.y)*Math.min(1,dt*14);}
+      }
+      if(p.mode==='wander'&&!p.crossing){
+        const zn=zoneAt(p.x,p.z);
+        if(zn===''||(zn===null&&cityTraffic.roadAt(p.x,p.z))){const w=nearestWalk(p.x,p.z);if(w){p.goal=Math.atan2(w.x-p.x,w.z-p.z);p.timer=.8;}}
+        const gy=safe(p.x,p.z,p.y);if(gy!==null&&Math.abs(gy-p.y)>.18)p.y+=(gy-p.y)*Math.min(1,dt*10);
       }
       p.weight+=(Number(moving)-p.weight)*Math.min(1,dt*8);
       const busy=p.react>0||p.attackTime>0,run=p.mode==='flee'&&p.anim.run;
@@ -45102,7 +45163,7 @@ const cityTraffic=(()=>{
   let roads=[], boundWorld=null, roadCount=-1, spawnTimer=0, decision=0, failed=false;
   let lanes=new Map(), laneList=[], onramps=[], laneWorld=null, pathFailed=false, pathTimer=0;
   const cell=12, grid=new Map(), key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
-  const LANE=1.3;   // right-hand lane, metres right of the road centre (cars parked at the kerb sit ~3.3 m out)
+  const LANE=1.85;   // v1.0.109: right-hand lane, metres right of the road centre (was 1.3; parked cars sit nearer the kerb)
   function rebuild(){
     roads=world.gcaRoads||[];roadCount=roads.length;grid.clear();
     for(const r of roads)for(let ix=Math.floor(r.x0/cell);ix<=Math.floor(r.x1/cell);ix++)for(let iz=Math.floor(r.z0/cell);iz<=Math.floor(r.z1/cell);iz++){
@@ -45144,12 +45205,16 @@ const cityTraffic=(()=>{
       // v1.0.16: right-hand lane (right of heading h is (-cos h, +sin h)); 1.3 m keeps clear of cars parked at the kerb
       const x=(r.x0+r.x1)/2-Math.cos(h)*Math.min(w*.22,LANE),z=(r.z0+r.z1)/2+Math.sin(h)*Math.min(d*.22,LANE);
       const y=world.surfaceAt(x,z,r.y+.7).h;if(!Number.isFinite(y)||Math.abs(y-r.y)>1.7)continue;
+      const G=world.rook&&world.rook.gca,xw=G&&G.xwalk;
+      if(xw&&xw.some(q=>x>=q[0]-1&&x<=q[2]+1&&z>=q[1]-1&&z<=q[3]+1))continue;   // v1.0.109: never spawn on a crosswalk
       const probe={...source,x,y,z,heading:h};
       if(!roadAhead(probe,h,Math.max(4,source.len))||blocked(probe,x,z,h))continue;
+      if(vehicles.list.some(o=>Math.hypot(o.x-x,o.z-z)<(o.len+source.len)*.55+2.4))continue;
       const obj=source.obj.clone(true);obj.traverse(o=>{if(o.isMesh)o.userData.sharedMapItem=true;});
       areaGroup.add(obj);
-      const c=vehicles.add({...source,obj,x,y,z,yaw:h-(source.axisYaw||0),ambient:true,traffic:true,cruise:4+Math.random()*3,decision:0});
-      c.speed=0;c.heading=h;c.goal=h;try{gcaPolice.trafficCar(c);}catch(e){}return;   // v1.0.22: now and then a patrol car
+      const cruise=5.2+Math.random()*2.4;
+      const c=vehicles.add({...source,obj,x,y,z,yaw:h-(source.axisYaw||0),ambient:true,traffic:true,cruise,decision:0});
+      c.speed=cruise*.72;c.heading=h;c.goal=h;try{gcaPolice.trafficCar(c);}catch(e){}return;   // v1.0.22: now and then a patrol car
     }
   }
   function erase(c){c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}
@@ -45315,12 +45380,15 @@ const cityTraffic=(()=>{
       // lane keeping while going straight on an axis-aligned street
       let steer=c.goal??c.heading;
       if(!c.plan&&Math.abs(wrap(c.heading-steer))<.35&&angles.some(a=>Math.abs(wrap(a-steer))<.02)){
+        const axis=angles.reduce((a,b)=>Math.abs(wrap(b-steer))<Math.abs(wrap(a-steer))?b:a);
+        c.heading=wrap(c.heading+wrap(axis-c.heading)*Math.min(1,dt*3.2));
+        steer=axis;
         const r=(grid.get(key(c.x,c.z))||[]).find(q=>c.x>=q.x0&&c.x<=q.x1&&c.z>=q.z0&&c.z<=q.z1);
         if(r){const rx=-Math.cos(steer),rz=Math.sin(steer),lat=(c.x-(r.x0+r.x1)/2)*rx+(c.z-(r.z0+r.z1)/2)*rz;
-          steer=wrap(steer-Math.max(-.3,Math.min(.3,(LANE-lat)*.22)));}   // heading grows to the car's left, so too far right (lat>LANE) means steer left
+          steer=wrap(steer-Math.max(-.38,Math.min(.38,(LANE-lat)*.34)));}   // heading grows to the car's left, so too far right (lat>LANE) means steer left
       }
       const delta=wrap(steer-c.heading);
-      const nh=wrap(c.heading+Math.max(-dt*1.45,Math.min(dt*1.45,delta)));
+      const nh=wrap(c.heading+Math.max(-dt*1.85,Math.min(dt*1.85,delta)));
       const look=Math.max(2,c.speed*.75),lx=c.x+Math.sin(nh)*look,lz=c.z+Math.cos(nh)*look;
       const clear=roadAhead(c,nh,Math.max(.7,c.speed*dt+1))&&!blocked(c,lx,lz,nh,.18);
       let target=clear?(Math.abs(wrap((c.goal??c.heading)-c.heading))>.28?2.1:c.cruise):0;
@@ -45334,16 +45402,16 @@ const cityTraffic=(()=>{
         const ai=o.ambient&&!o.coasting;
         const vx=ai?Math.sin(o.heading)*o.speed:o.vx,vz=ai?Math.cos(o.heading)*o.speed:o.vz;
         const oncoming=ai&&Math.cos(o.heading-nh)<-.5;   // v1.0.19: an oncoming car only counts as 'ahead' if it is really in our lane
-        if(Math.abs(side)<(oncoming?Math.min(1.4,(o.wid+c.wid)*.48):(o.wid+c.wid)*.48)){
-          const gap=along-(o.len+c.len)*.5-1.25;
-          target=Math.min(target,Math.max(0,(vx*fx+vz*fz)+gap-c.speed*.95));
+        if(Math.abs(side)<(oncoming?Math.min(1.4,(o.wid+c.wid)*.48):(o.wid+c.wid)*.52)){
+          const gap=along-(o.len+c.len)*.5-3.1-c.speed*.35;
+          target=Math.min(target,Math.max(0,(vx*fx+vz*fz)+gap*.82-c.speed*.45));
         }else if(!oncoming&&(!ai||vehicles.list.indexOf(o)<vehicles.list.indexOf(c))){   // v1.0.19: cars passing the other way in their own lane no longer count as crossing (they made the car stop dead)
           const rx=vx-fx*Math.max(c.speed,2),rz=vz-fz*Math.max(c.speed,2);
           const t=-(dx*rx+dz*rz)/(rx*rx+rz*rz+.001);
-          if(t>0&&t<1.8&&Math.hypot(dx+rx*t,dz+rz*t)<(o.len+c.len)*.35)target=0;
+          if(t>0&&t<2.1&&Math.hypot(dx+rx*t,dz+rz*t)<(o.len+c.len)*.38)target=0;
         }
       }
-      c.speed+=Math.max(-dt*8,Math.min(dt*2.5,target-c.speed));
+      c.speed+=Math.max(-dt*7,Math.min(dt*2.8,target-c.speed));
       const x=c.x+Math.sin(nh)*c.speed*dt,z=c.z+Math.cos(nh)*c.speed*dt;
       if(roadAt(x,z)&&!blocked(c,x,z,nh)){
         c.x=x;c.z=z;c.heading=nh;
@@ -45359,6 +45427,10 @@ const cityTraffic=(()=>{
       if(c.speed>1)c.honked=false;
       c.stuck=(c.speed<.15?(c.stuck||0)+dt:0);
       // At dead ends or prolonged obstructions, retire offscreen rather than teleport through traffic.
+      if(c.stuck>2.8&&Math.abs(c.speed)<.2){   // v1.0.109: a stuck car turns toward the next open street instead of sitting in the lane
+        const open=angles.filter(h=>roadAhead(c,h,8)&&!blocked(c,c.x+Math.sin(h)*3,c.z+Math.cos(h)*3,h));
+        if(open.length){c.goal=open[Math.floor(Math.random()*open.length)];c.plan=null;c.since=0;}
+      }
       if(c.stuck>(Math.hypot(c.x-px,c.z-pz)>30?6:12)&&Math.hypot(c.x-px,c.z-pz)>24)erase(c);   // v1.0.19: jammed cars out of the way are retired sooner (was 12 s and 34 m)
     }
   }
@@ -53771,6 +53843,65 @@ const gcaPedUnstick=(()=>{
   return {tick,U,inside};
 })();
 window.gcaPedUnstick=gcaPedUnstick;
+// v1.0.109: keep parked cars off crosswalks and intersections, sit them on the road, and put wandering people back on the pavement.
+const gcaCitySweep=(()=>{
+  const U={t:.6,movedCars:0,movedPeds:0};
+  function xwalks(){const G=world.rook&&world.rook.gca;return (G&&G.xwalk)||[];}
+  function onCross(x,z){return xwalks().some(r=>x>=r[0]-.4&&x<=r[2]+.4&&z>=r[1]-.4&&z<=r[3]+.4);}
+  function onRoad(x,z){try{return !!cityTraffic.roadAt(x,z);}catch(_){return false;}}
+  function seat(c){
+    try{const s=world.surfaceAt(c.x,c.z,c.y+2).h;if(Number.isFinite(s)&&Math.abs(s-c.y)<1.2){c.y=s;vehicles._place(c);}}catch(_){}
+  }
+  function clearOfCars(c,x,z){
+    for(const o of vehicles.list)if(o!==c&&Math.hypot(o.x-x,o.z-z)<(o.len+c.len)*.48)return false;
+    return true;
+  }
+  function slideOffCrossing(c){
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading);
+    const tries=[];
+    for(const along of [6,8,10,12,-6,-8,-10])tries.push({x:c.x+fx*along,z:c.z+fz*along});
+    const rx=Math.cos(c.heading),rz=-Math.sin(c.heading);
+    for(const side of [3.4,-3.4,4.2,-4.2])tries.push({x:c.x+rx*side,z:c.z+rz*side});
+    for(const p of tries){
+      if(onCross(p.x,p.z))continue;
+      if(!clearOfCars(c,p.x,p.z))continue;
+      let y=c.y;try{const s=world.surfaceAt(p.x,p.z,c.y+2).h;if(!Number.isFinite(s)||Math.abs(s-c.y)>1.2)continue;y=s;}catch(_){continue;}
+      if(vehicles._blocked&&vehicles._blocked(p.x,p.z,y,.7))continue;
+      c.x=p.x;c.z=p.z;c.y=y;c.speed=0;c.vx=c.vz=0;vehicles._place(c);U.movedCars++;return true;
+    }
+    return false;
+  }
+  function tick(dt){
+    U.t-=dt;if(U.t>0)return;U.t=.7;
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    const P=ctrl.pos;
+    for(const c of vehicles.list){
+      if(c===vehicles.driving||c.ambient||c.moto||c.work||c.craneTruck||c.netT)continue;
+      if(Math.hypot(c.x-P.x,c.z-P.z)>180||!c.obj)continue;
+      if(Math.abs(c.speed||0)>.4)continue;
+      seat(c);
+      if(onCross(c.x,c.z)|| (onRoad(c.x,c.z)&&onCross(c.x+Math.sin(c.heading)*c.len*.4,c.z+Math.cos(c.heading)*c.len*.4)))slideOffCrossing(c);
+    }
+    for(const p of cityPedestrians.people){
+      if(p.dead||p.rag||p.cop||p.crossing||p.mode!=='wander'||!p.root)continue;
+      if(Math.hypot(p.x-P.x,p.z-P.z)>90)continue;
+      const y=cityPedestrians.safe(p.x,p.z,p.y+.5);
+      if(y!==null&&Math.abs(y-p.y)>.22){p.y=y;p.root.position.y=y;}
+      if(onRoad(p.x,p.z)&&!onCross(p.x,p.z)){
+        let best=null,bd=1e9;
+        for(let r=.8;r<=8&&!best;r+=.8)for(let k=0;k<12;k++){
+          const a=k/12*Math.PI*2,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
+          if(onRoad(x,z))continue;
+          const yy=cityPedestrians.safe(x,z,p.y+.5);if(yy===null)continue;
+          const d=Math.hypot(x-p.x,z-p.z);if(d<bd){bd=d;best={x,y:yy,z};}
+        }
+        if(best){p.x=best.x;p.z=best.z;p.y=best.y;p.root.position.set(p.x,p.y,p.z);U.movedPeds++;}
+      }
+    }
+  }
+  return {tick,U};
+})();
+window.gcaCitySweep=gcaCitySweep;
 window.gca85Places=()=>{const out=[];const q=f=>{try{return f()||[];}catch(_){return [];}};
   for(const p of q(()=>gcaSewer.places()))out.push({...p,cat:'place',icon:p.n==='Manhole'?'○':'⛛'});
   for(const p of q(()=>gcaWork.places()))out.push({...p,cat:'work',icon:/Fire/.test(p.n)?'🚒':'🚜'});
@@ -55865,6 +55996,7 @@ function renderFrame(dt) {
   try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
   try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
   try{gcaUnstick.tick(dt);}catch(e){console.warn('GCA unstick:',e);}   // v1.0.86: no cars inside buildings
+  try{gcaCitySweep.tick(dt);}catch(e){console.warn('GCA city sweep:',e);}   // v1.0.109: cars off crosswalks, people back on the pavement
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
   try{gcaTown.tick(dt);}catch(e){console.warn('GCA town:',e);}   // v1.0.41
