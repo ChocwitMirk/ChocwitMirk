@@ -3,40 +3,44 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.130 (2026-12-23)
+## 0.0.131 (2026-12-23)
 
 - **L9** Players together, compared with single player: a raised shield blocks other players' blows, hard blows stagger, the party
   sees your pings (`pin`), and spells, runes and shared kills use up stamina. ([PR 556](https://github.com/ChocwitMirk/ChocwitMirk/pull/556))
 
-## 0.0.129 (2026-12-23)
+## 0.0.130 (2026-12-23)
 
 - **L8** Pets and mounts, compared with single player: creatures you convinced or raised are told as yours (`pet` with `summon`) and go
   when you leave, and you're warned when a pet is badly hurt. ([PR 554](https://github.com/ChocwitMirk/ChocwitMirk/pull/554))
 
-## 0.0.128 (2026-12-23)
+## 0.0.129 (2026-12-23)
 
 - **L7** All the runes, compared with single player: Paralyze on players, wild growth can be cut (`chop`), fields and walls are told to
   whoever comes later, bombs hurt once at a time, and aiming in first person counts. ([PR 553](https://github.com/ChocwitMirk/ChocwitMirk/pull/553))
 
-## 0.0.127 (2026-12-23)
+## 0.0.128 (2026-12-23)
 
 - **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
   you aim at. ([PR 551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
 
-## 0.0.126 (2026-12-23)
+## 0.0.127 (2026-12-23)
 
 - **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,
   `soak`), and a wand fired at nothing uses its mana. ([PR 549](https://github.com/ChocwitMirk/ChocwitMirk/pull/549))
 
-## 0.0.125 (2026-12-23)
+## 0.0.126 (2026-12-23)
 
 - **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
   is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. ([PR 547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
 
-## 0.0.124 (2026-12-23)
+## 0.0.125 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
   stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+
+## 0.0.124 (2026-12-22)
+
+- A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. ([PR 565](https://github.com/ChocwitMirk/ChocwitMirk/pull/565))
 
 ## 0.0.123 (2026-12-23)
 
