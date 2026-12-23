@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.133 (2026-12-23)
 
 - **L11b** The page shares arrows, bolts, spears, stones and strike effects (`fx`, only for show), and `cpoly` tells everyone near which
-  creature looks like a chicken and when that ends. (PRNUM)
+  creature looks like a chicken and when that ends. ([PR 564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
 
 ## 0.0.132 (2026-12-23)
 
