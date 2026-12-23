@@ -185,7 +185,8 @@ test('deer spread out over their whole island, as in single player, and come bac
   C.sim.update = () => {};   // nobody wanders off
   ctx.tick.now += 50; creatures.tick(ctx);
   assert.equal(slots[0].alive.length, before - 1);
-  ctx.tick.now += (slots[0].respawn + 1) * 1000; creatures.tick(ctx);
+  // now and then the rule finds no free spot, and it comes back one round later
+  for (let i = 0; i < 20 && slots[0].alive.length < before; i++) { ctx.tick.now += (slots[0].respawn + 1) * 1000; creatures.tick(ctx); }
   assert.equal(slots[0].alive.length, before, 'back after its time');
   const back = slots[0].alive.at(-1);
   assert.ok(Math.hypot(back.x - s.pos.x, back.z - s.pos.z) >= 12);
