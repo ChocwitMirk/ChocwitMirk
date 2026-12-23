@@ -3,27 +3,33 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.128 (2026-12-23)
+## 0.0.129 (2026-12-23)
 
 - **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
   you aim at. ([PR 551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
 
-## 0.0.127 (2026-12-23)
+## 0.0.128 (2026-12-23)
 
 - **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,
   `soak`), and a wand fired at nothing uses its mana. ([PR 549](https://github.com/ChocwitMirk/ChocwitMirk/pull/549))
 
-## 0.0.126 (2026-12-23)
+## 0.0.127 (2026-12-23)
 
 - **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
   is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. ([PR 547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
 
-## 0.0.125 (2026-12-23)
+## 0.0.126 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
   stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
 
-## 0.0.124 (2026-12-22)
+## 0.0.125 (2026-12-23)
+
+- Going back to a backup: type `backups`, then `restore <number>`, in the server window. If the database is damaged and the server cannot start, it says which file to copy where. The old database is always kept.
+- Every backup is checked, and a damaged database can no longer push the good copies out. The database is checked at each start.
+- The server also backs up when it starts, and keeps the last copy of each day for 14 days. ([PR 566](https://github.com/ChocwitMirk/ChocwitMirk/pull/566))
+
+## 0.0.124 (2026-12-23)
 
 - A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. ([PR 565](https://github.com/ChocwitMirk/ChocwitMirk/pull/565))
 
