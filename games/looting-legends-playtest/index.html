@@ -37225,7 +37225,7 @@ const loaded = new Map();   // library id -> Promise<{ scene, roots }>
 // mine's brown-grey rock, about as big as before (3 m across, 1.6 m high): iron shows as rusty, metallic nuggets in bands
 // across the stone; gems as clusters of glowing six-sided crystals (ruby, emerald, sapphire, amethyst, topaz) growing out of it.
 // Collision is one box round the rock's body, so nothing can stand on the crystals.
-const PROC_LIBS = { lootalulu_iron_vein: 'iron', lootalulu_gem_vein: 'gem' };
+const PROC_LIBS = { lootalulu_iron_vein: 'iron', lootalulu_gem_vein: 'gem', newisland_lava_rock: 'lava' };
 function mergeGeos(list) {   // non-indexed position / normal / color (and uv) of several geometries in one
   const P = [], N = [], C = [];
   for (const g0 of list) {
@@ -37298,8 +37298,56 @@ function makeOreVein(kind) {
   }
   return group;
 }
+// Kyra's lava rocks (L: "smooth black eggs"): a jagged boulder of cooled lava and two chunks fallen off it. Its crust has broken into
+// plates, and between them you look into the glow inside: wide and yellow low down, thin and red further up, some joints closed.
+// As big as the model it replaces (3.4 x 2.2 x 2.8 m), so every rock stands where it stood.
+function makeLavaRock() {
+  let sd = 90210; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const crust = { P: [], C: [] }, glow = { P: [], C: [] };
+  const lin = (h) => new THREE.Color(h), DARK = lin(0x1b1718), MID = lin(0x352d2b), ASH = lin(0x5d5551), YEL = lin(0xffb13c).multiplyScalar(1.5), RED = lin(0xe8320a);
+  const tri = (o, a, b, c, col) => { for (const p of [a, b, c]) { o.P.push(p.x, p.y, p.z); const k = typeof col === 'function' ? col(p) : col; o.C.push(k.r, k.g, k.b); } };
+  const heat = (p) => RED.clone().lerp(YEL, Math.max(0, Math.min(1, 1.05 - p.y * 0.62)));
+  // keep the part of a flat polygon on the inner side of a plane
+  const clip = (poly, n, d) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = a.dot(n) - d, db = b.dot(n) - d; if (da <= 0) out.push(a); if ((da < 0 && db > 0) || (da > 0 && db < 0)) out.push(a.clone().lerp(b, da / (da - db))); } return out; };
+  const boulder = (n, size, at, turn) => {
+    // planes all round, unevenly near: what lies inside them all is the rock
+    const planes = []; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd() * 1.1; planes.push({ n: V(Math.cos(a) * r + (rnd() - 0.5) * 0.7, y + (rnd() - 0.5) * 0.6, Math.sin(a) * r + (rnd() - 0.5) * 0.7).normalize(), d: 0.7 + rnd() * 0.36 }); }
+    const put = (p) => V(p.x * size[0], p.y * size[1], p.z * size[2]).applyAxisAngle(V(0, 1, 0), turn).add(at);
+    for (const F of planes) {
+      const u = V(F.n.y, F.n.z, F.n.x).cross(F.n).normalize(), w = F.n.clone().cross(u), c = F.n.clone().multiplyScalar(F.d);
+      let poly = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => c.clone().addScaledVector(u, a).addScaledVector(w, b));
+      for (const Q of planes) if (Q !== F) poly = clip(poly, Q.n, Q.d);
+      if (poly.length < 3) continue;
+      const mid = poly.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / poly.length);
+      // the plate: each edge drawn in by its own joint (the same on both sides of it, so the neighbour matches)
+      let plate = poly.map((p) => p.clone());
+      poly.forEach((p, i) => {
+        const q = poly[(i + 1) % poly.length], m = p.clone().add(q).multiplyScalar(0.5), side = q.clone().sub(p).cross(F.n).normalize(); if (side.dot(m.clone().sub(mid)) < 0) side.negate();
+        const k = Math.sin(m.x * 5.1 + 1.7) + Math.sin(m.y * 4.3 + m.z * 3.7) + Math.sin(m.z * 6.1 - 0.6), open = k > -0.55 ? 0.018 + 0.03 * Math.min(1, (k + 0.55) / 1.6) * (1.25 - m.y * 0.6) : 0;
+        plate = clip(plate, side, m.dot(side) - open);
+      });
+      const inner = poly.map((p) => put(p.clone().multiplyScalar(0.93))), im = put(mid.clone().multiplyScalar(0.93));
+      inner.forEach((p, i) => tri(glow, im, p, inner[(i + 1) % inner.length], heat));
+      if (plate.length < 3) continue;
+      plate = plate.flatMap((p, i) => { const q = plate[(i + 1) % plate.length], L = p.distanceTo(q); return L < 0.3 ? [p] : [p, p.clone().lerp(q, 0.35 + rnd() * 0.3).addScaledVector(F.n, (rnd() - 0.6) * 0.12 * L).lerp(mid, rnd() * 0.07)]; });      // chipped along the joints
+      // its face is broken too: a corner of its own near the middle, a little in or out
+      const g = plate.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / plate.length).addScaledVector(u, (rnd() - 0.5) * 0.3).addScaledVector(w, (rnd() - 0.5) * 0.3).addScaledVector(F.n, (rnd() - 0.2) * 0.16), G = put(g);
+      const top = plate.map(put), low = plate.map((p) => put(p.clone().multiplyScalar(0.92)));
+      const base = DARK.clone().lerp(MID, rnd()).lerp(ASH, Math.max(0, F.n.y - 0.35) * 0.75), edge = DARK.clone().lerp(RED, 0.16);
+      top.forEach((p, i) => { const j = (i + 1) % top.length; tri(crust, G, p, top[j], base.clone().multiplyScalar(0.82 + rnd() * 0.4)); tri(crust, p, low[i], low[j], edge); tri(crust, p, low[j], top[j], edge); });
+    }
+  };
+  boulder(30, [1.32, 1.12, 1.18], V(0.1, 0.95, 0), 0.4);
+  boulder(16, [0.52, 0.46, 0.5], V(-1.16, 0.3, 0.72), 1.9);
+  boulder(14, [0.4, 0.34, 0.38], V(1.2, 0.2, -0.95), 0.9);
+  const geo = (o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.C, 3)); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
+  const group = new THREE.Group(), rock = new THREE.Mesh(geo(crust), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true })), fire = new THREE.Mesh(geo(glow), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  rock.castShadow = rock.receiveShadow = true; group.add(rock, fire);
+  return group;
+}
 // one box round the rock's body (model space, before the object's own scale): creatures and you stand beside it, not on it
 const VEIN_COLLIDE = (() => { const g = new THREE.BoxGeometry(2.7, 1.15, 2.2).translate(0, 0.575, 0); g.computeBoundingBox(); return [{ geo: g, rel: new THREE.Matrix4() }]; })();
+const LAVA_COLLIDE = (() => { const g = new THREE.BoxGeometry(3, 2, 2.6).translate(0, 1, 0); g.computeBoundingBox(); return [{ geo: g, rel: new THREE.Matrix4() }]; })();
 const STAND_IN = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const STAND_IN_MAT = new THREE.MeshStandardMaterial({ color: 0xb04ab0, roughness: 0.9 });
 
@@ -37330,7 +37378,7 @@ function candidateRoots(scene) {
 }
 function libraryInfo(rec) {
   if (loaded.has(rec.id)) return loaded.get(rec.id);
-  if (PROC_LIBS[rec.id]) { const g = makeOreVein(PROC_LIBS[rec.id]), p = Promise.resolve({ scene: g, roots: [g], collide: VEIN_COLLIDE }); loaded.set(rec.id, p); return p; }   // v0.7.369
+  if (PROC_LIBS[rec.id]) { const lava = PROC_LIBS[rec.id] === 'lava', g = lava ? makeLavaRock() : makeOreVein(PROC_LIBS[rec.id]), p = Promise.resolve({ scene: g, roots: [g], collide: lava ? LAVA_COLLIDE : VEIN_COLLIDE }); loaded.set(rec.id, p); return p; }   // v0.7.369
   const p = (async () => {
     let buf = null;
     if (rec.data) buf = b64(rec.data);
