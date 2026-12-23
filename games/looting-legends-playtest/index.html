@@ -18708,14 +18708,14 @@ function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole
       stone(0, 0.02, 0, R * 3.2, R * 0.9, R * 3, dark, 0.3);
     } else if (id === 1285 || id === 1290 || id === 1353) {
       // boulders: 1285 grey stone, 1290 reddish stone, 1353 a tall mossy stone
-      if (id === 1353) { const m0 = mark(); stone(0, 0.55, 0, 0.42, 0.62, 0.34, rgb(0x6e6e62), 0.22); for (let i = m0; i < A.pos.length / 3; i++) { const up = A.nrm[3 * i + 1]; if (up > 0.15) { const k = Math.min(1, (up - 0.15) * 1.6); A.col[3 * i] += (0.12 - A.col[3 * i]) * k; A.col[3 * i + 1] += (0.3 - A.col[3 * i + 1]) * k; A.col[3 * i + 2] += (0.06 - A.col[3 * i + 2]) * k; } } }
-      else stone(0, 0.32, 0, 0.55, 0.42, 0.48, rgb(id === 1285 ? 0x8c8c88 : 0xb07a62), 0.28);
+      if (id === 1353) { const m0 = mark(); rstone(0, 0.55, 0, 0.42, 0.62, 0.34, rgb(0x8c867b)); for (let i = m0; i < A.pos.length / 3; i++) { const up = A.nrm[3 * i + 1]; if (up > 0.15) { const k = Math.min(1, (up - 0.15) * 1.6); A.col[3 * i] += (0.12 - A.col[3 * i]) * k; A.col[3 * i + 1] += (0.3 - A.col[3 * i + 1]) * k; A.col[3 * i + 2] += (0.06 - A.col[3 * i + 2]) * k; } } }
+      else rstone(0, 0.32, 0, 0.55, 0.42, 0.48, rgb(id === 1285 ? 0xa49d91 : 0xa88a76));
     } else if (id === 1294) {
-      stone(0, 0.07, 0, 0.14, 0.09, 0.12, grey, 0.3);
+      rstone(0, 0.07, 0, 0.14, 0.09, 0.12, rgb(0xa49d91));
     } else if (id === 2257 || id === 2258) {
       // stone rubbish: a low pile of broken stones (2258 sandier)
-      const c = rgb(id === 2257 ? 0x77777a : 0xb09a62);
-      for (let k = 0; k < 13; k++) { const a = rnd() * 6.28, d = rnd() * 0.42, s = 0.06 + rnd() * 0.08; stone(Math.sin(a) * d, s * 0.6 + (0.42 - d) * 0.25, Math.cos(a) * d, s, s * 0.8, s, mix3(c, [0, 0, 0], rnd() * 0.3), 0.4); }
+      const c = rgb(id === 2257 ? 0x99928a : 0xb5a582);
+      for (let k = 0; k < 13; k++) { const a = rnd() * 6.28, d = rnd() * 0.42, s = 0.06 + rnd() * 0.08; rstone(Math.sin(a) * d, s * 0.6 + (0.42 - d) * 0.25, Math.cos(a) * d, s, s * 0.8, s, mix3(c, [0, 0, 0], rnd() * 0.25)); }
     } else if (id === 1906 || id === 1907) {
       // cobwebs: threads fanning across a corner (1906 bigger), facing +Z, hung at the given height by the editor
       const S = id === 1906 ? 0.9 : 0.6, w = rgb(0xe8e8e8), th = 0.006;
@@ -19087,16 +19087,9 @@ function buildUnderwaterView(group, world, { hemi, sun } = {}) {
   floor.receiveShadow = true; group.add(floor);
 
   // --- rocks (lumpy, mossy on top)
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7a8580, roughness: 0.9, flatShading: true, vertexColors: true });
+  const stones = __M["app/view/weathered-stone.js"], rockMat = stones.stoneMaterial(0x7f8f88);
   for (const [x, z, r, h] of ROCKS) {
-    const geo = new THREE.IcosahedronGeometry(1, 1), P = geo.attributes.position, cc = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) {
-      const vx = P.getX(i), vy = P.getY(i), vz = P.getZ(i), b = 1 + (hash(vx * 9 + x, vz * 9 + z) - 0.5) * 0.35;
-      P.setXYZ(i, vx * b, vy * b, vz * b);
-      const moss = vy > 0.35 ? 0.6 : 0;
-      cc.set([0.55 - moss * 0.25, 0.6 + moss * 0.05, 0.56 - moss * 0.25], i * 3);
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(cc, 3)); geo.computeVertexNormals();
+    const geo = stones.stoneGeometry(hash(x, z) * 5, { moss: true });
     const m = new THREE.Mesh(geo, rockMat);
     m.scale.set(r, h * 0.75, r * 0.9); m.position.set(x, seabedHeight(x, z) + h * 0.25, z); m.rotation.y = hash(x, z) * 6;
     m.castShadow = m.receiveShadow = true; group.add(m);
@@ -19971,9 +19964,11 @@ function addMapScenery(group, world, M) {
   // bushes, rocks. v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"):
   // the bushes were flat green icosahedrons; now they are leaf-card bushes made the same way as the trees above
   addBushInstances(group, M.bushes.map((p, i) => ({ x: p[0], y: p[2] - 0.05, z: p[1], s: p[3] || 1, a: rnd(i) * 6.283 })));
-  instanced(group, new THREE.DodecahedronGeometry(1, 0), white, M.rocks, (p, o, i) => {
-    o.position.set(p[0], p[2] + 0.2 * p[3], p[1]); o.scale.set(0.75 * p[3], 0.6 * p[3], 0.7 * p[3]); o.rotation.set(rnd(i) * 3, rnd(i, 5) * 6, rnd(i, 6) * 3);
-    return rnd(i, 7) < 0.5 ? 0x8a867e : 0x9a958c;
+  // the rocks were plain twelve-sided blocks; now weathered stones like the mountain rocks, lying flat
+  const stone = __M["app/view/weathered-stone.js"], KINDS = 3;
+  for (let k = 0; k < KINDS; k++) instanced(group, stone.stoneGeometry(k), stone.stoneMaterial(), M.rocks.filter((p, i) => i % KINDS === k), (p, o, i) => {
+    o.position.set(p[0], p[2] + 0.2 * p[3], p[1]); o.scale.set(0.75 * p[3], 0.6 * p[3], 0.7 * p[3]); o.rotation.set((rnd(i) - 0.5) * 0.3, rnd(i, 5) * 6, (rnd(i, 6) - 0.5) * 0.3);
+    return rnd(i, 7) < 0.5 ? 0xa49d91 : 0xb3ac9f;
   });
   // crops and small plants (no collision, no shadows)
   instanced(group, new THREE.ConeGeometry(0.22, 0.7, 5), white, M.crops, (p, o, i) => { o.position.set(p[0], p[2] + 0.35, p[1]); o.rotation.y = rnd(i) * 6; return 0xd9c25a; }, { shadow: false });
@@ -26966,28 +26961,14 @@ function setBerryBushPicked(group, picked) {
 }
 
 function makeGatheringRock(rnd) {
-  const group = new THREE.Group();
-  const strata = new THREE.IcosahedronGeometry(1, 1);
-  const pts = strata.attributes.position;
-  const rgb = [];
-  const gray = new THREE.Color(0x9d9a91), moss = new THREE.Color(0x66764b), seam = new THREE.Color(0xc6bba8);
-  for (let i = 0; i < pts.count; i++) {
-    const x = pts.getX(i), y = pts.getY(i), z = pts.getZ(i);
-    const ridge = 1 + Math.sin(x * 11 + y * 8 + z * 7) * 0.11;
-    pts.setXYZ(i, x * ridge, Math.max(-0.58, y * ridge), z * ridge);
-    const color = gray.clone().multiplyScalar(0.83 + 0.16 * y + 0.08 * Math.cos(x * 17 + z * 9));
-    const band = y - 0.21 * x + 0.08 * Math.sin(z * 7);
-    color.lerp(seam, Math.max(0, 1 - Math.abs(band - 0.15) * 9) * 0.52);
-    if (y > 0.28 && Math.sin(x * 7 + z * 8) > 0.35) color.lerp(moss, 0.45);
-    rgb.push(color.r, color.g, color.b);
-  }
-  strata.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
-  strata.computeVertexNormals();
-  batch(group, strata, ROCK_MAT, [
-    { position: [0, 0.31, 0], rotation: [0.1, rnd() * 6, -0.12], scale: [0.73, 0.5, 0.57], color: 0xffffff },
-    { position: [0.48, 0.14, 0.19], rotation: [0.12, rnd() * 6, 0.12], scale: [0.31, 0.23, 0.27], color: 0xc0b5ac },
-    { position: [-0.49, 0.075, 0.31], rotation: [-0.1, rnd() * 6, 0], scale: [0.19, 0.13, 0.14], color: 0xd4c9b4 },
-    { position: [0.31, 0.04, -0.48], rotation: [0.1, rnd() * 6, 0.1], scale: [0.17, 0.1, 0.13], color: 0xc9c1b7 },
+  const group = new THREE.Group(), { stoneGeometry, stoneMaterial } = __M["app/view/weathered-stone.js"], v = Math.floor(rnd() * 5);
+  batch(group, stoneGeometry(v, { moss: true }), stoneMaterial(), [
+    { position: [0, 0.24, 0], rotation: [0.06, rnd() * 6, -0.06], scale: [0.73, 0.6, 0.6], color: 0xada69a },
+  ]);
+  batch(group, stoneGeometry(v + 1), stoneMaterial(), [
+    { position: [0.48, 0.09, 0.19], rotation: [0.08, rnd() * 6, 0.08], scale: [0.31, 0.28, 0.27], color: 0xbdb6a9 },
+    { position: [-0.49, 0.05, 0.31], rotation: [-0.08, rnd() * 6, 0], scale: [0.2, 0.17, 0.16], color: 0xa49d91 },
+    { position: [0.31, 0.04, -0.48], rotation: [0.08, rnd() * 6, 0.08], scale: [0.18, 0.14, 0.14], color: 0xbdb6a9 },
   ]);
   return group;
 }
@@ -28385,7 +28366,8 @@ return {holeScore,alignHole,sandFind};})();
   A.define({
     id: 'nature.rocks', name: 'Rock Cluster', category: 'Nature', tags: ['rock', 'stone', 'pebbles'], profiles: BOTH, randomize: { rot: true, scale: [0.8, 1.3] }, groundOffset: -0.1,
     build: () => S.group('Rock Cluster', [
-      S.dodeca(0.45, C.rock, [0, 0.3, 0]), S.dodeca(0.3, C.stoneDark, [0.55, 0.2, 0.2]), S.dodeca(0.25, C.stone, [-0.45, 0.16, -0.2]),
+      ...(CM.style.rockMesh ? [CM.style.rockMesh('cluster_a', 81, [0.47, 0.52, 0.45], 0xa49d91, [0, -0.08, 0]), CM.style.rockMesh('cluster_b', 82, [0.34, 0.33, 0.31], 0x8c867b, [0.52, -0.06, 0.18]), CM.style.rockMesh('cluster_c', 83, [0.28, 0.26, 0.26], 0xbdb6a9, [-0.45, -0.06, -0.2])]
+        : [S.dodeca(0.45, C.rock, [0, 0.3, 0]), S.dodeca(0.3, C.stoneDark, [0.55, 0.2, 0.2]), S.dodeca(0.25, C.stone, [-0.45, 0.16, -0.2])]),
     ]),
   });
 // v0.69.20 (owner, 12/07/2026: "mushrooms need more detail and should be 'springy' when hopping on them"): a fuller toadstool:
@@ -34745,14 +34727,14 @@ const BUSH_SPECIES = {
           stone(0, 0.02, 0, R * 3.2, R * 0.9, R * 3, dark, 0.3);
         } else if (id === 1285 || id === 1290 || id === 1353) {
           // boulders: 1285 grey stone, 1290 reddish stone, 1353 a tall mossy stone
-          if (id === 1353) { const m0 = mark(); stone(0, 0.55, 0, 0.42, 0.62, 0.34, rgb(0x6e6e62), 0.22); for (let i = m0; i < A.pos.length / 3; i++) { const up = A.nrm[3 * i + 1]; if (up > 0.15) { const k = Math.min(1, (up - 0.15) * 1.6); A.col[3 * i] += (0.12 - A.col[3 * i]) * k; A.col[3 * i + 1] += (0.3 - A.col[3 * i + 1]) * k; A.col[3 * i + 2] += (0.06 - A.col[3 * i + 2]) * k; } } }
-          else stone(0, 0.32, 0, 0.55, 0.42, 0.48, rgb(id === 1285 ? 0x8c8c88 : 0xb07a62), 0.28);
+          if (id === 1353) { const m0 = mark(); rstone(0, 0.55, 0, 0.42, 0.62, 0.34, rgb(0x8c867b)); for (let i = m0; i < A.pos.length / 3; i++) { const up = A.nrm[3 * i + 1]; if (up > 0.15) { const k = Math.min(1, (up - 0.15) * 1.6); A.col[3 * i] += (0.12 - A.col[3 * i]) * k; A.col[3 * i + 1] += (0.3 - A.col[3 * i + 1]) * k; A.col[3 * i + 2] += (0.06 - A.col[3 * i + 2]) * k; } } }
+          else rstone(0, 0.32, 0, 0.55, 0.42, 0.48, rgb(id === 1285 ? 0xa49d91 : 0xa88a76));
         } else if (id === 1294) {
-          stone(0, 0.07, 0, 0.14, 0.09, 0.12, grey, 0.3);
+          rstone(0, 0.07, 0, 0.14, 0.09, 0.12, rgb(0xa49d91));
         } else if (id === 2257 || id === 2258) {
           // stone rubbish: a low pile of broken stones (2258 sandier)
-          const c = rgb(id === 2257 ? 0x77777a : 0xb09a62);
-          for (let k = 0; k < 13; k++) { const a = rnd() * 6.28, d = rnd() * 0.42, s = 0.06 + rnd() * 0.08; stone(Math.sin(a) * d, s * 0.6 + (0.42 - d) * 0.25, Math.cos(a) * d, s, s * 0.8, s, mix3(c, [0, 0, 0], rnd() * 0.3), 0.4); }
+          const c = rgb(id === 2257 ? 0x99928a : 0xb5a582);
+          for (let k = 0; k < 13; k++) { const a = rnd() * 6.28, d = rnd() * 0.42, s = 0.06 + rnd() * 0.08; rstone(Math.sin(a) * d, s * 0.6 + (0.42 - d) * 0.25, Math.cos(a) * d, s, s * 0.8, s, mix3(c, [0, 0, 0], rnd() * 0.25)); }
         } else if (id === 1906 || id === 1907) {
           // cobwebs: threads fanning across a corner (1906 bigger), facing +Z, hung at the given height by the editor
           const S = id === 1906 ? 0.9 : 0.6, w = rgb(0xe8e8e8), th = 0.006;
@@ -37278,6 +37260,39 @@ function attachEditorObjects(world, group) {
 return { get editorLibrary() { return editorLibrary; }, get editorLibraryInfo() { return editorLibraryInfo; }, get hasEditorAsset() { return hasEditorAsset; }, get GATHER() { return GATHER; }, get addEditorCollision() { return addEditorCollision; }, get inCave() { return inCave; }, get attachEditorObjects() { return attachEditorObjects; } };
 })();
 
+// ===== app/view/weathered-stone.js
+__M["app/view/weathered-stone.js"] = (() => {
+// CM: "fix all the rocks etc to all match the same artstyle and astetic of the game". One look for every loose rock: the
+// weathered stone of the mountain rocks (rock.* in the editor library), for the things the game makes itself.
+
+
+const made = new Map(), KINDS = 5;
+let mat = null;
+/** A rounded stone about 1 across each way from its middle, its flat foot at y -0.45. Pale, so the material's or the
+ *  instance's colour tints it (but with snow it has its own colours: tint it white). variant: any whole number. detail 1: small stones, 2: rocks. moss, snow: lying on top. */
+function stoneGeometry(variant = 0, { detail = 2, moss = false, snow = false } = {}) {
+  const v = Math.abs(Math.floor(variant)) % KINDS, key = [v, detail, moss, snow].join();
+  if (made.has(key)) return made.get(key);
+  const lib = __M["app/view/editor-objects.js"].editorLibrary(), rockGeo = lib && lib.style && lib.style.rockGeo, d = detail < 2 ? 0.36 : 1;
+  let g;
+  if (rockGeo) g = rockGeo('stone' + v + '-' + detail, 101 + v * 7, [d, d, d], detail, undefined, snow ? 0xa49d91 : 0xffffff, { moss, snow }).clone().scale(1.12 / d, 1 / d, 1.12 / d).translate(0, -0.45, 0);
+  else {   // no editor library: a plain round stone
+    g = new THREE.IcosahedronGeometry(1, detail);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(1), 3));
+  }
+  made.set(key, g);
+  return g;
+}
+function stoneMaterial(color = 0xffffff) {
+  if (color === 0xffffff && mat) return mat;
+  const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.94, metalness: 0 });
+  if (color === 0xffffff) mat = m;
+  return m;
+}
+
+return { get stoneGeometry() { return stoneGeometry; }, get stoneMaterial() { return stoneMaterial; } };
+})();
+
 // ===== app/view/library-objects.js
 __M["app/view/library-objects.js"] = (() => {
 // v0.7.127 (owner: "making sure looting legends game can understand any assets we have added so if I make a map with the new
@@ -37312,6 +37327,13 @@ function mergeGeos(list) {   // non-indexed position / normal / color (and uv) o
   out.computeBoundingBox(); out.computeBoundingSphere();
   return out;
 }
+/** Corners at the same place share one normal, so a model made of loose triangles shades smoothly. */
+function softNormals(g) {
+  const p = g.attributes.position, n = g.attributes.normal, at = new Map(), v = new THREE.Vector3();
+  const key = (i) => [p.getX(i), p.getY(i), p.getZ(i)].map((c) => Math.round(c * 1e3)).join();
+  for (let i = 0; i < p.count; i++) { const k = key(i), s = at.get(k) || new THREE.Vector3(); at.set(k, s.add(v.fromBufferAttribute(n, i))); }
+  for (let i = 0; i < p.count; i++) { v.copy(at.get(key(i))).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+}
 function makeOreVein(kind) {
   let sd = kind === 'iron' ? 4111 : 7349; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
   const lump = (x, y, z) => Math.sin(x * 2.1 + 1.3) * Math.sin(y * 2.5 + 0.7) * Math.sin(z * 1.9 + 2.1) + 0.45 * Math.sin(x * 5.3 + y * 3.9 + 0.4) * Math.sin(z * 4.7 - 1.1);
@@ -37336,7 +37358,8 @@ function makeOreVein(kind) {
     for (let i = 0; i < q.count; i += 3) { const ny = nn.getY(i), py = q.getY(i); if (ny > -0.15 && py > 0.15) tops.push([q.getX(i), py, q.getZ(i), nn.getX(i), ny, nn.getZ(i)]); }
   }
   const group = new THREE.Group();
-  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02, flatShading: true });
+  rocks.forEach(softNormals);   // the ore was placed on the facets; the rock itself is drawn smooth, like the game's other rocks
+  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02 });
   const rock = new THREE.Mesh(mergeGeos(rocks), rockMat); rock.castShadow = rock.receiveShadow = true; group.add(rock);
   const pick = () => tops[Math.floor(rnd() * tops.length)];
   if (kind === 'iron') {
@@ -37403,6 +37426,16 @@ function candidateRoots(scene) {
   while (roots.length === 1 && !roots[0].isMesh && roots[0].children.length && g++ < 8) roots = roots[0].children.filter((c) => !c.isLight && !c.isCamera);
   return roots.filter((r) => !/_?lod[1-9]\d*$/i.test(r.name));
 }
+// the ring of stones round the maps' campfires: the game's weathered stone instead of twelve-sided blocks
+function roundCampfireStones(scene) {
+  const { stoneGeometry, stoneMaterial } = __M["app/view/weathered-stone.js"], mat = stoneMaterial(0xa49d91); let i = 0;
+  scene.traverse((o) => {
+    if (!o.isMesh || o.geometry.attributes.position.count !== 108) return;   // a dodecahedron
+    o.geometry.computeBoundingSphere(); const r = o.geometry.boundingSphere.radius;
+    o.geometry = stoneGeometry(i, { detail: 1 }).clone().scale(r, r, r); o.material = mat;
+    o.matrix.decompose(o.position, o.quaternion, o.scale); o.rotation.set(0, i++ * 1.7, 0); o.updateMatrix();
+  });
+}
 function libraryInfo(rec) {
   if (loaded.has(rec.id)) return loaded.get(rec.id);
   if (PROC_LIBS[rec.id]) { const g = makeOreVein(PROC_LIBS[rec.id]), p = Promise.resolve({ scene: g, roots: [g], collide: VEIN_COLLIDE }); loaded.set(rec.id, p); return p; }   // v0.7.369
@@ -37415,6 +37448,7 @@ function libraryInfo(rec) {
     const gltf = await new GLTFLoader().parseAsync(buf, '');
     const scene = gltf.scene || gltf.scenes[0];
     scene.traverse((o) => { if (o.isLight) o.visible = false; });
+    if (rec.id === 'newisland_campfire') roundCampfireStones(scene);
     return { scene, roots: candidateRoots(scene) };
   })();
   loaded.set(rec.id, p);
@@ -37431,6 +37465,64 @@ function template(info, part) {
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 function objectMatrix(o) { _p.fromArray(o.position); _e.set(o.rotation[0] || 0, o.rotation[1] || 0, o.rotation[2] || 0); _q.setFromEuler(_e); _s.fromArray(o.scale); return new THREE.Matrix4().compose(_p, _q, _s); }
+
+// The maps' cave mouths were an arch of flat, twelve-sided blocks that hung in the air, and two of them (Dragon Mountain's
+// lair and the east shore) faced into the mountain. Each one is built where it stands now: the black opening
+// from the map's own model, weathered stones round and behind it, and more stones under them down to the ground.
+const CAVE_MOUTH = /_cave_mouth$/;
+// [x, y, z, size] with the ground at 0, the way in at 0, 0, 0 and the opening looking toward +z
+const MOUTH_STONES = [
+  [3.35, 0.1, -1.3, 1.5], [3.15, 1.35, -1.5, 1.15], [2.35, 2.35, -1.45, 1.15], [1.25, 2.95, -1.55, 1.15], [0, 3.15, -1.4, 1.3],
+  [-1.25, 2.95, -1.55, 1.2], [-2.35, 2.3, -1.5, 1.15], [-3.1, 1.3, -1.45, 1.2], [-3.3, 0.05, -1.35, 1.45],
+  [4.3, 0, -0.5, 0.85], [-4.2, 0, -0.3, 0.95], [3.3, 0, 0.15, 0.6], [-3.2, 0, 0.2, 0.5],
+];
+const MOUTH_BACK = [[2.1, 0.75, -3.8, 1.85], [-2.1, 0.75, -3.8, 1.9], [0, 1.55, -4, 2.05], [0, 0.3, -5.3, 1.9], [3.2, 0, -3.4, 1.4], [-3.2, 0, -3.4, 1.4]];   // on open ground: a mound behind it
+function caveMouth(o, scene, world) {
+  const { stoneGeometry, stoneMaterial } = __M["app/view/weathered-stone.js"];
+  const g = new THREE.Group(); g.name = o.assetId || 'cave mouth';
+  const ground = (x, z) => { const h = world.terrainHeight ? world.terrainHeight(x, z) : NaN; return Number.isFinite(h) ? h : o.position[1]; };
+  const Y = o.position[1], k = o.scale[0] || 1;
+  let X = o.position[0], Z = o.position[2];
+  // a mouth that looks into a hillside is turned round to look out of it
+  let yaw = o.rotation[1] || 0;
+  const rise = (d) => ground(X + Math.sin(yaw) * d, Z + Math.cos(yaw) * d);
+  if (rise(4) + rise(7) - rise(-4) - rise(-7) > 5) yaw += Math.PI;
+  // against a steep hillside the whole arch leans back with the slope, or the ground would fill the opening
+  const up = rise(-4) - rise(0), steep = up > 2.5, lean = steep ? Math.min(0.65, 4 / up) : 0, fwd = steep ? 1 : 0;
+  // placed inside the cliff (the dwarven mines): out to its face, or only a few stones would show
+  if (steep) { let d = 0; while (d < 5 && rise(d) > Y + 0.6) d += 0.25; if (d) d += 0.7; X += Math.sin(yaw) * d; Z += Math.cos(yaw) * d; }
+  const frame = new THREE.Matrix4().compose(new THREE.Vector3(X, Y, Z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(k, k, k));
+  // the opening: the black half circle of the model, a little into the ground
+  scene.updateMatrixWorld(true);
+  const back = new THREE.Matrix4().makeShear(0, 0, 0, -lean, 0, 0).setPosition(0, -0.25, fwd - 0.76).scale(new THREE.Vector3(1.12, 1.12, 0.56));
+  scene.traverse((n) => {
+    if (!n.isMesh || !n.material.color || n.material.color.r > 0.002) return;
+    const m = new THREE.Mesh(n.geometry, n.material); m.userData.sharedMapItem = true;
+    m.applyMatrix4(new THREE.Matrix4().multiplyMatrices(frame, back).multiply(n.matrixWorld)); g.add(m);
+  });
+  // the stones, one mesh for each shape
+  const snow = /\bice\b/i.test(o.name || ''), kinds = [[], [], [], [], []], tint = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const put = (x, y, z, r, i) => { q.setFromEuler(e.set(0, i * 2.4, 0)); kinds[i % 5].push([new THREE.Matrix4().compose(p.set(x, y, z), q, new THREE.Vector3(r, r, r)), [0xa49d91, 0xb3ac9f, 0x99928a][i % 3]]); };
+  (steep ? MOUTH_STONES : [...MOUTH_STONES, ...MOUTH_BACK]).forEach(([x, y, z, r], i) => {
+    const w = new THREE.Vector3(), R = r * k, at = (x) => w.set(x, y, z + fwd - lean * y).applyMatrix4(frame);
+    at(x);
+    if (y > 1) { put(w.x, w.y, w.z, R, i); return; }
+    let low;   // the lowest ground under its foot
+    const feel = () => { low = Infinity; for (let a = 0; a < 6; a++) low = Math.min(low, ground(w.x + Math.cos(a * 1.05) * R * 0.7, w.z + Math.sin(a * 1.05) * R * 0.7)); };
+    feel();
+    for (let near = Math.abs(x) - 0.2; low < w.y - R * 1.5 && near > 2.6; near -= 0.2) { at(Math.sign(x) * near); feel(); }   // over a drop: closer in
+    if (r < 1 && w.y - R - low > R) return;   // the small ones at the sides only stand on level ground
+    put(w.x, w.y, w.z, R, i);
+    for (let n = 1, foot = w.y - R * 0.45; n < 9 && foot > low; n++, foot -= R * 0.8) put(w.x + Math.sin(i + n * 2) * R * 0.12, foot - R * 0.35, w.z + Math.cos(i + n * 2) * R * 0.12, R * (1 + n * 0.08), i + n);
+  });
+  kinds.forEach((list, v) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(stoneGeometry(v, { snow }), stoneMaterial(), list.length);
+    list.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, tint.setHex(snow ? 0xffffff : c)); });
+    im.castShadow = im.receiveShadow = true; im.userData.sharedMapItem = true; im.computeBoundingSphere(); g.add(im);
+  });
+  return g;
+}
 
 /** Draw meta.libraryObjects of the current area (async: packs load in the background). Resolves to { drawn, missing }. */
 async function attachLibraryObjects(world, group) {
@@ -37458,6 +37550,7 @@ async function attachLibraryObjects(world, group) {
         result.missing[id] = (result.missing[id] || 0) + os.length;
         const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
       }
+      if (CAVE_MOUTH.test(id)) { for (const o of os) holder.add(caveMouth(o, info.scene, world)); result.drawn += os.length; continue; }
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
       tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
       const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
@@ -37961,20 +38054,8 @@ const COLORS_BEACH = [0xb7ad98, 0xa79f8f, 0x9d978b, 0xc2b8a2, 0x8f8a80];
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
 
-// a smooth, slightly lumpy pebble that matches the game's flat-shaded rocks
-function pebbleGeometry() {
-  const g = new THREE.IcosahedronGeometry(1, 1);
-  const p = g.attributes.position, R = rng(77);
-  const seen = new Map();
-  for (let i = 0; i < p.count; i++) {
-    const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(',');
-    let k = seen.get(key);
-    if (k == null) { k = 0.86 + R() * 0.24; seen.set(key, k); }   // the same corner moves the same way on every face
-    p.setXYZ(i, p.getX(i) * k, Math.max(-0.35, p.getY(i)) * k, p.getZ(i) * k);
-  }
-  g.computeVertexNormals();
-  return g;
-}
+// a small weathered stone, like the big rocks
+const pebbleGeometry = (variant = 0) => __M["app/view/weathered-stone.js"].stoneGeometry(variant, { detail: 1 });
 
 function scatterStones(world, group, seed = 1) {
   const t = world.terrain;
@@ -38000,8 +38081,7 @@ function scatterStones(world, group, seed = 1) {
     if (spots.length >= MAX_STONES) break;
   }
   if (!spots.length) return 0;
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
-  const mesh = new THREE.InstancedMesh(pebbleGeometry(), mat, spots.length);
+  const mesh = new THREE.InstancedMesh(pebbleGeometry(), __M["app/view/weathered-stone.js"].stoneMaterial(), spots.length);
   mesh.name = 'loose stones'; mesh.castShadow = true; mesh.receiveShadow = true;
   const pose = new THREE.Object3D(), col = new THREE.Color();
   world.gatherables = world.gatherables || [];
@@ -38031,7 +38111,7 @@ let pebbleGeo = null;
 /** one small stone (about 7 cm): for the hand, the throw and icons */
 function smallStoneMesh(scale = 1) {
   pebbleGeo = pebbleGeo || pebbleGeometry();
-  const m = new THREE.Mesh(pebbleGeo, new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.9, flatShading: true }));
+  const m = new THREE.Mesh(pebbleGeo, __M["app/view/weathered-stone.js"].stoneMaterial(0xaaa398));
   m.scale.set(0.04 * scale, 0.028 * scale, 0.034 * scale); m.castShadow = true; m.name = 'small stone';
   const g = new THREE.Group(); g.add(m); g.userData.flat = true; m.position.y = 0.028 * scale * 0.5; return g;
 }
@@ -38058,9 +38138,9 @@ function scatterSmallStones(world, group, seed = 1) {
     if (spots.length >= MAXS) break;
   }
   if (!spots.length) return 0;
-  const geo = pebbleGeometry(), mat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true });
+  const mat = __M["app/view/weathered-stone.js"].stoneMaterial();
   // three pebbles per cluster, one InstancedMesh each (a gatherable hides instance i of every mesh in ims)
-  const ims = [0, 1, 2].map(() => { const m = new THREE.InstancedMesh(geo, mat, spots.length); m.name = 'small stones'; m.castShadow = true; m.receiveShadow = true; return m; });
+  const ims = [0, 1, 2].map((k) => { const m = new THREE.InstancedMesh(pebbleGeometry(k), mat, spots.length); m.name = 'small stones'; m.castShadow = true; m.receiveShadow = true; return m; });
   const pose = new THREE.Object3D(), col = new THREE.Color(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   world.gatherables = world.gatherables || [];
   spots.forEach((s, i) => {
@@ -45641,7 +45721,7 @@ const PROPS = {
     for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.16, 9), mat('ring', 0xd8b27a, { side: THREE.DoubleSide })); e.rotation.y = Math.PI / 2; e.position.set(s * 0.651, 0.17, 0); g.add(e); }
     return g; } },
   rock: { name: 'rock', weight: 16, made: { stone: 8 }, make() {
-    const g = new THREE.Group(), b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), mat('rock', 0x8d8a84, { flat: true })); b.scale.set(1.2, 0.8, 1); b.position.y = 0.22; g.add(b); return g; } },
+    const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], b = new THREE.Mesh(S.stoneGeometry(2), S.stoneMaterial(0xa49d91)); b.scale.set(0.33, 0.29, 0.28); b.position.y = 0.13; g.add(b); return g; } },
   statue: { name: 'small stone statue', weight: 22, made: { stone: 14 }, make() {
     const g = new THREE.Group(), s = mat('statue', 0xb2ada4, { flat: true });
     g.add(box(0.4, 0.14, 0.4, s, 0, 0.07, 0));
@@ -46124,8 +46204,8 @@ function incubatorMesh() {
   return g;
 }
 function campfireMesh() {
-  const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.95, flatShading: true }), log = new THREE.MeshStandardMaterial({ color: 0x6a4a2c });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), stone); s.position.set(Math.cos(a) * 0.38, 0.06, Math.sin(a) * 0.38); g.add(s); }
+  const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], stone = S.stoneMaterial(0xa49d91), log = new THREE.MeshStandardMaterial({ color: 0x6a4a2c });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(S.stoneGeometry(i, { detail: 1 }), stone); s.scale.setScalar(0.12); s.rotation.y = i * 1.7; s.position.set(Math.cos(a) * 0.38, 0.05, Math.sin(a) * 0.38); g.add(s); }
   for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), log); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; l.position.y = 0.08; g.add(l); }
   const glow = new THREE.PointLight(0xff8a3a, 1.2, 6); glow.position.y = 0.5; g.add(glow);
   return g;
@@ -47993,13 +48073,13 @@ creatures.onSpell = (r, a, dmg, element) => {
   // thrown things fly as themselves: a goblin's stone, an orc's spear
   const thrown = a.shootEffect === 'smallstone' || a.shootEffect === 'largerock' ? 'stone' : a.shootEffect === 'spear' ? 'spear' : a.shootEffect === 'arrow' || a.shootEffect === 'bolt' ? 'arrow' : '';
   if (thrown && (a.range || 1) > 1) {
-    let obj = thrown === 'stone' ? new THREE.Mesh(STONE_GEO, STONE_MAT) : makeArt(thrown);
+    let obj = thrown === 'stone' ? thrownStone() : makeArt(thrown);
     if (thrown === 'stone') obj.scale.setScalar(a.shootEffect === 'largerock' ? 0.16 : 0.07);
     spellFx.missile(from, to, 'physical', land, thrown === 'stone' ? 11 : 18, obj ? { obj, spin: thrown === 'stone' ? 12 : 0, align: thrown !== 'stone', arc: thrown === 'stone' ? 0.5 : 0.25, trail: false, burst: false, style: 'plain' } : { style: 'plain' });
   } else if ((a.range || 1) > 1) spellFx.missile(from, to, eye ? 'energy' : element, land, eye ? 15 : 13, eye ? { style: 'hmm' } : {});
   else { spellFx.burst(to, element, 18, 0.7); land(); }
 };
-const STONE_GEO = new THREE.DodecahedronGeometry(1, 0), STONE_MAT = new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.95, flatShading: true });
+const thrownStone = () => { const S = __M["app/view/weathered-stone.js"]; return new THREE.Mesh(S.stoneGeometry(1, { detail: 1 }), S.stoneMaterial()); };
 // your summons' blows, and burning (soulfire)
 creatures.onFriendHit = (r, c, lost) => {
   if (r.pet) petTry(r);   // v0.7.300: melee fighting
@@ -57259,7 +57339,7 @@ if (ONLINE) {
       spellFx.missile(from, at, eye ? 'energy' : look, null, from.distanceTo(at) / Math.max(0.05, secs), eye ? { style: 'hmm' } : {});
       return;
     }
-    const obj = look === 'stone' ? new THREE.Mesh(STONE_GEO, STONE_MAT) : makeArt(look), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), p = to || ctrl.pos;
+    const obj = look === 'stone' ? thrownStone() : makeArt(look), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), p = to || ctrl.pos;
     const at = new THREE.Vector3(p.x, p.y + 1, p.z);
     if (look === 'stone') obj.scale.setScalar(big ? 0.16 : 0.07);
     sfxAt('atk_missile', r.x, r.z, 0.8);
