@@ -232,6 +232,7 @@ const SERVER = {
   wall: { look: oneOf('magic', 'plant'), x: coord, y: height, z: coord, secs: num(0, 1e6) },
   field: { kind: word, x: coord, y: height, z: coord, secs: num(0, 1e6) },
   buff: { kind: word, secs: num(0, 1e6), mul: opt(num(0, 100)), name: opt(word) },
+  battle: { secs: int(0, 60), stay: opt(bool) },
   marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
   class: { vocation: str(1, 24), legend: json({ depth: 8, entries: 4000, text: 1000 }), look, fresh: bool },

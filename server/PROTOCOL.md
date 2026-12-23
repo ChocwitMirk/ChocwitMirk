@@ -42,7 +42,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
 | server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
-| client → server | `bye` | – | Logging out (the server saves, then closes) |
+| client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay |
 | server → client | `kick` | `message` | Removed by an admin or the server stopping |
 
 ### Players
@@ -136,6 +136,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it |
 | server → client | `field` | `kind` (`fire`, `energy`, `poison`), `x`, `y`, `z`, `secs` | A field from a rune lies here for `secs` seconds; standing in it hurts every 2 s |
 | server → client | `buff` | `kind` (`speed`, `manaShield`, `guard`, `light`, `levitate`, `huntEye`, `shapeshift`, `beacon`, `stealth`, `poison`), `secs`, `mul?`, `name?` | A support or utility spell of yours is on for `secs` seconds (haste, magic shield, protector, light, levitate, Hunter's Eye, shapeshift, the Beacon of the Fallen's beam over your body, which the server allows only with a body from the last hour on this map, and the Stealth rune: creatures don't see you until it ends or you attack). `poison` (S64) is not a spell: you're poisoned for about `secs` more seconds, and `secs: 0` when it's over |
+| server → client | `battle` | `secs`, `stay`? | You gave or took a blow, from a creature or a player: you can't log out or sleep for `secs` more seconds. `stay: true` answers a `bye` that was refused |
 | server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
 | server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
 

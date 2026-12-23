@@ -26,7 +26,7 @@ export function spawnPlan(game, area) {
     if (!s.type) { unknown.set(s.creature, (unknown.get(s.creature) || 0) + 1); continue; }
     const [x, y, z] = s.pos;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    plan.push({ kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
+    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
   }
   return { plan, unknown };
 }
@@ -208,11 +208,16 @@ export function createAreaCreatures(ctx, areaKey) {
   const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
-  const slots = plan.map((s) => ({ ...s, alive: [], due: [] }));
-  const { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const { spreads, spreadSpot } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
-  function spotIn(slot) {
+  function spotIn(slot, near) {
+    if (slot.spread) {   // deer and nomads: anywhere on their island, away from their own kind and from players
+      const built = (x, z) => !!ctx.buildings?.onFloor?.(areaKey, x, z), wet = (x, z) => sim._wet(x, z);
+      const s = spreadSpot(slot.from, { areaKey, world, stand: findStandSpot, others: [...all], near, wet, built });
+      return s && !s.fallback && !near.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 12) ? { x: s.x, z: s.z, y: null } : null;
+    }
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
     for (let i = 0; i < SPOT_TRIES; i++) {
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
@@ -225,9 +230,9 @@ export function createAreaCreatures(ctx, areaKey) {
     return null;
   }
   /** one more creature for this spawn point; false if a rare one doesn't show up this time, or there's no room */
-  function spawnOne(slot) {
+  function spawnOne(slot, near = []) {
     if (slot.chance != null && Math.random() * 100 >= slot.chance) return false;
-    const at = spotIn(slot);
+    const at = spotIn(slot, near);
     if (!at) return false;
     const r = sim.spawnData(slot.kind, at.x, at.z, Math.random() * Math.PI * 2, at.y);
     r.nid = nid++; r.slot = slot;
@@ -248,9 +253,9 @@ export function createAreaCreatures(ctx, areaKey) {
       }
       for (let i = s.due.length - 1; i >= 0; i--) {
         if (tried || s.due[i] > now) continue;
-        if (sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
+        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
         tried = true;
-        if (spawnOne(s)) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
+        if (spawnOne(s, sessions.map((p) => p.pos))) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }
     }
   }
