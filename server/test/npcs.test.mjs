@@ -317,7 +317,7 @@ test('the Oracle: no class before level 8, then every class is a character of it
   const told = a.got.map((m) => m.t);
   assert.ok(told.indexOf('class') >= 0 && told.indexOf('class') < told.indexOf('stats'), String(told));
   const m = a.got.find((x) => x.t === 'class');
-  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [40300], {}, 'knight', 'santa']);
+  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [40300], { weapon: 2380 }, 'knight', 'santa']);
   assert.deepEqual([c.vocation, c.level, c.hp, inv.level], ['knight', 8, 135, 8]);
   // the knight trains; then a sorcerer starts from nothing, and the knight is as they were left
   change(ctx, [a], () => { inv.L.exp = expForLevel(20); inv.L.skills.sword = 40; inv.L.mlvl = 3; inv.give(2376, 1); inv.changed(); });
@@ -325,10 +325,19 @@ test('the Oracle: no class before level 8, then every class is a character of it
   a.to('The Oracle', 'sorcerer'); a.to('The Oracle', 'yes');
   assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [40300], '']);
   assert.ok(c.hp <= 135);
+  assert.equal(inv.L.equip.weapon, 2190, 'a wand');
   a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
   assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [40300, 2376], 'evil', false]);
+  // a class you go back to gets nothing new, and every other new class gets a weapon it can use
+  delete inv.L.equip.weapon;
+  for (const [say, key, name] of [['ranger', 'paladin', 'bow'], ['druid', 'druid', 'snakebite rod']]) {
+    a.to('The Oracle', say); a.to('The Oracle', 'yes');
+    assert.deepEqual([c.vocation, inv.equipped('weapon').name], [key, name]);
+  }
+  a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
+  assert.equal(inv.L.equip.weapon, undefined);
   const saved = ctx.db.characters.byId(c.id);
-  assert.deepEqual([saved.vocation, saved.level, Object.keys(saved.data.inv.legends).sort()], ['knight', 20, ['knight', 'none', 'sorcerer']]);
+  assert.deepEqual([saved.vocation, saved.level, Object.keys(saved.data.inv.legends).sort()], ['knight', 20, ['druid', 'knight', 'none', 'paladin', 'sorcerer']]);
 });
 
 test('the Oracle\'s outfit hunts: every class has its own, and changing class keeps the count', (t) => {
