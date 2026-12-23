@@ -510,6 +510,7 @@ export function start(ctx) {
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };
   ctx.on('player:area', away1);
   ctx.on('player:leave', away1);
+  ctx.on('player:class', away1);   // each class has its own
 }
 
 export function tick(ctx) {

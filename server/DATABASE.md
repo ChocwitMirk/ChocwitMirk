@@ -38,7 +38,7 @@ CREATE TABLE characters (
   id            INTEGER PRIMARY KEY,
   account_id    INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   name          TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  vocation      TEXT NOT NULL,            -- knight, paladin, sorcerer, druid, monk, necromancer (app/data/vocations.js)
+  vocation      TEXT NOT NULL,            -- the class being played: none (human), knight, paladin, sorcerer, druid, monk, necromancer (app/data/vocations.js)
   level         INTEGER NOT NULL DEFAULT 1,
   xp            INTEGER NOT NULL DEFAULT 0,
   area          TEXT NOT NULL,

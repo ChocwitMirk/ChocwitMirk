@@ -11,6 +11,7 @@ import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
+import { asClass } from './as-class.mjs';
 
 test('a shapeshift shows to the others while it lasts, and only after the spell', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-disguise-'));
@@ -29,7 +30,7 @@ test('a shapeshift shows to the others while it lasts, and only after the spell'
   async function account(name, character) {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const made = await post('/api/characters', { name: character, vocation: 'sorcerer', look: {} }, token);
+    const made = asClass(server.ctx, await post('/api/characters', { name: character, look: {} }, token), 'sorcerer');
     return async () => {
       const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], closed: false, send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
       ws.on('message', (d) => p.got.push(JSON.parse(d)));

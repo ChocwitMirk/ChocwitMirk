@@ -14,7 +14,7 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 | `POST /api/login` | `{ account, password, serverPassword? }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
 | `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
 | `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
-| `POST /api/characters` | bearer token, `{ name, vocation, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Vocation: `knight`, `paladin`, `sorcerer` or `druid` (the game keeps `monk` and `necromancer` developer only). At most 10 per account (`full`) |
+| `POST /api/characters` | bearer token, `{ name, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Everyone starts as a level 1 human (vocation `none`); the Oracle gives a class from level 8 (`class` below). At most 10 per account (`full`) |
 | `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
 | `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |
 
@@ -143,6 +143,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `inv` | `op`, `from`, `item`, `to?`, `count?` | Do this with an item (below) |
+| server → client | `class` | `vocation`, `legend`, `look`, `fresh` | The Oracle made you another class. `legend` is that class's own record (`data.inv.legends[<vocation>]`), `look` how you look now, `fresh` true the first time you play it. `stats` and `invset` after it are about this class |
 | server → client | `invset` | `slots { mine?, shared? }` | What changed in your inventory (below) |
 | server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]` | Items on the ground came into view, or went away |
 | client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |

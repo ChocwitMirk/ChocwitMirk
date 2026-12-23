@@ -14,6 +14,7 @@ import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { checkMove, place } from '../src/players.mjs';
 import { spared } from '../src/pvp.mjs';
+import { asClass } from './as-class.mjs';
 
 const GOLD = 2148, HELMET = 2461, STONE = 1294, WILD = [-120, -160];
 
@@ -35,7 +36,7 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   async function person(name, ip, vocation = 'knight') {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const { character: { id } } = await post('/api/characters', { name, vocation, look: {} }, token);
+    const { character: { id } } = asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), vocation);
     const c = ctx.db.characters.byId(id); c.data.inv.legends[vocation].exp = 20000; assert.ok(ctx.db.characters.save(c));
     return { id, saved: () => ctx.db.characters.byId(id), async join() {
       const p = { id, got: [], closed: false }, ws = new WebSocket(`ws://localhost:${server.port}/ws`);

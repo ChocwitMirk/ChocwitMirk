@@ -22,6 +22,8 @@
 import { change, inventoryOf, Refuse } from './inventory.mjs';
 import { CROSSING_Z, mayLeave } from './world/ways.mjs';
 
+/** the highest level of all their classes (maxLevel() in the game's main script) */
+export const bestLevel = (ctx, inv) => Math.max(inv.level, ...Object.values(inv.data.legends || {}).map((L) => ctx.game['app/game/inventory.js'].levelFor(L?.exp || 0)));
 /** the game's KillingInTheNameOf for this player, its state in their progress. Change it only inside change(). */
 export function kitnoOf(ctx, session) {
   const { KillingInTheNameOf } = ctx.game['app/game/kitno.js'], inv = inventoryOf(ctx, session);
@@ -159,7 +161,7 @@ export function captainTalk(ctx, session) {
     topicVisible(npc, k) {
       if (k.route === 'hunt') return outbound();
       if (k.route === 'home') return !outbound();
-      if (k.route === 'mainland') return outbound() && mayLeave(session.character);
+      if (k.route === 'mainland') return outbound() && mayLeave(ctx.game, session.character);
       return k.topic !== 'supplies' || (outbound() && !voyageOf(inventoryOf(ctx, session)).completed);
     },
     travelBlock({ route }) {
@@ -170,7 +172,7 @@ export function captainTalk(ctx, session) {
       if (route === 'home') return outbound() ? 'You are already on the starter island.' : null;
       if (!outbound()) return route === 'hunt' ? 'Take the boat from the starter island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
       if (route === 'hunt') return missing(inv) ? suppliesText(inv) : null;
-      if (!mayLeave(session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
+      if (!mayLeave(ctx.game, session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
       return ctx.world.has('lootalulu') ? null : "This server doesn't have that area yet.";
     },
   };

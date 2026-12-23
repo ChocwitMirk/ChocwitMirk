@@ -16572,6 +16572,7 @@ class ServerNet extends Net {
       }
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
       case 'fx': this._replayFx(m); break;
+      case 'class': if (this.items && this.items.mine) this.ctx.becameClass(m); break;   // v0.7.413: the Oracle gave you another class
       case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.380: net/server-items.js
       case 'cspawn': this._cspawn(m); break;
       case 'cs': this._cs(m.c); break;
@@ -17026,6 +17027,11 @@ class ServerItems {
     this.voc = c.vocation || 'none';
     if (again && legends) Object.assign(inv.data, shared, { legends });
     this.mine = (legends && legends[this.voc]) || {}; this.shared = shared;
+    this._show();
+  }
+  /** v0.7.413: another class: from now on `mine` is that class's own record */
+  become(voc, legend) {
+    this.voc = voc; this.mine = copy(legend); this.inv.data.legends[voc] = copy(legend); this.inv.current = voc; this.drunk = null;
     this._show();
   }
   invset({ slots }) {
@@ -42605,6 +42611,43 @@ const canUseClass = (key, developer) => developer || !DEV_CLASSES.has(key);
 return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return canUseClass; } };
 })();
 
+// ===== app/data/oracle.js
+__M["app/data/oracle.js"] = (() => {
+// v0.7.413: what the Oracle says about classes, moved here from main.js so that the server uses the same words and rules.
+// s = { open: classes are open (one of your classes is level 8), allowed(key), current: your class, become(key) }
+const { addonHunts } = __M["app/data/addon-hunts.js"];
+const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a shield', paladin: 'shoots from afar with bows and crossbows',
+  sorcerer: 'casts fire and energy with wands', druid: 'heals and casts ice and earth with rods', monk: 'fights with fists and focus',
+  necromancer: 'commands death with wands' };
+const ORACLE_CLASSES = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((key) => ({ key, name: key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
+const ORACLE_WAIT = 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a vocation.';
+/** her answer about a topic: text, { text, ask: true }, or null when it isn't about classes */
+function oracleTalk(k, s) {
+  const L = ORACLE_CLASSES.find((l) => l.key === k.cls), open = ORACLE_CLASSES.filter((l) => s.allowed(l.key));
+  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. You may come back and change whenever you like.';
+  if (!L) return null;
+  if (!s.open) return 'Return to me at level 8, |PLAYERNAME|.';
+  if (!s.allowed(L.key)) return 'That road is not open to you yet.';
+  if (k.topic === 'oracle-class') {
+    if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. Do you wish to become a ${L.name}?`, ask: true };
+  }
+  if (k.topic === 'oracle-class-yes') {
+    s.become(L.key);
+    return `So be it. From now on you are a ${L.name}, |PLAYERNAME|.`;
+  }
+  return null;
+}
+/** does she offer this topic? */
+function oracleTopic(k, s) {
+  if (k.topic === 'oracle-addons' && !addonHunts(s.current).length) return false;
+  if (!s.open) return false;
+  return k.topic !== 'oracle-class' || s.allowed(k.cls);
+}
+
+return { get ORACLE_CLASSES() { return ORACLE_CLASSES; }, get ORACLE_WAIT() { return ORACLE_WAIT; }, get oracleTalk() { return oracleTalk; }, get oracleTopic() { return oracleTopic; } };
+})();
+
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
@@ -46946,7 +46989,7 @@ __M["app/ui/online-login.js"] = (() => {
 const KEY = 'll-online-session', ACCOUNT = 'll.onlineAccount';
 const CLASSES = [['knight', 'Knight', 'Sword, axe or club and a shield'], ['paladin', 'Ranger', 'Bows, crossbows and arrows'],
   ['sorcerer', 'Sorcerer', 'Wands and strong attack spells'], ['druid', 'Druid', 'Rods, ice, earth and healing']];
-const className = (k) => (CLASSES.find((c) => c[0] === k) || [k, String(k || 'Human').replace(/^./, (x) => x.toUpperCase())])[1];
+const className = (k) => (CLASSES.find((c) => c[0] === k) || [k, String(!k || k === 'none' ? 'Human' : k).replace(/^./, (x) => x.toUpperCase())])[1];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
 const CSS = `
 #home .ol{user-select:text}
@@ -47100,11 +47143,11 @@ class OnlineLogin {
 
   // ---------- a new character
   create() {
-    const look = this.look = { height: 1, build: 0, skin: '#ffcc99', hair: { style: null, color: this.o.hairColors[1], beard: null } }; let voc = 'knight';
+    const look = this.look = { height: 1, build: 0, skin: '#ffcc99', hair: { style: null, color: this.o.hairColors[1], beard: null } };
     const press = (on, attr) => `${attr} aria-pressed="${on}"`;
     this._show('create', `<h2>New Character</h2><form>
       <label>Name (3 to 20 letters, spaces between words)<input name="name" minlength="3" maxlength="20" pattern="[A-Za-z]+( [A-Za-z]+)*" title="Letters, with single spaces between words" autocomplete="off" spellcheck="false" required data-first></label>
-      <div class="cls" role="group" aria-label="Class">${CLASSES.map(([k, n, t]) => `<button type="button" ${press(k === voc, `data-voc="${k}"`)}>${n}<small>${t}</small></button>`).join('')}</div>
+      <p>You start as a level 1 human. At level 8 the Oracle on your Home Island lets you choose a class.</p>
       <div class="seg" role="group" aria-label="Body">${[[-0.85, 'Skinny'], [0, 'Average'], [0.85, 'Heavy']].map(([v, n]) => `<button type="button" ${press(v === 0, `data-build="${v}"`)}>${n}</button>`).join('')}</div>
       <div data-skin></div>
       <label>Hair<select name="hair"><option value="">None</option>${this.o.hairStyles.map((h) => `<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('')}</select></label>
@@ -47112,14 +47155,13 @@ class OnlineLogin {
       <p class="err" role="alert"></p>
       <div class="row"><button type="submit">Create</button>${this.chars.length ? '<button data-go="_list">Back</button>' : '<button data-go="logout">Log Out</button>'}</div></form>`, this.chars.length ? () => this._list() : () => this.logout());
     const group = (attr, fn) => { const L = [...this.box.querySelectorAll(`[data-${attr}]`)]; L.forEach((b) => { b.onclick = () => { L.forEach((x) => x.setAttribute('aria-pressed', x === b)); fn(b.dataset[attr]); }; }); };
-    group('voc', (v) => { voc = v; this.voc = v; }); this.voc = voc;
     group('build', (v) => { look.build = +v; }); group('col', (v) => { look.hair.color = v; });
     this.o.skins(this.box.querySelector('[data-skin]'), { current: look.skin, onPick: (c) => { look.skin = c; } });
   }
   do_create(f) {
-    const v = f.elements, vocation = this.voc, look = { ...this.look, outfit: vocation, hair: { ...this.look.hair, style: v.hair.value || null } };
+    const v = f.elements, look = { ...this.look, outfit: 'none', hair: { ...this.look.hair, style: v.hair.value || null } };
     return this._do('Creating your character…', async () => {
-      const { character } = await this.net.api('POST', '/api/characters', { name: v.name.value.trim(), vocation, look }, this.s.token);
+      const { character } = await this.net.api('POST', '/api/characters', { name: v.name.value.trim(), look }, this.s.token);
       this.chars.push(character); this.pick = character.id;
       return () => this._list(character.name + ' is ready.');
     });
@@ -49897,6 +49939,7 @@ outfits.addonState = () => settings.data.addons || {};
 // The creatures are ones the Home and Hunting Islands have. Numbers are PROVISIONAL.
 // v0.7.406: the hunts and what she says about them are in data/addon-hunts.js, which the online server uses too
 const { ADDON_HUNTS, addonHunts, huntBook, huntKill, huntTalk, huntPiece } = __M["app/data/addon-hunts.js"];
+const { oracleTalk, oracleTopic, ORACLE_WAIT } = __M["app/data/oracle.js"];
 const addonBook = (key) => huntBook(inv.data.legends[key]);
 const huntHere = (key, id) => { const st = (outfits.styleOf(key) || { id: '' }).id; return addonHunts(key).find((h) => h.style === st && h.id === id); };
 outfits.addonLocked = (key, id) => { if (isDev() || state.god) return false; const h = huntHere(key, id); return !!h && !addonBook(key).done.includes(h.tag); };
@@ -51066,7 +51109,7 @@ function questRows() {
       ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the starter island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
     ]),
     ...hqRows(),
-    ...(ONLINE ? [] : [['Choose a class', classOpen() ? 'Unlocked at level 8 on Home Island.' : `Reach level 8 as a Human. Current level ${inv.level}.`]]),   // online you picked it when you made the character
+    ['Choose a class', classOpen() ? 'Unlocked at level 8 on Home Island.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Mainland, by the temple) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
@@ -53665,27 +53708,9 @@ function necroTalk(step) {
 }; }
 // v0.7.191 (owner: "All the npcs should have talk menus like captain seahorses menu"): the Oracle talks in the talk panel.
 // Each class you may play is a topic; she asks once, and Yes changes your vocation (the same setOutfit the inventory used).
-const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a shield', paladin: 'shoots from afar with bows and crossbows',
-  sorcerer: 'casts fire and energy with wands', druid: 'heals and casts ice and earth with rods', monk: 'fights with fists and focus',
-  necromancer: 'commands death with wands' };
 { const info2 = npcs.info; npcs.info = (npc, k) => {
   if (npc.name !== 'The Oracle') return info2(npc, k);
-  const CL = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((key) => ({ key, name: key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
-  const L = CL.find((l) => l.key === k.cls), open = CL.filter((l) => allowedClass(l.key));
-  if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. You may come back and change whenever you like.';
-  if (!L) return null;
-  if (!classOpen() && !isDev()) return 'Return to me at level 8, |PLAYERNAME|.';
-  if (!allowedClass(L.key)) return 'That road is not open to you yet.';
-  if (k.topic === 'oracle-class') {
-    if (state.outfit === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. Do you wish to become a ${L.name}?`, ask: true };
-  }
-  if (k.topic === 'oracle-class-yes') {
-    oracleChoosing = true;
-    try { setOutfit(L.key); } finally { oracleChoosing = false; }
-    return `So be it. From now on you are a ${L.name}, |PLAYERNAME|.`;
-  }
-  return null;
+  return oracleTalk(k, { open: classOpen() || isDev(), allowed: allowedClass, current: state.outfit, become: (key) => { oracleChoosing = true; try { setOutfit(key); } finally { oracleChoosing = false; } } });
 }; }
 // v0.7.220: the Oracle's outfit hunts
 { const info3 = npcs.info; npcs.info = (npc, k) => {
@@ -53694,13 +53719,11 @@ const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a sh
 }; }
 { const vis0 = npcs.topicVisible; npcs.topicVisible = (npc, k) => {
   if (npc.name !== 'The Oracle') return vis0(npc, k);
-  if (k.topic === 'oracle-addons' && !addonHunts(inv.current).length) return false;
-  if (!classOpen() && !isDev()) return false;
-  return k.topic !== 'oracle-class' || allowedClass(k.cls);
+  return oracleTopic(k, { open: classOpen() || isDev(), allowed: allowedClass, current: inv.current });
 }; }
 { const greet1 = npcs.greeting; npcs.greeting = (npc) => {
   if (npc.name !== 'The Oracle') return greet1(npc);
-  if (!classOpen() && !isDev()) return { text: 'You are not ready yet, |PLAYERNAME|. Return to me at level 8 and I will let you choose a vocation.', children: [] };
+  if (!classOpen() && !isDev()) return { text: ORACLE_WAIT, children: [] };
   return null;
 }; }
 // the ring's charge in its tooltip
@@ -56931,6 +56954,20 @@ if (ONLINE) {
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
   });
   giveFalcon = () => {};
+  // v0.7.413: the Oracle gave you a class, or you went back to one: its own level, skills and things, and how you wore its outfit
+  net.ctx.becameClass = (m) => {
+    const voc = String(m.vocation), D = settings.data, d = m.look && m.look.dress;
+    items.become(voc, m.legend);
+    if (d) {
+      D.outfitStyles = { ...D.outfitStyles, [voc]: d.style || '' };
+      if (d.colors && Object.keys(d.colors).length) D.outfitColors = { ...D.outfitColors, [outfits.colorKey(voc)]: { ...d.colors } };
+      settings.save();
+    }
+    return setOutfit(voc, true).then(() => {
+      if (state.outfit !== voc) return;
+      hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4);
+    });
+  };
   const arrive = net.ctx.arrive;
   net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.enter(c, !first); };
   { const use = useItem; useItem = (i, it) => {
