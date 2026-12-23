@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.120 (2026-12-23)
+
+- The raid report counts only what raiders and their fires did to a building, not normal wear (Freddy, F8; game v0.7.422).
+  ([PR 546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
+
 ## 0.0.119 (2026-12-23)
 
 - The Captain's training net works on the Home Island; the check looked at the wrong island (Freddy, F2)

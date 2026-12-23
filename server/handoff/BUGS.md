@@ -14,10 +14,10 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- The raid report counts normal wear on wood as damage by raiders, so it says every piece was damaged (Freddy, F8).
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The raid report said every wooden piece was damaged when it had only worn down by itself, online too (found by Freddy, 546)
 - The quest log still said "Choose a class" after you had one; it says the Oracle can change it now, online too (534)
 - Esc and M didn't close the quest log, and Esc opened Settings behind it, online too (found by Freddy, 527)
 - The building panel covered the key hints and your health and mana, online too (found by Freddy, 527)

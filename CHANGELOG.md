@@ -1,3 +1,8 @@
+## 2026-12-23 02:32 ET · Claude · Looting Legends v0.7.422: the raid report no longer counts normal wear as damage
+- A raid report said every wooden piece of your house was damaged, even when no raider touched it. Now only what raiders and their fires did counts (found by Freddy).
+- Files: games/looting-legends-playtest/index.html, server/test/raids68.test.mjs, server 0.0.120, TASKS.md. PR 546.
+- Rollback revision: `f6867e0`
+
 ## 2026-12-23 02:17 ET · Claude · Looting Legends server 0.0.119: the Captain's training net works
 - Online, Captain Seahorse's training net catches a small creature on the Home Island, as he says. Before, the server refused it there (Freddy's report).
 - Merged with it: the three changes below from Levi's Claude, and Freddy's reports on raids, poison and the first two islands (server/handoff/F8.md and F2.md).
