@@ -173,6 +173,12 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A private message without its colon is said out loud** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** typed `/w Newbie Nell psst`, and also `/tell Newbie Nell hi`.
+  - **What happened:** everyone nearby read the whole line, `/w` and all. Only `/w Newbie Nell: psst`, with a colon after the name, is private, and I found nothing in the game that says so.
+  - **What I expected:** a message to me such as "Write it as /w Name: message", and nothing said out loud. The same for any other line that starts with `/` and isn't a command.
+  - **Class, level and place:** Knight, level 20, Settler's Isle
+  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
 - **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
   - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
   - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
