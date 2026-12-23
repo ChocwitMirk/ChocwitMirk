@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.105</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.107</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33794,7 +33794,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.105';   // v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))
+const VERSION = '1.0.107';   // v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -46642,7 +46642,7 @@ const gcaPolice=(()=>{
   const api={copInside,copForCar,pistolMesh:()=>pistol(),pointArm,tracer,   // v1.0.63: gangs borrow the cops' pistol, aiming arm and tracers
     tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,heliMesh,startTicket,payTicket,   // v1.0.24
     jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},
-    figure(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them
+    figure(x,y,z,yaw){if(!copTpl)prepareCop();const p=makeCop(x,y,z,yaw);if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},prepareFigure:prepareCop,   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them. v1.0.106: club staff can start the Leafling template even before the police tick.
 guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},   // v1.0.33
     toggleSiren,wearUniform,takeUniform,get uniform(){return uniform;},get playerSiren(){return playerSiren;},   // v1.0.26
     get enabled(){return enabled;},set enabled(v){enabled=!!v;if(!enabled){clearAll();sirenStop();}},
@@ -48986,6 +48986,9 @@ window.gcaPaint=gcaPaint;
 //    the stage that you can tip. The music is made in the game.
 //  v1.0.105: the stage and floor dancers are the rigged hip-hugger-dancer model. Its clips are static rest poses, so the
 //    SmartRigArmature bones are driven to the club beat. DJ, bartender, dirty cop, police and street NPCs stay Leaflings.
+//  v1.0.106: three dancers on the stage, one on the dirty cop's lap in the corner. Dancers get the Default Character's black
+//    eyes. Club staff wait for the Leafling figure template so the DJ, bartender and dirty cop (and his quest) spawn.
+//  v1.0.107: those black eyes sat on the forehead. They now sit on the sculpted eye bumps of hip-hugger-dancer.glb.
 const gcaTown=(()=>{
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],now=()=>performance.now()/1000,rnd=(a,b)=>a+Math.random()*(b-a);
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -49207,10 +49210,21 @@ const gcaTown=(()=>{
   // v1.0.105: Hip Hugger dancers. The GLB is 1.70 m, feet at y=0, facing +Z. Embedded clips are static, so danceClubDancer
   // poses SmartRigArmature to the beat. BakedMaterial starts grey (missing FBX textures); paint it the cheek tan, and leave
   // the material name so a later texture can be assigned with map + color white.
+  // v1.0.106: the missing texture also wiped the eyes, and the tan paint left the face blank. Attach the Default Character's
+  // black vertical-oval eyes to the head bone so they stay put from every angle.
+  // v1.0.107: v1.0.106 placed those ovals at y=1.56, on the forehead. The sculpted bumps on output_unwrapped sit lower:
+  // left x 0.060–0.129, y 1.241–1.417; right x −0.136–−0.058, y 1.257–1.415; both peak at z=0.322. Fit a black oval to each bump.
   const DANCER_URL='assets/characters/hip-hugger-dancer.glb';
   let dancerTpl=null,dancerWait=null,dancerFailed=false;
   const dancerBone=(model,name)=>model.getObjectByName(name)||model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
   const _dq=new THREE.Quaternion(),_de=new THREE.Euler();
+  const DANCER_EYE_MAT=new THREE.MeshStandardMaterial({color:0x141414,roughness:.35,metalness:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const DANCER_EYE_GEO=new THREE.SphereGeometry(1,20,16);
+  // Bind-pose centres and radii measured from the two eye-bump ridges. Slightly larger than the ridge so no tan rim shows.
+  const DANCER_EYES=[
+    {x:0.0945,y:1.3290,z:0.306,sx:0.0435,sy:0.104,sz:0.024},
+    {x:-0.0970,y:1.3355,z:0.306,sx:0.0480,sy:0.096,sz:0.024}
+  ];
   function paintDancer(model){
     let tan=null;
     model.traverse(o=>{
@@ -49228,6 +49242,24 @@ const gcaTown=(()=>{
       }
     });
   }
+  function attachDancerEyes(model){
+    const head=dancerBone(model,'spine.005')||dancerBone(model,'head');
+    if(!head)return;
+    model.updateMatrixWorld(true);
+    const g=new THREE.Group();g.name='dancer-eyes';
+    for(const e of DANCER_EYES){
+      const eye=new THREE.Mesh(DANCER_EYE_GEO,DANCER_EYE_MAT);
+      eye.scale.set(e.sx,e.sy,e.sz);
+      eye.position.set(e.x,e.y,e.z);
+      g.add(eye);
+    }
+    // Eyes are in the mesh bind pose (feet at y=0, face +Z). Parent to the head so they follow every pose.
+    const w=model.localToWorld(new THREE.Vector3());
+    const sc=new THREE.Vector3();head.getWorldScale(sc);
+    head.add(g);g.position.copy(head.worldToLocal(w));g.scale.setScalar(1/(sc.x||1));
+    const q=new THREE.Quaternion();head.getWorldQuaternion(q);const rq=new THREE.Quaternion();model.getWorldQuaternion(rq);
+    g.quaternion.copy(q.invert().multiply(rq));
+  }
   function loadDancer(){
     if(dancerTpl||dancerFailed)return Promise.resolve(dancerTpl);
     if(dancerWait)return dancerWait;
@@ -49240,7 +49272,7 @@ const gcaTown=(()=>{
   function makeClubDancer(x,y,z,yaw,role,ph){
     if(!dancerTpl)return null;
     const model=cloneSkinned(dancerTpl),root=new THREE.Group();
-    paintDancer(model);
+    paintDancer(model);attachDancerEyes(model);
     model.traverse(o=>{if(o.isBone){o.userData.rq=o.quaternion.clone();o.userData.rp=o.position.clone();}});
     root.add(model);root.position.set(x,y,z);root.rotation.y=yaw;areaGroup.add(root);
     return {x,y,z,yaw,root,model,role,ph,baseY:y,height:1.7,clubDancer:true,
@@ -49256,17 +49288,32 @@ const gcaTown=(()=>{
     if(x||ya||z){_de.set(x,ya,z,'XYZ');_dq.setFromEuler(_de);b.quaternion.multiply(_dq);}
   }
   function danceClubDancer(p,dt,bp,panic){
-    const amp=p.role==='dancer'?1:.7,ph=bp+(p.ph||0),s=Math.sin(ph),s2=Math.sin(ph+1);
+    const lap=p.role==='lap',amp=p.role==='dancer'?1:lap?.85:.7,ph=bp+(p.ph||0),s=Math.sin(ph),s2=Math.sin(ph+1);
     p.model.traverse(o=>{if(o.isBone&&o.userData.rq){o.quaternion.copy(o.userData.rq);o.position.copy(o.userData.rp);}});
     p.root.position.set(p.x,p.baseY+(panic?0:Math.abs(s)*.08*amp),p.z);
     if(p.spin>0){p.spin-=dt;p.root.rotation.y+=dt*8;}
-    else p.root.rotation.y=(p.role==='dancer'?Math.PI:p.yaw)+(panic?0:Math.sin(ph*.5)*.5*amp);
+    else p.root.rotation.y=(p.role==='dancer'||lap?Math.PI:p.yaw)+(panic||lap?0:Math.sin(ph*.5)*.5*amp);
     if(panic){
       poseBone(p.spine,.55,0,0);poseBone(p.spine2,.25,0,0);poseBone(p.head,.3,0,0);
       poseBone(p.armL,.15,0,-1.35);poseBone(p.armR,.15,0,1.35);
       poseBone(p.foreL,.9,0,0);poseBone(p.foreR,.9,0,0);
       poseBone(p.thighL,.85,0,0);poseBone(p.thighR,.85,0,0);
       poseBone(p.shinL,-1.2,0,0);poseBone(p.shinR,-1.2,0,0);
+      return;
+    }
+    if(lap){
+      poseBone(p.spine,.18,s*.22,s*.16);
+      poseBone(p.spine1,.06*s,0,s*.08);
+      poseBone(p.spine2,-.04,-s*.14,0);
+      poseBone(p.head,.06*Math.sin(ph*2),s*.12,0);
+      poseBone(p.armL,.35+.18*s,.15*s,-1.15+.28*s);
+      poseBone(p.armR,.35+.18*s2,-.15*s,1.15-.28*s2);
+      poseBone(p.foreL,.55+.16*s,0,0);
+      poseBone(p.foreR,.55+.16*s2,0,0);
+      poseBone(p.thighL,1.38,0,.22);
+      poseBone(p.thighR,1.38,0,-.22);
+      poseBone(p.shinL,-1.52,0,0);
+      poseBone(p.shinR,-1.52,0,0);
       return;
     }
     poseBone(p.spine,.02*amp,s*.18*amp,s*.14*amp);
@@ -49293,30 +49340,50 @@ const gcaTown=(()=>{
     if(!dancerTpl)return;
     for(let i=0;i<CB.people.length;i++){
       const p=CB.people[i];
-      if((p.role!=='dancer'&&p.role!=='floor')||p.clubDancer)continue;
-      const n=makeClubDancer(p.x,p.baseY??p.y,p.z,p.role==='dancer'?Math.PI:p.yaw,p.role,p.ph);
+      if((p.role!=='dancer'&&p.role!=='lap')||p.clubDancer)continue;
+      const n=makeClubDancer(p.x,p.baseY??p.y,p.z,p.role==='dancer'||p.role==='lap'?Math.PI:p.yaw,p.role,p.ph);
       if(!n)continue;
       n.spin=p.spin;drop(p);CB.people[i]=n;
+    }
+  }
+  function waitForFigure(ms){
+    try{gcaPolice.prepareFigure&&gcaPolice.prepareFigure();}catch(_){}
+    return new Promise(res=>{
+      const t0=performance.now();
+      const tick=()=>{
+        try{gcaPolice.prepareFigure&&gcaPolice.prepareFigure();}catch(_){}
+        if(gcaPolice.debug&&gcaPolice.debug().copTpl)return res(true);
+        if(performance.now()-t0>(ms||8000))return res(false);
+        setTimeout(tick,50);
+      };
+      tick();
+    });
+  }
+  function clubStaff(){
+    if(!CB.people.some(p=>p.role==='dj')){const dj=CL(20.6,0,8),d=figure(dj.x,dj.y,dj.z,-Math.PI/2,{shirt:'#111',pants:'#222'});if(d){d.role='dj';d.ph=0;CB.people.push(d);}}
+    if(!CB.people.some(p=>p.role==='bar')){const bt=CL(1,0,7.5),b=figure(bt.x,bt.y,bt.z,Math.PI/2,{shirt:'#fafafa',pants:'#111'});if(b){b.role='bar';CB.people.push(b);}}
+    if(CB.wantCop&&!CB.dc){
+      const q=CL(18.15,.02,1.22),c=figure(q.x,q.y,q.z,0,{keep:true});
+      if(c){c.role='dirtycop';c.ph=0;c.baseY=q.y;c.x=q.x;c.z=q.z;c.y=q.y;c.sit=true;CB.people.push(c);CB.dc={p:c,st:'enjoy',t:0,shotT:1.2,cashT:.5,home:{x:q.x,z:q.z}};
+        if(!CB.people.some(p=>p.role==='lap')){const lq=CL(18.15,.30,1.40);spawnClubDancer(lq.x,lq.y,lq.z,Math.PI,'lap',.7,{shirt:'#ff4fd8',pants:'#ff4fd8',shoes:'#111'});}}
     }
   }
   function clubPeople(){
     for(const p of CB.people)drop(p);CB.people.length=0;
     loadDancer();
+    try{gcaPolice.prepareFigure&&gcaPolice.prepareFigure();}catch(_){}
     OUTFITS.forEach((o,i)=>{const q=CL(8+i*3,.7,14);spawnClubDancer(q.x,q.y,q.z,Math.PI,'dancer',i*1.3,{...o,shoes:'#111'});});
-    const dj=CL(20.6,0,8),d=figure(dj.x,dj.y,dj.z,-Math.PI/2,{shirt:'#111',pants:'#222'});if(d){d.role='dj';d.ph=0;CB.people.push(d);}
-    const bt=CL(1,0,7.5),b=figure(bt.x,bt.y,bt.z,Math.PI/2,{shirt:'#fafafa',pants:'#111'});if(b){b.role='bar';CB.people.push(b);}
-    for(let i=0;i<5;i++){const q=CL(rnd(7,15),0,rnd(4,10)),yaw=Math.random()*6.28;spawnClubDancer(q.x,q.y,q.z,yaw,'floor',Math.random()*6,{shirt:pick(['#e53935','#43a047','#fb8c00','#8e24aa','#3949ab','#00897b']),pants:pick(['#263238','#3e2723','#1a237e'])});}
-    // v1.0.74: the secret mission. An off-duty cop in uniform at the edge of the stage, cheering a bit too hard. Every visit until
+    // v1.0.74: the secret mission. An off-duty cop in uniform on the corner couch, with a dancer on his lap. Every visit until
     // you've earned the Dirty Cop costume, then now and then.
     CB.dc=null;CB.panic=false;
-    if(!((settings.data.gcaUnlocks||{}).dirtycop)||Math.random()<.3||window.__gcaDirtyCop){const q=CL(15.6,0,10.6),c=figure(q.x,q.y,q.z,0,{keep:true});
-      if(c){c.role='dirtycop';c.ph=0;c.baseY=q.y;CB.people.push(c);CB.dc={p:c,st:'enjoy',t:0,shotT:1.2,cashT:.5,home:{x:q.x,z:q.z}};}}
+    CB.wantCop=!((settings.data.gcaUnlocks||{}).dirtycop)||Math.random()<.3||!!window.__gcaDirtyCop;
+    clubStaff();
   }
   function enterClub(){
     if(CB.entering||CB.inside)return;
     if(!inv.spendGold(20)){hud.toast('The bouncer: "Cover is 20 bucks, pal."',2.2);return;}
     CB.entering=true;
-    loadDancer().finally(()=>{
+    Promise.all([loadDancer(),waitForFigure(8000)]).finally(()=>{
       CB.entering=false;
       try{if(CB.builtFor!==world||!CB.B)buildClub();clubPeople();CB.inside=true;CB.from={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};
         teleport(CL(11,0,1.3),0);beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the left, DJ on the right. Tip the dancers at the stage.',4);}catch(e){console.warn('GCA club:',e);CB.inside=false;}
@@ -49374,12 +49441,15 @@ const gcaTown=(()=>{
     CB.B.ball.rotation.y+=dt*.8;CB.B.beams.forEach((c,i)=>{const a=t*.7+i*1.05;c.rotation.set(Math.sin(a)*.6,0,Math.cos(a*1.3)*.6);});
     CB.tileT-=dt;if(CB.tileT<=0){CB.tileT=60/T.bpm;const cols=[0xff00ff,0x00e5ff,0x76ff03,0xffea00,0xff3d00,0x651fff];for(const m of CB.B.tiles){m.material.emissive.setHex(pick(cols));m.material.emissiveIntensity=Math.random()<.3?.15:.8;}}
     if(dancerTpl)replaceClubDancers();
+    clubStaff();
     for(const p of CB.people){
-      if(p.clubDancer){danceClubDancer(p,dt,bp,CB.panic&&p.role!=='dirtycop');continue;}
+      if(p.role==='lap'&&CB.dc&&CB.dc.p&&CB.dc.st!=='spaz'){p.x=CB.dc.p.x;p.z=CB.dc.p.z+.18;p.baseY=CB.dc.p.baseY+.28;}
+      if(p.clubDancer){danceClubDancer(p,dt,bp,CB.panic);continue;}
       gcaPolice.guardAnim(p,dt,false,0);
+      if(p.role==='dirtycop'&&p.sit&&CB.dc&&CB.dc.st!=='spaz')sitDirtyCop(p);
       if(CB.panic&&p.role!=='dirtycop'){if(p.spine)p.spine.rotation.x+=.5;if(p.armL)p.armL.rotation.x+=-2.4;if(p.armR)p.armR.rotation.x+=-2.4;p.root.position.y=(p.baseY??p.y);continue;}   // v1.0.74: ducking
-      if(p.role==='dancer'||p.role==='floor'){const ph=bp+p.ph,amp=p.role==='dancer'?1:.7;
-        p.root.position.y=p.baseY+Math.abs(Math.sin(ph))*.08*amp;if(p.spin>0){p.spin-=dt;p.root.rotation.y+=dt*8;}else p.root.rotation.y=(p.role==='dancer'?Math.PI:p.yaw)+Math.sin(ph*.5)*.5*amp;
+      if(p.role==='dancer'){const ph=bp+p.ph,amp=1;
+        p.root.position.y=p.baseY+Math.abs(Math.sin(ph))*.08*amp;if(p.spin>0){p.spin-=dt;p.root.rotation.y+=dt*8;}else p.root.rotation.y=Math.PI+Math.sin(ph*.5)*.5*amp;
         if(p.armL)p.armL.rotation.z+=(-1.2-Math.sin(ph)*.6)*amp;if(p.armR)p.armR.rotation.z+=(1.2+Math.sin(ph+1)*.6)*amp;if(p.spine)p.spine.rotation.z+=Math.sin(ph)*.18*amp;}
       else if(p.role==='dj'){if(p.armR)p.armR.rotation.x+=-.8+Math.sin(bp*2)*.15;p.root.position.y=p.y+Math.abs(Math.sin(bp))*.03;}
     }
@@ -49391,6 +49461,12 @@ const gcaTown=(()=>{
   // phone and he asks if you just took his picture. Get out the door fast or he snaps and starts shooting, which earns the
   // "Say Cheese" achievement and unlocks the Dirty Cop costume (Customize -> Costumes).
   const DC_RUN=4.5;
+  function sitDirtyCop(p){
+    const thighL=bone(p,/^thigh\.?L$/i),thighR=bone(p,/^thigh\.?R$/i),shinL=bone(p,/^shin\.?L$/i),shinR=bone(p,/^shin\.?R$/i);
+    if(thighL){thighL.rotation.x=-1.38;thighL.rotation.z=.10;}if(thighR){thighR.rotation.x=-1.38;thighR.rotation.z=-.10;}
+    if(shinL)shinL.rotation.x=1.48;if(shinR)shinR.rotation.x=1.48;
+    if(p.spine)p.spine.rotation.x=.18;
+  }
   function dcLine(key,p,txt,col){say(p,txt,col||'#9fd0ff');try{gcaVoices.say('club',p,{key,cd:0,max:6,range:40,vol:1.1,force:true});}catch(_){}}
   function dcPhoto(){
     const D=CB.dc;if(!D||D.st!=='caught')return;D.st='photo';D.t=0;
@@ -49415,9 +49491,9 @@ const gcaTown=(()=>{
     const D=CB.dc;if(!D)return;const p=D.p,P=ctrl.pos,d=Math.hypot(p.x-P.x,p.z-P.z),face=Math.atan2(P.x-p.x,P.z-p.z);D.t+=dt;
     const turn=(a,k)=>{const w=Math.atan2(Math.sin(a-p.yaw),Math.cos(a-p.yaw));p.yaw+=w*Math.min(1,dt*k);p.root.rotation.y=p.yaw;};
     if(D.st==='enjoy'){
-      // cheering at the stage: bouncing, fists pumping, waving bills
-      p.root.position.y=D.p.baseY+Math.abs(Math.sin(bp))*.07;turn(0,4);
-      if(p.armL)p.armL.rotation.z+=-1.9-Math.sin(bp*2)*.5;if(p.armR)p.armR.rotation.z+=1.9+Math.sin(bp*2+1)*.5;
+      // seated on the corner couch, cheering at the stage: bouncing, fists pumping, waving bills
+      p.root.position.y=D.p.baseY+Math.abs(Math.sin(bp))*.04;turn(0,4);
+      if(p.armL)p.armL.rotation.z+=-1.5-Math.sin(bp*2)*.4;if(p.armR)p.armR.rotation.z+=1.5+Math.sin(bp*2+1)*.4;
       D.cashT-=dt;if(D.cashT<=0){D.cashT=rnd(.7,1.4);try{spellFx.text({x:p.x+rnd(-.4,.4),y:p.y+2+rnd(0,.4),z:p.z+.5},pick(['$','$','WOOO!','Yeah!']),'#7dff8a',{h:.22,life:1.1});}catch(_){}}
       if(d<4.5){D.st='caught';D.t=0;dcLine('cop-club-wife',p,"Don't tell my wife!",'#ffd08a');hud.toast('He looks nervous... (you could take his picture)',2.6);}
     }else if(D.st==='caught'){
@@ -49431,7 +49507,8 @@ const gcaTown=(()=>{
         try{gcaAmbience.shot('fx_scream_woman',{x:p.x,y:p.y+1.6,z:p.z+3},.5,40);setTimeout(()=>{try{gcaAmbience.shot('fx_scream_frantic',{x:p.x-3,y:p.y+1.6,z:p.z},.45,40);}catch(_){}},500);}catch(_){}
         gcaAchieve('dirtycop','Say Cheese','You caught a dirty cop at the Hip Hugger. Dirty Cop costume unlocked (Customize > Costumes).');}
     }else if(D.st==='spaz'){
-      // he chases you round the club and shoots
+      // he stands up off the couch, chases you round the club and shoots
+      p.sit=false;p.baseY=CB.B.o.y;p.y=CB.B.o.y;
       turn(face,8);if(p.armR)p.armR.rotation.x+=-1.45;
       if(d>2.2){const sp=2.6*dt,nx=p.x+Math.sin(face)*sp,nz=p.z+Math.cos(face)*sp,o=CB.B.o;if(nx-o.x>.5&&nx-o.x<21.5&&nz-o.z>.5&&nz-o.z<11.6){p.x=nx;p.z=nz;p.root.position.x=nx;p.root.position.z=nz;}}
       D.shotT-=dt;if(D.shotT<=0&&!health.dead){D.shotT=rnd(.6,.95);

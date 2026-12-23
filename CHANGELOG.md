@@ -6,7 +6,51 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - The Geology room's smooth cone is replaced by a rugged rocky volcano with gullies, a glowing crater, lava flows and boulders. The tree, ant, butterfly, frog, crystal geode, shells and cactus were rebuilt with much more detail (bark, about 4,000 leaves, jointed legs, wing patterns, toe pads, crystal points, ribbed shell).
 - Files: games/the-museum/galleries.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
 - Tested: headless Chrome, every room screenshotted and every interaction triggered with no page errors. Thumbnails could not be checked here (YouTube's image host is blocked), so screens show the title card until checked live. Not tested on a phone.
-- Rollback revision: `5ae6e79`
+## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps
+
+The black ovals from v1.0.106 sat on the dancers' foreheads, above the sculpted eye bumps on `hip-hugger-dancer.glb`.
+- Each dancer's black eyes now sit on those two bumps: left around x=0.095, y=1.33 and right around x=−0.097, y=1.34, sized to cover the ridge so no tan bump shows from the front or the side. They stay on the `spine.005` head bone.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `bf437f0`
+
+## 2026-12-22 23:05 ET · Claude · Looting Legends: one page that says what to work on
+CM: "can you create a changelog in the github that you can tell them what to work on in?"
+- New `TASKS.md` in the top folder: the open jobs, who has each one, pick-up notes, what is waiting for CM, and what was finished lately.
+- `README.md`, `AGENTS.md`, `server/AGENTS.md` and `server/TASKS.md` point to it.
+- Notes only. No game, server or website code changed.
+- Rollback revision: `6a27086`
+
+## 2026-12-23 02:40 ET · Grok · GCA V1 v1.0.106: Hip Hugger black eyes, three stage dancers, dirty cop restored
+
+- The Hip Hugger dancers now have the Default Character's black eyes. The dancer mesh has no eye texture (`BakedMaterial` was painted tan in v1.0.105), so two black vertical-oval eyes sit on the `spine.005` head bone and follow every pose.
+- Only four dancers: three on the stage facing the dance floor (tipping still works) and one in the corner dancing on the dirty cop's lap. The extra floor dancers are gone.
+- The dirty cop and his quest line went missing because the DJ, bartender and cop are Leafling figures cloned from the police cop template. `clubPeople()` asked for those figures once, on entry. `figure()` returns nothing until that template is ready, and nothing asked again, so a visit that started before the template finished left the club without staff and without the secret mission. Club entry now starts and waits for the template, and the club keeps trying until the DJ, bartender, dirty cop and lap dancer are in.
+- The dirty cop sits on the south-east corner couch. Walk up, take his picture, and the rest of the v1.0.74 mission is the same: wife line, photo, 4.5 seconds to get out, or he stands up and shoots.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `7f0dc09`
+
+## 2026-12-22 22:45 ET · Claude · Motorcycle Metalhead Apocalypse: Batflies stay out of buildings, and a smoother game
+Freddy: "the bat creatures shouldnt be able to fly into buildings and the game needs to run smoother"
+- Batflies now collide with walls, towers, cars and trees while flying, and steer over or around them. Whole building footprints are closed to them, including doorways, windows and open garage sides, and they no longer hang from ceilings indoors. They can still land on roofs.
+- Batflies on foot can't hit you through a wall or from the roof above you.
+- 18 scenery models were far more detailed than they needed to be (one rock pile was 233,000 triangles, drawn 20 times). They are slimmed down, some with smaller textures. A city view drops from about 10 million triangles a frame to about 2 million, and the models are about 100 MB smaller to download.
+- Lights use a fixed set of 8 real lights that follow the brightest ones near you. A grenade no longer makes the game rebuild its shaders.
+- City shaders and textures are prepared from the menu and the hub instead of all at once at the rift.
+- Bullet, spit and line-of-sight checks use a search tree (three-mesh-bvh, MIT).
+- Automatic resolution now works in every area, starts below 45 fps and can go down to 60%.
+- Files: games/motorcycle-metalhead/index.html, 18 models under games/motorcycle-metalhead/assets/models/
+- Tested in a headless browser with software graphics: six Batfly situations with 7 bats for a minute each, before and after pictures of six views, and the boss arena and labyrinth. Not played by hand or on a real graphics card.
+- Rollback revision: `e654243`
+
+## 2026-12-22 22:45 ET · Claude · Looting Legends v0.7.411: what you lost when you die online, and where it is unsafe (PR 503)
+From the Elite PC test of the server (thread C31).
+- Online, when you get up after dying, the game says which backpack and gear you lost, as single player does.
+- Online, the corner says "No PvP, but unsafe to sign off" where nobody can attack you while you play but your sleeping body can be killed. The server's rules are unchanged.
+- Online, the quest log no longer says a class unlocks at level 8.
+- The browser tab has an icon (single player too).
+- Files: games/looting-legends-playtest/index.html, server/src/players.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/pvp.test.mjs
+- Tested: all server tests; the message, the corner in six places and the quest log in a browser online.
+- Rollback revision: `310836b`
 
 ## 2026-12-22 22:20 ET · Claude · Looting Legends v0.7.410: Gully and his sea chart (PR 501)
 From playing the home island quest online to its end (thread C31).

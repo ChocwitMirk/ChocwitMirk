@@ -37,28 +37,64 @@ Type these in the server's window and press Enter:
 To use them inside the game, put your account's name after `accounts =` under `[admin]` in `server.ini`, restart, and type them in
 chat with a `/` in front, such as `/kick Bob`. Only `account` works in the window alone.
 
-## Let friends on your home network play
+## Before the first friend joins
 
-1. When Windows Firewall asks, allow the program on **private networks**. If it never asked, run this once in PowerShell as
+1. **Make your own account first**, and check that the name after `accounts =` in `server.ini` is yours. Whoever makes an account
+   with that name gets the admin commands.
+2. **Set a join password**: `password = something-you-pick` under `[server]` in `server.ini`, then restart. Without one, anybody who
+   has the address can make an account. Use one that you don't use anywhere else.
+
+**Safe to do:** allow the program on **private** networks in Windows Firewall, and use a Cloudflare Tunnel (below).
+
+**Don't do this:**
+
+- Don't forward port 7171 on your router, and don't put this computer in the router's "DMZ". Passwords would travel unprotected.
+- Don't turn Windows Firewall off, and don't allow the program on **public** networks.
+- Don't send anyone your `server.ini` or the `data` folder. Friends only need the address and the join password.
+
+## What your friend does
+
+There's nothing to install or download, on a home network or over the internet.
+
+1. Open the address you sent in Chrome or Edge on a computer. Type it exactly, with `http://` or `https://` in front.
+2. Choose to make an account: a new name and a new password of at least 8 characters, and your join password if it asks for one.
+3. Make a character and enter. The first visit downloads a lot, so it can take a few minutes. Later visits are faster.
+
+## A friend on your home network
+
+1. When Windows Firewall asks, allow the program on **private networks** only. If it never asked, run this once in PowerShell as
    administrator:
-   `New-NetFirewallRule -DisplayName "Looting Legends" -Direction Inbound -Protocol TCP -LocalPort 7171 -Action Allow`
-2. Run `ipconfig` and look for the **IPv4 Address**, such as `192.168.1.20`.
-3. Friends open `http://192.168.1.20:7171`.
+   `New-NetFirewallRule -DisplayName "Looting Legends" -Direction Inbound -Protocol TCP -LocalPort 7171 -Profile Private -Action Allow`
+2. On the server's computer, open Command Prompt, run `ipconfig`, and look for the **IPv4 Address**, such as `192.168.1.20`.
+3. Your friend opens `http://192.168.1.20:7171` (with your number). `localhost` only works on the server's own computer.
 
-## Let friends on the internet play
+If the page doesn't open for them:
 
-Plain `http://` sends passwords unprotected, so use one of these, which give you a safe `https://` address (and `wss://` for the
+- Does it open on the server's own computer at that same address? If not, check that the server is running.
+- Are both on the same network? A guest Wi-Fi is usually kept apart from the rest.
+- In Windows, under Settings, Network & internet, your connection's properties should say **Private network**. Choose that only at home.
+- Did somebody press Cancel when the firewall asked? Search Windows for "Allow an app through Windows Firewall", and tick
+  **Private** for LootingLegendsServer.
+- The number can change when the computer or the router restarts. Run `ipconfig` again.
+
+## A friend in another home
+
+Plain `http://` sends passwords unprotected, so use one of these two, which give you a safe `https://` address (and `wss://` for the
 game's connection). Both also need `behind_proxy = true` in `server.ini`, so the server sees each player's own address.
 Only turn that on behind one of these: otherwise anyone can fake their address.
 
-**Cloudflare Tunnel** (easiest: nothing to change on your router). Install `cloudflared`, then for a quick test:
+**Cloudflare Tunnel** (easiest: no account needed, and nothing to change on your router or firewall).
 
-```
-cloudflared tunnel --url http://localhost:7171
-```
+1. Set a join password and `behind_proxy = true` in `server.ini`, and restart the server.
+2. Download `cloudflared` for Windows from Cloudflare's own page: https://developers.cloudflare.com/tunnel/downloads/
+3. With the server running, open a second window (Command Prompt) and run:
+   `cloudflared tunnel --url http://localhost:7171`
+4. It prints an `https://....trycloudflare.com` address. Send that and the join password to your friend, in a private message.
+5. When you're done playing, press **Ctrl+C** in that window. The address stops working at once, and the next time you get a new one.
 
-It prints an `https://....trycloudflare.com` address to give to friends. The address changes every time. For a fixed one, make a
-named tunnel on your own domain in the Cloudflare dashboard and point it at `http://localhost:7171`.
+Anyone who has the address can reach your server while the tunnel is open, and that's why the join password matters. Cloudflare gives
+no promise that these quick addresses stay up. For a fixed one, make a named tunnel on your own domain in the Cloudflare dashboard and
+point it at `http://localhost:7171`.
 
 **Caddy** (your own domain and an open router). Point the domain at your home address, forward ports 80 and 443 on the
 router to this computer, and run Caddy with this `Caddyfile`:

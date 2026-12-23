@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.105 (2026-12-22)
+
+**S41** `HOSTING.md` has plain steps for a friend joining from another PC, at home or from another home, with what's safe to open and what isn't. The firewall command now opens the port on private networks only. Tried under a plain network address in the browser: logging in, chat and walking work.
+
+## 0.0.104 (2026-12-23)
+
+- **C31** From the Elite PC test: dying online says what you lost; the corner says where a signed-off body can be killed ("No PvP, but unsafe to
+  sign off"); `welcome` has `pvpOff` when `pvp = false`; no class line in the online quest log; a tab icon (game v0.7.411). ([PR 503](https://github.com/ChocwitMirk/ChocwitMirk/pull/503))
+
 ## 0.0.103 (2026-12-23)
 
 - **C31** The home island quest played online to its end. Fixed: First Mate Gully said his sea chart was lost after you had brought it to him,

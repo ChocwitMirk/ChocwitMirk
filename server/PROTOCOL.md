@@ -39,7 +39,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
-| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]` | You're in |
+| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
 | server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
 | client → server | `bye` | – | Logging out (the server saves, then closes) |
