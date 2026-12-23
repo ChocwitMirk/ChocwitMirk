@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S69** From the Elite PC raid test: signing off mid-raid used to lose the report. Now what was stolen by then is
   shown the next time you're home. Raiders held up on the steep bank by the coop, and a scorpion that didn't bite, were
-  looked into and are written up in handoff/S69.md (no change). ([PR TBD])
+  looked into and are written up in handoff/S69.md (no change). ([PR 499](https://github.com/ChocwitMirk/ChocwitMirk/pull/499))
 
 ## 0.0.101 (2026-12-23)
 
