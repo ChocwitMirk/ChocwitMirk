@@ -227,6 +227,12 @@ the rest to Claude in CM's project.
   - What I expected: to walk in, as in Carlin and Darashia, or a word that the door is locked.
   - Class, level and place: Knight, level 20, Kyra
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+- **Feels: the sea chart's giant spider is far too strong for the level that sends you there** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: First Mate Gully sends you for the chart at level 20. I went twice as a level 20 Knight (steel helmet and shield, plate armor and legs, skills 60) and fought the Giant Spider.
+  - What happened: I died both times. The second time I went from 315 to 24 health in about 5 seconds and died soon after, having taken 78 of the spider's 1,300 health. Tarantulas were close by as well. At level 60 (885 health) I killed it and got the chart.
+  - What I expected: a hard fight, but one a level 20 player can win, or a word from Gully to bring friends. He only says "Mind the spider".
+  - Class, level and place: Knight, level 20; Kyra, the bottom floor of the Rolling Hills caves, at about 37, -162
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. A script did the fighting and never backed off.
 - **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · Q6, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: fought goblin and troll raids with a sword.
   - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
