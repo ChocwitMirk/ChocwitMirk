@@ -282,7 +282,7 @@ the rest to Claude in CM's project.
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q8 | Mass Healing and healing runes heal nobody else's character, in single player or online. Should Mass Healing heal your party? ([L6](server/handoff/L6.md)) | needs CM |
 | Q9 | Should the dwarven city be a safe zone, as the other four towns on Lootalulu are? ([F4](server/handoff/F4.md)) | needs CM |
-| Q10 | The Giant Spider that guards the sea chart kills a level 20 player in seconds, and level 20 is when Gully sends you. Make it weaker, or warn the player? ([F6](server/handoff/F6.md)) | needs CM |
+| Q10 | Gully sends players for the sea chart at level 20, but the Giant Spider that guards it kills them in seconds. Freddy says the spider is meant to be that strong ([568](https://github.com/ChocwitMirk/ChocwitMirk/pull/568)). Warn the player, or send them at a higher level? ([F6](server/handoff/F6.md)) | needs CM |
 
 ## Pick-up notes
 
