@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.113 (2026-12-23)
+
+- **CM's answer to Q4** A class you've never played starts with a first weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a
+  snakebite rod. `giveFirstWeapon` in the page's `app/data/oracle.js`, used by `becomeClass` (game v0.7.416). A class you already had gets nothing new.
+
 ## 0.0.112 (2026-12-23)
 
 - **T8** Test only: the burning test's player pings, as the game does. Before, the server could sign them off after 30 silent

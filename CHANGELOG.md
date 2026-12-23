@@ -1,3 +1,10 @@
+## 2026-12-23 01:25 ET · Claude · Looting Legends v0.7.416: every new class starts with a weapon
+CM chose "Give every class one".
+- When the Oracle gives you a class you've never played, it starts with a weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a snakebite rod. The Ranger's first shot already came with 100 arrows. Single player and online.
+- A class you have already played gets nothing new.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, server/test/npcs.test.mjs, server 0.0.113, TASKS.md
+- Rollback revision: `893aca1`
+
 ## 2026-12-23 05:40 ET · Grok · GCA V1 v1.0.109: Battle Royale, COD / GTA gunplay, cleaned weapons, sprint-to-slide
 
 - **Battle Royale** is on the start screen next to Free Roam. You drop from the sky over the islands, steer the skydive, open a parachute with Space (or it opens near the ground), and land to loot. A storm circle shrinks on the HUD minimap and the M map, bots drop in and fight, and the match ends in Victory Royale or a placement screen with Play Again and Free Roam.
