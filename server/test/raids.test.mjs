@@ -138,7 +138,10 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
   const at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one, two] = all;
   place(ctx, s, { area: 'island', ...ctx.world.standSpot('island', at.x + 8, at.z), yaw: 0 });
-  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z });
+  // a raid can bring a third goblin, which would take one of the two things first
+  for (const r of live.list) if (r !== one && r !== two) C.remove(r);
+  // and one that had walked into the base goes back to break its wall before it steals, so both forget that
+  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null });
   await until('both have something', () => one.carrying && two.carrying);
   assert.equal(chest().length, 0, 'gone from the chest');
   await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));
