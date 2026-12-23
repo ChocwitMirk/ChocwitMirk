@@ -93,7 +93,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L10 | Many players at once: teach the test bots in `server/tools/bots/` to fight, then measure 10, 25 and 50 players hunting in different places. The numbers to beat are in [S42](server/handoff/S42.md): a tick must stay under 50 ms. Fix what's slow | assigned |
+| L10 | Many players at once: teach the test bots in `server/tools/bots/` to fight, then measure 10, 25 and 50 players hunting in different places. The numbers to beat are in [S42](server/handoff/S42.md): a tick must stay under 50 ms. Fix what's slow | next |
 | L11 | Cheating in combat: go through "Not checked yet" in the notes [S23](server/handoff/S23.md) and [S37](server/handoff/S37.md), and make the server refuse what a changed game could still get away with. Only on your own test server | assigned |
 
 ### Freddy: play the game from start to end
