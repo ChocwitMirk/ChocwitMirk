@@ -14,7 +14,8 @@ On Linux it's the same with `./LootingLegendsServer`.
 | In the folder | What it is |
 |---|---|
 | `server.ini` | The settings. Made the first time the server starts. Change it, then restart |
-| `data/world.db` | Accounts, characters and the world. **Back this up.** Stop the server first, or copy one of its own backups |
+| `data/world.db` | Accounts, characters and the world |
+| `data/backups/` | Copies of `world.db`, made by the server. **Now and then, copy the newest one to another disk**: if this computer's disk breaks, these go with it |
 | `data/logs/` | One log file a day. Look here if something went wrong |
 | `files/` | The game and the server's code. Leave it next to the exe |
 
@@ -32,6 +33,9 @@ Type these in the server's window and press Enter:
 | `goto <area> [x z]` or `goto <character>` | Only in the game's chat: teleport yourself |
 | `account <name> <password>` | Make an account, or give a player who forgot theirs a new password. Players can change their own with **Change Password** at their characters |
 | `save` | Save everyone now (it also happens every minute) |
+| `backup` | Copy the database now |
+| `backups` | List the copies, newest first |
+| `restore <number>` | Go back to a copy. It says what that means first, and asks you to confirm |
 | `shutdown [minutes]` | Save and stop, now or after a countdown. `shutdown cancel` stops the countdown |
 
 To use them inside the game, put your account's name after `accounts =` under `[admin]` in `server.ini`, restart, and type them in
@@ -106,6 +110,18 @@ play.example.com {
 ```
 
 Don't forward port 7171 itself.
+
+## Going back to a backup
+
+The server copies its database when it starts and every hour while it runs (`backup_every_minutes`). It checks every copy. It keeps the
+newest 48 (`backups_to_keep`), plus the last one of each day for 14 days.
+
+- **The server runs:** type `backups`, then `restore` and the number you want. It asks you to confirm, and stops. Start it again.
+- **The server says the database is damaged and doesn't start:** copy the newest file from `data/backups`, paste it into `data`, and
+  name it `restore.db`. Start the server.
+
+Either way, everyone goes back to that moment and has to log in again. Bans and new passwords from after it are gone too. The database
+from before is kept in `data` as `world-replaced-<date>.db`; delete it when you're sure you don't need it.
 
 ## Good to know
 
