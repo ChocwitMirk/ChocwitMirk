@@ -164,7 +164,36 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- None open. Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
+- **The raid report says every piece of your house was damaged, even when no raider touched it** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: built a 15-piece wood house on the Home Island and had a goblin raid. The goblins only went to the stash.
+  - What happened: the report said "Damaged 15". It was the same after troll raids. The report counts a piece as damaged when it has lost more than half a
+    point of health since the raid began, and wood loses that much by itself in about 65 seconds from normal wear.
+  - What I expected: "Damaged 0".
+  - Class, level and place: Knight, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414. The line that counts it is the same in v0.7.415
+- **Feels: hurt goblins and trolls run away, and the raid can't end until you catch them** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: fought goblin and troll raids with a sword.
+  - What happened: nearly dead raiders ran from me but stayed around the base. Two trolls with 2 and 6 health kept out of reach until the raid timed
+    out. One goblin with 13 health ran up the hill by the Oracle, stopped at about (24, -333) and stood there for over 4 minutes, where I couldn't reach it.
+    That is the bank from Q1, but it didn't get free after 10 seconds.
+  - What I expected: a raider that gives up leaves the island, so the next wave comes or the raid ends.
+  - Class, level and place: Knight, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: zombie and fire raids are too deadly for the level they start at** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: defended the house alone against each kind of raider. The numbers are in [F8](server/handoff/F8.md).
+  - What happened: zombies killed me at level 8 and level 15, and Emberfang fire-raiders at level 10 and level 20, every time. At level 8 to 10 I was
+    dead 7 to 15 seconds after the raid began.
+  - What I expected: a raid that can come at my level is one I can survive with fitting gear.
+  - Class, level and place: Knight, level 8 to 20, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: a Scorpion's poison is far worse than its bite** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: fought Scorpions at level 8.
+  - What happened: I killed them in 3 to 4 seconds and they bit me for 7 to 21. One poisoning then takes 80 more health over 36 seconds, 50 of it
+    in the first 10. I had 135.
+  - What I expected: poison that hurts about as much as the creature does.
+  - Class, level and place: Knight, level 8, fought on the Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
 ## Waiting for CM
