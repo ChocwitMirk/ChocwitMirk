@@ -1,4 +1,4 @@
-## 2026-12-22 22:45 ET · Claude · Looting Legends v0.7.411: what you lost when you die online, and where it is unsafe (PR PRNUM)
+## 2026-12-22 22:45 ET · Claude · Looting Legends v0.7.411: what you lost when you die online, and where it is unsafe (PR 503)
 From the Elite PC test of the server (thread C31).
 - Online, when you get up after dying, the game says which backpack and gear you lost, as single player does.
 - Online, the corner says "No PvP, but unsafe to sign off" where nobody can attack you while you play but your sleeping body can be killed. The server's rules are unchanged.
