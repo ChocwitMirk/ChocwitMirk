@@ -45,7 +45,7 @@ export function npcsIn(ctx, area) {
   let all = placed.get(a.world);
   if (all) return all;
   placed.set(a.world, all = new Map());
-  const { NPCS, TOWN_SHOPS } = ctx.game['app/data/npcs.js'], M = a.meta || {};
+  const { NPCS, TOWN_SHOPS, GEAR_SHOPS } = ctx.game['app/data/npcs.js'], M = a.meta || {};
   const add = (name, x, z, y) => { if (Object.hasOwn(NPCS, name) && !all.has(name)) all.set(name, { x, z, y: y ?? ctx.world.heightAt(area, x, z) ?? 0 }); };
   const near = (name, x, z, maxR, opts = {}) => {
     if (!maxR) return add(name, x, z);
@@ -68,6 +68,7 @@ export function npcsIn(ctx, area) {
     if (key !== area) continue;
     for (const [name, at] of [[mage, magePos], [banker, bankPos]]) near(name, at[0], at[1], 4, o?.y != null ? { y: o.y, keepY: true } : {});
   }
+  for (const [key, name, at] of GEAR_SHOPS) if (key === area) near(name, at[0], at[1], 4);
   return all;
 }
 

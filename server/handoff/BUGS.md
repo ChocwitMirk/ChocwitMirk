@@ -64,11 +64,11 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 ## Fixed: online play
 - Magic Shield and Protector did nothing against players, a wand shot that hit nobody cost no mana, and a bolt in the air was lost when you cast a spell (PRNUM)
 - Arrows, bolts and stones were gone after a shot, a bow's draw didn't count, aimed crossbow bolts did nothing past 8 m, and arrows in the air were lost when you cast a spell (547)
+- Sweeping blows hurt only one creature, clubs didn't push or stun, and shields didn't stop thrown stones or arrows (543)
 - The Captain's training net was refused on the Home Island, the only place it should work (Freddy, F2)
 - Online, deer stood bunched up instead of spreading out over the whole island (531)
 - Special arrows and bolts did only their plain damage, and a storm arrow used up two (539)
 - Spears couldn't be thrown at all (541)
-- Sweeping blows hurt only one creature, clubs didn't push or stun, and shields didn't stop thrown stones or arrows (543)
 - Santa hats floated in the air above people lying asleep (534)
 - Third security review (533): levitating went through walls; pressing the training button again and again trained faster; the Oracle
   changed your class in the middle of a fight between players or while your eyes glowed; dead players could open supply drops
