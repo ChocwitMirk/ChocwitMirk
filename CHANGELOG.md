@@ -1,3 +1,11 @@
+## 2026-12-22 14:40 ET · Grok · GCA V1 v1.0.105: Hip Hugger dancers use the new rigged model
+
+- The stage dancers and the people dancing on the floor of the Hip Hugger are now the attached `hip-hugger-dancer.glb` (1.70 m, feet on the floor, facing the dance floor on stage). The DJ, bartender, dirty cop, police and street NPCs are unchanged.
+- The model's animation clips are static rest poses, so the `SmartRigArmature` bones are posed to the club beat: hip sway, knee bounce, arm wave, and a spin when you tip a stage dancer. During the dirty-cop panic they duck.
+- `BakedMaterial` was a flat grey because the original FBX textures were missing. It now uses the same tan as the `cheeks` materials, and the material name is unchanged so a texture can be dropped on later.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/characters/hip-hugger-dancer.glb` (+ `assets-js` copy).
+- Rollback revision: `e042af9`
+
 ## 2026-12-22 20:42 ET · Claude · What the Deck?!: new menu, new characters, jesters with your face
 CM: "The menu needs to look more like the game and less like the generic claude menus. The character models need to look better. You need to be able to upload a picture of your face that can go onto the front of the jester character models"
 - **Menu.** The logo is a hand of the game's own cards, each mode is a painted card, and players are picked with character tokens. Rules, settings, pause and win screens share the same card look. The two "not built yet" modes (Team Battle and Survival) are off the menu.
