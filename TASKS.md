@@ -93,7 +93,6 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L4 | Ranger: every spell and shot, range, ammunition being used up, and whether you can shoot through walls and rock | next |
 | L5 | Sorcerer: every spell and wand, mana use, magic level, and Shapeshift | assigned |
 | L6 | Druid: every spell and rod, healing yourself and others, and poison | assigned |
 | L7 | All the runes in `app/data/runes.js`: fields, walls, bombs, Convince Creature and Animate Dead included | assigned |
@@ -217,6 +216,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · A Ranger's shots work online as in single player: arrows you can pick up again, drawing the bow, aiming, and walls ([547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
 - 2026-12-23 · Claude · The raid report no longer counts normal wear as damage ([546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
 - 2026-12-23 · Claude · The Captain's training net works on the Home Island (Freddy's report from F2)
 - 2026-12-23 · Freddy · F8: home raids and poison, played and written up ([535](https://github.com/ChocwitMirk/ChocwitMirk/pull/535))

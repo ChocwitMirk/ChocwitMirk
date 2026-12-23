@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.122 (2026-12-23)
 
 - **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
-  is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. (PRNUM)
+  is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. ([PR 547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
 
 ## 0.0.121 (2026-12-23)
 
