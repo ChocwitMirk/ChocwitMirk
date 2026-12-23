@@ -173,6 +173,20 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A crop that grows back can never be removed** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** planted peas, harvested them, and used the pick on the plot to plant something else.
+  - **What happened:** "Something is growing there. Harvest it first." I had just harvested it, and peas start growing again at once, so the plot is peas for good. The same goes for strawberry, cucumber, tomato, corncob, blueberry and grapes.
+  - **Why:** `harvest` leaves the crop on the plot when it has `regrow`, and `clear` refuses any plot with a crop (`act()` in `app/game/crops-core.js`).
+  - **What I expected:** the pick digs the plant up, perhaps after asking.
+  - **Class, level and place:** Knight, level 40, Settler's Isle
+  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
+- **Your mount or an arrow on the ground gets the button instead of feeding a worn-out animal** · new · Freddy (played by Claude), 2026-12-23
+  - **What I did:** wore a bear down and pressed E to feed it, once with my black sheep next to me and once with arrows lying around.
+  - **What happened:** the button said "Ride Black sheep" or "Take arrow". A worn-out animal only keeps still for 9 seconds, so the chance was gone.
+  - **Why (the mount):** `mountContext()` looks for your own mount before it looks for an animal to feed.
+  - **What I expected:** the worn-out animal in front of me comes first. A Ranger always has arrows lying around it.
+  - **Class, level and place:** Knight, level 40, Settler's Isle
+  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.434
 - **A private message without its colon is said out loud** · new · Freddy (played by Claude), 2026-12-23
   - **What I did:** typed `/w Newbie Nell psst`, and also `/tell Newbie Nell hi`.
   - **What happened:** everyone nearby read the whole line, `/w` and all. Only `/w Newbie Nell: psst`, with a colon after the name, is private, and I found nothing in the game that says so.
