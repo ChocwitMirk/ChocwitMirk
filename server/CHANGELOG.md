@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **C31** Second playthrough of the home island quest online with a new Knight who levels by hunting, fixes so far (game v0.7.409):
   creatures in a cave far below or above you can't find or hit you through the rock; a charged wand shot no longer splashes onto
   creatures on another cave floor; the dwarven halls' people and Pickle and Fickle answer online; on the Mainland the quest box
-  shows the home quest instead of the captain's supplies; other players aren't drawn bare while their outfit loads.
+  shows the home quest instead of the captain's supplies; other players aren't drawn bare while their outfit loads. ([PR 498](https://github.com/ChocwitMirk/ChocwitMirk/pull/498))
 
 ## 0.0.100 (2026-12-23)
 

@@ -1,4 +1,4 @@
-## 2026-12-22 20:20 ET · Claude · Looting Legends v0.7.409: fixes from the second online playthrough
+## 2026-12-22 20:20 ET · Claude · Looting Legends v0.7.409: fixes from the second online playthrough (PR 498)
 From the C31 thread's second home island playthrough (a new Knight, levels 8 to 16, sailing to the Mainland, Registrar Quill, Grizzly Adams' first mission), finished and opened as a pull request by a new thread after the first ran out of usage.
 - Creatures in a cave far below or above you (stacked caves, such as a labyrinth under the dwarven halls) could notice and hunt you through the rock. Now they can't, in single player and online.
 - A charged wand shot splashed onto creatures on another cave floor right below. Now only those on the target's floor.
