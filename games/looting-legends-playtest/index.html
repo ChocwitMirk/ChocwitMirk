@@ -8548,10 +8548,10 @@ class Controller {
     const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() &&
       !(w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z));
     const along = (this.pos.x - sx0) * ux + (this.pos.z - sz0) * uz;   // how far you got the way you're pushing
-    if (!inWater) this.trapT = 0;
+    if (!inWater || this.pos.y > wl + 0.2) this.trapT = 0;   // on dry ground near sea level it's only a wall (all of the Mainland is): never through it
     if (!inWater || along > this.t.walkSpeed * 0.35 * dt) { this.climbPush = 0; return false; }
     this.climbPush += dt;
-    this.trapT += dt;
+    if (this.pos.y <= wl + 0.2) this.trapT += dt;
     return this.climbPush >= CLIMB_OUT.push;
   }
 

@@ -3,6 +3,8 @@
 // cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
 // See server/WIRING.md.
 
+import { guardWait } from './combat.mjs';
+import { soon, trail } from './late.mjs';
 import { nearby } from './players.mjs';
 
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
@@ -214,8 +216,14 @@ export function createAreaCreatures(ctx, areaKey) {
   sim.onBite = () => {};
   sim.onSpell = () => {};
 
+  /** someone who could raise a shield against it gets the moment their connection takes (late.mjs) */
   function hitPlayer(r, session, dmg, kind, spell, thrown = false) {
     if (!(dmg > 0)) return;
+    const wait = thrown || kind === 'melee' || kind === 'special' ? guardWait(ctx, session) : 0;
+    if (!wait) return strike(r, session, dmg, kind, spell, thrown);
+    soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); });
+  }
+  function strike(r, session, dmg, kind, spell, thrown) {
     ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
@@ -287,7 +295,7 @@ export function createAreaCreatures(ctx, areaKey) {
     if (o && o.turn === turn) return o;
     const row = [r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)];
     if (!o) rows.set(r, (o = {}));
-    if (!o.row || row.some((v, i) => v !== o.row[i])) { o.row = row; o.since = turn; }
+    if (!o.row || row.some((v, i) => v !== o.row[i])) { o.row = row; o.since = turn; trail(r, ctx.tick.now / 1000, r); }
     o.turn = turn;
     return o;
   };

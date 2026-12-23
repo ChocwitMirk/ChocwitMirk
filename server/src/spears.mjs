@@ -12,6 +12,7 @@
 import { inventoryOf, change, dropAt } from './inventory.mjs';
 import { reward, tell, whom } from './combat.mjs';
 import { clearShot } from './arrows.mjs';
+import { early, seen } from './late.mjs';
 import { busySince, weaponKind } from './swings.mjs';
 
 export const SPEAR = { minThrows: 3, maxThrows: 10, breakHi: 0.34, breakLo: 0.06, speed: [11, 25] };
@@ -33,14 +34,16 @@ export function putWear(L, id, n) {
 /** r: what it reached, or null and it came down at `at` */
 export function throwSpear(ctx, session, msg, { r = null, C = null, at = null }) {
   const inv = inventoryOf(ctx, session), w = inv.equipped('weapon'), L = inv.L, P = session.pos, now = ctx.tick.now / 1000;
-  const { SHOTS, MOVES } = ctx.game['app/data/attacks.js'], since = now - busySince(session);
-  if (!isSpear(w) || weaponKind(ctx.game, session.character.vocation, w) !== 'spear' || since < SHOTS.throw.cd * 0.85) return;
-  const power = Math.max(0, Math.min(1, msg.power ?? 0.6, (since - SHOTS.throw.cd / 2) / WIND_UP));
+  const { SHOTS, MOVES } = ctx.game['app/data/attacks.js'], cd = SHOTS.throw.cd;
+  if (!isSpear(w) || weaponKind(ctx.game, session.character.vocation, w) !== 'spear') return;
+  const from = Math.max(busySince(session), now - cd / 2 - WIND_UP - early(session)), since = now - from;   // a little may be saved up (late.mjs)
+  if (since < cd * 0.85) return;
+  const power = Math.max(0, Math.min(1, msg.power ?? 0.6, (since - cd / 2) / WIND_UP));
   const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power, reach = Math.max(SHOTS.throw.range, speed * speed / G) + SLACK;
-  const to = r || at, dist = to ? Math.hypot(to.x - P.x, to.z - P.z) : Infinity;
+  const to = r || at, there = r ? seen(session, r, now) : at, dist = to ? Math.hypot(there.x - P.x, there.z - P.z) : Infinity;
   if (dist - (r?.radius || 0) > reach || (r && Math.abs(r.y - P.y) > 6)) return;
   if (r && !clearShot(ctx, session, r)) return session.send({ t: 'sys', kind: 'warn', text: 'Something is in the way.' });
-  session.lastShot = now;
+  session.lastShot = from + Math.max(cd * 0.85, cd / 2 + power * WIND_UP);
 
   const { rollDamage, hitChance, triesFor } = ctx.game['app/data/ammo.js'], skill = L.skills?.distance || 10;
   const dmg = Math.max(1, Math.round(rollDamage(inv.level, skill, (w.attack || 20) * SHOTS.throw.mul) * (1 + 0.05 * (L.attackSkill || 0)) * (0.55 + 0.45 * power) * (MOVES.spearThrow.heavy && power >= 1 ? 1.15 : 1)));

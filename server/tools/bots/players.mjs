@@ -20,7 +20,7 @@ const FIGHT = {
 };
 const LOOK_FOR = 45, SPELL_EVERY = 2.2;
 
-const zero = () => ({ sent: 0, hits: 0, casts: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
+const zero = () => ({ sent: 0, hits: 0, blows: 0, refused: {}, casts: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
 let stats = zero(), world, bots = [];
 
 async function post(url, body, token, ok = [200]) {
@@ -50,13 +50,14 @@ class Bot {
       const ws = this.ws = new WebSocket(url.replace(/^http/, 'ws') + '/ws');
       ws.on('open', () => this.send({ t: 'enter', token: this.token, characterId: this.id, protocol: 1, gameVersion: 'load test' }));
       ws.on('error', no);
-      ws.on('close', (code, why) => { this.closed = true; if (!this.leaving) stats.dropped++; no(new Error(`bot ${this.n} was disconnected: ${code} ${why}`)); });
+      ws.on('close', (code, why) => { this.closed = true; if (!this.leaving) stats.dropped++; if (!this.leaving) stats.refused[`left: ${code} ${why}`] = 1; no(new Error(`bot ${this.n} was disconnected: ${code} ${why}`)); });
       ws.on('message', (data) => {
         stats.bytesIn += data.length;
         const m = JSON.parse(data);
         if (m.t === 'st') stats.updates++;
         else if (m.t === 'chat') stats.chat++;
         else if (m.t === 'pong') { stats.pings.push(performance.now() - this.pingAt); this.pingAt = null; }
+        else if (m.t === 'sys' && m.kind === 'warn') stats.refused[m.text] = (stats.refused[m.text] || 0) + 1;
         else if (m.t === 'fix') { stats.corrected++; this.body.reset({ x: m.x, y: m.y, z: m.z }, this.body.facing); }
         else if (m.t === 'cspawn') this.wild.set(m.nid, { x: m.x, y: m.y, z: m.z, mine: false });
         else if (m.t === 'cs') { for (const [nid, x, y, z] of m.c) { const w = this.wild.get(nid); if (w) { w.x = x; w.y = y; w.z = z; } } }
@@ -89,7 +90,7 @@ class Bot {
     this.hitIn -= 1 / SENDS; this.castIn -= 1 / SENDS;
     if (!this.rest) return true;
     this.body.facing = this.angle;
-    if (this.hitIn <= 0) { this.hitIn = F.every; this.send({ t: 'attack', target: { nid: this.prey }, kind: F.kind, ...(F.move && { move: F.move, power: 0.6 }) }); }
+    if (this.hitIn <= 0) { this.hitIn = F.every; stats.blows++; this.send({ t: 'attack', target: { nid: this.prey }, kind: F.kind, ...(F.move && { move: F.move, power: 0.6 }) }); }
     if (this.castIn <= 0) { this.castIn = SPELL_EVERY; stats.casts++; this.send({ t: 'cast', spell: F.spells[this.turn = ((this.turn ?? 0) + 1) % F.spells.length], target: { nid: this.prey } }); }
     return true;
   }
