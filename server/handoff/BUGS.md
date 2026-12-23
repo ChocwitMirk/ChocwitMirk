@@ -18,6 +18,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- A raid report said no buildings were destroyed when its fires had burnt the whole base down, online too (496)
+- A wolf pack's wave message said "3 wolfs", online too (496)
 - Bites of ten poisonous creatures, such as spiders, snakes and scorpions, never poisoned; half of those that hurt you do now, online too (494)
 - With two raid reports at the same moment, only one was shown; closing the first shows the second now, online too (489)
 - Raiders could start in the sea and never arrive, which stalled the raid, online too (488)
