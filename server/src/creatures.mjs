@@ -3,6 +3,8 @@
 // cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
 // See server/WIRING.md.
 
+import { nearby } from './players.mjs';
+
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
 export const SEE = 90, UNSEE = 100; // metres, as for players
 const RESPAWN_CLEAR = 20;           // a dead creature only comes back when no player is this close to its spawn (Tibia)
@@ -12,6 +14,7 @@ const SPOT_TRIES = 6;               // tries to find a creature a free spot befo
 // other. The server keeps the whole map's creatures, so only those near a player think (the rest would stand still anyway:
 // the game pauses creatures over 120 m from everyone). Who is awake is worked out again every AWAKE_EVERY seconds.
 export const AWAKE = 140, AWAKE_EVERY = 1;
+const THROWN = { smallstone: 'stone', largerock: 'stone', spear: 'spear', arrow: 'arrow', bolt: 'arrow' };   // a monster attack's shootEffect (main.js creatures.onSpell)
 
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
 export const creatureKind = (game, name) => game['app/game/map-spawns.js'].mapCreatureType(name);
@@ -162,7 +165,14 @@ export function createAreaCreatures(ctx, areaKey) {
       o = {
         session, alive: true,
         onHit: (r, dmg, special) => hitPlayer(r, session, dmg, special ? 'special' : 'melee'),
-        onSpellHit: (r, a, dmg, el) => hitPlayer(r, session, dmg, el || 'spell', a && a.name),
+        onSpellHit: (r, a, dmg, el) => {
+          const look = THROWN[a && a.shootEffect], d = Math.hypot(session.pos.x - r.x, session.pos.z - r.z);
+          if (!look || !(dmg > 0)) return hitPlayer(r, session, dmg, el || 'spell', a && a.name);
+          // a stone, spear, arrow or bolt really flies, as in the game (main.js creatures.onSpell), so a shield can go up in time
+          const secs = (a.range || 1) > 1 ? Math.round(d / (look === 'stone' ? 11 : 18) * 100) / 100 : 0;
+          if (secs) { const m = { t: 'thrown', from: r.nid, to: session.character.id, look, secs, ...(a.shootEffect === 'largerock' && { big: true }) }; session.send(m); for (const s of nearby(ctx, session, 30)) s.send(m); }
+          flying.push({ at: ctx.tick.now + secs * 1000, land: () => { if (session.character && !session.dead && session.area === areaKey && ctx.players.get(session.character.id) === session) hitPlayer(r, session, dmg, el || 'spell', a.name, true); } });
+        },
       };
       targets.set(session, o);
     }
@@ -187,14 +197,15 @@ export function createAreaCreatures(ctx, areaKey) {
   sim.onBite = () => {};
   sim.onSpell = () => {};
 
-  function hitPlayer(r, session, dmg, kind, spell) {
+  function hitPlayer(r, session, dmg, kind, spell, thrown = false) {
     if (!(dmg > 0)) return;
-    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey });
+    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
   }
 
   const { plan, unknown } = spawnPlan(ctx.game, ctx.world.get(areaKey));
+  const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
   const slots = plan.map((s) => ({ ...s, alive: [], due: [] }));
@@ -309,6 +320,7 @@ export function createAreaCreatures(ctx, areaKey) {
       if (wakeIn <= 0) { wakeIn = AWAKE_EVERY; wake(sessions); }
       const before = sim.list.slice();
       // the update loop's own `player`: the first player here (summons follow it; pets have their own owner), or nobody
+      for (const f of flying.splice(0)) if (f.at <= ctx.tick.now) f.land(); else flying.push(f);
       sim.update(dt, tg[0] || { x: 1e6, y: 0, z: 1e6, alive: false });
       gone(before);
       respawn(now, sessions);

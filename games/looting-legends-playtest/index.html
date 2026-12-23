@@ -16594,6 +16594,7 @@ class ServerNet extends Net {
       case 'cs': this._cs(m.c); break;
       case 'cgone': this._cgone(m); break;
       case 'hit': this._hit(m); break;
+      case 'thrown': { const w = this.wild.get(m.from), rp = m.to === this.myId ? null : this.remotes.get(m.to); if (w && w.r && this.ctx.thrown && (rp || m.to === this.myId)) this.ctx.thrown(w.r, rp && rp.view.root.position, m.look, m.secs, m.big); break; }   // v0.7.421
       case 'stats': this._stats(m); break;
       case 'skill': this.ctx.skillUp(String(m.skill), m.level); break;
       case 'died': this._died(m); break;
@@ -16777,6 +16778,7 @@ class ServerNet extends Net {
       if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
       if (!r) return;
       if (m.miss || !dmg) this.ctx.showMiss(r, true); else this.ctx.showHit(r, dmg, Math.min(1, 0.3 + dmg / 60), at);
+      if (m.fx) this.ctx.showFx(r, m.fx);   // what the hit did besides
       r.flinch = Math.max(r.flinch || 0, 0.35);
     } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked);
     else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
@@ -56551,6 +56553,7 @@ net = new (ONLINE ? ServerNet : Net)({
     blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, power, Math.atan2(c.x - from.x, c.z - from.z), c.def.race);
     spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
   },
+  showFx: (c, word) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, String(word).slice(0, 20), { stunned: '#f2e18a' }[word] || '#ffffff', { h: 0.14 }),
   showMiss: (c, blocked) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 }),
   gainExp: (c) => gainExp(c),
   // while shown someone else's world, our own buildings stay safe in storage and don't wear down
@@ -56699,7 +56702,7 @@ if (ONLINE) {
   net.ctx.bitten = (r, at, dmg, kind, blocked) => {
     if (health.dead) return;
     if (kind === 'poison' && !r) { if (dmg) spellFx.text(chestPos(1.75), String(dmg), '#7ad12a', { h: 0.17 }); return; }   // a bite of poison: `stats` brings the health
-    const melee = kind === 'melee' || kind === 'special', d = Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z);
+    const melee = kind === 'melee' || kind === 'special' || kind === 'thrown', d = Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z);
     if (r && !melee) {
       const el = ['fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical'].includes(kind) ? kind : 'physical', to = chestPos(1);
       if (d > 2.5) spellFx.missile(new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), to, el, null, 24, {}); else spellFx.burst(to, el, 18, 0.7);
@@ -56713,6 +56716,14 @@ if (ONLINE) {
     health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
     hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special', noShield: true });
     spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
+  };
+  // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did
+  net.ctx.thrown = (r, to, look, secs, big) => {
+    const obj = look === 'stone' ? new THREE.Mesh(STONE_GEO, STONE_MAT) : makeArt(look), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), p = to || ctrl.pos;
+    const at = new THREE.Vector3(p.x, p.y + 1, p.z);
+    if (look === 'stone') obj.scale.setScalar(big ? 0.16 : 0.07);
+    sfxAt('atk_missile', r.x, r.z, 0.8);
+    spellFx.missile(from, at, 'physical', null, from.distanceTo(at) / Math.max(0.05, secs), obj ? { obj, spin: look === 'stone' ? 12 : 0, align: look !== 'stone', arc: look === 'stone' ? 0.5 : 0.25, trail: false, burst: false, style: 'plain' } : { style: 'plain' });
   };
   net.ctx.otherHurt = (p, dmg, at) => {
     if (!dmg) return;

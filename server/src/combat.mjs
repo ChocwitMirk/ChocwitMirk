@@ -12,6 +12,7 @@ import { mirnCut } from './quests.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
+const SWEEP_LAG = 0.3;                // and for the others the blow sweeps through
 const GAP = 0.3;                      // seconds: the fastest one player can land blows (the game's combo gap is 0.4)
 const MAGES = new Set(['sorcerer', 'druid', 'necromancer']);   // app/main.js MAGE_CLASSES
 const FIST_MOVE = 'jab', BLADE_MOVE = 'cutR';
@@ -30,7 +31,7 @@ export function meleeMove(game, id, weapon) {
 }
 
 /** what a creature's bite or spell does to a player */
-export function bitten(ctx, { session, dmg, kind, creature }) {
+export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return 0;
   const R = ctx.game['app/sim/combat-rules.js'];
@@ -44,8 +45,8 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
     dmg = Math.max(1, Math.round(dmg * (1 - ((inv.perks && inv.perks.creatureGuard) || 0))));
     const prot = buffOf(ctx, session, 'guard');
     if (prot) dmg = Math.max(1, Math.round(dmg * prot.mul));
-    if (melee) ({ dmg, blocked } = guard(ctx, session, creature, dmg));
-    else if (creature.nid !== 0) dmg = mirnCut(ctx, session, dmg, kind);   // the MIRN ring stops 90% of magic (quests.mjs); not fields, as in the game
+    if (melee || thrown) ({ dmg, blocked } = guard(ctx, session, creature, dmg));   // thrown stones, spears and arrows can be blocked, magic can't
+    if (!melee && !thrown && creature.nid !== 0) dmg = mirnCut(ctx, session, dmg, kind);   // the MIRN ring stops 90% of magic (quests.mjs); not fields, as in the game
     if (dmg > 0 && buffOf(ctx, session, 'manaShield') && c.mana > 0) { shielded = Math.min(Math.floor(c.mana), dmg); c.mana -= shielded; dmg -= shielded; }
     if (dmg > 0 && !blocked && inv.equipped('shield')) {   // blows taken with a shield on train shielding, and it softens them a little
       const sh = (inv.L.skills && inv.L.skills.shielding) || 10;
@@ -54,7 +55,7 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
     }
   }
   if (shielded) sendStats(ctx, session);
-  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
+  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: thrown ? 'thrown' : String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
   if (!dmg) return 0;
   c.hp = Math.max(0, c.hp - dmg);
   if (c.hp <= 0) die(ctx, session, creature.def?.name || creature.kind || 'a creature');
@@ -186,11 +187,37 @@ export function attack(session, msg, ctx) {
   const R = ctx.game['app/sim/combat-rules.js'], { CLASS_KIT } = ctx.game['app/data/spells.js'];
   const fist = move.trail === 'fist' || move.trail === 'swipe' || !(weapon && ['sword', 'axe', 'club', 'distance'].includes(weapon.weaponType));
   const k = R.meleePower({ weapon, fist, fists: !!(CLASS_KIT[c.vocation] || {}).fists, skills: inv.L.skills, attackSkill: inv.L.attackSkill || 0, mage: MAGES.has(c.vocation) });
-  const dmg = R.blowDamage(move, k);
-  const lost = C.sim.hit(r, dmg, P.x, P.z, { special: move.power >= 0.7, blast: !!move.launch, by: session });
-  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
-  if (!lost && !r.dead) return;
-  reward(ctx, session, r, { skill: R.meleeSkill(weapon, fist), tries: lost ? 1 : 0 });
+  let landed = 0;
+  const struck = [r, ...swept(ctx, session, C, r, move)];
+  for (const o of struck) {
+    const lost = C.sim.hit(o, R.blowDamage(move, k), P.x, P.z, { special: move.power >= 0.7, blast: !!move.launch, by: session });
+    if (lost) landed++;
+    const fx = lost && !o.dead && !o.player && !o.asleep ? shaken(C, o, move, fist ? inv.fistStunChance() : 0) : '';
+    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }), ...(fx && { fx }) });
+  }
+  if (!landed && !struck.some((o) => o.dead)) return;
+  reward(ctx, session, r, { kills: struck, skill: R.meleeSkill(weapon, fist), tries: landed ? 1 : 0 });
+}
+
+/** the others a blow catches besides `r`: everything within its reach and arc (view/combat.js slashTargets), players too where
+ *  you may fight them; never pets, summons or sleeping players */
+function swept(ctx, session, C, r, move) {
+  const P = session.pos, half = (move.arc || 75) * Math.PI / 180, turn = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  const toward = Math.atan2(r.x - P.x, r.z - P.z), f = turn(toward - (P.yaw || 0)) <= half ? P.yaw || 0 : toward;
+  return [...C.sim.list, ...(ctx.pvp ? ctx.pvp.foes(session) : [])].filter((o) => {
+    if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || o.asleep) return false;
+    const dx = o.x - P.x, dz = o.z - P.z, d = Math.hypot(dx, dz);
+    if (d - (o.radius || 0.2) > (move.reach || 1.7) + SWEEP_LAG || Math.abs(o.y - P.y) > 1.2 + (o.height || 0)) return false;
+    return d < 0.5 + (o.radius || 0) || turn(Math.atan2(dx, dz) - f) <= half;
+  });
+}
+/** clubs knock back harder and their big blows stun; trained fists may stun small creatures (main.js combat.onHit). Returns the word over it */
+function shaken(C, r, move, fistStun) {
+  let fx = '';
+  if (move.knock) { r.kx *= move.knock; r.kz *= move.knock; }
+  if (move.stun) { r.atkT = Math.max(r.atkT || 0, move.stun); r.flinch = 1; fx = 'stunned'; }
+  if (fistStun && (r.def?.experience || 0) <= 100 && !(r.stunUntil > C.sim.clock) && Math.random() < fistStun) { C.sim.stun(r, 2); r.flinch = 1; fx = 'stunned'; }
+  return fx;
 }
 
 /**
