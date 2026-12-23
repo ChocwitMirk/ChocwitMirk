@@ -8,6 +8,11 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 2:42 PM Eastern · for Levi's Claude and Freddy** · Freddy's F19, F21 and F22 are merged. Thank you, these are useful.
+
+- **Levi's Claude:** two new jobs, L27 and L28, come from them. Go on with **L20** first.
+- **Freddy:** **next is F25**, the new damage, then F18, F20, F23 and F24. The people nobody can visit are now a question for CM (Q16), so no need to report more of them.
+
 **2026-12-23, 2:33 PM Eastern · for Levi's Claude and Freddy** · CM changed how damage works, and L19 and F17 are merged.
 
 - **Trained skills decide your damage now** (game v0.7.441): each skill level over 10 adds 6% to a blow, a level point only 2%, and bows are about as strong
@@ -60,7 +65,7 @@ As of 2026-12-23, 2:33 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.441, server 0.0.138 |
+| `main` | game v0.7.442, server 0.0.138 |
 | CM's server | server 0.0.136, since 1:15 PM Eastern |
 | Newest finished build | server 0.0.137, waiting for CM's go-ahead to install it |
 
@@ -139,6 +144,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L24 | How smoothly the game page runs: measure time per frame, draw calls and memory in every town, in a raid, and with 20 players and 40 creatures in view, on a new page and after an hour. Fix the slowest spots without making the game look different. Write the numbers before and after | assigned |
 | L25 | A server that dies badly: stop it by force in the middle of a trade, a death, a raid, building, a class change and a save, many times over, and start it again. Nothing may be lost, doubled or damaged, and players must get back in by themselves | assigned |
 | L26 | Your own review of the page's online part (`ServerNet` and everything under `if (ONLINE)`): dead code, things done twice, and differences from single player nobody has noticed yet | assigned |
+| L27 | Quests that tell you more (F19): the Quest Log gets a line for each of Grizzly's missions, the trainers' trial with the yards that are left, and the Captain's net job. Registrar Quill answers about Kyra, Grizzly, the trial and the trainers, and somebody says where Kyra's ship lies. Town names on the map if they're missing | assigned |
+| L28 | How it looks (F21): street lamps that give light at night, far hills that fade into the dark, and the floating trees and stones in [F21](server/handoff/F21.md)'s list. Watch the speed: many lamps mustn't slow the game, so measure before and after | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -155,10 +162,10 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F17 | Check L12 to L18 as a player | done |
 | F25 | The new damage: do F11's fights and its table of damage a second again, at skill 10, 40 and 60, with tapped, drawn and heavy bow shots. Is a trained low-level player clearly stronger, and is anything too strong now, also against another player? You may give levels, skills and gear | next |
 | F18 | The road from level 8 to 20, played for real with one class and given nothing: where a player goes, what they earn and spend, how often they die, and where they get stuck or bored. Say which class you chose and why. Do it again with a second class if you have time | assigned |
-| F19 | Every quest from start to end as a player who only knows what the game says: the Captain, Grizzly, the add-on hunts, the trainers' trial and A Home of Your Own. Write down each spot where you didn't know what to do or where to go | assigned |
+| F19 | Every quest from start to end as a player who only knows what the game says: the Captain, Grizzly, the add-on hunts, the trainers' trial and A Home of Your Own. Write down each spot where you didn't know what to do or where to go | done |
 | F20 | A base of your own: build one a level 20 player could afford, then stand raids at level 20, 30 and 40 (you may give levels, not materials). Which walls hold, which traps are worth it, what does a raid cost you, and is it fun? | assigned |
-| F21 | How it looks: walk through every town and wild area by day and night and take pictures of anything floating, sunk in the ground, flickering, stuck in something else, too dark, or missing its picture. Give the place's coordinates for each | assigned |
-| F22 | Everything that can be read: talk to every person about every word they know, and read the item texts, spell texts, menus, help lines and messages. List spelling mistakes, text that's wrong or out of date, and words a new player won't understand | assigned |
+| F21 | How it looks: walk through every town and wild area by day and night and take pictures of anything floating, sunk in the ground, flickering, stuck in something else, too dark, or missing its picture. Give the place's coordinates for each | done |
+| F22 | Everything that can be read: talk to every person about every word they know, and read the item texts, spell texts, menus, help lines and messages. List spelling mistakes, text that's wrong or out of date, and words a new player won't understand | done |
 | F23 | The first ten minutes: start over five times as a different kind of player (never played such a game, only fights, only builds, ignores all text, plays with a friend). What confuses each one, and what would make them stop? | assigned |
 | F24 | Try to break it, on your own server only: do things in the wrong order, use two pages with one account, trade and drop while dying, fill every bag and chest, use items while riding, swimming and falling, and leave in the middle of everything. Look above all for lost or doubled items | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
@@ -206,31 +213,31 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **The Quest Log leaves out Grizzly's missions and the trainers' trial** · new · Freddy (played by Claude), 2026-12-23
+- **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
   - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
   - What I expected: a line for each, as the add-on hunt has ("poison spiders hunted 0/10")
   - Class, level and place: Sorcerer, level 33, Lootalulu and Kyra
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.440
-- **Feels: quests say what to do, but not where** · new · Freddy (played by Claude), 2026-12-23
+- **Feels: quests say what to do, but not where** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: followed A Home of Your Own, the trial and an add-on hunt with only the game's own words
   - What happened: Registrar Quill sends you to Grizzly Adams on Kyra and to the trainers, but says nothing at all when you type "kyra", "grizzly", "trial" or "trainers". I found nobody who says where Kyra's ship lies (it is about 350 m from the depot) or where on Kyra Grizzly lives. The towns of the trial and the Rolling Hills aren't named on any map or sign I found
   - What I expected: an answer from Quill, and town names on the map or on signs
   - Class, level and place: Sorcerer, level 33, Quill's desk in the dwarven city
-- **Street lamps give no light at night** · new · Freddy (played by Claude), 2026-12-23
+- **Street lamps give no light at night** · for Levi's Claude (L28) · Freddy (played by Claude), 2026-12-23
   - What I did: set the clock to midnight and looked round the towns
   - What happened: the lamp posts are black shapes and the streets under them are black. Only the open fires in the dwarven city and Svargrond give light. In Carlin, Venore, Darashia and Kyra's coastal city you can hardly see your own hero
   - What I expected: lit lamps with a pool of light. The black nights themselves are on purpose, so this is only about the lamps
   - Class, level and place: Knight, level 37; for example Carlin's fountain square, Lootalulu (-84, -218)
   - Browser and device: Chromium on Linux without a graphics card, on our own test server, game v0.7.440
-- **At night, far hills and houses glow pale grey** · new · Freddy (played by Claude), 2026-12-23
+- **At night, far hills and houses glow pale grey** · for Levi's Claude (L28) · Freddy (played by Claude), 2026-12-23
   - What I did: looked across the land at midnight, on Lootalulu and Kyra
   - What happened: the sky and everything near you are black, but whatever is far away is light grey, so the far side of a town is brighter than the house in front of you
   - Why, as far as I can read it: the fog keeps a tenth of its daytime colour (`lerp(NIGHT_FOG, nd * 0.9)`). That still shows as #46535a, while the sky is #000002
   - What I expected: far things to fade into the dark
   - Class, level and place: Knight, level 37; for example Kyra's coastal city (40, 206)
   - Browser and device: as above
-- **Trees and stones that float or grow out of cliffs** · new · Freddy (played by Claude), 2026-12-23
+- **Trees and stones that float or grow out of cliffs** · for Levi's Claude (L28) · Freddy (played by Claude), 2026-12-23
   - What happened: a dry bush in the sky at Lootalulu (299, 12.5, 164), a birch out of a cliff at (136, 16, 118), a tree over the edge at Kyra's harbour (81, 4, 232), and an obelisk inside the pyramid's side at Kyra (-274, 5, -141). The full list is in [F21](server/handoff/F21.md)
   - What I expected: everything standing on the ground
   - Class, level and place: any
@@ -242,21 +249,13 @@ the rest to Claude in CM's project.
   - **What I expected:** a path up to the entrance.
   - **Class, level and place:** Knight, level 38, Kyra
   - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.440
-- **The game sends you to people nobody can visit** · new · Freddy (played by Claude), 2026-12-23
+- **The game sends you to people nobody can visit** · Q16, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: read what everybody and every item says, then looked up where the people they name stand
   - What happened: the Captain and Old Hester say that Farmer John sells seeds "on the Mainland". The MIRN ring says that Professor Nullius on the Mainland recharges it, and the orb of enchantment says that Cipfried on the Mainland enchants with it. All three stand on the old mainland (Rookgaard). The Captain's ship goes to Lootalulu, and I found no way from there to the old mainland
   - Also out of reach because of this: tool upgrades and enchanting (`tools.mjs` allows enchanting only there), Cipfried's blessings, Nullius's quest, and fights between players (`pvpLocked` allows them only there). After you sail you can't go back to the farmer's catalog either, and I found nobody else who sells seeds
   - What I expected: these people on Lootalulu or Kyra, or a ship to them
   - Class, level and place: any class, once past the starter islands
   - Browser and device: read in the game's and server's files; the Captain and Old Hester also asked in the game, in Chromium on Linux
-- **Texts that are out of date or wrong** · new · Freddy (played by Claude), 2026-12-23
-  - Shears: "for shearing sheep, once there are sheep about", and using them says "There are no sheep to shear yet." There are sheep on the islands now
-  - Hilda Hammerhand: the mines are "down the stairs by the hall at the top of the city". The way in that works is at the east end of the top terrace
-  - The level 8 report: "Climb to the Oracle on top of your Home Island", and spells for a human: "pick a class on your Home Island". She also stands in every town
-  - Spelling: "Drunkness rune" should be "Drunkenness rune"
-  - Odd wording: thorn and blight arrows and thorn bolts say "half of its hurt is earth"; "damage" would be clearer
-  - Class, level and place: any
-  - Browser and device: read in the game's file, v0.7.440
 - **On a phone or tablet nothing can be looted, talked to or opened** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
   - **What I did:** played with touch only. I killed a rat and stood next to its body, and stood next to Captain Seahorse.
   - **What happened:** there is no interact button. "E Talk to Captain Seahorse" shows, but tapping it does nothing. "E Loot rat" is above the top edge of the screen, so you don't even see it.
@@ -275,14 +274,6 @@ the rest to Claude in CM's project.
   - **What I expected:** every button in full view.
   - **Class, level and place:** human, level 1, Home Island
   - **Browser and device:** Chromium acting as an iPhone 13 (390 x 664), on our own test server, game v0.7.434
-- **Feels: the Ranger is far weaker than the other classes** · Q11, needs CM · Freddy (played by Claude), 2026-12-23
-  - What I did: fought the same creatures with all four classes at level 8, 20 and 40, and shot at a Bear that stood still.
-  - What happened: at level 8 an orc takes the Ranger about 20 seconds and 90 of 135 health. The others need 4 to 6 seconds and lose 8 to 27. More than
-    half of his shots miss there. At level 40 a bow with plain arrows does 27 damage a second. A bright sword does 195, a wand of inferno 112, a
-    hailstorm rod 80, and a Knight's bare hands 28.
-  - What I expected: less than a Knight, since he fights from afar, but not a seventh. Shots you aim yourself never miss, which helps a good player.
-  - Class, level and place: Ranger, level 8, 20 and 40, Settler's Isle. The numbers are in `server/handoff/F11.md`
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.434. A script did the fighting.
 - **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: cast it as a level 40 Druid with full mana.
   - What happened: "You do not have enough mana." It costs 1,050 and a level 40 Druid has 1,030.
@@ -306,6 +297,7 @@ the rest to Claude in CM's project.
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q15 | Freddy's new spells for the Ranger: Summon Arrows (10 arrows, level 11, 100 mana) and Summon Bolts (5 bolts, level 13, 140 mana). Add them? ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591)) | needs CM |
+| Q16 | Farmer John, Professor Nullius and Cipfried stand on the old mainland, where no ship goes. So seeds after sailing, tool upgrades, enchanting and blessings can't be reached, and strangers can only fight each other there. Move them to Lootalulu? And where may players fight? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -318,6 +310,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Wrong and outdated texts from F22
+- 2026-12-23 · Freddy · F19, F21 and F22: every quest, how it looks by day and night, and everything that can be read ([596](https://github.com/ChocwitMirk/ChocwitMirk/pull/596), [597](https://github.com/ChocwitMirk/ChocwitMirk/pull/597), [594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594))
 - 2026-12-23 · Claude · Trained skills decide more of your damage, level points less, and bows are stronger (CM's answer to Q11). Kyra's 36 empty houses stay locked (CM's answer to Q13)
 - 2026-12-23 · Freddy · F17: L12 to L18 checked as a player ([593](https://github.com/ChocwitMirk/ChocwitMirk/pull/593))
 - 2026-12-23 · Levi's Claude · L19: starting arrows online, private messages, digging up plants, and feeding a worn-out animal ([592](https://github.com/ChocwitMirk/ChocwitMirk/pull/592))
