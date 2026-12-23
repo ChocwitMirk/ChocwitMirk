@@ -56,12 +56,12 @@
     let last = null;
     D.open(`<h2>Match log</h2><ol id="logList">${log.slice().reverse().map(l => { const t = l.turn !== last; last = l.turn; return `<li class="${l.kind}${t ? ' turn' : ''}">${esc(W.format(l.text, names, me))}</li>`; }).join('')}</ol>${close}`);
   };
-  D.pause = () => D.open(`<h2>Paused</h2><div class="row"><button class="primary big" data-dlg="close">Resume</button><button data-dlg="settings">Settings</button><button data-dlg="rules">Rules</button><button data-dlg="restart">Restart match</button><button data-dlg="menu">Main menu</button></div>`, 'over');
-  D.over = function (v, wins, played) {
+  D.pause = online => D.open(online ? `<h2>Game menu</h2><p>The match keeps going while this is open.</p><div class="row"><button class="primary big" data-dlg="close">Back to the table</button><button data-dlg="settings">Settings</button><button data-dlg="rules">Rules</button><button data-dlg="leave">${online.host ? 'End the match for everyone' : 'Leave the game'}</button></div>` : `<h2>Paused</h2><div class="row"><button class="primary big" data-dlg="close">Resume</button><button data-dlg="settings">Settings</button><button data-dlg="rules">Rules</button><button data-dlg="restart">Restart match</button><button data-dlg="menu">Main menu</button></div>`, 'over');
+  D.over = function (v, wins, played, online) {
     const won = v.winner === v.me, p = v.players[v.winner];
     D.open(`${won ? A.me('happy') : A.face(v.winner - 1, 'happy')}<h2>${won ? 'You win!' : esc(p.name) + ' wins!'}</h2>
       <ol>${v.players.slice().sort((a, b) => a.count - b.count).map(q => `<li><span>${q.id === v.me ? 'You' : esc(q.name)}</span><b>${plural(q.count, 'card')}</b></li>`).join('')}</ol>
       <p>${plural(v.turnNo, 'turn')} this match. You have won ${wins} of ${played}.</p>
-      <div class="row"><button class="primary big" data-dlg="restart">Rematch</button><button data-dlg="menu">Main menu</button></div>`, 'over');
+      ${online && !online.host ? '<p>Waiting for the host to start the next match.</p>' : ''}<div class="row">${!online ? '<button class="primary big" data-dlg="restart">Rematch</button><button data-dlg="menu">Main menu</button>' : online.host ? '<button class="primary big" data-dlg="restart">Rematch</button><button data-dlg="lobby">Change the table</button><button data-dlg="leave">Leave</button>' : '<button data-dlg="leave">Leave the game</button>'}</div>`, 'over');
   };
 })(globalThis);

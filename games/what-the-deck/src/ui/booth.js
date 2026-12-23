@@ -1,5 +1,6 @@
 /* What the Deck?! — the jester booth: put a photo on the front of a jester's head, pick a hat, name them.
-   Photos are cropped here and kept in this browser only. Nothing is sent anywhere. */
+   Photos are cropped here and kept in this browser only. The only way out is
+   room.js, which shows your own photo to the friends you play with, and only after you switch that on. */
 (function (root) {
   'use strict';
   const W = root.WTD, A = W.art, D = W.dialogs, { $, esc } = W.table;
@@ -27,6 +28,15 @@
     const j = who[i]; if (!W.scene) return drawn(j);
     const p = pics[i] || (pics[i] = {}), m = mood === 'happy' ? 'happy' : 'idle';
     return `<img class="face" alt="" src="${p[m] || (p[m] = W.scene.jesterPic(j, m, 192))}">`;
+  };
+  /* The same for someone who isn't in the booth, such as a friend. Pictures are kept with the photo they were made from. */
+  const kept = new Map();
+  B.picOf = (j, mood) => {
+    if (!W.scene) return drawn(j);
+    const m = mood === 'happy' ? 'happy' : 'idle', k = [j.hat, m, j.src].join(); let p = kept.get(k);
+    if (p) return `<img class="face" alt="" src="${p}">`;
+    if (j.src && !j.face) { const o = Object.assign({}, j); load(j.src).then(im => { if (im) { o.face = im; const s = W.scene.jesterPic(o, m, 192); if (kept.size > 60) kept.clear(); kept.set(k, s); document.querySelectorAll('img[data-wait]').forEach(e => { if (e.dataset.wait === k) { e.src = s; e.removeAttribute('data-wait'); } }); } }); return `<img class="face" alt="" data-wait="${esc(k)}" src="${W.scene.jesterPic(Object.assign({}, j, { src: null, face: null }), m, 192)}">`; }
+    p = W.scene.jesterPic(j, m, 192); if (kept.size > 60) kept.clear(); kept.set(k, p); return `<img class="face" alt="" src="${p}">`;
   };
   A.me = mood => B.pic(0, mood);
 
@@ -58,7 +68,7 @@
         : `${mine ? '<p>This is you. Your jester sits by your cards and reacts to everything that happens to you.</p>' : `<div class="opt"><label for="boothName">Name</label><input type="text" id="boothName" maxlength="12" value="${esc(j.name)}"></div>`}
         <div class="row left"><button class="primary" data-booth="photo">${j.src ? 'Change photo' : 'Add a face photo'}</button>${j.src ? '<button data-booth="clear">Remove photo</button>' : ''}</div>
         <h3>Hat</h3><div class="hats" role="group" aria-label="Hat">${W.HATS.map(h => `<button data-booth="hat" data-id="${h.id}" aria-pressed="${h.id === j.hat}"><i style="background:linear-gradient(100deg,${h.pattern === 'flame' ? '#ffd23b,#ff5a1e 50%,#1a1a1a 51%' : h.pattern === 'checker' ? '#151515 50%,#eee 51%' : `${h.horns[0]} 50%,${h.horns[1]} 51%`})"></i>${h.name}</button>`).join('')}</div>`}
-      <p class="fine" role="status">${note || 'Photos stay in this browser. They are never uploaded.'}</p></div></div>
+      <p class="fine" role="status">${note || 'Photos stay in this browser. Friends only see yours if you switch that on when you play together.'}</p></div></div>
       <input type="file" id="boothFile" accept="image/*" hidden><div class="row"><button class="${ed ? '' : 'primary'}" data-dlg="close">Done</button></div>`, 'boothbox');
     note = ''; preview(); redraw();
   }

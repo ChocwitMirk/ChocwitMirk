@@ -56,7 +56,7 @@
     }
     const bad = W.configProblem(makeCfg());
     $('setupProblem').textContent = bad || ''; if ($('customProblem')) $('customProblem').textContent = bad || '';
-    $('btnPlay').disabled = !!bad;
+    $('btnPlay').disabled = $('btnHost').disabled = !!bad;
     const s = store.get('save', null);
     $('btnContinue').hidden = !(s && s.v === W.VERSION && s.winner === null);
     store.set('setup', setup);
@@ -81,14 +81,17 @@
     else if (b.id === 'btnCustom') $('customDlg').showModal();
     else if (b.dataset.world) { setup.world = b.dataset.world; if (W.scene) W.scene.world(setup.world); renderMenu(); again(`[data-world="${setup.world}"]`); }
     else if (b.id === 'btnPlay') start();
+    else if (b.id === 'btnHost') W.room.host();
+    else if (b.id === 'btnJoin') W.room.join();
     else if (b.id === 'btnContinue') { const s = store.get('save', null); if (s) begin(s); }
     else if (b.id === 'btnRules') D.rules(makeCfg());
     else if (b.id === 'btnSettings') D.settings(opts);
   });
   $('custom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'btnReset') { setup.custom = {}; renderMenu(); $('btnReset').focus(); } else if (b.dataset.custom) $('customDlg').close(); });
   /* Bots, or the jesters from the booth, in the other seats. */
-  let castNow = 'bots';
-  function applyCast(c) { castNow = c === 'jesters' ? c : 'bots'; if (W.scene) W.scene.cast(castNow === 'jesters', W.booth.who); }
+  let castNow = 'bots', table = null; // table: who sits where in a match with friends
+  function applyTable(looks) { table = looks; if (W.scene) W.scene.cast(false, looks.map((l, p) => (p ? l : W.booth.who[0])), looks.map(l => (l.bot === undefined ? null : l.bot))); }
+  function applyCast(c) { table = null; castNow = c === 'jesters' ? c : 'bots'; if (W.scene) W.scene.cast(castNow === 'jesters', W.booth.who); }
   function recast() { applyCast(setup.cast); shown = ''; renderMenu(); menuScene(); }
   function showMenu() {
     G = null; W.sound.scene(false); applyCast(setup.cast);
@@ -107,30 +110,34 @@
   function start() {
     begin(E.create(makeCfg(), ['You', ...(setup.cast === 'jesters' ? W.booth.who.slice(1) : W.BOTS).map(b => b.name)], (Math.random() * 2 ** 31) | 0), setup.cast);
   }
-  function begin(S, cast) {
+  /* online: null, or { host, looks, clock } for a match with friends. A guest's S is only a mirror of what the host sent. */
+  function begin(S, cast, online) {
     if (cast) S.cast = cast;
-    applyCast(S.cast);
-    S.snaps = S.snaps || []; S.events = [];
-    G = { S, clock: 0, paused: false, jobs: [], fx: [], deadline: null, turn: null, sel: null, moods: {}, bubbles: {}, called: {}, view: null, cancelled: null, lastTick: 0, over: false };
+    if (online) applyTable(online.looks); else applyCast(S.cast);
+    if (!online || online.host) { S.snaps = S.snaps || []; S.events = []; }
+    D.close();
+    G = { S, online: online || null, guest: !!online && !online.host, inbox: [], sent: null, clock: 0, paused: false, jobs: [], fx: [], deadline: null, turn: null, sel: null, moods: {}, bubbles: {}, called: {}, view: null, cancelled: null, lastTick: 0, over: false };
     $('menu').hidden = true; $('game').hidden = false;
     $('fx').innerHTML = ''; $('banner').innerHTML = '';
     if (W.scene) W.scene.reset();
     $('modeName').textContent = W.MODES.find(m => m.id === S.cfg.mode).name;
     W.sound.scene(true); W.sound.play('intro'); W.sound.react('applause', true);
-    render(); plan(W.scene && !calm() ? 1250 : 500);
+    render(); plan(W.scene && !calm() ? 1250 : 500, online && online.clock);
   }
   function save() {
     const S = G.S;
+    if (G.online) return; // the room keeps its own copy
     if (S.winner !== null) store.del('save');
     else store.set('save', Object.assign({}, S, { log: S.log.slice(-80), events: [] }));
   }
   function render() {
-    const v = G.view = E.view(G.S, ME);
+    const v = G.view = see();
     T.render(v, G.moods, G.bubbles);
     const l = G.S.log[G.S.log.length - 1];
     $('ticker').textContent = l ? W.format(l.text, names(), ME) : '';
     renderPrompt();
   }
+  const see = () => (G.guest ? G.S.view : E.view(G.S, ME));
   const names = () => G.S.players.map(p => p.name);
   function renderPrompt() {
     const v = G.view, el = $('prompt'), busy = G.clock < G.busy, key = v.wait && v.wait.id;
@@ -138,7 +145,8 @@
     if (G.sel && G.sel.reactive && G.sel.reactive !== key) G.sel = null;
     /* A decision under time pressure outranks anything the player is browsing. */
     if (v.wait && v.wait.mine && v.wait.kind !== 'turn' && G.sel && !G.sel.reactive) G.sel = null;
-    const p = v.winner === null && (G.sel || !busy) ? T.prompt(v, G.sel) : null;
+    const waiting = G.sent !== null && G.sent === key; // a guest's move is on its way to the host
+    const p = v.winner === null && !waiting && (G.sel || !busy) ? T.prompt(v, G.sel) : null;
     const sig = p ? JSON.stringify([key, G.sel, p.title, p.choices.length]) : '';
     if (sig === G.sig) return;
     G.sig = sig; G.prompt = p;
@@ -161,13 +169,12 @@
   const later = (ms, fn) => G.fx.push({ at: G.clock + ms, fn });
 
   /* Sets up whatever the match is waiting for: bot moves, the countdown and possible call-outs. */
-  function plan(busy) {
+  function plan(busy, clock) {
     const S = G.S, w = S.wait, speed = +opts.speed;
     G.jobs = [];
     G.busy = G.clock + busy;
     if (S.winner !== null) { G.deadline = null; finish(busy); return; }
-    for (const p of w.players) if (p !== ME)
-      G.jobs.push({ at: G.busy + W.bot.delay(w.kind, rnd) * speed, fn: () => { const a = W.bot.decide(E.view(S, p), rnd); if (a) send(p, a); } });
+    if (!G.guest) for (const p of w.players) if (isBot(p)) botMove(p, speed);
     if (w.kind === 'victory') W.sound.play('roll');
     let ms = w.ms;
     if (w.kind === 'turn') {
@@ -176,35 +183,49 @@
       G.turn = { n, S, left: ms };
       if (w.players[0] === ME && !G.called['turn' + n]) { G.called['turn' + n] = 1; W.sound.play('turn'); }
       if (!G.called['fuse' + n] && G.view.bombs.some(b => b.p === w.players[0] && b.count === 1)) { G.called['fuse' + n] = 1; W.sound.play('roll'); }
-      for (const q of S.players) if (q.id !== ME && !G.called[n + '-' + q.id]) {
+      for (const q of S.players) if (!G.guest && isBot(q.id) && !G.called[n + '-' + q.id]) {
         const t = W.bot.callout(E.view(S, q.id), rnd);
         G.called[n + '-' + q.id] = 1;
-        if (t !== null) G.jobs.push({ at: G.busy + W.bot.delay('callout', rnd), fn: () => { if (E.view(S, q.id).players[t].callable) send(q.id, { type: 'callout', target: t }); } });
+        if (t !== null) G.jobs.push({ p: q.id, at: G.busy + W.bot.delay('callout', rnd), fn: () => { if (E.view(S, q.id).players[t].callable) send(q.id, { type: 'callout', target: t }); } });
       }
     }
-    G.deadline = w.ms ? { id: w.id, at: G.busy + ms, total: w.ms, kind: w.kind } : null;
+    if (G.guest) ms = clock ? clock : ms;
+    /* A friend's move takes a moment to arrive, so the host waits a little past the end of their bar. */
+    const late = G.online && !G.guest && w.players.some(p => p !== ME && !isBot(p)) ? 1200 : 0;
+    G.deadline = w.ms ? { id: w.id, at: G.busy + ms, late, total: w.ms, kind: w.kind } : null;
   }
+  const isBot = p => p !== ME && !(G.online && W.room.human(p));
+  function botMove(p, speed) { const S = G.S, w = S.wait; G.jobs.push({ p, at: Math.max(G.busy, G.clock) + W.bot.delay(w.kind, rnd) * speed, fn: () => { const a = W.bot.decide(E.view(S, p), rnd); if (a) send(p, a); } }); }
   function send(p, a) {
+    if (G.guest) {
+      const w = G.view.wait;
+      if (a.type !== 'callout') { if (!w || !w.mine || G.sent === w.id) return false; G.sent = w.id; a = Object.assign({ waitId: w.id }, a); }
+      G.sel = null; W.room.act(a); renderPrompt(); return true;
+    }
     if (G.deadline && G.turn && G.deadline.kind === 'turn') G.turn.left = G.deadline.at - G.clock;
     return after(E.act(G.S, p, a), p);
   }
   function after(res, p) {
     if (!res.ok) { if (p === ME) toast(res.error, null, 1300); return false; }
-    const from = snapPositions(), before = G.view;
+    react(E.eventsFor(res.events, ME));
+    if (G.online) W.room.push(res.events);
+    return true;
+  }
+  function react(events, clock) {
+    const from = snapPositions();
     if (G.sel && !G.sel.intel) G.sel = null;
-    const busy = animate(E.eventsFor(res.events, ME), from, before);
+    const busy = animate(events, from);
     save();
     G.busy = G.clock + busy;
-    render(); plan(busy);
-    return true;
+    render(); plan(busy, clock);
   }
   function finish(busy) {
     if (G.over) return;
     G.over = true;
     const won = G.S.winner === ME, r = store.get('record', { wins: 0, played: 0 });
     r.played++; if (won) r.wins++;
-    store.set('record', r); store.del('save');
-    later(busy + (W.scene ? 2400 : 900), () => { W.sound.play(won ? 'party' : 'lose'); D.over(E.view(G.S, ME), r.wins, r.played); });
+    store.set('record', r); if (!G.online) store.del('save');
+    later(busy + (W.scene ? 2400 : 900), () => { W.sound.play(won ? 'party' : 'lose'); D.over(see(), r.wins, r.played, G.online); });
   }
 
   /* ---------- animation: consumes events, never changes the match ---------- */
@@ -236,7 +257,7 @@
     $('fx').append(d);
     d.animate([{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.4 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 700 }).onfinish = () => d.remove();
   }
-  function animate(events, pos, before) {
+  function animate(events, pos) {
     const N = names(), who = p => (p === ME ? 'You' : N[p]), whom = p => (p === ME ? 'you' : N[p]);
     let t = 0;
     const at = (ms, fn) => { if (t === 0) fn(); else later(t, fn); t += ms; };
@@ -279,9 +300,9 @@
 
   /* ---------- clock ---------- */
   function tick(now) {
-    const dt = Math.min(Math.max(now - (tick.last || now), 0), 250);
+    const dt = Math.min(Math.max(now - (tick.last || now), 0), G && G.online ? 1500 : 250);
     tick.last = now;
-    if (!G || D.isOpen() || G.paused || document.hidden) return;
+    if (!G || (!G.online && (D.isOpen() || G.paused || document.hidden))) return; // friends don't wait for a menu
     G.clock += dt;
     let dirty = false;
     const ready = G.fx.filter(f => f.at <= G.clock);
@@ -291,6 +312,7 @@
     if (G.bannerEnd && G.clock >= G.bannerEnd) { $('banner').innerHTML = ''; G.bannerEnd = 0; }
     if (dirty) { T.sync(G.view, G.moods); T.seats(G.view, G.moods, G.bubbles); }
     if (G.clock >= G.busy && G.busy) { G.busy = 0; renderPrompt(); }
+    if (G.inbox.length && (G.clock >= G.busy || G.inbox.length > 3)) { const m = G.inbox.shift(); G.S = m.S; G.sent = null; react(m.events, m.clock); return; }
     const due = G.jobs.filter(j => j.at <= G.clock).sort((a, b) => a.at - b.at)[0];
     if (due) { G.jobs = G.jobs.filter(j => j !== due); due.fn(); return; }
     const d = G.deadline;
@@ -298,14 +320,14 @@
     $('timer').firstElementChild.style.width = d && d.kind === 'turn' ? frac * 100 + '%' : '0';
     const b = $('prompt').querySelector('.bar i'); if (b && d && d.kind !== 'turn') b.style.width = frac * 100 + '%';
     if (d && d.kind === 'turn' && G.view.wait && G.view.wait.mine && d.at - G.clock < 3000) { const s = Math.ceil((d.at - G.clock) / 1000); if (s !== G.lastTick) { G.lastTick = s; W.sound.play('count'); } }
-    if (d && G.clock >= d.at) { G.deadline = null; after(E.expire(G.S, d.id), null); }
+    if (d && !G.guest && G.clock >= d.at + d.late) { G.deadline = null; after(E.expire(G.S, d.id), null); }
   }
   setInterval(() => tick(performance.now()), 50);
 
   /* ---------- input ---------- */
   function playCard(id) {
     const v = G.view, c = v.hand.find(x => x.id === id), w = v.wait;
-    if (!c || G.sel && G.sel.card) return;
+    if (!c || G.sel && G.sel.card || G.guest && w && G.sent === w.id) return;
     if (!v.legal.includes(id)) {
       const b = $('hand').querySelector(`[data-card="${id}"]`);
       if (b) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
@@ -325,7 +347,7 @@
   }
   function callOut(p) { send(ME, { type: 'callout', target: p }); }
   function drawOrPass() { if (G.view.canDraw) send(ME, { type: 'draw' }); else if (G.view.canPass) send(ME, { type: 'pass' }); else if (G.view.legal.length) toast('You have a card you can play', null, 1300); }
-  function pause() { if (G && G.S.winner === null) D.pause(); }
+  function pause() { if (G && G.S.winner === null) D.pause(G.online); }
   $('game').addEventListener('click', e => {
     W.sound.unlock();
     const b = e.target.closest('button');
@@ -363,7 +385,10 @@
     const a = b.dataset.dlg;
     if (a === 'settings') return D.settings(opts);
     if (a === 'rules') return D.rules(G ? G.S.cfg : makeCfg());
+    if (a === 'restart' && G && G.online) return W.room.start();
     D.close();
+    if (a === 'lobby') return W.room.lobby();
+    if (a === 'leave') { W.room.leave(); return showMenu(); }
     if (a === 'restart') begin(E.create(G.S.cfg, names(), (Math.random() * 2 ** 31) | 0), G.S.cast);
     if (a === 'menu') showMenu();
   });
@@ -384,6 +409,21 @@
   addEventListener('resize', () => { if (G) render(); else menuScene(); });
   if (document.fonts) document.fonts.ready.then(() => { if (!G && document.body.classList.contains('ready')) menuScene(); });
 
+  /* What the room may do with the match. */
+  const forRoom = {
+    get state() { return G; }, setup, recast,
+    hush() { W.sound.unlock(); },
+    cfg: (mode, players) => W.config(mode, Object.assign({}, mode === 'custom' ? setup.custom : {}, { players, reactMs: Math.max(5000, +opts.react), lastMs: Math.max(5000, +opts.react) })),
+    play: (S, online) => begin(S, null, online), menu: () => { D.close(); showMenu(); },
+    left: () => (G.deadline ? Math.max(0, G.deadline.at - Math.max(G.busy, G.clock)) : 0),
+    move: (p, a) => { const r = E.act(G.S, p, a); if (r.ok) { if (G.deadline && G.turn && G.deadline.kind === 'turn') G.turn.left = G.deadline.at - G.clock; after(r, p); } return r; },
+    step: (S, events, clock) => { G.inbox.push({ S, events, clock }); },
+    refused: text => { if (!G) return; G.sent = null; if (text !== 'Too late') toast(text, null, 1300); renderPrompt(); },
+    note: text => { if (G) toast(text, null, 2200); },
+    /* A friend's line dropped, or came back: a bot takes the seat meanwhile. */
+    away: p => { if (G && G.S.winner === null && G.S.wait && G.S.wait.players.includes(p)) botMove(p, 1); },
+    back: p => { if (G) G.jobs = G.jobs.filter(j => j.p !== p); },
+  };
   $('version').textContent = W.VERSION;
   W.app = { get state() { return G; }, send, begin, refresh() { if (G) render(); else renderMenu(); } };
   /* Cards are painted with the display font, so everything waits for it. */
@@ -393,8 +433,9 @@
       W.scene.world(setup.world);
       const pics = W.scene.portraits(); const bot = (i, mood) => `<img class="face" alt="" src="${pics[(i + 7) % 7][mood === 'happy' ? 'happy' : 'idle']}">`; A.bot = bot;
     } else A.bot = A.face;
-    A.face = (i, mood) => (castNow === 'jesters' ? W.booth.pic(i + 1, mood) : A.bot(i, mood));
+    A.face = (i, mood) => (table && table[i + 1] ? (table[i + 1].bot === undefined ? W.booth.picOf(table[i + 1], mood) : A.bot(table[i + 1].bot, mood)) : castNow === 'jesters' ? W.booth.pic(i + 1, mood) : A.bot(i, mood));
     drawLogo(); applyOpts(); applyCast(setup.cast); renderMenu(); menuScene();
     document.body.classList.add('ready');
+    W.room.resume(forRoom);
   });
 })(globalThis);

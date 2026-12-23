@@ -5,6 +5,16 @@
 - `BakedMaterial` was a flat grey because the original FBX textures were missing. It now uses the same tan as the `cheeks` materials, and the material name is unchanged so a texture can be dropped on later.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/characters/hip-hugger-dancer.glb` (+ `assets-js` copy).
 - Rollback revision: `e042af9`
+## 2026-12-22 21:12 ET · Claude · What the Deck?!: play with friends online
+CM: "mobile version needs to be easier to find the multiplayer / join button"; CM chose "What the Deck: add online play"
+- **Play with friends / Join.** Two big buttons right under Play on every screen size. The host gets a five-character code and an invite link; up to eight players, with bots in the empty seats.
+- **At the table.** Friends sit as their own jesters with their names and hats. A face photo is only shown to the other players if its owner switches that on.
+- **Dropouts.** A bot plays for anyone who leaves or loses connection, and they get their seat back when they return. The match survives a page reload by the host or a player. If the host leaves, the match ends.
+- Each player's browser only receives what that player may see, never other hands.
+- Phone and tablet menus rearranged so the characters keep their room.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new net.js and room.js), games/what-the-deck/vendor/peerjs-1.5.4.js
+- Tested headless in Chrome with three browsers connected to each other through a local matchmaking server: full match, rematch, late joiner, reloads, silent host, wrong code. Not tested over the public matchmaking server, between real phones, or in Safari. There is no relay, so some mobile networks may not connect.
+- Rollback revision: `da2d781`
 
 ## 2026-12-22 20:42 ET · Claude · What the Deck?!: new menu, new characters, jesters with your face
 CM: "The menu needs to look more like the game and less like the generic claude menus. The character models need to look better. You need to be able to upload a picture of your face that can go onto the front of the jester character models"
