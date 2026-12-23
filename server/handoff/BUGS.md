@@ -62,7 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
-- Online, quick sword and fist combos lost some of their blows (PRNUM)
+- Online, quick sword and fist combos lost some of their blows (561)
 - L10: every creature within 90 m was sent to every player 10 times a second, also when it stood still. (559)
 - L9: a raised shield did nothing against players, pings stayed with their maker, and spells used no stamina online. (556)
 - Your own raised or convinced creatures were drawn as enemies, and your attacks and spells aimed at them (554)

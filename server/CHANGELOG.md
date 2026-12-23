@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.130 (2026-12-23)
 
 - **L11** Cheating in combat: the server follows the game's combos, swing times and class weapons (`src/swings.mjs`), so honest quick
-  combos all land and a changed game gains nothing. Parries, mounts and arriving are checked too. (PRNUM)
+  combos all land and a changed game gains nothing. Parries, mounts and arriving are checked too. ([PR 561](https://github.com/ChocwitMirk/ChocwitMirk/pull/561))
 
 ## 0.0.129 (2026-12-23)
 
