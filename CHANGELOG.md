@@ -1,3 +1,14 @@
+## 2026-12-22 20:20 ET · Claude · Looting Legends v0.7.409: fixes from the second online playthrough
+From the C31 thread's second home island playthrough (a new Knight, levels 8 to 16, sailing to the Mainland, Registrar Quill, Grizzly Adams' first mission), finished and opened as a pull request by a new thread after the first ran out of usage.
+- Creatures in a cave far below or above you (stacked caves, such as a labyrinth under the dwarven halls) could notice and hunt you through the rock. Now they can't, in single player and online.
+- A charged wand shot splashed onto creatures on another cave floor right below. Now only those on the target's floor.
+- Online: the dwarven halls' people (Gatewarden Olaf, King Brombur and the others) and Pickle and Fickle answered "can't help you"; they talk and trade now.
+- On the Mainland the quest box still showed Voyage Supplies and the Hunting Island, which you can't go back to. It shows the home island quest now.
+- Online, other players were drawn bare for a moment while their class outfit loaded.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/creatures.mjs, server/src/npcs.mjs, server/test/npcs.test.mjs, server/test/cave-floors.test.mjs
+- Tested: all 358 server tests. The fixes were played online in a browser by the first thread; not played by hand.
+- Rollback revision: `a68fbc0`
+
 ## 2026-12-22 19:21 ET · Claude · Looting Legends v0.7.407: poisonous creatures poison you
 CM chose "Poison on half the bites"
 - Bites of Poison Spider, Giant Spider, Snake, Scorpion, Tarantula, Centipede, Wasp, Toad, Swamp Troll and Necromancer never poisoned, though the creature data gives each a strength. Now half of the bites that hurt you do, in single player and online. A blocked or missed bite, or one your magic shield takes, doesn't.

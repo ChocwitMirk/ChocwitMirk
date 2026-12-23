@@ -18,6 +18,9 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Creatures in a cave far below or above you could notice and hunt you through the rock, online too (PR_N)
+- A charged wand shot splashed onto creatures on the cave floor below its target, online too (PR_N)
+- On the Mainland the quest box still showed the starter island's Voyage Supplies and Hunting Island, online too (PR_N)
 - A raid report said no buildings were destroyed when its fires had burnt the whole base down, online too (496)
 - A wolf pack's wave message said "3 wolfs", online too (496)
 - Bites of ten poisonous creatures, such as spiders, snakes and scorpions, never poisoned; half of those that hurt you do now, online too (494)
@@ -51,6 +54,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The dwarven halls' people and Pickle and Fickle said they couldn't help you (PR_N)
+- Other players were drawn bare for a moment while their class outfit loaded (PR_N)
 - The Oracle never offered her outfit hunts, so nobody could earn a helmet, hood, hat or cape (492)
 - Other players were drawn wearing every helmet and cape, earned or not (489)
 - Other players' alternate outfit style, hat and outfit colours never showed, and your own were forgotten at log-out (489)
