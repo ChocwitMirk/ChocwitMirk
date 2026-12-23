@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S73** No signing off and no sleeping in a bed within 60 seconds of a battle, with a creature or a player (CM). The server refuses a
   `bye` and says how long is left (new message `battle`). Closing the game cannot be refused, so then a bed only starts to protect you once
-  the 60 seconds are over, and coming back does not end the battle. The same wait is in single player and rooms (game v0.7.418). (PR_LINK)
+  the 60 seconds are over, and coming back does not end the battle. The same wait is in single player and rooms (game v0.7.418). ([PR 542](https://github.com/ChocwitMirk/ChocwitMirk/pull/542))
 
 ## 0.0.114 (2026-12-22)
 
