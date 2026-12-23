@@ -80,7 +80,7 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 | T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
 | T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
 | T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
-| T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, do this first | assigned |
+| T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, with Claude | in progress |
 
 ## Bugs reported by testers
 
@@ -112,6 +112,20 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 **Reports** (newest first)
 
+- **Feels: the Oracle doesn't say your human's things stay behind** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: reached level 8 as a human and asked the Oracle to make me a Knight.
+  - What happened: the Oracle only asks "Do you wish to become a Knight?" My bag, food and coins stayed with the human, who I can't go back to.
+    What I had put in the chest was safe. The Oracle's "you may come back and change whenever you like" makes it sound as if nothing is lost.
+  - What I expected: a line before you say yes, such as "What you carry stays behind. Put it in your chest first."
+  - Class, level and place: Human, level 8, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.414
+- **Feels: a new character can't pick anything up and isn't told why** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: made a new character and killed rats before talking to anyone.
+  - What happened: "Your backpack is full." A level 1 human has one backpack slot, and the golden falcon is in it. Captain Seahorse gives you a
+    bag with 8 more slots, but nothing tells you to go there first.
+  - What I expected: a hint to see Captain Seahorse, or room for the first loot.
+  - Class, level and place: Human, level 1, Home Island
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.413
 - **The building panel covers the key hints and your health and mana** · new · Freddy (played by Claude), 2026-12-23
   - What I did: pressed B to build, in a 1280x720 window.
   - What happened: the panel with the pieces lies on top of the "Building" key hints, which show through it, so both are hard to read. The
@@ -145,13 +159,6 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
   - What I expected: the level on the spell button and in the shop.
   - Class, level and place: Ranger, level 8 on the Home Island and level 20 on the Mainland
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
-- **Any player can turn on god mode with the N key** · new · Freddy (played by Claude), 2026-12-22
-  - What I did: pressed N in the game, without opening the developer menu and without an admin account. Then I double-tapped jump, held it and ran.
-  - What happened: "God mode: invincible. Double-tap jump to fly" came up, and I flew. I went about 8 m up and 20 m across before the server
-    stopped me, and another player saw me up there.
-  - What I expected: nothing, or a message that it's for admins only.
-  - Class, level and place: Druid, level 8, Home Island
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.411
 - **Esc doesn't close the quest log, and opens Settings behind it** · new · Freddy (played by Claude), 2026-12-22
   - What I did: pressed M for the quest log, then Esc.
   - What happened: the quest log stayed open and Settings opened behind it. Pressing M again doesn't close the log either, only its OK button.
@@ -184,8 +191,9 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
   coming back. Your reports go in [Bugs reported by testers](#bugs-reported-by-testers). Bugs already known are in the [bug list](server/handoff/BUGS.md) under "Open".
   So far (2026-12-23): played on our own copy of the server only, as a Ranger, a Druid and a Sorcerer. The level 20 characters were given their
   level and gold, and admin teleports saved walking. Worked: accounts, chat, parties, hunting, looting, dying, being killed asleep, taking
-  a lost backpack back, shops, potions, runes, chopping, and getting back in after the server stopped. Next: play on CM's server from another
-  PC, place some buildings, and do the quests. Branch `claude/t3-playtest-online`, [PR 513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513).
+  a lost backpack back, shops, potions, runes, chopping, and getting back in after the server stopped. Then, on game v0.7.413
+  and v0.7.414, with a new level 1 human: Voyage Supplies, placing a floor, walls, a doorframe, a door and a bed, and opening and closing the door all
+  worked, and N says "There is no god mode online." Next: play on CM's server from another PC, and do more quests. Branch `claude/t3-playtest-online`, [PR 513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513).
 - **T4:** ask CM first, because it opens the server to the internet for a while. Hand back which steps worked and which didn't.
 - **T5:** report bugs the same way as T3, and add the PC's graphics card and how smoothly it ran.
 - **T4, T5:** what has and hasn't been tried with the server program is in [S41](server/handoff/S41.md).
@@ -202,6 +210,11 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
   4. Check that each class keeps its own level, skills, gear and gold. A new class starts without the old class's items, and they come back
      when you switch back. That's intended.
   5. Report bugs the same way as T3. If all of it works, say so too, with the classes you tried.
+  - So far (2026-12-23, our own copy of the server, version 0.0.108): it works. A new character starts as a level 1 human with no class question.
+    At level 8 the Oracle offered Knight, Ranger, Sorcerer and Druid, and we took all four and switched back and forth, 10 changes in all. Each kept its
+    own level, gear, bag, coins and spells, a new one starts at level 8 with only a golden falcon, and it was still right after logging in again. The chest is shared.
+    The experience up to level 8, the extra levels and the gear were given, not earned. Only one skill was raised (the Knight's sword, set to 25). It stayed the Knight's alone, but skills being
+    kept apart through real training is not tested. Next: the same on CM's server.
 - **Q1:** where the bank is and why raiders stop there is in [S69](server/handoff/S69.md).
 
 ## Finished
