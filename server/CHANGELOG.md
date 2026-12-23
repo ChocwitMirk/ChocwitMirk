@@ -3,7 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.124 (2026-12-22)
+## 0.0.125 (2026-12-23)
+
+- Going back to a backup: type `backups`, then `restore <number>`, in the server window. If the database is damaged and the server cannot start, it says which file to copy where. The old database is always kept.
+- Every backup is checked, and a damaged database can no longer push the good copies out. The database is checked at each start.
+- The server also backs up when it starts, and keeps the last copy of each day for 14 days. ([PR 566](https://github.com/ChocwitMirk/ChocwitMirk/pull/566))
+
+## 0.0.124 (2026-12-23)
 
 - A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. ([PR 565](https://github.com/ChocwitMirk/ChocwitMirk/pull/565))
 
