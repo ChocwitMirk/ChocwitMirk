@@ -22,6 +22,7 @@
 //   ctx.raids.of(session)                       that player's raid state ({ pending, reports, ... }) and the live raid
 
 import { change, inventoryOf } from './inventory.mjs';
+import { bestLevel } from './quests.mjs';
 
 const HOME = 'island';
 const states = new WeakMap();   // session -> { raid: the game's Raids, home: bool, awaySince, dirty }
@@ -86,7 +87,7 @@ function stateOf(ctx, session) {
         return r;
       },
     },
-    player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => inventoryOf(ctx, session).level,
+    player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => bestLevel(ctx, inventoryOf(ctx, session)),
     world: () => ctx.world.get(HOME).world,
     stash: () => stashOf(ctx),
     toast: (m) => say(session, m),

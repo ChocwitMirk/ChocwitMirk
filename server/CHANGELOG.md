@@ -3,6 +3,28 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.109 (2026-12-23)
+
+- **S71** Signing off by CM's rules. In a bed, your body lies there and nobody can hurt it, and you get the bed's full
+  rest. Somewhere safe without a bed, you vanish in a puff of smoke that those nearby see (`leave` has `puff`). Anywhere
+  else the body stays and can be killed, as before. Bodies already lying somewhere safe go, with nothing lost. The online
+  page's corner label counts a bed as safe (game v0.7.414). ([PR 523](https://github.com/ChocwitMirk/ChocwitMirk/pull/523))
+
+## 0.0.108 (2026-12-23)
+
+- **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes
+  from level 8, each with its own level, skills and things, as in single player. New `class` message in PROTOCOL.md. Characters made
+  before keep everything. Needs game v0.7.413. Nobody gets god mode online any more. ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
+
+## 0.0.107 (2026-12-23)
+
+- **T1** Tests only: the goblin raid test no longer fails now and then. A third goblin could take one of the chest's two things, and a goblin that had
+  walked into the base went back to break its wall before it stole. The game was right both times.
+
+## 0.0.106 (2026-12-23)
+
+- **T1** Online, an outfit add-on you took off stays off when you log in again; it used to come back on (game v0.7.412). New test. ([PR 512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
+
 ## 0.0.105 (2026-12-22)
 
 **S41** `HOSTING.md` has plain steps for a friend joining from another PC, at home or from another home, with what's safe to open and what isn't. The firewall command now opens the port on private networks only. Tried under a plain network address in the browser: logging in, chat and walking work.

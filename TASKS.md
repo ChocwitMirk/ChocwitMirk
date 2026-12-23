@@ -4,6 +4,22 @@ This is the first page to read if you're helping with Looting Legends, whether y
 doing, who is on it, and what just changed. This page is public, so never put passwords, home network addresses, server
 addresses or personal details on it.
 
+## Updates for helpers
+
+Newest first. Read the ones with your name each time you start.
+
+**2026-12-23, 12:30 AM Eastern · for Freddy** · Thank you, your bug reports have been really useful.
+
+- **CM's server now runs version 0.0.108.** Reload the game page before you play. The address is the same as before, and your character Fred
+  kept everything.
+- **Do this first: job T10**, the new way classes work online. The steps are under [Pick-up notes](#pick-up-notes). After that, go on with
+  T3, T6 and T5.
+- **Your god mode bug is fixed.** Pressing N online should do nothing now. Please try it and say whether that's true.
+- **No need to report these:**
+  - Esc not closing the quest log. It's being fixed.
+  - Signing off. The rules are changing, but aren't on the server yet: you'll be safe in a bed, you'll vanish in smoke in a safe zone, and
+    anywhere else your body stays behind.
+
 ## Start here
 
 Were you only told "check TASKS.md"? Then this page is your whole brief. Find your name in [Jobs](#jobs) and start with the first job that
@@ -40,7 +56,9 @@ the part below that fits you.
 5. **When you finish**, in the same pull request: move the job to "Finished" below, add an entry at the top of
    [CHANGELOG.md](CHANGELOG.md), and mark the pull request ready for review. Server changes also get a line in
    [server/CHANGELOG.md](server/CHANGELOG.md), and bugs go in the [bug list](server/handoff/BUGS.md).
-6. **Leave merging to CM**, and don't push to `main`, unless CM told you that you may.
+6. **Don't merge, and don't push to `main`.** Claude in CM's project checks each finished pull request for Looting Legends, runs the tests and
+   merges it. Keep it a draft until it's ready, and keep fixes small. Anything that changes how the game plays (balance, rules, new
+   features) waits for CM's yes, so say so at the top of the pull request.
 
 **Running low on time or usage?** Stop early enough to push what you have, even half done. Set the job to `paused` and write under
 "Pick-up notes" what's done, what's next, your branch, and how to test it. The next helper should need nothing else.
@@ -48,7 +66,7 @@ the part below that fits you.
 **Can't use GitHub?** Tell CM which job you want and what you found. CM or another helper will put it on this page.
 
 Status is one of: `open` (anyone can take it), `assigned` (has a name, not started), `in progress`, `paused` (anyone can continue it),
-`in review` (waiting for CM to merge), `needs CM` (don't start before CM decides).
+`in review` (waiting to be checked and merged), `needs CM` (don't start before CM decides).
 
 ## Jobs
 
@@ -58,10 +76,11 @@ Status is one of: `open` (anyone can take it), `assigned` (has a name, not start
 | T2 | After T1: find out how long levels 17 to 25 take online for a character that isn't given anything, and whether the gold and gear are enough. Report the numbers; don't change the balance | Levi's Claude | in progress |
 | T3 | Join the server from another PC as a normal player, play, and add your bugs to [Bugs reported by testers](#bugs-reported-by-testers). No code changes | Freddy | assigned |
 | T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and fix any that are wrong or unclear. Agree a time with CM, who runs the server | nobody | open |
-| T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | nobody | open |
-| T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | nobody | open |
-| T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | nobody | open |
-| T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | nobody | open |
+| T5 | Play online in Chrome on a real PC with a graphics card, and list what breaks or runs badly. Only Edge has been tried on a real PC | Freddy, after T6 | assigned |
+| T6 | Play some home raids, and get bitten by Scorpions and Giant Spiders. Say whether the raids or the poison are too harsh. Don't change the balance | Freddy, after T3 | assigned |
+| T7 | Online, deer stay bunched up instead of spreading over the whole island as in single player. Make the server match | Levi's Claude, after T8 | assigned |
+| T8 | One server test, `server/test/burning.test.mjs`, sometimes fails for no clear reason. Find out why and fix it | Levi's Claude, after T1 and T2 | assigned |
+| T10 | Test the new classes online: start as a level 1 human, choose a class at level 8, and switch between classes. Report what goes wrong. No code changes | Freddy, do this first | assigned |
 
 ## Bugs reported by testers
 
@@ -105,6 +124,12 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 ## Pick-up notes
 
+- **Order:** Levi's Claude does T1, T2, T8, then T7. Freddy does T10, T3, T6, then T5. T4 stays open until CM agrees a time.
+  T1 to T3 have started: [510](https://github.com/ChocwitMirk/ChocwitMirk/pull/510) and
+  [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513) are their claims.
+- **T1 and T2, changed:** new online characters now start as a level 1 human and get their class from the Oracle at level 8
+  ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519)). One character can play every class. Get the latest `main` before you go on.
+  How it works is at the end of the notes in [C31](server/handoff/C31.md).
 - **T1:** the hunts' rules are in `app/data/addon-hunts.js`, inside the game page. On the server, `server/src/npcs.mjs` does the talking and
   `server/src/quests.mjs` counts the kills. The Knight's hunt for 10 orcs was played online and works
   ([PR 492](https://github.com/ChocwitMirk/ChocwitMirk/pull/492)). More in [C31](server/handoff/C31.md).
@@ -121,12 +146,22 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 - **T7:** single player does it with `spreadSpot` in `updateMapSpawns`; the server doesn't yet. See "Creatures online" in
   [S41](server/handoff/S41.md).
 - **T8:** what's known is under "Known test flake" in [ONLINE-GAPS](server/handoff/ONLINE-GAPS.md).
+- **T10:** on CM's server, version 0.0.108 or later.
+  1. Make a new character. It should start as a level 1 human, and nothing should ask you for a class.
+  2. Play to level 8. Before you choose a class, put the human's items in the chest, because you can't go back to being the human.
+  3. Get a class from the Oracle, play a little, then switch to another class and back again, a few times.
+  4. Check that each class keeps its own level, skills, gear and gold. A new class starts without the old class's items, and they come back
+     when you switch back. That's intended.
+  5. Report bugs the same way as T3. If all of it works, say so too, with the classes you tried.
 - **Q1:** where the bank is and why raiders stop there is in [S69](server/handoff/S69.md).
 
 ## Finished
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
+- 2026-12-23 · Levi's Claude · The goblin raid test no longer fails now and then ([515](https://github.com/ChocwitMirk/ChocwitMirk/pull/515), merged through [517](https://github.com/ChocwitMirk/ChocwitMirk/pull/517), so GitHub shows 515 as closed)
+- 2026-12-23 · Levi's Claude · Online, an outfit piece you took off stays off when you log in again ([512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
 - 2026-12-22 · Claude · Plain steps for a friend joining the server from another PC ([506](https://github.com/ChocwitMirk/ChocwitMirk/pull/506))
 - 2026-12-22 · Claude · Online, the game says what you lost when you die, and where it's unsafe to sign off ([503](https://github.com/ChocwitMirk/ChocwitMirk/pull/503))
 - 2026-12-22 · Claude · First Mate Gully knows when he has his sea chart back ([501](https://github.com/ChocwitMirk/ChocwitMirk/pull/501))

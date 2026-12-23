@@ -181,7 +181,7 @@ function travel(session, msg, ctx) {
   if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle!');
   const trip = ctx.world.trip(session.area, to, session.pos);
   if (!trip) return stay("You can't get there from here.");
-  if (trip.level && !mayLeave(c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
+  if (trip.level && !mayLeave(ctx.game, c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
     session.divedAt = { area: session.area, ...session.pos };
@@ -252,7 +252,8 @@ function leave(ctx, session) {
   if (!c || ctx.players.get(c.id) !== session) return undefined;
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
-  for (const s of ctx.players.values()) if (s.sees.delete(session)) s.send({ t: 'leave', id: c.id });
+  // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)
+  for (const s of ctx.players.values()) if (s.sees.delete(session)) s.send({ t: 'leave', id: c.id, ...(session.puff && { puff: true }) });
   session.sees.clear();
   ctx.log.info(`${c.name} left (${ctx.players.size} online)`);
   return saved;

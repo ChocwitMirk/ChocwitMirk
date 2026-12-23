@@ -12,6 +12,7 @@ import { inventoryOf, change } from '../src/inventory.mjs';
 import { place } from '../src/players.mjs';
 import { MOUNTS, MOUNT, PET, NECRO, CROSSING_Z } from '../src/pets.mjs';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { asClass } from './as-class.mjs';
 
 test("the numbers are the game's", () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
@@ -40,7 +41,7 @@ test('pets and mounts on a server', async (t) => {
   async function player(name) {
     await post('/api/register', { account: name.toLowerCase(), password: 'a long password' });
     const { token } = await post('/api/login', { account: name.toLowerCase(), password: 'a long password' });
-    const made = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const made = asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const p = { id: made.character.id, async enter() {
       const ws = p.ws = new WebSocket(`ws://localhost:${server.port}/ws`);
       p.got = [];

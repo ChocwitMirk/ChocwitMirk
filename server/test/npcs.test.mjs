@@ -278,3 +278,51 @@ test('the Oracle\'s outfit hunts: she asks, kills count, and she hands the add-o
   assert.deepEqual(a.got.find((m) => m.t === 'invset').slots.mine.quests.addons.done, [':helmet'], 'their game hears about it');
   assert.match(a.to('The Oracle', 'add-ons'), /Shoulder plates and cape/, 'then the next one');
 });
+
+test('the Oracle: no class before level 8, then every class is a character of its own, and a failed save changes nothing', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle'), c = a.character, { expForLevel } = game['app/game/inventory.js'];
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  // back to how a new character starts
+  c.data.inv = {}; c.vocation = 'none'; const inv = a.inv; inv.data = c.data.inv; Object.assign(inv.data, { legends: {}, chest: [], constellation: [] }); inv.setLegend('none');
+  c.look = { outfit: 'none', dress: { style: '', hat: 'santa', addons: [], colors: {} } };
+  inv.L.exp = expForLevel(7); inv.give(2376, 1);
+  change(ctx, [a], () => {});
+  sendItems({ ...ctx, tick: { n: 0, now: 0 } });
+  assert.match(a.to('The Oracle', 'hi'), /not ready yet, Anna/);
+  assert.ok(!a.last.choices.includes('knight'), String(a.last.choices));
+  assert.doesNotMatch(a.to('The Oracle', 'knight') ?? '', /wish to become/);
+  assert.equal(c.vocation, 'none');
+  a.to('The Oracle', 'bye');
+
+  change(ctx, [a], () => { inv.L.exp = expForLevel(9); inv.changed(); });
+  assert.match(a.to('The Oracle', 'hi'), /Who will you be/);
+  for (const k of ['knight', 'ranger', 'sorcerer', 'druid']) assert.ok(a.last.choices.includes(k), k);
+  for (const k of ['monk', 'necromancer']) assert.ok(!a.last.choices.includes(k), k);
+  assert.match(a.to('The Oracle', 'knight'), /wish to become a Knight/);
+  // the save fails: still the human, in the game and in the database
+  const { saveMany } = ctx.db.characters;
+  ctx.db.characters.saveMany = () => { throw new Error('disk full'); };
+  const was = ctx.log.error; ctx.log.error = () => {};
+  a.to('The Oracle', 'yes');
+  ctx.db.characters.saveMany = saveMany; ctx.log.error = was;
+  assert.deepEqual([c.vocation, inv.current, Object.keys(c.data.inv.legends), c.look.outfit, c.data.dresses, c.level], ['none', 'none', ['none'], 'none', undefined, 9]);
+  assert.ok(!a.got.some((m) => m.t === 'class'));
+
+  a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
+  assert.match(a.to('The Oracle', 'yes'), /From now on you are a Knight/);
+  const told = a.got.map((m) => m.t);
+  assert.ok(told.indexOf('class') >= 0 && told.indexOf('class') < told.indexOf('stats'), String(told));
+  const m = a.got.find((x) => x.t === 'class');
+  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [40300], {}, 'knight', 'santa']);
+  assert.deepEqual([c.vocation, c.level, c.hp, inv.level], ['knight', 8, 135, 8]);
+  // the knight trains; then a sorcerer starts from nothing, and the knight is as they were left
+  change(ctx, [a], () => { inv.L.exp = expForLevel(20); inv.L.skills.sword = 40; inv.L.mlvl = 3; inv.give(2376, 1); inv.changed(); });
+  c.look.dress = { ...c.look.dress, style: 'evil' };
+  a.to('The Oracle', 'sorcerer'); a.to('The Oracle', 'yes');
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [40300], '']);
+  assert.ok(c.hp <= 135);
+  a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [40300, 2376], 'evil', false]);
+  const saved = ctx.db.characters.byId(c.id);
+  assert.deepEqual([saved.vocation, saved.level, Object.keys(saved.data.inv.legends).sort()], ['knight', 20, ['knight', 'none', 'sorcerer']]);
+});
