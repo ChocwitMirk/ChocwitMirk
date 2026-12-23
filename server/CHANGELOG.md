@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.100 (2026-12-23)
+
+- **S68** Raids played online in a browser: fire raids on a shore base, goblins stealing and getting away, leaving
+  mid-raid, a forced wolf pack. Fixed in the game's raid code (game v0.7.408, single player too): the report now counts
+  the pieces a raid's fires burnt down after the raiders had gone, and "3 wolves". ([PR 496](https://github.com/ChocwitMirk/ChocwitMirk/pull/496))
+
 ## 0.0.99 (2026-12-22)
 
 - **Poisonous creatures poison you.** Half the bites that hurt you from the ten creatures with poison on their melee attack (spiders, Snake,
