@@ -10,6 +10,7 @@ import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { meleeMove, deathLosses, die, bitten } from '../src/combat.mjs';
 import { openInventory } from '../src/characters.mjs';
+import { asClass } from './as-class.mjs';
 
 test('meleeMove keeps real blows and refuses spells and shots', async () => {
   const { loadGameModules } = await import('../shared/game-modules.mjs');
@@ -62,7 +63,7 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   await post('/api/register', { account: 'fighter', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'fighter', password: 'a long password' });
-  const made = await post('/api/characters', { name: 'Hilda', vocation: 'knight', look: {} }, token);
+  const made = asClass(server.ctx, await post('/api/characters', { name: 'Hilda', look: {} }, token), 'knight');
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
   ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));

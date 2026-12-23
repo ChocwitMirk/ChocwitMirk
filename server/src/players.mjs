@@ -181,7 +181,7 @@ function travel(session, msg, ctx) {
   if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle!');
   const trip = ctx.world.trip(session.area, to, session.pos);
   if (!trip) return stay("You can't get there from here.");
-  if (trip.level && !mayLeave(c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
+  if (trip.level && !mayLeave(ctx.game, c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
     session.divedAt = { area: session.area, ...session.pos };

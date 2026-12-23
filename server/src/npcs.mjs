@@ -5,13 +5,12 @@
 // items are saved together or not at all.
 
 import { trainerSpot } from './training.mjs';
-import { change, inventoryOf, Refuse } from './inventory.mjs';
-import { captainTalk, kitnoOf, missionReward } from './quests.mjs';
+import { becomeClass, change, classChanged, inventoryOf, Refuse } from './inventory.mjs';
+import { bestLevel, captainTalk, kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
-const ORACLE_SAYS = '|PLAYERNAME|, I have watched you grow. In this world everyone keeps the vocation they began with. To walk another road, make a new character on your character list.';
-const ORACLE_HUNTS = ' But I have something for those who hunt for me: ask me about add-ons.';
+const CLASS_LEVEL = 8;                           // CLASS_LEVEL in the game's main script
 const NOT_YET = "I can't help you with that online yet.";
 
 // Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
@@ -137,18 +136,22 @@ function conversation(ctx, session, name) {
     },
   });
   if (name === 'Captain Seahorse') Object.assign(talk, captainTalk(ctx, session));   // quests.mjs
-  // The Oracle changes your class in single player. Online a character is one class for good, so she says what to do instead.
-  // Her outfit hunts are the game's own (app/data/addon-hunts.js); the kills are counted in quests.mjs.
-  if (name === 'The Oracle') Object.assign(talk, {
-    greeting: () => ({ text: ORACLE_SAYS + ORACLE_HUNTS, children: [] }),
-    topicVisible: (_, k) => k.topic === 'oracle-help' || k.topic === 'oracle-addons',
-    info(_, k) {
-      if (!/^oracle-addons/.test(k.topic || '')) return ORACLE_SAYS;
-      const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, session.character.vocation, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask');
-      if (r.changed) inv.changed();
-      return r;
-    },
-  });
+  // The Oracle gives you a class from level 8 and changes it whenever you like, and has outfit hunts: the game's own words and
+  // rules (app/data/oracle.js, app/data/addon-hunts.js). The hunts' kills are counted in quests.mjs.
+  if (name === 'The Oracle') {
+    const { oracleTalk, oracleTopic, ORACLE_WAIT } = ctx.game['app/data/oracle.js'], { canUseClass } = ctx.game['app/data/class-access.js'];
+    const s = { allowed: (key) => canUseClass(key, false), become: (key) => becomeClass(ctx, session, key), get current() { return session.character.vocation; }, get open() { return bestLevel(ctx, inv) >= CLASS_LEVEL; } };
+    Object.assign(talk, {
+      greeting: () => (s.open ? null : { text: ORACLE_WAIT, children: [] }),
+      topicVisible: (_, k) => oracleTopic(k, s),
+      info(_, k) {
+        if (!/^oracle-addons/.test(k.topic || '')) return oracleTalk(k, s);
+        const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, s.current, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask');
+        if (r.changed) inv.changed();
+        return r;
+      },
+    });
+  }
   return { talk, npc: n };
 }
 
@@ -178,7 +181,9 @@ function speak(session, msg, ctx) {
 
   if (msg.say !== undefined) {
     if (npc.focused && /(^|\W)(bye|farewell)($|\W)/i.test(msg.say)) return farewell(session, t, npc.def.farewell);
+    const was = session.character.vocation;
     change(ctx, [session], () => talk.playerSay(msg.say));
+    if (session.character.vocation !== was) classChanged(ctx, session);
     if (talk.sail) { talks.delete(session); return answer(session, t, true); }
   } else {
     if (!npc.focused) throw new Refuse('Say hi first.');

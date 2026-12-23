@@ -1,3 +1,21 @@
+## 2026-12-23 00:08 ET · Grok · GCA V1 v1.0.108: bowling and Hip Hugger on the start island, skatepark off the road, smaller Peak island
+
+- Glitch Lanes and the Hip Hugger now stand on open ground north of downtown on the start island. You can still walk up, go in, and come back out. The Hip Hugger still has the dancers, the dirty cop, and his quest.
+- Foster Park Skatepark sat in the west highway because lot search only saw street tiles. It now sits on grass north of the gazebo, clear of the road.
+- The big west island is trimmed to Glitch Peak, Peak City, and the Route 73 / Kokomo Beach / bridge landing. Empty land west, north, and south of the mountain is water again. The mountain, Peak City, and the bridge still sit on dry ground.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `0d5442b`
+
+## 2026-12-23 00:06 ET · Claude · Looting Legends v0.7.413: online, you start as a level 1 human and choose a class at level 8
+CM: "The game should spawn you in at lvl 1 as a regular human just like it was on the browser version? once you reach lvl 8 you can choose which class you want to lvl up."
+- New online characters start at level 1 as a human, without choosing a class.
+- From level 8 the Oracle gives you a class and changes it whenever you like. Each class has its own level, skills, magic level, gear, gold and pets.
+- Characters that already exist online keep their class, level, skills and items.
+- God mode (the N key) no longer works online. Anybody could use it to fly until the server pulled them back. Found by Freddy.
+- The quest log's "Choose a class" line is back online. Single player plays the same as before.
+- Files: `games/looting-legends-playtest/index.html`, `server/` (server 0.0.108), `TASKS.md`. Details: `server/handoff/C31.md`, PR 519.
+- Rollback revision: `8b97dd1`
+
 ## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps
 
 The black ovals from v1.0.106 sat on the dancers' foreheads, above the sculpted eye bumps on `hip-hugger-dancer.glb`.
@@ -11,6 +29,13 @@ CM: "can you create a changelog in the github that you can tell them what to wor
 - `README.md`, `AGENTS.md`, `server/AGENTS.md` and `server/TASKS.md` point to it.
 - Notes only. No game, server or website code changed.
 - Rollback revision: `6a27086`
+
+## 2026-12-22 23:35 ET · Claude · Looting Legends v0.7.412: an add-on you took off stays off online (PR 512)
+L: "Play the Oracle's outfit hunts online with every class except Knight ... Fix any bugs you find and add tests."
+- Online, a helmet, hood, hat, cape or mantle you had switched off came back on every time you logged in, for the other players too. It stays off now. Single player is the same as before.
+- Files: games/looting-legends-playtest/index.html, server/test/characters.test.mjs
+- Tested in the real game page against a local server, with a Druid's fur mantle.
+- Rollback revision: `4ba2737`
 
 ## 2026-12-23 02:40 ET · Grok · GCA V1 v1.0.106: Hip Hugger black eyes, three stage dancers, dirty cop restored
 

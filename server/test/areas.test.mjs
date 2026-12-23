@@ -149,9 +149,10 @@ test('ships sail where they say, and only from the harbour', () => {
 });
 
 test('the captain sails to Lootalulu from level 10, and nobody sails back', () => {
-  const at = helm(), p = player('island', at, { level: 9 });
+  const at = helm(), p = player('island', at, { level: 9 }), { expForLevel } = game['app/game/inventory.js'];
+  p.character.data = { inv: { legends: { knight: { exp: expForLevel(9) }, monk: { exp: expForLevel(30) } } } };
   assert.match(p.travel('lootalulu').message, /level 10/);
-  p.character.level = 10;
+  p.character.data.inv.legends.druid = { exp: expForLevel(10) };   // any class you play may be the one, as in the game
   assert.equal(p.travel('lootalulu').area, 'lootalulu');
   assert.equal(p.travel('island').t, 'stay');
 });
