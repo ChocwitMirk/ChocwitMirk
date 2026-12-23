@@ -3,10 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.121 (2026-12-23)
+## 0.0.122 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
   stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+
+## 0.0.121 (2026-12-23)
+
+- Two archery and equipment shops, in the dwarven city and in Kyra's coastal city. They sell bows, ammunition and plain gear and buy
+  found gear (CM's request; game v0.7.423). ([PR 548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548))
 
 ## 0.0.120 (2026-12-23)
 

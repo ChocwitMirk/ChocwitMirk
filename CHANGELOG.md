@@ -1,7 +1,14 @@
-## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.423: a Knight fights online as in single player
+## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.424: a Knight fights online as in single player
 - Online, a sweeping blow hurts everything in front of you, as in single player. Before, it hurt only one creature. Clubs knock back harder and their big blows stun, and trained fists can stun small creatures.
 - Stones, spears, arrows and bolts from creatures really fly online, and a raised shield or two-handed weapon can block or parry them. Magic still goes through.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.121.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.122.
+- Rollback revision: `3df625f`
+
+## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
+- Durgan Ironbeard in the dwarven city on Lootalulu and Scarlet Anne in Kyra's coastal city sell bows, crossbows, spears, arrows, bolts and plain weapons, shields and armour. Knight armour and better still has to be found (CM's request).
+- They buy about 200 kinds of found gear for a fifth of its new price, at most 1,000 gold each. They don't buy the first weapons, arrows or bolts, and never what you wear.
+- What they sell and pay comes from CM's Tibia reference files. The spear prices are our own. No shop pays as much for a thing as another asks for it. Works in single player and online.
+- Files: `games/looting-legends-playtest/index.html` (new `app/data/gear-shop.js`), `server/src/npcs.mjs`, `server/test/npcs.test.mjs`, notes (server 0.0.121). PR 548.
 - Rollback revision: `04c3a5a`
 
 ## 2026-12-23 02:32 ET · Claude · Looting Legends v0.7.422: the raid report no longer counts normal wear as damage
