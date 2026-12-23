@@ -43,7 +43,7 @@ const ownerOf = (session) => {
   if (!o) owners.set(session, o = { session, here: new Map(), speed: 0, was: null, hurt: null, hits: new Map(), ride: null, left: PER_SECOND, at: 0, checkAt: 0 });
   return o;
 };
-const say = (session, text, kind = 'info') => session.send({ t: 'sys', kind, text });
+const say = (session, text, kind = 'note') => session.send({ t: 'sys', kind, text });
 const low = (kind) => kind.toLowerCase();
 const an = (word) => (/^[aeiou]/i.test(word) ? 'an ' : 'a ') + word;
 const away = (session, r) => { const at = seen(session, r, Date.now() / 1000); return Math.hypot(at.x - session.pos.x, at.z - session.pos.z); };   // where you saw it (late.mjs)
@@ -523,7 +523,7 @@ export function start(ctx) {
   ctx.on('creature:death', (creature, killer) => {
     if (!killer) return;
     const inv = inventoryOf(ctx, killer), text = ctx.game['app/data/capture.js'].questKill(inv.L, creature.def?.name);
-    if (text) say(killer, text);
+    if (text) say(killer, text, 'note');
     inv.changed();
   });
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };

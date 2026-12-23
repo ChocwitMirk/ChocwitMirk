@@ -17,7 +17,7 @@ test("arrows: the game's numbers", () => {
   assert.match(page, new RegExp(`const ARROW = \\{ keep: ${ARROW.keep}, bury: [\\d.]+, inCreature: ${ARROW.inCreature} \\};`));
   assert.ok(page.includes(`const CHARGE_T = { stone: ${DRAW.stone}, bow: ${DRAW.bow.toFixed(1)}, `));
   assert.ok(page.includes(`if (Math.random() < ${STONES_KEPT}) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5;`));
-  assert.ok(page.includes('SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power);'));
+  assert.ok(page.includes('SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * COMBAT_RULES.bowPower(classKey(), lvl);'));
 });
 
 test('drawing: nobody shoots faster than the bow can be drawn', () => {

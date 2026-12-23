@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.442 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.444 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -633,7 +633,48 @@ body.touch #mp { display: none; }
 #hints { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 6px 12px; border-radius: 999px; max-width: min(560px, 90vw); }
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
-body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, 52vw); }
+body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, calc(100vw - 352px)); }
+/* L20: touch: what's at hand is a button you tap (it says so itself), above the thumb cluster; the chat above that; nothing over a button.
+   Upright the health bars go below the row of buttons. On its side the screen is low: Run moves beside Spell, what's at hand left of it. */
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; cursor: pointer; bottom: calc(env(safe-area-inset-bottom, 0px) + 216px); min-height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; max-width: calc(100vw - 28px); width: max-content; padding: 8px 20px; }
+body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px); }
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt)[hidden] { display: none; }
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) kbd:empty { display: none; }
+body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt).on { filter: brightness(1.35); }
+body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
+body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
+body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
+body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 106px); bottom: auto; width: min(480px, calc(100vw - 28px)); z-index: 25; }
+body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
+body.touch.building :is(#netchat, #netbadge) { display: none; }
+body.touch #build-bar .pcs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; touch-action: pan-x; }   /* one line you swipe along */
+body.touch #build-bar .pcs .pc { flex: none; font-size: 13px; padding: 8px 12px; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
+body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: 12.5px; }
+body.touch #netchat.open #netbadge, body.touch:has(#netchat.open) #quest-hud { display: none; }
+body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 200px); }
+body.touch #npc-chat { box-sizing: border-box; }
+body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }   /* smaller, and an iPhone zooms in when you type */
+@media (max-width: 620px) and (orientation: portrait) {
+  body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 58px); width: auto; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; }
+  body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  body.touch #menu .row:has([type="range"]) { grid-template-columns: minmax(0, 1fr) 58px; } body.touch #menu .row:has([type="range"]) > span:first-child { grid-column: 1 / -1; }
+  body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px); }
+  body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  body.touch #netbadge { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); max-width: calc(100vw - 234px); box-sizing: border-box; }
+  body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 208px); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) { left: auto; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 236px); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); max-width: calc(100vw - 272px - env(safe-area-inset-right, 0px)); }
+  body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }
+  body.touch #t-sprint { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 214px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  body.touch.building #t-sprint { display: none; }
+  body.touch #build-bar:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 5px 8px; } body.touch #build-bar :is(.pcs, .tbtns) { flex: 0 0 100%; margin: 0; }
+  body.touch #build-bar .mid { margin: 0; } body.touch #build-bar .pcs .pc { padding: 5px 10px; } body.touch #build-bar .tbtns button { min-height: 36px; padding: 4px 6px; }
+  body.touch #quest-hud { max-width: 38vw; font-size: .7rem; padding: .4rem .6rem; }
+  body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); width: min(420px, 44vw); }
+  body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 58px); bottom: auto; }
+}
 #menu:not(.devwin) .menu-card { box-sizing:border-box; width:min(800px,100%); height:min(660px,calc(100dvh - 40px)); }
 #menu:not(.devwin) .menu-body { flex:1 1 auto; min-height:0; align-content:start; overflow-y:auto; scrollbar-gutter:stable; }
 </style>
@@ -1106,7 +1147,7 @@ body #intro .skp-sw{width:30px;height:30px}
 #home .h-ver{position:absolute;right:14px;bottom:10px;font:600 12px "JetBrains Mono",monospace;color:#c9bfa4aa;text-shadow:0 1px 2px #000}
 #home .h-load{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font:italic 600 15px "Cormorant Garamond",Georgia,serif;color:#e8d6a8;text-shadow:0 1px 3px #000;transition:opacity .6s}
 #home .h-dlg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,4,8,.55)}
-#home .h-dlg > div{width:min(460px,92vw);max-height:86vh;overflow:auto;padding:18px 22px 16px;border-radius:6px;color:#f1e6cc;
+#home .h-dlg > div{box-sizing:border-box;width:min(504px,96vw);max-height:86vh;overflow:auto;padding:18px 22px 16px;border-radius:6px;color:#f1e6cc;
   background:linear-gradient(180deg,rgba(70,75,86,.94),rgba(34,37,45,.96)),url(assets/tex/stone.jpg) center/200px;
   border:2px solid #15171c;box-shadow:inset 0 0 0 2px #8d929c66,inset 0 0 0 4px #1d2027,0 14px 40px #000}
 #home .h-dlg h2{margin:0 0 10px;text-align:center;font:700 22px Cinzel,Georgia,serif;letter-spacing:.08em;color:#ffd46e;text-shadow:0 2px 0 #000}
@@ -6460,7 +6501,7 @@ function wandInfo(it) {
   const s = WANDS.get(it.id);
   if (!s) return;
   it.level = s.level; it.voc = wandClassNames(s.kind); it.element = s.el; it.range = s.range;
-  it.desc = `${s.kind === 'rod' ? 'Rod' : 'Wand'}: ${s.min}–${s.max} ${s.el} damage, ${s.mana} mana a shot. Always hits.${s.ml ? ' Magic level +' + s.ml + ' while held.' : ''}`;
+  it.desc = `${s.kind === 'rod' ? 'Rod' : 'Wand'}: ${s.min}–${s.max} ${s.el} damage, more with your magic level, ${s.mana} mana a shot. Always hits.${s.ml ? ' Magic level +' + s.ml + ' while held.' : ''}`;
 }
 
 return { get WANDS() { return WANDS; }, get WAND_CLASSES() { return WAND_CLASSES; }, get wandClassNames() { return wandClassNames; }, get rollWand() { return rollWand; }, get wandCheck() { return wandCheck; }, get wandInfo() { return wandInfo; } };
@@ -7531,7 +7572,7 @@ captain.keywords = [
     ...FISH_SHOP(),
   ] },
   // v0.7.116 (owner: "Captain seahorse should not sell farming stuff"): he only points you to Farmer John now
-  { keywords: ['farming', 'farm', 'crops', 'garden', 'seeds'], action: 'say', text: "Farming? Not my trade, matey. Farmer John on the Mainland sells seeds and tools. Until you get there, his farmer's catalog lies by the campfire on the Home Island: order from it and he sends it over.", children: [] },
+  { keywords: ['farming', 'farm', 'crops', 'garden', 'seeds'], action: 'say', text: "Farming? Not my trade, matey. Farmer John sells seeds and tools by the depot in Lootalulu's dwarven city. Until you get there, his farmer's catalog lies by the campfire on the Home Island: order from it and he sends it over.", children: [] },
   // v0.7.104: catching creatures. v0.7.105: the rat job (main.js npcs.info answers it); v0.7.106: it gives a training net, and
   // the soul shard comes from a treasure chest on the Hunting Island instead of a captain's job
   { keywords: ['creatures', 'catching', 'nets', 'pets'], action: 'say', text: 'Catching critters, are we? A net holds rats, cave rats, rabbits, dogs, bugs and other small fry, but only once you have worn them down to red health, and it breaks after 3 catches. Swing it like you mean it: quick sweeps, a slam from a jump, or hold to spin. A net costs 10,000 gold, or do my rat job and I give you my old training net (one catch, Home Island only). A catch follows you, 3 at most, unless you have a soul shard to put it in. I hear there is one in a treasure chest somewhere on the Hunting Island.', children: [
@@ -7563,7 +7604,7 @@ const FARM_LIST = () => FARM_SHOP().map((k) => k.children[0]).map((b) => ({ item
 // v0.7.152 (owner): Professor Nullius, who doesn't believe in magic. His quest gives the MIRN ring, and he recharges it
 // for errands (game/mirn.js; main.js answers the topics).
 NPCS['Professor Nullius'] = {
-  name: 'Professor Nullius', muteSpeech: true,
+  name: 'Professor Nullius', outfit: 'none', dress: 'banker', suit: { coat: '#4a3a2a', vest: '#7a2f2f', tie: '#2f4a3a' }, muteSpeech: true,   // v0.7.443: he had nothing on
   greet: "Hm? Oh, |PLAYERNAME|. Let me guess: you believe in magic. Ask me about the ring, or about recharging it.",
   farewell: 'Remember: it is all tricks.', walkaway: 'Fine, go wave your hands at things.',
   keywords: [
@@ -9902,6 +9943,15 @@ function addLevels(w, L, M) {
   runs(dry, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) - 0.3, wx(y) - T / 2, wx(x1) + T / 2, fy(z), wx(y) + T / 2, 'cave-floor'));
   runs(wet, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) - 0.6, wx(y) - T / 2, wx(x1) + T / 2, fy(z) - 0.35, wx(y) + T / 2, 'cave-floor'));
   runs(wall, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) - 0.3, wx(y) - T / 2, wx(x1) + T / 2, fy(z) + WALL_H, wx(y) + T / 2, 'cave-wall'));
+  // where a beach lies as low as the top of a wall of floor 8, the rock goes on up: or you could step onto it from the beach,
+  // walk in under the hill and fall out of the map
+  const out = new Set([...wall, ...block.keys()].filter((k) => {
+    if (Math.floor(k / 360000) !== 8 || !w._hf || open.has(k - 360000)) return false;
+    const x = wx(k % 600), y = wx(Math.floor(k / 600) % 600);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (w._hf(x + i * T / 2, y + j * T / 2) < fy(8) + WALL_H + 0.45) return true;
+    return false;
+  }));
+  runs(out, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) + WALL_H, wx(y) - T / 2, wx(x1) + T / 2, 1.6, wx(y) + T / 2, 'cave-wall'));
   runs(ceil, (x0, x1, y, z) => add(wx(x0) - T / 2, fy(z) + FH - 0.6, wx(y) - T / 2, wx(x1) + T / 2, fy(z) + FH - 0.35, wx(y) + T / 2, 'ceiling'));
   for (const [k, b] of block) {
     const x = k % 600, y = Math.floor(k / 600) % 600, z = Math.floor(k / 360000);
@@ -10460,6 +10510,9 @@ function buildRookgaard(data) {
   for (const p of M.props) add(p[0] - 0.6, p[2], p[1] - 0.6, p[0] + 0.6, p[2] + 0.95, p[1] + 0.6, 'prop');
   // caves, cellars, stairs and openings (before the upper floors: openings take floor tiles away)
   if (data.levels) w.levels = addLevels(w, data.levels, M);
+  // the map ends here: beaches and caves that touch its edge would go on without end
+  const E = M.half, F = E + 2;
+  for (const [x0, z0, x1, z1] of [[-F, -F, -E, F], [E, -F, F, F], [-F, -F, F, -E], [-F, E, F, F]]) add(x0, -60, z0, x1, 60, z1, 'edge');
   // upper floors and roofs you can stand on (ground-floor floors are the terrain itself)
   for (const s of M.slabs) if (s[2] > w.terrainHeight(s[0], s[1]) + 1) add(s[0] - 1, s[2] - 0.18, s[1] - 1, s[0] + 1, s[2], s[1] + 1, 'slab');
   return w;
@@ -10839,7 +10892,7 @@ class Input {
   }
 
   frameStick() { return this.device === 'gamepad' && this._lstick ? this._lstick : [0, 0]; }   // v0.7.141
-  held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)); }
+  held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)) || !!(this.touch && this.touch.hold.has(action)); }
 
   readPad() {
     if (!this.padAvailable || !navigator.getGamepads) return null;
@@ -10987,6 +11040,7 @@ class Input {
       const T = this.touch.state;
       if (T.mag > 0) { f.moveX = T.moveX; f.moveY = T.moveY; f.analog = true; }
       const [lx, ly] = this.touch.takeLook();
+      f.mouseRawX += lx; f.mouseRawY += ly;          // points on the command wheel, as the mouse does
       const ts = 0.0055 * (s.touchSens || 1);
       f.lookX += -lx * ts;
       f.lookY += -ly * ts * (s.invertY ? -1 : 1);
@@ -16393,7 +16447,9 @@ class Net {
     document.head.appendChild(st);
     this.chatEl = document.createElement('div'); this.chatEl.id = 'netchat'; this.chatEl.hidden = true;
     this.chatBox = document.createElement('div');
-    this.chatInput = document.createElement('input'); this.chatInput.placeholder = 'Say something… (Enter to send, Esc to close)'; this.chatInput.hidden = true; this.chatInput.maxLength = 200;
+    const touch = document.body.classList.contains('touch');
+    this.tapToChat = touch ? 'Tap to chat' : 'Enter to chat';
+    this.chatInput = document.createElement('input'); this.chatInput.placeholder = touch ? 'Say something…' : 'Say something… (Enter to send, Esc to close)'; this.chatInput.enterKeyHint = 'send'; this.chatInput.hidden = true; this.chatInput.maxLength = 200;
     this.badge = document.createElement('div'); this.badge.id = 'netbadge'; this.badge.hidden = true;
     // v0.7.393: the status line sits under the chat, not over the messages at the top, and menus cover both
     this.chatEl.append(this.chatBox, this.chatInput, this.badge);
@@ -16409,15 +16465,22 @@ class Net {
       if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
       e.preventDefault(); e.stopPropagation(); this.openChat();
     }, true);
+    if (touch) {   // L20: the line under the chat opens it. It closes with the keyboard; what you typed so far stays
+      this.badge.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+      this.badge.addEventListener('click', () => { if (this.on) this.openChat(); });
+      this.chatInput.addEventListener('blur', () => { if (!this.chatInput.hidden) this.closeChat(); });
+    }
     setInterval(() => this._fadeChat(), 1000);
   }
   openChat() {
     this.chatEl.hidden = false; this.chatInput.hidden = false;
     try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { /* fine */ }
+    this.chatEl.classList.add('open');
+    this.chatInput.focus();   // an iPhone only shows its keyboard if this happens during the tap
     setTimeout(() => this.chatInput.focus(), 0);
     this._renderChat(true);
   }
-  closeChat() { this.chatInput.hidden = true; this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
+  closeChat() { this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
   _renderChat(all) {
     if (!this.chatBox) return;
     const now = performance.now(), open = !this.chatInput.hidden;
@@ -16434,8 +16497,8 @@ class Net {
     if (!this.badge) return;
     this.badge.hidden = !this.on;
     const n = this.remotes.size + 1;
-    this.badge.textContent = this.isHost ? `Hosting · code ${this.code} · ${n} player${n > 1 ? 's' : ''}` : this.isClient ? `Online · room ${this.code} · ${n} player${n > 1 ? 's' : ''} · Enter to chat` : '';
-    if (this.isHost) this.badge.textContent += ' · Enter to chat';
+    this.badge.textContent = this.isHost ? `Hosting · code ${this.code} · ${n} player${n > 1 ? 's' : ''}` : this.isClient ? `Online · room ${this.code} · ${n} player${n > 1 ? 's' : ''} · ${this.tapToChat}` : '';
+    if (this.isHost) this.badge.textContent += ' · ' + this.tapToChat;
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -16573,17 +16636,20 @@ class ServerNet extends Net {
   async enter(token, characterId, version) {
     if (this.addr.error) throw new Error(this.addr.error);
     this.who = { token, characterId, version }; this.closing = false;
-    const w = await this._open();
+    let w;
+    try { w = await this._open(); }
+    catch (e) { if (!e.opened) throw e; w = await this._open(); }      // it answered, but this page was too busy starting up to say who we are in time: once more
     await this._arrive(w, true);
   }
   _open() {
     return new Promise((res, rej) => {
-      let ws, done = false;
-      const fail = (msg, code) => { if (done) return; done = true; clearTimeout(to); const e = new Error(msg); e.code = code; try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
-      const to = setTimeout(() => fail('The server did not answer.', 'timeout'), 15000);
+      let ws, done = false, opened = false;
+      const fail = (msg, code) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
+      // counted second by second: while a slow device builds the world its page stands still, and the answer is waiting behind that
+      let waited = 0; const to = setInterval(() => { if (++waited >= 15) fail('The server did not answer.', 'timeout'); }, 1000);
       this._setStatus('Connecting…', 'connecting');
       try { ws = new WebSocket(this.addr.ws); } catch (_) { fail('Can\'t reach the server at ' + this.addr.name + '.', 'network'); return; }
-      ws.onopen = () => ws.send(JSON.stringify({ t: 'enter', token: this.who.token, characterId: this.who.characterId, protocol: PROTOCOL, gameVersion: this.who.version }));
+      ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'enter', token: this.who.token, characterId: this.who.characterId, protocol: PROTOCOL, gameVersion: this.who.version })); };
       ws.onmessage = (ev) => {
         let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
         if (!m || typeof m !== 'object') return;
@@ -16591,7 +16657,7 @@ class ServerNet extends Net {
         if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code);
         else if (m.t === 'kick') fail(String(m.message || 'Removed by the server.').slice(0, 300), 'kick');
         else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', n: m.n }));
-        else if (m.t === 'welcome') { done = true; clearTimeout(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
+        else if (m.t === 'welcome') { done = true; clearInterval(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
       };
       ws.onerror = () => fail('Can\'t reach the server at ' + this.addr.name + '. Is it running?', 'network');
       ws.onclose = () => { if (done) this._closed(ws); else fail('The server closed the connection.', 'network'); };
@@ -16606,8 +16672,10 @@ class ServerNet extends Net {
     this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
+    let quiet = 0;      // twice in a row: after the page stood still, what the server sent meanwhile is read first
     this.pingI = setInterval(() => {
-      if (performance.now() - this.heard > DEAD_MS && !document.hidden) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
+      quiet = performance.now() - this.heard > DEAD_MS && !document.hidden ? quiet + 1 : 0;
+      if (quiet > 1) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
       this.pingAt = performance.now(); this._out({ t: 'ping', n: (this.pingN = ((this.pingN || 0) + 1) % 1e6) });
     }, PING_MS);
     await this.ctx.arrive(w, first);
@@ -16781,7 +16849,7 @@ class ServerNet extends Net {
         this._chatLine(null, text.slice(0, 300));
         this.asked = null;
         const answer = asked && performance.now() < asked.until;
-        if (this.ctx.toast && (m.kind === 'warn' || answer)) this.ctx.toast(text.slice(0, 200), 3);
+        if (this.ctx.toast && (m.kind === 'warn' || m.kind === 'note' || answer)) this.ctx.toast(text.slice(0, 300), text.length > 120 ? 4.5 : 3);
         if (answer && (asked.always || m.kind !== 'warn')) asked.done(text);
         break;
       }
@@ -17116,7 +17184,7 @@ class ServerNet extends Net {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
-    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · Enter to chat` : this.status || '';
+    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · ${this.tapToChat}` : this.status || '';
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -17191,6 +17259,10 @@ function serverBuild({ build, trees, net, toast }) {
   };
   return {
     pieces(m) {
+      for (const [id, d] of m.hits || []) {      // a blow, or it broke: as Build.damage and destroyPiece show it
+        const q = build.pieces.find((p) => p.id === id); if (!q || !build.fx) continue;
+        if (d) build.fx.text({ x: q.x, y: q.y + 1.8, z: q.z }, String(d), '#d8c7a8', { h: 0.18, life: 0.9 }); else build.breakFx(q);
+      }
       for (const id of m.gone || []) { const q = build.pieces.find((p) => p.id === id); if (q) build.removePiece(q); }
       for (const [id, kind, tier, x, y, z, a, pct, open, mine, fire, burnt] of m.add || []) {
         let q = build.pieces.find((p) => p.id === id);
@@ -17378,13 +17450,13 @@ class ServerItems {
     npcs.travelBlock = () => null;                         // the server has already said yes when he sails
     const send = (n, m) => net._out({ t: 'npc', npc: n.name, ...m });
     const open = npcs.open;
-    npcs.open = function (npc) { this.words = null; this.trade = null; open.call(this, npc); };
+    npcs.open = function (npc) { this.words = null; this.trade = null; this.fresh = true; open.call(this, npc); };
     npcs.playerSay = function (msg) {
       const n = this.talking, say = String(msg || '').trim().slice(0, 255);
       if (!n || !say) return;
       if (!n.focused && /^(bye|farewell)$/i.test(say)) { this.end(); return; }      // no answer came
       this.log.push({ who: 'You', text: say });
-      send(n, { say }); this.render();
+      send(n, { say, ...(this.fresh && { open: true }) }); this.fresh = false; this.render();
     };
     npcs.choices = function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; };
     npcs.hasShop = function () { return !!this.words && this.words.includes('shop'); };
@@ -17392,7 +17464,7 @@ class ServerItems {
     npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); };
     npcs.sellRows = function () { return this.trade ? this.trade.sell : []; };
     npcs.buy = function (n, r) { send(n, { buy: { item: r.item, n: r.n || 1 } }); return true; };
-    npcs.sell = function (n, r, all) { send(n, { sell: { item: r.item, all: !!all } }); return true; };
+    npcs.sell = function (n, r, all) { this.sold = this.inv.gold; send(n, { sell: { item: r.item, all: !!all } }); return true; };
   }
   npcsay(m) {
     const { npcs } = this, n = npcs.talking;
@@ -17402,6 +17474,7 @@ class ServerItems {
     if (m.trade) { npcs.trade = m.trade; npcs.shopping = true; npcs.shopSel = 0; npcs.shopTab = m.trade.tab === 'sell' ? 'sell' : 'buy'; }
     const text = String(m.text || ''), me = npcs.playerName();
     if (m.end) npcs.shopping = false;
+    if (npcs.sold != null) { if (npcs.inv.gold > npcs.sold && npcs.onSell) npcs.onSell(npcs.inv.gold - npcs.sold); npcs.sold = null; }
     npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]);
     if (m.sail) { npcs.end(); npcs.onTravel(m.sail === 'mainland' ? 'lootalulu' : 'island', m.sail); return; }
     if (m.end) setTimeout(() => { if (npcs.talking === n && !n.focused) npcs.end(); }, 1400);
@@ -22130,8 +22203,35 @@ function meleeSkill(weapon, fist) { return fist ? 'fist' : (weapon && BLADES.inc
  */
 // v0.7.441 (CM: skills "should be what increases the damage of the characters"): every skill level over 10 adds 6% (was 3%), and a level
 // point only 2% (was 5%), for blows, spears, arrows and bolts alike
-const SKILL_GAIN = 0.06, POINT_GAIN = 0.02;
+// v0.7.444: 4% and 1.5%, so a trained Knight stays behind a Sorcerer and a Ranger (see CLASS_ROLE)
+const SKILL_GAIN = 0.04, POINT_GAIN = 0.015;
 const pointPower = (attackSkill) => 1 + POINT_GAIN * (attackSkill || 0);
+/**
+ * v0.7.444 (CM): what each class is for. "The knights should be the strongest class as far as taking hits ... Sorcerers should be
+ * the highest DPS class followed right behind paladins. Paladins should be the 2nd best blocking class followed by druids. Druids
+ * have lowest dps but amazing healing capabilities." (paladin is the Ranger.)
+ * takes: the share of any blow, shot or spell that reaches you, before shield and block. block: how much of a raised guard's worth
+ * you get. wand: [start, more for each magic level] for wands and rods. bow: [start, more for each level from 8 to 50] for bows.
+ */
+const CLASS_ROLE = {
+  none:        { takes: 1,    block: 1 },
+  knight:      { takes: 0.75, block: 1 },
+  paladin:     { takes: 0.85, block: 0.92, bow: [1.6, 0.033] },
+  druid:       { takes: 0.93, block: 0.84, wand: [1, 0.008] },
+  sorcerer:    { takes: 1,    block: 0.75, wand: [1.5, 0.017] },
+  necromancer: { takes: 1,    block: 0.75, wand: [1.5, 0.017] },
+  monk:        { takes: 0.85, block: 0.92 },
+};
+const roleOf = (cls) => CLASS_ROLE[cls] || CLASS_ROLE.none;
+/** what a hit does to a player of this class (never less than 1) */
+const classTakes = (cls, dmg) => (dmg > 0 ? Math.max(1, Math.round(dmg * roleOf(cls).takes)) : dmg);
+/** how much of a blow a raised shield or two-hander stops, 0 to 1. cut: before the class counts */
+const classBlock = (cls, cut) => cut * roleOf(cls).block;
+/** how hard a wand or rod hits, times its own range */
+const wandPower = (cls, magicLevel) => { const w = roleOf(cls).wand; return w ? w[0] * (1 + w[1] * Math.max(0, magicLevel || 0)) : 1; };
+/** how hard arrows and bolts hit, times their own roll */
+const bowPower = (cls, level) => { const b = roleOf(cls).bow; return b ? b[0] * (1 + b[1] * Math.max(0, Math.min(50, level) - 8)) : 1; };
+const PVP_SHARE = 0.5;   // v0.7.444 (CM): blows between players do half, so a duel lasts longer
 function meleePower({ weapon, fist, fists, skills, attackSkill, mage, mul = 1 }) {
   const w = weapon;
   const atk = !fist && w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType) ? (w.attack || 10) : (fists ? 18 : 14);
@@ -22158,7 +22258,7 @@ function bitePoison(def) {
   return m && m.poison > 0 && Math.random() < 0.5 ? m.poison : 0;
 }
 
-return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison };
+return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -24708,6 +24808,7 @@ const FIXED = {
 function glyphFor(action, device, bindings) {
   const k = (a) => `<kbd>${keyName((bindings[a] || [])[0])}</kbd>`;
   const fx = FIXED[action];
+  if (device === 'touch') return '';                 // the button on the screen says what it does
   if (device === 'gamepad') {
     if (fx && 'pad' in fx && !CONTEXT_PAD[action]) return fx.pad;
     const b = CONTEXT_PAD[action] || padLayout()[action] || (action === 'rune' && padLayout().lbTapRune ? 'LB' : null);
@@ -24753,7 +24854,7 @@ class Hud {
 
   questSummary(place, safety, task) {
     const button = this.questButton;
-    const label = `${place} · ${safety}\n${task}\nQuest log [M]`;
+    const label = `${place} · ${safety}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : ' [M]'}`;
     if (button.textContent !== label) button.textContent = label;
     button.hidden = false;
   }
@@ -25011,6 +25112,9 @@ __M["app/data/spells.js"] = (() => {
 // The Leafling with no outfit uses the vocation-"None" training spells.
 
 const lm = (k1, a1, k2, a2) => (lv, ml) => [lv / 5 + ml * k1 + a1, lv / 5 + ml * k2 + a2];
+// v0.7.444 (CM: "Druids have lowest dps but amazing healing capabilities"): a Druid's healing spells give half as much again
+const DRUID_HEALS = 1.5;
+const heals = (k1, a1, k2, a2) => (s) => lm(k1, a1, k2, a2)(s.level, s.magic).map((v) => v * (s.cls === 'Druid' ? DRUID_HEALS : 1));
 
 const SPELLS = {
   // ---------- attack ----------
@@ -25147,27 +25251,27 @@ const SPELLS = {
   woundCleansing: {
     healingSound: 'light',
     name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 9, mana: 40, cooldown: 1,
-    formula: (s) => lm(4, 25, 8, 50)(s.level, s.magic),
+    formula: heals(4, 25, 8, 50),
   },
   divineHealing: {
     healingSound: 'greater',
     name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 22, mana: 160, cooldown: 1,
-    formula: (s) => lm(6.9, 40, 13.2, 82)(s.level, s.magic),
+    formula: heals(6.9, 40, 13.2, 82),
   },
   lightHealing: {
     healingSound: 'light',
     name: 'Light Healing', words: 'exura', group: 'healing', lvl: 8, mana: 20, cooldown: 1,
-    formula: (s) => lm(1.4, 8, 1.8, 11)(s.level, s.magic),
+    formula: heals(1.4, 8, 1.8, 11),
   },
   intenseHealing: {
     healingSound: 'strong',
     name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 14, mana: 70, cooldown: 1,
-    formula: (s) => lm(3.2, 20, 5.4, 40)(s.level, s.magic),
+    formula: heals(3.2, 20, 5.4, 40),
   },
   massHealing: {
     healingSound: 'greater',
     name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
-    formula: (s) => lm(4.6, 100, 9.6, 125)(s.level, s.magic),
+    formula: heals(4.6, 100, 9.6, 125),
   },
   recovery: {
     healingSound: 'strong',
@@ -25178,17 +25282,17 @@ const SPELLS = {
   ultimateHealing: {
     healingSound: 'ultimate',
     name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 19, mana: 160, cooldown: 1,
-    formula: (s) => lm(7.22, 44, 12.79, 79)(s.level, s.magic),
+    formula: heals(7.22, 44, 12.79, 79),
   },
   salvation: {
     healingSound: 'ultimate',
     name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 35, mana: 210, cooldown: 1,
-    formula: (s) => lm(8, 50, 14, 95)(s.level, s.magic),
+    formula: heals(8, 50, 14, 95),
   },
   intenseWoundCleansing: {
     healingSound: 'ultimate',
     name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 45, mana: 200, cooldown: 600,
-    formula: (s) => lm(16, 120, 24, 180)(s.level, s.magic),
+    formula: heals(16, 120, 24, 180),
   },
   // v0.7.25 (owner): no practice attack spell. Before level 8 you have Practice Healing and Practice Light,
   // a light around you for the night and the caves (the server's Light, utevo lux: level 8, 20 mana, 6 min).
@@ -26676,7 +26780,8 @@ function drawIcon(key, build) {
 }
 function pump() {
   pumping = true;
-  for (let n = 0; n < 4 && queue.length; n++) { const [k, b] = queue.shift(); try { drawIcon(k, b); } catch (e) { console.warn('icon', k, e); icons.set(k, ''); } }
+  const t0 = performance.now();      // up to four a frame, fewer when the device is slow: the game goes on meanwhile
+  for (let n = 0; n < 4 && queue.length && (!n || performance.now() - t0 < 6); n++) { const [k, b] = queue.shift(); try { drawIcon(k, b); } catch (e) { console.warn('icon', k, e); icons.set(k, ''); } }
   iconVersion++;
   if (queue.length) requestAnimationFrame(pump); else pumping = false;
 }
@@ -39373,6 +39478,7 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
 }
 // v0.7.156: icons drawn a size smaller (the small stone, so it reads apart from the stone)
 const SMALL_ICON = new Set([1294, 2111]);
+const touchUi = () => document.body.classList.contains('touch');
 class InventoryUI {
   constructor(inv, { onDrop, onDropPack, onLegend, toast, areaName, legendName, onClose, canUseClass, completedMissions, chestAccess }) {
     this.canUseClass = canUseClass; this.completedMissions = completedMissions;
@@ -39386,8 +39492,10 @@ class InventoryUI {
     el.addEventListener('mousedown', (e) => e.stopPropagation());
     document.body.appendChild(el);
     this.el = el;
-    el.addEventListener('click', (e) => this._click(e, false));
-    el.addEventListener('contextmenu', (e) => this._click(e, true));
+    el.addEventListener('click', (e) => { if (performance.now() - this.heldAt < 700) { this.heldAt = -1e9; e.preventDefault(); return; } this._click(e, false); });
+    el.addEventListener('contextmenu', (e) => { if (!touchUi()) this._click(e, true); });
+    this.heldAt = -1e9;
+    this._holdForOptions(el);
     // v0.7.69 (owner): drag and drop. Backpack items onto their equipment slot (only the right slot takes them),
     // worn items back into the backpack, and backpack <-> chest while the chest is open.
     el.addEventListener('dragstart', (e) => {
@@ -39534,6 +39642,19 @@ class InventoryUI {
     return null;
   }
 
+  // L20: a finger held on an item is a right-click. Moving it scrolls instead, and letting go afterwards doesn't use the item.
+  _holdForOptions(el) {
+    let t = 0, x = 0, y = 0;
+    const off = () => clearTimeout(t);
+    el.addEventListener('pointerdown', (e) => {
+      off(); if (e.pointerType !== 'touch' || !e.target.closest('[data-a^="bag:"], [data-a="slot:pack"]')) return;
+      x = e.clientX; y = e.clientY;
+      t = setTimeout(() => { this.heldAt = Infinity; this._click(e, true); }, 450);
+    });
+    el.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 12) off(); });
+    for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { off(); if (this.heldAt === Infinity) this.heldAt = performance.now(); });
+  }
+
   _click(e, right) {
     const b = e.target.closest('[data-a]');
     if (!b) { if (this.star && e.target.closest && e.target.closest('.tree-sky')) { this.star = null; this.render(); } return; }   // v0.7.284
@@ -39607,7 +39728,7 @@ class InventoryUI {
         const level = L.skills[key] || 10;
         return progress(SKILL_NAME[key], level, L.tries?.[key] || 0, triesForSkill(inv.current, key, level), 'training attempts');
       }).join('')}
-      <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill} (+${2 * L.attackSkill}% damage)</span><button class="spend" data-a="spend">Spend a level point (${L.points})</button></div>
+      <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill} (+${1.5 * L.attackSkill}% damage)</span><button class="spend" data-a="spend">Spend a level point (${L.points})</button></div>
       <small class="skill-note">${(() => { const c = inv.fistStunChance(); return c ? `Fist stun chance ${Math.round(c * 1000) / 10}% (creatures worth 100 exp or less).` : 'Fist fighting 20 gives your punches a chance to stun small creatures.'; })()}</small>
     </section>`;
   }
@@ -39706,7 +39827,7 @@ class InventoryUI {
     const slot = (k) => {
       const s = slotDef(k), id = L.equip[k];
       const label = k === 'weapon' && !id && leg ? leg.weapon : s.label;
-      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="true" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + ' (click to take off)' : label}" aria-label="${id ? esc(itemById(id).name) : label}">
+      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + ' (click to take off)' : label}" aria-label="${id ? esc(itemById(id).name) : label}">
         ${id ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
@@ -39716,7 +39837,7 @@ class InventoryUI {
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
-      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="true" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
+      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
     }
     // v0.7.116: the backpack is a Tibia container: its name and how full it is on top, the slots in rows you scroll
     const packIt = L.equip.pack && itemById(L.equip.pack);
@@ -39725,7 +39846,7 @@ class InventoryUI {
       : (inv.level < 8 ? `${size} slots: one more each level up to 8, then wear a bag or backpack for more` : `${size} slots · Equip a bag or backpack for more space`);
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
-      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="true" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
+      ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="${!touchUi()}" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, inv.chestSlotCount(i))}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
     // v0.7.125 (owner): no "Switch character" in the inventory: the class list shows only while the Oracle is asking (later also the Mainland)
     const legends = LEGENDS.filter((l) => this.canUseClass(l.key)).map((l) => {
       const d = inv.data.legends[l.key];
@@ -39752,7 +39873,7 @@ class InventoryUI {
           <div class="bgrid cont-grid" data-drop="bag:0">${bag}</div>
           <p class="inv-hint">${packNote}</p>
         </div>
-        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
+        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : touchUi() ? "Tap to use or wear · Hold your finger on an item for its options (safe pocket, loot list, drop) · Hold it on the backpack slot to drop the whole backpack" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
         ${this.partyHtml ? this.partyHtml() : ''}
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
@@ -41896,7 +42017,7 @@ class Build {
     d.t = (performance.now() - d.at) / 1000;   // wall-clock time, so a slow frame rate doesn't make the hold longer
     if (!held()) {
       this.demo = null;
-      if (d.act) d.act.run(); else this.toast('Hold ' + this.glyph('talk').replace(/<[^>]+>/g, '') + ' to demolish ' + this.pieceName(d.q));
+      if (d.act) d.act.run(); else this.toast('Hold ' + (this.glyph('talk').replace(/<[^>]+>/g, '') || 'the button') + ' to demolish ' + this.pieceName(d.q));
       return false;
     }
     if (!this.pieces.includes(d.q)) { this.demo = null; return false; }
@@ -41975,7 +42096,7 @@ class Build {
   }
   /** v0.7.125: the share of a piece's cost a repair takes: half its cost for a piece worn right down */
   repairCost(p) {
-    const c = this.cost(p.kind, TIERS.indexOf(p.tier)) || {}, f = 1 - p.hp / p.maxHp, out = {};
+    const c = this.cost(p.kind, TIERS.indexOf(p.tier), p) || {}, f = 1 - p.hp / p.maxHp, out = {};
     for (const [m, n] of Object.entries(c)) { const k = Math.ceil(n * f * 0.5); if (k > 0) out[m] = k; }
     return out;
   }
@@ -42057,9 +42178,10 @@ class Build {
     const top = this.top(p), y = p.kind === 'foundation' || p.kind === 'tri' ? p.y : p.y + 0.2;
     this.fx.flames(p.x + (Math.random() - 0.5) * 2.2, p.z + (Math.random() - 0.5) * 2.2, { y: Math.max(y, top - 1), radius: 0.4, count: 5, height: 1.1, embers: 1, smoke: Math.random() < 0.25, baseGlow: false });
   }
+  breakFx(p) { this.fx.burst(new THREE.Vector3(p.x, p.y + 1, p.z), 'physical', 22, 1.4); if (this.fx.darkPuff) this.fx.darkPuff(new THREE.Vector3(p.x, p.y + 0.8, p.z), 10, 1.2); }
   destroyPiece(p, why = 'destroyed') {
     if (!this.pieces.includes(p)) return;
-    if (this.fx) { this.fx.burst(new THREE.Vector3(p.x, p.y + 1, p.z), 'physical', 22, 1.4); this.fx.darkPuff && this.fx.darkPuff(new THREE.Vector3(p.x, p.y + 0.8, p.z), 10, 1.2); }
+    if (this.fx) this.breakFx(p);
     this.removePiece(p);
     let fell = 0;
     for (let changed = true; changed;) {
@@ -42174,14 +42296,14 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
       const L = this.decorList(), cur = this.decorSel();
       this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
         + `<span class="pc dbook">📖 Decor Book</span>`;
-      this.el.querySelector('.tier').textContent = 'Decorate · Q / E turn 45°';
+      this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : 'Decorate · Q / E turn 45°';
       this.el.querySelector('.help').textContent = 'Left click place · Q / E turn · 1–0, [ ] = decoration · tap G pick up · L back to building · B done';
       this.lastCost = ''; this.renderCost();
       return;
     }
     this.el.querySelector('.help').textContent = 'Left click place · Q / E rotate · 1–0, - = piece · Tab tier · tap G pick up (30 s) · hold G demolish · R repair · L decorate · B done';
     this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']'}</b>${p.short || p.name}</span>`).join('');
-    this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + ' (Tab)';
+    this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + (touchUi() ? '' : ' (Tab)');
     this.lastCost = ''; this.renderCost();
   }
   renderCost() {
@@ -42192,6 +42314,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
   status(t, bad) { const s = this.el.querySelector('.st'); if (s.textContent !== t) s.textContent = t; s.classList.toggle('bad', !!bad); }
 }
 
+const touchUi = () => document.body.classList.contains('touch');
 const BUILD_GUIDE = `
 <div class="group build-guide"><h4>How building works</h4>
 <p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land except inside the mainland town. Everything you build is saved.</p>
@@ -43079,7 +43202,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.442';   // v0.7.442: wrong and outdated texts Freddy found (F22)
+const VERSION = '0.7.444';   // v0.7.444 (CM): each class has its place in a fight, and home raids stop once you sail for the Mainland
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -43986,6 +44109,7 @@ class TouchControls {
     this.base = root.querySelector('#t-stick');
     this.knob = root.querySelector('#t-knob');
     this.R = 56;                // stick radius in px
+    this.hold = new Set();      // actions a finger holds down now (Input.held)
     this.bind();
   }
 
@@ -43995,6 +44119,7 @@ class TouchControls {
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.input.device = 'touch';
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();   // back to the game: the keyboard goes away
       const leftSide = e.clientX < window.innerWidth * 0.45;
       if (leftSide && !this.stick) {
         this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
@@ -44048,10 +44173,11 @@ class TouchControls {
       el.addEventListener('pointerup', off);
       el.addEventListener('pointercancel', off);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });   // no click afterwards on the panel that opened under the finger
     };
     btn('#t-jump', () => { this.input.latched.jump = true; this.state.jumpHeld = true; }, () => { this.state.jumpHeld = false; });
     btn('#t-roll', () => { this.input.latched.dodge = true; });
-    btn('#t-attack', () => { this.input.latched.attack = true; });
+    this.press(this.root.querySelector('#t-attack'), 'attack');
     btn('#t-spell', () => { this.input.latched.spell = true; });
     btn('#t-heal', () => { this.input.latched.heal = true; });
     btn('#t-rune', () => { this.input.latched.rune = true; });
@@ -44061,6 +44187,23 @@ class TouchControls {
     btn('#t-view', () => { this.input.latched.camera = true; });
     btn('#t-menu', () => { this.input.latched.menu = true; });
     btn('#t-zoom', () => { this.input.latched.zoomCycle = true; });
+  }
+
+  // An element that is a key: pressed and held like the key for this action on a keyboard. Sliding the finger looks round (or
+  // points on the command wheel) meanwhile. The element may go away under the finger, so letting go is heard on the window.
+  press(el, action) {
+    let id = null, x = 0, y = 0;
+    const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+    el.addEventListener('touchstart', stop, { passive: false });   // no click afterwards on whatever opened under the finger
+    el.addEventListener('contextmenu', stop);
+    el.addEventListener('pointerdown', (e) => {
+      stop(e); if (id !== null) return;
+      id = e.pointerId; x = e.clientX; y = e.clientY;
+      this.input.device = 'touch'; this.input.latched[action] = true; this.hold.add(action); el.classList.add('on');
+    });
+    const off = (e) => { if (e.pointerId === id) { id = null; this.hold.delete(action); el.classList.remove('on'); } };
+    window.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.state.lookX += e.clientX - x; this.state.lookY += e.clientY - y; x = e.clientX; y = e.clientY; });
+    window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off);
   }
 
   syncSprint() { this.root.querySelector('#t-sprint').classList.toggle('active', this.state.sprint); }
@@ -46770,9 +46913,16 @@ class Raids {
   }
   developed(P) { return P.pieces.length >= 3 || P.animals.length >= 2 || P.chest.length >= 3; }
 
+  /** v0.7.444 (CM: "Stop raids after sailing"): once you sailed for the Mainland you can't go back to defend the island */
+  over() { return !!this.ctx.inv.data.leftTutorial; }
+  callOff() {
+    if (this.live) this.finishLive('left');
+    if (this.s.pending) { this.s.pending = null; this.save(); }
+  }
   // ---------------------------------------------------------------- the clock
   update(dt) {
     const c = this.ctx, area = c.area(), home = area === RAID_CONFIG.home, now = Date.now();
+    if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
     this._t += dt;
     // a pending away-raid: counts down in real time, whatever you do
     const pend = this.s.pending;
@@ -50143,7 +50293,7 @@ function updateRunes(dt) {
       damageCreature(c, f.def.damage, { element: f.def.element, blockArmor: false }, 0.3);
     }
     if (playerFieldCd <= 0 && !health.dead && Math.hypot(ctrl.pos.x - f.x, ctrl.pos.z - f.z) < 0.6 && Math.abs(ctrl.pos.y - f.y) < 1) {
-      playerFieldCd = 2; hurt(f.def.damage);
+      playerFieldCd = 2; hurt(f.def.damage, null, { field: true });
       if (f.kind === 'poison') poisonPlayer(8);
     }
   }
@@ -50277,6 +50427,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (build.active) { build.setActive(false); hud.toast('You were attacked: build mode off'); }
   amount = Math.max(1, Math.round(amount));
   if (opts.by && !opts.by.adventurer && !opts.by.netPlayer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
+  if ((opts.by || opts.field) && !opts.counted) amount = COMBAT_RULES.classTakes(classKey(), amount);   // v0.7.444 (CM): a Knight takes the most hits
   const guard = buff('guard');
   if (guard) amount = Math.max(1, Math.round(amount * guard.mul));
   // v0.7.177 (melee): a raised shield (or two-hander) stops most of a blow from the front; raised just in time, it parries
@@ -50305,6 +50456,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
       }
       const it = shield ? inv.equipped('shield') : inv.equipped('weapon'), def = (it && it.defense) || 0;
       let cut = shield ? Math.min(BLOCK.shieldMax, BLOCK.shieldBase + def / 100 + 0.01 * (sh - 10)) : Math.min(BLOCK.weaponMax, BLOCK.weaponBase + def / 150);
+      cut = COMBAT_RULES.classBlock(classKey(), cut);   // v0.7.444
       // v0.7.283 (L: "when holding block with the shield it gives 20% more blocking if youre holding 'block' while being hit"):
       // the raised shield (LT stance or Block) stops `cut` of the blow; with Block held as well it stops 20% more (at most 95%)
       if (shield && blockState.held) cut = Math.min(0.95, cut * 1.2);
@@ -50915,7 +51067,7 @@ inv.onLevelUp = (level, previous) => {
   spellFx.celebrateLevel(chestPos(1.25), milestone);
   spellFx.text(chestPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
-  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. Press K to spend your skill point.`, 3);
+  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. ${input.device === 'touch' ? 'Open your backpack' : 'Press K'} to spend your skill point.`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
 };
 // v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
@@ -51595,7 +51747,7 @@ function questRows() {
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands on your Home Island and in every town.`]
       : ['Choose a class', classOpen() ? 'Unlocked. Talk to the Oracle on your Home Island or in any town.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? inv.data.leftTutorial ? 'Hunt done. Go back to the Oracle: she stands in every town.' : 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}`]]; })(),
-    ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Mainland, by the temple) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
+    ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Lootalulu\'s dwarven city, by the depot) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
 }
 function openQuestLog() {
@@ -51626,7 +51778,7 @@ const questSound = () => sfx.play('quest_complete', { vol: 0.8, exact: true });
 npcs.onGift = itemSound;
 // v0.7.140: coins that don't fit in the backpack (change, rewards) go to the chest
 inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} gold in coins went to your chest.`, 3);
-npcs.talkKey = () => (input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
+npcs.talkKey = () => (input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
 function spawnMapNpcs(meta, reservedName) {
   const defs = NPCS;
   const placed = new Set();
@@ -51685,24 +51837,24 @@ function spawnAreaNpcs(key) {
     cap.x >= box.min[0] && cap.x <= box.max[0] && cap.z >= box.min[2] && cap.z <= box.max[2]);
   // The helm belongs to the boat layout. A shore marker is only useful if there is no deck.
   const placed = spawnMapNpcs((world.home || world.rook)?.meta, deck ? 'Captain Seahorse' : undefined);
-  // Cipfried stands at the north end of the temple, facing the spawn
-  if (key === 'rookgaard' && !placed.has('Cipfried')) npcs.spawn('Cipfried', 3, -4, 0, areaGroup, world, 'monk').catch((e) => console.error('NPC', e));
   // Grizzly Adams (Killing in the Name of): v0.7.322 (Freddy: "Grizzly adams should spawn in the rolling hills area on Kyra island"):
   // Kyra's map places him (a gameplay.npc marker on top of the Rolling Hills, Map\New_Island.cmworld); he no longer stands by the old temple here
   // v0.7.22: Xodet's magic shop (runes, potions, wands, rods), just south of the temple
   if (key === 'rookgaard' && !placed.has('Xodet')) { const xs = findStandSpot(world, 0, 5, { area: key, maxR: 8 }); npcs.spawn('Xodet', xs.x, xs.z, Math.PI, areaGroup, world, 'sorcerer').catch((e) => console.error('NPC', e)); }
-  // v0.7.116 (owner): Farmer John sells seeds and farm tools on the Mainland, east of the temple (a map can place him instead)
   // v0.7.140: Paulie the banker, west of the temple (a map can place him, or Naji, anywhere: World Editor > Game > Banker spawn)
   if (key === 'rookgaard' && !placed.has('Paulie')) { const ps = findStandSpot(world, -9, 6, { area: key, maxR: 10 }); npcs.spawn('Paulie', ps.x, ps.z, Math.PI / 2, areaGroup, world, 'none').catch((e) => console.error('NPC', e)); }
-  // v0.7.153 (owner: "the mirn ring is something later on for the mainland area, the only npc thats going to be on the tutorial island
-  // is captain seahorse for now and the oracle"): Professor Nullius stands on the Mainland, south-east of the temple (a map can place him)
-  if (key === 'rookgaard' && !placed.has('Professor Nullius')) { const ns = findStandSpot(world, 9, 12, { area: key, maxR: 10 }); npcs.spawn('Professor Nullius', ns.x, ns.z, -Math.PI * 0.75, areaGroup, world, 'none').catch((e) => console.error('NPC', e)); }
-  if (key === 'rookgaard' && !placed.has('Farmer John')) { const fs = findStandSpot(world, 9, 6, { area: key, maxR: 10 }); npcs.spawn('Farmer John', fs.x, fs.z, -Math.PI / 2, areaGroup, world, 'none').catch((e) => console.error('NPC', e)); }
   // Captain Seahorse: on the deck of the Home Island boat, and on the shore by the Rookgaard ship (west coast)
   if (key === 'island' && world.home) {
     // v0.7.109: at the helm of his boat at the north tip of the Hunting Island's east beach, behind the wheel
     npcs.spawn('Captain Seahorse', HUNT_DOCK.x, HUNT_DOCK.z, HUNT_DOCK.facing, areaGroup, world, 'none', { y: HUNT_PORT.boat.top }).catch((e) => console.error('NPC', e));
     const f = HUNT_DOCK.facing, wh = shipWheel(HUNT_DOCK.x + Math.sin(f) * 1.05, HUNT_PORT.boat.top, HUNT_DOCK.z + Math.cos(f) * 1.05); wh.rotation.y = f; areaGroup.add(wh);
+  }
+  // v0.7.443 (CM: "Move them to Lootalulu"): Farmer John (seeds, tool upgrades), Cipfried (blessings, enchanting) and Professor Nullius
+  // (the MIRN ring) stood on the old mainland, where no ship goes. Now they're round the depot square of the dwarven city
+  if (key === 'lootalulu') for (const [nm, x, z, f, look] of [['Farmer John', 34, -62, -Math.PI / 2, 'none'], ['Cipfried', 14, -68, Math.PI / 2, 'monk'], ['Professor Nullius', 38, -68, -Math.PI / 2, 'none']]) {
+    if (placed.has(nm)) continue;
+    const sp = findStandSpot(world, x, z, { area: key, maxR: 5 });
+    npcs.spawn(nm, sp.x, sp.z, f, areaGroup, world, look, { surface: true }).catch((e) => console.error('NPC', e));
   }
   // v0.7.320 (Freddy): Pickle (gems and ore) and Fickle (tools), either side of the depot in Lootalulu's dwarven city, facing the street
   if (key === 'lootalulu') for (const [nm, x, z, f] of [['Pickle', 21.5, -70, Math.PI / 2], ['Fickle', 31.5, -70, -Math.PI / 2]]) {
@@ -52049,11 +52201,11 @@ function levelNotices() {
       ['Player vs player', `From level ${PROTECT_LEVEL} other players can attack you on the Mainland, and you can attack them (never on your island). Attack an innocent player and your eyes glow white; kill one and they turn red: you're wanted, with a bounty on your head.`],
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
       ['Boats', `Clear Captain Seahorse's voyage quest to reach the Hunting Island.`],
-      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, wolves after your animals, and worse later. Build walls and pens.`],
+      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, wolves after your animals, and worse later. Build walls and pens. They stop when you sail for the Mainland.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
-  if (lv >= RAID_CONFIG.minLevel && !seen('raidsOn' + RAID_CONFIG.minLevel)) { mark('raidsOn' + RAID_CONFIG.minLevel); setTimeout(() => hud.toast(`Level ${RAID_CONFIG.minLevel}: Home raids can now happen.`, 4), notices['pvpSoon' + PROTECT_LEVEL] > Date.now() - 2000 ? 6000 : 0); }
+  if (!raids.over() && lv >= RAID_CONFIG.minLevel && !seen('raidsOn' + RAID_CONFIG.minLevel)) { mark('raidsOn' + RAID_CONFIG.minLevel); setTimeout(() => hud.toast(`Level ${RAID_CONFIG.minLevel}: Home raids can now happen.`, 4), notices['pvpSoon' + PROTECT_LEVEL] > Date.now() - 2000 ? 6000 : 0); }
 }
 setTimeout(() => levelNotices(), 4000);
 if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 7000);
@@ -52798,7 +52950,7 @@ function mountTame(c) {
   creatures.poof(c.x, y, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
   sfx.play('skill_up', { vol: 0.7, exact: true });
-  const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  const btn = input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
   hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
 }
 // v0.7.356 (CM: "there also needs to be an option to give mounts under the developer menu"): the dev menu's Lab tools ›
@@ -52816,7 +52968,7 @@ async function devGiveMount(kind) {
   const rec = newPetRec(kind); petCmd(rec).group = 'mounts';
   creatures.makePet(c); applyPetStats(c, addPet(rec), true); inv.changed();
   creatures.poof(c.x, c.y + 0.3, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
-  const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  const btn = input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
   hud.toast(`You have ${anOf(kind.toLowerCase())} mount (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3);
 }
 // where you sit on its back: a ray down onto its mesh at its middle, as a height above its feet (and a step back from its middle)
@@ -53256,7 +53408,7 @@ function useShard(i, it) {
   hud.toast(`Your ${k.toLowerCase()} goes into the soul shard.`, 1.8);
   return null;
 }
-function attackKeyName() { return input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
+function attackKeyName() { return input.device === 'touch' ? 'Slash' : input.device === 'gamepad' ? (padLayout().attack || 'RT') : keyName((settings.data.bindings.attack || ['Mouse0'])[0]); }
 // v0.7.73 (owner): crops on farm plots, Stardew style (game/crops.js draws, game/crops-core.js holds the rules).
 // v0.7.74: real-time growth (hours) and the basic tool set: hoe, watering can, pick, scythe / sickles, axe.
 // Every farm change is an action sent to crops.act() - the same call a live-world server will answer later.
@@ -53389,7 +53541,7 @@ function toolTalk(k) {
   if (!/^tool-(up|bless|salvage)/.test(t)) return null;
   const bless = t.startsWith('tool-bless'), salvage = t.startsWith('tool-salvage'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
   // v0.7.137 (owner: "Enchanting items can only happen once getting to the mainland area")
-  if (bless && areaKey !== 'rookgaard') return { text: 'Enchanting is only done on the Mainland.' };
+  if (bless && areaKey !== 'rookgaard' && areaKey !== 'lootalulu') return { text: 'Enchanting is only done on the Mainland.' };
   const owned = Object.keys(FT.FARM_TOOLS).filter(ownsTool);
   if (!kind) {
     if (!owned.length) return { text: bless || salvage ? 'Bring me a farm tool first.' : "You don't have any farm tools yet. Have a look at my shop first!" };
@@ -54220,6 +54372,7 @@ function updateMirn(dt) {
   if (inv.L.equip.ring !== MIRN || !hud.started || health.dead) return;
   const s = mirnState(inv.L); if (s.left <= 0) return;
   s.left = Math.max(0, s.left - dt);
+  if (ONLINE) return;   // the server's clock counts, and it says so
   if (!s.warned && s.left < 600 && s.left > 0) { s.warned = true; hud.toast('Your MIRN ring is running low: about 10 minutes left.', 3); }
   if (s.left <= 0) { hud.toast('Your MIRN ring is drained. Professor Nullius on the Mainland can recharge it.', 4); inv.changed(); }
   if ((mirnSaveT -= dt) <= 0) { mirnSaveT = 15; inv.changed(); }
@@ -54919,7 +55072,7 @@ function onSocial(m) {
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
     if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
-    hurt(+m.dmg || 1, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
+    hurt((+m.dmg || 1) * COMBAT_RULES.PVP_SHARE, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
   } else if (m.t === 'pheal') {   // a party member's Mass Healing
     if (health.dead || !inParty(from)) return;
     const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
@@ -56220,6 +56373,7 @@ function floorSpot(tx, ty, z) {
     const x = LV.wx(x0), zz = LV.wx(y1);
     const s = world.surfaceAt(x, zz, y0 + (z === 7 ? 3 : 0.6)).h;
     if (!(s > -Infinity)) continue;
+    if (z === 7 && world.terrainHeight(x, zz) > s + 0.5) continue;   // a rock inside a hill: you'd fall out of the map from there
     if (z === 7 ? (s < -1.2 || s > 4 || world.isDeepWater(x, zz)) : Math.abs(s - y0) > 0.7) continue;
     let blocked = false;
     for (const b of world.near(x, zz)) {
@@ -57125,9 +57279,10 @@ if (ONLINE) {
   // the server's raids in the game's own windows: the countdown, what a raider takes, and the report at the end
   let raidWarn = null;
   raids.update = () => {
+    if (raidWarn && raids.over()) { raidWarn = null; raidBanner(null); }   // you sailed away for good
     if (!raidWarn) return;
     const secs = (raidWarn.at - Date.now()) / 1000;
-    if (secs <= 0) raidWarn = null;
+    if (secs <= 0) { raidWarn = null; if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
     raidBanner(raidWarn, secs, areaKey === RAID_CONFIG.home);
   };
   net.ctx.raid = (m) => {
@@ -57181,7 +57336,7 @@ if (ONLINE) {
     if (!dmg) { if (!soak) spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
     health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
     const buffs = magic.buffs; magic.buffs = {};        // the server has already counted Protector and the magic shield
-    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special' || hard, noShield: true }); } finally { magic.buffs = buffs; }
+    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special' || hard, noShield: true, counted: true }); } finally { magic.buffs = buffs; }
     spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
   };
   // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did
@@ -57535,9 +57690,11 @@ if (ONLINE) {
       if (off.length) D.addons = { ...D.addons, [voc]: Object.fromEntries(off.map((id) => [id, false])) };
       settings.save();
     }
+    hud.toast('Putting on ' + (OUTFITS.find((x) => x.key === voc) || OUTFITS[0]).name + '…', 1.2);
     return setOutfit(voc, true).then(() => {
       if (state.outfit !== voc) return;
-      hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4);
+      hud.toast('Outfit: ' + state.outfitName, 1.6);
+      setTimeout(() => hud.toast(m.fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${inv.L.mlvl || 0}.`, 2.4), 1700);
     });
   };
   const arrive = net.ctx.arrive;
@@ -57587,35 +57744,65 @@ if (ONLINE) {
   }
   // the crafting bench: the server makes it, and the panel shows your things again when they come back
   {
+    let made = null;      // what we asked for: shown over your head once it's there, as in single player
+    const levels = (id) => (inv.L.upg && inv.L.upg[id]) || 0;
     craftItem = (r) => {
       if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
       const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
+      made = { id: r.id, n: inv.L.bag.includes(r.id) ? inv.count(r.id) : 0 };
       net.ask({ t: 'craft', id: r.id }); return null;
     };
     upgradeItem = (slot) => {
       const u = upgradeInfo(slot), miss = u.cost ? craftMissing(u.cost) : ''; if (miss) return 'Needs ' + miss;
+      made = u.it ? { id: u.it.id, lv: levels(u.it.id) } : null;
       net.ask({ t: 'craft', slot }); return null;
     };
     const act = craftDo; craftDo = () => { act(); if (!craftUI.msgBad) craftUI.msg = ''; };    // the server's answer shows on screen
-    const show = items._show; items._show = function () { show.call(this); if (craftUI.open) renderCraft(); };
+    const show = items._show; items._show = function () {
+      show.call(this);
+      const m = made, name = m && itemById(m.id).name;
+      if (m && m.lv == null && inv.L.bag.includes(m.id) && inv.count(m.id) > m.n) {
+        made = null; spellFx.text(chestPos(2.1), '+1 ' + name, '#ffd27a', { h: 0.16 });
+        try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+      } else if (m && m.lv != null && levels(m.id) > m.lv) {
+        made = null; spellFx.heal(chestPos(0), { color: 0xffc94a }); spellFx.text(chestPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
+      }
+      if (craftUI.open) renderCraft();
+    };
   }
   // quests: the server keeps them, and these follow what it says
   {
     // the calling card: the server counts, the game works out what that unlocks (and only says so when it's new)
-    let unlocked = null;
+    let unlocked = null, known = null;
     const cardFollow = () => {
       const quiet = !unlocked, c = inv.data.card = { k: 0, p: 0, d: 'driftwood', ...inv.data.card, ...unlocked };
       cardCheck(quiet);
       unlocked = { seen: c.seen, stats: c.stats };
     };
-    items.forgetCard = () => { unlocked = null; };
+    items.forgetCard = () => { unlocked = known = null; };
     teleported = true;                       // the server's boat checks the voyage supplies: nobody is sent back from here
+    // the sound and the words over your head that the game itself gives when a quest moves on
+    const news = () => {
+      const D = inv.data, L = inv.L, was = known, q = known = {
+        L, bag: !!L.seahorseBag, net: L.quests && L.quests.net && L.quests.net.s === 'done', mirn: L.mirn && L.mirn.quest === 'done', home: (L.homeQuest || {}).step || 0, chart: !!(L.homeQuest || {}).chart, cave: !!(L.homeQuest || {}).cave,
+        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0,
+      };
+      if (!was) return;
+      const say = (text, color = '#ffe27a') => { try { spellFx.text(chestPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
+      if (q.voyage && !was.voyage || q.missions > was.missions) questSound();
+      if (q.trial && !was.trial) { itemSound(); say('+2 hours of training', '#ffd27a'); }
+      if (q.gifts > was.gifts) itemSound();
+      if (was.L !== L) return;                 // another class: its own quests
+      if (q.bank > was.bank && npcs.talking && npcs.talking.def.banker && npcs.bank.onDeposit) npcs.bank.onDeposit();
+      for (const [k, text] of [['bag', '+1 bag'], ['net', '+1 ' + itemById(TRAINING_NET).name], ['mirn', '+1 MIRN ring'], ['chart', '+ Gully\'s sea chart'], ['cave', '+ 2 rare decorations']]) if (q[k] && !was[k]) { itemSound(); say(text); }
+      if (q.home > was.home) { questSound(); const text = { 1: '+1 quest point', 2: 'Deed to Settler\'s Isle', 6: '+2 quest points' }[q.home]; if (text) say(text); }
+    };
     const show = items._show, context = hqContext;
     const follow = () => {
       const v = inv.data.voyageQuest || {}; voyageQuest.rats = v.rats || 0; voyageQuest.completed = !!v.completed;
       const k = inv.data.kitno || {}; kitno.s = { m: k.m || 0, active: !!k.active, count: { ...k.count } };   // Grizzly Adams' missions
       if (inv.data.leftTutorial) inv.data.mainlandReached = true;
-      cardFollow();
+      cardFollow(); news();
       if (areaLoading || !world || !hqHere) return;
       const s = hqState();
       if (areaKey === 'newisland' && s.step === 3 && !s.chart && !hqHere.chest) hqOnArea('newisland');
@@ -59470,6 +59657,7 @@ function lootAll() {
 const lootPrompt = document.createElement('div');
 lootPrompt.id = 'interaction-prompt'; lootPrompt.className = 'loot-prompt'; lootPrompt.hidden = true;
 document.body.appendChild(lootPrompt);
+if (TOUCH) for (const el of [npcs.prompt, lootPrompt, build.prompt]) input.touch.press(el, 'talk');   // L20: the prompt is the button
 let glintT = 0;
 function updateLoot(dt) {
   glintT -= dt;
@@ -59483,12 +59671,12 @@ function updateLoot(dt) {
   const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
   lootPrompt.hidden = !act;
   placeBuildPanel();
-  if(act?.loot){
+  if(act?.loot && !TOUCH){
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
     if(bars){lootPrompt.style.top=Math.max(0,bars.top-5)+'px';lootPrompt.style.bottom='auto';lootPrompt.style.transform='translate(-50%,-100%)';}
   }else{lootPrompt.style.top='';lootPrompt.style.bottom='';lootPrompt.style.transform='';}
   if (act) {
-    const key = input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
+    const key = input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
   }
@@ -59930,7 +60118,7 @@ function fireShot(move) {
       if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
       magic.mana -= cost;
       { const up = inv.addManaSpent(cost); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }
-      dmg = rollWand(spec.min, spec.max);
+      dmg = Math.round(rollWand(spec.min, spec.max) * COMBAT_RULES.wandPower(classKey(), kit.magic));   // v0.7.444: grows with magic level
       wandLast = { id: w.id, cost, dmg, el: spec.el, heavy: !!move.heavy };
     } else dmg = 8 + Math.floor(Math.random() * 11) + inv.level;   // a wand the table doesn't know: the old flat roll
     if (move.heavy) dmg = Math.round(dmg * SHOTS.wand.heavyMul);
@@ -60004,7 +60192,7 @@ function fireShot(move) {
   const need = Math.max((ammo && ammo.level) || 0, BOW_LEVEL[w.id] || 0), under = lvl < need;
   if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo && ammo.level === need ? ammo.name + 's' : 'this ' + w.name} properly: half damage until then.`, 2.4); }
   let mul = k * (under ? 0.5 : 1);
-  if (move.shot === 'bow') mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power);   // v0.7.147: a half-drawn bow hits softer
+  if (move.shot === 'bow') mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * COMBAT_RULES.bowPower(classKey(), lvl);   // v0.7.147: a half-drawn bow hits softer
   const physAtk = move.shot === 'throw' ? (w.attack || 20) * SHOTS.throw.mul : ammo.atk + (w.attack || 0);
   const elAtk = ammo && ammo.el ? ammo.elAtk + (w.attack || 0) : 0;
   const phys = Math.max(1, Math.round(rollDamage(lvl, sk, physAtk) * mul));
@@ -62057,7 +62245,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344

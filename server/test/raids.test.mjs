@@ -75,10 +75,11 @@ test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => 
   assert.deepEqual(at(39), at(30));
   assert.ok(at(40).includes('fire'));
   // the game page's own clock: level 19 never gets one, level 20 does
-  const tries = (lvl) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
-    Object.assign(R, { ctx: { level: () => lvl, maxLevel: () => 99, area: () => 'island' }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
+  const tries = (lvl, sailed = false) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
+    Object.assign(R, { ctx: { inv: { data: { leftTutorial: sailed } }, level: () => lvl, maxLevel: () => 99, area: () => 'island' }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
     R.update(1); } finally { Math.random = random; } return n; };
   assert.equal(tries(19), 0); assert.equal(tries(20), 1);
+  assert.equal(tries(20, true), 0, 'none once you sailed for the Mainland');
 });
 
 test('raids: coins taken from the chest leave the slots of what is left', () => {
@@ -218,4 +219,24 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   assert.deepEqual(m.report.stolen, [{ id: one.carrying.id, n: 1 }]);
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
+});
+
+test('raids: none once you sailed for the Mainland, and one on its way is called off (CM)', async (t) => {
+  const { ctx, until, join } = await setup(t);
+  const a = await join('Dagny');
+  await base(ctx, a, until);
+  const inv = inventoryOf(ctx, a.session);
+  assert.equal(ctx.raids.start(a.session, 'goblin', { away: true }), null);
+  assert.ok(ctx.raids.of(a.session).pending);
+  change(ctx, [a.session], () => { inv.data.leftTutorial = true; inv.changed(); });
+  await until('called off', () => !ctx.raids.of(a.session).pending);
+  // and one already going on ends without taking anything more
+  change(ctx, [a.session], () => { inv.data.leftTutorial = false; inv.changed(); });
+  assert.equal(ctx.raids.start(a.session, 'goblin'), null);
+  ctx.raids.of(a.session).pending.at = Date.now();
+  await until('raiders', () => ctx.raids.of(a.session).live);
+  const chest = JSON.stringify(inv.data.chest);
+  change(ctx, [a.session], () => { inv.data.leftTutorial = true; inv.changed(); });
+  await until('over', () => !ctx.raids.of(a.session).live);
+  assert.equal(JSON.stringify(inv.data.chest), chest);
 });

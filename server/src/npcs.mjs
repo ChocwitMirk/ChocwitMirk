@@ -17,10 +17,11 @@ const NOT_YET = "I can't help you with that online yet.";
 // Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
 // clear spot]. test/npcs.test.mjs fails if the game moves one of them.
 export const STANDING = {
-  rookgaard: [['Cipfried', 3, -4, 0], ['Xodet', 0, 5, 8], ['Paulie', -9, 6, 10], ['Professor Nullius', 9, 12, 10], ['Farmer John', 9, 6, 10], ['Captain Seahorse', -120.5, 59.5, 0]],
+  rookgaard: [['Xodet', 0, 5, 8], ['Paulie', -9, 6, 10], ['Captain Seahorse', -120.5, 59.5, 0]],
   // the home island quest's people (HQ_NPCS in the game's main script, hq.mjs)
   // Pickle and Fickle sell beside the depot
-  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5], ['Pickle', 21.5, -70, 5], ['Fickle', 31.5, -70, 5]],
+  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5], ['Pickle', 21.5, -70, 5], ['Fickle', 31.5, -70, 5],
+    ['Farmer John', 34, -62, 5], ['Cipfried', 14, -68, 5], ['Professor Nullius', 38, -68, 5]],
   newisland: [['First Mate Gully', 61, 236, 5]],
   homestead: [['Old Hester', -3.5, 11, 5]],
   // by the campfire on the Home Island (placeHomeLandmarks): Farmer John's catalog, and the Oracle's statue on the hilltop
@@ -129,6 +130,7 @@ function conversation(ctx, session, name) {
       if (k.action === 'kitno') {   // Grizzly Adams' missions (quests.mjs): the game's own talk, the state in the character's progress
         this.kitno = kitnoOf(ctx, session);
         this.onReward = (r) => missionReward(ctx, session, r);
+        this.toast = (text) => session.send({ t: 'sys', kind: 'note', text });   // how far you are, when you ask too early
         Npcs.prototype.run.call(this, who, k);
         return;
       }
@@ -184,7 +186,7 @@ function speak(session, msg, ctx) {
   }
   if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK)) throw new Refuse('Go closer to talk.');
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
-  if (t?.npc.name !== msg.npc) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
+  if (t?.npc.name !== msg.npc || msg.open) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
   const { talk, npc } = t;
 
   if (msg.say !== undefined) {

@@ -3,6 +3,20 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.140 (2026-12-23)
+
+- `CLASS_ROLE` in `app/sim/combat-rules.js`: what a class takes and blocks, how wands grow with magic level and bows with level. Blows between players do half (`PVP_SHARE`).
+- No home raids once a player has sailed for the Mainland (`Raids.over()`). One on its way, or going on, ends without taking anything more.
+
+## 0.0.139 (2026-12-23)
+
+Update the page and the server together: the page needs the new `note` messages.
+
+- Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city (`src/npcs.mjs`), and enchanting works there (`src/tools.mjs`).
+- **L21** New `note` kind of the `sys` message: a line for the chat and the screen. ([PR 604](https://github.com/ChocwitMirk/ChocwitMirk/pull/604))
+- **L22** Raiders follow only the raid's rules at your walls, pieces land where the outline shows, and `pieces` says what was hit (`hits`). ([PR 606](https://github.com/ChocwitMirk/ChocwitMirk/pull/606))
+- **L23** Both map files: a path to the dragon lair, steps and bridges. `test/reach.test.mjs` walks all six maps at the hero's 50 degrees. ([PR 608](https://github.com/ChocwitMirk/ChocwitMirk/pull/608))
+
 ## 0.0.138 (2026-12-23)
 
 - Damage follows the game's new rules (`pointPower` in `app/sim/combat-rules.js`, `SHOTS.bow.mul` and `soft`): skills count for more, level points for less.

@@ -54,7 +54,7 @@ function message(ctx, me) {
     pickup: () => ({ gid: one(objects) }),
     loot: () => ({ corpse: one(nids), ...(rnd() < 0.5 ? { all: true } : { slot: int(0, 5) }) }),
     pet: () => { const op = one(['catch', 'feed', 'ride', 'off', 'shard', 'order', 'order']); return { op, ...(op === 'order' ? { order: one(PET_ORDERS), nids: [one(nids)], val: one([word().slice(0, 40), 2, true]), foe: one(nids), x: P.x + near(), y: P.y, z: P.z } : { nid: one(nids), item: one([13173, 40062, 1]) }) }; },
-    npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: one(['hi', 'trade', 'deposit all', 'upgrade', 'enchant', 'salvage', 'hoe', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
+    npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: 'hi', open: true }, { say: one(['hi', 'trade', 'deposit all', 'upgrade', 'enchant', 'salvage', 'hoe', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
     piece: () => ({ op: one(['remove', 'repair', 'open', 'close']), id: one(objects) }),
     gather: () => ({ yaw, ...(rnd() < 0.5 && { axe: true }) }),

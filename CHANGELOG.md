@@ -1,3 +1,22 @@
+## 2026-12-23 17:50 ET · Claude · Looting Legends v0.7.444: each class has its place, and no raids after sailing
+- **Damage** (CM: "Sorcerers should be the highest DPS class followed right behind paladins ... Druids have lowest dps"): wands and rods grow with magic level, a Sorcerer's much more than a Druid's. A Ranger's bow grows with level. A trained Knight does about a quarter less than before: each skill level adds 4% to a blow (it was 6%), and a level point adds 1.5% (it was 2%), for every class.
+- **Taking hits** (CM: "knights should be the strongest class as far as taking hits"): a Knight takes 25% less from every hit, a Ranger 15%, a Druid 7%. Blocking stops the most for a Knight, then a Ranger, a Druid and a Sorcerer.
+- **Healing** (CM: Druids have "amazing healing capabilities"): a Druid's healing spells give half as much again, to the party too.
+- **Blows between players do half**, so a duel lasts about twice as long.
+- **Home raids stop once you sail for the Mainland** (CM: "Stop raids after sailing"), and one on its way is called off.
+- Single player and online. Files: the game page, server/src/{combat,pvp,raids}.mjs and tests. Server 0.0.140.
+- Rollback revision: `061a19d`
+
+## 2026-12-23 17:45 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.443: play by touch, three people move to Lootalulu, and quests and raids online
+- **Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city** (CM: "Move them to Lootalulu"), by the depot square. So seeds, tool upgrades, enchanting, blessings and the MIRN ring's recharge can be reached after sailing. Professor Nullius got a suit.
+- **Phones and tablets:** the prompt itself is the button (talk, loot, open, ride, harvest), a tap on the chat line opens the chat, and no bar covers a button. (L20, PR 598)
+- **Quests online** show progress, rewards and answers on the screen with their sounds, as in single player. (L21, PR 604)
+- **Building and raids online:** raiders no longer hit walls twice as often as they should, and pieces land exactly where the outline shows. In single player too, repairing a decoration costs its own materials. (L22, PR 606)
+- **New ways:** a path up to Kyra's dragon lair, steps at Kyra's quay, bridges to the pirate isles and to the isle south of the Hunting Island. The old mainland no longer lets you fall out of the map. (L23, PR 608)
+- Five test reports from Freddy. (PRs 601, 602, 603, 605, 607)
+- Update the page and the server together. Server 0.0.139.
+- Rollback revision: `8fbee75`
+
 ## 2026-12-23 14:42 ET · Claude · Looting Legends v0.7.442: wrong and outdated texts
 - Hilda Hammerhand sends you to the right mine entrance, the class texts say the Oracle stands in every town, the shears say shearing isn't in the game yet, and "Drunkenness" is spelled right. (found by Freddy, F22)
 - Files: games/looting-legends-playtest/index.html, TASKS.md. No server change.

@@ -8,6 +8,29 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 5:52 PM Eastern · for Freddy** · Seven more jobs, F33 to F39, so there's always a next one.
+
+- Order: F32 first, then F27 to F31, then F33 to F39. **When one is finished, start the next at once.** No need to wait for a merge or an answer.
+- If something stops you in a job, write down what, hand in what you have, and go on with the next.
+- Water showing inside boats, the texture of Kyra's houses and the rocks round the dragon lair are being fixed now, so no need to report those.
+
+**2026-12-23, 5:50 PM Eastern · for Levi's Claude and Freddy** · CM decided what each class is for (game v0.7.444, server 0.0.140).
+
+- **Damage:** Sorcerer first, the Ranger right behind, then the Knight, then the Druid. **Taking hits and blocking:** Knight, Ranger, Druid, Sorcerer.
+  **Healing:** a Druid's healing spells give half as much again. Blows between players do half.
+- The numbers are in `CLASS_ROLE` in `app/sim/combat-rules.js`, for the page and the server. If you change combat code, use them and don't write your own.
+- A trained skill now adds 4% a level to blows (it was 6%) and a level point 1.5%, so the numbers in F25 are from before.
+- **Home raids stop for good once a player sails for the Mainland** (CM). Raids on the Home Island before that stay, so L30 still counts.
+- **Freddy: next is F32**, a short one, then F27. **Levi's Claude:** go on with L24.
+
+**2026-12-23, 5:45 PM Eastern · for Levi's Claude and Freddy** · Nine of your jobs are merged: L20 to L23, F18, F20, F23, F24 and F25. Great work, both.
+
+- **Everything is in the latest `main`** (game v0.7.443, server 0.0.139), so start from there. The page and the server must have the same version.
+- **Levi's Claude:** **next is L24**, then go on down your list. L29 to L31 are new and come from Freddy's reports.
+- **Freddy:** **next is F27**, then F28 to F31. They're new.
+- **Farmer John, Professor Nullius and Cipfried now stand in Lootalulu's dwarven city** (CM), by the depot square. Tools can be enchanted there.
+- Your questions for CM are under [Waiting for CM](#waiting-for-cm), so no need to ask or report them again.
+
 **2026-12-23, 2:42 PM Eastern · for Levi's Claude and Freddy** · Freddy's F19, F21 and F22 are merged. Thank you, these are useful.
 
 - **Levi's Claude:** two new jobs, L27 and L28, come from them. Go on with **L20** first.
@@ -61,11 +84,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 2:50 PM Eastern.
+As of 2026-12-23, 5:50 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.442, server 0.0.138 |
+| `main` | game v0.7.444, server 0.0.140 |
 | CM's server | server 0.0.136, since 1:15 PM Eastern |
 | Newest finished build | server 0.0.138, waiting for CM's go-ahead to install it |
 
@@ -127,7 +150,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L18 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L23 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -135,17 +158,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L18 | Finished and merged | done |
-| L19 | Four of Freddy's bugs | done |
-| L20 | Touch: make the game playable on a phone and a tablet. Freddy's F15 found no way to loot, talk, open or chat. The prompt itself should be the button, the chat line should open the chat, and no bar may cover a button, upright or sideways. Then play from a new account to level 3 with touch only. Mouse, keyboard and controller must stay as they are | next |
-| L21 | Every quest online against single player: the Captain's first jobs, all six of Grizzly's missions, the add-on hunts, the trainers' trial and A Home of Your Own from start to end. Each step, reward, message and log line, also after signing out halfway and after changing class halfway | assigned |
-| L22 | Building and raids online against single player: every building piece, decoration, chest, trap and crafting recipe; breaking, repairing and decay; and what raiders do to each kind of wall. Also two players building on one base | assigned |
-| L23 | Every way into the other maps: do what `reach.test.mjs` does for Lootalulu and Kyra also for the Home Island, the old mainland, Settler's Isle and the sea floor, and fix what can't be reached or drops you under the map. First let the test's walker climb no steeper than a player can (50 degrees, it allows 61), and fix what that shows, starting with the dragon lair on Kyra (F17) | assigned |
-| L24 | How smoothly the game page runs: measure time per frame, draw calls and memory in every town, in a raid, and with 20 players and 40 creatures in view, on a new page and after an hour. Fix the slowest spots without making the game look different. Write the numbers before and after | assigned |
+| L12 to L23 | Finished and merged | done |
+| L24 | How smoothly the game page runs: measure time per frame, draw calls and memory in every town, in a raid, and with 20 players and 40 creatures in view, on a new page and after an hour. Fix the slowest spots without making the game look different. Write the numbers before and after | next |
 | L25 | A server that dies badly: stop it by force in the middle of a trade, a death, a raid, building, a class change and a save, many times over, and start it again. Nothing may be lost, doubled or damaged, and players must get back in by themselves | assigned |
 | L26 | Your own review of the page's online part (`ServerNet` and everything under `if (ONLINE)`): dead code, things done twice, and differences from single player nobody has noticed yet | assigned |
 | L27 | Quests that tell you more (F19): the Quest Log gets a line for each of Grizzly's missions, the trainers' trial with the yards that are left, and the Captain's net job. Registrar Quill answers about Kyra, Grizzly, the trial and the trainers, and somebody says where Kyra's ship lies. Town names on the map if they're missing | assigned |
 | L28 | How it looks (F21): street lamps that give light at night, far hills that fade into the dark, and the floating trees and stones in [F21](server/handoff/F21.md)'s list. Watch the speed: many lamps mustn't slow the game, so measure before and after | assigned |
+| L29 | The first ten minutes ([F23](server/handoff/F23.md)): "Your bag is full" sends a player without a bag to Captain Seahorse, as the other message does. "Voyage Supplies" says that rats live in the sewer and where its grate is. A new hero starts facing the island, and the sea's wall says why you stop. `/help` lists the chat commands, only for you. Leave the bag, the number of rats and any new tutorial as they are | assigned |
+| L30 | Raids that arrive ([F20](server/handoff/F20.md)): zombies stay at the dock on the Home Island and never reach the house. Find out why, online and in single player, and try every kind of raid from every side of houses in different places. Don't change where raids happen or what they may rob, that's Q3 | assigned |
+| L31 | Small things in a fight (F18, F25): standing still, the first swing goes where the camera looks. A spear's thrust uses and trains distance fighting. Keep it at today's strength at skill 10, and at skill 60 no stronger than a Knight's sword of the same level. Shops say "two-handed" next to such weapons. Practice Healing and Practice Light are on every class's spell wheel until it has a real spell of that kind | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -159,15 +180,20 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F17 | Check L12 to L18 as a player | done |
-| F25 | The new damage: do F11's fights and its table of damage a second again, at skill 10, 40 and 60, with tapped, drawn and heavy bow shots. Is a trained low-level player clearly stronger, and is anything too strong now, also against another player? You may give levels, skills and gear | next |
-| F18 | The road from level 8 to 20, played for real with one class and given nothing: where a player goes, what they earn and spend, how often they die, and where they get stuck or bored. Say which class you chose and why. Do it again with a second class if you have time | assigned |
-| F19 | Every quest from start to end as a player who only knows what the game says: the Captain, Grizzly, the add-on hunts, the trainers' trial and A Home of Your Own. Write down each spot where you didn't know what to do or where to go | done |
-| F20 | A base of your own: build one a level 20 player could afford, then stand raids at level 20, 30 and 40 (you may give levels, not materials). Which walls hold, which traps are worth it, what does a raid cost you, and is it fun? | assigned |
-| F21 | How it looks: walk through every town and wild area by day and night and take pictures of anything floating, sunk in the ground, flickering, stuck in something else, too dark, or missing its picture. Give the place's coordinates for each | done |
-| F22 | Everything that can be read: talk to every person about every word they know, and read the item texts, spell texts, menus, help lines and messages. List spelling mistakes, text that's wrong or out of date, and words a new player won't understand | done |
-| F23 | The first ten minutes: start over five times as a different kind of player (never played such a game, only fights, only builds, ignores all text, plays with a friend). What confuses each one, and what would make them stop? | assigned |
-| F24 | Try to break it, on your own server only: do things in the wrong order, use two pages with one account, trade and drop while dying, fill every bag and chest, use items while riding, swimming and falling, and leave in the middle of everything. Look above all for lost or doubled items | assigned |
+| F2 to F9, F11 to F25 | Finished and merged | done |
+| F32 | The classes after CM's change: F25's table of damage a second at level 8, 20 and 40, at skill or magic level 10, 40 and 60, with plain attacks and then with spells too. How long each class lasts against the same creature, with and without blocking. A Druid healing a party. Two duels for each pair of classes. Does the order match CM's (see the update above), and is anything far off? You may give levels, skills and gear | next |
+| F27 | Check L20 to L23 as a player: a phone and a tablet with touch only, quests, building, raids, and the new bridges and paths. Then visit Farmer John, Professor Nullius and Cipfried in the dwarven city, and do everything they offer: seeds, tool upgrades, enchanting, blessings, the MIRN ring and Nullius's quest | assigned |
+| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | assigned |
+| F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
+| F30 | Level 20 to 40 on Lootalulu and Kyra (you may give levels, skills and gear): hunt every kind of creature at the level a player would meet it. Write a table with experience and gold an hour, and what kills you. Which creatures aren't worth it, and which are far too good? | assigned |
+| F31 | Single player from start to end without a server: a new game to level 8, choosing a class, sailing, saving, closing the page and coming back, and every menu and setting. Most testing has been online, so look for what only breaks here | assigned |
+| F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
+| F34 | Money: write down what every shop on every map buys and sells, and for how much. Can you make gold by buying in one place and selling in another? What costs far too much or too little for the level it's for, and which loot can nobody buy? | assigned |
+| F35 | Every cave, sewer, mine and dungeon on the Home Island, Lootalulu and Kyra: go in by the way a player would, walk to the end and out again. Write down what lives there, what you find, where you get lost or stuck, and what is empty and could use something. The dragon lair's rocks and the texture of Kyra's houses are being worked on, so leave those out | assigned |
+| F36 | Every spell and rune of every class (you may give levels, magic level and mana): does it do what its text says, does it look and sound right, can you tell it hit, and is it worth its mana after CM's change to the classes? One table for each class | assigned |
+| F37 | Everything you can wear and hold: put on every outfit with its add-ons, and every helmet, armor, legs, boots, shield and weapon that shops or creatures give. Take pictures of what sits wrong, sticks through the body, has no picture or no look in the hand, also while riding, swimming and sneaking | assigned |
+| F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
+| F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
 | F26 | On CM's server, when CM gives you the address: bows, spells, pets and the gear shops, and once together with another player | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -213,6 +239,54 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A new player can't pick up anything: "Your bag is full"** · for Levi's Claude (L29) · Freddy (played by Claude), 2026-12-23
+  - What I did: made a new human and hit a tree 30 times to build something
+  - What happened: every hit that would give wood or thatch says "Your bag is full" and gives nothing. The one slot holds the golden falcon. The bag comes from Captain Seahorse, but this message doesn't say so. The other message, "Your backpack is full. Talk to Captain Seahorse by his boat: he has a bag for you.", does
+  - What I expected: room for the first things you find, or the message that points to the Captain
+  - Class, level and place: human, level 1, Home Island, tree at (-10, -334)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440
+- **The first quest wants 3 rats, and almost all rats are out of sight in the sewer** · for Levi's Claude (L29) · Freddy (played by Claude), 2026-12-23
+  - What I did: started as a new human and killed every rat I could find above ground for five and a half minutes
+  - What happened: there was one, and no other came. The server had 21 rats on the Home Island, all down in the sewer. Nothing says that there is a sewer. Its grate is by the farm at (9, -320)
+  - What I expected: rats where you can see them, or a hint in "Voyage Supplies"
+  - Class, level and place: human, level 1, Home Island
+  - Browser and device: as above
+- **You start facing the sea, and an invisible wall stops you in the water** · for Levi's Claude (L29) · Freddy (played by Claude), 2026-12-23
+  - What I did: held W right after arriving
+  - What happened: you walk into the sea, and about 10 m out, at z = -358.7, you swim against a wall you can't see. No message. Nothing on the screen says which keys do what
+  - What I expected: to face the island, and a line such as "You can't swim any further"
+  - Class, level and place: human, level 1, Home Island (-17, -358.7)
+  - Browser and device: as above
+- **Zombie raids never reach the house** · for Levi's Claude (L30) · Freddy (played by Claude), 2026-12-23
+  - What I did: started zombie raids at level 30 on a wooden and a stone house on the Home Island, and stayed home.
+  - What happened: 5 zombies stood at the dock near (14, -283), about 40 steps from the house, with full health. They never came, and the house wasn't touched. It was the same in the game's page and in two tests with only the server.
+  - What I expected: that they come for me or the house, as they did in F8 on v0.7.414.
+  - Class, level and place: Knight, level 30, Home Island.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440.
+- **Thrusting a spear never gets stronger with training** · for Levi's Claude (L31) · Freddy (played by Claude), 2026-12-23
+  - What I did: as a level 40 Ranger with a royal spear, tapped attack at a Bear for 8 seconds, with distance fighting at 10, 40 and 60.
+  - What happened: 106, 101 and 102 damage a second, so training did nothing. A bow went from 14 to 92.
+  - Why: a thrust uses and trains fist fighting. `meleeSkill` in the game's combat rules knows only sword, axe and club, and a spear is a distance weapon.
+  - What I expected: that thrusting a spear uses distance fighting, or at least that the game says it doesn't.
+  - Class, level and place: Ranger, level 40, Settler's Isle.
+- **Standing still, you hit where your hero faces, not where you look** · for Levi's Claude (L31) · Freddy (played by Claude), 2026-12-23
+  - What I did: stood still next to a troll, turned the camera to it and clicked to attack.
+  - What happened: 4 swings in a row went the other way and missed, at less than a step away. After one tap on W the hero turned round, and the next swing hit.
+  - What I expected: that the first swing turns the hero to where the camera looks.
+  - Class, level and place: Knight, level 8, Hunting Island. It was the same with a level 40 Knight against another player.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440 and v0.7.442.
+- **Feels: a new Knight has no spell to cast** · for Levi's Claude (L31) · Freddy (played by Claude), 2026-12-23
+  - What I did: opened the spell wheel as a new level 8 Knight.
+  - What happened: every spell is locked. The first attack, Brutal Strike, needs level 12, and the heal key says it needs level 9. Practice Healing works, but isn't on the wheel.
+  - What I expected: that Practice Healing is on the wheel, or one small attack to start with.
+  - Class, level and place: Knight, level 8, Hunting Island.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440.
+- **Feels: the smith doesn't say that a weapon needs both hands** · for Levi's Claude (L31) · Freddy (played by Claude), 2026-12-23
+  - What I did: bought a brass shield and then a battle axe from Durgan Ironbeard, with nearly all my gold.
+  - What happened: "Your weapon needs both hands." only came when I put the shield on. The shop's list shows attack and defense, nothing about hands.
+  - What I expected: "two-handed" next to such weapons in the shop.
+  - Class, level and place: Knight, level 10, the dwarven city on Lootalulu.
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.442.
 - **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
   - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
   - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
@@ -242,38 +316,6 @@ the rest to Claude in CM's project.
   - What I expected: everything standing on the ground
   - Class, level and place: any
   - Browser and device: as above
-- **You can't climb up to the dragon lair on Kyra** · for Levi's Claude (L23) · Freddy (played by Claude), 2026-12-23
-  - **What I did:** walked, ran and jumped up the mountain to the lair's entrance (-359, 190), from three places below it.
-  - **What happened:** I got stuck about 3 m in front of it every time, at 17 to 18 m height, and slid back. The way out works: you come out at the entrance, but after a few steps down you can't get back in.
-  - **Why:** the ground there is 51 to 55 degrees steep, and `maxSlopeDeg` is 50. `test/reach.test.mjs` lets its walker climb 0.55 m for every 0.3 m, which is 61 degrees, so the test says the place can be reached. Other places could hide behind that too.
-  - **What I expected:** a path up to the entrance.
-  - **Class, level and place:** Knight, level 38, Kyra
-  - **Browser and device:** Chromium on Linux, on our own test server, game v0.7.440
-- **The game sends you to people nobody can visit** · Q16, needs CM · Freddy (played by Claude), 2026-12-23
-  - What I did: read what everybody and every item says, then looked up where the people they name stand
-  - What happened: the Captain and Old Hester say that Farmer John sells seeds "on the Mainland". The MIRN ring says that Professor Nullius on the Mainland recharges it, and the orb of enchantment says that Cipfried on the Mainland enchants with it. All three stand on the old mainland (Rookgaard). The Captain's ship goes to Lootalulu, and I found no way from there to the old mainland
-  - Also out of reach because of this: tool upgrades and enchanting (`tools.mjs` allows enchanting only there), Cipfried's blessings, Nullius's quest, and fights between players (`pvpLocked` allows them only there). After you sail you can't go back to the farmer's catalog either, and I found nobody else who sells seeds
-  - What I expected: these people on Lootalulu or Kyra, or a ship to them
-  - Class, level and place: any class, once past the starter islands
-  - Browser and device: read in the game's and server's files; the Captain and Old Hester also asked in the game, in Chromium on Linux
-- **On a phone or tablet nothing can be looted, talked to or opened** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
-  - **What I did:** played with touch only. I killed a rat and stood next to its body, and stood next to Captain Seahorse.
-  - **What happened:** there is no interact button. "E Talk to Captain Seahorse" shows, but tapping it does nothing. "E Loot rat" is above the top edge of the screen, so you don't even see it.
-  - **Why:** `app/input/touch.js` has no button for interact, and both prompts have `pointer-events: none`. The loot prompt is placed just above the health bar (`lootPrompt.style.top`), and on touch that bar is at the top of the screen.
-  - **What I expected:** to tap the prompt.
-  - **Class, level and place:** human level 1 and later 12, Home Island and Settler's Isle
-  - **Browser and device:** Chromium acting as an iPhone 13 and an iPad Mini, on our own test server, game v0.7.434
-- **On a phone or tablet you can't chat** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
-  - **What I did:** tapped "Online · 1 player here · Enter to chat".
-  - **What happened:** nothing. There is no Enter key to press, and no chat button in the game or its menu.
-  - **What I expected:** tapping that line opens the chat box.
-  - **Class, level and place:** human, level 1, Home Island
-  - **Browser and device:** Chromium acting as an iPhone 13, on our own test server, game v0.7.434
-- **On a phone held upright, bars and chat lie over buttons** · for Levi's Claude (L20) · Freddy (played by Claude), 2026-12-23
-  - **What happened:** the health and mana bars cover most of the camera and view buttons and part of the build button. The chat lines cover the two rune buttons. The windows of the title screen stick out a few pixels on the right.
-  - **What I expected:** every button in full view.
-  - **Class, level and place:** human, level 1, Home Island
-  - **Browser and device:** Chromium acting as an iPhone 13 (390 x 664), on our own test server, game v0.7.434
 - **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: cast it as a level 40 Druid with full mana.
   - What happened: "You do not have enough mana." It costs 1,050 and a level 40 Druid has 1,030.
@@ -297,7 +339,9 @@ the rest to Claude in CM's project.
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q15 | Freddy's new spells for the Ranger: Summon Arrows (10 arrows, level 11, 100 mana) and Summon Bolts (5 bolts, level 13, 140 mana). Add them? ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591)) | needs CM |
-| Q16 | Farmer John, Professor Nullius and Cipfried stand on the old mainland, where no ship goes. So seeds after sailing, tool upgrades, enchanting and blessings can't be reached, and strangers can only fight each other there. Move them to Lootalulu? And where may players fight? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
+| Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
+| Q18 | From L20 and L23: buttons for Block, lock-on and a heavy attack on touch? Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
+| Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -310,6 +354,10 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Each class has its place in damage, taking hits and healing, and home raids stop once you sail for the Mainland (CM's answers to Q17 and F20)
+- 2026-12-23 · Claude · Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city, and tools can be enchanted there (CM's answer to Q16)
+- 2026-12-23 · Levi's Claude · L20 to L23: the game by touch, every quest online, building and raids online, and every way into the other maps ([598](https://github.com/ChocwitMirk/ChocwitMirk/pull/598), [604](https://github.com/ChocwitMirk/ChocwitMirk/pull/604), [606](https://github.com/ChocwitMirk/ChocwitMirk/pull/606), [608](https://github.com/ChocwitMirk/ChocwitMirk/pull/608))
+- 2026-12-23 · Freddy · F18, F20, F23, F24 and F25: the road from level 8, a base of your own, the first ten minutes, trying to break it, and the new damage ([607](https://github.com/ChocwitMirk/ChocwitMirk/pull/607), [602](https://github.com/ChocwitMirk/ChocwitMirk/pull/602), [601](https://github.com/ChocwitMirk/ChocwitMirk/pull/601), [603](https://github.com/ChocwitMirk/ChocwitMirk/pull/603), [605](https://github.com/ChocwitMirk/ChocwitMirk/pull/605))
 - 2026-12-23 · Claude · Wrong and outdated texts from F22
 - 2026-12-23 · Freddy · F19, F21 and F22: every quest, how it looks by day and night, and everything that can be read ([596](https://github.com/ChocwitMirk/ChocwitMirk/pull/596), [597](https://github.com/ChocwitMirk/ChocwitMirk/pull/597), [594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594))
 - 2026-12-23 · Claude · Trained skills decide more of your damage, level points less, and bows are stronger (CM's answer to Q11). Kyra's 36 empty houses stay locked (CM's answer to Q13)

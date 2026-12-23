@@ -29,7 +29,7 @@ const states = new WeakMap();   // session -> { raid: the game's Raids, home: bo
 
 /** the building pieces this character owns on the Home Island, as the game's raid code wants to see them */
 function buildFacade(ctx, session) {
-  const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone && p.kind !== 'decor');
+  const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone);
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
   return {
     get pieces() { return mine(); },
@@ -46,6 +46,7 @@ function buildFacade(ctx, session) {
       if (!before) return null;
       const d = ctx.buildings.damage(area, id, dmg, how);
       if (!d) return null;
+      if (how?.fire && !before.gone) before.burnt = true;      // it burnt while you were away: charred
       return before.gone ? 'destroyed' : 'damaged';
     },
   };
@@ -145,6 +146,12 @@ function second(ctx, session, now) {
   if (!c || session.dead) return;
   R.s.play = (R.s.play || 0) + 1;
   if (R.s.play % 60 === 0) S.dirty = true;
+  // CM: no raids once you sailed for the Mainland, since you can't go back to defend the island
+  if (R.over()) {
+    if (R.live) endLive(ctx, S, 'left');
+    if (R.s.pending) { R.s.pending = null; S.dirty = true; }
+    return;
+  }
   const home = session.area === HOME;
   const pend = R.s.pending;
   if (pend && !pend.resolved && now >= pend.at) {
