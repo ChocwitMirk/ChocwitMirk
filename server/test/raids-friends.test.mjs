@@ -196,7 +196,8 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   assert.deepEqual([anna, cleo, dora].map((p) => p.raid('start').length), [1, 1, 1], 'once each');
   // ... and off for good. Anna kills the thief and takes her sword back
   cleo.ws.close(); await until('Cleo is gone again', () => !ctx.players.has(cleo.id));
-  const C = ctx.creatures.get('island'), w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one] = live.list;
+  // (on a busy computer one of them may have the sword by now, and then it's that one: there is only one sword to steal)
+  const C = ctx.creatures.get('island'), w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), one = live.list.find((r) => r.carrying) ?? live.list[0];
   for (const r of live.list) if (r !== one) C.remove(r);
   anna.at('island', at.x + 8, at.z);
   await atChest('it stole', at, one);
