@@ -59,7 +59,7 @@ function loot(session, msg, ctx) {
   const want = msg.all ? body.items : body.items.filter((l) => l.slot === msg.slot);
   if (!want.length) throw new Refuse('Someone else was faster.');
   const inv = inventoryOf(ctx, session);
-  const got = change(ctx, [session], () => want.filter((l) => inv.give(l.id, l.n)));   // what doesn't fit stays in the body
+  const got = change(ctx, [session], () => want.filter((l) => { const fits = inv.give(l.id, l.n); if (fits) l.taken?.(); return fits; }));   // what doesn't fit stays in the body
   if (!got.length) throw new Refuse(inv.fullText());
   body.items = body.items.filter((l) => !got.includes(l));
   body.v++;

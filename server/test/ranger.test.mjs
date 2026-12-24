@@ -65,7 +65,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   const wear = (weapon, ammo) => change(ctx, [session], () => { inv.L.equip = { weapon }; inv.give(ammo, 20); (inv.L.ammoPick ||= {})[weapon === XBOW ? 'bolt' : 'arrow'] = ammo; inv.changed(); });
   const bear = (x, z, hp = 1e6) => { const r = C.add('Bear', P.x + x, P.z + z, 0, P.y); r.hp = r.maxHp = hp; return r; };
   const awake = (...rs) => until('awake', () => rs.every((r) => C.sim.list.includes(r)));
-  const lying = (id) => ctx.db.worldObjects.forArea(session.area).filter((o) => o.kind === 'item' && o.data.item === id);
+  const lying = (id) => ctx.db.worldObjects.forArea(session.area).filter((o) => o.kind === 'item' && o.data.item === id && !o.data.unseen);
   const say = async (m, roll) => { session.lastShot = -1e9; p.got.length = 0; if (roll !== undefined) Math.random = () => roll; p.send(m); };
   const at = (r, more) => ({ t: 'attack', target: { nid: r.nid }, kind: 'ranged', move: 'bowShot', ...more });
   const hitOn = (r) => until('a hit', () => p.of('hit').find((m) => m.to.nid === r.nid));
