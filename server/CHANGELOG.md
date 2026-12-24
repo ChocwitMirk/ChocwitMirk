@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.157 (2026-12-24)
+
+- The captain buys fish, Farmer John and his catalog buy crops (`sellList` in the game's `app/data/npcs.js`).
+
 ## 0.0.156 (2026-12-24)
 
 - Summon Food says "2 hams", not "ham and ham" (`countNames`). The game page v0.7.459: big houses (L46), settings and keys (L47).

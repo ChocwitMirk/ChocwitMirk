@@ -38,7 +38,8 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   C.sim._behave = () => {}; session.motion.first = false;
   change(ctx, [session], () => { inv.L.exp = expForLevel(100); inv.L.mlvl = 30; inv.changed(); });
   const by = (id) => RUNES.find((r) => r.id === id), add = (x, z, kind = 'Bear') => { const r = C.add(kind, P.x + x, P.z + z, 0, P.y); r.hp = r.maxHp = 1e5; return r; };
-  const clear = () => { for (const r of [...C.sim.list]) C.remove(r); };
+  const clear = () => { for (const r of C.all) C.remove(r); };
+  C.slots.length = 0; clear();   // no wild creatures, sleeping ones and new ones too: a deer that walks up would take the unaimed throw
   const use = (id, more = {}) => { change(ctx, [session], () => { inv.L.bag = []; inv.give(by(id).item, 3); inv.changed(); }); session.magic = null; c.mana = 5000; p.got.length = 0; p.send({ t: 'rune', rune: id, ...more }); };
   const at = (x, z) => ({ x: P.x + x, z: P.z + z }), left = (id) => inv.coins(by(id).item), told = (re) => until(String(re), () => p.of('sys').some((m) => re.test(m.text)));
   const seen = new Set(RUNES.filter((r) => ['blank', 'heal', 'cure', 'stealth', 'chameleon'].includes(r.kind) || !r.item).map((r) => r.id));   // blank runes do nothing; the healing ones are in druid.test, Antidote and Stealth in spells.test
@@ -52,7 +53,6 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   }
   clear(); const beside = add(2, 3);
   use('sd', at(0, 8)); await until('it flew past', () => left('sd') === 2); assert.equal(beside.hp, 1e5);
-  for (const r of [...C.sim.list]) if (r !== beside) C.remove(r);   // a wild deer that has just turned up nearer would take it
   use('sd'); await until('without an aim, the nearest', () => beside.hp < 1e5);
 
   // areas: everything on their tiles, up to 18 m away in first person

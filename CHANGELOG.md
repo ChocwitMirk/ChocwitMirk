@@ -1,3 +1,10 @@
+## 2026-12-24 01:24 ET · Claude · Looting Legends v0.7.460: fish and crops are worth gold
+- Captain Seahorse buys fish for 1 to 4 gold each. Farmer John buys all 16 crops for about half their value, and so does his catalog by the Home Island campfire. No shop pays more than half of what it asks. (CM, from Freddy's report F33)
+- The server test of all runes no longer fails when a wild deer walks into it.
+- TASKS.md is shorter: older updates are in `server/handoff/UPDATES.md`.
+- Server 0.0.157.
+- Rollback revision: `f2094d8`
+
 ## 2026-12-24 01:10 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.459: big houses, settings and keys
 - The game runs smoothly beside big houses and farms, and build mode no longer stutters there. Pieces that look the same are drawn together: at 2,000 pieces a frame takes 13 ms of the computer's work instead of 76. (L46, PR 688)
 - "Reset all settings" works at once and keeps your hair, skin colour and sewn clothes. Mouse buttons can be keys, the menu says which action lost its key, and the game's texts name the keys you chose. (L47, PR 687)
