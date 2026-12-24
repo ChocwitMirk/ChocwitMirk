@@ -1,3 +1,12 @@
+## 2026-12-24 15:45 ET · Claude · GCA V1 v1.0.126: find the bat, and cleaner first-person hands and weapons
+3: "the baseball bat should be something you have to find, it shouldnt always be equipped in any mode. Baseball bat also needs cleaned up so it looks better in the characters hand. The fps models need cleaned up a bit more"
+- **Find the bat.** You start with your fists in Free Roam and in Battle Royale. In Free Roam a bat lies somewhere near you until you have picked one up; then it is yours. In matches bats lie on the map with the guns. The bat everyone was given is taken back once. "Baseball bats" is still a starting weapon you can pick for a match.
+- **The bat.** A new model with wood grain, a stamp and a wrapped grip, held in a closed hand at your side. The shoulders turn with a swing and both hands stay on the handle. It hits as hard and as often as before.
+- **First person.** Hands are one smooth piece, and the sleeves match what you wear. Every gun has more detail on the side that faces you, scopes have an eyepiece, and the M4 sight has a red dot. The bat, grenades, C4 and your fists now show in first person. Before, you saw a bit of bat or nothing. Your character's own arms no longer show under the first-person ones.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: a new save and an old one, finding and picking up the bat, Battle Royale, Slayer and Team Deathmatch against bots, swings in both views, and pictures of every weapon. Not tested: a real online match, a phone or a controller.
+- Rollback revision: `c5e5d14`
+
 ## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
 CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
 - **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
