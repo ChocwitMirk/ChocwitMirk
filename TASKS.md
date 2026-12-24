@@ -278,6 +278,12 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: scarabs and wyrms give far more experience than anything else** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: a script hunted every kind of creature on Lootalulu and Kyra for 90 seconds, as a Knight and as a Sorcerer, at level 20, 30 and 40. Levels, skills, gear and healing were given
+  - What happened: Kyra's 42 scarabs gave 67,000 to 184,000 experience an hour at level 20 and 30, and wyrms 310,000 to 496,000 at level 40. The usual creature at level 20 gives 10,000 to 50,000. Both carry only worms
+  - What I expected: the best hunting to be a bit better than the rest, not two to five times
+  - Class, level and place: Knight and Sorcerer, level 20 to 40, the scarabs and wyrms on Kyra
+  - Browser and device: no browser, a script on our own test server, game v0.7.445, server 0.0.141. The whole table and suggestions are in `server/handoff/F30.md`
 - **A 50 gold pick earns about 10,000 gold a minute** · Q23, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: used a plain pick online, 58 seconds on the smith's forge in the dwarven city and 49 seconds on a cliff outside, and sold what the forge gave to Pickle. Then a plain pan in shallow water for 49 seconds
   - What happened: the forge gave 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The cliff gave 5,380 gold's worth, and the pan 4,550. By the game's chances the pick makes about 10,000 a minute. Nothing runs out, and anything solid taller than about 60 cm counts as rock
