@@ -33,12 +33,12 @@ const G = {
   },
   nextRound(intro) {
     this.clear(); this.cine = null; this.round++; this.clock = this.mode === 'training' || this.mode === 'demo' ? Infinity : 90 * 60; this.firstHit = 0; this.darkness = 0; this.slowN = 0; this.f.forEach((f, i) => { f.reset(i ? 1.6 : -1.6, i ? -1 : 1); f.inp.clear(); f.cine = false; }); this.layItems(); hud.combo = [0, 0];
-    this.phase = 'ready'; if (this.mode === 'demo') { this.phase = 'fight'; return; } const self = this; const calls = function* () { self.banner(self.mode === 'training' ? 'Training' : self.f[0].wins && self.f[1].wins ? 'Final round' : 'Round ' + self.round, self.round === 1 ? self.hz.tip : ''); Snd.gong(); yield* wait(75); self.banner('Fight!', '', 1); Snd.gong(); Snd.boom(); self.phase = 'fight'; };
+    this.phase = 'ready'; if (this.mode === 'demo') { this.phase = 'fight'; return; } const self = this; const calls = function* () { self.banner(self.mode === 'training' ? 'Training' : self.f[0].wins && self.f[1].wins ? 'Final round' : 'Round ' + self.round, self.round === 1 ? self.hz.tip : ''); Snd.gong(); yield* wait(75); self.banner('Fight!', '', 1); Snd.bell(); Snd.boom(); self.phase = 'fight'; };
     if (intro) this.startCine(function* () { yield* self.intro(); self.phase = 'ready'; self.seq = calls(); }()); else this.seq = calls();
   },
   *skippable(n) { this.skip = false; for (let i = 0; i < n && !this.skip; i++) yield; this.skip = false; },
   ko(l) {
-    const w = l.o; this.phase = 'ko'; w.wins++; this.projs.forEach(p => p.life = 0); this.slowN = calm ? 0 : 60; const self = this, last = w.wins >= 2; hud.pips(); if (this.mode === 'demo') { this.seq = (function* () { yield* wait(150); demo(); })(); return; }
+    const w = l.o; this.phase = 'ko'; Snd.bell(); w.wins++; this.projs.forEach(p => p.life = 0); this.slowN = calm ? 0 : 60; const self = this, last = w.wins >= 2; hud.pips(); if (this.mode === 'demo') { this.seq = (function* () { yield* wait(150); demo(); })(); return; }
     this.seq = (function* () {
       yield* wait(l.hp <= 0 ? 80 : 20); if (w.hp >= 100) { self.banner('Flawless fluff'); yield* wait(60); }
       if (!last) { w.play([14, POSE.flex, 'io'], [50, POSE.flex]); self.banner(w.def.name + ' wins'); Snd.voice(w.def.voice); yield* wait(110); self.nextRound(false); return; }
