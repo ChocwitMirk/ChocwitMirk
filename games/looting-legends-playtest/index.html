@@ -8736,6 +8736,9 @@ class Controller {
     return res;
   }
 
+  /** L29: deep water keeps you back: main.js says so, or it feels like a wall you can't see */
+  seaStops() { if (!this.events.some((e) => e.type === 'seaEdge')) this.events.push({ type: 'seaEdge' }); }
+
   // v0.7.280: the buoy ropes are the edge of a swim zone: swimming, you can't cross them into deep water
   // (you slide along them; out of the zone onto land or into the shallows is fine)
   keepInSwimZone(px, pz) {
@@ -8746,6 +8749,7 @@ class Controller {
       return wl !== undefined && wl - w.terrainHeight(x, z) > SWIM.float - 0.05;
     };
     if (!out(this.pos.x, this.pos.z)) return;
+    this.seaStops();
     if (!out(this.pos.x, pz)) { this.pos.z = pz; this.vel.z = 0; return; }
     if (!out(px, this.pos.z)) { this.pos.x = px; this.vel.x = 0; return; }
     this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
@@ -8798,6 +8802,7 @@ class Controller {
       }
       // deep water: push back toward the shore (v0.7.280: except in a swim zone, where you swim)
       if (w.terrain && !this.below() && w.isDeepWater(this.pos.x, this.pos.z, this.pos.y) && !(w.inSwimZone && w.inSwimZone(this.pos.x, this.pos.z))) {
+        this.seaStops();
         const e = 0.25, x = this.pos.x, z = this.pos.z;
         let gx = w.shoreDistance(x + e, z) - w.shoreDistance(x - e, z);
         let gz = w.shoreDistance(x, z + e) - w.shoreDistance(x, z - e);
@@ -9847,10 +9852,12 @@ function buildHomeIsland(data) {
 }
 function homeSpawn(data) {
   const s = data.meta.spawn;
-  return { x: s.x, y: s.y + 0.05, z: s.z, facing: Math.PI };
+  return { x: s.x, y: s.y + 0.05, z: s.z, facing: 0.85 };   // L29: you start facing the island (it was the sea)
 }
+// L29: said by the captain and the Quest Log (and by the server) while you still need rats
+const RAT_HINT = "Rats live in the sewer: climb down the grate in the middle of the island, between the pond and the Oracle's hill.";
 
-return { PLAN: PLAN, get ISLAND_SPAWN() { return ISLAND_SPAWN; }, get buildIsland() { return buildIsland; }, get HOME_MAP_FILE() { return HOME_MAP_FILE; }, get homeFromCmworld() { return homeFromCmworld; }, get loadHomeIsland() { return loadHomeIsland; }, get HOME_LAYOUT() { return HOME_LAYOUT; }, get homeTransform() { return homeTransform; }, get HUNT_PORT() { return HUNT_PORT; }, get buildHomeIsland() { return buildHomeIsland; }, get homeSpawn() { return homeSpawn; } };
+return { PLAN: PLAN, RAT_HINT, get ISLAND_SPAWN() { return ISLAND_SPAWN; }, get buildIsland() { return buildIsland; }, get HOME_MAP_FILE() { return HOME_MAP_FILE; }, get homeFromCmworld() { return homeFromCmworld; }, get loadHomeIsland() { return loadHomeIsland; }, get HOME_LAYOUT() { return HOME_LAYOUT; }, get homeTransform() { return homeTransform; }, get HUNT_PORT() { return HUNT_PORT; }, get buildHomeIsland() { return buildHomeIsland; }, get homeSpawn() { return homeSpawn; } };
 })();
 
 // ===== app/sim/levels.js
@@ -16117,6 +16124,7 @@ class Net {
   say(text) {
     text = String(text || '').trim().slice(0, 200);
     if (!text || !this.on) return;
+    if (/^\/(help|\?)$/i.test(text)) return this._chatLine(null, 'Everyone in this game reads what you write here. There are no other chat commands. Parties are in Menu → Multiplayer.');   // L29
     const name = this.ctx.playerName();
     this._broadcast({ t: 'chat', id: this.myId, name, text });
     this._chatLine(name, text);
@@ -41735,7 +41743,7 @@ class Build {
   // pick it: 3 blueberries (2677), the bush turns bare (2786) and grows them back in 5 minutes
   pickBerries(n) {
     if (!n || n.id !== BLUEBERRY_BUSH) return 0;
-    if (!this.inv.give(BLUEBERRY, BERRY_PICK)) { this.toast('Your backpack is full'); return 0; }
+    if (!this.inv.give(BLUEBERRY, BERRY_PICK)) { this.toast(this.inv.fullText()); return 0; }
     n.id = BUSH_PICKED;
     n.berryBack = performance.now() / 1000 + BERRY_REGROW;
     if (n.mesh) setBerryBushPicked(n.mesh, true);
@@ -41777,7 +41785,7 @@ class Build {
       if (bagPick || wt === 'club') got.stone = R(6, 10) + (bagPick && this.pickBonus ? this.pickBonus() : 0); else got.stone = R(1, 3);
     } else { got.fiber = R(4, 7); }
     const parts_ = [];
-    for (const [m, base] of Object.entries(got)) { if (!base) continue; const n = Math.round(base * (this.inv.perks[m + 'Mul'] || 1)) + (this.inv.perks[m] || 0); /* v0.7.284: Woodwise / Fieldcraft multiply */ if (!this.inv.give(MAT[m], n)) { this.toast('Your bag is full'); return true; } parts_.push('+' + n + ' ' + MAT_NAME[m]); }
+    for (const [m, base] of Object.entries(got)) { if (!base) continue; const n = Math.round(base * (this.inv.perks[m + 'Mul'] || 1)) + (this.inv.perks[m] || 0); /* v0.7.284: Woodwise / Fieldcraft multiply */ if (!this.inv.give(MAT[m], n)) { this.toast(this.inv.fullText()); return true; } parts_.push('+' + n + ' ' + MAT_NAME[m]); }
     best.hits++;
     if (best.kind === 'tree') {
       const max = wt === 'axe' ? (weapon.axeHits || 8) : 25;
@@ -48439,7 +48447,7 @@ const training = { yards: [], on: null, barEl: null, saveT: 0 };
 const { SIM_DT, MOVE } = __M["app/sim/config.js"];
 const { Controller, wrapAngle } = __M["app/sim/controller.js"];
 const { buildLab, SPAWN: LAB_SPAWN } = __M["app/sim/lab.js"];
-const { buildIsland, ISLAND_SPAWN, loadHomeIsland, buildHomeIsland, homeSpawn, homeTransform, HUNT_PORT } = __M["app/sim/island.js"];
+const { buildIsland, RAT_HINT, ISLAND_SPAWN, loadHomeIsland, buildHomeIsland, homeSpawn, homeTransform, HUNT_PORT } = __M["app/sim/island.js"];
 const { parseDetail } = __M["app/sim/rookgaard.js"];
 const { migrateHomeIsland } = __M["app/game/home-migrate.js"];
 const { mountSkinPalette, unlockSkin, skinUnlocks, SKIN_SETS, SKIN_CSS } = __M["app/ui/skin-palette.js"];
@@ -52357,7 +52365,7 @@ const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
 const readyToLeave = () => LEAVE_CLASSES.some((k) => inv.hasLegend(k) && levelFor(inv.data.legends[k].exp || 0) >= LEAVE_LEVEL);
 const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
 function questRows() {
-  const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5`;
+  const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : ''}`;
   return [
     ...(inv.data.leftTutorial ? [] : [      // v0.7.409: you can't go back to these once you sailed for the Mainland
       ['Voyage Supplies', supplies],
@@ -52555,7 +52563,7 @@ const suppliesText = () => {
   const rats = Math.min(3, voyageQuest.rats), meat = Math.min(5, voyageMeat());
   if (voyageQuest.completed) return 'Your supplies are paid. You can sail with me any time.';
   if (rats >= 3 && meat >= 5) return 'You have everything: 3 rats slain and 5 pieces of meat. Say yes when you want to sail.';
-  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.`;
+  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.${rats < 3 ? ' ' + RAT_HINT : ''}`;
 };
 npcs.info = (npc, k) => {
   if (npc.name !== 'Captain Seahorse') return null;
@@ -54577,7 +54585,7 @@ function craftItem(r) {
   const it = itemById(r.id);
   if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) return 'You already have a ' + it.name + '.';
   const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
-  if (!inv.roomFor([[r.id, 1]])) return 'Your backpack is full.';
+  if (!inv.roomFor([[r.id, 1]])) return inv.fullText();
   craftPay(r.cost);
   inv.give(r.id, 1);
   spellFx.text(chestPos(2.1), '+1 ' + it.name, '#ffd27a', { h: 0.16 });
@@ -56880,7 +56888,7 @@ function nearGatherable(P) {
 }
 function gatherPlant(g) {
   const got = [];
-  for (const [id, n] of g.give) { if (inv.give(id, n)) got.push(n + ' ' + itemById(id).name.toLowerCase()); else { hud.toast('Your backpack is full.', 1.6); return; } }
+  for (const [id, n] of g.give) { if (inv.give(id, n)) got.push(n + ' ' + itemById(id).name.toLowerCase()); else { hud.toast(inv.fullText(), 1.8); return; } }
   g.back = performance.now() / 1000 + GATHER_REGROW;
   g.ims.forEach((im) => { im.setMatrixAt(g.i, _zero); im.instanceMatrix.needsUpdate = true; });
   hud.toast(g.id === 'snowpile' ? 'You pack ' + got.join(', ').replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : 'You gather the ' + g.name + ': ' + got.join(', ') + '.', 1.6);
@@ -56966,7 +56974,7 @@ function interaction() {
   const o = carry.nearest(P, ctrl.facing);
   if (o) {
     if (o.kind === 'item') return takeContext(o);
-    if (o.egg && !o.egg.fertile) return { label: 'Take the egg (food)', run: () => { if (inv.give(2695, 1)) farm.removeEgg(o); else hud.toast('Your backpack is full.'); } };
+    if (o.egg && !o.egg.fertile) return { label: 'Take the egg (food)', run: () => { if (inv.give(2695, 1)) farm.removeEgg(o); else hud.toast(inv.fullText()); } };
     return { label: 'Pick up ' + o.name, run: () => carry.pick(o) };
   }
   const c = corpses.near(P);
@@ -62121,7 +62129,12 @@ function flyStep(wx, wz, f, dt) {
   ctrl.airTime = 0;
 }
 
+let seaEdgeAt = 0;
 function handleEvent(ev) {
+  if (ev.type === 'seaEdge') {   // L29
+    if (performance.now() > seaEdgeAt) { seaEdgeAt = performance.now() + 8000; hud.toast("The water is too deep out here. You can't go any further.", 2.6); }
+    return;
+  }
   if (ev.type === 'step' && Number.isFinite(ev.dy)) stepOffset -= ev.dy;
   if (ev.type === 'land') {
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));

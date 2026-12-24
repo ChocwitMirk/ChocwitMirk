@@ -232,3 +232,12 @@ test('emotes and effects go to players who can see you', async () => {
   a.do({ t: 'fx', ar: 'island', o: 's', n: 'burst', a: [] });
   assert.deepEqual([b.of('emote')[0].from, b.of('fx').length, a.of('emote').length], [1, 1, 0]);
 });
+
+test('/help lists what you can type, only for you (L29)', async () => {
+  const ctx = await setup(), a = await ctx.join(1), b = await ctx.join(2), heard = b.of('sys').length;
+  a.do({ t: 'chat', ch: 'say', text: '/help' });
+  const lines = a.of('sys').map((m) => m.text).join('\n');
+  for (const word of ['/w Name', '/y message', '/p message', '/party', '/online']) assert.ok(lines.includes(word), word);
+  assert.doesNotMatch(lines, /no command/);
+  assert.deepEqual([a.of('chat').length, b.of('chat').length, b.of('sys').length], [0, 0, heard]);
+});
