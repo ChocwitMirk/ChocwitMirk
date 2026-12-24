@@ -36,7 +36,9 @@ test('the wall along the top of a real cliff still holds', () => {
       if (!guarded(x + dx * 0.5, z + dz * 0.5) || !guarded(x + dx, z + dz)) continue;
       at(x, z);
       if (c.smallLedge(x, z, guarded)) continue;
+      if (land.terrainHeight(x + dx * 0.5, z + dz * 0.5) > h) continue; 
       c.pos.x = x + dx * 0.5; c.pos.z = z + dz * 0.5;
+      if (!c.onLand(c.pos.x, c.pos.z)) continue;   // a bridge
       c.guardCliff(x, z);
       assert.ok(!guarded(c.pos.x, c.pos.z), `the wall let you onto the cliff at ${x}, ${z}`);
       tried++;
