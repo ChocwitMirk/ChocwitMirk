@@ -388,6 +388,12 @@ the rest to Claude in CM's project.
   - What I expected: that both come down
   - Class, level and place: Druid, level 22, Home Island
   - Browser and device: as above
+- **Below half health there is no way to plant, water or harvest, and nothing says why** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: farmed as a new level 1 human while rats nibbled at me, then stood in front of a dug plot with potatoes in the bag.
+  - What happened: no prompt came up on any plot. After healing above half health all prompts were back. The same happens while an enemy is within 9 meters.
+  - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
+  - Class, level and place: Human, level 1, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
 - **Online, you're killed again and again in your own bed during a raid** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
   - What I did: built a wooden house with a bed as my home on the Home Island, and died to a zombie raid outside
   - What happened: I woke up in bed. When the zombies were through the door they killed me there every 6 to 8 seconds, 50 times in 7 minutes. The server counts you as awake while your screen still says you're dead, so you can't do anything. Level 20 down to 9, all gear gone, and the report says the raid was won
