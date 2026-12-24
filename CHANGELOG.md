@@ -1,3 +1,16 @@
+## 2026-12-24 00:36 ET · Claude · GCA V1 v1.0.116: shooting that feels like Apex and GTA V
+
+- **First person is Apex / Call of Duty.** With a gun out you jog by default (5.1 m/s) and sprint at 8.2, with a slide to match. Firing or aiming drops you out of the sprint, and a sprinting gun is up and firing in under a tenth of a second.
+- **Faster automatics:** AK 600 rounds a minute, M4 about 700, SMG about 860 (they were 285 to 330), with less damage per round. The rate is even at any frame rate. Pistols fire as fast as you click, and a click a moment early still counts.
+- **Recoil climbs.** Your aim rises and drifts in a pattern you can learn; about two thirds settles back when you stop. Down the sights your rounds go where the dot is. The view slows by exactly as much as it zooms.
+- **Hit markers tick** instead of playing punch sounds.
+- **Third person is GTA V.** The gun hangs low and you run where you steer. Aiming or firing raises it and turns you to the crosshair; aiming brings the camera in over the right shoulder. A small dot shows only while the gun is up, red over a target, and only kills get a marker.
+- **Controller and touch:** aiming in third person locks on to the nearest target, and a push on the look stick lets go. First person slows the view across a target. Turn it off under Pause, Controller, "Gun aim assist".
+- A headshot drops anyone in the city except soldiers. Battle Royale keeps its damage numbers.
+- Smoother: gun sounds are loaded ahead and start at once, and gunfire effects and shaders are kept instead of being rebuilt. Sprinting no longer cancels a reload.
+- Files: `games/gca-v1/index.html`
+- Rollback revision: `5bc9df4`
+
 ## 2026-12-24 00:22 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.453: clearer warnings
 - Every refusal says what's wrong and what to do about it, such as who sells the tool you need. Warnings show over open windows and beside the inventory, stay long enough to read, and come when clicks were too fast or the connection is lost. (L40, PR 666)
 - "Show frames per second" shows the number again. (from F44, PR 667)
