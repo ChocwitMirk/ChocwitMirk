@@ -6,6 +6,14 @@
 - Tested headless in Chrome on v1.0.116: the check finds every shop it was tried on, open road passes, both carts (Safe House, bank) stand on open pavement after a rebuild. Not played by hand.
 - Rollback revision: `34d5453` (main before this release).
 
+## 2026-12-24 01:10 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.459: big houses, settings and keys
+- The game runs smoothly beside big houses and farms, and build mode no longer stutters there. Pieces that look the same are drawn together: at 2,000 pieces a frame takes 13 ms of the computer's work instead of 76. (L46, PR 688)
+- "Reset all settings" works at once and keeps your hair, skin colour and sewn clothes. Mouse buttons can be keys, the menu says which action lost its key, and the game's texts name the keys you chose. (L47, PR 687)
+- Summon Food says "You summoned 2 hams.", not "ham and ham". (PR 685)
+- A report on fishing, farming and taming as a way to live. (F33, PR 689)
+- Server 0.0.156.
+- Rollback revision: `34d5453`
+
 ## 2026-12-24 00:36 ET · Claude · GCA V1 v1.0.116: shooting that feels like Apex and GTA V
 
 - **First person is Apex / Call of Duty.** With a gun out you jog by default (5.1 m/s) and sprint at 8.2, with a slide to match. Firing or aiming drops you out of the sprint, and a sprinting gun is up and firing in under a tenth of a second.
