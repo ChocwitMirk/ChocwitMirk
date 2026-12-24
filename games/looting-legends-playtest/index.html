@@ -6841,6 +6841,32 @@ function describe(it) {
   return p.join(' · ');
 }
 
+// H8: what a shop row says a thing is for, when the row has no words of its own. Level and class come from main.js (npcs.needOf)
+const TELL_USE = { rope: 'climbs a ledge', dig: 'digs', mine: 'mines rock' };
+// too long, missing or not true yet in the item's own words
+const TELL_ITEM = {
+  13173: 'catches small creatures that are nearly dead, breaks after 3 catches', 2050: 'a light to hold in your shield hand', 3976: 'fish bite sooner while you carry worms',
+  5880: 'for tool upgrades and crafting', 2146: 'for the best tool upgrades', 8838: 'food, or plant it in a farm plot', 2685: 'food, or plant it in a farm plot',
+  2681: 'food, or plant it in a farm plot', 2682: 'food, or plant it in a farm plot', 2683: 'food, or plant it in a farm plot',
+  40203: 'does nothing yet: there are no cows to milk', 40204: 'does nothing yet: there are no sheep to shear',
+};
+function shopTell(it) {
+  if (!it || it.kind === 'rune') return '';   // runes tell it themselves (combat/runes.js)
+  if (TELL_ITEM[it.id]) return TELL_ITEM[it.id];
+  const p = [];
+  if (it.attack) p.push('Atk ' + it.attack);
+  if (it.defense) p.push('Def ' + it.defense);
+  if (it.armor) p.push('Arm ' + it.armor);
+  if (it.heal) p.push(`heals ${it.heal[0]}–${it.heal[1]} health`);
+  if (it.mana) p.push(`gives ${it.mana[0]}–${it.mana[1]} mana`);
+  if (it.cure) p.push('cures poison');
+  if (it.eat) p.push('food: restores health over time');
+  if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push('range ' + it.range);
+  if (it.kind === 'tool' && !it.desc && TELL_USE[it.use]) p.push(TELL_USE[it.use]);
+  if (it.desc) p.push(it.desc.replace(', more with your magic level,', ',').replace(/^(Wand|Rod): /, '').replace(' Always hits.', '').replace(/ Use it to load it\.$/, '').replace(/\.$/, ''));
+  return p.join(' · ');
+}
+
 // ---- levels (Tibia's experience table)
 const expForLevel = (L) => Math.round((50 / 3) * (L ** 3 - 6 * L ** 2 + 17 * L - 12));
 function levelFor(exp) { let L = 1; while (expForLevel(L + 1) <= exp) L++; return L; }
@@ -7274,7 +7300,7 @@ class Inventory {
   }
 }
 
-return { get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -7757,8 +7783,8 @@ captain.shopList = [
   { item: 3976, n: 10, price: 10, what: 'ten worms' },
   { item: 40060, n: 1, price: 100, what: 'a training rod' },
   { item: 2580, n: 1, price: 200, what: 'a fishing rod' },
-  { item: 40061, n: 1, price: 700, what: 'a fiberglass rod', note: 'needs fishing 20' },
-  { item: 10223, n: 1, price: 2000, what: 'a mechanical fishing rod', note: 'needs fishing 35' },
+  { item: 40061, n: 1, price: 700, what: 'a fiberglass rod' },
+  { item: 10223, n: 1, price: 2000, what: 'a mechanical fishing rod' },
 ];
 
 // v0.7.116 (owner): "There should be another character that's dressed in a classic farmer outfit with straw hat etc called
@@ -42272,7 +42298,7 @@ class Npcs {
         const poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
-          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${r.note || (this.needOf && this.needOf(r.item)) ? `<small>${esc([r.note, this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</small>` : ''}</span>
+          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${((t) => (t ? `<small>${esc(t)}</small>` : ''))([r.note || (this.tellOf && this.tellOf(r.item)), this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</span>
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
@@ -50471,7 +50497,7 @@ const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -54682,11 +54708,18 @@ npcs.info = (npc, k) => {
 invUI.lootList = lootListApi;   // v0.7.320: the item options' Add to / Remove from loot list
 npcs.iconFor = (id) => { const it = itemById(id); if (!it) return null; return invUI.iconFor(it) || it.icon || null; };
 npcs.itemName = (id) => { const it = itemById(id); return it ? it.name : '?'; };
+npcs.tellOf = (id) => shopTell(itemById(id));   // H8
 // v0.7.415 (Freddy): the shop says what you need to use a potion or a rune, before you buy it
 const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.key === v) || { name: v }).name + 's');
 npcs.needOf = (id) => {
   const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
   if (rn) return [rn.tell, rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
+  // H8: wands are for one class, rods for the other, and each has its level: said before you pay
+  if (it && it.weaponType === 'wand' && it.voc) {
+    const mine = it.voc.includes((LEGENDS.find((l) => l.key === classKey()) || {}).name), who = it.voc.filter((v) => !LEGENDS.some((l) => l.name === v && !canUseClass(l.key))).map((v) => v + 's');
+    return [`level ${it.level}`, who.join(', ')].join(' · ') + (!mine ? ' (not for your class)' : kit.level < it.level ? ' (too high for you)' : '');
+  }
+  if (it && it.kind === 'ammo') return [it.level && `level ${it.level}`].filter(Boolean).join('') + (!fighter.profile().bow ? (it.level ? ' (not for your class)' : 'not for your class') : kit.level < (it.level || 0) ? ' (half damage until then)' : '');
   if (it && it.kind !== 'potion') return [it.slot === 'weapon' && it.slotType === 'two-handed' && 'two-handed', !(fighter.canUse(it) && !mageOnlyGear(it)) && 'not for your class'].filter(Boolean).join(' · ');   // v0.7.438 (Freddy): a Knight bought a rod
   if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
