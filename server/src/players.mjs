@@ -226,6 +226,8 @@ export function arrival(ctx, c) {
 
 const entering = new WeakMap();   // ctx -> how many are logging in right now
 const gone = new WeakSet();       // sessions whose connection has closed
+const BACK_MS = 120000;           // whoever reloads or loses the connection while getting up keeps what is left of it this long
+const rising = new WeakMap();     // ctx -> Map: character id -> { wakes, until, left }, for whoever left while nothing could hurt them
 
 async function enter(session, msg, ctx) {
   if (session.entering) return;
@@ -256,6 +258,10 @@ async function enter(session, msg, ctx) {
   session.seq = 0;
   session.sees = new Set();
   startMoving(session, Date.now());
+  // back from a reload just after dying: not up yet, then the seconds count from their first move; else only what was left
+  const up = rising.get(ctx)?.get(r.character.id);
+  rising.get(ctx)?.delete(r.character.id);
+  if (up && Date.now() - up.left < BACK_MS) { session.wakes = up.wakes; session.safeUntil = up.until; }
   ctx.players.set(r.character.id, session);
   for (const s of nearby(ctx, session, SEE)) session.sees.add(s);
   session.send({
@@ -271,6 +277,7 @@ function leave(ctx, session) {
   gone.add(session);
   const c = session.character;
   if (!c || ctx.players.get(c.id) !== session) return undefined;
+  if (safe(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
   // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)
