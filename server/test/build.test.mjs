@@ -559,3 +559,27 @@ test('what lies in a house stays, up to 100 things for each owner, and what lies
   for (let i = 0; i < 205; i++) lay(h.x + 30, h.z, a.pos.y);
   assert.ok(!has(inside), 'without the house it is like anything else');
 });
+
+test('L83: what lay on a floor or a table falls when that goes, where everyone sees it and can pick it up', async (t) => {
+  const db = openDb(':memory:'), clock = { now: 1.7e12 };
+  let s = await server(t, db, clock);
+  const a = s.player('Anna'); a.give(LOTS);
+  const h = hut(s, a), RUBY = 2147, up = h.top + 3.25, row = (gid) => db.worldObjects.forArea('rookgaard').find((r) => r.id === gid)?.data;
+  const lay = (x, y, z, more) => bags.dropAt(s.ctx, 'rookgaard', RUBY, 1, { x, y, z }, more)(), see = () => { a.got.length = 0; s.ctx.tick.n = 5; bags.tick(s.ctx); return a.got.filter((m) => m.t === 'items'); };
+  const high = lay(h.x, up, h.z), wall = lay(h.x, up, h.z + 1.5), low = lay(h.x + 0.6, h.top, h.z), far = lay(h.x + 6, h.top + 2, h.z), pack = lay(h.x - 0.6, up, h.z, { inside: [[RUBY, 3]], until: clock.now + 1e9, by: 'Anna' });
+  see();
+  s.ctx.buildings.damage('rookgaard', h.ceiling.id, 1e9);
+  assert.ok(Math.abs(row(high).y - h.top) < 0.02, `on the floor below: ${row(high).y - h.top}`);
+  assert.ok(row(wall).y < h.top + 0.1 && Math.abs(row(wall).z - h.z - 1.5) > 0.3, 'beside the wall, not on top of it');
+  assert.deepEqual([row(pack).inside, row(pack).by], [[[RUBY, 3]], 'Anna'], 'a backpack with everything in it');
+  assert.deepEqual([row(low).y, row(far).y].map((y) => Math.round((y - h.top) * 10) / 10), [0, 2], 'and nothing else moves');
+  const [m] = see(); assert.deepEqual(m.gone.sort(), [high, wall, pack].sort()); assert.ok(m.add.some(([gid, , , , y]) => gid === high && Math.abs(y - h.top) < 0.02)); assert.equal(m.packs[0][0], pack);
+  a.pos = { ...a.pos, x: h.x, y: h.top, z: h.z - 0.8 }; clock.now += 1000;
+  assert.ok(a.inv.bagIndex(RUBY) < 0); bags.messages.pickup(a, { t: 'pickup', gid: high }, s.ctx); assert.ok(a.inv.bagIndex(RUBY) >= 0 && !row(high), 'picked up');
+  // the foundation goes, with everything on it, and the server starts again
+  s.ctx.buildings.damage('rookgaard', h.f.id, 1e9);
+  assert.ok(Math.abs(row(low).y - s.world.heightAt('rookgaard', h.x + 0.6, h.z)) < 0.05 && row(low).y < h.top - 0.02, 'on the land');
+  await s.ctx.emit('save'); t.mock.restoreAll(); s = await server(t, db, clock);
+  const b = s.player('Bertil'); s.ctx.tick.n = 5; bags.tick(s.ctx);
+  assert.deepEqual(b.got.find((x) => x.t === 'items').add.map(([gid, , , , y]) => [gid, y]).sort(), [wall, low, far, pack].map((gid) => [gid, row(gid).y]).sort());
+});

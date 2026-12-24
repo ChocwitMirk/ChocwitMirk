@@ -18099,7 +18099,7 @@ class ServerItems {
   // ------------------------------------------------------------------ things on the ground
   _ground() {
     const { carry } = this, add = carry.addItem, attach = carry.attach;
-    this._put = (e) => { const [gid, item, n, x, y, z] = e.row, [, count, by] = e.pack || []; e.obj = add.call(carry, item, n, x, z, { id: 'net-' + gid, y, save: false, by, inside: count && Array(count).fill(null) }); if (e.obj) { e.obj.gid = gid; if (e.lean && this.lean) this.lean(e.obj, e.lean[1], e.lean[2]); } };
+    this._put = (e) => { const [gid, item, n, x, y, z] = e.row, [, count, by] = e.pack || []; e.obj = add.call(carry, item, n, x, z, { id: 'net-' + gid, y, a: (gid * 2.4) % 6.28, save: false, by, inside: count && Array(count).fill(null) }); if (e.obj) { e.obj.gid = gid; if (e.lean && this.lean) this.lean(e.obj, e.lean[1], e.lean[2]); } };
     carry.addItem = () => null;                     // what the game itself would drop here isn't real
     carry.save = () => {};
     carry.attach = (world, group, area) => { attach.call(carry, world, group, area); for (const e of this.ground.values()) if (e.area === area) this._put(e); };
@@ -43740,6 +43740,29 @@ class Build {
   }
   /** the floor somebody built that a thing at (x, y, z) lies on, up to a storey below it, or null. Things in a house don't crumble */
   houseFloor(x, y, z) { const q = this.floorUnder(x, z, y + 0.3); return q && y - this.top(q) < WALL_H ? q : null; }
+  /** L83: did a thing at t { x, y, z } lie on, or stick in, one of the pieces that are `gone`? */
+  layOn(gone, t) {
+    const e = 0.12;
+    return gone.some((q) => {
+      if (Math.abs(q.x - t.x) > 3 || Math.abs(q.z - t.z) > 3 || Math.abs(q.y - t.y) > 4) return false;
+      if (q.kind === 'roof' && Math.abs(t.x - q.x) < CELL / 2 + e && Math.abs(t.z - q.z) < CELL / 2 + e && t.y > q.y - e && t.y < q.y + CELL / 2 + 0.4) return true;
+      return this.aabbs(q).some(([a, b]) => t.x > a[0] - e && t.x < b[0] + e && t.y > a[1] - e && t.y < b[1] + e && t.z > a[2] - e && t.z < b[2] + e);
+    });
+  }
+  /** L83: where a thing at t { x, y, z } ends up with nothing under it: { x, y, z }, or null when something still holds it. Not on top of
+   *  a wall, where nobody could reach it, but beside that. On deep water it floats, like an arrow */
+  thingLands({ x, y, z }) {
+    const w = this.world, at = (u, v) => { const h = w.surfaceAt(u, v, y + 0.05).h; return h > -1e3 ? h : w.terrain ? w.terrainHeight(u, v) : NaN; };
+    let h = at(x, z);
+    if (!Number.isFinite(h) || y - h < 0.05) return null;
+    for (const [u, v] of [[0.4, 0], [0, 0.4]]) {
+      const a = at(x + u, z + v), b = at(x - u, z - v);
+      if (!(h - a > 1.5 && h - b > 1.5)) continue;
+      const k = a >= b ? 1 : -1; x += u * k; z += v * k; h = Math.max(a, b); break;
+    }
+    const wl = w.waterAt ? w.waterAt(x, z, y) : null;
+    return { x, y: Number.isFinite(wl) && wl - h >= 0.7 ? wl - 0.03 : h, z };
+  }
   /** where a bed or sleeping bag goes on a floor: where you aim, square with the floor, or as near to that as it fits on the way to the
    *  middle of the square. null: no square floor there (M1: it always jumped to the middle, through whatever stood there) */
   bedSpot(k, aim) {
@@ -43825,17 +43848,20 @@ class Build {
   }
   /** beds and furniture whose floor is gone come down (see adrift) */
   bedsDown(gone) {
-    for (const q of [...this.pieces]) if (this.adrift(q, gone)) { this.removePiece(q); q.y = this.landing(q); this.addPiece(q, false); }
+    const left = [];
+    for (const q of [...this.pieces]) if (this.adrift(q, gone)) { left.push({ ...q }); this.removePiece(q); q.y = this.landing(q); this.addPiece(q, false); }
+    if (this.onGone && (gone || left.length)) this.onGone([...(gone || []), ...left]);   // L83: what lay on them falls
   }
   /** everything without support falls, and beds and furniture come down. Returns how many pieces fell. (One piece gone: fallAround) */
   collapse() {
-    let fell = 0;
+    const gone = [];
     for (let changed = true; changed;) {
       changed = false;
-      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); fell++; changed = true; }
+      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); gone.push(q); changed = true; }
     }
     this.bedsDown();
-    return fell;
+    if (gone.length && this.onGone) this.onGone(gone);
+    return gone.length;
   }
   // a ceiling rests on a wall under an edge or a pillar under a corner, or reaches out up to two cells from one that does (as in ARK)
   ceilingHeld(p, live, depth, seen) {
@@ -48296,6 +48322,8 @@ class Carry {
     this.flying = [];
     for (const s of this.data[area] || []) this.spawnSaved(s);
   }
+  /** L83: put thing `o` down somewhere else, or where it is now lying */
+  moveTo(o, { x, y, z }) { Object.assign(o, { x, y, z }); const { laid } = o; this.lift(o); o.mesh.position.set(x, y, z); if (laid && !o.gone) this.lay(o, laid.m); }
   save() {
     if (!this.area) return;
     this.data[this.area] = this.objs.filter((o) => !o.animal && !o.egg && !o.gone).map((o) => ({ id: o.id, kind: o.kind, item: o.item, n: o.n, inside: o.inside, until: o.until, by: o.by, wear: o.wear, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2), a: +(o.a || 0).toFixed(2), held: o === this.held || undefined }));
@@ -48303,7 +48331,7 @@ class Carry {
   }
   hasSaved(area) { return !!this.data[area]; }
   spawnSaved(s) {
-    if (s.item) { const o = this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, save: false, inside: s.inside, until: s.until, by: s.by }); if (o && s.wear) o.wear = s.wear; return o; }
+    if (s.item != null) { const o = this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, a: s.a, save: false, inside: s.inside, until: s.until, by: s.by }); if (o && s.wear) o.wear = s.wear; return o; }
     return this.addProp(s.kind, s.x, s.z, { id: s.id, y: s.y, a: s.a, save: false });
   }
   // from 50 m up, or the ground's own height on a higher mountain
@@ -48322,7 +48350,7 @@ class Carry {
     if (mesh) { const g = new THREE.Group(); if (!mesh.userData.flat) { mesh.rotation.x = Math.PI / 2; mesh.position.y = 0.05; } g.add(mesh); mesh = g; }
     else mesh = PROPS.sack.make();
     mesh.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-    const obj = { id: o.id || newId('item'), kind: 'item', item: id, n, name: (n > 1 ? n + ' × ' : '') + it.name, weight: Math.max(0.2, (it.weight || 1) * n / 35), mesh, x, z, y: o.y ?? this.groundAt(x, z), a: Math.random() * 6.28, pickup: !!o.pickup };
+    const obj = { id: o.id || newId('item'), kind: 'item', item: id, n, name: (n > 1 ? n + ' × ' : '') + it.name, weight: Math.max(0.2, (it.weight || 1) * n / 35), mesh, x, z, y: o.y ?? this.groundAt(x, z), a: o.a ?? Math.random() * 6.28, pickup: !!o.pickup };
     // v0.7.156: a dropped backpack with things in it: inside = [{ id, n }], until = the game time it crumbles, by = who dropped it
     if (o.inside && o.inside.length) { obj.inside = o.inside; obj.until = o.until; obj.by = o.by; obj.name = it.name + ' (full)'; }
     return this.add(obj, o.save !== false);
@@ -53878,6 +53906,17 @@ giveFalcon();   // v0.7.362
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
 const DROP_CAP = 200;
+// L83: a floor or a table is gone: what lay on it falls to what is under it. Without `gone` (you just arrived, and nobody saw it go): whatever hangs in the air
+function thingsFall(gone) {
+  if (ONLINE || build.key !== areaKey || carry.world !== world) return;
+  let n = 0;
+  for (const o of carry.objs) {
+    if (o === carry.held || o.gone || o.animal || o.egg || carry.flying.includes(o) || (gone && !build.layOn(gone, o))) continue;
+    const to = build.thingLands(o);
+    if (to && (gone || o.y - to.y > 0.3)) { carry.moveTo(o, to); n++; }
+  }
+  if (n) carry.save();
+}
 const inHouse = (o) => !!build.houseFloor(o.x, o.y, o.z);   // project chat, 2026-12-24: what lies in a house stays
 const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36); return Number.isFinite(t) ? Date.now() - t : 0; };
 const invUI = new InventoryUI(inv, {
@@ -54847,6 +54886,7 @@ const seahorseBag = () => {
   }; }
 const build = new Build(scene, { inv, toast: (m) => hud.toast(m, 2), camera, areaKey, bindings: () => settings.data.bindings, glyph: (a) => glyphFor(a, input.device, settings.data.bindings), fx: spellFx });
 build.homeBuildAllowed = (z) => starterShore(z);
+build.onGone = thingsFall;
 build.ready = () => hud.started && !menu.open && !invUI.open && !npcs.talking && !health.dead;
 build.attach(world, areaGroup, areaKey);
 menu.ctx.build = build;
@@ -57391,7 +57431,7 @@ function takePack(o) {
   inv.changed(); updateGear();
   if (wore) {
     carry.remove(o);
-    for (const e of left) carry.addItem(e.id, e.n, o.x + (Math.random() - 0.5) * 0.8, o.z + (Math.random() - 0.5) * 0.8, {});
+    for (const e of left) carry.addItem(e.id, e.n, o.x + (Math.random() - 0.5) * 0.8, o.z + (Math.random() - 0.5) * 0.8, { y: o.y });   // L83: beside the backpack, not on the roof
     hud.toast(`You put on the ${pk.name}.` + (left.length ? ` ${left.length} thing${left.length === 1 ? '' : 's'} didn't fit and lie${left.length === 1 ? 's' : ''} on the ground.` : ''), 2.4);
   } else if (left.length) {
     o.inside = left; carry.save();
@@ -57566,7 +57606,7 @@ function openPhoenixChest() {
     const it = itemById(e.id); if (!it) continue;
     const nm = countName(e.n, it.name);
     if (inv.give(e.id, e.n)) got.push(nm);
-    else { const o = carry.addItem(e.id, e.n, c.position.x + (Math.random() - 0.5), c.position.z + (Math.random() - 0.5), {}); if (o) got.push(nm + ' (on the ground: your backpack is full)'); }
+    else { const o = carry.addItem(e.id, e.n, c.position.x + (Math.random() - 0.5), c.position.z + (Math.random() - 0.5), { y: carry.groundAt(c.position.x, c.position.z, c.position.y + 0.5) }); if (o) got.push(nm + ' (on the ground: your backpack is full)'); }
   }
   phoenixOpened.mark(areaKey, k);
   if (net && net.on) net.packOp({ op: 'phoenix', area: areaKey, k });
@@ -58449,6 +58489,7 @@ function attachWorldSystems(key) {
     }
   }).catch((e) => console.warn('corpses', e));
   carry.attach(world, areaGroup, key);
+  if ((build.data[key] || []).length || build.pieces.length) thingsFall();   // L83
   const home = key === RAID_CONFIG.home;
   // The Home Island starts bare: nature, the dock and boat, and a campfire. No grinder (unlocked much later),
   // no stash chest, no animals, no props: everything else is yours to build or bring.
