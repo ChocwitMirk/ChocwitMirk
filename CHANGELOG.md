@@ -1,3 +1,11 @@
+## 2026-12-24 15:26 ET · Claude · What the Deck?!: a button to leave full screen
+CM: "there needs to be an option to take it out of full screen"
+- **Exit full screen.** A gold button on the menu and in the match, top right, takes the game out of full screen and back in. The match carries on. It is a picture alone on small screens, and hidden where the browser has no full screen, such as iPhone.
+- It works on the bookshelf's player around the game, which is what the website puts in full screen. The bookshelf and the other games are unchanged.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
+- Tested headless in Chrome from the bookshelf: desktop, two phone sizes and sideways phone, on the menu and in a match, and the game opened on its own page. Not tested on a real phone or in Safari.
+- Rollback revision: `c5e5d14`
+
 ## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
 CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
 - **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
