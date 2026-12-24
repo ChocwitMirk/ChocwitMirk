@@ -20185,7 +20185,7 @@ function mergeParts(parts) {
   const out = [], by = new Map();
   for (const p of parts) {
     const g = p.geo, m = p.mat, a = g && g.attributes;
-    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || g.groups.length > 1 || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
+    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
     const uv = Object.keys(m).some((k) => m[k] && m[k].isTexture);
     if ((uv && !a.uv) || (m.vertexColors && !a.color)) { out.push(p); continue; }
     const k = key(m) + (p.cast !== false) + uv + (m.vertexColors ? a.color.itemSize : '');
@@ -20215,8 +20215,33 @@ function mergeParts(parts) {
     if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, cs));
     g.setIndex(new THREE.BufferAttribute(I, 1));
     g.userData.parts = list.map(({ geo, rel }) => { if (!geo.boundingBox) geo.computeBoundingBox(); return { box: geo.boundingBox, rel }; });      // where each stands (grass-clear.js)
-    return { ...one, geo: g, rel: new THREE.Matrix4() };
+    return { ...one, geo: g, rel: new THREE.Matrix4(), joined: list };
   });
+}
+
+/** L64: a thing somebody wears or holds (a backpack: 41 pieces, a shield: 20), drawn in one piece for each of its looks.
+ *  What moves by itself, draws itself or may be looked for (a name, userData, onBeforeRender) stays as it is; `named`: names mean nothing here.
+ *  Changes `root` and returns it. */
+function joinWorn(root, named = false) {
+  root.updateMatrixWorld(true);
+  const back = new THREE.Matrix4().copy(root.matrixWorld).invert(), sets = new Map(), idle = THREE.Object3D.prototype.onBeforeRender;
+  (function walk(o) {
+    if (!o.visible || (o !== root && ((o.name && !named) || Object.keys(o.userData).length))) return;
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1) {
+      const rel = new THREE.Matrix4().multiplyMatrices(back, o.matrixWorld), k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
+      if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push({ geo: o.geometry, mat: o.material, rel, cast: o.castShadow, from: o, whole: true }); }   // a mirrored one would turn inside out
+    }
+    for (const c of o.children) walk(c);
+  })(root);
+  for (const list of sets.values()) for (const p of mergeParts(list)) {
+    if (!p.joined) continue;   // alone in its looks: it stays where it is
+    const m = new THREE.Mesh(p.geo, p.mat), f = p.from;
+    m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
+    for (const q of p.joined) q.from.removeFromParent();
+    delete p.geo.userData.parts;
+    root.add(m);
+  }
+  return root;
 }
 
 /** A big mesh of the map (the land, the caves) as squares of `size` metres that share its corners, so only those in view are drawn. Returns the pieces, or [mesh] when it's small. */
@@ -20432,7 +20457,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
+return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
 })();
 
 // ===== app/view/scene.js
@@ -47658,6 +47683,7 @@ __M["app/game/carry.js"] = (() => {
 // a mesh. Props and dropped items are saved per area. Animals and eggs belong to the farm (game/farm.js),
 // which registers them here with hooks so their own state (AI, incubation) pauses while you hold them.
 
+const { Together } = __M["app/view/cull.js"];
 const { itemById } = __M["app/game/inventory.js"];
 
 const CARRY_CONFIG = { maxWeight: 30, pickRange: 1.7, throwSpeed: 7.5, throwUp: 3.2 };
@@ -47728,6 +47754,8 @@ class Carry {
   // ---- area
   attach(world, group, area) {
     this.world = world; this.group = group; this.area = area;
+    if (this.together) this.together.clear();
+    this.together = group ? new Together(group) : null;      // L64
     if (this.held && !this.held.animal && !this.held.egg) this.held = null;
     this.objs = this.objs.filter((o) => o.animal || o.egg);      // the farm re-registers its own
     this.flying = [];
@@ -47764,9 +47792,23 @@ class Carry {
     if (o.inside && o.inside.length) { obj.inside = o.inside; obj.until = o.until; obj.by = o.by; obj.name = it.name + ' (full)'; }
     return this.add(obj, o.save !== false);
   }
+  /** L64: `m`, how an arrow or a spear lies in `o`, is drawn in one go with all the others that look like it. After a fight with eight
+   *  players 200 arrows lay about, 6 pieces each, and took more drawing than the town round them. Call lift() before it moves. */
+  lay(o, m) {
+    this.lift(o); if (!this.together) return;
+    o.mesh.updateMatrix(); m.updateMatrix();
+    const as = new THREE.Group(); as.matrix.multiplyMatrices(o.mesh.matrix, m.matrix).decompose(as.position, as.quaternion, as.scale);
+    as.add(...m.children);
+    if (this.together.add(as)) o.laid = { as, m, by: this.together }; else m.add(...as.children);
+  }
+  lift(o) {
+    const L = o.laid; if (!L) return;
+    o.laid = null; L.by.remove(L.as); L.m.add(...L.as.children);
+  }
   // v0.7.244: draw a dropped item again (its pile grew, or its model has only just loaded)
   reshape(o) {
     const it = o.kind === 'item' && itemById(o.item); let m = it && this.artFor(it, o.n); if (!m || o.gone) return;
+    this.lift(o);
     const g = new THREE.Group(); if (!m.userData.flat) { m.rotation.x = Math.PI / 2; m.position.y = 0.05; } g.add(m);
     g.traverse((q) => { if (q.isMesh) q.castShadow = true; });
     g.position.copy(o.mesh.position); g.quaternion.copy(o.mesh.quaternion); g.visible = o.mesh.visible;
@@ -47782,6 +47824,7 @@ class Carry {
   }
   remove(obj) {
     obj.gone = true;
+    this.lift(obj);
     if (obj.mesh.parent) obj.mesh.parent.remove(obj.mesh);
     const i = this.objs.indexOf(obj); if (i >= 0) this.objs.splice(i, 1);
     if (this.held === obj) this.held = null;
@@ -47809,7 +47852,7 @@ class Carry {
   }
   pick(o) {
     const why = this.canLift(o); if (why) { this.toast(why); return false; }
-    this.held = o;
+    this.held = o; this.lift(o);
     const f = this.flying.indexOf(o); if (f >= 0) this.flying.splice(f, 1);
     if (o.onPick) o.onPick();
     this.save();
@@ -49885,7 +49928,7 @@ const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { ServerItems } = __M["app/net/server-items.js"];
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
-const { ViewCull } = __M["app/view/cull.js"];
+const { ViewCull, joinWorn } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
@@ -60050,7 +60093,7 @@ if (ONLINE) {
       const w = itemById(o.item), ammo = AMMO_BY_ID.get(o.item), m = ammo ? stuckArrowMesh(ammo) : isThrowSpear(w) && spearMesh(w); if (!m) return;   // v0.7.424: arrows too; pitch 0: it lies flat
       const d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       while (o.mesh.children.length) o.mesh.remove(o.mesh.children[0]);
-      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m);
+      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m); carry.lay(o, m);
     },
     net, inv, invUI, npcs, carry, earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } else net.does('eat', it.id); spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
@@ -61282,6 +61325,20 @@ function fireBlade(model) {
   wrap.userData.fire = true;
   return wrap;
 }
+// L64: a worn backpack is 41 pieces and a shield 20, and each was drawn by itself, and again for its shadow: with eight players
+// around you most of the picture's pieces. Now one for each look, joined once and shared by everyone who wears that one.
+const WORN = new Map();
+function worn1(key, make) {
+  let o = WORN.get(key);
+  if (!o) { if (WORN.size > 60) WORN.clear(); const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
+  const c = o.clone(true);
+  c.traverse((m) => {   // its own materials: being invisible or in disguise changes them
+    if (!m.isMesh) return;
+    const { onBeforeCompile, customProgramCacheKey } = m.material;
+    m.material = Object.assign(m.material.clone(), { onBeforeCompile, customProgramCacheKey });
+  });
+  return c;
+}
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
@@ -61315,9 +61372,9 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
   else if (sh && sh.id === DEMON_SHIELD) rig.attach('off_hand', heldDemonShield());   // v0.7.271
-  else if (sh && cleanShieldShape(sh)) rig.attach('off_hand', heldCleanShield(sh));   // v0.7.283: the clean, rounded shields
+  else if (sh && cleanShieldShape(sh)) rig.attach('off_hand', worn1('shield' + sh.id, () => heldCleanShield(sh)));   // v0.7.283: the clean, rounded shields
   else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
-  if (pk) rig.attach('back', wornPack(pk.id));   // v0.7.155: no belt pouch on the hip with a backpack
+  if (pk) rig.attach('back', worn1('pack' + pk.id, () => wornPack(pk.id)));   // v0.7.155: no belt pouch on the hip with a backpack
 }
 function trainState() {
   const t = inv.data.train || (inv.data.train = { bank: 0, bonus: 0, q: 'new', yards: {} });
@@ -62662,8 +62719,10 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
 const ARROW = { keep: 0.8, bury: 0.3, inCreature: 10 };
 const _az = new THREE.Vector3(0, 0, 1);
 // the arrow (or bolt) model, point to +Z, its middle at the origin; userData.half = half its length
+let arrowArt = null;   // L64: its six pieces have three looks; joined once, all arrows share it
 function stuckArrowMesh(ammo) {
-  const art = makeArt('arrow'); if (!art) return null;
+  if (!arrowArt) { const a = makeArt('arrow'); if (!a) return null; arrowArt = joinWorn(a, true); }
+  const art = arrowArt.clone(true);
   if (ammo.ammo === 'bolt') art.scale.setScalar(0.6);   // bolts are short arrows (as in flight)
   const g = new THREE.Group(); g.add(art); g.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(art), c = b.getCenter(new THREE.Vector3());
@@ -62691,7 +62750,7 @@ function arrowLands(ammo, p, dir, how, kept = arrowKept(ammo)) {
     d.y = 0; if (d.lengthSq() < 1e-6) d.set(0, 0, 1); d.normalize();
     m.quaternion.setFromUnitVectors(_az, d); m.position.y = 0.02;
   }
-  obj.mesh.add(m);
+  obj.mesh.add(m); carry.lay(obj, m);
   return obj;
 }
 // a hit: the arrow stays in the creature, its point a little way into the body, at the angle it came in
