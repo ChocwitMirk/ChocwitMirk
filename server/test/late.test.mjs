@@ -11,8 +11,8 @@ import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { checkMove } from '../src/players.mjs';
-import { block } from '../src/combat.mjs';
-import { answered, begun, heard, seen, trail, waitFor } from '../src/late.mjs';
+import { block, guardWait, raised } from '../src/combat.mjs';
+import { answered, begun, heard, seen, soon, tick, trail, waitFor } from '../src/late.mjs';
 import { movesOf } from '../src/creature-moves.mjs';
 import { shotStart, swing } from '../src/swings.mjs';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
@@ -68,6 +68,28 @@ test('every kind of creature has the moves its model has', () => {
   assert.equal(has('Minotaur'), 'attack,attack2,flyup,hit,roar'); assert.equal(has('Bear'), 'attack,attack2'); assert.equal(has('Monk'), 'attack,attack2,flyup,hit'); assert.equal(has('Spider'), '');
   const files = allClips(), kept = JSON.parse(fs.readFileSync(new URL('../shared/creature-clips.json', import.meta.url), 'utf8'));
   for (const [f, clips] of Object.entries(files)) assert.deepEqual(kept[f], clips, `${f}.glb changed: run node tools/creature-clips.mjs`);
+});
+
+test('when a raised shield parries on an unsteady connection, on a busy server too', () => {
+  /** a bite at 0 s. `up`: when the shield goes up; `slow`: how much later than it should each tick comes. -> what became of the bite */
+  const bite = ({ up, rtt = 0.2, jitter = 0, slow = 0 }) => {
+    const T = 1e9, ctx = { game: loadGameModules().modules, tick: { now: T }, log: { warn() {}, error(m, e) { throw e; } } }, bear = { x: 0, z: 1 };
+    const s = { character: { vocation: 'knight', name: 'x', data: { inv: { legends: { knight: { bag: [], stack: {}, equip: { weapon: 2376, shield: 2512 } } } } } }, pos: { x: 0, y: 0, z: 0, yaw: 0 }, rtt, jitter, send() {} };
+    let out;
+    const raise = () => block(s, { on: true }, ctx), land = () => { out = raised(ctx, s, bear, 100).blocked; };
+    if (up <= 0) { ctx.tick.now = T + up * 1000; raise(); ctx.tick.now = T; }
+    const wait = guardWait(ctx, s);
+    if (up > 0) soon(ctx, up, raise);
+    if (wait) soon(ctx, wait, land, s); else land();
+    for (let i = 1; i < 30 && !out; i++) { ctx.tick.now = T + i * (50 + slow * 1000); tick(ctx); }
+    return out;
+  };
+  // up for longer than 0.22 s when the bite came: blocked, however unsteady the connection
+  for (const jitter of [0, 0.05, 0.1]) for (const up of [-0.23, -0.3, -0.4, -2]) assert.equal(bite({ up, jitter }), 'blocked', `up ${-up} s, unsteady by ${jitter} s`);
+  assert.equal(bite({ up: -0.2, rtt: 0 }), 'parried'); assert.equal(bite({ up: -0.3, rtt: 0 }), 'blocked');
+  // a bite held back 0.3 s, the shield raised for it: parried, also when the server only gets round to it later
+  for (const slow of [0, 0.05, 0.2, 0.4]) assert.equal(bite({ up: 0.1, jitter: 0.1, slow }), 'parried', `ticks ${slow} s late`);
+  for (const slow of [0, 0.2]) assert.equal(bite({ up: 0.1, slow }), 'parried', `a steady connection, ticks ${slow} s late`);
 });
 
 test('nobody walks through a house by pushing against its wall', async () => {
@@ -144,7 +166,8 @@ test('on a real server: a long break, a shield raised in time, and a bite you ca
     got.length = 0; s.guard = null; s.parryAt = undefined; s.character.hp = 150; s.rtt = 0.4; s.jitter = 0; s.pings = Array(5).fill(0.4);
     if (raise < 0) { block(s, { on: true }, ctx); await sleep(400); }
     foe.onHit(r, 30, false);
-    if (raise > 0) { await sleep(400 * raise); assert.equal(hits().length, 0); block(s, { on: true }, ctx); }
+    // on the server's own clock, so that it is 0.1 s before the bite lands on a busy computer too
+    if (raise > 0) { assert.equal(hits().length, 0); soon(ctx, 0.4 * raise, () => { assert.equal(hits().length, 0); block(s, { on: true }, ctx); }); }
     const h = await until(name, () => hits()[0]);
     assert.equal(h.blocked, want, name); if (want === 'parried') assert.ok(!h.dmg);
   }

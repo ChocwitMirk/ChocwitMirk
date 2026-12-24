@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.149 (2026-12-24)
+
+- Rangers can cast Summon Arrows and Summon Bolts. ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591))
+- A server that runs for months tidies up while it runs: logins and log files older than 90 days, farm plots nobody touched for 30 days, and half-made backups. `npm run months` measures such a server. (L38, [659](https://github.com/ChocwitMirk/ChocwitMirk/pull/659))
+- A held-back blow counts from when it was due, and a shield that was up before it blocks instead of parrying. (L35, [660](https://github.com/ChocwitMirk/ChocwitMirk/pull/660))
+- Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. (L37, [665](https://github.com/ChocwitMirk/ChocwitMirk/pull/665))
+
 ## 0.0.148 (2026-12-23)
 
 - The sounds a player makes reach the players nearby, and a home raid's horn sounds as the raiders arrive. (L34, [653](https://github.com/ChocwitMirk/ChocwitMirk/pull/653))

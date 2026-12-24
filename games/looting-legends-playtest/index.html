@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.451 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.452 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1504,6 +1504,30 @@ const RUNE_REF = {
 // so the old highest (Strong Ethereal Spear, 90) is now 50. Levels of 8 and under are unchanged.
 for (const r of RUNES) r.lvl = (RUNE_REF[r.id] && RUNE_REF[r.id].lvl) || (r.kind === 'blank' ? 0 : 19);
 // what the rune seller asks (data/npc/scripts/runes.lua): price for that many charges
+// L37: one short line on what each rune does, for the wheel and the shop
+const FIELD_WORDS = { fire: 'fire', poison: 'poison', energy: 'energy' }, BLAST_WORDS = { fire: 'fire', ice: 'ice', earth: 'stones', energy: 'lightning', physical: 'force', holy: 'holy light' };
+const RUNE_TELL = {
+  missile: (r) => (r.burn ? 'Hits one enemy, who goes on burning' : r.id === 'sd' ? 'Hits one enemy very hard' : `Hits one enemy with ${BLAST_WORDS[r.element]}`),
+  area: (r) => (r.id === 'energyarrow' ? 'Hits every enemy in front of you' : `A blast of ${BLAST_WORDS[r.element]}: hits the enemy you aim at and everyone ${r.area === 'AREA_CROSS1X1' ? 'right beside it' : 'around it'}`),
+  field: (r) => `Leaves ${{ SINGLE: 'one spot', AREA_WALLFIELD: 'a line', AREA_SQUARE1X1: 'a square' }[r.area]} of ${FIELD_WORDS[r.field]} on the ground that hurts whoever walks in`,
+  heal: (r) => (r.id === 'uh' ? 'Heals you a lot' : 'Heals you'),
+  cure: () => 'Cures poison',
+  chameleon: (r) => `You look like what you face, for ${r.duration} seconds`,
+  wall: (r) => (r.look === 'plant' ? `Grows a thorny bush that blocks the way for ${r.duration} seconds, or until it's cut` : `A wall nobody can walk through for ${r.duration} seconds`),
+  prison: (r) => `Walls all around the spot you aim at for ${r.duration} seconds`,
+  paralyze: () => 'Slows one enemy to a crawl for a while',
+  convince: () => 'Makes a weaker creature follow you and fight for you, for some mana',
+  animate: () => 'Raises a dead body close by as a skeleton that fights for you',
+  destroyfield: () => 'Clears away a field of fire, poison or energy',
+  destroywall: () => 'Breaks a magic wall or wild growth',
+  disintegrate: () => 'Turns dead bodies to dust, with everything in them',
+  polymorph: (r) => `Turns the creatures you aim at into chickens for ${r.duration} seconds`,
+  drunk: (r) => `Makes the creatures you aim at stagger about for ${r.duration} seconds`,
+  stealth: (r) => `Creatures can't see you for ${r.duration} seconds, or until you attack`,
+  blank: () => 'An empty stone: it does nothing',
+};
+for (const r of RUNES) r.tell = RUNE_TELL[r.kind](r);
+const NO_RUNES = 'Buy runes in a magic shop';   // no creature drops any
 const RUNE_SHOP = RUNES.filter((r) => RUNE_REF[r.id] && RUNE_REF[r.id].shop).map((r) => ({ id: r.id, item: r.item, name: r.name, price: RUNE_REF[r.id].shop.price, charges: RUNE_REF[r.id].shop.charges }));
 
 // How each rune looks: which of the seven stones (by the symbol carved on it) and
@@ -1552,7 +1576,7 @@ function rollRune(rune, kit) {
   return Math.round(a + (b - a) * t);
 }
 
-return { get AREAS() { return AREAS; }, get areaTiles() { return areaTiles; }, get RUNES() { return RUNES; }, get RUNE_REF() { return RUNE_REF; }, get RUNE_SHOP() { return RUNE_SHOP; }, get RUNE_LOOK() { return RUNE_LOOK; }, get FIELDS() { return FIELDS; }, get RUNE_COOLDOWN() { return RUNE_COOLDOWN; }, get RUNE_RANGE() { return RUNE_RANGE; }, get rollRune() { return rollRune; } };
+return { get AREAS() { return AREAS; }, get areaTiles() { return areaTiles; }, get RUNES() { return RUNES; }, get RUNE_REF() { return RUNE_REF; }, get RUNE_SHOP() { return RUNE_SHOP; }, get NO_RUNES() { return NO_RUNES; }, get RUNE_LOOK() { return RUNE_LOOK; }, get FIELDS() { return FIELDS; }, get RUNE_COOLDOWN() { return RUNE_COOLDOWN; }, get RUNE_RANGE() { return RUNE_RANGE; }, get rollRune() { return rollRune; } };
 })();
 
 // ===== app/data/items.js
@@ -20758,6 +20782,34 @@ function helmetHead(body, file) {
   return m;
 }
 
+// L42 (Freddy: "the Ranger's hood falls over the whole face when you sneak, ride or swim"): a Ranger's hood reaches far out in front
+// of the face, so with the head bowed its rim hung before the eyes, and so did a wizard hat's brim. Now they stay as upright as they
+// sit when standing: they turn back on the head by as much as the head is bowed. HOOD_TILT, per file: the point it turns about
+// (metres, standing model) and at most how far (radians). The Alt Sorcerer's hat turns about the back of its brim: about the
+// middle, the mantle's collar came through it.
+const HOOD_TILT = {
+  ranger_hood: { at: [0, 1.3, 0], max: 0.6 },
+  evilranger_hood: { at: [0, 1.3, 0], max: 0.6 },
+  sorcerer_hat: { at: [0, 1.3, 0], max: 0.35 },
+  evilsorcerer_hood: { at: [0, 1.42, -0.4], max: 0.3 },
+};
+/** how far a hood turns back for a head whose face points this far down (radians; standing = 0) */
+const hoodTilt = (bow, max) => max * Math.tanh(Math.max(0, bow) / max);
+/** The skeleton a head piece is bound to: the body's own, or for a hood in HOOD_TILT one that shares the body's bones and turns the hood. */
+function hoodSkeleton(body, file) {
+  const fit = HOOD_TILT[file], own = body.skeleton, hi = fit ? own.bones.findIndex((b) => /^spine\.?005$/i.test(b.name)) : -1;
+  if (hi < 0) return own;
+  const sk = new THREE.Skeleton(own.bones, own.boneInverses), head = sk.bones[hi], inv = sk.boneInverses[hi], update = sk.update;
+  const face = new THREE.Vector3(), turn = new THREE.Matrix4(), M = new THREE.Matrix4(), toPivot = new THREE.Matrix4().makeTranslation(...fit.at), back = toPivot.clone().invert();
+  sk.update = function () {
+    update.call(this);
+    face.set(0, 0, 1).transformDirection(inv).transformDirection(head.matrixWorld);     // where the face looks
+    const a = hoodTilt(Math.asin(Math.max(-1, Math.min(1, -face.y))), fit.max);
+    if (a > 1e-3) M.fromArray(this.boneMatrices, hi * 16).multiply(toPivot).multiply(turn.makeRotationX(-a)).multiply(back).toArray(this.boneMatrices, hi * 16);
+  };
+  return sk;
+}
+
 class OutfitManager {
   constructor(hero) {
     this.hero = hero;
@@ -20962,7 +21014,7 @@ class OutfitManager {
       if (this.pending !== key) return this.current;     // a newer choice won
     }
     // take off the old one
-    for (const m of this.meshes || []) m.parent && m.parent.remove(m);
+    for (const m of this.meshes || []) { m.parent && m.parent.remove(m); if (m.skeleton !== body.skeleton) m.skeleton.dispose(); }   // (a hood has its own)
     this.meshes = []; this.mesh = null; this.hero.capeLegs = 0;
     body.geometry.setIndex(body.userData.fullIndex.clone());
     // arms and legs under cloth are pulled in slightly instead of being cut away
@@ -21001,7 +21053,7 @@ class OutfitManager {
         if (data.coversCheeks && !part.addon) sm.userData.coversCheeks = true;
         sm.castShadow = true; sm.receiveShadow = true; sm.frustumCulled = false;
         body.parent.add(sm);
-        sm.bind(body.skeleton, body.bindMatrix);
+        sm.bind(hoodSkeleton(body, part.file), body.bindMatrix);
         if (this.onWear) this.onWear(sm);
         try { this.tint(sm, part, key, data); } catch (e) { console.warn('outfit colours', e); }   // v0.7.214
         this.meshes.push(sm);
@@ -21062,7 +21114,7 @@ class OutfitManager {
   }
 }
 
-return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get COLOR_PARTS() { return COLOR_PARTS; }, get OUTFIT_PALETTE() { return OUTFIT_PALETTE; }, get paletteCss() { return paletteCss; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get HELMET_HEADS() { return HELMET_HEADS; }, get helmetHead() { return helmetHead; }, get OutfitManager() { return OutfitManager; } };
+return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get COLOR_PARTS() { return COLOR_PARTS; }, get OUTFIT_PALETTE() { return OUTFIT_PALETTE; }, get paletteCss() { return paletteCss; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get HELMET_HEADS() { return HELMET_HEADS; }, get helmetHead() { return helmetHead; }, get HOOD_TILT() { return HOOD_TILT; }, get hoodTilt() { return hoodTilt; }, get hoodSkeleton() { return hoodSkeleton; }, get OutfitManager() { return OutfitManager; } };
 })();
 
 // ===== app/view/diving-helmet.js
@@ -21923,7 +21975,7 @@ __M["app/view/puppet.js"] = (() => {
 // with its own copy of the skeleton, for creatures (Monk, Necromancer) and NPCs.
 
 
-const { refined, perVertex, helmetHead } = __M["app/view/outfits.js"];
+const { refined, perVertex, helmetHead, hoodSkeleton } = __M["app/view/outfits.js"];
 
 const src = { hero: null, outfits: null, pristine: null, body: null };
 const sanitize = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
@@ -21977,7 +22029,7 @@ function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': withou
           sm.castShadow = true; sm.frustumCulled = false;
           sm.userData.npcPart = pi;   // v0.7.321: which piece (for an NPC's own colours)
           body.parent.add(sm);
-          sm.bind(body.skeleton, body.bindMatrix);
+          sm.bind(hoodSkeleton(body, part.file), body.bindMatrix);
           const hm = helmetHead(body, part.file);   // v0.7.371: the head inside a Knight's helmet
           if (hm) body.parent.add(hm);
         }
@@ -23231,6 +23283,8 @@ class CreatureSim {
 
   // a corpse crumbles away now (animate dead, disintegrate)
   crumble(r) { if (r.dead) r.deadT = Math.max(r.deadT, T_POOF); }
+  /** a body that still lies there */
+  lies(r) { return !!r.dead && r.deadT < T_POOF; }
   // paralyze: a fraction of its speed for a while
   slow(r, mul, secs) { r.slowMul = mul; r.slowUntil = this.clock + secs; }
   slowOf(r) { return r.slowUntil > this.clock ? r.slowMul : 1; }
@@ -25111,6 +25165,7 @@ return { get ANIM_INFO() { return ANIM_INFO; }, get ANIM_GROUPS() { return ANIM_
 
 // ===== app/ui/hud.js
 __M["app/ui/hud.js"] = (() => {
+const { NO_RUNES } = __M["app/data/runes.js"];
 const { ANIM_INFO } = __M["app/ui/anims.js"];
 const { MOVE } = __M["app/sim/config.js"];
 const { padLayout, CONTEXT_PAD, CONTEXT_HOLD } = __M["app/input/input.js"];
@@ -25326,7 +25381,7 @@ class Hud {
         this._rnKey = 'none' + keys;
         this.rnGem.style.background = '#6b6258'; this.rnGem.classList.remove('stone');
         this.rnName.textContent = 'No runes';
-        this.rnInfo.textContent = 'Find runes on defeated creatures';
+        this.rnInfo.textContent = NO_RUNES;
         this.rnEl.classList.add('locked'); this.rnKeys.textContent = ''; this.rnBtn.innerHTML = btn;
       }
       this.rnCd.style.height = '0%';
@@ -25679,12 +25734,46 @@ const SPELLS = {
     name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
   },
+  // (Freddy: "there should be a summon arrow and summon bolt spell for rangers"): the server's Conjure Arrow (exevo con: level 13,
+  // 100 mana, 10 arrows) and Conjure Bolt (exevo con mort: level 17, 140 mana, 5 bolts), levels scaled as above. count: a pile of
+  // them, and only while the backpack has room (no mana spent otherwise)
+  summonArrows: {
+    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 11, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
+    sound: 'utility',
+  },
+  summonBolts: {
+    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 13, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
+    sound: 'utility',
+  },
   practiseHealing: {
     healingSound: 'practice', anyone: true,
     name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, mana: 5, cooldown: 1,
     formula: () => [4, 7],
   },
 };
+
+// L37: one short line on what each spell does, for the wheel. The numbers come from the spell itself
+const faster = (b) => `Walk and run ${Math.round((b.mul - 1) * 100)}% faster for ${b.duration} seconds`;
+const TELL = {
+  brutalStrike: 'A hard blow at one enemy right in front of you', etherealSpear: 'A magic spear at one enemy', strongEtherealSpear: 'A much stronger magic spear at one enemy',
+  apprenticesStrike: 'A small bolt of fire at one enemy', flameStrike: 'A bolt of fire at one enemy', iceStrike: 'A bolt of ice at one enemy', energyStrike: 'A bolt of lightning at one enemy',
+  terraStrike: 'A bolt of earth at one enemy', physicalStrike: 'A bolt of force at one enemy', deathStrike: 'A bolt of death at one enemy', divineMissile: 'A bolt of holy light at one enemy',
+  whirlwindThrow: 'Throws your weapon at one enemy. It comes back',
+  fireWave: 'Fire that hits everyone in front of you', iceWave: 'Ice that hits everyone in front of you', energyWave: 'Lightning that hits everyone in front of you', terraWave: 'Earth that hits everyone in front of you',
+  frontSweep: 'A wide blow at everyone right in front of you', energyBeam: 'Lightning that hits everyone in a straight line ahead',
+  berserk: 'Hits everyone close around you', groundshaker: 'Hits everyone around you, further out than Berserk, and throws them up',
+  divineCaldera: 'Holy light that hits everyone around you', rageOfTheSkies: 'A storm that hits everyone far around you', eternalWinter: 'A blizzard that hits everyone far around you',
+  haste: faster, strongHaste: faster, charge: faster, swiftFoot: faster,
+  magicShield: (b) => `Blows take your mana instead of your health for ${b.duration} seconds`, protector: (b) => `You take ${Math.round((1 - b.mul) * 100)}% less damage for ${b.duration} seconds`,
+  practiseHealing: 'Heals you a little', lightHealing: 'Heals you a little', woundCleansing: 'Heals you', intenseHealing: 'Heals you well', divineHealing: 'Heals you a lot',
+  ultimateHealing: 'Heals you a lot', salvation: 'Heals you a lot, more than Divine Healing', intenseWoundCleansing: 'Heals you a great deal, once in a long while',
+  massHealing: 'Heals you a lot, and your party close by', recovery: () => { const g = SPELLS.recovery.regen; return `Heals you ${g.amount} health every ${g.every} seconds for ${g.duration} seconds`; },
+  practiseLight: (b) => `Lights up the dark around you for ${b.duration / 60} minutes`, magicRope: 'Pulls you up at a rope spot', beacon: 'A beam of light from the sky shows where your dead body lies',
+  huntersEye: 'Shows creatures through walls, and you walk faster', levitate: 'Takes you up or down one floor at a ledge, or lets you float for a moment',
+  shapeshift: 'You look like the creature you aim at for a while', makeChameleon: 'Makes a Chameleon rune: use it to look like something else',
+  summonArrows: 'Makes 10 arrows, if your backpack has room', summonBolts: 'Makes 5 bolts, if your backpack has room',
+};
+for (const [id, t] of Object.entries(TELL)) SPELLS[id].tell = typeof t === 'function' ? t(SPELLS[id].buff) : t;
 
 // A sample character per class until levelling exists. Mana follows the
 // server's vocation gains after level 8 (Knight 5, Paladin/Monk 15, mages 30 per level);
@@ -25762,7 +25851,8 @@ __M["app/data/hotkeys.js"] = (() => {
 // Slot order is clockwise from the top: N, NE, E, SE, S, SW, W, NW.
 // The four D-pad directions are the N / E / S / W slots (tap to equip);
 // hold any D-pad direction to open the full wheel. Keys 1–8 match slots 1–8.
-// Players change slots in Menu → Hotkeys; these are the starting sets.
+// Players change slots in Menu → Hotkeys; these are the starting sets. Only runes a magic shop sells (L37: Holy Missile, Avalanche,
+// Fire Field and Poison Bomb can't be got, so their places have the nearest one that can).
 
 const { SPELLS, CLASS_WHEEL } = __M["app/data/spells.js"];
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -25773,13 +25863,13 @@ const s = (id) => ({ k: 'spell', id });
 const r = (id) => ({ k: 'rune', id });
 
 const DEFAULT_HOTKEYS = {
-  none:        [s('practiseLight'), null, r('lmm'), r('firefield'), s('practiseHealing'), r('chameleon'), r('ih'), null],   // v0.7.49: a Human has only the practice spells
+  none:        [s('practiseLight'), null, r('lmm'), r('hmm'), s('practiseHealing'), r('chameleon'), r('ih'), null],   // v0.7.49: a Human has only the practice spells
   knight:      [s('brutalStrike'), s('berserk'), s('whirlwindThrow'), s('groundshaker'), r('uh'), s('charge'), r('explosion'), s('protector')],
-  paladin:     [s('etherealSpear'), s('divineMissile'), s('divineCaldera'), s('strongEtherealSpear'), r('uh'), s('haste'), r('holy'), s('salvation')],
+  paladin:     [s('etherealSpear'), s('divineMissile'), s('divineCaldera'), s('strongEtherealSpear'), r('uh'), s('haste'), r('hmm'), s('salvation')],
   sorcerer:    [s('flameStrike'), s('energyStrike'), s('fireWave'), s('energyBeam'), r('sd'), s('magicShield'), r('gfb'), s('rageOfTheSkies')],
-  druid:       [s('iceStrike'), s('terraStrike'), s('iceWave'), s('terraWave'), r('uh'), s('magicShield'), r('avalanche'), s('eternalWinter')],
+  druid:       [s('iceStrike'), s('terraStrike'), s('iceWave'), s('terraWave'), r('uh'), s('magicShield'), r('gfb'), s('eternalWinter')],
   monk:        [s('physicalStrike'), s('berserk'), s('groundshaker'), s('strongHaste'), r('ih'), s('protector'), r('explosion'), s('intenseHealing')],
-  necromancer: [s('deathStrike'), s('terraStrike'), s('energyBeam'), s('terraWave'), r('sd'), s('magicShield'), r('poisonbomb'), s('haste')],
+  necromancer: [s('deathStrike'), s('terraStrike'), s('energyBeam'), s('terraWave'), r('sd'), s('magicShield'), r('gfb'), s('haste')],
 };
 
 /**
@@ -25953,6 +26043,8 @@ const CSS = `
 #swheel .mid h3 { margin: 0; font-weight: 700; font-size: 21px; line-height: 1.1; color: #2c1c08; font-family: inherit; }
 #swheel .mid p { margin: 4px 0 0; font-weight: 600; font-size: 12px; line-height: 1.35; }
 #swheel .mid .w { font-style: italic; color: #7a4f12; }
+#swheel .mid .tell { max-width: 176px; margin: 4px auto 0; font-weight: 700; font-size: 13px; line-height: 1.25; color: #2c1c08; }
+#swheel .mid .tell:empty { display: none; }
 #swheel .mid .why { color: #a3301c; font-weight: 800; }
 #swheel .ptr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-left: -9px; transform-origin: 9px 0; opacity: 0; transition: opacity .1s;
   border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 96px solid rgba(122,80,20,.55); }
@@ -25977,15 +26069,15 @@ class SpellWheel {
       const a = i * Math.PI / 2, rr = 108;
       return `<i class="dir" style="left:${C + Math.sin(a) * rr}px;top:${C - Math.cos(a) * rr - 6}px">${n}</i>`;
     }).join('');
-    el.innerHTML = `<div class="ring"><div class="face"></div>${dirs}<i class="ptr"></i><div class="mid"><h3></h3><p class="w"></p><p class="info"></p><p class="why"></p></div><div class="hint"></div><div class="page"></div></div>`;
+    el.innerHTML = `<div class="ring"><div class="face"></div>${dirs}<i class="ptr"></i><div class="mid"><h3></h3><p class="w"></p><p class="tell"></p><p class="info"></p><p class="why"></p></div><div class="hint"></div><div class="page"></div></div>`;
     d.body.appendChild(el);
     this.el = el; this.ring = el.querySelector('.ring'); this.ptr = el.querySelector('.ptr');
-    this.mH = el.querySelector('h3'); this.mW = el.querySelector('.w'); this.mI = el.querySelector('.info'); this.mWhy = el.querySelector('.why');
+    this.mH = el.querySelector('h3'); this.mW = el.querySelector('.w'); this.mT = el.querySelector('.tell'); this.mI = el.querySelector('.info'); this.mWhy = el.querySelector('.why');
     this.hint = el.querySelector('.hint'); this.page = el.querySelector('.page');
     this.slots = [];
   }
 
-  // entries: 8 × { name, sub, icon, color, cost, info, block, lock, cdFrac, equipped } or null for an empty slot
+  // entries: 8 × { name, sub, icon, color, cost, tell, info, block, lock, cdFrac, equipped } or null for an empty slot
   // v0.7.158: title = the page's name ("◀ Attack spells 1/3 ▶"); opening again while open swaps the page
   open(entries, start, hint, title = '') {
     if (!this.el) this._build();
@@ -26025,6 +26117,7 @@ class SpellWheel {
     const e = entries[this.sel];
     this.mH.textContent = e ? e.name : (this.emptyName || 'Empty hotkey');
     this.mW.textContent = e ? e.sub : '';
+    this.mT.textContent = (e && e.tell) || '';      // L37: what it does, in one line
     this.mI.textContent = e ? e.info : (this.emptyInfo != null ? this.emptyInfo : 'Fill it in Menu → Hotkeys');
     this.mWhy.textContent = e && (e.lock || e.block === 'Not enough mana') ? e.block : '';
   }
@@ -44064,12 +44157,12 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.451';   // v0.7.451: back where you were (L33), sounds online (L34), no mushroom on the sewer grate (F41)
+const VERSION = '0.7.452';   // v0.7.452: Summon Arrows and Bolts (591), spells explain themselves (L37), hoods (L42)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/23/26';     // mm/dd/yy
+const BUILD_DATE = '12/24/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -48995,7 +49088,7 @@ const { SHOTS, MOVES } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
-const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, areaTiles, rollRune } = __M["app/data/runes.js"];
+const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
 const { loadItemArt, onArtReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
 const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
@@ -49978,6 +50071,7 @@ function castSpell(slot) {
   // v0.7.243: Levitate from firm ground
   if (sp.utility === 'huntEye' && (inv.perks.huntEye || 0) < 3) { hud.toast('Learn Hunter’s Eye rank 3 in the Ability Tree first.', 1.8); return; }   // v0.7.284
   if (sp.utility === 'levitate' && (lev || !ctrl.grounded || ctrl.sliding || state.flying || corpses.dragging)) { hud.toast(lev ? 'You are already levitating.' : 'Sorry, not possible. Stand on firm ground.', 1.6); return; }
+  if (sp.count && !inv.roomFor([[sp.makes, sp.count]])) { hud.toast('Your backpack is full.', 1.6); return; }   // Summon Arrows / Bolts
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -49998,7 +50092,7 @@ function castSpell(slot) {
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
-  if (sp.utility === 'conjure') { const full = !inv.give(sp.makes, 1); if (full) { inv.data.chest.push(sp.makes); inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast('You made a ' + itemById(sp.makes).name + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
+  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     cureParalyze();
@@ -50270,7 +50364,7 @@ function wheelEntries() {
       const left = Math.max((magic.cd[h.id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
       const cat = { attack: 'Attack', healing: 'Healing', support: 'Support' }[sp.group];
       return { name: sp.name, sub: sp.mana + ' MP', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
-        cost: sp.mana + ' MP', info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.range && sp.group === 'attack' ? ' · range ' + sp.range : ''}`,
+        cost: sp.mana + ' MP', tell: sp.tell, info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.range && sp.group === 'attack' ? ' · range ' + sp.range : ''}`,
         block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), equipped: h.id === eqS || h.id === eqH };
     }
     if (h.k === 'item') {
@@ -50285,7 +50379,7 @@ function wheelEntries() {
     const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : '');
     const left = Math.max(0, runes[cdKey] - now);
     return { name: r.name, sub: 'rune', icon: '◉', img: runeIcon(r.id), color: r.element ? darker(ELEMENT_COLORS[r.element]) : r.kind === 'heal' ? '#2f7d22' : '#5a3d18',
-      cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: h.id === eqR };
+      cost: '×' + runeCharges(r), tell: r.tell, info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: h.id === eqR };
   });
 }
 // element colours are tuned for glowing effects; darken them to read on parchment
@@ -50758,7 +50852,7 @@ function useRune() {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil) return;
   fixRuneSel();
   const kit = syncKit(), rune = RUNES[runes.sel], now = performance.now() / 1000;
-  if (!rune || rune.kind === 'blank' || !runeCharges(rune)) { hud.toast('You have no runes. Find runes on defeated creatures.', 2.4); return; }
+  if (!rune || rune.kind === 'blank' || !runeCharges(rune)) { hud.toast(`You have no runes. ${NO_RUNES}.`, 2.4); return; }
   if (kit.level < (rune.lvl || 0)) { hud.toast(`${rune.name} needs level ${rune.lvl} (yours: ${kit.level})`, 1.8); return; }
   if (kit.magic < rune.maglv) { hud.toast(`${rune.name} needs magic level ${rune.maglv} (yours: ${kit.magic})`, 1.8); return; }
   const cdKey = runeCdKey(rune);
@@ -50874,6 +50968,14 @@ function useRune() {
     return;
   }
   if (rune.kind === 'destroyfield' || rune.kind === 'destroywall' || rune.kind === 'disintegrate') {
+    // L37: with nothing there the rune is kept, as Animate Dead does. Looked for where you aim, then (not in first person) close by
+    const R = rune.kind === 'destroywall' ? 1.8 : 1.6, L = rune.kind === 'destroyfield' ? runeFx.fields : rune.kind === 'destroywall' ? walls : creatures.list.filter((c) => creatures.lies(c));
+    const away = (o, p) => Math.hypot(o.x - p.x, o.z - p.z);
+    if (!L.some((o) => away(o, point) < R)) {
+      const o = fp ? null : L.filter((q) => away(q, ctrl.pos) < RUNE_RANGE && Math.abs((q.y ?? ctrl.pos.y) - ctrl.pos.y) < 3).sort((p, q) => away(p, ctrl.pos) - away(q, ctrl.pos))[0];
+      if (!o) { hud.toast(rune.kind === 'disintegrate' ? 'There is no body close by.' : rune.kind === 'destroyfield' ? 'There is no field close by.' : 'There is no wall close by.', 1.4); return; }
+      point = new THREE.Vector3(o.x, o.y ?? groundY(o.x, o.z), o.z); runeAim.creature = null; runeAim.point = point;
+    }
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     const cx = point.x, cz = point.z;
     throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), 'physical', () => {
@@ -50882,7 +50984,7 @@ function useRune() {
       if (rune.kind === 'destroyfield') n = clearFields(cx, cz, 1.6);
       else if (rune.kind === 'destroywall') n = clearWalls(cx, cz, 1.8, true);
       else {
-        for (const c of creatures.list) if (c.dead && Math.hypot(c.x - cx, c.z - cz) < 1.6) { creatures.crumble(c); n++; }
+        for (const c of creatures.list) if (creatures.lies(c) && Math.hypot(c.x - cx, c.z - cz) < 1.6) { if (!ONLINE) c.loot = []; creatures.crumble(c); n++; }   // what was in it goes too, or the body would stay for its loot
       }
       runeFx.blast([{ x: cx, z: cz, ring: 0 }], 'physical', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       if (!n && !ONLINE) hud.toast(rune.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : rune.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.', 1.2);
@@ -53128,7 +53230,7 @@ npcs.itemName = (id) => { const it = itemById(id); return it ? it.name : '?'; };
 const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.key === v) || { name: v }).name + 's');
 npcs.needOf = (id) => {
   const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
-  if (rn) return [rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
+  if (rn) return [rn.tell, rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
   if (it && it.kind !== 'potion') return [it.slot === 'weapon' && it.slotType === 'two-handed' && 'two-handed', !(fighter.canUse(it) && !mageOnlyGear(it)) && 'not for your class'].filter(Boolean).join(' · ');   // v0.7.438 (Freddy): a Knight bought a rod
   if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
@@ -56350,7 +56452,7 @@ function spellEntry(id) {
   const block = spellBlock(id, kit, st), left = Math.max((magic.cd[id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
   const cat = { attack: 'Attack', healing: 'Healing', support: 'Support' }[sp.group];
   return { name: sp.name, sub: sp.mana + ' MP', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
-    cost: sp.mana + ' MP', info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
+    cost: sp.mana + ' MP', tell: sp.tell, info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
     equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'spell', id) : id === equippedSpell() || id === supportSpell() };
 }
 function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : k === 'item' ? s.it === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : b === 'x' ? k === 'spell' && v === supportSpell() : k === 'rune' && v === RUNES[runes.sel]; }
@@ -56358,7 +56460,7 @@ function runeEntry(r) {
   const kit = syncKit(), now = performance.now() / 1000, cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
   const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : ''), left = Math.max(0, runes[cdKey] - now);
   return { name: r.name, sub: 'rune', icon: '◉', img: runeIcon(r.id), color: r.element ? darker(ELEMENT_COLORS[r.element]) : r.kind === 'heal' ? '#2f7d22' : '#5a3d18',
-    cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'rune', r) : RUNES[runes.sel] === r };
+    cost: '×' + runeCharges(r), tell: r.tell, info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'rune', r) : RUNES[runes.sel] === r };
 }
 function itemEntry(it) {
   const n = hotItemCount(it), B = paged && paged.bumper;
@@ -56382,7 +56484,7 @@ function buildPages(mode) {
       const list = own.filter((r) => grp(r) === g).map((r) => ({ act: { k: 'rune', r } }));
       if (list.length) { pages.push(...chunk8(t, list)); any = true; }
     }
-    if (!any) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: 'Find runes on defeated creatures' });
+    if (!any) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: NO_RUNES });
     const items = [...new Set(inv.L.bag)].map((id) => itemById(id)).filter(hotItemOk).sort((a, b) => HOT_ITEM_KINDS.indexOf(a.kind) - HOT_ITEM_KINDS.indexOf(b.kind)).map((it) => ({ act: { k: 'item', it } }));
     // v0.7.357: an item on a bumper you have run out of still shows, so you can see it and swap it off
     for (const B of ['rb', 'lb', 'x']) { if (mode !== B) continue; const s = bumper(B); if (s && s.k === 'item' && !items.some((x) => x.act.it === s.it)) items.unshift({ act: { k: 'item', it: s.it } }); }
@@ -59136,7 +59238,7 @@ menu.ctx.worldTools = () => [
   { title: 'Runes and gold (testing)', items: [
     ['w-runes-all', 'Give one stack of every rune', () => { let n = 0; for (const r of RUNES) if (r.kind !== 'blank' && inv.give(r.item, Math.max(1, r.charges))) n++; hud.toast(n + ' rune stacks added to your backpack.', 1.6); return true; }],
     ['w-gold', 'Give 5000 gold', () => { inv.addGold(5000); hud.toast('You now have ' + inv.gold + ' gold.', 1.4); return true; }],
-  ], note: 'Find runes on defeated creatures. Each rune shows its level and magic level requirements.' },
+  ], note: 'Players buy runes in the magic shops. Each rune shows its level and magic level requirements.' },
   { title: 'This class (testing)', items: [
     ['w-lvl', 'Gain one level', () => { inv.addExp(Math.max(1, expForLevel(inv.level + 1) - inv.L.exp)); levelNotices(); hud.toast(`${syncKit().cls}: level ${inv.level}.`, 1.4); return true; }],
     ['w-lvl8', 'Jump to level 8', () => { if (inv.level < 8) { inv.addExp(expForLevel(8) - inv.L.exp); levelNotices(); } hud.toast(`${syncKit().cls}: level ${inv.level}.`, 1.4); return true; }],
