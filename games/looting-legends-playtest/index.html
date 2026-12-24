@@ -23654,7 +23654,7 @@ class CreatureSim {
     if (r.cur && /^dance/.test(r.cur)) r.onceT = 0;      // no more dancing once you're hit
     if (r.dead) return 0;
     // whoever was hit knows who did it (PvP marks, raiders turning on you, stand-in players fighting back)
-    if (this.onHitBy) this.onHitBy(r, opts);
+    if (this.onHitBy) this.onHitBy(r, opts, fromX, fromZ);
     // element resistances from the monster file (earth 25 = takes 25% less; ice -10 = 10% more)
     const el = opts.element || 'physical';
     // v0.7.129 (owner: "fire spells do 50% damage underwater")
@@ -42390,9 +42390,9 @@ const KEY = 'll-kitno-v1';
 // (+x is east, +z is south; server/test/missions.test.mjs measures it on the maps)
 const PREY = {
   rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'],
-    where: 'A few cave rats live in a cave 235 metres west of the Rolling Hills. Many more are on the Mainland: go down the ladder 100 metres south of the dwarven city.' },
+    where: 'Cave rats live in a cave 235 metres west of the Rolling Hills. There are only a few at a time, but nothing else is near them, and new ones come every minute or two. Many more are on the Mainland, down the ladder 100 metres south of the dwarven city, but ghouls, dwarf soldiers and a giant spider live there too: only go if you are strong.' },
   spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'],
-    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
+    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas count too, but they are much stronger. They sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
   wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'],
     where: 'A pack of wolves runs 140 metres east of the Rolling Hills.' },
   goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'],
@@ -42404,7 +42404,7 @@ const PREY = {
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
     where: "Minotaurs roam the Mainland's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
-    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city.' },
+    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of the Mainland, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -45411,7 +45411,7 @@ const TOUCH_HELP = [
   ['Block', 'hold it to block; it shows when you carry a shield or a two-handed weapon'],
   ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
   ['Hold Spell, Heal or Rune', 'choose another spell or rune, a potion or a callout'],
-  ['🐾', 'orders for your pets, or for the one you look at; it shows while a pet is with you'],
+  ['🐾', 'orders for your pets, or for the one you look at; it shows while you have a pet that can hear you, or one that waits in another area'],
   ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
 ];
 const { padKeys, isText } = __M["app/ui/pad-ui.js"];   // L41
@@ -49520,6 +49520,22 @@ class Raids {
     const T = this.after(r, player, dt);
     return this.live && !r.dead ? this.route(r, T, player) : T;
   }
+  /** L72: the one whose house it is has died. The raiders stay by the house until they come back to it, or hit one of them */
+  fell() { if (this.live) this.live.fell = { from: null }; }
+  /** a raider was hit by a blow that came from (x, z). Your own blows come from where you stand; an old fire or poison doesn't */
+  struck(x, z) {
+    const L = this.live, P = this.ctx.player();
+    if (L && L.fell && L.fell.from != null && Math.hypot(P.x - x, P.z - z) < 1) L.fell = null;
+  }
+  /** they fell and aren't back yet: back is within 15 m of the house, or nearer to it than where they woke up when that is close */
+  _away() {
+    const L = this.live, c = this.ctx, F = L.fell; if (!F) return false;
+    if (c.dead && c.dead()) return true;
+    const P = c.player(), q = c.build.nearestPiece(P.x, P.z, 60) || L.centre, d = Math.hypot(P.x - q.x, P.z - q.z);
+    if (F.from == null) F.from = d;
+    if (d < Math.max(3, Math.min(15, F.from - 4))) { L.fell = null; return false; }
+    return true;
+  }
   /** Creatures walk straight at what they want. A raider comes from far off, with hills, rocks and fences in between, so it works
    *  out a way round first (and again when it gets stuck) and walks that, a stretch at a time */
   route(r, T, player) {
@@ -49574,7 +49590,8 @@ class Raids {
       r.shut = false;
       r.breach = c.build.nearestPiece(r.x, r.z, 14, (p) => (WALLISH.has(p.kind) || p.kind === 'door') && Build.breakable(p, L.T.smasher || 0));
     }
-    if (r.breach && !c.build.pieces.includes(r.breach)) r.breach = null;
+    const away = this._away();
+    if (r.breach && (!c.build.pieces.includes(r.breach) || (away && L.T.wants === 'living'))) r.breach = null;
     if (me && L.T.wants !== 'livestock') return me;             // you're in its face: it fights you
     const W = L.T.wants;
     if (r.breach) return this.pieceTarget(r, r.breach);
@@ -49594,9 +49611,9 @@ class Raids {
       const prey = c.farm.preyFor(r, 30);
       if (prey && (!player || !player.alive || Math.hypot(prey.r.x - r.x, prey.r.z - r.z) < Math.hypot(player.x - r.x, player.z - r.z))) return this.preyTarget(prey);
     }
-    if (player && player.alive) return { ...player, always: true, onHit: player.onHit };
-    // nobody to see (dead, invisible, or still loading the map): it comes to the house all the same
-    const { x, z } = L.centre;
+    if (player && player.alive && !away) return { ...player, always: true, onHit: player.onHit };
+    // nobody to see (dead, not back yet, invisible, or still loading the map): it comes to the house all the same
+    const { x, z } = (away && c.build.nearestPiece(r.x, r.z, 200)) || L.centre;     // (the middle can be far from it: it counts the chest too)
     return Math.hypot(x - r.x, z - r.z) > 5 ? { x, z, alive: true, always: true, onHit: () => {} } : null;
   }
   // the near face of a building piece, so a raider can reach it from outside
@@ -50774,9 +50791,9 @@ const blockBtn = document.getElementById('t-block'), petBtn = document.getElemen
 function updateBlock(f) {
   const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
-  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while a pet is with you
+  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while you have pets to call
     if (blockBtn.hidden !== !kind) blockBtn.hidden = !kind;
-    const none = !myPets().length; if (petBtn.hidden !== none) petBtn.hidden = none;
+    const none = !petsToCall(); if (petBtn.hidden !== none) petBtn.hidden = none;
   }
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
@@ -53067,6 +53084,7 @@ const deathScreen = (() => {
       document.body.append(el, el.txt);
     }
     if (!el) return;
+    if (on && reportEl.dataset.kind === 'quest') reportEl.hidden = true;      // L72: the Quest Log covered it
     if (on) { el.style.transition = 'none'; el.style.opacity = 0; el.style.visibility = 'visible'; void el.offsetWidth; el.style.transition = `opacity ${DEATH_SECS}s linear`; el.style.opacity = 1; }
     else { el.style.transition = `opacity ${CLEAR_SECS}s ease, visibility 0s ${CLEAR_SECS}s`; el.style.opacity = 0; el.style.visibility = 'hidden'; }
     el.txt.classList.toggle('on', !!on);
@@ -54459,7 +54477,7 @@ function questRows() {
   ];
 }
 function openQuestLog() {
-  if (!hud.started || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
+  if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
   showReport('Quest Log', questRows());
 }
 hud.createQuestLog(openQuestLog);
@@ -54941,7 +54959,7 @@ if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 700
 const raids = new Raids({
   creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
-  player: () => ctrl.pos, area: () => areaKey, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
+  player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
   banner: (p, secs, home) => raidBanner(p, secs, home),
   report: (r, live) => raidReport(r, live),
 });
@@ -55453,6 +55471,8 @@ function petTitle(c) { const rec = c.petRec || c; return rec.name || cap1((rec.k
 function petSpot(rec) { const C = petCmd(rec); return C.move === 'goto' ? C.go : (C.move === 'stay' || C.move === 'wander') ? C.stay : null; }
 function petHere(rec) { const sp = petSpot(rec); return !sp || !sp.area || sp.area === areaKey; }
 const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && (!c.mirror || c.serverPet) && !c.ridden);   // v0.7.344: not the mount you sit on
+// L72: is there a pet an order can reach? One out here, or one that waits in another area ("Recall all" brings it)
+const petsToCall = () => myPets().length > 0 || (areaKey !== 'underwater' && areaKey !== 'arena' && petList().some((r) => !petHere(r)));
 // ---- what you look at: a pet of yours under the crosshair (or just in front of you), within reach
 const _pv1 = new THREE.Vector3(), _pv2 = new THREE.Vector3();
 function lookedPet(far = PETCMD.range, loose = false) {
@@ -55837,18 +55857,18 @@ function petMenuEntries(menuId, c) {
   const back = E('@main', '↩', 'Back', '', 'Back to the first page');
   if (menuId === 'group') {
     const one = petUi.st && petUi.st.pet, oneName = one ? petTitle(one) : 'no pet in sight';
-    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets';
+    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets', none = { lock: !G, block: 'No pets in range' };
     return [
       E('g:follow1', '🐾', 'Follow one', oneName, 'The pet you look at follows you.', { lock: !one, block: 'Look toward a pet' }),
-      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', { lock: !G, block: 'No pets in range' }),
+      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', none),
       E('g:stay1', '✋', 'Stay one', oneName, 'The pet you look at stays where it is.', { lock: !one, block: 'Look toward a pet' }),
-      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', { lock: !G, block: 'No pets in range' }),
-      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.'),
-      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.'),
-      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2]),
-      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2]),
-      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2]),
-      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2]),
+      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', none),
+      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.', none),
+      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.', none),
+      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2], none),
+      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2], none),
+      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2], none),
+      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2], none),
       E('g:recall', '📣', 'Recall all', '', 'Every pet drops what it is doing and comes back to you (pets waiting in other areas too).'),
       E('@gfilter', '⚑', 'Which group ▸', f, 'Group orders go to this group only.'),
     ];
@@ -55911,7 +55931,7 @@ const petUi = {
   // there was mostly no prompt to hold
   tap() {
     if (this.st && this.st.phase === 'aim') { input.latched.talk = true; return; }
-    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !myPets().length) return;
+    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !petsToCall()) return;
     const pet = lookedPet();
     this.st = { phase: 'hold', t: 0, pet: pet || lookedPet(PETCMD.groupRange, true), group: !pet };
     wheel.tap = { choose: () => this.pick(wheel.sel), close: () => this.cancel(), turn() {} };
@@ -55979,7 +55999,7 @@ const petUi = {
     const now = performance.now();
     if (!this.st && (build.active || !hero.loaded || health.dead || carry.held || corpses.dragging)) { this._look(null); return false; }
     // a press of the interact button while you own a pet out here: a tap still does what it always did, a hold opens a wheel
-    if (!this.st && input.peekEdge('talk') && myPets().length) {
+    if (!this.st && input.peekEdge('talk') && petsToCall()) {
       const pet = lookedPet();
       input.swallow('talk');
       this.st = { phase: 'hold', t: 0, pet, act: interaction(), group: !pet };
@@ -58368,8 +58388,9 @@ function attachWorldSystems(key) {
 }
 
 // ---- the stand-in players and your record
-creatures.onHitBy = (r, opts) => {
+creatures.onHitBy = (r, opts, x, z) => {
   if (opts && opts.by) { if (opts.by.pet) (r.petHits || (r.petHits = new Set())).add(opts.by); return; }   // v0.7.300: your pet bit it
+  if (r.raid) raids.struck(x, z);
   r.youHit = true;                                               // v0.7.300: you hit it (it's likelier to go for your pet)
   r.ownerHitT = creatures.clock;                                 // v0.7.334: Assist owner pets go for it
   if (r.adventurer) {
@@ -58543,6 +58564,7 @@ function onPlayerDeath(by, what) {
   }
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
+  raids.fell();
   // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
   inv.L.bodyDue = { area, x, y, z, facing, killer, lost, exp: pen.protectedLevel ? 0 : pen.exp, pack: lostPack, equip: lostEquip, washed };
   if (inv.data.lastSpot) inv.data.lastSpot = { area: inv.data.lastSpot.area };   // and you get up at the start of the area, not where you fell
