@@ -67,10 +67,10 @@ test('things you use can be demolished with E only where they can be used', () =
 function bench({ count = 0, msg = '', bad = true, msgSel = 0 }) {
   const from = page.indexOf('const craftUI = {'), code = page.slice(from, page.indexOf('\nfunction craftDo()', from));
   const el = {};
-  const out = new Function('CRAFT_TABS', 'CRAFT', 'GLIDER_ID', 'CRAFT_MAT_NAME', 'craftHave', 'craftMissing', 'inv', 'itemById', 'input', 'UPGRADE', 'myKey', 'el', 'msg', 'bad', 'msgSel',
+  const out = new Function('CRAFT_TABS', 'CRAFT', 'GLIDER_ID', 'CRAFT_MAT_NAME', 'craftHave', 'craftMissing', 'inv', 'itemById', 'input', 'UPGRADE', 'myKey', 'el', 'msg', 'bad', 'msgSel', 'TOUCH',
     `${code}\ncraftUI.el = el; Object.assign(craftUI, { msg, msgBad: bad, msgSel }); renderCraft(); return craftEsc;`)(
     ['Furniture', 'Loot chests', 'Upgrades', 'Gear'], [{ tab: 'Furniture', id: 1, cost: { wood: 20 } }, { tab: 'Furniture', id: 2, cost: { wood: 8 } }], 9, { wood: 'wood' }, () => 0, () => '20 more wood',
-    { L: { bag: count ? [1] : [] }, data: { chest: [] }, count: () => count }, (id) => ({ id, icon: '', name: ['', 'table kit', 'chair kit'][id] }), { device: 'mouse' }, {}, () => 'F', el, msg, bad, msgSel);
+    { L: { bag: count ? [1] : [] }, data: { chest: [] }, count: () => count }, (id) => ({ id, icon: '', name: ['', 'table kit', 'chair kit'][id] }), { device: 'mouse' }, {}, () => 'F', el, msg, bad, msgSel, false);
   assert.equal(typeof out, 'function');
   return el.innerHTML;
 }
