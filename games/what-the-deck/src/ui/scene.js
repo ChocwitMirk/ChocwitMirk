@@ -167,17 +167,17 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
   const edgeGlow = new T.MeshBasicMaterial({ color: C('#ffd36b').multiplyScalar(1.5), transparent: true, opacity: 0.95 });
   const HEXC = { red: '#ff4030', blue: '#3a8cff', green: '#35e070', yellow: '#ffc928' };
 
-  /* Who sits where. Seat 0 is always your jester. The rest are the bots, or jesters when cast.all is on.
-     With friends, cast.bots names the bot in each seat, and null there means a friend's jester. */
-  const FLOOR = -0.14, cast = { all: false, who: W.JESTERS.map(j => Object.assign({}, j)), rev: 0 };
-  const botAt = p => (!p || cast.all ? null : cast.bots ? (cast.bots[p] === undefined ? null : cast.bots[p]) : p - 1); // which bot sits here, or null for a jester
+  /* Who sits where, one look per seat, and seat 0 is you. A look with a bot number is that bot. Any other is a jester. */
+  const FLOOR = -0.14, cast = { list: W.JESTERS.map((j, i) => (i ? { bot: i - 1 } : j)), rev: 0 };
+  const botAt = p => (cast.list[p].bot === undefined ? null : cast.list[p].bot); // which bot model sits here, or null for a jester
+  const build = p => (botAt(p) !== null ? W.creature(botAt(p)) : W.jester(cast.list[p], p));
   const castKey = p => (botAt(p) !== null ? 'bot' + botAt(p) : ['jester', p, cast.rev].join());
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };
   function makeSeats(list) {
     const sig = list.join();
     if (seats.sig !== sig) {
       const old = new Map(seats); seats.clear(); seats.sig = sig;
-      list.forEach(p => { const k = castKey(p), o = old.get(p); if (o && o.key === k) { old.delete(p); seats.set(p, o); return; } const g = botAt(p) !== null ? W.creature(botAt(p)) : W.jester(cast.who[p], p), u = g.userData; scene.add(g); seats.set(p, { g, key: k, count: 0 }); u.grow = calm ? 1 : 0.01; tween(0.5, t => { u.grow = Math.max(0.01, 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2); }, null, seats.size * 0.05); });
+      list.forEach(p => { const k = castKey(p), o = old.get(p); if (o && o.key === k) { old.delete(p); seats.set(p, o); return; } const g = build(p), u = g.userData; scene.add(g); seats.set(p, { g, key: k, count: 0 }); u.grow = calm ? 1 : 0.01; tween(0.5, t => { u.grow = Math.max(0.01, 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2); }, null, seats.size * 0.05); });
       for (const s of old.values()) drop(s.g); for (const [k, x] of extras) { scene.remove(x); extras.delete(k); } }
     const n = list.length, half = ({ 1: 0, 2: 34, 3: 52, 4: 64, 5: 74, 6: 82, 7: 88, 8: 92 }[n] + (L.wide ? 0 : n > 4 ? 14 : 0)) * Math.PI / 180;
     list.forEach((p, i) => {
@@ -321,14 +321,14 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
     });
   }
 
-  /* ---------- your jester, sitting by your hand ---------- */
+  /* ---------- your character, sitting by your hand ---------- */
   let meG = null, meKey = '', meBox = null, dealAt = -9, dealEnd = -9, fidget = 2; const meLook = V3();
   const folk = () => [...[...seats].map(([p, s]) => [p, s.g]), ...(meG && !inMenu ? [[me, meG]] : [])];
   function stepMe(dt) {
     const on = !inMenu && !!meBox && !!view; if (meG) meG.visible = on; if (!on) return;
-    if (!meG || meKey !== castKey(0)) { const o = meG && meG.userData; if (meG) drop(meG); meG = W.jester(cast.who[0], 0); meKey = castKey(0); meG.traverse(x => { x.castShadow = false; }); if (o) meG.userData.party = o.party; meG.userData.cards = 0; scene.add(meG); }
+    if (!meG || meKey !== castKey(0)) { const o = meG && meG.userData; if (meG) drop(meG); meG = build(0); meKey = castKey(0); meG.traverse(x => { x.castShadow = false; }); if (o) meG.userData.party = o.party; meG.userData.cards = 0; scene.add(meG); }
     const u = meG.userData, turn = view.turn && view.turn.p === me && view.winner === null; place(meBox.x, meBox.y, HAND_D * 1.04, meG.position);
-    u.size = meBox.h * pxPer * 1.04 / 2; u.floor = meG.position.y; u.active = false; meG.quaternion.copy(camera.quaternion); meG.rotateX(0.12); meG.rotateY(meBox.x < innerWidth / 2 ? 0.3 : -0.3);
+    u.size = meBox.h * pxPer * 1.04 / (u.tall + 0.05); u.floor = meG.position.y; u.active = false; meG.quaternion.copy(camera.quaternion); meG.rotateX(0.12); meG.rotateY(meBox.x < innerWidth / 2 ? 0.3 : -0.3);
     camera.getWorldDirection(fwd); right.crossVectors(fwd, up.set(0, 1, 0)).normalize(); meLook.copy(meG.position).addScaledVector(fwd, -2.4).addScaledVector(right, turn ? 0.3 : 2.4 + Math.sin(now * 0.5)); meLook.y += turn ? 0.2 : 0.9;
     W.poseCreature(meG, now, dt, meLook, calm);
   }
@@ -433,14 +433,14 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
     side() { settle(); return Object.assign(toPx(pileAt.clone().add(L.strip ? V3(1.5, 0, -0.9) : L.wide ? V3(1.35, 0, 0.1) : V3(-0.8, 0, 1.6))), { wide: L.wide }); },
     layout, world: applyWorld,
     menu(r, n) { inMenu = true; for (const s of seats.values()) { s.g.userData.party = false; s.dealt = undefined; } view = null; pile.splice(0).forEach(m => scene.remove(m)); for (const [k, m] of hand) { scene.remove(m); hand.delete(k); } for (const [k, g] of bombs) { scene.remove(g); bombs.delete(k); } me = 0; if (!L) layout(r); const all = Array.from({ length: (n || 4) - 1 }, (_, i) => i + 1); all.splice(Math.ceil(all.length / 2), 0, 0); makeSeats(all); for (const s of seats.values()) { s.count = 7; s.g.userData.cards = 7; s.g.userData.mood = 'idle'; } layout(r); while (deckG.children.length < 14) { const i = deckG.children.length, m = cardMesh(null, PS); m.quaternion.copy(flat); m.position.set(deckAt.x, 0.02 + i * 0.028, deckAt.z); deckG.add(m); } glowM.color.set('#ffb03a'); addToPile({ id: -1, kind: 'wild4' }, null); fans.material = mats(null); drawFans(); },
-    reset() { inMenu = false; dealAt = now + 0.1; dealEnd = calm ? -9 : now + 1.15; for (const [k, g] of folk()) { g.userData.party = false; if (g.userData.setHat) g.userData.setHat(cast.who[k].hat); } if (meG) { drop(meG); meG = null; } pile.splice(0).forEach(m => scene.remove(m)); for (const [k, m] of hand) { scene.remove(m); hand.delete(k); } for (const [k, g] of bombs) { scene.remove(g); bombs.delete(k); } },
+    reset() { inMenu = false; dealAt = now + 0.1; dealEnd = calm ? -9 : now + 1.15; for (const [k, g] of folk()) { g.userData.party = false; if (g.userData.setHat && cast.list[k] && cast.list[k].hat) g.userData.setHat(cast.list[k].hat); } if (meG) { drop(meG); meG = null; } pile.splice(0).forEach(m => scene.remove(m)); for (const [k, m] of hand) { scene.remove(m); hand.delete(k); } for (const [k, g] of bombs) { scene.remove(g); bombs.delete(k); } },
     set calm(v) { calm = v; },
     /* A gesture: throw, grab, flinch, jump or point. */
     act(p, kind) { const g = p === me && !inMenu ? meG : seats.has(p) ? seats.get(p).g : null; if (g) W.react(g, kind); },
     talk(p, ms) { const s = seats.get(p); if (s) s.g.userData.talk = now + ms / 1000 * 0.75; },
-    /* Where your jester sits on screen: middle, bottom edge and height in pixels. */
+    /* Where your character sits on screen: middle, bottom edge and height in pixels. */
     set seat(b) { meBox = b; },
-    cast(all, who, bots) { seats.sig = ''; cast.all = all; cast.bots = bots || null; who.forEach((w, i) => Object.assign(cast.who[i], w)); cast.rev++; },
+    cast(list) { seats.sig = ''; cast.list = list; cast.rev++; },
     /* Small pictures of the characters for menus and prompts: the seven bots, then any jester on request. */
     portraits() { const out = []; for (let i = 0; i < 7; i++) { const g = W.creature(i); out[i] = {}; for (const m of ['idle', 'happy']) out[i][m] = picture(g, m, 192); drop(g); } restore(); return out; },
     jesterPic(o, mood, size) { const g = W.jester(o, 0), url = picture(g, mood || 'idle', size || 192); drop(g); restore(); return url; },

@@ -1,3 +1,39 @@
+## 2026-12-24 15:50 ET · Claude · What the Deck?!: play as any character, and pick who you play against
+CM: "you should be able to play as the bot characters and choose specific bots to play against"
+- **Choose characters** on the menu opens a new screen. Play as your own jester, any of the seven bots or any of the seven other jesters, and tap who sits at the table, bots and jesters mixed. It replaces "Swap bots for jesters", and that old setting carries over.
+- Your character sits by your cards. The choice is remembered, and a rematch or a continued match keeps the same people.
+- **With friends.** Everyone can pick a character, and the host picks the bots for the empty seats. Photos put on other jesters stay in the host's browser.
+- Bots all play equally well; the characters differ only in looks.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new: crew.js)
+- Tested headless in Chrome: desktop, phone and no-3D screens, tables of 3 and 8, saved matches, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+
+## 2026-12-24 15:47 ET · Claude · Piano Projection: 31 more songs and 8 piano sounds
+"please add more songs and more piano sounds"
+- **Songs.** 37 in all, grouped by level: more well-known tunes, plus 19 whole classical pieces such as Clair de lune, The Entertainer and Für Elise. All are out of copyright.
+- **Piano sounds.** A choice of 8 in Settings: concert grand, upright, soft felt, old saloon, electric, harpsichord, music box and organ. The first four are recordings of real pianos. The concert grand is now the usual sound.
+- The page grew from about 0.14 MB to 2.3 MB because the recordings are inside it.
+- Files: apps/piano/index.html
+- Tested headless in Chrome from the orange book on desktop, tablet and phone sizes. Not listened to by a person yet.
+- Rollback revision: `d88ef03`
+
+## 2026-12-24 15:41 ET · Claude · What the Deck?!: a button to leave full screen
+CM: "there needs to be an option to take it out of full screen"
+- **Exit full screen.** A gold button on the menu and in the match, top right, takes the game out of full screen and back in. The match carries on. It is a picture alone on small screens, and hidden where the browser has no full screen, such as iPhone.
+- It works on the bookshelf's player around the game, which is what the website puts in full screen. The bookshelf and the other games are unchanged.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
+- Tested headless in Chrome from the bookshelf: desktop, two phone sizes and sideways phone, on the menu and in a match, and the game opened on its own page. Not tested on a real phone or in Safari.
+
+- Rollback revision: `4f31e74`
+
+## 2026-12-24 15:10 ET · Claude · GCA V1 v1.0.124: a natural sprint, hands clear of the body, and everyone starts fresh
+- Sprinting is 8.2 m/s (was 11), the same as with a gun out. You run upright and lean in instead of lying flat with your head in your arms, and the legs no longer spin.
+- A slide starts at 10.6 m/s (was 14.6) and tops out at 14; down a steep hill it had no limit.
+- On the first screen the hands no longer go through the body.
+- The first time each browser opens this version, its GCA save starts over like a new player: level, money, guns, look, homes and records. Name, sound, camera and button settings stay, and it happens once. The old save is kept in the browser under `gca1-before-day1`. Looting Legends saves are untouched.
+- "Start over" now really clears the GCA save. Before, it looked for the wrong names and left the game as it was.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`
+- Rollback revision: `c5e5d14`
+
 ## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
 CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
 - **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
