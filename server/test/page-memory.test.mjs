@@ -86,3 +86,29 @@ test('L71: every backpack and bag lying about shares its shapes with the others 
   assert.equal(made, 2); assert.equal(shapes.size, 2);
   assert.equal(packModel({ id: 1988 }).getObjectByName('glow').onBeforeRender, flicker, 'what moves by itself still does');
 });
+
+test('L80: shields and things the game makes itself lie about in one shape each, and a thing still loading is asked for again', () => {
+  const html = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  const cut = (name) => { const a = html.indexOf(`\nfunction ${name}(`); return html.slice(a, html.indexOf('\n}\n', a) + 2); };
+  const made = {}, model = (what) => { made[what] = (made[what] || 0) + 1; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial(); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(), m); b.position.x = k; g.add(b); } return g; };
+  let loaded = false;
+  const no = () => false, use = { THREE, joinWorn: modules['app/view/cull.js'].joinWorn, WORN: new Map(), PACK_TONES: {}, BAG_TONES: {}, pileRoots: {}, isCoin: no, mushLib: () => null, SMALL_STONE: 1, MIRN: 2, DIVING_HELMET: 3, DEMON_SHIELD: 4,
+    hasMelee: no, rangedKind: () => '', cleanShieldShape: () => 'own', hasArmour: no, requestBundledItem() {}, shieldArt: () => null, weaponArt: () => null,
+    makeMirnRing: () => model('ring'), demonShieldModel: () => model('demon'), cleanShieldModel: (it) => model(it.id), madeModel: (it) => (loaded ? model(it.id) : null) };
+  const itemModel = new Function(...Object.keys(use), `${cut('worn1')}${cut('lyingMade')}${cut('itemModel')}; return itemModel;`)(...Object.values(use));
+  assert.equal(itemModel({ id: 2682 }), null); loaded = true;
+  const shapes = new Set();
+  for (let k = 0; k < 4; k++) for (const it of [{ id: 2 }, { id: 4, weaponType: 'shield' }, { id: 2512, weaponType: 'shield' }, { id: 2682 }]) itemModel(it).traverse((o) => { if (o.isMesh) shapes.add(o.geometry); });
+  assert.deepEqual(made, { ring: 1, demon: 1, 2512: 1, 2682: 1 }); assert.equal(shapes.size, 4);
+});
+
+test('L80: the bones a dead rat turns into go with it, and all sacks are one shape', () => {
+  const code = listModules().find((m) => m.name === 'app/view/creatures.js').code, a = code.indexOf('function sph('), b = code.indexOf('function makeRat(');
+  const makeSkeleton = new Function('THREE', `const BONE_MAT = new THREE.MeshBasicMaterial(), SOCKET_MAT = BONE_MAT; ${code.slice(a, b)}; return makeSkeleton;`)(THREE);
+  const root = new THREE.Group(), parts = { lL: new THREE.Group(), tail: new THREE.Group() }; root.add(parts.lL, parts.tail); makeSkeleton(root, parts);
+  const bones = []; root.traverse((o) => { if (o.isMesh) bones.push(gone(o.geometry)); });
+  Object.assign(Object.create(Creatures.prototype), { scene: new THREE.Scene() })._remove({ root });
+  assert.ok(bones.length > 40 && bones.every((x) => x.n === 1));
+  const { PROPS } = modules['app/game/carry.js'], shapes = new Set(); for (let k = 0; k < 3; k++) PROPS.sack.make().traverse((o) => { if (o.isMesh) shapes.add(o.geometry); });
+  assert.equal(shapes.size, 2);
+});
