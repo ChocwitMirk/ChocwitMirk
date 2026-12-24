@@ -283,13 +283,14 @@ export function rune(session, msg, ctx) {
   }
   if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
   if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
-    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
-    takeRune();
     let n = 0;
     if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6);
     else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8);
     else n = ctx.loot?.crumble?.(session.area, cx, cz, 1.6) ?? 0;
-    if (!n) session.send({ t: 'sys', kind: 'note', text: r.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.' });
+    // with nothing there the rune is kept, as Animate Dead does (L37)
+    if (!n) return warn(r.kind === 'disintegrate' ? 'There is no body there.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.');
+    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
+    takeRune();
     return;
   }
   if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)
