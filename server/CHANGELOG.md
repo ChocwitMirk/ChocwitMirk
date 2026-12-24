@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.158 (2026-12-24)
+
+- Whoever dies can't be hurt until their screen has cleared and 3 seconds after (`safe()` in `players.mjs`), and what they lose comes to rest where it can be reached (`restsAt()` in `hazards.mjs`). (L48)
+
 ## 0.0.157 (2026-12-24)
 
 - The captain buys fish, Farmer John and his catalog buy crops (`sellList` in the game's `app/data/npcs.js`).
