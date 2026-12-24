@@ -1,3 +1,11 @@
+## 2026-12-24 03:42 ET · Claude · Looting Legends v0.7.469: furniture falls with its floor, beds where you aim, lighter crowds
+- Furniture comes down with its floor, to the floor below or the ground. What was left hanging comes down too. (M1)
+- A bed goes where you aim and square with the floor, no longer to the middle of the square through whatever stood there. Two decorations don't fit in one spot, but a chair still goes under a table. A trophy aimed through a window says why it doesn't go there. (M1)
+- Eight fighting players in one square take less than half as many draw calls on High: backpacks, shields and arrows lying about are drawn in fewer pieces and look the same. (L64, PR 728)
+- Dying counts your things the same way twice, and lava warns once. (M2, PR 727)
+- Server 0.0.166.
+- Rollback revision: `566e4e1`
+
 ## 2026-12-24 03:32 ET · Claude · Looting Legends v0.7.468: quicker arrivals, a safer stop, a guide in the game
 - Arriving on Lootalulu or Kyra stops the picture for less than half as long. The caves are made during the boat trip, and only once. They look exactly the same. (L58)
 - Stopping the server in the middle of a raid no longer loses what the raiders carry, you come up where you dived, and a power cut takes about the last second instead of up to a minute. (L62, PR 723)

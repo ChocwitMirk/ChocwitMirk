@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.468 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.469 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -20185,7 +20185,7 @@ function mergeParts(parts) {
   const out = [], by = new Map();
   for (const p of parts) {
     const g = p.geo, m = p.mat, a = g && g.attributes;
-    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || g.groups.length > 1 || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
+    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || (g.groups.length > 1 && !p.whole) || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
     const uv = Object.keys(m).some((k) => m[k] && m[k].isTexture);
     if ((uv && !a.uv) || (m.vertexColors && !a.color)) { out.push(p); continue; }
     const k = key(m) + (p.cast !== false) + uv + (m.vertexColors ? a.color.itemSize : '');
@@ -20215,8 +20215,33 @@ function mergeParts(parts) {
     if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, cs));
     g.setIndex(new THREE.BufferAttribute(I, 1));
     g.userData.parts = list.map(({ geo, rel }) => { if (!geo.boundingBox) geo.computeBoundingBox(); return { box: geo.boundingBox, rel }; });      // where each stands (grass-clear.js)
-    return { ...one, geo: g, rel: new THREE.Matrix4() };
+    return { ...one, geo: g, rel: new THREE.Matrix4(), joined: list };
   });
+}
+
+/** L64: a thing somebody wears or holds (a backpack: 41 pieces, a shield: 20), drawn in one piece for each of its looks.
+ *  What moves by itself, draws itself or may be looked for (a name, userData, onBeforeRender) stays as it is; `named`: names mean nothing here.
+ *  Changes `root` and returns it. */
+function joinWorn(root, named = false) {
+  root.updateMatrixWorld(true);
+  const back = new THREE.Matrix4().copy(root.matrixWorld).invert(), sets = new Map(), idle = THREE.Object3D.prototype.onBeforeRender;
+  (function walk(o) {
+    if (!o.visible || (o !== root && ((o.name && !named) || Object.keys(o.userData).length))) return;
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1) {
+      const rel = new THREE.Matrix4().multiplyMatrices(back, o.matrixWorld), k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
+      if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push({ geo: o.geometry, mat: o.material, rel, cast: o.castShadow, from: o, whole: true }); }   // a mirrored one would turn inside out
+    }
+    for (const c of o.children) walk(c);
+  })(root);
+  for (const list of sets.values()) for (const p of mergeParts(list)) {
+    if (!p.joined) continue;   // alone in its looks: it stays where it is
+    const m = new THREE.Mesh(p.geo, p.mat), f = p.from;
+    m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
+    for (const q of p.joined) q.from.removeFromParent();
+    delete p.geo.userData.parts;
+    root.add(m);
+  }
+  return root;
 }
 
 /** A big mesh of the map (the land, the caves) as squares of `size` metres that share its corners, so only those in view are drawn. Returns the pieces, or [mesh] when it's small. */
@@ -20432,7 +20457,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
+return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
 })();
 
 // ===== app/view/scene.js
@@ -43260,8 +43285,6 @@ class Build {
           for (const t of [1, -1]) { const [px, pz] = rot(0, t * CELL / 2, q.a), x = endX + px, z = endZ + pz; out.push({ x, y: ground(x, z), z, a: q.a + Math.PI / 2, cy: ground(x, z) + 0.6 }); }
         }
       }
-      // v0.7.141: a bed or a sleeping bag lies on a foundation or a ceiling (in the middle), or on the ground
-      if (SLEEP_KINDS.has(k) && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 0.4 });
     }
     return out;
   }
@@ -43269,12 +43292,49 @@ class Build {
   plan_(aim) {
     if (this.decorOn) return this.planDecor(aim);   // v0.7.330
     const pc = PIECES[this.sel], k = pc.k, free = this.rot * Math.PI / 2;
+    if (SLEEP_KINDS.has(k)) { const bed = this.bedSpot(k, aim); if (bed) return { ...bed, a: normA(bed.a) }; }
     const spots = this.sockets(k, aim).map((s) => { const [x, y, z] = s.by || [s.x, s.cy ?? s.y, s.z]; return { s, d: Math.hypot(x - aim.x, y - aim.y, z - aim.z) }; }).filter((o) => o.d < 2.6).sort((a, b) => a.d - b.d);
     const best = (spots.find((o) => !this.slotTaken({ kind: k, x: o.s.x, y: o.s.y, z: o.s.z, a: o.s.a })) || spots[0] || {}).s;   // the nearest free one
     if (best) return { kind: k, x: best.x, y: best.y, z: best.z, a: normA(best.a), snapped: true };
     if (FOUND.has(k)) { const [y, ok] = this.foundationY(aim.x, aim.z, free, k); return { kind: k, x: aim.x, y, z: aim.z, a: free, snapped: false, groundOk: ok }; }
     if (k === 'pillar' || FENCES.has(k) || SLEEP_KINDS.has(k) || k === 'stairs') return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, onGround: true };
     return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, needSnap: true };
+  }
+  /** the floor of a building under (x, z), no higher than y: a foundation or a ceiling, or null */
+  floorUnder(x, z, y) {
+    let best = null;
+    for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
+    return best;
+  }
+  /** where a bed or sleeping bag goes on a floor: where you aim, square with the floor, or as near to that as it fits on the way to the
+   *  middle of the square. null: no square floor there (M1: it always jumped to the middle, through whatever stood there) */
+  bedSpot(k, aim) {
+    const c = this.floorUnder(aim.x, aim.z, aim.y + 0.4);
+    if (!c || TRIS.has(c.kind)) return null;
+    const at = (t) => ({ kind: k, x: aim.x + (c.x - aim.x) * t, y: this.top(c), z: aim.z + (c.z - aim.z) * t, a: c.a + (this.rot % 4) * Math.PI / 2, snapped: true });
+    const rests = (p) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([u, v]) => { const [x, z] = rot(u * 0.5, v, p.a), f = this.floorUnder(p.x + x, p.z + z, p.y + 0.06); return f && near(this.top(f), p.y); });
+    let whole = null;    // with all four feet on the floor
+    for (let t = 0; t <= 1; t += 0.125) { const p = at(t); if (!rests(p)) continue; whole = whole || p; if (!this.inTheWay(p)) return p; }
+    return whole || at(1);
+  }
+  /** M1: does something stand where this bed or decoration goes? A chair may be pushed under a table, a rug may lie under anything */
+  inTheWay(p) {
+    const beds = (q) => SLEEP_KINDS.has(q.kind), D = p.kind === 'decor' && decorDef(p.d), wall = (q) => !!(decorDef(q.d) || {}).wall;
+    if (!beds(p) && !D) return false;
+    const body = (q) => (q.kind === 'sleepbag' ? this.aabbs({ ...q, kind: 'bed' }) : this.aabbs(q)), mine = body(p), e = 0.08;
+    const cross = (A, B) => A.some(([a, b]) => B.some(([c, d]) => [0, 1, 2].every((i) => a[i] + e < d[i] && b[i] - e > c[i])));
+    const inside = (q, B) => B.some(([c, d]) => q.x > c[0] && q.x < d[0] && q.z > c[2] && q.z < d[2]);
+    for (const q of this.pieces) {
+      if (Math.abs(q.x - p.x) > 4 || Math.abs(q.z - p.z) > 4 || Math.abs(q.y - p.y) > 4) continue;
+      if (q.kind === 'decor') {
+        if (D && (D.wall || !mine.length)) { if ((D.wall ? wall(q) : q.d === p.d) && Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 0.4) return true; continue; }
+        if (wall(q)) continue;
+      } else if (D && !beds(q)) continue;
+      else if (!beds(q) && !WALLISH.has(q.kind) && q.kind !== 'pillar' && q.kind !== 'stairs') continue;
+      const theirs = body(q);
+      if (cross(mine, theirs) && (beds(p) || beds(q) || inside(p, theirs) || inside(q, mine))) return true;
+    }
+    return false;
   }
   foundationY(x, z, a, kind) {
     let hi = -Infinity, lo = Infinity;
@@ -43295,7 +43355,7 @@ class Build {
         if (onCellEdge(p.x, p.y, p.z) || has(walls, p.x, p.y - WALL_H, p.z)) return true;
         return FENCES.has(p.kind) && Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.6;
       case 'bed': case 'sleepbag':
-        return this.pieces.some((q) => live(q) && this.isCell(q) && near(this.top(q), p.y) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2) || Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
+        return this.pieces.some((q) => live(q) && this.carries(q, p)) || Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
       case 'pillar':
         if (has('pillar', p.x, p.y - WALL_H, p.z) || onCellCorner(p.x, p.y, p.z)) return true;
         return Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
@@ -43318,18 +43378,22 @@ class Build {
     }
     return false;
   }
-  /** a bed or sleeping bag whose floor is gone, but so near the ground that it stays: it has to come down. `gone`: the pieces
+  /** is floor q what bed or decoration p stands on? */
+  carries(q, p) { return this.isCell(q) && near(this.top(q), p.y) && (this.over(q, p.x, p.z, 0.1) || (SLEEP_KINDS.has(p.kind) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2)); }
+  /** where a bed, or something that stands on the floor, comes to rest when its floor is gone: on the floor below, else the ground */
+  landing(p) { const c = this.floorUnder(p.x, p.z, p.y + 0.06), g = this.world.terrainHeight(p.x, p.z); return +(c ? Math.max(g, this.top(c)) : g).toFixed(3); }
+  /** a bed so near the ground that it stays, or furniture (M1), whose floor is gone: it has to come down. `gone`: the pieces
    *  that went; without it (nobody saw them go), any that hangs in the air */
   adrift(p, gone) {
-    if (!SLEEP_KINDS.has(p.kind)) return false;
-    const holds = (q) => this.isCell(q) && near(this.top(q), p.y) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2;
-    return (gone ? gone.some(holds) : p.y - this.world.terrainHeight(p.x, p.z) > 0.25) && !this.pieces.some(holds);
+    if (!SLEEP_KINDS.has(p.kind)) { const D = p.kind === 'decor' && decorDef(p.d); if (!D || D.wall) return false; }
+    const holds = (q) => this.carries(q, p);
+    return (!gone || gone.some(holds)) && !this.pieces.some(holds) && (!!gone || p.y - this.landing(p) > 0.25);
   }
-  /** beds and sleeping bags whose floor is gone come down to the ground (see adrift) */
+  /** beds and furniture whose floor is gone come down (see adrift) */
   bedsDown(gone) {
-    for (const q of [...this.pieces]) if (this.adrift(q, gone)) { this.removePiece(q); q.y = +this.world.terrainHeight(q.x, q.z).toFixed(3); this.addPiece(q, false); }
+    for (const q of [...this.pieces]) if (this.adrift(q, gone)) { this.removePiece(q); q.y = this.landing(q); this.addPiece(q, false); }
   }
-  /** everything without support falls, and beds come down to the ground. Returns how many pieces fell. (One piece gone: fallAround) */
+  /** everything without support falls, and beds and furniture come down. Returns how many pieces fell. (One piece gone: fallAround) */
   collapse() {
     let fell = 0;
     for (let changed = true; changed;) {
@@ -43383,6 +43447,7 @@ class Build {
     if (FOUND.has(p.kind) && !p.snapped && p.groundOk === false) return 'The ground is too uneven: try a flatter spot';
     if (FOUND.has(p.kind) && p.snapped) { const [y] = this.foundationY(p.x, p.z, p.a, p.kind); if (y - 0.3 > p.y + 0.4) return 'The ground is in the way'; if (p.y - (y - 0.3) > 2.1) return 'Too far above the ground'; }
     if (this.slotTaken(p)) return 'Something is already built there';
+    if (this.inTheWay(p)) return 'Something is in the way';
     if (!this.supported(p)) return 'Nothing to hold it up: put it on a foundation, wall or pillar';
     // not inside you, a tree, a wall of the map...
     const boxes = this.aabbs(p);
@@ -43453,19 +43518,31 @@ class Build {
         if (Math.abs(dn) > bd || Math.abs(dt) > CELL / 2 - 0.25 || aim.y < q.y + 0.2 || aim.y > q.y + WALL_H - 0.1) continue;
         bd = Math.abs(dn); best = { q, nx, nz, tx, tz, dt };
       }
-      if (!best) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Aim at a wall you built' };
+      if (!best) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: this.noWall(aim) };
       const { q, nx, nz, tx, tz, dt } = best, cam = this.camera.getWorldPosition(new THREE.Vector3());
       const sd = (cam.x - q.x) * nx + (cam.z - q.z) * nz >= 0 ? 1 : -1, hh = (D.h || 0.8) / 2;
       const y = Math.min(q.y + WALL_H - hh - 0.05, Math.max(q.y + hh + 0.2, aim.y));
       return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
     }
     // on the floor: the top of a foundation or ceiling under the aim, else the ground
-    let y = this.world.terrainHeight(aim.x, aim.z);
-    for (const q of this.pieces) if (this.isCell(q) && this.over(q, aim.x, aim.z, 0.1) && this.top(q) <= aim.y + 0.4 && this.top(q) > y) y = this.top(q);
-    return { ...base, x: aim.x, y, z: aim.z, a };
+    const c = this.floorUnder(aim.x, aim.z, aim.y + 0.4), g = this.world.terrainHeight(aim.x, aim.z);
+    return { ...base, x: aim.x, y: c ? Math.max(g, this.top(c)) : g, z: aim.z, a };
+  }
+  /** nothing to hang it on where you aim: is that because you look through a window or a doorway of yours? */
+  noWall(aim) {
+    const o = this.camera.getWorldPosition(new THREE.Vector3());
+    const through = this.pieces.some((q) => {
+      if (q.kind !== 'window' && q.kind !== 'doorframe') return false;
+      const [nx, nz] = rot(0, 1, q.a), [tx, tz] = rot(1, 0, q.a), A = (o.x - q.x) * nx + (o.z - q.z) * nz, B = (aim.x - q.x) * nx + (aim.z - q.z) * nz;
+      if (A * B > 0 && Math.abs(B) > 0.2) return false;     // both on one side of it, and not close to it either
+      const t = A === B ? 1 : Math.max(0, Math.min(1, A / (A - B))), x = o.x + (aim.x - o.x) * t, y = o.y + (aim.y - o.y) * t, z = o.z + (aim.z - o.z) * t;
+      return Math.abs((x - q.x) * tx + (z - q.z) * tz) < CELL / 2 && y > q.y && y < q.y + WALL_H;
+    });
+    return through ? 'There is no room for it here: hang it on a whole wall, or beside the opening' : 'Aim at a wall you built';
   }
   checkDecor(p) {
     if (p.needSnap) return p.needSnap;
+    if (this.inTheWay(p)) return 'Something is in the way';
     if (p.it && this.inv.L.bag.indexOf(p.it) < 0) return 'That item is no longer in your backpack';
     if (p.kit && this.inv.L.bag.indexOf(p.kit) < 0) return 'No kit left: craft one at a crafting bench';   // v0.7.363
     if (!this.free) { const miss = this.missing(p); if (miss) return 'Needs ' + miss; }
@@ -43901,7 +43978,7 @@ class Build {
     if (this.onDestroyed) this.onDestroyed(p, why, fell);
   }
   /** L54: after piece p is gone, whatever it held up falls, and what that held up. Returns how many. Only what p can have held is
-   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. Beds come down. */
+   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. Beds and furniture come down. */
   fallAround(p) {
     const all = this.pieces, down = [p];
     for (let last = [p]; last.length;) {
@@ -44940,7 +45017,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.468';   // v0.7.468: quicker arrivals (L58), the guide in the game (H7)
+const VERSION = '0.7.469';   // v0.7.469: furniture falls with its floor, beds where you aim (M1), lighter crowds (L64)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -47658,6 +47735,7 @@ __M["app/game/carry.js"] = (() => {
 // a mesh. Props and dropped items are saved per area. Animals and eggs belong to the farm (game/farm.js),
 // which registers them here with hooks so their own state (AI, incubation) pauses while you hold them.
 
+const { Together } = __M["app/view/cull.js"];
 const { itemById } = __M["app/game/inventory.js"];
 
 const CARRY_CONFIG = { maxWeight: 30, pickRange: 1.7, throwSpeed: 7.5, throwUp: 3.2 };
@@ -47728,6 +47806,8 @@ class Carry {
   // ---- area
   attach(world, group, area) {
     this.world = world; this.group = group; this.area = area;
+    if (this.together) this.together.clear();
+    this.together = group ? new Together(group) : null;      // L64
     if (this.held && !this.held.animal && !this.held.egg) this.held = null;
     this.objs = this.objs.filter((o) => o.animal || o.egg);      // the farm re-registers its own
     this.flying = [];
@@ -47764,9 +47844,23 @@ class Carry {
     if (o.inside && o.inside.length) { obj.inside = o.inside; obj.until = o.until; obj.by = o.by; obj.name = it.name + ' (full)'; }
     return this.add(obj, o.save !== false);
   }
+  /** L64: `m`, how an arrow or a spear lies in `o`, is drawn in one go with all the others that look like it. After a fight with eight
+   *  players 200 arrows lay about, 6 pieces each, and took more drawing than the town round them. Call lift() before it moves. */
+  lay(o, m) {
+    this.lift(o); if (!this.together) return;
+    o.mesh.updateMatrix(); m.updateMatrix();
+    const as = new THREE.Group(); as.matrix.multiplyMatrices(o.mesh.matrix, m.matrix).decompose(as.position, as.quaternion, as.scale);
+    as.add(...m.children);
+    if (this.together.add(as)) o.laid = { as, m, by: this.together }; else m.add(...as.children);
+  }
+  lift(o) {
+    const L = o.laid; if (!L) return;
+    o.laid = null; L.by.remove(L.as); L.m.add(...L.as.children);
+  }
   // v0.7.244: draw a dropped item again (its pile grew, or its model has only just loaded)
   reshape(o) {
     const it = o.kind === 'item' && itemById(o.item); let m = it && this.artFor(it, o.n); if (!m || o.gone) return;
+    this.lift(o);
     const g = new THREE.Group(); if (!m.userData.flat) { m.rotation.x = Math.PI / 2; m.position.y = 0.05; } g.add(m);
     g.traverse((q) => { if (q.isMesh) q.castShadow = true; });
     g.position.copy(o.mesh.position); g.quaternion.copy(o.mesh.quaternion); g.visible = o.mesh.visible;
@@ -47782,6 +47876,7 @@ class Carry {
   }
   remove(obj) {
     obj.gone = true;
+    this.lift(obj);
     if (obj.mesh.parent) obj.mesh.parent.remove(obj.mesh);
     const i = this.objs.indexOf(obj); if (i >= 0) this.objs.splice(i, 1);
     if (this.held === obj) this.held = null;
@@ -47809,7 +47904,7 @@ class Carry {
   }
   pick(o) {
     const why = this.canLift(o); if (why) { this.toast(why); return false; }
-    this.held = o;
+    this.held = o; this.lift(o);
     const f = this.flying.indexOf(o); if (f >= 0) this.flying.splice(f, 1);
     if (o.onPick) o.onPick();
     this.save();
@@ -49885,7 +49980,7 @@ const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { ServerItems } = __M["app/net/server-items.js"];
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
-const { ViewCull } = __M["app/view/cull.js"];
+const { ViewCull, joinWorn } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
@@ -57916,7 +58011,9 @@ function onPlayerDeath(by, what) {
   if (pen.protectedLevel) lines.push(`Below level ${PROTECT_LEVEL} you lose nothing.`);
   else {
     lines.push(`Lost ${pen.exp} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
-    lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${lost.length} item${lost.length > 1 ? 's' : ''}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away (anyone can loot it).` : 'You kept your belongings.');
+    // (counted as when you wake up: the backpack, and the things in it)
+    const n = lost.length - (lostPack && lostPack.pack ? 1 : 0), what = [lost.length > n && 'your backpack', n && `${n} thing${n > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+    lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${what}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away (anyone can loot it).` : 'You kept your belongings.');
   }
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
@@ -60050,7 +60147,7 @@ if (ONLINE) {
       const w = itemById(o.item), ammo = AMMO_BY_ID.get(o.item), m = ammo ? stuckArrowMesh(ammo) : isThrowSpear(w) && spearMesh(w); if (!m) return;   // v0.7.424: arrows too; pitch 0: it lies flat
       const d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       while (o.mesh.children.length) o.mesh.remove(o.mesh.children[0]);
-      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m);
+      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m); carry.lay(o, m);
     },
     net, inv, invUI, npcs, carry, earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } else net.does('eat', it.id); spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
@@ -61282,6 +61379,20 @@ function fireBlade(model) {
   wrap.userData.fire = true;
   return wrap;
 }
+// L64: a worn backpack is 41 pieces and a shield 20, and each was drawn by itself, and again for its shadow: with eight players
+// around you most of the picture's pieces. Now one for each look, joined once and shared by everyone who wears that one.
+const WORN = new Map();
+function worn1(key, make) {
+  let o = WORN.get(key);
+  if (!o) { if (WORN.size > 60) WORN.clear(); const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
+  const c = o.clone(true);
+  c.traverse((m) => {   // its own materials: being invisible or in disguise changes them
+    if (!m.isMesh) return;
+    const { onBeforeCompile, customProgramCacheKey } = m.material;
+    m.material = Object.assign(m.material.clone(), { onBeforeCompile, customProgramCacheKey });
+  });
+  return c;
+}
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
@@ -61315,9 +61426,9 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
   else if (sh && sh.id === DEMON_SHIELD) rig.attach('off_hand', heldDemonShield());   // v0.7.271
-  else if (sh && cleanShieldShape(sh)) rig.attach('off_hand', heldCleanShield(sh));   // v0.7.283: the clean, rounded shields
+  else if (sh && cleanShieldShape(sh)) rig.attach('off_hand', worn1('shield' + sh.id, () => heldCleanShield(sh)));   // v0.7.283: the clean, rounded shields
   else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
-  if (pk) rig.attach('back', wornPack(pk.id));   // v0.7.155: no belt pouch on the hip with a backpack
+  if (pk) rig.attach('back', worn1('pack' + pk.id, () => wornPack(pk.id)));   // v0.7.155: no belt pouch on the hip with a backpack
 }
 function trainState() {
   const t = inv.data.train || (inv.data.train = { bank: 0, bonus: 0, q: 'new', yards: {} });
@@ -62662,8 +62773,10 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
 const ARROW = { keep: 0.8, bury: 0.3, inCreature: 10 };
 const _az = new THREE.Vector3(0, 0, 1);
 // the arrow (or bolt) model, point to +Z, its middle at the origin; userData.half = half its length
+let arrowArt = null;   // L64: its six pieces have three looks; joined once, all arrows share it
 function stuckArrowMesh(ammo) {
-  const art = makeArt('arrow'); if (!art) return null;
+  if (!arrowArt) { const a = makeArt('arrow'); if (!a) return null; arrowArt = joinWorn(a, true); }
+  const art = arrowArt.clone(true);
   if (ammo.ammo === 'bolt') art.scale.setScalar(0.6);   // bolts are short arrows (as in flight)
   const g = new THREE.Group(); g.add(art); g.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(art), c = b.getCenter(new THREE.Vector3());
@@ -62691,7 +62804,7 @@ function arrowLands(ammo, p, dir, how, kept = arrowKept(ammo)) {
     d.y = 0; if (d.lengthSq() < 1e-6) d.set(0, 0, 1); d.normalize();
     m.quaternion.setFromUnitVectors(_az, d); m.position.y = 0.02;
   }
-  obj.mesh.add(m);
+  obj.mesh.add(m); carry.lay(obj, m);
   return obj;
 }
 // a hit: the arrow stays in the creature, its point a little way into the body, at the angle it came in
@@ -64468,7 +64581,7 @@ function updateHazards(dt) {
   if (h && h.kind === 'lava' && !health.dead && !state.god) {
     if (t >= hazards.lavaAt) {
       hazards.lavaAt = t + 0.25;
-      if (t - hazards.warned > 3) { hazards.warned = t; hud.toast('LAVA!', 0.8); }
+      if (t - hazards.warned > 3) { hazards.warned = t; if (!ONLINE) hud.toast('LAVA! Get out of it!', 0.8); }   // (online the server says it)
       spellFx.burst(chestPos(0.4), 'fire', 12, 0.5);
       hurt(Math.ceil(health.max * 0.34), null, { noShield: true, what: 'lava' });
     }
