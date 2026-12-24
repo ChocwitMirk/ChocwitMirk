@@ -55,6 +55,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Match guns and match kills stay in the match: no money, police or saved guns.
 - The old start menu and the old Battle Royale screen are gone.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/logo.webp`.
+- Rollback revision: `8fbc597`
 
 ## 2026-12-24 01:30 ET · Claude and Levi's Claude · Looting Legends v0.7.461: dying is fair now
 - When you die, nothing can hurt you until your screen has cleared and 3 seconds after, online and in single player. Attack another player and you can be hurt again at once. (L48, PR 696)
@@ -62,7 +63,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Battered or burnt furniture keeps its own colours, only darker, and a repair brings its look back. Taking down a piece of a big base no longer makes the game hitch. (L54, PR 697)
 - Four server tests no longer fail now and then on a busy computer. (L49, PR 695)
 - Server 0.0.158.
-- Rollback revision: `8fbc597`
+- Rollback revision: `1656a2e`
 
 ## 2026-12-24 01:28 ET · Claude · GCA V1 v1.0.120: the vehicles cleaned up, tires that move, and driving closer to GTA 5
 
