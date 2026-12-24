@@ -7962,6 +7962,12 @@ const TRAINERS = [
 // v0.7.326 (Freddy: "the trainers trial should be a quest consisting of a few different things to do. (you must visit each
 // training yard in each town, completing a full round of training at each one"): a round is TRAIN_ROUND actions at every station
 const TRAIN_ROUND = 5;
+// L27: names on the map (game/automap.js), so you can find the towns people speak of: [area, name, middle (x, z)]
+const MAP_PLACES = [
+  ['lootalulu', 'Dwarven city', [27, -68]], ['lootalulu', 'Carlin', [-84, -221]], ['lootalulu', 'Svargrond', [-278, -184]], ['lootalulu', 'Venore', [-334, 2]], ['lootalulu', 'Darashia', [425, 97]],
+  ['lootalulu', 'Harbour', [-88, 276]],
+  ['newisland', 'Coastal city', [32, 178]], ['newisland', 'Pyramid bazaar', [-244, -17]], ['newisland', 'Rolling Hills', [5, -165]], ['newisland', 'Harbour', [71, 250]],
+];
 function trainerDef(name, town, colors) {
   return {
     name, town, outfit: 'knight', colors, noHolidayHat: true, muteSpeech: true,
@@ -7993,6 +7999,11 @@ NPCS['Registrar Quill'] = {
   greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
   farewell: 'Mind the paperwork, |PLAYERNAME|.', walkaway: 'Nobody ever reads the forms.',
   keywords: [
+    // L27: where the things are that he sends you to (from his desk: +x is east, +z is south)
+    { keywords: ['kyra', 'ship', 'harbour', 'harbor'], action: 'say', text: 'Kyra is the big island across the water. Its ship lies in our harbour, some 350 metres south of here and a little to the west. Look for Harbourmaster Tobias at the pier.', children: [] },
+    { keywords: ['grizzly', 'grizzly adams', 'adams', 'missions', 'mission', 'rolling hills'], action: 'say', text: 'Grizzly Adams, the hunter? He lives on top of the Rolling Hills on Kyra, about 400 metres north of its harbour. Ask him for a mission.', children: [] },
+    { keywords: ['trial', 'trainers', 'trainer', 'training', 'yards', 'yard'], action: 'say', text: 'Any trainer can set you the trial. Seven towns have a training yard. Brokk Ironfist\'s is here in the dwarven city. Carlin lies 200 metres north-west, Svargrond 350 west and a bit north, Venore 350 due west, and Darashia 400 east and a bit south, in the desert. The other two are on Kyra: the coastal city by the harbour, and the pyramid bazaar, 400 metres north-west of it. Your map has their names.', children: [] },
+    { keywords: ['gully', 'first mate'], action: 'say', text: 'Gully was first mate to Captain Seahorse. These days he drinks by the pier in Kyra\'s harbour.', children: [] },
     hqAsk('hq-reg', ['island', 'land', 'deed', 'settler', 'home', 'quest', 'house'], 'As you wish. The island will wait. Land is patient.'),
     { keywords: ['job', 'name'], action: 'say', text: 'I keep the land rolls of the crown: who owns what, and who may build where. Dull work, until someone wants an island.', children: [] },
   ],
@@ -8005,6 +8016,7 @@ NPCS['First Mate Gully'] = {
     hqAsk('hq-gully', ['chart', 'sea chart', 'map', 'quest', 'island', 'settler', 'deed', 'mission'], 'Then I\'ll keep my rum and my secrets.'),
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'trip'], 'Suit yourself. The sea\'s not going anywhere.'),
     { keywords: ['seahorse', 'captain'], action: 'say', text: 'The captain and I sailed every sea there is. He went back to ferrying young ones from the islands. I stayed here with my rum.', children: [] },
+    { keywords: ['grizzly', 'grizzly adams', 'adams', 'rolling hills'], action: 'say', text: 'Grizzly Adams? Up on top of the Rolling Hills, about 400 metres north of here. The caves are in the same hills.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'First mate, retired. I know a way through the reefs to an island nobody else can find without my old chart.', children: [] },
   ],
 };
@@ -8030,7 +8042,7 @@ NPCS['Harbourmaster Tobias'] = {
   ],
 };
 
-return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; } };
+return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; } };
 })();
 
 // ===== app/sim/config.js
@@ -40827,7 +40839,7 @@ class KillingInTheNameOf {
       if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
       const b = both(m);
       if (!this.s.active) return { text: `I have a mission for you to kill ${b.text}, do you accept?`, voice: ['grizzly_mission_kill', ...b.voice, 'grizzly_accept'], ask: true };
-      return { text: `Did you kill ${b.text}?`, voice: ['grizzly_did_you_kill', ...b.voice], ask: true };
+      return { text: `Did you kill ${b.text}?`, voice: ['grizzly_did_you_kill', ...b.voice], ask: true, note: this.progress() };
     }
     if (step === 'no') return { text: 'Ok then.', voice: ['grizzly_ok_then'] };
     if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
@@ -44751,6 +44763,14 @@ class Automap {
       const qx = Math.round((m.x - cx) * scale + W / 2), qz = Math.round((m.z - cz) * scale + Hh / 2), r = Math.max(2, Math.round(scale * 0.9));
       ctx.fillStyle = m.color; ctx.fillRect(qx - r, qz - r, r * 2, r * 2);
     }
+    // L27: the names of towns and harbours, also where you haven't been yet (paler), so you can find what people speak of
+    if (!cave) for (const p of this.places || []) {
+      const qx = Math.round((p.x - cx) * scale + W / 2), qz = Math.round((p.z - cz) * scale + Hh / 2);
+      if (qx < -60 || qz < -10 || qx > W + 60 || qz > Hh + 10) continue;
+      const si = Math.floor((p.x - A.map.x0) / SEEN_CELL), sj = Math.floor((p.z - A.map.z0) / SEEN_CELL), been = !!A.surf.seen[sj * A.surf.w + si];
+      ctx.font = '700 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000'; ctx.strokeText(p.name, qx, qz); ctx.fillStyle = been ? '#ffe9b0' : '#a89a78'; ctx.fillText(p.name, qx, qz);
+    }
     // v0.7.156: pins that always show (your body: a skull and crossbones until it rots away); off the edge they sit at the edge
     for (const pin of (typeof this.pins === 'function' ? this.pins() : []) || []) {
       if (cave && !pin.under) continue;
@@ -48034,7 +48054,7 @@ return { get OnlineLogin() { return OnlineLogin; } };
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
+const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
 // ---------------------------------------------------------------- training yards
 // v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
 // how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
@@ -48164,7 +48184,7 @@ const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/g
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
 const { underground } = __M["app/sim/levels.js"];
-const { NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill } = __M["app/data/capture.js"];
+const { NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
 const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
 const { BankTalk, BANKERS } = __M["app/game/bank.js"];
@@ -51973,6 +51993,19 @@ const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE
 const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
 const readyToLeave = () => LEAVE_CLASSES.some((k) => inv.hasLegend(k) && levelFor(inv.data.legends[k].exp || 0) >= LEAVE_LEVEL);
 const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
+// L27: the jobs you said yes to that count something: the Captain's rats, Grizzly's missions and the trainers' trial
+function jobRows() {
+  const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
+  if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
+  if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}.`]);
+  if (t.q === 'active') {
+    const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
+    const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
+    rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Each station ${TRAIN_ROUND} times. Yards left: ${left.map(yard).join(', ')}.` : 'All yards done. Go to any trainer for your two hours of training.']);
+  }
+  return rows;
+}
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5`;
   return [
@@ -51981,6 +52014,7 @@ function questRows() {
       ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the starter island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
     ]),
     ...hqRows(),
+    ...jobRows(),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands on your Home Island and in every town.`]
       : ['Choose a class', classOpen() ? 'Unlocked. Talk to the Oracle on your Home Island or in any town.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
@@ -54395,7 +54429,7 @@ function hqTalk(npc, topic) {
       if (!yes) return { ask: true, text: 'Land, you say? Every hill here has an owner. But there is one island west of here, uncharted, that the crown will deed to a settler who proves themselves. Will you hear what it takes?' };
       s.step = 1; done();
       spellFx.text(chestPos(2.1), '+1 quest point', '#ffe27a', { h: 0.18 });
-      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. (Quest point earned.)` };
+      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. Ask me about Kyra, Grizzly Adams or the trial if you don't know the way. (Quest point earned.)` };
     }
     if (s.step === 1) {
       const need = [];
@@ -55665,6 +55699,7 @@ function attachWorldSystems(key) {
   grinder.attach(world, areaGroup, key, null);
   stash = null;                                                   // a storage chest you build will become the stash
   oracle = null;
+  automap.places = MAP_PLACES.filter(([area]) => area === key).map(([, name, [x, z]]) => ({ name, x, z }));   // L27
   caveWays = []; automap.marks = [];                             // v0.7.113: the cave entrances of the area before
   placeCaveWays();
   try { placeDoorways(); placeKazChests(); } catch (e) { console.warn('doorways and chests', e); }   // v0.7.369
