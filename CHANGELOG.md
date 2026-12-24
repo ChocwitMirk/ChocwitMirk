@@ -1,3 +1,28 @@
+## 2026-12-24 17:06 ET · Freddy, Levi's Claude and Claude · Looting Legends v0.7.489: walls stop magic, and every arrow has its own look
+- Walls, shut doors and cave rock stop wands, rods, attack spells and runes, as they stop arrows. The game says "Something is in the way", and you lose no rune and no mana for a spell. Windows, fences and open doors let them through, and healing works as before. This was Claude's choice: `MAGIC_STOPS_AT_WALLS = false` in the page switches it back. (PR 828)
+- Every one of the 27 arrows and bolts has its own head and feathers, in the backpack, on the string, in the crossbow, in flight and stuck in the ground. (F64, PR 827)
+- Leaving in the middle of a raid puts its fires out. The report counts a door that falls with its doorframe. "Recall all" no longer says that no pet can hear you when they are on their way. Shops and tooltips say how many metres a bow really reaches. (L82, PR 825)
+- The page lets go of everything it no longer needs: dead rats' bones, sacks, shields on the ground and the phoenix stayed in memory before. (L80, PR 797)
+- Checked: all 696 server tests pass, and the page runs without errors with a bow, a crossbow, and a sword and shield in first person. Not tested on a real graphics card or phone.
+- Page and server go together: put both on the server at the same time.
+- Rollback revision: `a3c65c9`
+
+## GCA V1 v1.0.127: no more freezing
+
+- The big freeze: near a shop, gas station or bank, the game checks where the building's walls are. In v1.0.126 that check crashed on every frame, so each frame stopped halfway. The game then drew the picture again with all its lights switched on, which made the graphics card rebuild every shader on screen. In a test that froze the game for 6 seconds, and it could happen again and again. The check works now. It's also spread out (one ray a frame) and only looks at nearby walls.
+- Every picture of the town now uses the fixed set of light slots from v1.0.83, including the phone camera and the recovery after an error. A change in the number of lights is what makes everything rebuild.
+- Planting the island's trees, bushes and rocks at the start no longer stalls for over a second (same trees in the same places). The Foster Park check for highways is faster too.
+- Tested headless: free roam (80 s walk) and a Battle Royale against bots. Not tested on a real graphics card or a phone.
+
+Rollback revision: `76e72b9`
+## 2026-12-24 17:00 ET · Claude · Looting Legends v0.7.488: your character's own hands in first person
+CM: "the sword and shield look find infront of you like that but those hand models dont look like the characters hands"
+- In first person the hands, arms, sleeves and gloves are the character's own: the same model, skin colour, build and outfit as in third person. The made-up hands with fingers are gone. Weapon and shield stay where they were.
+- What is held up in front of you gets the light of the place you are in: darker at night and in caves, lit by a light you carry.
+- Checked in the real page with seven looks (no outfit, Knight, Ranger, Sorcerer, Druid, Monk, Necromancer), swings, Block, a torch and an upright phone window. All 685 server tests pass. Not tested on a real graphics card or phone.
+- Only the page changed. The server stays 0.0.184.
+- Rollback revision: `76e72b9`
+
 ## 2026-12-24 17:15 ET · Claude · Simply Tech Service Works v0.22: price table, appointments, Terms and Conditions
 - One clear price table, appointment times on the home and pricing pages, and a simpler menu and footer.
 - New Terms and Conditions page, marked as a draft until booking opens.

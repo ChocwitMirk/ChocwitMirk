@@ -16,7 +16,8 @@ export const STONES_KEPT = 0.7;
 export const DRAW = { bow: 1.0, stone: 1.2 };   // seconds to draw a bow or wind up a stone all the way (CHARGE_T)
 export const FAR = 90;                          // metres: how far a shot you aim yourself can hit (crosshairPoint)
 export const SLOWEST = 26;                       // metres a second: a bow hardly drawn (ARROW_FLY)
-const EYE = 1.4, LEAN = 0.35;                   // where a shot leaves the body; how steeply an arrow sticks in the ground
+const BOLT = 16;                                // the same for the bolt of a wand or rod (fireShot)
+const LEAN = 0.35;                              // how steeply an arrow sticks in the ground
 
 export const arrowKept = (ammo) => !!ammo && ammo.fx !== 'blast' && Math.random() < ARROW.keep;
 const FLAT = () => [Math.random() * Math.PI * 2, 0];
@@ -44,24 +45,22 @@ export function stoneReached(ctx, session, id, r) {
   return Math.random() < STONES_KEPT ? lie(ctx, session, id, beside(r, 0.3 + Math.random() * 0.5), r.y) : null;
 }
 
-/** Nothing between you and r that stops a shot. L78: the page says so when the shot lands, and by then either of you may have run
- *  behind something: it also counts from where you let it fly, and at where r was on your screen. `slowest`: metres a second */
-export function clearShot(ctx, session, r, slowest = SLOWEST) {
-  const P = session.pos, now = Date.now() / 1000;
-  if (clear(ctx, session.area, P, r)) return true;
+const rules = (ctx) => ctx.game['app/sim/combat-rules.js'], hiddenIn = (ctx, area) => (a, b) => ctx.world.hidden(area, a, b);
+/** Nothing between you and r that stops a shot (clearShot in the game's combat-rules.js). L78: the page says so when the shot lands, and
+ *  by then either of you may have run behind something: it also counts from where you let it fly, and at where r was on your screen.
+ *  `slowest`: metres a second */
+export const clearShot = (ctx, session, r, slowest = SLOWEST) => everClear(ctx, session, r, slowest, rules(ctx).clearShot);
+/** the same for wands, rods, attack spells and runes (MAGIC_STOPS_AT_WALLS in combat-rules.js switches it off) */
+export const boltReaches = (ctx, session, r) => everClear(ctx, session, r, BOLT, rules(ctx).boltReaches);
+function everClear(ctx, session, r, slowest, clear) {
+  const P = session.pos, now = Date.now() / 1000, hid = hiddenIn(ctx, session.area);
+  if (clear(hid, P, r)) return true;
   const then = lately(session, P, now, Math.min(1, Math.hypot(r.x - P.x, r.z - P.z) / slowest)).pop(), spots = [r, ...lately(r, r, now, behind(session, r))];
-  return (then ? [P, then] : [P]).some((p) => spots.some((q) => (p !== P || q !== r) && clear(ctx, session.area, p, { x: q.x, y: q.y, z: q.z, height: r.height, radius: r.radius, player: r.player })));
+  return (then ? [P, then] : [P]).some((p) => spots.some((q) => (p !== P || q !== r) && clear(hid, p, { x: q.x, y: q.y, z: q.z, height: r.height, radius: r.radius, player: r.player })));
 }
-/** straight at its middle, its top or its sides, or over a low wall in an arc. TOP: the page lets an arrow hit that far over its
- *  head (updateArrows), which is all you see of what stands close below your rock (L79) */
-const TOP = 0.1;
-function clear(ctx, area, P, r) {
-  const a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || (r.player ? 1.7 : 0.6), d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
-  const free = (p, q) => !ctx.world.hidden(area, p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
-  if (free(a, at(0, h * 0.6)) || free(a, at(0, h)) || free(a, at(0, h + TOP)) || free(a, at(w, h * 0.6)) || free(a, at(-w, h * 0.6))) return true;
-  const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
-  return free(a, top) && free(top, at(0, h));
-}
+/** no closed wall between where a wave, a blast or a field starts (from) and r */
+export const blastReaches = (ctx, area, from, r) => rules(ctx).blastReaches(hiddenIn(ctx, area), ctx.world.get(area).world, from, r);
+export const IN_THE_WAY = 'Something is in the way. Move until nothing is between you.';
 
 /** L73: r is too far up or down for a shot of `far` metres that you didn't aim an arrow at yourself. 6 m is as far as the page looks for
  *  a target of its own; what is under the crosshair may be higher, as long as it is near enough (+ 1: you aim at any part of it, from your eyes) and in sight */
