@@ -1,3 +1,8 @@
+## 2026-12-24 00:59 ET · Claude · Looting Legends v0.7.457: Summon Food counts what it made
+- Two of the same thing read "You summoned 2 hams." instead of "ham and ham". Hams and cheeses have a plural in other messages too.
+- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, two tests, server 0.0.154, TASKS.md. PR 685.
+- Rollback revision: `2f8b09f`
+
 ## 2026-12-24 00:51 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.456: faster loading
 - The first visit gets into the game in about half the time on a normal or slow connection, and logging in no longer fails on a slow one. After an update the browser keeps the models it has. (L39, PR 670)
 - Captain Seahorse hears you from the end of the dock. The first night without a light, a line says that a torch helps and who sells one. He and Fickle sell torches for 2 gold. (L43, PR 669)
