@@ -407,6 +407,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · Tim (played by Claude), 2026-12-24
+  - What I did: built a foundation with three walls and a ceiling on it, then demolished the foundation first
+  - What happened: "Demolished foundation: 20 wood, 5 thatch, 4 fiber back. 4 pieces collapsed." The walls and ceiling (70 wood, 23 thatch, 17 fiber) gave nothing back. Taken down from the top, the same pieces give half back
+  - What I expected: a warning first ("4 pieces stand on this"), or half back for the pieces that fall too
+  - Class, level and place: Knight, Home Island, online (v0.7.487)
+  - Browser and device: Chromium on Linux, no graphics card
+
 
 
 - **Feels: raiders after your chest go to the campfire stash, not the loot chest in your house** · Q52, needs CM · Tim (played by Claude), 2026-12-24
