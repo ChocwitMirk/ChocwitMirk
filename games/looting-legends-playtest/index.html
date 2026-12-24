@@ -28001,7 +28001,7 @@ const icons = new Map();      // key -> dataURL
 // icons are drawn big and shown small, so they stay crisp on high-DPI screens and in the big hotbar slots
 const ICON_PX = 256;
 const queue = [];
-let ir = null, iScene = null, iCam = null, pumping = false;
+let ir = null, iScene = null, iCam = null, pumping = false, made = null;
 let iconVersion = 0;
 const iconVersionNow = () => iconVersion;
 function iconRenderer() {
@@ -28075,9 +28075,7 @@ function iconMaterial(m) {
   iconMats.set(m, c);
   return c;
 }
-function drawIcon(key, build) {
-  const obj = build();
-  if (!obj) return;
+function drawIcon(key, obj) {
   if (/^rune/.test(key)) obj.traverse((m) => { if (m.isMesh && m.material && m.material.normalMap) m.material = iconMaterial(m.material); });
   const r = iconRenderer();
   const g = pose(key, obj);
@@ -28090,19 +28088,27 @@ function drawIcon(key, build) {
   r.render(iScene, iCam);
   icons.set(key, r.domElement.toDataURL('image/png'));
   iScene.remove(g);
+  if (obj.userData.once) obj.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });      // L70: made for this picture only
 }
+// L70: a few steps a frame, fewer when the device is slow: the game goes on meanwhile. Making a model is one step and drawing it is
+// the next, because a piece of armor takes a while for each. (A shop's 40 pictures used to be drawn in one frame, all of them.)
 function pump() {
-  pumping = true;
-  const t0 = performance.now();      // up to four a frame, fewer when the device is slow: the game goes on meanwhile
-  for (let n = 0; n < 4 && queue.length && (!n || performance.now() - t0 < 6); n++) { const [k, b] = queue.shift(); try { drawIcon(k, b); } catch (e) { console.warn('icon', k, e); icons.set(k, ''); } }
-  iconVersion++;
+  const t0 = performance.now();
+  for (let n = 0; n < 8 && queue.length && (!n || performance.now() - t0 < 6); n++) {
+    const [k, b] = queue[0];
+    try {
+      if (!made) { made = b(); if (!made) queue.shift(); continue; }
+      drawIcon(k, made);
+    } catch (e) { console.warn('icon', k, e); icons.set(k, ''); }
+    made = null; queue.shift(); iconVersion++;
+  }
   if (queue.length) requestAnimationFrame(pump); else pumping = false;
 }
 // returns the icon's data URL, or null while it isn't drawn yet (it gets queued)
 function iconFor(key, build) {
   if (icons.has(key)) return icons.get(key) || null;
   if (!src) return null;
-  if (!queue.some((q) => q[0] === key)) { queue.push([key, build]); if (!pumping) requestAnimationFrame(pump); }
+  if (!queue.some((q) => q[0] === key)) { queue.push([key, build]); if (!pumping) { pumping = true; requestAnimationFrame(pump); } }
   return null;
 }
 const runeIcon = (id) => iconFor('rune:' + id, () => runeStone(id));
@@ -42224,11 +42230,18 @@ class Npcs {
   }
   shopSell(i, all) { const n = this.talking, r = this.sellPage(n)[i]; if (n && r) { this.sell(n, r, all); this.render(); } }
   closeShop() { if (!this.shopping) return; this.shopping = false; this.render(); }
+  shopPic(item) { const u = this.iconFor && this.iconFor(item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; }
+  /** L70: pictures were drawn since: puts them in the open shop. Drawing the whole list again would scroll it back to the top. */
+  showPics() {
+    const n = this.talking; if (!this.shopping || !n) return;
+    const rows = this.shopTab === 'sell' ? this.sellPage(n) : this.shopRows(n);
+    this.el.querySelectorAll('.npc-shop .row').forEach((e) => { const r = rows[+e.dataset.i], p = e.querySelector('.pic'), h = r && this.shopPic(r.item); if (p && h && p.innerHTML !== h) p.innerHTML = h; });
+  }
   renderShop(n) {
     const selling = this.shopTab === 'sell', both = this.shopRows(n).length > 0 && this.sellRows(n).length > 0;
     const rows = selling ? this.sellPage(n) : this.shopRows(n), gold = this.inv.gold;
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
-    const pic = (r) => { const u = this.iconFor && this.iconFor(r.item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; };
+    const pic = (r) => this.shopPic(r.item);
     // v0.7.320: Buy / Sell pages (controller: left / right)
     const tabs = both ? `<div class="npc-shop-tabs">${[['buy', 'Buy'], ['sell', 'Sell']].map(([t, l]) => `<button data-t="${t}" class="${(selling ? 'sell' : 'buy') === t ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
     const sellHtml = () => rows.map((r, i) => {
@@ -54253,7 +54266,7 @@ invUI.iconFor = (it, n = 1) => {
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
   if (hasMelee(it)) return modelIcon('melee-' + it.id, () => { const m = meleeLib().model(it.name); m.userData.iconPose = m.userData.headY ? 'axehead' : 'blade'; return m; });   // its own model
   { const k = rangedKind(it); if (k) return modelIcon((k === 'book' ? 'shield-book-' : 'ranged-') + it.id, () => { const m = rangedLib().model(it.name); if (k !== 'book') m.userData.iconPose = 'blade'; return m; }); }   // its own model
-  if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().model(it.name); m.userData.iconPose = 'worn'; return m; });   // its own model
+  if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().make(it.name); m.userData.iconPose = 'worn'; m.userData.once = true; return m; });   // its own model
   requestBundledItem(it.id);
   const model = it.art || it.model || (it.slot === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
   if (!model) return modelIcon('made-' + (it.id === 40200 ? 'axe-' : it.id === 40201 ? 'sickle-' : '') + it.id, () => madeModel(it));   // v0.7.251
@@ -54267,7 +54280,7 @@ heroFirst.then(() => loadItemArt()).catch(() => {});
 warmRuneIcons();
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
 let seenIcons = 0;
-setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.render(); if (npcs.shopping) npcs.render(); } }, 500);
+setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.render(); npcs.showPics(); } }, 500);
 // NPCs (Cipfried in the Rookgaard temple)
 const npcs = new Npcs(scene, {
   inv,
@@ -54795,7 +54808,21 @@ function itemModel(it, n = 1) {
     return g;
   } catch (_) { return null; }
 }
-const carry = new Carry({ scene, toast: (m) => hud.toast(m, 1.6), artFor: itemModel });
+// L70: a piece of armor takes a while to make, so when many land at once (a backpack full of them, a world with a lot lying about) each
+// lies there as a sack until it's its turn, one a frame. The first one is made right away.
+const lateArmour = new Map(); let armourAt = -1e9;
+function nextArmour() {
+  const [id, it] = lateArmour.entries().next().value; lateArmour.delete(id);
+  try { armourLib().model(it.name); for (const o of [...carry.objs]) if (o.item === id) carry.reshape(o); } catch (e) { console.warn('armor', it.name, e); }
+  armourAt = performance.now(); if (lateArmour.size) requestAnimationFrame(nextArmour);
+}
+function groundModel(it, n) {
+  if (!hasArmour(it) || armourLib().made(it.name)) return itemModel(it, n);
+  if (!lateArmour.size && performance.now() - armourAt > 100) { const m = itemModel(it, n); armourAt = performance.now(); return m; }
+  if (!lateArmour.size) requestAnimationFrame(nextArmour);
+  lateArmour.set(it.id, it); return null;
+}
+const carry = new Carry({ scene, toast: (m) => hud.toast(m, 1.6), artFor: groundModel });
 function machineSound(name, o = {}) {
   // PLACEHOLDER sounds: built from the game's existing effects until real grinder recordings are added
   const g = grinder.machine; if (!g) return;
@@ -62969,14 +62996,19 @@ function makeArmourLib(THREE, kit) {
     'prismatic boots': (b) => { const C = [ic(0xf08ac0), ic(0x8ab8ff), ic(0x8af0c8), ic(0xf8e08a), ic(0xc09aff)]; steelBoot(b, st(0xc0c8e0), PALE, { sole: st(0x7a84a8), fn: (T, F, s) => { for (let i = 0; i < 5; i++) { const a = s * (0.5 + i * 0.45); b.shard(F.p(a, 0.21, 0.002), [sin(a) * 0.55, 1, cos(a) * 0.55], 0.0135, 0.065 + 0.03 * (i % 2), C[i]); } for (let i = 0; i < 3; i++) b.stone(F.p(0, 0.13 + i * 0.037, 0.009), 0.013, C[i + 1], [1, 1.2, 0.6]); } }); },
     'ashbone boots': (b) => pair(b, (s) => { const p = wd(0xd8ccb0), k = st(0x3c383a), { T, F } = boot(b, k, { h: 0.23, cuff: wd(0x6a6058) }); for (let i = 0; i < 4; i++) T.line([[(i - 1.5) * 0.3, 0.03], [(i - 1.5) * 0.42, 0.08], [(i - 1.5) * 0.46, 0.135]], 0.0068, p, { off: 0.003, f: (t) => 0.8 + 0.6 * abs(t * 2 - 1) }); for (const e of [-0.45, 0.45]) b.rod([F.p(e, 0.09, 0.006), F.p(e * 0.8, 0.15, 0.01), F.p(e, 0.215, 0.006)], 0.0115, p, { f: (t) => 0.75 + 0.6 * abs(t * 2 - 1) }); F.gem(0, 0.2, 0.012, gl(0xff6a20), p, [1, 1.2, 0.7]); b.rod([F.p(PI, 0.1), [0, 0.12, -0.105], [0, 0.17, -0.115]], 0.012, p, { f: (t) => 1.1 - t }); }),
   });
-  const cache = new Map();
+  const cache = new Map(), key = (name) => String(name).toLowerCase();
+  /** the piece's own model, made for you alone: 1 MB, so it isn't kept (L70) */
+  function make(name) {
+    const n = key(name); if (!W[n]) return null;
+    const b = bench(); W[n](b); const g = b.done(); delete g.userData.headY; return g;
+  }
   /** a new Group with the piece's own model (its shapes and materials shared with every other one of its kind) */
   function model(name) {
-    const n = String(name).toLowerCase(); if (!W[n]) return null;
-    if (!cache.has(n)) { const b = bench(); W[n](b); const g = b.done(); delete g.userData.headY; cache.set(n, g); }
+    const n = key(name); if (!W[n]) return null;
+    if (!cache.has(n)) cache.set(n, make(n));
     return cache.get(n).clone();
   }
-  return { model, has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W) };
+  return { model, make, made: (name) => cache.has(key(name)), has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W) };
 }
 var armourLibNow = null;
 function armourLib() { return armourLibNow || (armourLibNow = makeArmourLib(THREE, meleeLib().kit)); }
