@@ -200,3 +200,16 @@ test('a start makes a copy when the last one is old', async (t) => {
   const [name] = fs.readdirSync(folder); fs.renameSync(path.join(folder, name), path.join(folder, 'world-2026-01-02T03-04-05-678Z.db'));
   c = ctx(); await start(c); await stop(c); assert.equal(fs.readdirSync(folder).length, 2);
 });
+
+test('a transaction inside another: when only the inner one fails, only that is undone', () => {
+  const db = openDb(':memory:');
+  db.transaction(() => {
+    db.kv.set('outer', 1);
+    assert.throws(() => db.transaction(() => { db.kv.set('inner', 1); throw new Error('no'); }), /no/);
+    db.transaction(() => db.kv.set('second', 1));
+  });
+  assert.deepEqual(['outer', 'inner', 'second'].map((k) => db.kv.get(k)), [1, null, 1]);
+  assert.throws(() => db.transaction(() => { db.transaction(() => db.kv.set('third', 1)); throw new Error('no'); }), /no/);
+  assert.equal(db.kv.get('third'), null);
+  return db.close();
+});

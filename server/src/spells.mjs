@@ -425,9 +425,4 @@ function burnt(ctx, C, r, d) {
 
 export function start(ctx) {
   for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
-  // where your body lies, for the beacon (combat.mjs die() says where you fell)
-  ctx.on('player:died', (session, by, lost, at) => {
-    if (!at) return;
-    try { change(ctx, [session], () => { const inv = inventoryOf(ctx, session); inv.L.body = { area: at.area, x: at.x, y: at.y, z: at.z, time: Date.now() }; inv.changed(); }); } catch (e) { ctx.log.warn(`where ${session.character.name}'s body lies wasn't saved: ${e.message}`); }
-  });
 }

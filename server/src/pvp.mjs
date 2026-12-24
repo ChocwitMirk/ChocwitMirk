@@ -140,7 +140,10 @@ function killed(ctx, { victim, killer }) {
 }
 function settle(ctx) {
   const st = states.get(ctx);
-  while (st.dying.length) killed(ctx, st.dying.shift());
+  while (st.dying.length) {
+    const d = st.dying.shift();
+    change(ctx, [d.killer, d.victim], () => killed(ctx, d));   // the mark, the bounty and the death in one save (L25)
+  }
 }
 
 // ---------- the records

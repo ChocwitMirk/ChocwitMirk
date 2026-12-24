@@ -113,3 +113,12 @@ test("the game's own movement is not refused", () => {
   const n = Object.values(wrong).flat().length;
   assert.ok(n <= moves / 2000, `${n} of ${moves}: ` + JSON.stringify(Object.fromEntries(Object.entries(wrong).map(([k, v]) => [k, [v.length, ...v.slice(0, 4)]]))));
 });
+
+test("Kyra's lava rocks: the model drawn in code is as big as the one it replaced, and you walk up to it and not into it", async () => {
+  const { scene, collide } = await game['app/view/library-objects.js'].libraryInfo({ id: 'newisland_lava_rock' });
+  const size = (list) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const { min, max } of list) [min, max].forEach((p) => [p.x, p.y, p.z].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); })); return hi.map((v, i) => v - lo[i]); };
+  const drawn = size(scene.children.map((m) => m.geometry.boundingBox)), solid = size(collide.map((c) => c.geo.boundingBox));
+  [3.36, 2.24, 2.8].forEach((v, i) => { assert.ok(Math.abs(drawn[i] - v) < 0.2, `drawn ${drawn}`); assert.ok(solid[i] <= drawn[i] && solid[i] > drawn[i] - 0.5, `solid ${solid}`); });
+  let faces = 0; for (const m of scene.children) faces += m.geometry.attributes.position.count / 3;
+  assert.ok(faces < 2500, `${faces} faces, and there are 44 of them`);
+});

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.444 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.445 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -15961,6 +15961,7 @@ class Net {
     const rp = this.remotes.get(id);
     if (!rp) return;
     this.ctx.scene.remove(rp.view.root); rp.fight.gone();
+    rp.view.root.traverse((o) => o.skeleton && o.skeleton.dispose());
     rp.view.root.traverse((o) => { if (o.isMesh && o.material && o.material.map && o.isSprite) o.material.map.dispose(); });
     this.remotes.delete(id);
   }
@@ -16582,7 +16583,7 @@ const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
 // most (the nearest; the game itself keeps 40 creatures: view/creatures.js MAX_CREATURES)
 const FELL_S = 4.5;   // another player who died lies there as long as their own death screen lasts (net.ctx.died)
 const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
-const RETRY = [1000, 2000, 4000, 8000, 15000];      // a lost connection is tried again this often, then we give up
+const RETRY = [1000, 2000, 4000, 8000, ...Array(40).fill(15000)];   // a lost connection is tried again this often, for ten minutes: a server that died has to be started again first (L25)
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
 const wrap = (a) => r2(Math.atan2(Math.sin(a), Math.cos(a)));
 
@@ -16729,7 +16730,7 @@ class ServerNet extends Net {
     const k = this.tries || 0;
     if (k >= RETRY.length) { this.lost('The connection to the server was lost.'); return; }
     this.tries = k + 1;
-    this._chatLine(null, k ? 'Still no answer from the server, trying again…' : 'Connection lost. Trying again…');
+    if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
     setTimeout(async () => {
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }
@@ -19690,6 +19691,195 @@ function buildSea(world, level, size, seg, cx = 0, cz = 0) {
 return { get depthMap() { return depthMap; }, get waterMaterial() { return waterMaterial; }, get buildSea() { return buildSea; } };
 })();
 
+// ===== app/view/cull.js
+__M["app/view/cull.js"] = (() => {
+// L24: leaves out what can't be on the picture, and draws the rest in fewer pieces. The picture stays the same.
+//
+// The game draws every copy of a tree, wall or mushroom of a map with one InstancedMesh, and three.js then draws all of
+// them or none, so nearly the whole map went to the graphics card every frame, and all of it again for the shadows,
+// which only reach 22 m. ViewCull draws a short list instead: the copies in view, and first those near enough to throw a
+// shadow you can see. The original keeps its place and its numbering (getMatrixAt, setMatrixAt, raycasts: harvesting,
+// bouncing and felling trees use them) and is only skipped by the renderer (it's on a layer no camera looks at).
+
+const OFF = 1 << 30;      // a layer no camera looks at; a ray that should find everything asks for all layers (layers.enableAll)
+const SMALL = 1, SHADOW_REACH = 32;      // metres; the shadow box is 44 m wide (scene.js), its corners 31 m away
+const plain = THREE.Material.prototype.onBeforeCompile;
+const key = (m) => (m.onBeforeCompile !== plain || m.transparent || m.isShaderMaterial ? m.uuid : [m.type, m.side, m.vertexColors, m.flatShading, m.alphaTest, m.opacity, m.depthWrite, m.depthTest, m.fog, m.visible, m.toneMapped, m.colorWrite, m.polygonOffset, m.wireframe,
+  m.roughness, m.metalness, m.envMapIntensity, m.emissiveIntensity, m.aoMapIntensity, m.lightMapIntensity, m.bumpScale, m.normalScale && m.normalScale.toArray(), m.clearcoat, m.transmission, m.sheen, m.ior,
+  ...['color', 'emissive', 'specular', 'sheenColor', 'attenuationColor', 'specularColor'].map((k) => m[k] && m[k].isColor && m[k].getHex()),
+  ...Object.keys(m).filter((k) => m[k] && m[k].isTexture).map((k) => k + m[k].uuid)].join('|'));
+
+/** The parts of one model ({ geo, mat, rel, cast, glow }) with those that look alike joined into one: a town house has up to 90 parts and 15 looks. */
+function mergeParts(parts) {
+  const out = [], by = new Map();
+  for (const p of parts) {
+    const g = p.geo, m = p.mat, a = g && g.attributes;
+    if (!a || !a.position || !a.normal || Array.isArray(m) || m.transparent || p.glow || g.groups.length > 1 || Object.keys(g.morphAttributes || {}).length || (g.drawRange.count !== Infinity) || a.tangent || a.uv1) { out.push(p); continue; }
+    const uv = Object.keys(m).some((k) => m[k] && m[k].isTexture);
+    if ((uv && !a.uv) || (m.vertexColors && !a.color)) { out.push(p); continue; }
+    const k = key(m) + (p.cast !== false) + uv + (m.vertexColors ? a.color.itemSize : '');
+    if (!by.has(k)) { const first = { ...p, list: [] }; by.set(k, first); out.push(first); }
+    by.get(k).list.push(p);
+  }
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  return out.map((q) => {
+    if (!q.list) return q;
+    const { list, ...one } = q; if (list.length < 2) return one;
+    let n = 0, ni = 0; for (const p of list) { const c = p.geo.attributes.position.count; n += c; ni += p.geo.index ? p.geo.index.count : c; }
+    const a0 = list[0].geo.attributes, uv = a0.uv && Object.keys(q.mat).some((k) => q.mat[k] && q.mat[k].isTexture), cs = q.mat.vertexColors ? a0.color.itemSize : 0;
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = uv && new Float32Array(n * 2), C = cs && new Float32Array(n * cs), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let o = 0, oi = 0;
+    for (const { geo, rel } of list) {
+      const a = geo.attributes, c = a.position.count, x = geo.index; nm.getNormalMatrix(rel);
+      for (let i = 0; i < c; i++) {
+        v.fromBufferAttribute(a.position, i).applyMatrix4(rel).toArray(P, (o + i) * 3); v.fromBufferAttribute(a.normal, i).applyNormalMatrix(nm).toArray(N, (o + i) * 3);
+        if (U) { U[(o + i) * 2] = a.uv.getX(i); U[(o + i) * 2 + 1] = a.uv.getY(i); }
+        for (let k = 0; k < cs; k++) C[(o + i) * cs + k] = a.color.getComponent(i, k);
+      }
+      if (x) for (let i = 0; i < x.count; i++) I[oi++] = o + x.getX(i); else for (let i = 0; i < c; i++) I[oi++] = o + i;
+      o += c;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, cs));
+    g.setIndex(new THREE.BufferAttribute(I, 1));
+    g.userData.parts = list.map(({ geo, rel }) => { if (!geo.boundingBox) geo.computeBoundingBox(); return { box: geo.boundingBox, rel }; });      // where each stands (grass-clear.js)
+    return { ...one, geo: g, rel: new THREE.Matrix4() };
+  });
+}
+
+/** A big mesh of the map (the land, the caves) as squares of `size` metres that share its corners, so only those in view are drawn. Returns the pieces, or [mesh] when it's small. */
+function splitMesh(mesh, size = 64) {
+  const g = mesh.geometry, I = g.index, P = g.attributes.position; if (!I || I.count < 150000) return [mesh];
+  const A = I.array, cells = new Map(), at = new Uint32Array(A.length / 3), n = [];
+  for (let t = 0; t < at.length; t++) {
+    const a = A[t * 3], k = Math.floor(P.getX(a) / size) * 4096 + Math.floor(P.getZ(a) / size);
+    let c = cells.get(k); if (c === undefined) { c = n.length; cells.set(k, c); n.push(0); }
+    at[t] = c; n[c]++;
+  }
+  const lists = n.map((c) => new (P.count > 65535 ? Uint32Array : Uint16Array)(c * 3)), o = n.map(() => 0);
+  for (let t = 0; t < at.length; t++) { const c = at[t], L = lists[c]; L[o[c]++] = A[t * 3]; L[o[c]++] = A[t * 3 + 1]; L[o[c]++] = A[t * 3 + 2]; }
+  const v = new THREE.Vector3(), box = new THREE.Box3();
+  return lists.map((L) => {
+    const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(L, 1));
+    box.makeEmpty(); for (let i = 0; i < L.length; i++) box.expandByPoint(v.fromBufferAttribute(P, L[i]));
+    q.boundingBox = box.clone(); q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(q, mesh.material);
+    m.name = mesh.name; m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; m.onBeforeRender = mesh.onBeforeRender; Object.assign(m.userData, mesh.userData);
+    return m;
+  });
+}
+
+class ViewCull {
+  constructor(scene) {
+    this.scene = scene; this.on = true;
+    this.group = new THREE.Group(); this.group.name = 'in view'; this.group.matrixAutoUpdate = false; scene.add(this.group);
+    this.met = new WeakSet(); this.sets = new Map(); this.skins = new Map(); this.hid = new Map(); this.small = []; this.skip = new WeakSet(); this.bits = new WeakMap(); this.nextScan = 0; this.nextSmall = 0;
+    this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.key = []; this.V = new THREE.Vector3(); this.S = new THREE.Sphere();
+  }
+  /** part of the scene and drawn? */
+  _shown(o) { let v = true; for (let n = o; n; n = n.parent) { if (n === this.scene) return v; if (!n.visible) v = false; } return null; }
+  _scan() {
+    for (const [o, s] of this.sets) if (this._shown(o) === null) this._drop(o, s);
+    for (const o of this.skins.keys()) if (this._shown(o) === null) this._free(o);
+    for (const o of [...this.hid.keys()]) if (this._shown(o) === null) this._free(o);
+    const small = []; this.nextSmall = 0;
+    this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
+    this.scene.traverse((o) => {
+      if (!o.isMesh || o.parent === this.group || Array.isArray(o.material) || !o.geometry || !o.geometry.attributes.position) return;
+      const g = o.geometry;
+      if (o.isSkinnedMesh || o.userData.flame) { if (!this.skins.has(o)) { if (!g.boundingSphere) g.computeBoundingSphere(); this.skins.set(o, g.boundingSphere.radius); } return; }
+      if (o.isInstancedMesh) {
+        if (this.sets.has(o) || this.skip.has(o)) return;
+        if (o.count < 2 || o.morphTexture || o.instanceMatrix.usage === THREE.DynamicDrawUsage || !g.isBufferGeometry || g.isInstancedBufferGeometry || o.name === 'tall grass') { this.skip.add(o); return; }
+        if (!o.boundingSphere) o.computeBoundingSphere();
+        if (o.boundingSphere.radius > 12) { this._take(o); return; }
+      }
+      if (o.material.isMeshStandardMaterial && o.material.fog !== false && !o.userData.keep) small.push(o);
+    });
+    this.small = small;
+  }
+  /** the size of the biggest copy */
+  _bit(o) {
+    if (!this.bits.has(o)) { const A = o.instanceMatrix.array; let m = 0; for (let k = 0; k < o.count * 16; k += 16) m = Math.max(m, A[k] ** 2 + A[k + 1] ** 2 + A[k + 2] ** 2, A[k + 4] ** 2 + A[k + 5] ** 2 + A[k + 6] ** 2, A[k + 8] ** 2 + A[k + 9] ** 2 + A[k + 10] ** 2); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.bits.set(o, Math.sqrt(m) * o.geometry.boundingSphere.radius); }
+    return this.bits.get(o) * o.matrixWorld.getMaxScaleOnAxis();
+  }
+  _take(o) {
+    const s = { v: null, fresh: true, version: -1, busy: 0, ball: new Float32Array(o.count * 4), n: o.count, sig: null }, g = o.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const v = s.v = new THREE.InstancedMesh(g, o.material, o.count);
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (o.instanceColor) { v.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.count * 3), 3); v.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+    v.frustumCulled = false; v.matrixAutoUpdate = false; v.userData.sharedMapItem = true; v.raycast = () => {};      // the original answers
+    v.boundingSphere = o.boundingSphere;
+    v.onBeforeRender = o.onBeforeRender; v.customDepthMaterial = o.customDepthMaterial;
+    v.onBeforeShadow = () => { v.count = s.near; }; v.onAfterShadow = () => { v.count = s.all; };
+    s.mask = o.layers.mask; o.layers.mask = OFF; this.sets.set(o, s); this.group.add(v);
+  }
+  _drop(o, s) { o.layers.mask = s.mask; this.group.remove(s.v); s.v.dispose(); this.sets.delete(o); }
+  _hide(o, hide) { hide = !!hide; if (hide === this.hid.has(o)) return; if (hide && !this.met.has(o)) { if (this._shown(o)) this.met.add(o); return; }      // drawn once first, as above
+    if (hide) { this.hid.set(o, o.layers.mask); o.layers.mask = OFF; } else { o.layers.mask = this.hid.get(o); this.hid.delete(o); } }
+  _free(o) { this._hide(o, false); this.skins.delete(o); }
+  /** everything as it was, for a picture from somewhere else (and to compare) */
+  off() { for (const [o, s] of this.sets) this._drop(o, s); for (const o of this.skins.keys()) this._free(o); for (const o of this.small) this._hide(o, false); this.key = []; this.nextScan = 0; }
+  _balls(o, s) {
+    const B = s.ball, A = o.instanceMatrix.array, c = o.geometry.boundingSphere.center, r = o.geometry.boundingSphere.radius, e = o.matrixWorld.elements, W = o.matrixWorld.getMaxScaleOnAxis();
+    for (let i = 0; i < s.n; i++) {
+      const k = i * 16, x = A[k] * c.x + A[k + 4] * c.y + A[k + 8] * c.z + A[k + 12], y = A[k + 1] * c.x + A[k + 5] * c.y + A[k + 9] * c.z + A[k + 13], z = A[k + 2] * c.x + A[k + 6] * c.y + A[k + 10] * c.z + A[k + 14];
+      B[i * 4] = e[0] * x + e[4] * y + e[8] * z + e[12]; B[i * 4 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; B[i * 4 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      B[i * 4 + 3] = r * W * Math.sqrt(Math.max(A[k] ** 2 + A[k + 1] ** 2 + A[k + 2] ** 2, A[k + 4] ** 2 + A[k + 5] ** 2 + A[k + 6] ** 2, A[k + 8] ** 2 + A[k + 9] ** 2 + A[k + 10] ** 2));
+    }
+    s.version = o.instanceMatrix.version; s.colors = o.instanceColor ? o.instanceColor.version : 0; s.at = e.slice(); s.sig = null;
+  }
+  /** call just before drawing. sun: the light with the shadows (it shines at sun.target) */
+  frame(camera, sun, now) {
+    if (!this.on) return;
+    if (now > this.nextScan) { this.nextScan = now + 1500; this._scan(); this.key = []; }
+    camera.updateMatrixWorld();
+    const e = camera.matrixWorld.elements, fogEnd = this.scene.fog && this.scene.fog.isFog ? this.scene.fog.far + 15 : Infinity, T = sun.target.position, d = this.V.copy(sun.position).sub(T).normalize();
+    const shade = sun.visible && sun.castShadow, K = [e[12], e[13], e[14], T.x, T.y, T.z, e[8] * 40, e[9] * 40, e[10] * 40, e[4] * 20, d.x * 40, d.z * 40, camera.projectionMatrix.elements[0] * 40, camera.projectionMatrix.elements[5] * 40, Math.min(fogEnd, 1e4) / 5, shade ? 9 : 0];
+    // look again once you've moved half a metre or turned a degree; the margins below cover what's less
+    let moved = !this.key.length; for (let i = 0; i < K.length && !moved; i++) moved = Math.abs(K[i] - this.key[i]) > 0.5;
+    if (moved) { this.key = K; this.F.setFromProjectionMatrix(this.M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+    const pl = this.F.planes, cx = e[12], cy = e[13], cz = e[14];
+    // 0: not needed, 1: in view, 2: near enough to throw a shadow you see
+    const need = (x, y, z, r) => {
+      const far = Math.hypot(x - cx, y - cy, z - cz);
+      if (shade) { const a = x - T.x, b = y - T.y, c = z - T.z, k = a * d.x + b * d.y + c * d.z; if (a * a + b * b + c * c - k * k < (SHADOW_REACH + r + 1) ** 2 && k < 40 + r && k > -60 - r) return 2; }
+      if (r < SMALL && far > fogEnd + r) return 0;      // the fog has swallowed it
+      const m = r + 1 + far * 0.035;
+      for (let i = 0; i < 5; i++) { const p = pl[i]; if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -m) return 0; }
+      return 1;
+    };
+    this.need = need;
+    for (const [o, s] of this.sets) {
+      const v = s.v, shown = this._shown(o); if (!shown) { v.visible = false; continue; }
+      const changed = o.instanceMatrix.version !== s.version || (o.instanceColor && o.instanceColor.version !== s.colors) || o.matrixWorld.elements.some((q, i) => q !== s.at[i]);
+      if (o.count !== s.n || o.geometry !== v.geometry || (changed && ++s.busy > 600)) { this._drop(o, s); if (s.busy > 600) this.skip.add(o); this.nextScan = 0; continue; }      // it moves all the time: leave it to three.js
+      v.material = o.material; v.castShadow = o.castShadow; v.receiveShadow = o.receiveShadow; v.renderOrder = o.renderOrder;
+      if (!changed && !moved) { v.visible = s.all > 0; continue; }
+      if (changed) this._balls(o, s);
+      const B = s.ball, near = [], rest = []; for (let i = 0; i < s.n; i++) { const q = need(B[i * 4], B[i * 4 + 1], B[i * 4 + 2], B[i * 4 + 3]); if (q === 2) near.push(i); else if (q) rest.push(i); }
+      s.near = near.length; s.all = v.count = near.length + rest.length; v.visible = s.all > 0 || s.fresh; s.fresh = false;      // once at the start in any case: then it's on the graphics card before you turn round
+      if (!s.near) v.castShadow = false;
+      const list = near.concat(rest); let sig = list.length; for (const i of list) sig = (Math.imul(sig, 31) + i) | 0; if (sig === s.sig) continue; s.sig = sig;
+      const A = o.instanceMatrix.array, D = v.instanceMatrix.array, a = v.instanceMatrix, c = v.instanceColor;
+      list.forEach((i, k) => { for (let q = 0; q < 16; q++) D[k * 16 + q] = A[i * 16 + q]; if (c) for (let q = 0; q < 3; q++) c.array[k * 3 + q] = o.instanceColor.array[i * 3 + q]; });
+      a.clearUpdateRanges(); a.addUpdateRange(0, list.length * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, list.length * 3); c.needsUpdate = true; }
+      v.matrix.copy(o.matrixWorld); v.matrixWorldNeedsUpdate = true;
+    }
+    // people, creatures and flames: arms, tails and tongues reach out of the ball, so it's taken wide
+    for (const [o, r] of this.skins) { const w = o.matrixWorld.elements; this._hide(o, !need(w[12], w[13], w[14], Math.max(3, r * o.matrixWorld.getMaxScaleOnAxis() * 3))); }
+    if (now > this.nextSmall) {
+      this.nextSmall = now + 400;
+      for (const o of this.small) { const q = o.isInstancedMesh ? o : o.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const S = this.S.copy(q.boundingSphere).applyMatrix4(o.matrixWorld); const far = Math.hypot(S.center.x - cx, S.center.y - cy, S.center.z - cz); this._hide(o, S.radius < SMALL * 1.5 && (far > fogEnd || (o.isInstancedMesh && far > 40 && this._bit(o) * camera.projectionMatrix.elements[5] * 700 < far))); }      // the berries on a bush: less than a pixel each
+    }
+  }
+}
+
+return { get mergeParts() { return mergeParts; }, get splitMesh() { return splitMesh; }, get ViewCull() { return ViewCull; } };
+})();
+
 // ===== app/view/scene.js
 __M["app/view/scene.js"] = (() => {
 // Builds the visible Movement Lab from the collision world data.
@@ -19700,6 +19890,7 @@ const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
 const { buildCaveMesh, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
 const { buildSea } = __M["app/view/water.js"];
+const { splitMesh } = __M["app/view/cull.js"];
 
 const PALETTE = {
   ground: 0x86c25e, stepA: 0xf0c987, stepB: 0xe3ae6a, platform: 0x9ab8de, sand: 0xf2d29b,
@@ -19996,6 +20187,8 @@ function addMapScenery(group, world, M) {
   const SC = { floorWood: 0xa8763e, floorStone: 0x9a968e, carpet: 0xa83a3a, roof: 0x8a5040, roofWood: 0x7a4a2a, marquee: 0xd84a3a };
   instanced(group, new THREE.BoxGeometry(2.04, 0.18, 2.04).translate(0, -0.09, 0), white, M.slabs, (s, o) => { o.position.set(s[0], s[2] + 0.02, s[1]); return SC[s[3]] ?? 0xa8763e; });
 }
+/** L24: the caves and their stalactites in squares */
+function splitCaves(mesh) { const kids = mesh.children.slice(); mesh.clear(); return [mesh, ...kids].flatMap((m) => splitMesh(m)); }
 function buildRook(group, world) {
   const R = world.rook, n = R.meta.n, t = world.terrain;
   let M = R.meta;
@@ -20033,8 +20226,8 @@ function buildRook(group, world) {
     speck.frustumCulled = false; speck.name = 'tibia eye'; speck.userData.keep = true; speck.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera && !cam.userData.notEye) { speck.userData.cam = cam; } }; group.add(speck);
     __M["app/sim/tibia-map.js"].drawTibiaMap(group, world);
     world.tibia.frame = () => { if (speck.userData.cam) world.tibia.update(speck.userData.cam); };
-  } else group.add(land);
-  if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(mesh); } }
+  } else group.add(...splitMesh(land));   // L24
+  if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(...splitCaves(mesh)); } }
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
   const sea = buildSea(world, M.water, M.half * 2 + 400, 160);
@@ -20074,8 +20267,8 @@ function buildHomeView(group, world) {
   const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   land.receiveShadow = true; land.frustumCulled = false;
   realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) });   // v0.7.106: cave mouths cut through the ground
-  group.add(land);
-  if (world.caves) { const cm = buildCaveMesh(world.caves); if (cm) group.add(cm); }   // v0.7.106: caves dug in the World Editor
+  group.add(...splitMesh(land));   // L24
+  if (world.caves) { const cm = buildCaveMesh(world.caves); if (cm) group.add(...splitCaves(cm)); }   // v0.7.106: caves dug in the World Editor
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
   const sea = buildSea(world, M.water, M.half * 2 + 600, 200);
@@ -24194,9 +24387,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared && !o.userData.holiday) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling; v0.7.436: nor a holiday hat's materials, which every hat shares
     else if (!r.compiling) r.mat?.dispose();
     if (r.bones) r.bones.mixer && r.bones.mixer.stopAllAction();
+    r.root.traverse((o) => o.skeleton && o.skeleton.dispose());   // the picture its bones are sent to the graphics card in
   }
   clear() {
-    for (const p of this.puffs) this.scene.remove(p.m);
+    for (const p of this.puffs) { this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); }
     this.puffs = []; for (const r of this.list) this._remove(r); this.list = [];
   }
 
@@ -26961,6 +27155,7 @@ function berryBushBerries(rnd) {
   }
   return out;
 }
+const berryGeo = new THREE.IcosahedronGeometry(1, 2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
 /** A Tibia blueberry bush (2785), about 1 m tall. picked = the bare bush (2786): the berries are hidden. */
 function makeBerryBush(rnd, picked = false) {
   const group = new THREE.Group();
@@ -26980,8 +27175,8 @@ function makeBerryBush(rnd, picked = false) {
     const l = Math.hypot(x, y - BUSH_CY, z) || 1;
     shine.push({ position: [x + x / l * s * 0.45 - s * 0.2, y + s * 0.55, z + z / l * s * 0.45], rotation: [0, 0, 0], scale: [s * 0.3, s * 0.3, s * 0.3], color: 0xffffff });
   });
-  batch(berries, new THREE.IcosahedronGeometry(1, 2), BERRY_MAT, fruit);
-  batch(berries, new THREE.IcosahedronGeometry(1, 1), SHINE_MAT, shine);
+  batch(berries, berryGeo, BERRY_MAT, fruit);
+  batch(berries, shineGeo, SHINE_MAT, shine);
   for (const m of berries.children) m.castShadow = false;
   group.add(berries);
   group.userData.berries = berries;
@@ -33611,6 +33806,7 @@ function berryBushBerries(rnd) {
   }
   return out;
 }
+const berryGeo = new THREE.IcosahedronGeometry(1, 2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
 /** A Tibia blueberry bush (2785), about 1 m tall. picked = the bare bush (2786): the berries are hidden. */
 function makeBerryBush(rnd, picked = false) {
   const group = new THREE.Group();
@@ -33630,8 +33826,8 @@ function makeBerryBush(rnd, picked = false) {
     const l = Math.hypot(x, y - BUSH_CY, z) || 1;
     shine.push({ position: [x + x / l * s * 0.45 - s * 0.2, y + s * 0.55, z + z / l * s * 0.45], rotation: [0, 0, 0], scale: [s * 0.3, s * 0.3, s * 0.3], color: 0xffffff });
   });
-  batch(berries, new THREE.IcosahedronGeometry(1, 2), BERRY_MAT, fruit);
-  batch(berries, new THREE.IcosahedronGeometry(1, 1), SHINE_MAT, shine);
+  batch(berries, berryGeo, BERRY_MAT, fruit);
+  batch(berries, shineGeo, SHINE_MAT, shine);
   for (const m of berries.children) m.castShadow = false;
   group.add(berries);
   group.userData.berries = berries;
@@ -37034,6 +37230,7 @@ __M["app/view/editor-objects.js"] = (() => {
 // (box, mesh, cylinder or none); trees get a trunk-sized box so you can still walk under their branches.
 
 const { installEditorLibrary, EDITOR_LIBRARY_VERSION } = __M["app/view/editor-library.js"];
+const { mergeParts } = __M["app/view/cull.js"];
 const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354: town houses you can go inside
 
 let CM = null;
@@ -37241,7 +37438,7 @@ function attachEditorObjects(world, group) {
       if (!tpl) throw new Error('no model');
       tpl.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert();
-      let parts = [];
+      let parts = [], draw = [];
       let odd = false;
       tpl.traverse((n) => {
         if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true;
@@ -37251,6 +37448,7 @@ function attachEditorObjects(world, group) {
       if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
       if (ROCKS.test(id) && !odd && parts.length) settleRocks(world, objs, mats, parts);   // v0.7.365
+      if (!odd) draw = mergeParts(parts);   // L24: what looks alike in one go; the collision below still goes by the parts
       if (odd || !parts.length) {
         // unusual models (animated, points, lines): one copy per object
         for (let i = 0; i < objs.length; i++) {
@@ -37261,7 +37459,7 @@ function attachEditorObjects(world, group) {
           holder.add(c);
         }
       } else {
-        for (const part of parts) {
+        for (const part of draw) {
           const im = new THREE.InstancedMesh(part.geo, part.mat, objs.length);
           for (let i = 0; i < objs.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], part.rel));
           im.instanceMatrix.needsUpdate = true;
@@ -37278,16 +37476,16 @@ function attachEditorObjects(world, group) {
       const bn = def && def.metadata && def.metadata.bounce;
       if (bn && !(odd || !parts.length)) {
         world.bouncers = world.bouncers || [];
-        const ims = holder.children.slice(-parts.length);
+        const ims = holder.children.slice(-draw.length);
         objs.forEach((o, i) => {
           const sx = Math.abs(o.scale[0] || 1), sy = Math.abs(o.scale[1] || 1);
-          world.bouncers.push({ x: o.position[0], y: o.position[1], z: o.position[2], r: bn.r * sx, top: o.position[1] + bn.top * sy, power: bn.power || 9, i, ims, rels: parts.map((p) => p.rel), M: mats[i], t: -1 });
+          world.bouncers.push({ x: o.position[0], y: o.position[1], z: o.position[2], r: bn.r * sx, top: o.position[1] + bn.top * sy, power: bn.power || 9, i, ims, rels: draw.map((p) => p.rel), M: mats[i], t: -1 });
         });
       }
       result.drawn += objs.length;
       if (GATHER[id] && !(odd || !parts.length)) {
         world.gatherables = world.gatherables || [];
-        const ims = holder.children.slice(-parts.length);
+        const ims = holder.children.slice(-draw.length);
         objs.forEach((o, i) => world.gatherables.push({ id, ...GATHER[id], x: o.position[0], y: o.position[1], z: o.position[2], i, ims, mats: ims.map((im) => { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); return m; }), back: 0 }));
       }
     } catch (e) {
@@ -37320,6 +37518,7 @@ __M["app/view/library-objects.js"] = (() => {
 
 
 const { addEditorCollision, inCave } = __M["app/view/editor-objects.js"];
+const { mergeParts } = __M["app/view/cull.js"];
 const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354
 
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
@@ -37330,7 +37529,7 @@ const loaded = new Map();   // library id -> Promise<{ scene, roots }>
 // mine's brown-grey rock, about as big as before (3 m across, 1.6 m high): iron shows as rusty, metallic nuggets in bands
 // across the stone; gems as clusters of glowing six-sided crystals (ruby, emerald, sapphire, amethyst, topaz) growing out of it.
 // Collision is one box round the rock's body, so nothing can stand on the crystals.
-const PROC_LIBS = { lootalulu_iron_vein: 'iron', lootalulu_gem_vein: 'gem' };
+const PROC_LIBS = { lootalulu_iron_vein: 'iron', lootalulu_gem_vein: 'gem', newisland_lava_rock: 'lava' };
 function mergeGeos(list) {   // non-indexed position / normal / color (and uv) of several geometries in one
   const P = [], N = [], C = [];
   for (const g0 of list) {
@@ -37403,8 +37602,56 @@ function makeOreVein(kind) {
   }
   return group;
 }
+// Kyra's lava rocks (L: "smooth black eggs"): a jagged boulder of cooled lava and two chunks fallen off it. Its crust has broken into
+// plates, and between them you look into the glow inside: wide and yellow low down, thin and red further up, some joints closed.
+// As big as the model it replaces (3.4 x 2.2 x 2.8 m), so every rock stands where it stood.
+function makeLavaRock() {
+  let sd = 90210; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const crust = { P: [], C: [] }, glow = { P: [], C: [] };
+  const lin = (h) => new THREE.Color(h), DARK = lin(0x1b1718), MID = lin(0x352d2b), ASH = lin(0x5d5551), YEL = lin(0xffb13c).multiplyScalar(1.5), RED = lin(0xe8320a);
+  const tri = (o, a, b, c, col) => { for (const p of [a, b, c]) { o.P.push(p.x, p.y, p.z); const k = typeof col === 'function' ? col(p) : col; o.C.push(k.r, k.g, k.b); } };
+  const heat = (p) => RED.clone().lerp(YEL, Math.max(0, Math.min(1, 1.05 - p.y * 0.62)));
+  // keep the part of a flat polygon on the inner side of a plane
+  const clip = (poly, n, d) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = a.dot(n) - d, db = b.dot(n) - d; if (da <= 0) out.push(a); if ((da < 0 && db > 0) || (da > 0 && db < 0)) out.push(a.clone().lerp(b, da / (da - db))); } return out; };
+  const boulder = (n, size, at, turn) => {
+    // planes all round, unevenly near: what lies inside them all is the rock
+    const planes = []; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd() * 1.1; planes.push({ n: V(Math.cos(a) * r + (rnd() - 0.5) * 0.7, y + (rnd() - 0.5) * 0.6, Math.sin(a) * r + (rnd() - 0.5) * 0.7).normalize(), d: 0.7 + rnd() * 0.36 }); }
+    const put = (p) => V(p.x * size[0], p.y * size[1], p.z * size[2]).applyAxisAngle(V(0, 1, 0), turn).add(at);
+    for (const F of planes) {
+      const u = V(F.n.y, F.n.z, F.n.x).cross(F.n).normalize(), w = F.n.clone().cross(u), c = F.n.clone().multiplyScalar(F.d);
+      let poly = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([a, b]) => c.clone().addScaledVector(u, a).addScaledVector(w, b));
+      for (const Q of planes) if (Q !== F) poly = clip(poly, Q.n, Q.d);
+      if (poly.length < 3) continue;
+      const mid = poly.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / poly.length);
+      // the plate: each edge drawn in by its own joint (the same on both sides of it, so the neighbour matches)
+      let plate = poly.map((p) => p.clone());
+      poly.forEach((p, i) => {
+        const q = poly[(i + 1) % poly.length], m = p.clone().add(q).multiplyScalar(0.5), side = q.clone().sub(p).cross(F.n).normalize(); if (side.dot(m.clone().sub(mid)) < 0) side.negate();
+        const k = Math.sin(m.x * 5.1 + 1.7) + Math.sin(m.y * 4.3 + m.z * 3.7) + Math.sin(m.z * 6.1 - 0.6), open = k > -0.55 ? 0.018 + 0.03 * Math.min(1, (k + 0.55) / 1.6) * (1.25 - m.y * 0.6) : 0;
+        plate = clip(plate, side, m.dot(side) - open);
+      });
+      const inner = poly.map((p) => put(p.clone().multiplyScalar(0.93))), im = put(mid.clone().multiplyScalar(0.93));
+      inner.forEach((p, i) => tri(glow, im, p, inner[(i + 1) % inner.length], heat));
+      if (plate.length < 3) continue;
+      plate = plate.flatMap((p, i) => { const q = plate[(i + 1) % plate.length], L = p.distanceTo(q); return L < 0.3 ? [p] : [p, p.clone().lerp(q, 0.35 + rnd() * 0.3).addScaledVector(F.n, (rnd() - 0.6) * 0.12 * L).lerp(mid, rnd() * 0.07)]; });      // chipped along the joints
+      // its face is broken too: a corner of its own near the middle, a little in or out
+      const g = plate.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / plate.length).addScaledVector(u, (rnd() - 0.5) * 0.3).addScaledVector(w, (rnd() - 0.5) * 0.3).addScaledVector(F.n, (rnd() - 0.2) * 0.16), G = put(g);
+      const top = plate.map(put), low = plate.map((p) => put(p.clone().multiplyScalar(0.92)));
+      const base = DARK.clone().lerp(MID, rnd()).lerp(ASH, Math.max(0, F.n.y - 0.35) * 0.75), edge = DARK.clone().lerp(RED, 0.16);
+      top.forEach((p, i) => { const j = (i + 1) % top.length; tri(crust, G, p, top[j], base.clone().multiplyScalar(0.82 + rnd() * 0.4)); tri(crust, p, low[i], low[j], edge); tri(crust, p, low[j], top[j], edge); });
+    }
+  };
+  boulder(30, [1.32, 1.12, 1.18], V(0.1, 0.95, 0), 0.4);
+  boulder(16, [0.52, 0.46, 0.5], V(-1.16, 0.3, 0.72), 1.9);
+  boulder(14, [0.4, 0.34, 0.38], V(1.2, 0.2, -0.95), 0.9);
+  const geo = (o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.C, 3)); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
+  const group = new THREE.Group(), rock = new THREE.Mesh(geo(crust), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true })), fire = new THREE.Mesh(geo(glow), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  rock.castShadow = rock.receiveShadow = true; group.add(rock, fire);
+  return group;
+}
 // one box round the rock's body (model space, before the object's own scale): creatures and you stand beside it, not on it
 const VEIN_COLLIDE = (() => { const g = new THREE.BoxGeometry(2.7, 1.15, 2.2).translate(0, 0.575, 0); g.computeBoundingBox(); return [{ geo: g, rel: new THREE.Matrix4() }]; })();
+const LAVA_COLLIDE = (() => { const g = new THREE.BoxGeometry(3, 2, 2.6).translate(0, 1, 0); g.computeBoundingBox(); return [{ geo: g, rel: new THREE.Matrix4() }]; })();
 const STAND_IN = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const STAND_IN_MAT = new THREE.MeshStandardMaterial({ color: 0xb04ab0, roughness: 0.9 });
 
@@ -37435,7 +37682,7 @@ function candidateRoots(scene) {
 }
 function libraryInfo(rec) {
   if (loaded.has(rec.id)) return loaded.get(rec.id);
-  if (PROC_LIBS[rec.id]) { const g = makeOreVein(PROC_LIBS[rec.id]), p = Promise.resolve({ scene: g, roots: [g], collide: VEIN_COLLIDE }); loaded.set(rec.id, p); return p; }   // v0.7.369
+  if (PROC_LIBS[rec.id]) { const lava = PROC_LIBS[rec.id] === 'lava', g = lava ? makeLavaRock() : makeOreVein(PROC_LIBS[rec.id]), p = Promise.resolve({ scene: g, roots: [g], collide: lava ? LAVA_COLLIDE : VEIN_COLLIDE }); loaded.set(rec.id, p); return p; }   // v0.7.369
   const p = (async () => {
     let buf = null;
     if (rec.data) buf = b64(rec.data);
@@ -37495,7 +37742,7 @@ async function attachLibraryObjects(world, group) {
       if (odd || !parts.length) {
         for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
       } else {
-        for (const p of parts) {
+        for (const p of mergeParts(parts)) {   // L24
           const im = new THREE.InstancedMesh(p.geo, p.mat, os.length);
           for (let i = 0; i < os.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel));
           im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
@@ -38156,12 +38403,13 @@ void main(){
   float ripple = 0.85 + 0.15 * sin(up * 90.0 - uT * 6.0);
   gl_FragColor = vec4(uColor, uA * fade * edge * ripple);
 }`;
+const BEAM_GEO = {};   // every beam of one size shares its shape
 function makeBeam(color = 0xfff0b0, height = 320) {
   const g = new THREE.Group();
   const mk = (r, a) => {
     const mat = new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: a }, uT: { value: 0 } } });
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, height, 20, 1, true).translate(0, height / 2, 0), mat);
+    const m = new THREE.Mesh(BEAM_GEO[r + ',' + height] ||= new THREE.CylinderGeometry(r, r * 1.15, height, 20, 1, true).translate(0, height / 2, 0), mat);
     m.frustumCulled = false; m.renderOrder = 6; m.userData.base = a; g.add(m); return m;
   };
   mk(0.35, 0.9); mk(0.9, 0.45); mk(1.8, 0.18);
@@ -40170,7 +40418,7 @@ class Npcs {
     this.list.push(npc);
     return npc;
   }
-  clear() { this.gen = (this.gen || 0) + 1; this.end(true); for (const n of this.list) if (!n.def.catalog && !n.def.still && n.m.root.parent) n.m.root.parent.remove(n.m.root); this.list = []; }
+  clear() { this.gen = (this.gen || 0) + 1; this.end(true); for (const n of this.list) n.m.root.traverse((o) => o.skeleton && o.skeleton.dispose()); for (const n of this.list) if (!n.def.catalog && !n.def.still && n.m.root.parent) n.m.root.parent.remove(n.m.root); this.list = []; }
 
   nearest(px, pz, py) {
     let best = null, bd = TALK_RANGE;
@@ -43154,7 +43402,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.444';   // v0.7.444 (CM): each class has its place in a fight, and home raids stop once you sail for the Mainland
+const VERSION = '0.7.445';   // v0.7.445 (Levi's Claude): smoother drawing, Kyra's lava rocks, and ten minutes of tries when the server is gone
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -44228,7 +44476,9 @@ const WOOD_TAGS = /dock|boat|bridge|pier|plank|raft/i;
  * Paint an area's map. world: a sim World with heightfield terrain. extra: { colors (n*n*3 ground paint), detail (scenery) }.
  * Returns { n, x0, z0, cs, rgb (Uint8Array n*n*3), cave: null | { x0, z0, w, h, rgb, floor (Uint8Array, 1 = cave floor) } }.
  */
-function buildAutomap(world, extra = {}, cave = null, later = false) {
+function buildAutomap(...a) { const g = automapSteps(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+/** the same, to be done a bit at a time: it takes 100 ms or more (L24) */
+function* automapSteps(world, extra = {}, cave = null, later = false) {
   const t = world && world.terrain;
   if (!t || !t.heights) return null;
   const n = t.n, cs = t.cs, x0 = t.x0, z0 = t.z0, H = t.heights, wl = t.waterLevel ?? 0, colors = extra.colors;
@@ -44236,32 +44486,38 @@ function buildAutomap(world, extra = {}, cave = null, later = false) {
   const put = (i, k) => { const c = MAP_COLORS[k]; rgb[i * 3] = c[0]; rgb[i * 3 + 1] = c[1]; rgb[i * 3 + 2] = c[2]; };
   const cell = (x, z) => { const i = Math.round((x - x0) / cs), j = Math.round((z - z0) / cs); return i >= 0 && j >= 0 && i < n && j < n ? j * n + i : -1; };
   const KINDS = Object.keys(MAP_COLORS), kinds = new Uint8Array(n * n), WATER = KINDS.indexOf('water');
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * n + i, h = H[k];
-    if (h < wl) { kinds[k] = WATER; continue; }
-    let kind = colors ? groundKind(colors[k * 3], colors[k * 3 + 1], colors[k * 3 + 2]) : 'grass';
-    if (!colors) {                                                    // no paint: by height and slope
-      const hx = H[j * n + Math.min(n - 1, i + 1)] - h, hz = H[Math.min(n - 1, j + 1) * n + i] - h;
-      kind = h < wl + 0.8 ? 'sand' : Math.hypot(hx, hz) / cs > 0.8 ? 'mountain' : 'grass';
+  for (let j = 0; j < n; j++) {
+    if (!(j & 15)) yield;
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i, h = H[k];
+      if (h < wl) { kinds[k] = WATER; continue; }
+      let kind = colors ? groundKind(colors[k * 3], colors[k * 3 + 1], colors[k * 3 + 2]) : 'grass';
+      if (!colors) {                                                    // no paint: by height and slope
+        const hx = H[j * n + Math.min(n - 1, i + 1)] - h, hz = H[Math.min(n - 1, j + 1) * n + i] - h;
+        kind = h < wl + 0.8 ? 'sand' : Math.hypot(hx, hz) / cs > 0.8 ? 'mountain' : 'grass';
+      }
+      kinds[k] = KINDS.indexOf(kind);
     }
-    kinds[k] = KINDS.indexOf(kind);
   }
   // the paint blends at its edges: each land metre takes the commonest kind round it (no speckles, clean edges)
   const tally = new Uint8Array(KINDS.length);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * n + i;
-    if (kinds[k] === WATER) { put(k, 'water'); continue; }
-    tally.fill(0);
-    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
-      const a = i + di, b = j + dj;
-      if (a < 0 || b < 0 || a >= n || b >= n) continue;
-      const q = kinds[b * n + a]; if (q !== WATER) tally[q]++;
+  for (let j = 0; j < n; j++) {
+    if (!(j & 15)) yield;
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      if (kinds[k] === WATER) { put(k, 'water'); continue; }
+      tally.fill(0);
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+        const a = i + di, b = j + dj;
+        if (a < 0 || b < 0 || a >= n || b >= n) continue;
+        const q = kinds[b * n + a]; if (q !== WATER) tally[q]++;
+      }
+      let best = kinds[k]; for (let q = 0; q < tally.length; q++) if (tally[q] > tally[best]) best = q;
+      put(k, KINDS[best]);
     }
-    let best = kinds[k]; for (let q = 0; q < tally.length; q++) if (tally[q] > tally[best]) best = q;
-    put(k, KINDS[best]);
   }
   // a cave mouth leaves the ground out: Tibia's yellow for a way down
-  if (world.caves && world.caves.holeAt) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (world.caves.holeAt(x0 + i * cs, z0 + j * cs)) put(j * n + i, 'hole'); }
+  if (world.caves && world.caves.holeAt) for (let j = 0; j < n; j++) { if (!(j & 15)) yield; for (let i = 0; i < n; i++) if (world.caves.holeAt(x0 + i * cs, z0 + j * cs)) put(j * n + i, 'hole'); }
   const disc = (x, z, r, kind) => {
     const R = Math.max(0, Math.round(r / cs));
     for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) {
@@ -44285,7 +44541,9 @@ function buildAutomap(world, extra = {}, cave = null, later = false) {
     }
   }
   // collision boxes: docks, the boat and bridges wood; trunks trees; walls and buildings the wall colour
+  let nb = 0;
   for (const b of world.boxes || []) {
+    if (!(++nb & 63)) yield;
     const tag = b.tag || '', tall = b.max[1] - b.min[1], cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
     const foot = (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]);
     if (tag === 'trunk') { disc(cx, cz, 2.2, 'tree'); continue; }
@@ -44309,11 +44567,13 @@ function buildCaveLevel(C, cs, later) {
   const w = Math.ceil(C.box.max[0] + 2 - x0), h = Math.ceil(C.box.max[2] + 2 - z0);
   const floor = new Uint8Array(w * h), rgb = new Uint8Array(w * h * 3), y0 = C.box.min[1] - 1, y1 = C.box.max[1] + 1;
   // v0.7.399: a big area takes seconds (the Mainland took half a minute, on arrival): row by row, between frames
-  let row = 0;
+  let row = 0, col = 0;
   const L = { x0, z0, w, h, cs: 1, rgb, floor, work(ms) {
-    for (const until = performance.now() + ms; row < h; row++) {
-      if (performance.now() > until) return false;
-      for (let i = 0; i < w; i++) if (C.hasFloor(x0 + i + 0.5, z0 + row + 0.5, y1, y0)) floor[row * w + i] = 1;
+    for (const until = performance.now() + ms; row < h; row++, col = 0) {      // L24: a row can take 10 ms: stop inside it too
+      for (; col < w; col++) {
+        if (!(col & 7) && performance.now() > until) return false;
+        if (C.hasFloor(x0 + col + 0.5, z0 + row + 0.5, y1, y0)) floor[row * w + col] = 1;
+      }
     }
     paint(); L.work = null;
     return true;
@@ -44358,10 +44618,12 @@ class Automap {
     const A = this.cur; if (!A || !A.map) return;
     // things added since (houses, landmarks, the caves, what you build): paint the map again, keeping what you've seen
     const nb = (world.boxes || []).length, now = Date.now();
-    if ((nb !== A.nBoxes || !!world.caves !== !!A.map.cave) && now - A.builtAt > 3000) this._repaint(A, extra);
+    // L24: a few ms a frame, and the old picture stays till the new one is done: it was a stutter with every piece you built
+    if (!A.job && (nb !== A.nBoxes || !!world.caves !== !!A.map.cave) && now - A.builtAt > 3000) A.job = this._repaint(A, extra);
+    if (A.job) { const until = performance.now() + 3; while (A.job) { if (A.job.next().done) A.job = null; else if (performance.now() > until) break; } }
     const C = world.caves;
     const inCave = !!(C && C.under && C.under(pos.x, pos.y + 0.6, pos.z));
-    if (A.map.cave && A.map.cave.work && A.map.cave.work(inCave ? 20 : 5)) A.caveImg = null;      // the caves' map, a bit each frame (quicker when you're in one)
+    if (A.map.cave && A.map.cave.work && A.map.cave.work(inCave ? 20 : 2)) A.caveImg = null;      // the caves' map, a bit each frame (quicker when you're in one)
     A.inCave = inCave; A.pos = { x: pos.x, z: pos.z, y: pos.y };
     if (inCave && A.map.cave) this._reveal(A.cave, A.map.cave.x0, A.map.cave.z0, A.map.cave.w, A.map.cave.h, pos, CAVE_SIGHT);
     else if (!inCave) this._reveal(A.surf, A.map.x0, A.map.z0, A.map.n * A.map.cs, A.map.n * A.map.cs, pos, SIGHT);
@@ -44380,12 +44642,12 @@ class Automap {
     } catch (_) { /* storage off */ }
     this.cur = A;
   }
-  _repaint(A, extra) {
+  *_repaint(A, extra) {
     // v0.7.351: the caves don't change when the surface does (a placed piece, a landmark): keep their level
     const oldCave = A.map && A.map.cave && A.caves === A.world.caves ? A.map.cave : null;
-    const map = buildAutomap(A.world, extra || A.extra, oldCave, true);
-    A.caves = A.world.caves;
-    A.nBoxes = (A.world.boxes || []).length; A.builtAt = Date.now();
+    const nb = (A.world.boxes || []).length, caves = A.world.caves, map = yield* automapSteps(A.world, extra || A.extra, oldCave, true);
+    A.caves = caves;
+    A.nBoxes = nb; A.builtAt = Date.now();
     if (!map) return;
     A.map = map; A.img = null; A.caveImg = null; A.land = null;
     if (map.cave) {
@@ -44712,16 +44974,18 @@ class Grass {
     this.at = null; this.world = null; this.mixAt = null; this.skip = null;
   }
   /** a new area: where the ground is, how grassy it is, and spots to keep clear (buildings, crops, water) */
-  setWorld(world, mixAt, skip) { this.world = world; this.mixAt = mixAt; this.skip = skip; this.at = null; this.mesh.count = 0; }
-  setRadius(r) { this.radius = r; this.uniforms.uR.value = r; this.at = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; }
+  setWorld(world, mixAt, skip) { this.world = world; this.mixAt = mixAt; this.skip = skip; this.at = null; this.laying = null; this.mesh.count = 0; }
+  setRadius(r) { this.radius = r; this.uniforms.uR.value = r; this.at = null; this.laying = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; }
   update(dt, pos, t) {
     this.uniforms.uT.value = t; this.uniforms.uP.value.set(pos.x, pos.y, pos.z);
     if (!this.world || !this.radius) return;
-    if (this.at && Math.hypot(pos.x - this.at.x, pos.z - this.at.z) < MARGIN * 0.8) return;
-    this.at = { x: pos.x, z: pos.z };
-    this.lay(pos);
+    // L24: laying it takes 25 ms or more, which was a stutter every 11 m you ran. Now it starts a little sooner and is laid 3 ms at a
+    // time beside the old, and changes over once it's done
+    if (!this.at || Math.hypot(pos.x - this.at.x, pos.z - this.at.z) >= MARGIN * 0.5) { this.at = { x: pos.x, z: pos.z }; this.laying = this.lay({ x: pos.x, z: pos.z }); }
+    if (this.laying) { const until = performance.now() + (this.mesh.count ? 3 : 8); while (!this.laying.next().done) if (performance.now() > until) return; this.laying = null; }
   }
-  lay(pos) {
+  *lay(pos) {
+    const at = this.at, K = this.keep2 || (this.keep2 = new Float32Array(MAX)), D = this.mats2 || (this.mats2 = new Float32Array(MAX * 16));
     const W = this.world, R0 = this.radius, R = R0 + MARGIN, m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let n = 0, mixes = 0;
     const c0x = Math.floor((pos.x - R) / CELL), c1x = Math.floor((pos.x + R) / CELL), c0z = Math.floor((pos.z - R) / CELL), c1z = Math.floor((pos.z + R) / CELL);
@@ -44747,11 +45011,13 @@ class Grass {
         q.setFromAxisAngle(up, hash(cx, cz, k + 80) * Math.PI * 2);
         s.set(sc * 1.15, sc * (0.85 + want * 0.4), sc * 1.15);
         p.set(x, h - 0.02, z);
-        this.keep.array[n] = keep; this.mesh.setMatrixAt(n++, m.compose(p, q, s));
+        K[n] = keep; m.compose(p, q, s).toArray(D, n++ * 16);
       }
+      yield;
     }
+    this.keep.array.set(K.subarray(0, n)); this.mesh.instanceMatrix.array.set(D.subarray(0, n * 16));
     this.mesh.count = n;
-    if (!mixes) this.at = null;          // the ground's texture wasn't ready yet: try again next frame
+    if (!mixes && this.at === at) this.at = null;          // the ground's texture wasn't ready yet: try again next frame
     this.mesh.instanceMatrix.needsUpdate = true; this.keep.needsUpdate = true;
   }
 }
@@ -44768,10 +45034,10 @@ __M["app/view/grass-clear.js"] = (() => {
 
 
 const CELL = 4, PAD = 0.3, MAXW = 40;   // ignore anything wider than 40 m (the terrain, the sea, big sheets)
-const box = new THREE.Box3(), m = new THREE.Matrix4(), mi = new THREE.Matrix4();
+const box = new THREE.Box3(), m = new THREE.Matrix4(), mi = new THREE.Matrix4(), mp = new THREE.Matrix4();
 
 class Footprints {
-  constructor() { this.grid = new Map(); this.sig = -1; }
+  constructor() { this.grid = new Map(); this.sig = -1; this.known = new WeakMap(); }
   _add(b) {
     const x0 = b.min.x - PAD, x1 = b.max.x + PAD, z0 = b.min.z - PAD, z1 = b.max.z + PAD;
     const r = [x0, x1, z0, z1];
@@ -44785,23 +45051,40 @@ class Footprints {
   rebuild(root, groundAt, skip) {
     this.grid.clear(); this.sig = Footprints.count(root);
     root.updateMatrixWorld(true);
+    let mine = [];
     const take = (b) => {
       if (b.isEmpty()) return;
       const w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (w > MAXW) return;
       const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, g = groundAt(cx, cz);
       if (!(g > -1e3)) return;
       if (b.min.y > g + 0.6 || b.max.y < g + 0.08) return;     // up in the air (a canopy, a roof) or flat on the ground (a decal)
-      this._add(b);
+      mine.push(b.clone());
     };
     root.traverse((o) => {
       if (!o.isMesh || o.isSkinnedMesh || !o.visible || (skip && skip(o))) return;
       const geo = o.geometry; if (!geo) return;
+      // L24: worked out once for each thing, and again when it moved: this was 25 ms or more each time anything was added
+      const e = o.matrixWorld.elements, old = this.known.get(o), v = o.isInstancedMesh ? o.instanceMatrix.version : 0;
+      if (old && old.geo === geo && old.v === v && old.n === o.count && e.every((q, i) => q === old.e[i])) { for (const b of old.mine) this._add(b); return; }
+      mine = [];
       if (!geo.boundingBox) geo.computeBoundingBox();
       if (o.isInstancedMesh) {
         if (o.count > 4000) return;
-        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mi); m.multiplyMatrices(o.matrixWorld, mi); take(box.copy(geo.boundingBox).applyMatrix4(m)); }
+        const parts = geo.userData.parts;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, mi); m.multiplyMatrices(o.matrixWorld, mi);
+          if (parts) for (const p of parts) take(box.copy(p.box).applyMatrix4(mp.multiplyMatrices(m, p.rel))); else take(box.copy(geo.boundingBox).applyMatrix4(m));
+        }
       } else take(box.copy(geo.boundingBox).applyMatrix4(o.matrixWorld));
+      this.known.set(o, { geo, v, n: o.count, e: e.slice(), mine });
+      for (const b of mine) this._add(b);
     });
+  }
+  /** L24: a number that changes when something is put down or taken away within r metres (then the grass there is laid afresh) */
+  near(x, z, r) {
+    let n = 0; const a = (v) => Math.floor(v / CELL);
+    for (let i = a(x - r); i <= a(x + r); i++) for (let j = a(z - r); j <= a(z + r); j++) for (const q of this.grid.get(i + ',' + j) || []) n += Math.round(q[0] * 100) * 3 + Math.round(q[1] * 100) * 5 + Math.round(q[2] * 100) * 7 + Math.round(q[3] * 100) * 11 + 1;
+    return n;
   }
   has(x, z) {
     const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
@@ -47793,6 +48076,7 @@ const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { ServerItems } = __M["app/net/server-items.js"];
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
+const { ViewCull } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
@@ -47947,6 +48231,7 @@ try { scatterSnowPiles(world, areaGroup, [...areaKey].reduce((a, c) => a * 31 + 
 attachLibraryObjects(world, areaGroup).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
 // day and night (menu → Lab → Day & night)
 const sky = new Sky(scene, renderer);
+const viewCull = new ViewCull(scene);   // L24: only what's in view is drawn
 sky.capture({ sun, group: areaGroup });
 const capsuleDbg = makeCapsuleDebug(MOVE.radius, MOVE.height);
 scene.add(capsuleDbg);
@@ -48510,7 +48795,7 @@ function updateBouncers(dt) {
 // ---- v0.7.141: weather (game/weather.js). Rain most game days for 5-10 minutes; it waters every farm plot.
 const weather = { k: 0, view: null, waterT: 0, wasRaining: false };
 let grass = null;   // v0.7.141: view/grass.js
-const grassFeet = new Footprints(); let grassFeetIn = 0;   // v0.7.144: no grass through campfires, chests, walls (view/grass-clear.js)
+const grassFeet = new Footprints(); let grassFeetIn = 0, grassFeetN = 0;   // v0.7.144: no grass through campfires, chests, walls (view/grass-clear.js)
 let waterFx = null;   // v0.7.142: view/water-fx.js
 function rainNow() {
   if (settings.data.rainOff) return 0;                       // developer: no rain
@@ -49242,7 +49527,7 @@ function placeTiles(rune, cx, cz, yaw) {
 // things on the map the chameleon rune can copy
 function disguiseAt(o, d, max) {
   const rc = new THREE.Raycaster(o, d, 0, max);
-  rc.camera = camera;                     // flat pictures (glows, names) can't be checked without it
+  rc.layers.enableAll(); rc.camera = camera;                     // flat pictures (glows, names) can't be checked without it
   const hits = rc.intersectObject(areaGroup, true);
   for (const h of hits) {
     let ob = h.object;
@@ -49424,7 +49709,8 @@ function addDisguiseEyes(wrap, seed) {
   if (!targets.length || box.isEmpty()) return;
   const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), big = Math.max(size.x, size.y, size.z);
   const h = Math.max(0.012, Math.min(0.05, big * 0.06)), w = h * 0.45, sep = w * 3.2;      // the default face's shape
-  const ray = new THREE.Raycaster(), dir = new THREE.Vector3(), side = new THREE.Vector3(), N = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const ray = new THREE.Raycaster(); ray.layers.enableAll();
+  const dir = new THREE.Vector3(), side = new THREE.Vector3(), N = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const nor = (hit) => hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
   let spot = null, next = null;
   for (let k = 0; k < 60 && !spot; k++) {
@@ -50911,7 +51197,7 @@ async function switchArea(key, at = null, again = false) {
   const was = areaKey;
   areaKey = key;
   scene.remove(areaGroup);
-  areaGroup.traverse((o) => { if (o.geometry && !o.userData.sharedMapItem) o.geometry.dispose(); });
+  areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own
   world = AREAS[key].build();
   blood.clear(); blood.world = world;
   creatures.clear(); creatures.world = world; runeFx.clear(); if (ONLINE) for (const w of walls.slice()) removeWall(w, false);   // v0.7.428: the server tells us about the ones here
@@ -52929,7 +53215,7 @@ function mountSaddle(c) {
   const box = new THREE.Box3().setFromObject(root), top = box.max.y - root.position.y;
   let h = null;
   try {
-    const ray = new THREE.Raycaster(new THREE.Vector3(c.x, box.max.y + 1, c.z), new THREE.Vector3(0, -1, 0));
+    const ray = new THREE.Raycaster(new THREE.Vector3(c.x, box.max.y + 1, c.z), new THREE.Vector3(0, -1, 0)); ray.layers.enableAll();
     ray.camera = camera;
     const hit = ray.intersectObject(root, true).find((q) => q.object.isMesh && !q.object.isSprite && q.object.name !== 'friendRing' && q.point.y > root.position.y + 0.15);
     if (hit) h = hit.point.y - root.position.y;
@@ -61759,7 +62045,7 @@ function turnTo(cur, want, max) { let d = want - cur; while (d > Math.PI) d -= 2
 // where you stand on the shell: a ray down onto the turtle's mesh at its middle (the shell's top), as an offset from its root
 function shellTop(rec) {
   const box = new THREE.Box3().setFromObject(rec.root), c = box.getCenter(new THREE.Vector3());
-  const ray = new THREE.Raycaster(new THREE.Vector3(c.x, box.max.y + 2, c.z), new THREE.Vector3(0, -1, 0));
+  const ray = new THREE.Raycaster(new THREE.Vector3(c.x, box.max.y + 2, c.z), new THREE.Vector3(0, -1, 0)); ray.layers.enableAll();
   const hit = ray.intersectObject(rec.root, true)[0];
   const y = hit ? hit.point.y : box.max.y - 0.3;
   const inv_ = new THREE.Matrix4().copy(rec.root.matrixWorld).invert();
@@ -61863,7 +62149,7 @@ function harborFor(key, from) {
 const bridges = { world: null, list: [], group: null };
 function bridgesHere() {
   if (bridges.world === world) return bridges.list;
-  if (bridges.group) { scene.remove(bridges.group); bridges.group = null; }
+  if (bridges.group) { scene.remove(bridges.group); bridges.group.traverse((o) => o.geometry && o.geometry.dispose()); bridges.group = null; }
   bridges.world = world; bridges.list = [];
   const D = mapMeta().drawbridges || [];
   if (!D.length) return bridges.list;
@@ -61923,7 +62209,7 @@ function updateBridges(dt) {
 const hazards = { world: null, group: null, mats: [], lavaAt: 0, warned: 0 };
 function hazardsHere() {
   if (hazards.world === world) return mapMeta().hazards || [];
-  if (hazards.group) { scene.remove(hazards.group); hazards.group = null; }
+  if (hazards.group) { scene.remove(hazards.group); hazards.group.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of hazards.mats) m.dispose(); hazards.group = null; }
   hazards.world = world;
   const Z = mapMeta().hazards || [];
   if (!Z.length) return Z;
@@ -62117,9 +62403,12 @@ function renderFrame(dt) {
   if (grass && areaGroup && (grassFeetIn -= dt) <= 0) {
     grassFeetIn = 2;
     try {
-      if (Footprints.count(areaGroup) !== grassFeet.sig) {
+      // L24: while an area's models are coming in there's something new every time: wait till it's quiet
+      const n = Footprints.count(areaGroup), quiet = n === grassFeetN || grassFeet.sig < 0; grassFeetN = n;
+      if (n !== grassFeet.sig && quiet) {
+        const at = grass.at, was = at && grassFeet.near(at.x, at.z, grass.radius + 8);
         grassFeet.rebuild(areaGroup, (x, z) => world.terrainHeight(x, z), (o) => o.userData.sea || o === debugGroup || (debugGroup && isUnderObj(o, debugGroup)) || (o.material && o.material.transparent && o.material.depthWrite === false));
-        grass.at = null;
+        if (!at || grassFeet.near(at.x, at.z, grass.radius + 8) !== was) grass.at = null;
       }
     } catch (e) { console.warn('grass footprints', e); }
   }
@@ -62172,7 +62461,7 @@ function renderFrame(dt) {
   try { updatePlotMarks(); } catch (e) { /* v0.7.141: the hoe's gold squares */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
-  M('drawing the frame'); if (!window.__homeOpen) { renderer.render(scene, camera); drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); renderer.render(scene, camera); drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
 
@@ -62197,7 +62486,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { viewCull, raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
@@ -62219,7 +62508,7 @@ try { window.__lab.camLab = {
       undo.push(() => { scene.remove(torch); scene.background = bg; if (fg) { scene.fog.color.copy(fg.c); scene.fog.near = fg.n; scene.fog.far = fg.f; } });
     }
     if (R) scene.traverse((o) => { if (!o.isMesh || !o.visible || !o.geometry) return; let b = o.geometry; if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); b = o; } else if (!b.boundingSphere) b.computeBoundingSphere(); v.copy(b.boundingSphere.center).applyMatrix4(o.matrixWorld); if (v.distanceTo(at) - b.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > R) { o.visible = false; hid.push(o); } });
-    try { const c = camera.clone(); c.position.copy(at); if (fov) c.fov = fov; c.far = 150; c.updateProjectionMatrix(); c.lookAt(look[0], look[1], look[2]); renderer.render(scene, c); return renderer.domElement.toDataURL('image/jpeg', 0.8); }
+    try { const c = camera.clone(); c.position.copy(at); if (fov) c.fov = fov; c.far = 150; c.updateProjectionMatrix(); c.lookAt(look[0], look[1], look[2]); viewCull.off(); renderer.render(scene, c); return renderer.domElement.toDataURL('image/jpeg', 0.8); }
     finally { for (const o of hid) o.visible = true; for (const u of undo) if (typeof u === 'function') u(); else u[0].intensity = u[1]; }
   },
 }; } catch (e) { /* tests only */ }

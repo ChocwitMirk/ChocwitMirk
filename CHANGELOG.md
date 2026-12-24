@@ -1,3 +1,11 @@
+## 2026-12-23 19:51 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.445: a smoother game, lava rocks, and no losses when the server crashes
+- **Smoother:** only what you can see is drawn, and grass and maps are made a little at a time. A frame takes the computer about a third less in most places, and it looks the same. (L24, PR 618)
+- **Kyra's lava rocks** are jagged boulders with glowing cracks, not smooth black eggs. (PR 612)
+- **A server crash loses nothing you own**, and the game keeps trying to get back in for ten minutes instead of 30 seconds. (L25, PR 620)
+- Three test reports from Freddy. (PRs 617, 619, 621)
+- Update the page and the server together. Server 0.0.141.
+- Rollback revision: `39ec3ab`
+
 ## 2026-12-23 17:50 ET · Claude · Looting Legends v0.7.444: each class has its place, and no raids after sailing
 - **Damage** (CM: "Sorcerers should be the highest DPS class followed right behind paladins ... Druids have lowest dps"): wands and rods grow with magic level, a Sorcerer's much more than a Druid's. A Ranger's bow grows with level. A trained Knight does about a quarter less than before: each skill level adds 4% to a blow (it was 6%), and a level point adds 1.5% (it was 2%), for every class.
 - **Taking hits** (CM: "knights should be the strongest class as far as taking hits"): a Knight takes 25% less from every hit, a Ranger 15%, a Druid 7%. Blocking stops the most for a Knight, then a Ranger, a Druid and a Sorcerer.

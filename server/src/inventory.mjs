@@ -148,11 +148,15 @@ export function classChanged(ctx, session) {
  *  so a script that keeps making them can't fill the database. */
 export function giveOrChest(ctx, inv, id, n = 1) {
   if (inv.give(id, n)) return true;
-  const { chest } = inv.data, stacks = ctx.game['app/game/inventory.js'].itemById(id)?.stack, counts = (inv.data.chestStack ||= {});
+  toChest(ctx, inv, id, n);
+  return false;
+}
+export function toChest(ctx, inv, id, n = 1) {
+  const { chest } = inv.data, { itemById, isHundreds } = ctx.game['app/game/inventory.js'], stacks = itemById(id)?.stack, counts = (inv.data.chestStack ||= {});
   if (stacks && chest.includes(id)) counts[id] = (counts[id] || 1) + n;
   else { chest.push(id); if (stacks) counts[id] = n; }
+  if (isHundreds(id)) for (let slots = chest.filter((x) => x === id).length; slots * 100 < counts[id]; slots++) chest.splice(chest.indexOf(id), 0, id);
   inv.changed();
-  return false;
 }
 
 // ---------- items on the ground
@@ -163,18 +167,25 @@ function groundOf(ctx, area) {
   let g = areas.get(area);
   if (!g) {
     areas.set(area, g = new Map());
-    for (const r of ctx.db.worldObjects.forArea(area)) if (r.kind === KIND) g.set(r.id, { gid: r.id, ...r.data });
+    for (const r of ctx.db.worldObjects.forArea(area)) if (r.kind === KIND) { const { unseen, ...it } = r.data; g.set(r.id, { gid: r.id, ...it }); }
   }
   return g;
 }
+const cm = (v) => Math.round(v * 100) / 100, lying = (item, n, { x, y, z }, more) => ({ item, n, x: cm(x), y: cm(y), z: cm(z), ...more });
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
 export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
-  const r = (v) => Math.round(v * 100) / 100, data = { item, n, x: r(x), y: r(y), z: r(z), ...more }, g = groundOf(ctx, area);
+  const data = lying(item, n, { x, y, z }, more), g = groundOf(ctx, area);
   // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else
   const full = (gid) => (g.get(gid).inside ? 2 : g.get(gid).shot ? 0 : 1), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
+}
+/** Written down as lying there, but nobody sees it until the server starts again: for something the server only knows in its head,
+ *  which a crash would lose. Returns the row's id; take the row away when the thing is somewhere else. */
+export function dropUnseen(ctx, area, item, n, at, more = {}) {
+  groundOf(ctx, area);   // read before the row is there, so it doesn't show
+  return ctx.db.worldObjects.create({ area, kind: KIND, data: { ...lying(item, n, at, more), unseen: 1 } });
 }
 /** What someone lost by dying, at the spot where they fell, as dropAt: the backpack with everything from it still inside, and what
  *  they wore beside it. lost: deathLosses' items, by: their name. */
