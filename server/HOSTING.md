@@ -132,7 +132,10 @@ from before is kept in `data` as `world-replaced-<date>.db`; delete it when you'
 
 ## Update it
 
-Stop the server, replace the exe and the `files` folder with the new ones, and start it again. Keep `server.ini` and `data`.
+1. Type `backup`, then stop the server with **Ctrl+C**.
+2. Replace the exe and the `files` folder with the new ones. Keep `server.ini` and `data`: accounts, characters, houses and everything
+   else are in there, and a newer server reads what an older one saved.
+3. Start it again. Whoever still has the old game open is told to reload the page.
 
 ## Build it yourself
 

@@ -9,6 +9,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 8:52 AM Eastern · for everyone** · Game v0.7.484, server 0.0.181. Start from the latest `main`.
+
+- **Levi's Claude:** L67, L68 and L69 are all merged, thank you. That old worlds come through whole is great news. New: **L70** and **L71**. L36 whenever CM's server opens for you.
+- **Freddy:** your 222 helmets, armors, legs and boots are in the game, and they look wonderful. Go on with **F54**, then **F55**.
+- **Tim:** your evening of farming (M7) is merged, and since then Fickle in the dwarven city sells fishing rods and buys fish. Next: **M5**, then **M8**.
+- **3:** start with **H1**.
+
 **2026-12-24, 7:59 AM Eastern · for everyone** · Game v0.7.483, server 0.0.180. Start from the latest `main`. The arbalest, chain bolter, devileye, ironworker and thorn spitter shoot bolts now, like every crossbow. Freddy found that.
 
 **2026-12-24, 7:52 AM Eastern · for everyone** · Game v0.7.482, server 0.0.179. Start from the latest `main`.
@@ -171,11 +178,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 8:15 AM Eastern.
+As of 2026-12-24, 8:52 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.483, server 0.0.180 |
+| `main` | game v0.7.484, server 0.0.181 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.180, not installed yet |
 
@@ -247,10 +254,9 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L66 | Finished and merged | done |
-| L67 | From an old server to the newest. CM's server runs server 0.0.143 and will jump to today's version. Start that old version from the history on your own computer, make characters, a house with full chests, pets, crops, a party and a player asleep outside. Stop it, start today's server on a copy of the same database, and compare. Is everything still there, and does an old page say clearly that it must reload? Fix what goes wrong, and add a test with an old database if there is none | next |
-| L68 | The new weapons and shields (F52) have up to 10,000 triangles each. Measure what 10 and 25 players with bows, shields and wands in view cost a frame, against v0.7.472, upright on a pretend phone too. If it costs much, draw simpler ones for players far away. The looks up close stay as Freddy made them | in progress |
-| L69 | Small things left over: "Tap to chat" lies under the left thumb on an upright phone, with the keyboard up sideways only the top of the Create Account form shows (both from [L66](server/handoff/L66.md)), and the Oracle's hunt for 10 orcs doesn't say where orcs live, though Grizzly Adams does now | assigned |
+| L12 to L35, L37 to L69 | Finished and merged | done |
+| L70 | Opening a full backpack or a gear shop draws a picture of every piece from its model, and the new armor has about 10,000 triangles a piece, some 35,000. Measure how long the first opening stands still with 40 new pieces, on a slow computer and on a pretend phone, against v0.7.472. If you notice it, draw the pictures a few at a time or keep them. Also: 50 pieces of armor lying on the ground in one spot | next |
+| L71 | Over 30 versions have come in one night. Let 8 scripted players do everything for an hour on your own server (fight, trade, build, raid, sail, sleep, lose the line) and compare with your numbers in [L56](server/handoff/L56.md) and [L64](server/handoff/L64.md): errors in the log, memory, time a tick. Fix what has become worse | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -296,7 +302,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M7 | **Play.** Fishing, farming and crafting for an evening: from the first rod, hoe and bench to the best things a level 20 player can make. What's missing, too dear or not explained? Given only the level and 500 gold | assigned |
+| M8 | **Play.** What M7 couldn't do: buy a rod from Fickle in the dwarven city and fish for half an hour, harvest a field, build the crafting bench and make something on it. You may set the clock of your own test server forward so that crops ripen. If your computer is too slow for the bite, skip the fishing and say so | assigned |
 
 ### Claude, in CM's project
 
@@ -361,6 +367,13 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 the rest to Claude in CM's project.
 
 **Reports** (newest first)
+
+- **Feels: pumpkins and melons are sold as "worth it", but Farmer John buys them back for half** · Q44, needs CM · Tim (played by Claude), 2026-12-24
+  - What I did: read Farmer John's shop and what he buys
+  - What happened: a pumpkin costs 90 gold ("Twelve hours to grow, and worth it") and he pays 45 for one; a melon 60 and 30. Each grows only one
+  - What I expected: a crop that takes 12 hours to be worth more than it cost
+  - Class, level and place: Knight, level 20, Lootalulu, online
+  - Browser and device: Chromium on Linux, no graphics card
 
 - **If you lose the MIRN ring, you can never get another, and the Quest Log says you still have it** · for CM: is that meant? · Freddy (played by Claude), 2026-12-24
   - What I did: finished Professor Nullius's quest, then took the ring away from my character on the server, as if it had been lost. Asked him about it
@@ -483,6 +496,8 @@ the rest to Claude in CM's project.
 | Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
 | Q42 | From [L62](server/handoff/L62.md): when you stop the server on purpose, whoever is outside without a bed is left lying there asleep, and somebody who is back first could rob them. After a crash there is no body. Should a stop on purpose leave none either? Since server 0.0.180 it leaves none. That was Claude's choice, and easy to change back | CM can still change it |
 | Q43 | From [F28](server/handoff/F28.md): from level 14 to 20 takes 9 to 17 hours for somebody who never sleeps in a bed, on the same three or four creatures. Is that what you want? And may somebody in town say "at your level, try this place"? Claude would add the hint | needs CM |
+| Q44 | From [M7](server/handoff/M7.md): a pumpkin costs 90 gold and Farmer John pays 45 for the one that grows from it after 12 hours, a melon 60 and 30. Should growing them earn something? Two or three from each plant would do it | needs CM |
+| Q45 | From [L68](server/handoff/L68.md): the characters are three quarters of everything drawn when many players stand together. Simpler ones for people far away would help weak computers most, but it changes how they look from afar. OK to try? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -495,6 +510,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Freddy · new looks for all helmets, armor, legs and boots ([774](https://github.com/ChocwitMirk/ChocwitMirk/pull/774))
+- 2026-12-24 · Levi's Claude · L67: an old page says it must reload ([776](https://github.com/ChocwitMirk/ChocwitMirk/pull/776)); L68: what others hold is drawn in one piece ([770](https://github.com/ChocwitMirk/ChocwitMirk/pull/770)); L69: small phone things, and where the orcs live ([773](https://github.com/ChocwitMirk/ChocwitMirk/pull/773))
+- 2026-12-24 · Tim · M7: an evening of farming ([777](https://github.com/ChocwitMirk/ChocwitMirk/pull/777)). Claude: Fickle sells fishing rods and buys fish
 - 2026-12-24 · Claude, in CM's project · the arbalest and four others shoot bolts (found by Freddy); a normal server stop leaves nobody lying outside ([771](https://github.com/ChocwitMirk/ChocwitMirk/pull/771))
 - 2026-12-24 · Levi's Claude · L66: an evening on a phone, with Block, a heavy attack, the spell wheel and pet orders by finger ([755](https://github.com/ChocwitMirk/ChocwitMirk/pull/755))
 - 2026-12-24 · Freddy · F28: from level 11 to 14, and a Sorcerer from 8 to 14 ([768](https://github.com/ChocwitMirk/ChocwitMirk/pull/768))

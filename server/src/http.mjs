@@ -82,6 +82,16 @@ export function createHttp(ctx, { routes, gameDir, version }) {
   // Windows opens INDEX.html as index.html: one file must not fill the memory under every spelling of its name
   const spelled = (name) => fs.promises.realpath(name).catch(() => name);
 
+  /** The version of the game page that a browser gets here now, or null. The page may be replaced while the server runs. */
+  let page = { stamp: '', version: null };
+  ctx.pageVersion = async () => {
+    try {
+      const stat = await fs.promises.stat(gamePage), stamp = `${stat.size}-${stat.mtimeMs}`;
+      if (page.stamp !== stamp) page = { stamp, version: /^__M\["app\/version\.js"\][^]*?^const VERSION = '([^']+)'/m.exec(await fs.promises.readFile(gamePage, 'utf8'))?.[1] ?? null };
+      return page.version;
+    } catch { return null; }
+  };
+
   async function readText(name) {
     let plain = await fs.promises.readFile(name);
     // this is how the game page knows it was opened from a server (online mode)
