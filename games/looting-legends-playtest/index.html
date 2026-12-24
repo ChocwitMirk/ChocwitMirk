@@ -16098,7 +16098,10 @@ class Combat {
   }
   gone() { this.scene.remove(this.trail); this.trail.geometry.dispose(); this.trail.material.dispose(); }
 
+  // L77: `trailNear` (main.js: 1 in first person). There the ribbon passes right before your eyes, where it was a hard white sheet,
+  // so it is much fainter and fades out toward the hand
   fadeTrail(dt) {
+    const near = this.trailNear || 0;
     for (const p of this.pts) p.age += dt;
     while (this.pts.length && this.pts[0].age > 0.2) this.pts.shift();
     const g = this.trail.geometry, P = g.attributes.position.array, C = g.attributes.color.array;
@@ -16110,7 +16113,7 @@ class Combat {
         if (!p) { P[o] = P[o + 1] = P[o + 2] = 0; C[q + 3] = 0; continue; }
         const v = k ? p.b : p.a;
         P[o] = v.x; P[o + 1] = v.y; P[o + 2] = v.z;
-        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) : 0;
+        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) * (k ? 1 - 0.6 * near : 1 - near) : 0;
         C[q] = 0.8 * a; C[q + 1] = 0.95 * a; C[q + 2] = 1.0 * a; C[q + 3] = a;
       }
     }
@@ -27869,6 +27872,29 @@ async function fetchBytes(url) {
   throw err || new Error('items.glb not found');
 }
 
+/** L77: the arrow's feathers are a photo on white paper, and a JPEG has nothing see-through, so the paper showed as a card round
+ *  every feather. It is cut away here: the whiter, the more see-through, and the paper's white is taken out of the feather's colour. */
+function cutFeathers(arrow) {
+  const done = new Map();
+  if (arrow) arrow.traverse((o) => {
+    const m = o.isMesh && o.material, t = m && m.name === 'Feather' && m.map, im = t && t.image;
+    if (!im || !im.width || done.has(m)) return;
+    done.set(m, true);
+    const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const D = new Uint8Array(g.getImageData(0, 0, cv.width, cv.height).data);
+    for (let i = 0; i < D.length; i += 4) {
+      const a = Math.max(0, Math.min(1, (250 - Math.min(D[i], D[i + 1], D[i + 2])) / 90));
+      for (let k = 0; k < 3; k++) D[i + k] = a > 0.1 ? Math.max(0, (D[i + k] - 255 * (1 - a)) / a) : [196, 104, 46][k];
+      D[i + 3] = a * 255;
+    }
+    const c = new THREE.DataTexture(D, cv.width, cv.height);
+    c.colorSpace = t.colorSpace; c.wrapS = t.wrapS; c.wrapT = t.wrapT; c.flipY = t.flipY; c.anisotropy = 4;
+    c.generateMipmaps = true; c.minFilter = THREE.LinearMipmapLinearFilter; c.magFilter = THREE.LinearFilter; c.needsUpdate = true;
+    m.map = c; m.alphaTest = 0.4; m.needsUpdate = true; t.dispose();
+  });
+}
+
 function loadItemArt() {
   if (loading) return loading;
   // two files: the first packs (items.glb) and the Looting Legends item pack (items2.glb: "ll_" names)
@@ -27882,6 +27908,7 @@ function loadItemArt() {
       o.traverse((m) => { if (m.isMesh) { m.castShadow = true; if (m.material && m.material.map) m.material.map.anisotropy = 4; } });
       src[o.name] = o;
     }
+    cutFeathers(src.arrow);
     src.rope = ropeCoil();
     Object.assign(src, tibiaGems());   // v0.7.295
     for (const f of waiters.splice(0)) f();
@@ -41378,6 +41405,15 @@ class InventoryUI {
     if (on) this.render();
   }
 
+  /** L77: you opened a chest: it is below the backpack, so scroll down until all of it shows (or its first rows, when it is long) */
+  showChest() {
+    this.chestOpen = true; this.tab = 'equipment'; this.render();
+    const bar = this.el.querySelector('.chestbar'), grid = this.el.querySelector('.bgrid.chest');
+    if (!bar || !grid) return;
+    if (this.padMode) { this.pi = this._btns().findIndex((b) => b === (grid.querySelector('button') || bar)); this.highlight(); }
+    grid.scrollIntoView({ block: 'nearest' }); if (bar.getBoundingClientRect().top < this.el.getBoundingClientRect().top) bar.scrollIntoView({ block: 'start' });
+  }
+
   // controller: D-pad moves a highlight over the buttons, A clicks, X right-clicks (safe pocket), B closes
   pad(p) {
     if (!this.open) return;
@@ -42290,6 +42326,10 @@ class Npcs {
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <span class="sellbtns"><button data-sl="${i}"${have ? '' : ' disabled'}>Sell 1</button><button data-sa="${i}"${have > 1 ? '' : ' disabled'}>All</button></span></div>`;
     }).join('');
+    // L77: the list stays where it is when it is drawn again (you bought something), also when his answer below it got longer
+    const at = `${n.name}|${selling}`, rowY = () => this.el.querySelector(`.npc-shop .row[data-i="${this.shopSel}"]`)?.getBoundingClientRect().top;
+    const old = this._shopAt === at ? this.el.querySelector('.npc-shop') : null, was = old && { top: old.scrollTop, y: rowY(), sel: this._shopSel };
+    this._shopAt = at; this._shopSel = this.shopSel;
     this.el.innerHTML = `
       <header><b>${esc(n.name)}${both && this.el.ownerDocument.body.classList.contains('touch') ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       ${tabs}
@@ -42309,8 +42349,9 @@ class Npcs {
     this.el.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sl, false); }; });
     this.el.querySelectorAll('[data-sa]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sa, true); }; });
     // v0.7.141: keep the controller's row in view (a long catalog scrolls)
-    this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
-    this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
+    if (was) { const box = this.el.querySelector('.npc-shop'); box.scrollTop = was.top; if (was.y != null) box.scrollTop += (rowY() ?? was.y) - was.y; }
+    if (!was || was.sel !== this.shopSel) this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
+    this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = this._shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
   }
   shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, r); }
 
@@ -59308,7 +59349,7 @@ function interaction() {
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
   { const cb = !build.active && benchNear(P); if (cb) return { label: 'Use the crafting bench', run: () => openCraft() }; }   // v0.7.363
-  { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.chestOpen = true; invUI.render(); } }; }   // v0.7.363: your chest storage
+  { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
@@ -59345,7 +59386,7 @@ function interaction() {
   { const qc = nearQuestChest(); if (qc) return { label: 'Open the treasure chest', run: () => openQuestChest(qc) }; }
   // v0.7.191: the Oracle opens the talk panel like every NPC (it used to open the inventory's class list)
   { const or = nearOracle(); if (or) return { label: 'Speak to the Oracle', run: () => { npcs.open(or.npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } }; }
-  if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.chestOpen = true; invUI.render(); } };
+  if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.showChest(); } };
   return null;
 }
 // ---- floors above and below the ground (sim/levels.js): use a ladder to climb up, a sewer grate, trapdoor or hole to climb down
@@ -61264,6 +61305,7 @@ function fpMuzzle() {
 }
 const _fpo = new THREE.Vector3(), _fpq = new THREE.Quaternion(), _fpe = new THREE.Euler();
 function updateFpView(dt) {
+  combat.trailNear = rig.blend;
   if (!fpView) return;
   const on = rig.blend > 0.5 && !!combat.bowObj && !health.dead && !window.__homeOpen;
   fpView.obj.visible = on;
