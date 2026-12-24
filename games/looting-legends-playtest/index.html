@@ -61444,8 +61444,10 @@ function frameBody(now) {
       if (chargeShot.kind === 'bow') chargeShot.target = lockTarget() || spellTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
     }
     if (chargeShot) {
-      if (f.attackHeld) {
-        chargeShot.t += real; const pw = chargePower();
+      // L32: let go while a hard blow has you reeling, and the string stays back until you stand again. It used to throw the draw away:
+      // a Knight's combo ends in a hard blow every 0.8 s, so a Ranger next to him hardly got an arrow off
+      if (f.attackHeld || (!health.dead && now < health.stunUntil)) {
+        if (f.attackHeld) chargeShot.t += real; const pw = chargePower();
         chargeMeter(pw);
         if (pw >= 1) rig.kick(0.4 + Math.random() * 0.12);   // fully wound up: a little tremble (about 1 cm; a hard landing is 1.0)
       } else if (chargeShot.kind === 'spear') {

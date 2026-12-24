@@ -48,3 +48,17 @@ test('on a touch screen the Slash button and the prompts are held keys, and a fi
   window.fire('pointerup', { pointerId: 1 }); assert.equal(touch.hold.size, 0);
   assert.match(page, /\[npcs\.prompt, lootPrompt, build\.prompt\]\) input\.touch\.press\(el, 'talk'\)/, 'the three prompts are buttons');
 });
+
+test('letting go of the string while a blow has you reeling keeps the draw until you stand again (L32)', () => {
+  const from = page.indexOf('    if (!chargeShot && (pressed || f.attackHeld)'), code = page.slice(from, page.indexOf('\n  } else if (carry.held || corpses.dragging) {', from));
+  const shots = [], g = { chargeShot: null, nextShotPower: null, health: { dead: false, stunUntil: 0 }, clock: 0, f: { attackHeld: false }, combat: { cur: null }, fighter: { shotReady: 0, weaponKind: () => 'bow' },
+    lockTarget: () => null, spellTarget: () => null, shotRange: () => 20, chargeMeter() {}, rig: { kick() {} }, chargePower: () => Math.min(1, g.chargeShot.t), Math,
+    attackPress: () => { if (!g.health.dead && g.clock >= g.health.stunUntil) shots.push([+g.clock.toFixed(1), g.nextShotPower]); } };
+  vm.createContext(g);
+  const run = (secs, held) => { for (let i = 0; i < secs * 10; i++) { g.f.attackHeld = held; vm.runInContext(`{ const pressed = false, now = clock, real = 0.1;\n${code}\n}`, g); g.clock += 0.1; } };
+  run(1.2, true); g.health.stunUntil = g.clock + 0.6; run(0.5, false);
+  assert.equal(shots.length, 0); assert.ok(g.chargeShot, 'still drawn');
+  run(0.5, false); assert.equal(shots.length, 1); assert.equal(shots[0][1], 1, 'at full strength'); assert.equal(g.chargeShot, null);
+  run(1.2, true); g.health.dead = true; g.health.stunUntil = 1e9; run(0.2, false);
+  assert.equal(shots.length, 1); assert.equal(g.chargeShot, null, 'the dead let go');
+});
