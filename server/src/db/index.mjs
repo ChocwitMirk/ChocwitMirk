@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite';
-import { applyRestore, checkCopy, damage, isDamage, listBackups, newBackupPath, placesFor, planRestore, pruneBackups } from './backups.mjs';
+import { applyRestore, checkCopy, damage, isDamage, listBackups, newBackupPath, placesFor, planRestore, pruneBackups, sweepParts } from './backups.mjs';
 import { MIGRATIONS } from './migrations.mjs';
 
 export const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -241,6 +241,7 @@ export function openDb(file, opts = {}) {
   function backup() {
     if (inMemory) return Promise.resolve(null);
     return backingUp ||= (async () => {
+      sweepParts(file);
       const to = newBackupPath(file), part = to + '.part';   // another name first, so a copy cut short by a crash never looks like a good backup
       try { await sqliteBackup(sql, part); checkCopy(part, LATEST); fs.renameSync(part, to); } catch (e) { fs.rmSync(part, { force: true }); throw e; }
       pruneBackups(file, backupsToKeep);   // only after a good one, so a damaged database can't push the good copies out
@@ -262,25 +263,28 @@ export function openDb(file, opts = {}) {
 
 const positive = (v, fallback) => (Number(v) > 0 ? Number(v) : fallback);
 const timers = new WeakMap();
+const KEEP_AUDIT_MS = 90 * 86_400_000, TIDY_MS = 3600_000;
+
+/** what has run out goes, at the start and every hour: a server may run for months without a restart (L38) */
+function tidy(ctx) {
+  try { ctx.db.sessions.prune(); ctx.db.audit.prune(Date.now() - KEEP_AUDIT_MS); } catch (e) { ctx.log.error('could not clear old logins', e); }
+}
 
 export async function start(ctx) {
   const c = (ctx.config && ctx.config.database) || {};
   const file = path.resolve((ctx.config && ctx.config.dir) || '.', c.file || 'data/world.db');
   ctx.db = openDb(file, { log: ctx.log, backupsToKeep: positive(c.backups_to_keep, 48) });
-  ctx.db.sessions.prune();
-  const run = () => {
-    try { ctx.db.sessions.prune(); } catch (e) { ctx.log.error('could not clear old logins', e); }
-    ctx.db.backup().then((to) => ctx.log.info(`database backed up to ${to}`), (e) => ctx.log.error('database backup failed', e));
-  };
+  tidy(ctx);
+  const run = () => { ctx.db.backup().then((to) => ctx.log.info(`database backed up to ${to}`), (e) => ctx.log.error('database backup failed', e)); };
   const every = positive(c.backup_every_minutes, 60) * 60_000, last = ctx.db.backups()[0];
   if (!last || Date.now() - last.at >= every) run();   // a server that never runs for a whole hour needs copies too
-  const timer = setInterval(run, every);
-  timer.unref();
-  timers.set(ctx, timer);
+  const both = [setInterval(run, every), setInterval(tidy, TIDY_MS, ctx)];
+  for (const timer of both) timer.unref();
+  timers.set(ctx, both);
   ctx.log.info(`database open: ${file}`);
 }
 
 export async function stop(ctx) {
-  clearInterval(timers.get(ctx));
+  for (const timer of timers.get(ctx) ?? []) clearInterval(timer);
   await ctx.db?.close?.();   // before it's open, ctx.db is this piece itself
 }

@@ -11,7 +11,7 @@ import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
-import { seen, shaky, soon, waitFor } from './late.mjs';
+import { lands, seen, shaky, soon, waitFor } from './late.mjs';
 import { DRAW, FAR, arrowKept, arrowReached, clearShot, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
@@ -141,14 +141,14 @@ export function raised(ctx, session, creature, dmg) {
   if (!kind) return { dmg, blocked: null };
   let a = Math.atan2(creature.x - P.x, creature.z - P.z) - (P.yaw || 0); a = Math.atan2(Math.sin(a), Math.cos(a));
   if (Math.abs(a) > BLOCK.arc * Math.PI / 180) return { dmg, blocked: null };
-  const now = ctx.tick.now / 1000, shield = kind === 'shield';
+  const shield = kind === 'shield';
   const d = Math.hypot(creature.x - P.x, creature.z - P.z) || 1;
   if (shield) {
     try {
       change(ctx, [session], () => { const up = inv.addSkillTry('shielding', 1); if (up) session.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 }); });
     } catch (e) { ctx.log.warn(`shielding skill for ${session.character.name}: ${e.message}`); }
   }
-  if (now - G.since <= BLOCK.parry + shaky(session)) {
+  if (lands(ctx) - G.since <= BLOCK.parry + shaky(ctx, session)) {
     creature.atkT = Math.max(creature.atkT || 0, BLOCK.parryStun); creature.flinch = 1;
     creature.kx = (creature.x - P.x) / d * 1.2; creature.kz = (creature.z - P.z) / d * 1.2;
     return { dmg: 0, blocked: 'parried' };
@@ -216,7 +216,7 @@ export function attack(session, msg, ctx) {
   const wait = r.player ? guardWait(ctx, r.player) : 0;   // another player, who may still raise a shield against it
   const land = () => blow(ctx, session, C, { r, others, move, weapon, P });
   if (!wait) return land();
-  soon(ctx, wait, () => { if (ctx.players.get(c.id) === session && session.area === r.player.area && !r.player.dead && ctx.players.get(r.player.character?.id) === r.player) land(); });
+  soon(ctx, wait, () => { if (ctx.players.get(c.id) === session && session.area === r.player.area && !r.player.dead && ctx.players.get(r.player.character?.id) === r.player) land(); }, r.player);
 }
 /** what a blow does to `r` and the `others` it swept through */
 function blow(ctx, session, C, { r, others, move, weapon, P }) {

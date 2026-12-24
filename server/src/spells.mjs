@@ -2,7 +2,7 @@
 // (app/data/spells.js: SPELLS, CLASS_KIT, spellBlock, rollSpell, GROUP_CD), following castSpell in main.js:
 //   attack spells: missile and melee (one target), wave and beam (in front of you), area (round you)
 //   healing spells: an instant heal, or regeneration over time (ticked in regen.mjs)
-//   conjuring: makes the item (into the backpack, else the chest)
+//   conjuring: makes the item (into the backpack, else the chest); a pile of arrows or bolts only while the backpack has room
 // Mana is used up and trains magic level, cooldowns and the group exhaustion are kept per player, kills pay out through
 // combat's reward() (experience shared by ctx.xpShares, then `creature:death` for loot).
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
@@ -73,6 +73,7 @@ export function cast(session, msg, ctx) {
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
   const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
   if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
+  if (conjure && sp.count && !inv.roomFor([[sp.makes, sp.count]])) return warn('Your backpack is full.');   // Summon Arrows / Bolts
   if (util === 'huntEye' && (inv.perks.huntEye || 0) < 3) return warn('Learn Hunter’s Eye rank 3 in the Ability Tree first.');
   if (util === 'levitate' && session.levitate && Date.now() < session.levitate.until) return warn('You are already levitating.');
   if (util === 'beacon') {   // main.js castBeacon
@@ -134,7 +135,7 @@ export function cast(session, msg, ctx) {
     let got = 0;
     change(ctx, [session], () => {
       spend(inv);
-      if (conjure) { giveOrChest(ctx, inv, sp.makes); return; }
+      if (conjure) { giveOrChest(ctx, inv, sp.makes, sp.count || 1); return; }
       if (sp.regen) { session.hot = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount }; return; }
       const before = c.hp;
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
@@ -282,13 +283,14 @@ export function rune(session, msg, ctx) {
   }
   if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
   if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
-    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
-    takeRune();
     let n = 0;
     if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6);
     else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8);
     else n = ctx.loot?.crumble?.(session.area, cx, cz, 1.6) ?? 0;
-    if (!n) session.send({ t: 'sys', kind: 'note', text: r.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.' });
+    // with nothing there the rune is kept, as Animate Dead does (L37)
+    if (!n) return warn(r.kind === 'disintegrate' ? 'There is no body there.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.');
+    M.group[key] = from + RN.RUNE_COOLDOWN.attack;
+    takeRune();
     return;
   }
   if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)

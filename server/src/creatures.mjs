@@ -248,7 +248,7 @@ export function createAreaCreatures(ctx, areaKey) {
     if (!(dmg > 0)) return;
     const wait = thrown || kind === 'melee' || kind === 'special' ? guardWait(ctx, session) : 0;
     if (!wait) return strike(r, session, dmg, kind, spell, thrown, flew);
-    soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); });
+    soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); }, session);
   }
   function strike(r, session, dmg, kind, spell, thrown, flew) {
     ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }), ...(flew && { flew }) });

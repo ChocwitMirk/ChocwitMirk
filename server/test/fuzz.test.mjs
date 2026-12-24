@@ -119,7 +119,8 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   await until('building and dropping things', () => kinds.build >= 1 && kinds.item >= 1);
   let sent = 0, reached = 0, slowest = 0;
   const from = Date.now();
-  while (Date.now() - from < FOR_MS) {
+  // a busy computer gets fewer rounds done in that time: it goes on until enough of them reached the game
+  while (Date.now() - from < FOR_MS || (reached <= 500 && Date.now() - from < FOR_MS + 60000)) {
     for (const p of crowd) for (let i = 0; i < 2; i++) { const m = message(ctx, p.me); if (check(m).ok) { reached++; p.send(m); } sent++; }
     const asked = performance.now(); honest.got.length = 0; honest.send({ t: 'ping', n: 7 });
     await until('the answer to an honest player', () => honest.got.some((m) => m.t === 'pong')); slowest = Math.max(slowest, performance.now() - asked);

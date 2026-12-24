@@ -223,6 +223,19 @@ test('rain waters every plot, once a shower, and an abandoned plot still goes (L
   a.farm('water', { yaw: 0 }); assert.equal(s.rows()[0].data.left, undefined);
 });
 
+test('a plot nobody touches for 30 days goes while the server runs, not only at a start (L38)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), DAYS = (n) => { s.clock.now += n * DAY; };
+  const minute = () => { do { s.ctx.tick.n++; } while (s.ctx.tick.n % 1200 !== 100); farm.tick(s.ctx); s.look(); };   // the test has one area, so each minute is its turn
+  a.farm('till', { yaw: 0 }); const [[old]] = a.plots();
+  DAYS(20); a.pos = { ...a.pos, x: a.pos.x + 4 }; a.farm('till', { yaw: 0 }); const fresh = s.rows().find((r) => r.data.id !== old).data.id;
+  minute(); assert.equal(s.rows().length, 2);
+  DAYS(11); a.got.length = 0; minute();
+  assert.deepEqual(s.rows().map((r) => r.data.id), [fresh]);
+  assert.deepEqual(s.ctx.crops.list('rookgaard').map((p) => p.id), [fresh]);
+  assert.deepEqual(a.got.filter((m) => m.t === 'plots').flatMap((m) => m.gone), [old], 'whoever sees it is told');
+  a.pos = { ...a.pos, x: a.pos.x - 4 }; assert.equal(a.farm('till', { yaw: 0 }), undefined, 'and it can be dug again'); assert.equal(s.rows().length, 2);
+});
+
 test('the scythe takes the grass and ferns along, but not as a weapon (L26)', async (t) => {
   const s = await server(t), a = s.player('Anna'), W = s.ctx.world.areas.get('rookgaard').world;
   const fern = { id: 'fern', name: 'fern', give: [[90011, 2]], x: a.pos.x, y: a.pos.y, z: a.pos.z + 1, back: 0 }, stone = { ...fern, id: 'stone', name: 'stone' };

@@ -1,3 +1,11 @@
+## 2026-12-24 00:17 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.452: Rangers make their own ammo
+- New for Rangers, after CM's yes: Summon Arrows (level 11, 100 mana, 10 arrows) and Summon Bolts (level 13, 140 mana, 5 bolts). Without room in the backpack nothing is made and no mana is spent. (PR 591)
+- Every spell and rune says in one line what it does, on the wheel and in the magic shop. Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. Starting hotkeys only hold runes that shops sell. (L37, PR 665)
+- Hoods and wizard hats stay off the face when you sneak, ride or swim. (L42, PR 662)
+- On an unsteady connection a shield that was already up blocks and no longer parries. (L35, PR 660)
+- Server 0.0.149.
+- Rollback revision: `7e9aa80`
+
 ## 2026-12-23 23:37 ET · Claude · GCA V1 v1.0.114: the guns cleaned up
 
 - **Every gun is rebuilt** on Grok's colours: real outlines for the stock, magazine, sights and scope instead of plain boxes, at a sensible size. The same models are used in your hands, on the ground and on other people.
