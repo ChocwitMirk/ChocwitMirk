@@ -1,3 +1,14 @@
+## 2026-12-23 23:37 ET · Claude · GCA V1 v1.0.114: the guns cleaned up
+
+- **Every gun is rebuilt** on Grok's colours: real outlines for the stock, magazine, sights and scope instead of plain boxes, at a sensible size. The same models are used in your hands, on the ground and on other people.
+- **First person has hands** in your skin colour, on the grip and the front of the gun. The left hand works the pump and goes to the magazine when you reload.
+- **Guns no longer poke into walls, cars or people** in first person: they're drawn over the finished picture.
+- **Aiming looks over the sights.** The AK, both shotguns and the launcher used to fill the middle of the screen with their own stock. A small red dot marks the spot, and the M4 has a sight you look through.
+- Sprinting swings the gun across you, firing brings it straight back up, and empty shells fly out.
+- Fixes: the shotgun's pump floated 22 cm ahead of the gun; muzzle flashes and bullet trails started past the end of the barrel; a headshot that kills takes the head off again, with the red kill marker (lost in v1.0.112).
+- Damage, ammo, fire rate, recoil and movement are unchanged.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `9b9ddcf`
 ## 2026-12-23 23:30 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.451: sounds online, and back where you were
 - Single player: after closing the page you come back to the very spot, with the health and mana you had. The back thumb button only rolls and the forward one pings. Cipfried's and the settings' texts are right. (L33, PR 651)
 - Sounds from your right come from the right (they came from the left). Online you hear other players' swings, punches, spells and runes, your shield, the raid horn and the music of a big fight. (L34, PR 653)
