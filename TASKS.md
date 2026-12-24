@@ -289,6 +289,30 @@ the rest to Claude in CM's project.
   - What I expected: the best hunting to be a bit better than the rest, not two to five times
   - Class, level and place: Knight and Sorcerer, level 20 to 40, the scarabs and wyrms on Kyra
   - Browser and device: no browser, a script on our own test server, game v0.7.445, server 0.0.141. The whole table and suggestions are in `server/handoff/F30.md`
+- **26 of the 40 runes can't be got by a player, and two are on starting hotkeys** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: went through all runes, the shops, every creature's loot and the spells, and threw each rune with ones I was given
+  - What happened: they work, but no shop, creature or spell gives Fireball, Icicle, Holy Missile, Avalanche, Thunderstorm, the bombs, the fields, most walls and others. Holy Missile is on the Ranger's starting hotkeys and Avalanche on the Druid's. With no runes the game says "Find runes on defeated creatures", but none drops any
+  - What I expected: a way to get each rune, and starting hotkeys with runes I can buy
+  - Class, level and place: all classes, level 60, Home Island. Where they come from is read from the shop, loot and spell lists
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142. The full list is in `server/handoff/F36.md`
+- **Destroy Field and Disintegrate runes are used up when there's nothing there** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: used each rune where there was no field and nothing lying about
+  - What happened: "There is no field there." and "Nothing there to disintegrate.", and the rune was gone
+  - What I expected: to keep it, as with Animate Dead when there's no body
+  - Class, level and place: Druid, level 60, Home Island
+  - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446
+- **Feels: a better weapon never makes a Knight's spells stronger** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: measured each Knight spell and read how the damage is worked out
+  - What happened: every weapon counts as attack 14 in his spells, so Berserk does the same with a training sword as with a fire sword. This belongs to Q21
+  - What I expected: that the sword in my hand counts
+  - Class, level and place: Knight, level 60, Home Island
+  - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. Damage and mana of every spell are in `server/handoff/F36.md`
+- **Feels: no spell says what it does** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: opened the spell wheel to see what my spells do
+  - What happened: it shows the kind, mana, waiting time and range, such as "attack spell · 160 MP · 8s", but not that Groundshaker hits everyone around you or that Front Sweep hits in front
+  - What I expected: one short line about what it does
+  - Class, level and place: all classes
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142
 - **A 50 gold pick earns about 10,000 gold a minute** · Q23, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: used a plain pick online, 58 seconds on the smith's forge in the dwarven city and 49 seconds on a cliff outside, and sold what the forge gave to Pickle. Then a plain pan in shallow water for 49 seconds
   - What happened: the forge gave 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The cliff gave 5,380 gold's worth, and the pan 4,550. By the game's chances the pick makes about 10,000 a minute. Nothing runs out, and anything solid taller than about 60 cm counts as rock
