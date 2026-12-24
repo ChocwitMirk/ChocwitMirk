@@ -13,5 +13,6 @@ depend on anything here.
 cd server
 npm test          # the server's tests (Node 22.13 or newer)
 npm run bots      # test players that log in and walk around, to see how many the server can carry
+npm run months    # a server that has run for months: how long starting, saving, backups and signing in take, memory and disk
 npm run modules   # which game modules run with no screen
 ```
