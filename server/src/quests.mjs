@@ -179,8 +179,8 @@ export function captainTalk(ctx, session) {
       if (session.area !== 'island') return "The ships don't sail online yet.";
       if (session.eyes) return 'First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.';
       if (route !== 'mainland' && inv.data.leftTutorial) return 'You left for the Mainland. There is no way back.';
-      if (route === 'home') return outbound() ? 'You are already on the starter island.' : null;
-      if (!outbound()) return route === 'hunt' ? 'Take the boat from the starter island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
+      if (route === 'home') return outbound() ? 'You are already on the Home Island.' : null;
+      if (!outbound()) return route === 'hunt' ? 'Take the boat from the Home Island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
       if (route === 'hunt') return missing(inv) ? suppliesText(inv, hintOf(ctx)) : null;
       if (!mayLeave(ctx.game, session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
       return ctx.world.has('lootalulu') ? null : "This server doesn't have that area yet.";

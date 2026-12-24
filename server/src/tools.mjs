@@ -55,7 +55,7 @@ export function toolTalk(ctx, session, topic) {
     if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
     if (s.b.length) return { text: `Your ${had} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
     if (!yes) return { text: `Enchant your ${had} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed, only salvaged for magical dust.`, ask: true };
-    if (!bagCount(inv, ORB)) return { text: `You need an Orb of Enchantment in your bag. They are earned, not sold; I can also swap one for ${DUST_PER_ORB} magical dust.` };
+    if (!bagCount(inv, ORB)) return { text: `You need an Orb of Enchantment in your backpack. They are earned, not sold; I can also swap one for ${DUST_PER_ORB} magical dust.` };
     take(inv, ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
     inv.changed();
