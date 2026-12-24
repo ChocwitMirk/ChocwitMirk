@@ -122,7 +122,11 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   const calm = bear(0, 6); await awake(calm);
   for (let i = 0; i < 200 && !lying(ARROWS).length; i++) { calm.stuck = Array(ARROW.inCreature).fill({ shot: true }); await shoot(calm); }   // its own rolls: 1 in 5 or so misses
   assert.equal(lying(ARROWS).length, 1); assert.ok(lying(ARROWS)[0].data.lean);
-  calm.stuck = null;
+  // L79: and it doesn't notice, as in single player. One that hits it does wake it
+  calm.stuck = null; calm.aggro = false;
+  assert.ok((await shoot(calm, 0.999)).miss); assert.ok(!calm.aggro, 'a miss wakes nobody');
+  for (const o of lying(ARROWS).slice(1)) ctx.db.worldObjects.remove(o.id);
+  assert.ok(!(await shoot(calm, 0.85, { aimed: true })).miss); assert.ok(calm.aggro, 'a hit does'); calm.stuck = null;
   assert.equal((await shoot(calm, 0.85, { aimed: true })).stuck, undefined); assert.equal(lying(ARROWS).length, 1);
   wear(BOW, BLAST);
   assert.equal((await shoot(calm, 0.3)).stuck, undefined); assert.equal(lying(BLAST).length, 0);

@@ -52,11 +52,13 @@ export function clearShot(ctx, session, r, slowest = SLOWEST) {
   const then = lately(session, P, now, Math.min(1, Math.hypot(r.x - P.x, r.z - P.z) / slowest)).pop(), spots = [r, ...lately(r, r, now, behind(session, r))];
   return (then ? [P, then] : [P]).some((p) => spots.some((q) => (p !== P || q !== r) && clear(ctx, session.area, p, { x: q.x, y: q.y, z: q.z, height: r.height, radius: r.radius, player: r.player })));
 }
-/** straight at its middle, its top or its sides, or over a low wall in an arc */
+/** straight at its middle, its top or its sides, or over a low wall in an arc. TOP: the page lets an arrow hit that far over its
+ *  head (updateArrows), which is all you see of what stands close below your rock (L79) */
+const TOP = 0.1;
 function clear(ctx, area, P, r) {
   const a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || (r.player ? 1.7 : 0.6), d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
   const free = (p, q) => !ctx.world.hidden(area, p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
-  if (free(a, at(0, h * 0.6)) || free(a, at(0, h)) || free(a, at(w, h * 0.6)) || free(a, at(-w, h * 0.6))) return true;
+  if (free(a, at(0, h * 0.6)) || free(a, at(0, h)) || free(a, at(0, h + TOP)) || free(a, at(w, h * 0.6)) || free(a, at(-w, h * 0.6))) return true;
   const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
   return free(a, top) && free(top, at(0, h));
 }
