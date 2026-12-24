@@ -88,7 +88,9 @@ function applyStats(ctx, r, rec, heal = false) {
 /** what players near it are told about it: a `pet` line whenever this changes (src/creatures.mjs sends it) */
 function retag(r) {
   const { session, ride } = r.owner, rec = r.petRec;
-  r.tag = { t: 'pet', nid: r.nid, owner: session.character.id, id: rec.id, name: title(rec), level: r.petLevel, ride: ride?.r === r };
+  const foe = r.petTarget;
+  r.foe = foe && !foe.dead && !foe.gone ? foe.nid : 0;
+  r.tag = { t: 'pet', nid: r.nid, owner: session.character.id, id: rec.id, name: title(rec), level: r.petLevel, ride: ride?.r === r, ...(r.foe && { foe: r.foe }) };
 }
 
 // ---------- pets as creatures in the area
@@ -291,8 +293,23 @@ function checkRide(ctx, o) {
 
 // ---------- orders
 
+/** "Recall all" also reaches the pets that wait in another area: they follow you again, and stand beside you at once */
+function recall(ctx, session, group) {
+  const inv = inventoryOf(ctx, session);
+  let n = 0;
+  for (const rec of petsOf(inv)) {
+    const K = orders(rec);
+    if (K.ignore || (group && K.group !== group) || isHere(rec, session.area)) continue;
+    Object.assign(K, { move: 'follow', go: null, stay: null });
+    n++;
+  }
+  if (!n) return;
+  inv.changed();
+  gather(ctx, ownerOf(session));
+}
 function command(ctx, session, msg) {
   const o = ownerOf(session), C = area(ctx, session), { val, order: what } = msg;
+  if (what === 'recall') return recall(ctx, session, val);
   const mine = [...new Set(msg.nids)].map((nid) => myPet(o, nid)).filter((r) => r && away(session, r) < HEAR && !r.ridden);
   if (!mine.length) throw new Refuse('No pets of yours near enough to hear you.');
   const wrong = () => { throw new Refuse("A pet doesn't understand that."); };
@@ -379,7 +396,7 @@ function useShard(ctx, session, i, it) {
     list(inv, 'deadShards').push(body.rec);
     giveOrChest(inv, G.DEAD_SHARD);
     inv.changed();
-    return () => { bodies.splice(bodies.indexOf(body), 1); say(session, `You seal your ${low(body.rec.kind)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
+    return () => { bodies.splice(bodies.indexOf(body), 1); crumble(ctx, body); say(session, `You seal your ${low(body.rec.kind)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
   }
   const near = [...o.here.values()].filter((r) => !r.dead && !r.ridden && away(session, r) <= 8).sort((a, b) => away(session, a) - away(session, b))[0];
   if (!near) throw new Refuse('An empty soul shard. Catch a small creature in red health with a net while you carry it, or use it near a creature that follows you to put it inside.');
@@ -437,6 +454,7 @@ function watch(ctx, key, C) {
     p.lowWarnT = sim.clock + 8;
     say(p.owner.session, `Your ${low(p.petRec.kind)} is badly hurt!`, 'warn');
   };
+  sim.onPetArrived = (r) => { if (r.owner) r.owner.news = true; };   // it was sent somewhere, and waits there now: its owner's game shows that
   sim.onFriendGone = (r) => { if (r.owner && !r.pet) say(r.owner.session, `Your ${low(r.def.name)} is gone.`); };   // a summon whose time is up
   sim.onFriendHit = (r, tgt, lost) => {
     if (!r.owner) return;
@@ -465,9 +483,13 @@ function died(ctx, key, r) {
   const { sim } = ctx.creatures.get(key);
   sim.petsHere = sim.petsHere.filter((c) => c !== r);
   inv.changed();
-  souls.get(ctx).push({ rec, owner: session.character.id, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 });
+  souls.get(ctx).push({ rec, nid: r.nid, owner: session.character.id, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 });
   const shard = inv.bagIndex(ctx.game['app/data/capture.js'].SOUL_SHARD) >= 0;
   say(session, `Your ${low(rec.kind)} died. ${shard ? 'Use an empty soul shard by its body to keep its soul (10 minutes), then find a necromancer.' : 'Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.'}`, 'warn');
+}
+/** a dead pet's body goes: its soul was taken, or time is up */
+function crumble(ctx, body) {
+  for (const s of ctx.players.values()) if (s.area === body.area) s.send({ t: 'cgone', nid: body.nid, dead: false });
 }
 /** pets that hurt a creature get its experience when it dies: all of it for the one that killed it, half for others */
 function learn(ctx, r, killer) {
@@ -548,6 +570,7 @@ export function tick(ctx) {
     o.was = P;
     for (const [r, t] of o.hits) if (r.dead || r.gone || C.sim.clock - t > 8) o.hits.delete(r);
     checkRide(ctx, o);
+    for (const r of o.here.values()) if (!r.dead && r.foe !== (r.petTarget && !r.petTarget.dead && !r.petTarget.gone ? r.petTarget.nid : 0)) retag(r);   // whom it fights
     if (now < o.checkAt) continue;
     o.checkAt = now + 1000;
     gather(ctx, o);
@@ -569,6 +592,7 @@ function rest(ctx) {
   for (let i = S.length - 1; i >= 0; i--) {
     if (S[i].until > now) continue;
     const s = ctx.players.get(S[i].owner);
+    crumble(ctx, S[i]);
     if (s) say(s, `Your ${low(S[i].rec.kind)}'s body crumbles away. Its soul is gone.`);
     S.splice(i, 1);
   }

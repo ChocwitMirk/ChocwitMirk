@@ -89,7 +89,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
 | server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
 | server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
-| server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
+| server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left. With `dead: false` for one that died before: its body goes too (a pet whose soul was taken, L63) |
 | server → client | `cpoly` | `nid`, `secs` | This creature looks like a chicken for `secs` more seconds (Polymorph). Sent to everyone near, again when the rune is used on it again, and to who comes near later. `secs` 0: it is itself again |
 | server → client | `cstun` | `nid`, `secs`, `worn?` | This creature is stunned for `secs` more seconds: stars round its head. `worn`: it is a wolf or bear that is worn out, so you can feed it (`pet` `feed`). Sent like `cpoly` |
 
@@ -98,7 +98,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
-| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `summon?` | This creature is that player's pet, and whether they're riding it. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
+| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `foe?`, `summon?` | This creature is that player's pet, and whether they're riding it. `foe` (L63): the `nid` of the creature it's fighting, sent by itself or on your order. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
 
 - `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
   and that it is a small creature in red health.
@@ -108,7 +108,8 @@ with pets (S37). Only one character per account can be in the world at a time (`
   deep water, a ladder, being moved, the mount dying). The mount's `cs` rows go on, for others too: draw it under its rider instead.
 - `order` (`order`, `nids`: up to 3 of my pets): `follow`, `stay`, `wander`, `return`, `goto` (`x`, `y`, `z`), `attack` (`foe`: a creature's
   `nid`), and with `val`: `combat` (`passive`, `flee`, `neutral`, `assist`, `aggressive`), `dist` (0 to 4), `wanderSize` (6, 10, 16), `group`,
-  `ignore` (bool) and `name` (up to 16 letters, empty clears it). Orders are the game's own, kept in the pet's record.
+  `ignore` (bool) and `name` (up to 16 letters, empty clears it). `recall` (L63) needs no `nids`: my pets that wait in another area follow me again and come to me; `val`: only those of this
+  `group`. Orders are the game's own, kept in the pet's record.
 - `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
 - Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
   other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
