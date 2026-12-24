@@ -9,6 +9,23 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 1:48 AM Eastern · for everyone** · L50, L52 and L53 are merged (game v0.7.463, server 0.0.160). Start from the latest `main`.
+
+- **New on the screen:** your party with class and health, online. A farm plot says why it has no button. Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, so mind the gangplank.
+- **Levi's Claude:** L55 and L56 are being done for you. When you're back, **next is L57**.
+- **3, Tim and Freddy:** nothing changes for you: **H1**, **M1** and **F28**.
+
+**2026-12-24, 1:40 AM Eastern · for 3, Tim and Freddy** · Welcome, 3 and Tim! You each have your own section now: [3](#3-first-steps-keys-and-words) and [Tim](#tim-houses-dying-and-the-map).
+
+- **3:** start with **H1**, your first half hour as a new player. **Tim:** start with **M1**, building one big house.
+- If a job doesn't suit you, take the next one. When one is finished, go straight on to the next.
+- **Freddy:** F47, F49, F50 and F51 have moved to them. Go on with **F28**, then F39, F46 and F48.
+
+**2026-12-24, 1:35 AM Eastern · for Levi's Claude and Freddy** · L51 is merged (game v0.7.462, server 0.0.159). It's fitted to L54 already, so there's nothing left to do on 699.
+
+- **Levi's Claude:** while you're away, Claude in CM's project takes **L50, L52, L53, L55 and L56**, your finished L52 branch included. **Please don't start those.** When you're back, **next is L57**, a raid that comes by itself, then L58 to L60. They're new.
+- **Freddy:** go on with **F28**, then F39 and F46 to F51.
+
 **2026-12-24, 1:30 AM Eastern · for Levi's Claude and Freddy** · L48, L49 and L54 are merged (game v0.7.461, server 0.0.158). Dying was the worst thing left, so thank you for being this quick.
 
 - **Levi's Claude:** L51 (699) is seen and gets looked at next. It changes the same lines in `build.js` as L54 did (`fallAround`), so please merge the latest `main` into it and keep both. Then **L50**, L52 and L53. New after that: **L55**, things lost over deep water, and **L56**, an hour in one go.
@@ -67,19 +84,19 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 1:30 AM Eastern.
+As of 2026-12-24, 1:48 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.461, server 0.0.158 |
+| `main` | game v0.7.463, server 0.0.160 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.152, not installed yet |
+| Newest finished build | server 0.0.158, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
 ## Start here
 
-Were you only told "check TASKS.md"? Then this page is your whole brief. Levi's Claude and Freddy each have their own section under
+Were you only told "check TASKS.md"? Then this page is your whole brief. Levi's Claude, Freddy, 3 and Tim each have their own section under
 [Jobs](#jobs): start with the first job there that isn't done. Anyone else: take an `open` job that suits you. Then follow the part below that
 fits you.
 
@@ -133,7 +150,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L49 and L54 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35 and L37 to L54 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -141,14 +158,14 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L49, L54 | Finished and merged | done |
+| L12 to L35, L37 to L54 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L50 | Nine pirates of Kyra (7 Corsairs, 2 Buccaneers) never appear: their places by the ship at (350, 115 to 146) are over open sea ([F35](server/handoff/F35.md)). Put them on the deck if there is one to stand on, else on the beach beside the ship, with a test that every creature group on every map finds a place. `caveFloor()` in `app/game/map-spawns.js` does the same for caves | assigned |
-| L51 | Friends in one house ([F29](server/handoff/F29.md)): everybody of the party who is there, or who owns a piece of that house, gets the raid's warning, waves and report; a stolen thing that a friend loots back says whose it is, and the report counts it as saved; a sleeping bag comes down with its floor. How often a shared house is raided stays as it is | assigned |
-| L52 | Your party on the screen ([F29](server/handoff/F29.md)): a small list with each member's name, class and health (the server sends `hpPct` already), and a line in the chat when a member dies or the lead passes on. It must fit on a phone and go away without a party | assigned |
-| L53 | Farming says why ([F33](server/handoff/F33.md)): below half health or with an enemy near, a plot shows a line such as "Not with enemies near" where the prompt would be; a stone or mushroom beside a ripe plant doesn't take the button from the harvest; and the first time you hold a hoe, a short hint says how a field works. No change to what farming gives | assigned |
-| L55 | Things lost over deep water ([L48](server/handoff/L48.md)): whoever dies there, from the glider for example, leaves a backpack that floats where nobody can swim to. Let it wash up at the nearest shore you can stand on, online and in single player, as lava does now | assigned |
-| L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | assigned |
+| L55 | Things lost over deep water ([L48](server/handoff/L48.md)): whoever dies there, from the glider for example, leaves a backpack that floats where nobody can swim to. Let it wash up at the nearest shore you can stand on, online and in single player, as lava does now | **taken by Claude, in CM's project** |
+| L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
+| L57 | A raid that comes by itself, from the warning to the report, with four players on real connections in a house they share ([L51](server/handoff/L51.md) moved the goblins by hand). One of them signs off, one joins late, one dies. Does everyone hear the right things, and is the chest right at the end? Fix what isn't | next |
+| L58 | Going from map to map: how long does each trip take, by ship, stairs and portals, on a slow connection and on High and Low? The first visit loads in half the time since L39. Do the same for the other maps, and keep the picture moving while one loads | assigned |
+| L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | assigned |
+| L60 | Battered things that load late ([L54](server/handoff/L54.md)): a trophy's head or the item on a stand isn't darkened when it was damaged before you arrived. And a check of everything else that changes its look while it's still loading | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -166,14 +183,38 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
-| F47 | A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
 | F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? Do the same hour with a rod, and one harvest of potatoes, now that both can be sold | assigned |
-| F49 | Settings, keys and controller after L41 and L47: give every action another key and play for half an hour with those, then the same with only a controller. Does every text name the right key or button? Then reset everything. In single player and online | assigned |
-| F50 | One big house, as a builder: from an empty spot on Settler's Isle to a furnished house of 300 pieces, given the materials. Does anything vanish, flicker, float or snap wrong while you build, open doors, upgrade, repair, take down and come back after a trip? With a second player looking on ([L46](server/handoff/L46.md) changed how houses are drawn) | assigned |
-| F51 | Dying again, now that L48 is in: a whole raid with a bed at home, a death in the air, in lava, under the sea and between two players. Do the safe seconds feel right, or can they be abused? Do you get everything back? And do the words say what happened? In single player and online | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
+
+### 3: first steps, keys and words
+
+**How it works:** you can be a person or an AI. Jobs marked **play** need no code: play, then write down what went wrong and how it felt. Jobs marked **code**
+are fixes. Do them from top to bottom, and skip what doesn't suit you. Read [Start here](#start-here) once before the first one. For a play job, hand in a short report
+in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bugs-reported-by-testers). For a code job, hand in a pull request. **No GitHub?** Send your notes to CM.
+
+| Job | What to do | Status |
+|---|---|---|
+| H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
+| H2 | **Play.** Settings, keys and controller after L41 and L47: give every action another key and play for half an hour with those, then the same with only a controller. Does every text name the right key or button? Then reset everything. In single player and online | assigned |
+| H3 | **Play.** A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
+| H4 | **Code.** The words of the game: read every text a player can see (people, items, spells, quests, messages from the page and the server). Fix spelling, wrong names, and one thing that has two names. Keep the way each person talks. List what you weren't sure of | assigned |
+| H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | assigned |
+
+### Tim: houses, dying and the map
+
+**How it works:** you can be a person or an AI. Jobs marked **play** need no code: play, then write down what went wrong and how it felt. Jobs marked **code**
+are fixes. Do them from top to bottom, and skip what doesn't suit you. Read [Start here](#start-here) once before the first one. For a play job, hand in a short report
+in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bugs-reported-by-testers). For a code job, hand in a pull request. **No GitHub?** Send your notes to CM.
+
+| Job | What to do | Status |
+|---|---|---|
+| M1 | **Play.** One big house, as a builder: from an empty spot on Settler's Isle to a furnished house of 300 pieces, given the materials. Does anything vanish, flicker, float or snap wrong while you build, open doors, upgrade, repair, take down and come back after a trip? With a second player looking on ([L46](server/handoff/L46.md) changed how houses are drawn) | next |
+| M2 | **Play.** Dying again, now that L48 is in: a whole raid with a bed at home, a death in the air, in lava, under the sea and between two players. Do the safe seconds feel right, or can they be abused? Do you get everything back? And do the words say what happened? In single player and online | assigned |
+| M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
+| M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
+| M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
 
 ### Claude, in CM's project
 
@@ -239,36 +280,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Friends in the same house aren't told about a raid** · for Levi's Claude (L51) · Freddy (played by Claude), 2026-12-24
-  - What I did: four players in one party built one house together. Raids came for the Knight's pieces while all four stood in it
-  - What happened: only the Knight got the warning, "Wave 2 of 2", what was stolen and the report. The other three just saw trolls come and smash the house. By the code each owner also has their own raids, so a shared house can be raided once for every owner
-  - What I expected: that everyone in the party who is there, or who owns a piece of that house, gets the warning and the waves
-  - Class, level and place: all four classes, level 22, Home Island. The raids were started by hand
-  - Browser and device: as above
-- **Feels: a friend who gets your stolen things back isn't told whose they are** · for Levi's Claude (L51) · Freddy (played by Claude), 2026-12-24
-  - What I did: raiders stole a ham from the Knight's chest, and the Druid killed the thief and looted it
-  - What happened: she read "You loot 8 gold coins, a spear, a ham" and kept the Knight's ham. The Knight's report doesn't count it as stolen, so the Knight thinks it's still in the chest
-  - What I expected: "a ham (stolen from Anna)", or a line in the report that a friend has it
-  - Class, level and place: Knight and Druid, level 22, Home Island
-  - Browser and device: as above
-- **Feels: you can't see how your party is doing** · for Levi's Claude (L52) · Freddy (played by Claude), 2026-12-24
-  - What I did: hunted for an hour as a party of four, with a Druid who should heal
-  - What happened: the page never shows a friend's health, though the server sends it (`hpPct`). Nobody gets a line when a member dies, or when the lead passes to somebody else
-  - What I expected: a small list with names and health, and those two lines in the chat
-  - Class, level and place: all four classes, everywhere
-  - Browser and device: as above
-- **A sleeping bag hangs in the air when the floor under it is smashed** · for Levi's Claude (L51) · Freddy (played by Claude), 2026-12-24
-  - What I did: the Druid signed off in her sleeping bag, which stood on a foundation, and the foundation was then smashed
-  - What happened: the bag stays 30 cm above the ground, and she lies on the ground under it
-  - What I expected: that both come down
-  - Class, level and place: Druid, level 22, Home Island
-  - Browser and device: as above
-- **Below half health there is no way to plant, water or harvest, and nothing says why** · for Levi's Claude (L53) · Freddy (played by Claude), 2026-12-24
-  - What I did: farmed as a new level 1 human while rats nibbled at me, then stood in front of a dug plot with potatoes in the bag.
-  - What happened: no prompt came up on any plot. After healing above half health all prompts were back. The same happens while an enemy is within 9 meters.
-  - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
-  - Class, level and place: Human, level 1, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
 - **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
@@ -372,6 +383,7 @@ the rest to Claude in CM's project.
 | Q34 | Buildings on Settler's Isle never go, so 17 big builders fill it for good, even after they stop playing. Should the pieces of somebody who hasn't been on for 90 days start to wear? And should deleted characters go for good after 90 days? ([L38](server/handoff/L38.md)) | needs CM |
 | Q35 | Whoever dies under the sea wakes up under the sea, where the Quara wait. Should they wake on land at the anchor instead? The backpack then stays below until they get a new helmet of the deep ([F43](server/handoff/F43.md)) | needs CM |
 | Q37 | A small button in the Keys tab that empties a key slot, so that an action has no key. OK to add? ([L47](server/handoff/L47.md)) | needs CM |
+| Q38 | Each owner in a shared house has raids of their own, so a house of four can be raided for each of the four. One raid between them? And should decorations and benches on a smashed floor come down too, instead of staying in the air? ([L51](server/handoff/L51.md)) | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -384,6 +396,10 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · L50: Kyra's pirates stand on their ship
+- 2026-12-24 · Levi's Claude · L52: your party on the screen ([705](https://github.com/ChocwitMirk/ChocwitMirk/pull/705))
+- 2026-12-24 · Claude · L53: farming says why ([707](https://github.com/ChocwitMirk/ChocwitMirk/pull/707))
+- 2026-12-24 · Levi's Claude · L51: friends in one house get its raids too ([699](https://github.com/ChocwitMirk/ChocwitMirk/pull/699))
 - 2026-12-24 · Levi's Claude · L48: dying ([696](https://github.com/ChocwitMirk/ChocwitMirk/pull/696))
 - 2026-12-24 · Levi's Claude · L49: four tests no longer fail now and then ([695](https://github.com/ChocwitMirk/ChocwitMirk/pull/695))
 - 2026-12-24 · Levi's Claude · L54: battered furniture and big bases ([697](https://github.com/ChocwitMirk/ChocwitMirk/pull/697))

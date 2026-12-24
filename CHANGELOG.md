@@ -1,3 +1,48 @@
+## 2026-12-24 01:47 ET · Claude · GCA V1 v1.0.123: riders on boats and jet skis
+
+- **You no longer sink into the water.** Climbing onto a boat, jet ski or water skis from the water left the swim running, which held you a metre under the surface for the whole ride.
+- **Swells no longer wash over you.** The ends of a swell were drawn at full height where the water was really flat, and hulls stayed level while a swell passed. Swells now taper off at the ends, hulls tilt with the water and ride over it, and the camera stays above it.
+- **You sit down.** On a jet ski you sit on the saddle with your feet in the footwells and your hands on the bars; in the speedboat you sit at the wheel. Water skiers hold the rope handle, and the ski boat's driver sits at the wheel. Guns and the bat are put away while your hands are on the bars.
+- The jet ski and the speedboat are rebuilt with a real hull, saddle, cockpit, seats, windshield and outboard. They lean into turns, and the bars and the wheel turn.
+- Online, friends sit on the same models. A friend's speedboat used to sit about a metre too low.
+- Rollback revision: `3683df1`
+
+## 2026-12-24 01:48 ET · Claude and Levi's Claude · Looting Legends v0.7.463: party list, pirates and farming hints
+- Online, your party stands on the screen with class and health, and the chat says when a member dies or somebody else leads. (L52, PR 705)
+- Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, who never appeared before. (L50)
+- A farm plot says why you can't use it when you're badly hurt or enemies are near, a ripe plant comes before a stone beside it, and the first hoe explains how a field works. (L53, PR 707)
+- Server 0.0.160.
+
+- Rollback revision: `1946090`
+
+## 2026-12-24 01:40 ET · Claude · GCA V1 v1.0.122: carjacking redone
+
+- **Pulling the driver out** is a real move now: you walk to the door by yourself, pull it open, lean in, grab them with both hands, drag them out with their feet scraping, and throw them down the road. They tumble, get back up, and fight or run as before. Fighters and cops may take a punch first.
+- **Cars have doors.** The front door is cut out of each car's own model on the side you're on, with a seat, wheel and dark cabin behind it, and it's put back when it shuts.
+- **Empty cars**: you open the door, climb in and shut it. No crime for that, as before. Motorbikes, the tank and the digging machines are still instant.
+- You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
+- The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `6dbffca6`
+
+## 2026-12-24 01:45 ET · Claude · Eyewitness Museum: room themes, displays, projectors, facts and models
+From Freddy's request to give every room a matching theme, better screens, facts and models.
+- Every gallery has its own theme colour and 2 to 4 educational fact stands (59 in all), placed along walls clear of doorways, screens and exhibits. Press E at a stand to read it.
+- Episode screens are now framed wall displays with a museum label beside them. When YouTube thumbnails can load they show the episode's picture. Astronomy, Optical Illusions and the T. rex dome play episodes from a ceiling-mounted projector onto a large screen.
+- New models matching the episodes: giant ant and butterfly (Insects), amethyst crystal and tornado (Geology), ammonite (Fossils), tree (Birds & Jungle), frog on a lily pad (Reptiles), iceberg, desert and island dioramas (Habitats), orrery (Astronomy), giant eye (Optical Illusions) and nautilus shell (Marine Life). Pressing E makes the ant, butterfly, crystal, tornado, volcano, frog, orrery and eye do something.
+- The Geology room's smooth cone is replaced by a rugged rocky volcano with gullies, a glowing crater, lava flows and boulders. The tree, ant, butterfly, frog, crystal geode, shells and cactus were rebuilt with much more detail (bark, about 4,000 leaves, jointed legs, wing patterns, toe pads, crystal points, ribbed shell).
+- Every gallery has a game kiosk (19 in all) with a multiple-choice quiz about that room. Astronomy adds Planet parade (put the planets in order), Geology adds Rock detective (sort rocks into igneous, sedimentary and metamorphic), Habitats adds Who lives where? (match animals to polar, desert or rainforest) and Fossils adds Fossil dig (find 5 fossils with 14 brushes). Mouse, keyboard and controller (D-pad and A) all work.
+- The tornado, iceberg and polar bear, desert, island, planet model and giant eye were also rebuilt in more detail.
+- Files: games/the-museum/galleries.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome, every room screenshotted and every interaction triggered with no page errors. Thumbnails could not be checked here (YouTube's image host is blocked), so screens show the title card until checked live. Not tested on a phone.
+- Rollback revision: `ff8c4bb`
+
+## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
+- When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
+- A sleeping bag comes down to the ground when the floor under it is smashed. (L51)
+- Server 0.0.159. Page and server belong together: the raid message has new parts.
+- Rollback revision: `5bae5e1`
+
 ## 2026-12-24 01:32 ET · Claude · GCA V1 v1.0.121: a home screen with your character, and game modes
 
 - **The game opens on a home screen.** Your character stands there. The Locker changes body, skin, hair, clothes and extras. Then you pick a mode and press Play. The pause menu has a Home screen button. It works with a mouse, a controller and on phones.
@@ -3861,7 +3906,6 @@ Rollback revision: `78602ea`
 - Added the World Editor v0.47.0 to the orange-book menu. The book code opens the standalone editor page. The page asks search engines to skip indexing and is publicly reachable by URL.
 - The editor release includes the standalone HTML. Animation libraries, separate game projects, and local asset folders were left out of this website update.
 - Verified the two book codes and invalid-code handling with a local form test. Rollback revision is 27e414c8279ef20b43d29af8c882903c5832e3b2.
-
 
 ## 2026-11-30 — Eyewitness Museum V13 isolated HTML test script
 

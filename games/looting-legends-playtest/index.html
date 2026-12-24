@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.461 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.463 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -705,6 +705,24 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 }
 #quest-hud { position: fixed; top: max(64px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8; max-width: min(320px, 52vw); padding: .55rem .75rem; border: 1px solid #a88154; border-radius: 8px; background: #171d22ee; color: #f7e9d2; font: 600 .78rem/1.45 system-ui, sans-serif; text-align: right; white-space: pre-line; cursor: pointer; }
 #quest-hud:hover, #quest-hud:focus-visible { background: #2b3438; outline: 1px solid #ead7a5; }
+/* L52: your party: a bar for each, under the quest box (--quest-end: its lower edge). On a phone at the left, below the buttons */
+#party-hud { position: fixed; top: calc(var(--quest-end, 136px) + 8px); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 6; width: 220px; display: grid; gap: 4px; pointer-events: none; }
+#party-hud[hidden] { display: none; }
+#party-hud .pm { justify-content: flex-start; gap: 6px; height: 21px; }
+#party-hud .pm b { flex: 0 1 auto; min-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.3; }
+#party-hud .pm small { position: relative; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.3 var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
+#party-hud .pm .how { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+#party-hud .pm.off { opacity: .65; } #party-hud .pm.off > i { filter: grayscale(1); }
+body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
+body.touch #party-hud .pm { height: 17px; padding: 0 7px; gap: 5px; } body.touch #party-hud .pm b { font-size: 11px; } body.touch #party-hud .pm small { font-size: 10px; }
+body.touch:has(#netchat.open) #party-hud { display: none; }
+@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 108px); width: calc(50vw - 34px); } body.touch:has(#party-hud:not([hidden])) #quest-hud { box-sizing: border-box; max-width: 50vw; } body.touch #netchat { --under: 268px; } }
+@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud { width: 312px; grid-template-columns: 1fr 1fr; gap: 2px 4px; } body.touch #netchat { --under: 164px; } }
+@media (max-height: 480px) and (orientation: landscape), (max-width: 620px) and (orientation: portrait) {   /* the chat's lines stay below the party */
+  body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; max-height: max(24px, calc(100dvh - var(--under) - env(safe-area-inset-bottom, 0px) - var(--party-end, 0px) - 6px)); }
+  body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) .ln { flex: none; }
+}
+@media (max-width: 350px) { #party-hud .how.pct { display: none; } }
 </style>
 <style>
 #inv .inv-tabs { display:flex; gap:6px; margin:0 0 12px; }
@@ -920,6 +938,8 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #npc-chat .npc-shop .row button { font-size: 14px; padding: 5px 16px; box-shadow: 0 0 0 2px #6b3d12, inset 0 -2px 0 rgba(120, 60, 0, .35); }
 #npc-chat .npc-shop .row button:disabled { background: linear-gradient(180deg, #8a7a66, #5e5244); border-color: #a8987e; color: #e0d4c0; box-shadow: 0 0 0 2px #3a2e22; text-shadow: none; }
 :is(#npc-prompt,#interaction-prompt), #lock-hint { background: linear-gradient(180deg, #3e2b1d, #22160e); border: 2px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 4px 14px rgba(0, 0, 0, .45); color: #f3e3c0; font: 600 15px var(--ll-serif); }
+/* L53: a line that only says why there is no button here */
+#interaction-prompt.note, body.touch #interaction-prompt.note { pointer-events: none; cursor: default; border-color: #6d5a48; color: #cbbca0; }
 :is(#npc-prompt,#interaction-prompt) kbd { background: var(--ll-gold-btn); color: #3a1d05; font: 700 13px var(--ll-serif); }
 
 /* ---------------- quest log and reports ---------------- */
@@ -14688,8 +14708,9 @@ class PartyNet {
   setFF(on) { this.op({ op: 'ff', on: !!on }); }
 
   // ---- host: decide, then tell everyone
+  _name(id) { return id === 'h' ? this.net.ctx.playerName() : (this.net.remotes.get(id) || {}).name || 'Someone'; }
   hostOp(from, o) {
-    const N = this.net, name = (id) => (id === 'h' ? N.ctx.playerName() : (N.remotes.get(id) || {}).name || 'Someone');
+    const N = this.net, name = (id) => this._name(id);
     const tell = (id, m) => N.sendTo(id, { t: 'pmsg', ...m });
     const p = this.mine(from);
     if (o.op === 'invite') {
@@ -14730,9 +14751,11 @@ class PartyNet {
   hostGone(id) { this.invites.delete(id); if (this.mine(id)) this._remove(id, null); }
   _remove(id, text) {
     const p = this.mine(id); if (!p) return;
+    const led = p.leader === id;
     p.members = p.members.filter((m) => m !== id);
     if (p.leader === id && p.members.length) p.leader = p.members[0];
     if (p.members.length < 2) this.parties = this.parties.filter((q) => q !== p);
+    else if (led) text = `${text ? text + ' ' : ''}${this._name(p.leader)} leads the party now.`;   // L52
     this._broadcast(text, p);
   }
   _broadcast(text, p) {
@@ -17053,6 +17076,7 @@ class ServerNet extends Net {
     this._forgetWild(); this.vitals = null; this.guardSent = 0;
     if (this.building) this.building.clear();
     this.ctx.plots(null); this.ctx.plants(null);
+    this._party({});   // L52: the server says it again if we're still in one
     this.myId = w.you; this.area = w.area; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
@@ -17503,6 +17527,7 @@ class ServerNet extends Net {
     const P = this.party, list = Array.isArray(m.members) ? m.members : [];
     P.parties = list.length ? [{ id: 'server', leader: m.leader, ff: !!m.ff, members: list.map((q) => q.id), names: Object.fromEntries(list.map((q) => [q.id, String(q.name).slice(0, 24)])) }] : [];
     if (list.length) P.invited = null;
+    if (this.ctx.partyList) this.ctx.partyList(m.leader, list);   // L52: the list on the screen
     const sig = JSON.stringify(P.parties) + list.map((q) => q.area);     // it also comes when someone's health or place changes
     if (sig !== this.partySig) { this.partySig = sig; P._changed(); }
   }
@@ -23087,9 +23112,15 @@ class CreatureSim {
   // v0.7.331: a cave floor under the sea (the Home Island sewer) is dry ground: y is the height to check at, if known
   _inCave(x, z, y) { const C = this.world.caves; return !!(C && y != null && C.inBox(x, z, 0.5) && C.under(x, y + 0.6, z)); }
   _deep(x, z, y) { const w = this.world; return !!(w && w.isDeepWater && w.isDeepWater(x, z)) && !this._inCave(x, z, y); }
+  /** L50: on the deck or the gangplank of a ship where creatures live (`decks`: those spawns, app/game/map-spawns.js) */
+  _onDeck(x, z, y) {
+    if (!this.decks?.length || y == null || !this.decks.some((d) => Math.hypot(d.pos[0] - x, d.pos[2] - z) < (d.r || 0) + 20)) return false;
+    const h = this.ground(x, z, y), sea = this.world.waterAt?.(x, z);
+    return h != null && sea !== undefined && h > sea + 0.2 && h > this.world.terrainHeight(x, z) + 0.2;
+  }
   _wet(x, z, y) {
     const w = this.world;
-    if (this._inCave(x, z, y)) return false;
+    if (this._inCave(x, z, y) || this._onDeck(x, z, y)) return false;
     if (w.isDeepWater && w.isDeepWater(x, z)) return true;
     const wl = w.waterAt ? w.waterAt(x, z) : undefined;
     return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
@@ -25653,6 +25684,11 @@ class Hud {
     button.addEventListener('click', open);
     this.d.body.append(button);
     this.questButton = button;
+    this.edge(button, '--quest-end');   // L52: the party stands below it
+  }
+  /** keeps the lower edge of something on the screen in a CSS variable, for what stands below it */
+  edge(el, name) {
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (el.offsetHeight) this.d.body.style.setProperty(name, el.offsetTop + el.offsetHeight + 'px'); }).observe(el);
   }
 
   questSummary(place, safety, task, device) {
@@ -42359,6 +42395,14 @@ function awayFromStairs(world, feet, s) {
   ds.sort((a, b) => b - a);
   return ds.length ? { ...s, r: r0 + 12, feet: near, clear: Math.min(STAIRS_CLEAR, ds[Math.floor(ds.length * 0.3)]) } : s;
 }
+/** L50: a spawn on a ship: over water, with a deck at about its own height, where its creatures stand (Kyra's pirates) */
+function onDeck(world, s) {
+  if (s.cave || !s.pos || !Number.isFinite(s.pos[1]) || !world.surfaceAt) return false;
+  const [x, y, z] = s.pos, sea = world.waterAt?.(x, z), h = world.surfaceAt(x, z, y + 0.5).h;
+  return sea !== undefined && world.terrainHeight(x, z) < sea - 0.5 && h > sea + 0.5 && Math.abs(h - y) < 1;
+}
+/** how a creature of a spawn in a cave or on a deck finds its place: on that floor, not on the ground above or below */
+const floorSpot = (s) => (s.inCave || s.deck ? { maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: !!s.inCave } : { maxR: 6, allowRoof: false });
 /** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
 function mapSpawnList({ areaKey, world, meta, spawn }) {
   const list = [...((meta && meta.spawns) || [])];
@@ -42402,7 +42446,7 @@ function mapSpawnList({ areaKey, world, meta, spawn }) {
   const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
   const feet = stairFeet(world, meta);
   return list.map((s) => (s.pos ? caveFloor(world, s) : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
-    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }))
+    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), deck: onDeck(world, s) }))
     .map((s) => (s.inCave && !s.sewer ? awayFromStairs(world, feet, s) : s));
 }
 
@@ -42442,7 +42486,7 @@ function caveSpawnBlocked(world, veins, spot, spawn) {
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
 }
 
-return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
+return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get floorSpot() { return floorSpot; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
 })();
 
 // ===== app/game/build.js
@@ -43151,6 +43195,27 @@ class Build {
     }
     return false;
   }
+  /** a bed or sleeping bag whose floor is gone, but so near the ground that it stays: it has to come down. `gone`: the pieces
+   *  that went; without it (nobody saw them go), any that hangs in the air */
+  adrift(p, gone) {
+    if (!SLEEP_KINDS.has(p.kind)) return false;
+    const holds = (q) => this.isCell(q) && near(this.top(q), p.y) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2;
+    return (gone ? gone.some(holds) : p.y - this.world.terrainHeight(p.x, p.z) > 0.25) && !this.pieces.some(holds);
+  }
+  /** beds and sleeping bags whose floor is gone come down to the ground (see adrift) */
+  bedsDown(gone) {
+    for (const q of [...this.pieces]) if (this.adrift(q, gone)) { this.removePiece(q); q.y = +this.world.terrainHeight(q.x, q.z).toFixed(3); this.addPiece(q, false); }
+  }
+  /** everything without support falls, and beds come down to the ground. Returns how many pieces fell. (One piece gone: fallAround) */
+  collapse() {
+    let fell = 0;
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); fell++; changed = true; }
+    }
+    this.bedsDown();
+    return fell;
+  }
   // a ceiling rests on a wall under an edge or a pillar under a corner, or reaches out up to two cells from one that does (as in ARK)
   ceilingHeld(p, live, depth, seen) {
     seen.add(p);
@@ -43710,9 +43775,9 @@ class Build {
     if (this.onDestroyed) this.onDestroyed(p, why, fell);
   }
   /** L54: after piece p is gone, whatever it held up falls, and what that held up. Returns how many. Only what p can have held is
-   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. */
+   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. Beds come down. */
   fallAround(p) {
-    let fell = 0; const all = this.pieces;
+    const all = this.pieces, down = [p];
     for (let last = [p]; last.length;) {
       const near = (q, d) => last.some((r) => Math.hypot(q.x - r.x, q.z - r.z) < d && Math.abs(q.y - r.y) < 4), close = all.filter((q) => near(q, 11));
       const gone = close.filter((q) => {
@@ -43721,17 +43786,14 @@ class Build {
         try { return !this.supported(q); } finally { this.pieces = all; }
       });
       for (const q of gone) this.removePiece(q);
-      fell += gone.length; last = gone;
+      down.push(...gone); last = gone;
     }
-    return fell;
+    this.bedsDown(down);
+    return down.length - 1;
   }
   // whatever lost its support while the area wasn't loaded (an offscreen raid) comes down now
   settle() {
-    let fell = 0;
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); fell++; changed = true; }
-    }
+    const fell = this.collapse();
     if (fell) this.save();
     return fell;
   }
@@ -44752,7 +44814,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.461';   // v0.7.461: dying (L48), battered furniture and big bases (L54)
+const VERSION = '0.7.463';   // v0.7.463: your party on the screen (L52), Kyra's pirates (L50), farming says why (L53)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -48975,7 +49037,7 @@ class Raids {
       L.lost.damaged = L.had.filter(([p, hurt]) => now.has(p) && (p.hurt || 0) > hurt).length;
     }
     const rep = { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
-      stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged };
+      stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged, ...(L.saved && { saved: L.saved }) };   // `saved`: the server's (server/src/raids.mjs)
     this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
     this.s.done.push(L.id); this.s.done = this.s.done.slice(-50);
     if (this.s.pending && this.s.pending.id === L.id) this.s.pending = null;
@@ -49054,6 +49116,7 @@ class Raids {
     if (pend.before) {   // v0.7.404: the part of the raid you saw before you left
       const B = pend.before;
       rep.stolen.push(...B.stolen); rep.destroyed += B.destroyed || 0; rep.damaged += B.damaged || 0; rep.animals += B.animals || 0; rep.killed = B.killed || 0;
+      if (B.saved) rep.saved = B.saved;
       this.s.reports = this.s.reports.filter((r) => r.id !== B.id);
     }
     rep.unseen = true;
@@ -49758,7 +49821,7 @@ const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge } = __M["app/game/lava-edge.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
-const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
+const { floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -54186,6 +54249,7 @@ function attachMapSpawns() {
       if (!q.type) console.warn('Map spawn: no game creature for "' + q.creature + '" (' + q.name + ')');
       return !!q.type;
     });
+  creatures.decks = mapSpawns.filter((q) => q.deck);
 }
 // v0.7.124 (owner): deer and nomads spread out over their whole island. v0.7.419: the rule is in app/game/map-spawns.js, shared with the server
 const spreadSpot = (s, P) => spreadSpotOf(s, {
@@ -54218,16 +54282,15 @@ function updateMapSpawns(dt) {
     if (s.chance != null && Math.random() * 100 >= s.chance) { s.dueAt.push(now + (s.respawn || 60)); continue; }
     // a spot inside the spawn circle, on land, out of your sight line if it can be
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (s.r || 10);
-    const spot = !s.inCave && spreads(s.creature) ? spreadSpot(s, P) : s.inCave
-      ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
-      : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
+    const spot = !s.inCave && spreads(s.creature) ? spreadSpot(s, P)
+      : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, ...spawnFloor(s) });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
     if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
-    if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
+    if (!s.inCave && !s.deck && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
     M('map spawn: ' + s.type);
-    creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
+    creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave || s.deck ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
       .catch((e) => console.warn('map spawn', s.type, e)).finally(() => { s.loading--; });
     break;                                                // one new creature per tick
   }
@@ -54300,9 +54363,13 @@ function holdTool(it, kind) {
   if (catchNet.out) putNetAway();
   if (fishing.mode) fishing.putAway();
   heldTool.it = it; heldTool.kind = kind; updateGear();
-  hud.toast(kind === 'hoe'
+  // L53: the first time, how a field works
+  const first = kind === 'hoe' && !seenTip('field');
+  hud.toast(first
+    ? `How a field works: dig plots with ${attackKeyName()}, plant seeds or a crop in them, water them, and harvest when they're ripe. Watered plots grow while you're away.`
+    : kind === 'hoe'
     ? `${FT.toolName(inv.L, 'hoe')} in hand. The gold squares show where it digs: walk to line them up, then ${attackKeyName()} to dig. Use it again to put it away.`
-    : `${FT.toolName(inv.L, 'axe')} in hand. Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`, 3);
+    : `${FT.toolName(inv.L, 'axe')} in hand. Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`, first ? 7 : 3);
   return null;
 }
 function putToolAway() { heldTool.it = null; heldTool.kind = null; for (const m of heldTool.marks) m.visible = false; updateGear(); }
@@ -57122,6 +57189,31 @@ function partyExpSplit(xp, c) {
   return share;
 }
 
+// ---- L52: the party on the screen, online: who leads (★), class and health. The server says it once a second at most
+const partyHud = { el: null, key: '', rows: [] };
+function partyList(leader, list) {
+  const H = partyHud;
+  if (!H.el) { if (!list.length) return; H.el = document.createElement('div'); H.el.id = 'party-hud'; H.el.setAttribute('aria-label', 'Your party'); document.body.append(H.el); hud.edge(H.el, '--party-end'); }
+  H.el.hidden = !list.length;
+  const key = JSON.stringify([leader, ...list.map((q) => [q.id, q.name, q.vocation])]);
+  if (key !== H.key) {   // somebody came, went or leads now; otherwise only the bars move
+    H.key = key;
+    H.rows = list.map((q) => {
+      const el = document.createElement('div'), bar = document.createElement('i'), name = document.createElement('b'), cls = document.createElement('small'), how = document.createElement('small');
+      name.textContent = (q.id === leader ? '★ ' : '') + String(q.name).slice(0, 24); cls.textContent = (CLASS_KIT[q.vocation] || CLASS_KIT.none).cls;       el.append(bar, name, cls, how);
+      return { el, bar, how };
+    });
+    H.el.replaceChildren(...H.rows.map((q) => q.el));
+  }
+  list.forEach((q, i) => {
+    const { el, bar, how } = H.rows[i], pct = Math.max(0, Math.min(100, +q.hpPct || 0));
+    el.className = 'vbar hp pm' + (pct < 20 ? ' low' : pct < 50 ? ' mid' : '') + (q.online && q.area === net.area ? '' : ' off');
+    bar.style.width = pct + '%';
+    const word = !q.online ? 'away' : !pct ? 'fallen' : q.area !== net.area ? 'far off' : '';
+    how.textContent = word || pct + '%'; how.className = word ? 'how' : 'how pct';
+  });
+}
+
 // ---- the party in your inventory
 function partyHtml() {
   if (!net || !net.on) return '';
@@ -57368,7 +57460,7 @@ function seedToPlant() {
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
-  if (crops.ripe(p)) return { label: 'Harvest the ' + CROPS[p.crop].name, run: () => {
+  if (crops.ripe(p)) return { harvest: true, label: 'Harvest the ' + CROPS[p.crop].name, run: () => {
     const r = crops.act({ type: 'harvest', id: p.id, by: playerId() });
     if (!r.ok) { if (r.msg) hud.toast(r.msg, 1.6); return; }
     giveHarvest(r);
@@ -58319,6 +58411,17 @@ function takeContext(o) {
 // v0.7.438 (Freddy): the prompt says what the button does. The person's own prompt used to stay up when something closer, or a
 // training station, had the button.
 npcs.otherFirst = () => !build.active && !health.dead && !!curAct && !curAct.talk;
+// L53 (Freddy): what keeps the button for your heal: enemies after you, or less than half your health
+function inTrouble(P) {
+  if (creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return 'enemies';
+  return health.hp < health.max * 0.5 ? 'hurt' : '';
+}
+// at a plot you could work, the line that stands where the prompt would be: why there is no button. Asked only while nothing has the button
+function plotNote(P) {
+  const why = inTrouble(P);
+  if (!why || !farmContext(P)) return '';
+  return why === 'enemies' ? 'No farming with enemies near' : 'Too badly hurt to farm. Heal to half your health first';
+}
 function interaction() {
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -58361,6 +58464,7 @@ function interaction() {
   { const sv = seaContext(P); if (sv) return sv; }   // v0.7.296: boats, ferries, ships to other islands, drawbridges
   { const ld = lockedDoor(P); if (ld) return { label: 'Try the door', run: () => hud.toast('The door is locked. Nobody answers.', 1.8) }; }
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
+  { const fc = farmContext(P); if (fc && fc.harvest && !inTrouble(P)) return fc; }   // L53: a stone or mushroom beside a ripe plant doesn't take the button
   { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (aimed) return aimed;
@@ -58368,7 +58472,7 @@ function interaction() {
   if (nearPhoenixChest()) return { label: 'Open the phoenix chest', run: () => openPhoenixChest() };   // v0.7.156
   { const sd = supplyContext(P); if (sd) return sd; }   // v0.7.352: ARK-style supply drops
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
-  if (health.hp < health.max * 0.5 || creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return null;
+  if (inTrouble(P)) return null;   // L53: a plot says why (plotNote)
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
   { const bb = build.berryAhead(P.x, P.z, ctrl.facing);   // v0.7.82: Tibia blueberry bush (2785)
     if (bb) return { label: 'Pick blueberries', run: () => { const n = build.pickBerries(bb); if (n) spellFx.text(chestPos(2.1), `+${n} blueberries`, '#7fb8ff', { h: 0.16 }); } }; }
@@ -58805,12 +58909,13 @@ document.head.appendChild(panelCss);
 { const th = document.getElementById('ll-theme'); if (th) document.head.appendChild(th); }
 const mkDiv = (id) => { const d = document.createElement('div'); d.id = id; d.hidden = true; document.body.appendChild(d); return d; };
 const raidBannerEl = mkDiv('raid-banner'), pvpEl = mkDiv('pvp-status'), zmEl = mkDiv('zm-hud'), reportEl = mkDiv('ll-report');
+const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function raidBanner(p, secs, home) {
   if (!p) { raidBannerEl.hidden = true; return; }
   raidBannerEl.hidden = false;
-  const T = RAID_TYPES[p.type];
-  const html = p.away && !home ? `WARNING — YOUR HOME IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching your farm on the Home Island. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
-    : `${T.name} approaching your farm!<small>Attack in ${fmtTime(secs)}</small>`;
+  const T = RAID_TYPES[p.type], farm = p.whose ? `${escHtml(p.whose)}'s farm` : 'your farm';     // `whose`: a friend's, online (L51)
+  const html = p.away && !home ? `WARNING — ${p.whose ? 'A HOUSE YOU BUILT ON' : 'YOUR HOME'} IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching ${farm} on the Home Island. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
+    : `${T.name} approaching ${farm}!<small>Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
 const reportQueue = [];      // v0.7.405: reports that came while another was open: shown one after the other
@@ -58837,15 +58942,19 @@ function askFirst(title, text, yes, no, run) {
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
   el.querySelector('[data-a="no"]').focus();
 }
-function raidReport(r, live) {
+function raidReport(r, live, whose = '') {      // whose: the friend whose farm it was (online, L51)
+  const who = escHtml(whose);
   const took = new Map();   // several raiders may have run off with the same thing
   for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
   const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
-  showReport(live ? 'RAID OVER' : 'YOUR FARM WAS RAIDED', [
-    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: 'You left' }[r.outcome] || r.outcome]] : []),
-    ['Stolen from your stash', goods], ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
+  // what a killed raider had taken: a friend has it, or it was on the body (you get told if a friend takes it later)
+  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
+  showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
+    ...(who && live ? [['Farm', `${who}'s`]] : []),
+    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
+    [`Stolen from ${who ? who + '\'s' : 'your'} stash`, goods], ...(saved ? [['Got back from the raiders', saved]] : []), ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
-  ], live ? '' : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
+  ], live ? '' : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
 }
 function pvpStatus() {
   const e = pvp.eyes('me');
@@ -59263,6 +59372,7 @@ net = new (ONLINE ? ServerNet : Net)({
 });
 net.installFx(spellFx, runeFx);
 invUI.partyHtml = () => partyHtml(); invUI.onParty = (a) => onPartyAction(a);   // v0.7.158
+net.ctx.partyList = partyList;
 net.party.onChange = () => { if (invUI.open) invUI.render(); };
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
@@ -59352,22 +59462,23 @@ if (ONLINE) {
   creatures.spawn = () => new Promise(() => {});      // anything that would add one of ours just never gets it
   adventurers.update = () => {};
   // the server's raids in the game's own windows: the countdown, what a raider takes, and the report at the end
-  let raidWarn = null;
+  const raidWarns = new Map();     // whose farm ('' is yours, L51) -> its warning. The one that comes first is shown
   raids.update = () => {
-    if (raidWarn && raids.over()) { raidWarn = null; raidBanner(null); }   // you sailed away for good
-    if (!raidWarn) return;
-    const secs = (raidWarn.at - Date.now()) / 1000;
-    if (secs <= 0) { raidWarn = null; if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
-    raidBanner(raidWarn, secs, areaKey === RAID_CONFIG.home);
+    if (!raidWarns.size) return;
+    if (raids.over()) raidWarns.clear();   // you sailed away for good
+    for (const [whose, w] of raidWarns) if (w.at <= Date.now()) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
+    const next = [...raidWarns.values()].sort((a, b) => a.at - b.at)[0];
+    raidBanner(next, next && (next.at - Date.now()) / 1000, areaKey === RAID_CONFIG.home);
   };
   net.ctx.raid = (m) => {
-    if (m.warn && RAID_TYPES[m.warn.type]) { raidWarn = { type: m.warn.type, away: !!m.warn.away, at: Date.now() + m.warn.secs * 1000 }; raids.ctx.sfx(); }
+    if (m.warn && RAID_TYPES[m.warn.type]) { raidWarns.set(m.whose || '', { type: m.warn.type, whose: m.whose, away: !!m.warn.away, at: Date.now() + m.warn.secs * 1000 }); raids.ctx.sfx(); }
+    if (m.off && raidWarns.delete(m.whose || '') && !raidWarns.size) raidBanner(null);      // called off
     if (m.start) raids.ctx.sfx();                      // they are here
     if (m.stole) {
       const c = creatures.list.find((r) => r.mirror === m.stole.nid), it = itemById(m.stole.id);
       if (c) spellFx.text({ x: c.x, y: c.y + (c.height || 1) + 0.3, z: c.z }, `stole ${m.stole.n} ${it ? it.name : 'things'}`, '#ffd34a', { h: 0.16, life: 1.6 });
     }
-    if (m.report) raidReport(m.report, !!m.live);
+    if (m.report) raidReport(m.report, !!m.live, m.whose);
   };
   inv.addSkillTry = inv.addManaSpent = inv.addExp = () => 0;   // `stats` and `skill` bring these
   { const magicStep = updateMagic; updateMagic = (dt) => {
@@ -61774,7 +61885,9 @@ function updateLoot(dt) {
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
   const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
-  lootPrompt.hidden = !act;
+  const note = !act && !curAct && !npcs.talking && !build.active && !health.dead && npcs.prompt.hidden ? plotNote(ctrl.pos) : '';   // L53
+  lootPrompt.hidden = !act && !note;
+  lootPrompt.classList.toggle('note', !!note);
   build.second = !build.demo && !(act && act.loot) && (!!act || !npcs.prompt.hidden);   // L44: this comes first, and demolishing goes small below it
   build.prompt.classList.toggle('second', build.second);
   placeBuildPanel();
@@ -61786,7 +61899,7 @@ function updateLoot(dt) {
     const key = input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
-  }
+  } else if (note && lootPrompt.dataset.t !== note) { lootPrompt.dataset.t = note; lootPrompt.textContent = note; }
 }
 
 // v0.7.146 (owner: "throwing rocks out into the waters should make a splash, if you throw it at the perfect angle you can get them
