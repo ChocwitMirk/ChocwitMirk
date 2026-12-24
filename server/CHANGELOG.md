@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.163 (2026-12-24)
+
+- The safe seconds after dying survive a new connection for two minutes (`rising` in `players.mjs`, M2).
+
 ## 0.0.162 (2026-12-24)
 
 - Raids: friends who come late get `start` too, and co-owners who signed off get the report in their saved character. `saved[].owner` in the report: the owner took it back (L57).
