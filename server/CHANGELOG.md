@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.161 (2026-12-24)
+
+- What somebody loses over deep water lies on the nearest shore that leads somewhere: `shore()` in the game's `lava-edge.js`, `lost.washed` in `died` (L55). Furniture finds the floor with the game's `Build.over()`, so also in the corners. New places for three rowboats.
+
 ## 0.0.160 (2026-12-24)
 
 - Creatures can live on a ship's deck (`deck` in a spawn, `floorSpot()` in the game's `map-spawns.js`): Kyra's pirates (L50). The `party` list says 0 health while a member lies dead, and the chat who died and who leads (L52).

@@ -30,7 +30,8 @@ test('a cliff and the shallows give no gold nuggets or gems, however good the to
 
 test('the testing keys only work with the developer window on', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
-  for (const m of page.matchAll(/takeUiEdge\('(equip|god)'\)([^)]*)\)/g)) assert.match(m[2], /isDev\(/, m[1]);
+  assert.match(page, /takeUiEdge\('god'\) && \(isDev\(\)/); assert.match(page, /takeUiEdge\('equip'\)\) \{\s+if \(isDev\(\)\) setLoadout\(/);
+  assert.equal([...page.matchAll(/setLoadout\(state\.loadout \+ 1\)/g)].length, 1); assert.equal([...page.matchAll(/setGod\(!state\.god\)/g)].length, 1);
 });
 
 const world = await createWorld({ game, startArea: 'lootalulu', keys: ['lootalulu', 'newisland'] });
