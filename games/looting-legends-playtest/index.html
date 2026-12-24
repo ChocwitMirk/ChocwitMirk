@@ -23087,9 +23087,15 @@ class CreatureSim {
   // v0.7.331: a cave floor under the sea (the Home Island sewer) is dry ground: y is the height to check at, if known
   _inCave(x, z, y) { const C = this.world.caves; return !!(C && y != null && C.inBox(x, z, 0.5) && C.under(x, y + 0.6, z)); }
   _deep(x, z, y) { const w = this.world; return !!(w && w.isDeepWater && w.isDeepWater(x, z)) && !this._inCave(x, z, y); }
+  /** L50: on the deck or the gangplank of a ship where creatures live (`decks`: those spawns, app/game/map-spawns.js) */
+  _onDeck(x, z, y) {
+    if (!this.decks?.length || y == null || !this.decks.some((d) => Math.hypot(d.pos[0] - x, d.pos[2] - z) < (d.r || 0) + 20)) return false;
+    const h = this.ground(x, z, y), sea = this.world.waterAt?.(x, z);
+    return h != null && sea !== undefined && h > sea + 0.2 && h > this.world.terrainHeight(x, z) + 0.2;
+  }
   _wet(x, z, y) {
     const w = this.world;
-    if (this._inCave(x, z, y)) return false;
+    if (this._inCave(x, z, y) || this._onDeck(x, z, y)) return false;
     if (w.isDeepWater && w.isDeepWater(x, z)) return true;
     const wl = w.waterAt ? w.waterAt(x, z) : undefined;
     return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
@@ -42359,6 +42365,14 @@ function awayFromStairs(world, feet, s) {
   ds.sort((a, b) => b - a);
   return ds.length ? { ...s, r: r0 + 12, feet: near, clear: Math.min(STAIRS_CLEAR, ds[Math.floor(ds.length * 0.3)]) } : s;
 }
+/** L50: a spawn on a ship: over water, with a deck at about its own height, where its creatures stand (Kyra's pirates) */
+function onDeck(world, s) {
+  if (s.cave || !s.pos || !Number.isFinite(s.pos[1]) || !world.surfaceAt) return false;
+  const [x, y, z] = s.pos, sea = world.waterAt?.(x, z), h = world.surfaceAt(x, z, y + 0.5).h;
+  return sea !== undefined && world.terrainHeight(x, z) < sea - 0.5 && h > sea + 0.5 && Math.abs(h - y) < 1;
+}
+/** how a creature of a spawn in a cave or on a deck finds its place: on that floor, not on the ground above or below */
+const floorSpot = (s) => (s.inCave || s.deck ? { maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: !!s.inCave } : { maxR: 6, allowRoof: false });
 /** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
 function mapSpawnList({ areaKey, world, meta, spawn }) {
   const list = [...((meta && meta.spawns) || [])];
@@ -42402,7 +42416,7 @@ function mapSpawnList({ areaKey, world, meta, spawn }) {
   const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
   const feet = stairFeet(world, meta);
   return list.map((s) => (s.pos ? caveFloor(world, s) : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
-    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }))
+    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), deck: onDeck(world, s) }))
     .map((s) => (s.inCave && !s.sewer ? awayFromStairs(world, feet, s) : s));
 }
 
@@ -42442,7 +42456,7 @@ function caveSpawnBlocked(world, veins, spot, spawn) {
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
 }
 
-return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
+return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get floorSpot() { return floorSpot; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
 })();
 
 // ===== app/game/build.js
@@ -49777,7 +49791,7 @@ const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge } = __M["app/game/lava-edge.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
-const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
+const { floorSpot, mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -54205,6 +54219,7 @@ function attachMapSpawns() {
       if (!q.type) console.warn('Map spawn: no game creature for "' + q.creature + '" (' + q.name + ')');
       return !!q.type;
     });
+  creatures.decks = mapSpawns.filter((q) => q.deck);
 }
 // v0.7.124 (owner): deer and nomads spread out over their whole island. v0.7.419: the rule is in app/game/map-spawns.js, shared with the server
 const spreadSpot = (s, P) => spreadSpotOf(s, {
@@ -54237,16 +54252,15 @@ function updateMapSpawns(dt) {
     if (s.chance != null && Math.random() * 100 >= s.chance) { s.dueAt.push(now + (s.respawn || 60)); continue; }
     // a spot inside the spawn circle, on land, out of your sight line if it can be
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (s.r || 10);
-    const spot = !s.inCave && spreads(s.creature) ? spreadSpot(s, P) : s.inCave
-      ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
-      : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
+    const spot = !s.inCave && spreads(s.creature) ? spreadSpot(s, P)
+      : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, ...floorSpot(s) });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
     if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
-    if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
+    if (!s.inCave && !s.deck && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
     M('map spawn: ' + s.type);
-    creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
+    creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave || s.deck ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
       .catch((e) => console.warn('map spawn', s.type, e)).finally(() => { s.loading--; });
     break;                                                // one new creature per tick
   }
