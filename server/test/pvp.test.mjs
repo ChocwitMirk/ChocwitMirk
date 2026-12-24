@@ -184,6 +184,21 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   assert.notEqual(run(), 'speed');
   b.to(WILD[0], WILD[1] + 1);
 
+  // holding every message back for 5 s doesn't make 5 s of blows land in one moment, for a chosen target or whoever stands in the way
+  for (const target of [() => ({ player: a.id }), (rat) => ({ nid: rat.nid })]) {
+    const rat = ctx.creatures.get('rookgaard').add('Rat', WILD[0] + 0.5, WILD[1], 0, a.me.pos.y); rat.hp = 1e6;
+    c.to(WILD[0], WILD[1] + 6); a.to(...WILD); b.to(WILD[0] + 1, WILD[1]); b.me.pos.yaw = -Math.PI / 2; b.me.combo = null; b.me.lastBlow = b.me.lastShot = 0;
+    a.me.character.hp = 150; c.got.length = 0;
+    await new Promise((r) => setTimeout(r, 700));
+    b.me.heardAt = Date.now() - 5000;
+    for (let i = 0; i < 20; i++) b.send({ t: 'attack', target: target(rat), kind: 'melee', move: 'slashR' });
+    await new Promise((r) => setTimeout(r, 300));
+    const n = c.got.filter((m) => m.t === 'hit' && m.to.player === a.id).length;
+    assert.ok(n >= 1 && n <= 5, `${n} blows in one moment`);
+    ctx.creatures.get('rookgaard').remove(rat); a.me.character.hp = 150;
+  }
+  c.to(WILD[0] + 1, WILD[1]);
+
   // in a party only with friendly fire on, and without marks; pulling the plug doesn't save anyone
   const say = (p, text) => p.send({ t: 'chat', ch: 'say', text });
   b.to(WILD[0], WILD[1] + 1); say(b, '/party invite Cecilia'); await until('invited', () => c.got.some((m) => m.t === 'pinv')); say(c, '/party join');
