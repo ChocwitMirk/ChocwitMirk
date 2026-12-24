@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.168 (2026-12-24)
+
+- The game page lets go of what it no longer shows (L56). New tool: `tools/page-hour.mjs`.
+
 ## 0.0.167 (2026-12-24)
 
 - The map of Kyra: 27 walls reach the ground (M3).

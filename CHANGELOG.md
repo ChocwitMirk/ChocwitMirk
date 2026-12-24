@@ -1,3 +1,9 @@
+## 2026-12-24 04:09 ET · Claude · Looting Legends v0.7.471: a long evening no longer fills the memory
+- Every player who left stayed in the memory of everybody who had seen them, about 8 MB each. They are let go now, and so are old outfits, creatures' weapons and speech, and holes shaped to the ground. (L56, PR 731)
+- An hour of play doesn't make the page slower, on High or on Low.
+- Server 0.0.168.
+- Rollback revision: `7b91cb7`
+
 ## 2026-12-24 04:04 ET · Claude · Looting Legends v0.7.470: Kyra's walls reach the ground
 - 27 walls on Kyra's slopes hung up to 3 m in the air at one end. They reach the ground now, with their tops where they were. (M3, PR 730)
 - This changed `New_Island.cmworld`: open the new file in the World Editor before changing Kyra again.
