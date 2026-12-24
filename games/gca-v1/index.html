@@ -37954,6 +37954,190 @@ function gcaWestCity(data){
   const info={blocks:units.size,objects:objs,templates:tpl.length,raised,hRoad,hBlock};window.gcaWestInfo=info;
   W.units=[...units.values()];
   return info;}
+// ===================== v1.0.112: Hip Hugger district on the south peninsula =====================
+// The Hip Hugger and Glitch Lanes sit on open grass south of the ring highway. This lays downtown-style
+// streets, sidewalks, crossings, shops and parking round them, and ties the new grid to Main St, the
+// ring highway crossing, and spur 22. Venue doors stay open. Done on the map data before the world is
+// built, like Peak City, so traffic, people, kerbs and the town map all see the new streets.
+function gcaHipDistrict(data){
+  const M=data.meta,G=data.gca,L=M&&M.libraryObjects,n=M&&M.n,cs=M&&M.cs,o=-(M&&M.half),H=data.heights,C=data.colors;
+  if(!M||!G||!L||!H||!n)return null;
+  const wl=M.water||0,idx=(i,j)=>j*n+i,vi=x=>Math.round((x-o)/cs);
+  const hAt=(x,z)=>{const i=Math.max(0,Math.min(n-1,vi(x))),j=Math.max(0,Math.min(n-1,vi(z)));return H[idx(i,j)];};
+  const dry=(x,z)=>hAt(x,z)>wl+.85;
+  const NS=[1612,1672,1732,1792,1852],EW=[86,140,230,266];
+  const ST='builtin_city-citypack-streets',TS=[.924,1,.924],K=+(G.kerbY||2.31)+.025;
+  const add=(lib,part,name,x,y,z,yaw,s,col,veh)=>L.push({lib,part,name,position:[x,y,z],rotation:[0,yaw||0,0],scale:s||[1,1,1],collision:col||'none',vehicle:!!veh});
+  function distRoad(id,x,z){
+    const r=(G.roads||[]).find(q=>q.id===id);if(!r||!r.pts||r.pts.length<2)return 1e9;
+    let best=1e9;const pts=r.pts;
+    for(let i=1;i<pts.length;i++){const ax=pts[i-1][0],az=pts[i-1][2],bx=pts[i][0],bz=pts[i][2],dx=bx-ax,dz=bz-az,LL=dx*dx+dz*dz,t=LL?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/LL)):0;
+      best=Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t));}
+    return best;}
+  const onRing=(x,z,pad)=>distRoad('ring',x,z)<8+(pad||0);
+  const onSpur=(x,z,pad)=>distRoad('spur22',x,z)<5+(pad||0)||distRoad('c22_in',x,z)<4+(pad||0)||distRoad('c22_out',x,z)<4+(pad||0);
+  const club=(x,z)=>x>1736&&x<1772&&z>164&&z<206;
+  const bowl=(x,z)=>x>1636&&x<1662&&z>196&&z<222;
+  const doorHH=(x,z)=>Math.abs(x-1754)<4.2&&z>191&&z<208;
+  const doorGL=(x,z)=>x>1655&&x<1670&&Math.abs(z-209)<4.2;
+  const lotPad=(x,z)=>(x>1688&&x<1716&&z>98&&z<126)||(x>1808&&x<1836&&z>234&&z<260)||(x>1738&&x<1786&&z>198&&z<224)||(x>1618&&x<1640&&z>198&&z<224);
+  const reserved=(x,z)=>club(x,z)||bowl(x,z)||doorHH(x,z)||doorGL(x,z)||lotPad(x,z);
+  const nearEW=z=>EW.some(e=>Math.abs(z-e)<7);
+  const nearNS=x=>NS.some(e=>Math.abs(x-e)<7);
+  const onStreet=(x,z)=>{
+    if(Math.abs(x-1612)<6.2&&z>=24&&z<=58)return true;
+    if(Math.abs(x-1612)<6.2&&z>=62&&z<=82)return true;
+    for(const xc of NS)if(Math.abs(x-xc)<6.2&&z>=80&&z<=272)return true;
+    for(const zc of EW)if(Math.abs(z-zc)<6.2&&x>=1606&&x<=1894)return true;
+    if(z>=80&&z<=92&&x>=1852&&x<=1894)return true;
+    if(z>=134&&z<=146&&x>=1852&&x<=1894)return true;
+    if(z>=224&&z<=236&&x>=1852&&x<=1870)return true;
+    if(Math.abs(x-1732)<6.2&&z>=266&&z<=308)return true;
+    if(Math.abs(x-1792)<6.2&&z>=266&&z<=296)return true;
+    return false;};
+  // ---------- downtown templates ----------
+  const GENERIC=/^(Pavement|Street light|Shop|House|Tree|Downtown building|Parking lot)$/;
+  const inR=(q,x0,z0,x1,z1)=>q.position&&q.position[0]>=x0&&q.position[0]<x1&&q.position[2]>=z0&&q.position[2]<z1;
+  const tpl=[];
+  for(let i=0;i<10;i++)for(let j=0;j<13;j++){
+    const x0=1306+60*i,z0=-706+60*j,all=L.filter(q=>inR(q,x0+12,z0+12,x0+60,z0+60));
+    if(!all.length||all.some(q=>!q.vehicle&&!GENERIC.test(q.name||'')))continue;
+    const keep=all.filter(q=>!q.vehicle&&!(q.lib==='builtin_city-cartocity-buildings'&&q.part===14));
+    if(keep.filter(q=>/^(Shop|House|Downtown building)$/.test(q.name)).length<3)continue;
+    tpl.push({x0,z0,keep});}
+  if(!tpl.length)return null;
+  let seed=112;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  let objs=0,blocks=0,roads=0;
+  const placed=[];
+  const mark=(x,z,r)=>placed.push({x,z,r});
+  const hit=(x,z,r)=>placed.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r);
+  // ---------- flatten the peninsula grid ----------
+  const hRoad=1.96,hBlock=2.31;
+  for(let x=1596;x<=1904;x+=cs)for(let z=22;z<=318;z+=cs){
+    if(!dry(x,z)&&hAt(x,z)<wl+.4)continue;
+    if(onSpur(x,z,2)|| (onRing(x,z,1)&&Math.abs(x-1612)>8))continue;
+    const i=vi(x),j=vi(z);if(i<0||j<0||i>=n||j>=n)continue;const k=idx(i,j);
+    if(onStreet(x,z)|| (Math.abs(x-1612)<8&&z>=24&&z<=86)){
+      H[k]=hRoad;if(C){C[k*3]=62;C[k*3+1]=64;C[k*3+2]=68;}
+    }else if(x>=1588&&x<=1896&&z>=80&&z<=308&&dry(x,z)&&!onRing(x,z,4)){
+      H[k]=hBlock;if(C){C[k*3]=118;C[k*3+1]=116;C[k*3+2]=110;}
+    }
+  }
+  // ---------- road tiles, crossings, kerbs, walks ----------
+  G.walk=G.walk||[];G.kerbs=G.kerbs||[];G.xwalk=G.xwalk||[];
+  const tileNS=(xc,z)=>{if(!dry(xc,z)||onSpur(xc,z,7)||reserved(xc,z))return;add(ST,2,'Road (north-south)',xc,2,z,0,TS);objs++;roads++;};
+  const tileEW=(x,zc)=>{if(!dry(x,zc)||onSpur(x,zc,7)||reserved(x,zc))return;add(ST,0,'Road (east-west)',x,2,zc,0,TS);objs++;roads++;};
+  for(const z of [32,44])tileNS(1612,z);
+  for(const xc of NS){
+    for(let z=92;z<=260;z+=12){if(nearEW(z))continue;tileNS(xc,z);}
+    G.kerbs.push([xc-6,80,xc-4,272,K],[xc+4,80,xc+6,272,K]);
+    G.walk.push([xc-6,80,xc-4,272],[xc+4,80,xc+6,272]);
+  }
+  for(const z of [272,284,296])tileNS(1732,z);
+  for(const z of [272,284])tileNS(1792,z);
+  G.kerbs.push([1606,24,1608,58,K],[1616,24,1618,58,K]);G.walk.push([1606,24,1608,58],[1616,24,1618,58]);
+  const ewEnds={86:1892,140:1892,230:1868,266:1848};
+  for(const zc of EW){
+    const x1=ewEnds[zc]||1852;
+    for(let x=1618;x<=x1;x+=12){if(nearNS(x))continue;tileEW(x,zc);}
+    G.kerbs.push([1606,zc-6,x1,zc-4,K],[1606,zc+4,x1,zc+6,K]);
+    G.walk.push([1606,zc-6,x1,zc-4],[1606,zc+4,x1,zc+6]);
+  }
+  for(const xc of NS)for(const zc of EW){
+    if(!dry(xc,zc)||onSpur(xc,zc,8)||onRing(xc,zc,2))continue;
+    add(ST,1,'Crossing',xc,2,zc,0,TS);objs++;roads++;
+    G.xwalk.push([xc-4,zc-4,xc+4,zc+4]);
+    add('builtin_city-citypack-props',5,'Traffic light',xc+5.2,2.31,zc+5.2,Math.PI,[1,1,1],'cylinder');
+    add('builtin_city-citypack-props',5,'Traffic light',xc-5.2,2.31,zc-5.2,0,[1,1,1],'cylinder');objs+=2;
+  }
+  G.xwalk.push([1608,64,1616,80]);
+  // ---------- fill the blocks ----------
+  function pave(x0,z0,x1,z1){
+    for(let x=x0+6;x<x1-2;x+=12)for(let z=z0+6;z<z1-2;z+=12){
+      if(!dry(x,z)||reserved(x,z)||onStreet(x,z)||onSpur(x,z,8))continue;
+      add(ST,7,'Pavement',x,2.33,z,0,TS);objs++;}
+    G.walk.push([x0,z0,x1,z1]);
+    for(const [x,z] of [[x0+1.5,z0+1.5],[x1-1.5,z0+1.5],[x0+1.5,z1-1.5],[x1-1.5,z1-1.5]]){
+      if(dry(x,z)&&!reserved(x,z)&&!hit(x,z,2)){add('builtin_city-citypack-nature',9,'Street light',x,2.33,z,0,[1,1,1],'cylinder');objs++;mark(x,z,1.2);}}
+  }
+  function putBuilding(name,lib,part,x,z,yaw,s){
+    if(!dry(x,z)||reserved(x,z)||onStreet(x,z)||onSpur(x,z,10)||onRing(x,z,8)||hit(x,z,8))return false;
+    if(x<1608||x>1886||z<90||z>292)return false;
+    add(lib,part,name,x,2.33,z,yaw,[s,s,s],'box');objs++;mark(x,z,9);return true;}
+  function copyBlock(x0,z0,x1,z1){
+    const t=tpl[Math.floor(rnd()*tpl.length)],cx=(x0+x1)/2,cz=(z0+z1)/2,dx=cx-(t.x0+36),dz=cz-(t.z0+36);
+    let nB=0;
+    for(const q of t.keep){
+      if(/^(Pavement|Street light)$/.test(q.name||''))continue;
+      const x=q.position[0]+dx,z=q.position[2]+dz;
+      if(x<x0+2||x>x1-2||z<z0+2||z>z1-2)continue;
+      if(/^(Shop|House|Downtown building)$/.test(q.name||'')){if(putBuilding(q.name,q.lib,q.part,x,z,q.rotation?q.rotation[1]:0,(q.scale&&q.scale[0])||1))nB++;}
+      else if(q.name==='Tree'&&!hit(x,z,3)&&!reserved(x,z)&&dry(x,z)){add(q.lib,q.part,'Tree',x,2.33,z,q.rotation?q.rotation[1]:0,q.scale||[1,1,1],'cylinder');objs++;mark(x,z,2);}
+    }
+    if(nB<2){
+      const shops=[['Shop','builtin_city-citypack-buildings',21],['Downtown building','builtin_city-citypack-buildings',15],['Downtown building','builtin_city-citypack-buildings',12],['House','builtin_city-cartocity-buildings',7]];
+      let k=0;for(const [sx,sz] of [[cx-10,cz-8],[cx+10,cz-8],[cx-10,cz+8],[cx+10,cz+8]]){const s=shops[k%shops.length];putBuilding(s[0],s[1],s[2],sx,sz,sz<cz?Math.PI:0,1);k++;}
+    }
+    pave(x0,z0,x1,z1);blocks++;
+  }
+  function parkCars(spots){
+    spots.forEach((p,i)=>{if(club(p.x,p.z)||bowl(p.x,p.z)||doorHH(p.x,p.z)||doorGL(p.x,p.z)||!dry(p.x,p.z))return;add(i%2?'builtin_city-cartocity-vehicles':'builtin_city-more-vehicles-vehicles',i%2, 'Parked car',p.x,2.33,p.z,p.yaw||0,[1,1,1],'none',true);objs++;mark(p.x,p.z,2.4);});
+  }
+  // ordinary blocks
+  for(let i=0;i<NS.length-1;i++)for(let j=0;j<EW.length-1;j++){
+    const x0=NS[i]+6,x1=NS[i+1]-6,z0=EW[j]+6,z1=EW[j+1]-6;
+    if(x1-x0<16||z1-z0<16)continue;
+    let wet=0,tot=0;for(let x=x0;x<=x1;x+=8)for(let z=z0;z<=z1;z+=8){tot++;if(!dry(x,z))wet++;}
+    if(wet>tot*.28)continue;
+    const hh=NS[i]===1732&&EW[j]===140, gl=NS[i]===1612&&EW[j]===140;
+    if(hh||gl)continue;
+    copyBlock(x0,z0,x1,z1);
+  }
+  // east strip beside spur 22
+  for(let j=0;j<EW.length-1;j++){
+    const x0=1858,x1=Math.min(1886,ewEnds[EW[j]]-8),z0=EW[j]+6,z1=EW[j+1]-6;
+    if(x1-x0<14||z1-z0<16)continue;
+    let wet=0,tot=0;for(let x=x0;x<=x1;x+=6)for(let z=z0;z<=z1;z+=6){tot++;if(!dry(x,z)||onSpur(x,z,10))wet++;}
+    if(wet>tot*.35)continue;
+    copyBlock(x0,z0,x1,z1);
+  }
+  // Hip Hugger block: shops north of the club, parking south, door kept open
+  {
+    const x0=1738,x1=1786,z0=146,z1=224;
+    pave(x0,z0,x1,z1);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,1746,156,Math.PI,1);
+    putBuilding('Downtown building','builtin_city-citypack-buildings',15,1764,156,Math.PI,.9);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,1744,176,Math.PI/2,.85);
+    add(ST,9,'Parking lot',1754,2.34,212,0,[.22,1,.22]);objs++;
+    parkCars([{x:1744,z:206,yaw:0},{x:1766,z:206,yaw:0},{x:1744,z:216,yaw:Math.PI},{x:1766,z:216,yaw:Math.PI},{x:1778,z:210,yaw:Math.PI/2}]);
+    blocks++;
+  }
+  // Glitch Lanes block: shops north, parking west of the alley, east door kept open
+  {
+    const x0=1618,x1=1666,z0=146,z1=224;
+    pave(x0,z0,x1,z1);
+    putBuilding('Downtown building','builtin_city-citypack-buildings',12,1632,158,Math.PI,1);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,1652,158,Math.PI,.9);
+    putBuilding('House','builtin_city-cartocity-buildings',7,1630,178,Math.PI/2,1);
+    add(ST,9,'Parking lot',1630,2.34,210,0,[.18,1,.18]);objs++;
+    parkCars([{x:1626,z:204,yaw:Math.PI/2},{x:1626,z:214,yaw:Math.PI/2},{x:1636,z:220,yaw:0}]);
+    blocks++;
+  }
+  // extra parking lots on the north row and south row
+  add(ST,9,'Parking lot',1702,2.34,112,0,[.22,1,.22]);objs++;
+  parkCars([{x:1694,z:108,yaw:0},{x:1706,z:108,yaw:0},{x:1694,z:118,yaw:Math.PI},{x:1706,z:118,yaw:Math.PI}]);
+  add(ST,9,'Parking lot',1822,2.34,248,0,[.22,1,.22]);objs++;
+  parkCars([{x:1814,z:244,yaw:0},{x:1826,z:244,yaw:0},{x:1814,z:254,yaw:Math.PI}]);
+  G.walk.push([1738,198,1786,224],[1618,198,1638,224],[1690,100,1714,124],[1810,236,1834,258]);
+  // west and south leftover dry ground: pave and drop a few shops so grass does not sit beside the new streets
+  for(const [x0,z0,x1,z1] of [[1588,92,1606,200],[1606,272,1726,300],[1798,272,1840,292]]){
+    let wet=0,tot=0;for(let x=x0;x<=x1;x+=6)for(let z=z0;z<=z1;z+=6){tot++;if(!dry(x,z)||onSpur(x,z,10)||onRing(x,z,6))wet++;}
+    if(!tot||wet>tot*.4)continue;
+    pave(x0,z0,x1,z1);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,(x0+x1)/2,(z0+z1)/2,0,.9);
+  }
+  const info={blocks,objects:objs,roads,templates:tpl.length};window.gcaHipInfo=info;data.gcaHip=info;
+  return info;}
 async function loadCityOnly() {
   // Explicit city paths first; the original asset alias is accepted only if city contents pass validation.
   for (const url of ['assets/areas/glitch_city.cmworld','assets/areas/gca_city.cmworld','assets/areas/tutorial_home_island.cmworld']) {
@@ -37978,6 +38162,7 @@ async function loadCityOnly() {
 }
 const cityData = await loadCityOnly();
 try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
+try { gcaHipDistrict(cityData); } catch (e) { console.warn('GCA Hip Hugger district:', e); }   // v1.0.112: streets, parking and buildings round the Hip Hugger
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.109: trim empty land round the mountain and Peak City
 cityMapStatus.remove();
@@ -52384,6 +52569,7 @@ const gcaFill=(()=>{
   function reserved(x,z){
     if(x>1624&&x<1680&&z>186&&z<234)return true;                 // Glitch Lanes and its pad
     if(x>1724&&x<1786&&z>154&&z<214)return true;                 // Hip Hugger and its lot
+    if(x>1584&&x<1904&&z>78&&z<312)return true;                  // v1.0.112: Hip Hugger district streets and blocks
     const G=GCA_FOSTER_AT;if(Math.hypot(x-G[0],z-G[1])<28)return true;
     try{const w=gcaFoster.whale;if(w&&Math.hypot(x-w.x,z-w.z)<22)return true;}catch(_){}
     try{const p=gcaFoster.park;if(p&&Math.hypot(x-p.x,z-p.z)<22)return true;}catch(_){}
@@ -52478,11 +52664,65 @@ const gcaFill=(()=>{
     try{if(window.gcaBowl&&!gcaBowl.B.ext)return;}catch(_){}
     try{if(window.gcaIsland&&!gcaIsland.I.builtFor)return;}catch(_){}
     try{if(window.gcaSewer&&gcaSewer.S&&!gcaSewer.S.built&&(gcaSewer.S.tries||0)<=6)return;}catch(_){}
+    try{if(window.gcaHipLots&&!gcaHipLots.ready)return;}catch(_){}
     const t=performance.now()/1000;if(t<F.next||F.tries>6)return;F.next=t+1.2;F.tries++;
     try{build();}catch(e){console.warn('GCA island fill:',e);F.tries=99;}}
   return {tick,build,F,get info(){return F.info;}};
 })();
 window.gcaFill=gcaFill;
+
+// ===================== v1.0.112: parking paint, wheel stops and lot lights round the Hip Hugger =====================
+const gcaHipLots=(()=>{
+  const H={builtFor:null,g:null,boxes:[],ready:false};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.82},o||{}));
+  const gy=(x,z)=>{const h=world.terrainHeight(x,z);return Number.isFinite(h)?h:2.31;};
+  function box(x0,y0,z0,x1,y1,z1,m,solid){const me=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);me.castShadow=!!solid;me.receiveShadow=true;H.g.add(me);
+    if(solid)H.boxes.push(world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'hiplot'}));return me;}
+  function lamp(x,z){const y=gy(x,z);box(x-.08,y,z-.08,x+.08,y+4.6,z+.08,M(0x3a3e44),true);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),M(0xffe8a3,{emissive:0xffc14d,emissiveIntensity:.7}));b.position.set(x,y+4.7,z);H.g.add(b);}
+  function stalls(x0,z0,x1,z1,alongX){
+    const y=gy((x0+x1)/2,(z0+z1)/2)+.03,paint=M(0xf4f1e6,{roughness:.7}),stop=M(0xc9c2b2);
+    box(x0,y-.04,z0,x1,y,z1,M(0x3a3c41,{roughness:.93}),false);
+    if(alongX){
+      const depth=Math.min(5.2,(z1-z0)*.42),gap=2.7;
+      for(const z of [z0+.35,z1-depth]){
+        for(let x=x0+.4;x<x1-.4;x+=gap){box(x,y,z,x+.08,y+.012,z+depth,paint,false);
+          box(x+.35,y,z+depth-.28,x+gap-.45,y+.12,z+depth-.08,stop,true);}
+        box(x1-.4,y,z,x1-.32,y+.012,z+depth,paint,false);}
+    }else{
+      const depth=Math.min(5.2,(x1-x0)*.42),gap=2.7;
+      for(const x of [x0+.35,x1-depth]){
+        for(let z=z0+.4;z<z1-.4;z+=gap){box(x,y,z,x+depth,y+.012,z+.08,paint,false);
+          box(x+depth-.28,y,z+.35,x+depth-.08,y+.12,z+gap-.45,stop,true);}
+        box(x,y,z1-.4,x+depth,y+.012,z1-.32,paint,false);}
+    }
+  }
+  function build(){
+    if(H.g){H.g.removeFromParent();for(const b of H.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}
+    H.g=new THREE.Group();H.g.name='GCA Hip Hugger lots';scene.add(H.g);H.boxes=[];
+    stalls(1738.4,198.2,1785.6,223.4,true);          // Hip Hugger south lot
+    stalls(1618.4,198.2,1638.6,223.4,false);         // Glitch Lanes west lot
+    {const y=gy(1648,209)+.02;box(1638,y-.03,198,1666,y,220,M(0x3a3c41,{roughness:.93}),false);}   // pave the bowling pad edge
+    const pave=(x0,z0,x1,z1)=>{const y=gy((x0+x1)/2,(z0+z1)/2)+.015;box(x0,y-.03,z0,x1,y,z1,M(0x8d8a84,{roughness:.9}),false);};
+    pave(1736,192.2,1772,198.4);          // Hip Hugger door apron, kept open
+    pave(1656.2,204,1670,214);            // Glitch Lanes door apron, kept open
+    pave(1606,24,1618,62);               // Main St shoulders up to the ring highway
+    pave(1606,82,1618,92);
+    stalls(1690.4,100.4,1713.6,123.6,true);
+    stalls(1810.4,236.4,1833.6,257.6,true);
+    lamp(1740,200);lamp(1784,200);lamp(1740,222);lamp(1784,222);
+    lamp(1620,200);lamp(1637,222);lamp(1692,102);lamp(1712,122);lamp(1812,238);lamp(1832,256);
+    world._grid=null;H.builtFor=world;H.ready=true;}
+  function tick(){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(H.builtFor===world)return;
+    if(!window.__gcaLibDone)return;
+    try{if(window.gcaIsland&&!gcaIsland.I.builtFor)return;}catch(_){}
+    try{if(window.gcaBowl&&!gcaBowl.B.ext)return;}catch(_){}
+    try{build();}catch(e){console.warn('GCA Hip Hugger lots:',e);H.ready=true;H.builtFor=world;}}
+  return {tick,build,H,get ready(){return H.ready;}};
+})();
+window.gcaHipLots=gcaHipLots;
 
 // ===================== v1.0.71: the police helicopter =====================
 // (owner: "is there planes and helicopters yet? i want to be able to steal the police helicopter off the roof of the jail")
@@ -56209,6 +56449,7 @@ function renderFrame(dt) {
   try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
+  try{gcaHipLots.tick();}catch(e){console.warn('GCA Hip Hugger lots:',e);}   // v1.0.112
   try{gcaFill.tick();}catch(e){console.warn('GCA island fill:',e);}   // v1.0.110
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
   try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
