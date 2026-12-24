@@ -56,6 +56,24 @@ test('special arrows and bolts: venom, blast, ember, rime, storm, bodkin and hea
     return hit;
   };
 
+  {   // CM, 2026-12-24: a bow above your level doesn't shoot, at a creature or at nothing, and uses no arrow. Swords have no level
+    const { bowCheck, BOW_LEVEL } = ctx.game['app/data/ammo.js'], { itemById } = ctx.game['app/game/inventory.js'], r = bear(4); await awake(r);
+    const hold = (id) => change(ctx, [session], () => { inv.L.equip.weapon = id; inv.give(2543, 5); inv.give(2544, 5); inv.L.ammoPick = {}; inv.changed(); });
+    for (const [id, what, ammo] of [[5803, 'crossbow', 2543], [8854, 'bow', 2544]]) {
+      hold(id); const had = inv.coins(ammo), hp = r.hp; session.lastShot = -1e9;
+      const no = `You need level ${BOW_LEVEL[id]} to use this ${what}.`;
+      assert.equal(bowCheck(itemById(id), 60), no); assert.equal(bowCheck(itemById(id), BOW_LEVEL[id]), ''); assert.equal(itemById(id).level, BOW_LEVEL[id]);
+      p.got.length = 0; p.send({ t: 'attack', target: { nid: r.nid }, kind: 'ranged', move: 'bowShot' });
+      await until('told why', () => p.of('sys').find((m) => m.text === no));
+      await new Promise((ok) => setTimeout(ok, 1500));
+      p.got.length = 0; p.send({ t: 'shoot', move: 'bowShot', x: P.x + 3, z: P.z });
+      await until('told why at nothing too', () => p.of('sys').find((m) => m.text === no));
+      assert.deepEqual([inv.coins(ammo), r.hp], [had, hp], itemById(id).name);
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
+    for (const id of [2456, 2455, 2377, 2430]) assert.equal(bowCheck(itemById(id), 1), '', 'the plain bow and crossbow, and swords and axes, have no level');
+    await clear(r);
+  }
   for (const id of [2545, 90801]) {   // venom: fading bites every 2 s
     const r = bear(4); await awake(r);
     const hit = await shoot(id, r), hp = r.hp, left = inv.coins(id), all = poisonTotal(60);

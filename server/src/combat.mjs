@@ -463,12 +463,14 @@ function shoot(ctx, session, msg, r, C) {
     return;
   }
 
-  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls
+  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls. Below the bow's level it doesn't shoot (CM)
+  const tooLow = A.bowCheck(weapon, lvl);
+  if (tooLow) return warn(session, tooLow);
   const ammo = ammoOrGift(ctx, session, inv, weapon);
   if (!ammo) return;
   const power = ready();
   if (power === null) return;
-  const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
+  const under = lvl < (ammo.level || 0);
   let mul = k * (under ? 0.5 : 1);
   mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
@@ -506,7 +508,11 @@ function shootAir(session, msg, ctx) {
   let id, ammo = null;
   if (move.shot === 'wand') return castAir(ctx, session, inv, weapon, move, now);
   if (move.stone) id = weapon && weapon.id === SNOWBALL ? SNOWBALL : SMALL_STONE;
-  else { ammo = ammoOrGift(ctx, session, inv, weapon); if (!ammo) return; id = ammo.id; }
+  else {
+    const why = G['app/data/ammo.js'].bowCheck(weapon, inv.level);
+    if (why) return warn(session, why);
+    ammo = ammoOrGift(ctx, session, inv, weapon); if (!ammo) return; id = ammo.id;
+  }
   const i = inv.bagIndex(id);
   if (i < 0 || drawn(session, now, drawOf(G, move, weapon, msg)) === null) return;
   const kept = ammo ? arrowKept(ammo) : id === SMALL_STONE;

@@ -6167,6 +6167,9 @@ function ammoKindOf(w) {
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
+// CM, 2026-12-24: "Melee weapons can be used any lvl, wands, rods, bows and cross bows cannot": below its level a bow doesn't shoot at all, like
+// a wand (wandCheck). Special arrows and bolts still do half damage below theirs. '' if it may shoot, else the reason
+const bowCheck = (w, level) => (w && level < (BOW_LEVEL[w.id] || 0) ? `You need level ${BOW_LEVEL[w.id]} to use this ${ammoKindOf(w) === 'bolt' ? 'crossbow' : 'bow'}.` : '');
 
 // The reference's hit chance (weapons.cpp WeaponDistance::useWeapon) for a distance in tiles (a tile is about a metre
 // here) and a distance skill. max 90: two-handed (bows, crossbows); 75: thrown (spears, stars, knives); 100: hawkeye.
@@ -6211,7 +6214,7 @@ const FX = {
   heavyPower: 0.85,   // knock-back of a heavy bolt (a normal arrow 0.4)
 };
 
-return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
+return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get bowCheck() { return bowCheck; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
 })();
 
 // ===== app/data/goods.js
@@ -6677,7 +6680,7 @@ const { constellationBonuses, starBlock } = __M["app/data/constellation.js"];
 const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID } = __M["app/data/ammo.js"];
+const { AMMO_BY_ID, BOW_LEVEL } = __M["app/data/ammo.js"];
 const { wandInfo } = __M["app/data/wands.js"];   // v0.7.183
 
 const SLOTS = [
@@ -6759,7 +6762,8 @@ function applyItemDb(db) {
     it.name = e.name;
     if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
     else { it.model = e.model || null; it.slot = slotOf(it); it.icon = g.icon || iconOf(it); it.stack = !!g.stack || isStackSpear(it); }
-    if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
+    if (BOW_LEVEL[it.id]) it.level = BOW_LEVEL[it.id];   // said on the item, too
+  if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
     n++;
   }
   itemDbInfo.updated = db.updated || ''; itemDbInfo.count = n;
@@ -43682,6 +43686,8 @@ class Build {
     for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
     return best;
   }
+  /** the floor somebody built that a thing at (x, y, z) lies on, up to a storey below it, or null. Things in a house don't crumble */
+  houseFloor(x, y, z) { const q = this.floorUnder(x, z, y + 0.3); return q && y - this.top(q) < WALL_H ? q : null; }
   /** where a bed or sleeping bag goes on a floor: where you aim, square with the floor, or as near to that as it fits on the way to the
    *  middle of the square. null: no square floor there (M1: it always jumped to the middle, through whatever stood there) */
   bedSpot(k, aim) {
@@ -50500,7 +50506,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { AMMO_BY_ID, ammoKindOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -53819,6 +53825,7 @@ giveFalcon();   // v0.7.362
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
 const DROP_CAP = 200;
+const inHouse = (o) => !!build.houseFloor(o.x, o.y, o.z);   // CM, 2026-12-24: what lies in a house stays
 const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36); return Number.isFinite(t) ? Date.now() - t : 0; };
 const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),
@@ -53836,7 +53843,8 @@ const invUI = new InventoryUI(inv, {
     else {
       // v0.7.124: items stay on the ground until the area holds DROP_CAP of them; then the oldest loose item crumbles away
       // (Tibia-style decay), so dropping always works and the area never fills with more than DROP_CAP meshes
-      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held&&!o.inside);   // v0.7.156: a full backpack never crumbles this way
+      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held&&!o.inside), home=new Set(loose.filter(inHouse).sort((a,b)=>dropAge(b)-dropAge(a)).slice(0,100));   // as online: 100 things in your houses stay
+      for(let k=loose.length;k--;)if(home.has(loose[k]))loose.splice(k,1);   // v0.7.156: a full backpack never crumbles this way
       let crumbled=0;
       while(loose.length>=DROP_CAP){const old=loose.reduce((a,b)=>dropAge(a)>=dropAge(b)?a:b);loose.splice(loose.indexOf(old),1);carry.remove(old);crumbled++;}
       if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
@@ -57348,7 +57356,7 @@ function updatePacks(dt) {
   packT -= dt;
   for (const o of carry.objs) {
     if (!o.inside || o.gone) continue;
-    if (packT <= 0 && o.until && gameNow() > o.until) { carry.remove(o); continue; }
+    if (packT <= 0 && o.until && gameNow() > o.until && !inHouse(o)) { carry.remove(o); continue; }
     if (!o.glow) { o.glow = glowSprite(0xffc46a, 1.3); o.glow.position.y = 0.32; o.mesh.add(o.glow); o.seed = Math.random() * 10; }
     const d = Math.hypot(o.x - ctrl.pos.x, o.z - ctrl.pos.z);
     const near = Math.max(0, Math.min(1, (16 - d) / 8));            // starts at 16 m, full by 8 m
@@ -64425,6 +64433,8 @@ function fireShot(move) {
   const xb = ammoKindOf(w) === 'bolt', sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level;
   let ammo = null;
   if (move.shot === 'bow') {
+    const why = bowCheck(w, lvl);
+    if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
     ammo = loadedAmmo(w);
     if (!ammo) { hud.toast(xb ? 'You have no bolts. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.' : 'You have no arrows. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.', 3); return; }
     const first = inv.bagIndex(ammo.id) < 0;                                     // online: the 100 to start with are on their way
@@ -64432,9 +64442,9 @@ function fireShot(move) {
     const left = first ? 100 : inv.coins(ammo.id);
     if (!left) hud.toast(`That was your last ${ammo.name}.`, 1.6); else if (left === 10) hud.toast(`10 ${ammo.name}s left.`, 1.4);
   }
-  // below the ammo's or the bow's level it works "unproperly" (reference weapons.xml): here at half damage
-  const need = Math.max((ammo && ammo.level) || 0, BOW_LEVEL[w.id] || 0), under = lvl < need;
-  if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo && ammo.level === need ? ammo.name + 's' : 'this ' + w.name} properly: half damage until then.`, 2.4); }
+  // below the ammo's level it works "unproperly" (reference weapons.xml): here at half damage
+  const need = (ammo && ammo.level) || 0, under = lvl < need;
+  if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo.name}s properly: half damage until then.`, 2.4); }
   let mul = k * (under ? 0.5 : 1);
   if (move.shot === 'bow') mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * COMBAT_RULES.bowPower(classKey(), lvl);   // v0.7.147: a half-drawn bow hits softer
   const physAtk = move.shot === 'throw' ? (w.attack || 20) * SHOTS.throw.mul : ammo.atk + (w.attack || 0);
