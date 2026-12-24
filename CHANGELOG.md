@@ -1,3 +1,13 @@
+## 2026-12-24 15:01 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
+CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
+- **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
+- **Bombs.** The holder's name plate says "Boom in 3". Your bomb floats by your jester, and cards that pass it on show who gets it. A passed bomb is thrown in an arc, and messages say who got it and how many cards the explosion cost.
+- **How bombs work.** A short picture guide opens at the first bomb against bots, and any time from the "Boom in" tag. The rules page has it too. The bomb's rules are unchanged.
+- **Fix.** An online match with fewer seats than the player count on someone's menu stopped with an error before it started.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
+- Tested headless in Chrome: desktop, phone, sideways phone and no-3D screens, bot matches with 2, 3, 4 and 8 players, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+- Rollback revision: `86926ea`
+
 ## 2026-12-24 13:04 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.485: shops open at once again
 - A shop or a full backpack with many pieces of the new armor opens at once, and the pictures come in one after another. Before, the game stood still for up to 3 seconds on a slow phone. New pictures no longer scroll an open shop back to the top. (L70, PR 780)
 - Many pieces of armor landing at once lie there as sacks for a moment, instead of stopping the game. (L70, PR 780)

@@ -134,7 +134,7 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
     U.sunDir.value.set(...w.sunDir);
     feltM.color.set(w.felt); feltM.sheenColor.set(w.felt).lerp(C('#fff'), 0.35); woodM.color.set(w.wood).multiplyScalar(1.7); rockM.color.set(w.rock); grassM.color.set(w.grass);
     capM.color.set(w.cap); capM.emissive.set(w.cap); gillM.color.set(w.glowA); gillM.emissive.set(w.cap).lerp(C('#fff'), 0.3); crystalM.color.set(w.glowA); crystalM.emissive.set(w.glowA).lerp(C(w.cap), 0.35);
-    key.color.set(w.key); key.intensity = w.keyI; rim.color.set(w.glowB); lamp.color.set(w.fill); bloom.strength = w.bloom;
+    aura.material.color.set(id === 'sunset' ? '#ff4d00' : '#ff9a12').multiplyScalar(1.7); key.color.set(w.key); key.intensity = w.keyI; rim.color.set(w.glowB); lamp.color.set(w.fill); bloom.strength = w.bloom;
     const s = new T.Scene(); s.add(new T.Mesh(new T.SphereGeometry(50, 32, 24), skyMat));
     for (const [x, y, z, a, b, k] of [[-8, 12, 6, 7, 3, 5], [9, 10, 4, 3, 7, 4], [0, 14, -9, 10, 1.5, 6], [0, 5, 16, 12, 2, 1.6]]) { const m = new T.Mesh(new T.PlaneGeometry(a, b), new T.MeshBasicMaterial({ color: C(w.key).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }
     const pm = new T.PMREMGenerator(renderer); if (env) env.dispose(); env = pm.fromScene(s, 0.01, 0.1, 100); scene.environment = env.texture; pm.dispose();
@@ -170,7 +170,7 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
   /* Who sits where. Seat 0 is always your jester. The rest are the bots, or jesters when cast.all is on.
      With friends, cast.bots names the bot in each seat, and null there means a friend's jester. */
   const FLOOR = -0.14, cast = { all: false, who: W.JESTERS.map(j => Object.assign({}, j)), rev: 0 };
-  const botAt = p => (!p || cast.all ? null : cast.bots ? cast.bots[p] : p - 1); // which bot sits here, or null for a jester
+  const botAt = p => (!p || cast.all ? null : cast.bots ? (cast.bots[p] === undefined ? null : cast.bots[p]) : p - 1); // which bot sits here, or null for a jester
   const castKey = p => (botAt(p) !== null ? 'bot' + botAt(p) : ['jester', p, cast.rev].join());
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };
   function makeSeats(list) {
@@ -218,7 +218,42 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
   const numTex = n => { if (!numT[n]) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.font = '92px "Lilita One", Impact, sans-serif'; x.textAlign = 'center'; x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = '#1c0a14'; x.strokeText(n, 64, 96); x.fillStyle = n <= 2 ? '#ff6a4a' : '#fff'; x.fillText(n, 64, 96); numT[n] = tex(c, true); } return numT[n]; };
   function makeBomb() {
     const g = new T.Group(), b = new T.Mesh(bombG, bombM), n = new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 0.1, 20), goldM), f = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([V3(0, 0.33, 0), V3(0.03, 0.48, 0), V3(0.14, 0.54, 0), V3(0.2, 0.62, 0)]), 12, 0.022, 8), fuseM), num = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }));
-    n.position.y = 0.3; num.scale.setScalar(0.42); num.renderOrder = 5; [b, n, f].forEach(o => { o.castShadow = true; }); g.add(b, n, f, num); g.userData = { num, count: 0 }; scene.add(g); return g;
+    n.position.y = 0.3; num.scale.setScalar(0.42); num.renderOrder = 5; [b, n, f].forEach(o => { o.castShadow = true; }); g.add(b, n, f, num); g.userData = { num, count: 0, pop: 0, air: 0, arc: 0.3, s: 0.5, s0: 0.5 }; scene.add(g); return g;
+  }
+  /* ---------- the glow around whoever's turn it is ---------- */
+  const auraT = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, 128); [[0, '#fff'], [0.55, '#fffffff0'], [0.7, '#ffffffa0'], [0.86, '#ffffff38'], [1, '#fff0']].forEach(q => g.addColorStop(...q)); x.fillStyle = g; x.fillRect(-128, -128, 256, 256);
+    x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 14; i++) { x.save(); x.rotate(i / 14 * TAU); const r = x.createLinearGradient(0, 60, 0, 128); r.addColorStop(0, '#0000'); r.addColorStop(1, '#000c'); x.fillStyle = r; x.beginPath(); x.moveTo(0, 50); x.lineTo(-17, 128); x.lineTo(17, 128); x.fill(); x.restore(); }
+    return new T.CanvasTexture(c);
+  })();
+  const aura = new T.Sprite(new T.SpriteMaterial({ map: auraT, color: C('#ff9a12').multiplyScalar(1.7), transparent: true, depthWrite: false, opacity: 0 })), auraL = new T.PointLight('#ffc04a', 0, 5, 1.4), auraTo = V3(), auraDir = V3();
+  aura.visible = false; scene.add(aura, auraL);
+  function stepAura(dt, turn) {
+    const s = seats.get(turn), mine = turn === me && meG && meG.visible, on = !inMenu && view && view.winner === null && (s || mine); let size = 0;
+    if (on) {
+      if (mine) { size = meBox.h * pxPer * 1.3 * 1.75; place(meBox.x, meBox.y - meBox.h * 0.45, HAND_D * 1.3, auraTo); } // behind your jester, which sits close to the camera
+      else { size = s.g.userData.tall * L.size * 1.95; auraTo.copy(s.pos).setY(FLOOR + s.g.userData.tall * L.size * 0.55); auraDir.subVectors(auraTo, camera.position).normalize(); auraTo.addScaledVector(auraDir, 0.8 * L.size); }
+      if (aura.userData.p !== turn) { aura.userData.p = turn; aura.userData.at = 0; aura.position.copy(auraTo); if (s && !calm) { shock(s.pos.clone().setY(0.1), '#ffc04a', 1.9 * L.size); spark(s.top, '#ffd36b', 16, 0.6); } }
+    } else aura.userData.p = null;
+    const u = aura.userData; u.at = Math.max(0, Math.min(1, (u.at || 0) + (on ? dt * 4 : -dt * 4))); aura.visible = u.at > 0; auraL.intensity = 0; if (!aura.visible) return;
+    const beat = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 3.6);
+    if (on) { aura.position.lerp(auraTo, calm ? 1 : 1 - Math.exp(-dt * 14)); u.size = size; }
+    aura.scale.setScalar(u.size * (0.7 + 0.3 * out(u.at)) * (0.97 + 0.07 * beat)); aura.material.opacity = u.at * (0.78 + 0.22 * beat); if (!calm) aura.material.rotation = now * 0.25;
+    if (on && s) { auraL.position.copy(s.top).setY(s.top.y + 0.5).addScaledVector(auraDir, -0.9); auraL.intensity = u.at * (7 + 4 * beat); if (!calm && Math.random() < dt * 16) { const q = SP[spI], a = rnd(0, TAU); q.life = q.max = rnd(0.7, 1.4); q.f = 1; q.c.set('#ffcf5c'); q.v.set(0, rnd(0.7, 1.5), 0); spP.set([s.pos.x + Math.cos(a) * 0.85 * L.size, FLOOR + rnd(0.1, 0.8), s.pos.z + Math.sin(a) * 0.85 * L.size], spI * 3); spI = (spI + 1) % Mx; } }
+  }
+  /* ---------- bombs: each floats by whoever holds it, and is thrown in an arc when it changes hands ---------- */
+  const bombTo = V3();
+  function stepBombs(dt) {
+    for (const g of bombs.values()) {
+      const u = g.userData, hot = u.count <= 2, held = !u.to && meBox; let size = L.size;
+      if (held) { const slim = innerWidth <= 760; place(meBox.x + meBox.h * ((slim ? -0.46 : 0.62) + u.k * 0.42), meBox.y - meBox.h * (slim ? 0.24 : 0.42), HAND_D * (slim ? 0.96 : 1.02), bombTo); size = meBox.h * 0.4 * pxPer * 1.02 / 0.6; } else if (u.to) bombTo.copy(u.to);
+      if (u.air < 1) { u.air = calm ? 1 : Math.min(1, u.air + dt / 0.6); const e = ease(u.air); g.position.lerpVectors(u.from, bombTo, e); g.position.y += Math.sin(Math.PI * u.air) * u.arc; u.s = u.s0 + (size - u.s0) * e; if (u.air === 1) { spark(bombTo, '#ffb03a', 26, 0.7); u.pop = 1; } } else { g.position.copy(bombTo); u.s = size; }
+      u.pop = Math.max(0, u.pop - dt * 2.6);
+      const b = 1 + (calm ? 0 : Math.max(0, Math.sin(now * (hot ? 13 : 6))) * (hot ? 0.13 : 0.05) + Math.sin(u.pop * Math.PI) * 0.4); g.scale.setScalar(b * u.s); g.rotation.z = calm ? 0 : u.air < 1 ? Math.sin(u.air * Math.PI) * 0.7 : Math.sin(now * 5) * 0.08; g.children[0].material = hot ? hotM : bombM;
+      if (Math.random() < dt * (u.air < 1 ? 160 : 50)) { const s = SP[spI], k = u.s / L.size; s.life = s.max = rnd(0.2, 0.5); s.f = 0; s.c.set(Math.random() < 0.5 ? '#ffd24a' : '#ff7a2a'); s.v.set(rnd(-0.6, 0.6) * k, rnd(0.4, 1.6) * k, rnd(-0.6, 0.6) * k); spP.set([g.position.x + 0.2 * u.s, g.position.y + 0.62 * u.s, g.position.z], spI * 3); spI = (spI + 1) % Mx; }
+    }
+    hotM.emissiveIntensity = 0.1 + 0.45 * Math.abs(Math.sin(now * 6.5));
   }
   const statusMesh = {
     freeze() { const m = new T.Mesh(rough(new T.IcosahedronGeometry(1, 1).scale(0.95, 1.1, 0.85), 0.04, 3), new T.MeshPhysicalMaterial({ color: '#bdeeff', roughness: 0.06, transparent: true, opacity: 0.34, clearcoat: 1, flatShading: true, emissive: '#3aa8e8', emissiveIntensity: 0.25, depthWrite: false })); m.position.y = 0.75; return m; },
@@ -314,14 +349,13 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
     const dir = view ? -view.dir : -1;
     arrows.forEach((m, i) => { const a = i / arrows.length * TAU - (calm ? 0 : now * 0.22 * dir), rx = L.rx * 0.72, rz = L.rz * 0.72; m.position.set(Math.cos(a) * rx, 0.01, Math.sin(a) * rz); m.rotation.y = Math.atan2(-Math.cos(a) * rz * -dir, Math.sin(a) * rx * dir); });
     lanterns.forEach(({ g, i }) => { if (!calm) g.rotation.z = Math.sin(now * 1.1 + i) * 0.09; }); if (!calm) floats.forEach(f => { f.g.visible = inMenu; f.g.position.y = f.y + Math.sin(now * 0.4 + f.p) * 0.35; });
-    for (const g of bombs.values()) { const u = g.userData, hot = u.count <= 2; g.position.lerp(u.to, 1 - Math.exp(-dt * 7)); const b = 1 + (calm ? 0 : Math.max(0, Math.sin(now * (hot ? 13 : 6))) * (hot ? 0.13 : 0.05)); g.scale.setScalar(b * L.size); g.rotation.z = calm ? 0 : Math.sin(now * 5) * 0.08; g.children[0].material = hot ? hotM : bombM; hotM.emissiveIntensity = 0.1 + 0.45 * Math.abs(Math.sin(now * 6.5)); if (Math.random() < dt * 50) { const s = SP[spI]; s.life = s.max = rnd(0.2, 0.5); s.f = 0; s.c.set(Math.random() < 0.5 ? '#ffd24a' : '#ff7a2a'); s.v.set(rnd(-0.6, 0.6), rnd(0.4, 1.6), rnd(-0.6, 0.6)); spP.set([g.position.x + 0.2 * L.size, g.position.y + 0.62 * L.size, g.position.z], spI * 3); spI = (spI + 1) % Mx; } }
     for (const [k, x] of extras) if (/mind/.test(k)) x.rotation.y = now * 2; else if (/smoke/.test(k)) x.rotation.y = Math.sin(now) * 0.15;
     for (let i = 0; i < N; i++) { const s = SH[i]; if (s.life <= 0) continue; s.life -= dt; s.v.y -= 12 * dt; s.p.addScaledVector(s.v, dt); if (s.p.y < 0.05 && s.v.y < 0 && (s.p.x / L.rx) ** 2 + (s.p.z / L.rz) ** 2 < 1) { s.p.y = 0.05; s.v.y *= -0.42; s.v.x *= 0.7; s.v.z *= 0.7; } o3.position.copy(s.p); o3.rotation.set(s.r.x += s.w.x * dt, s.r.y += s.w.y * dt, s.r.z += s.w.z * dt); o3.scale.setScalar(s.life <= 0 ? 0 : s.s * Math.min(1, s.life * 2.5)); o3.updateMatrix(); shards.setMatrixAt(i, o3.matrix); } shards.instanceMatrix.needsUpdate = true; o3.scale.setScalar(1);
     if (!calm && (amb += dt) > 0.1) { amb = 0; const s = SP[spI]; s.life = s.max = rnd(3, 6); s.c.copy(U.glowA.value).lerp(U.glowB.value, Math.random()).multiplyScalar(0.6); s.v.set(rnd(-0.15, 0.15), rnd(0.15, 0.5), rnd(-0.15, 0.15)); s.f = 1; spP.set([rnd(-9, 9), rnd(-2, 1), rnd(-8, 3)], spI * 3); spI = (spI + 1) % Mx; }
     for (let i = 0; i < Mx; i++) { const s = SP[i]; if (s.life <= 0) continue; s.life -= dt; if (!s.f) s.v.y -= 4 * dt; spP[i * 3] += s.v.x * dt; spP[i * 3 + 1] += s.v.y * dt; spP[i * 3 + 2] += s.v.z * dt; const a = s.life <= 0 ? 0 : Math.sin(Math.min(1, s.life / s.max) * Math.PI * (s.f ? 1 : 0.5)) * 1.7; spC[i * 3] = s.c.r * a; spC[i * 3 + 1] = s.c.g * a; spC[i * 3 + 2] = s.c.b * a; if (s.life <= 0) spP[i * 3 + 1] = -99; } spG.attributes.position.needsUpdate = spG.attributes.color.needsUpdate = true;
     for (let i = rings.length; i--;) { const r = rings[i]; r.t += dt / 0.7; const e = out(Math.min(1, r.t)); r.m.scale.setScalar(0.2 + e * r.size); r.m.material.opacity = (1 - e) * 0.8; if (r.t >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
     flash.intensity *= Math.exp(-dt * 6); shake *= Math.exp(-dt * 7); halo.material.opacity = 0.8 + (calm ? 0 : 0.2 * Math.sin(now * 2.2));
-    glide(dt); aim(shot.d, shot.ty, inMenu && !calm ? Math.sin(now * 0.12) * 0.16 : 0, shot.e, shot); stepHand(dt); stepMe(dt);
+    glide(dt); aim(shot.d, shot.ty, inMenu && !calm ? Math.sin(now * 0.12) * 0.16 : 0, shot.e, shot); stepHand(dt); stepMe(dt); stepAura(dt, turn); stepBombs(dt);
     const cx = camera.position.x, cy = camera.position.y; if (shake > 0.002) { camera.position.x += rnd(-1, 1) * shake; camera.position.y += rnd(-1, 1) * shake; }
     if (ms - drawn >= S.pace) { drawn = ms; composer.render(); } camera.position.x = cx; camera.position.y = cy;
   }
@@ -365,7 +399,13 @@ vec3 sky(vec3 d,float disc){float y=max(d.y,0.);vec3 c=mix(low,mid,smoothstep(0.
         const dim = mine && !legal.has(x.id); m.userData.ok = mine && legal.has(x.id); if (m.userData.dim !== dim) { m.userData.dim = dim; m.material = mats(x, dim); }
       }
       const per = {}; const live = new Set(v.bombs.map(b => b.id)); for (const [id, g] of bombs) if (!live.has(id)) { scene.remove(g); bombs.delete(id); }
-      for (const b of v.bombs) { const k = per[b.p] = (per[b.p] || 0) + 1; let g = bombs.get(b.id); const s = seats.get(b.p), to = s ? s.pos.clone().multiplyScalar(0.93).setY(1.25 * L.size + k * 0.1).add(V3((s.pos.x > 0.1 ? -1 : 1) * (0.75 + (k - 1) * 0.55) * L.size, 0, 0.1)) : (L.wide ? V3(-L.rx * 0.5 - (k - 1) * 0.75, 0.4, L.rz * 0.5) : V3(L.rx * 0.42 - (k - 1) * 0.7, 0.4, L.rz * 0.7)); if (!g) { g = makeBomb(); g.position.set(0, 4, 0); bombs.set(b.id, g); } g.userData.to = to; if (g.userData.count !== b.count) { g.userData.count = b.count; g.userData.num.material.map = numTex(b.count); g.userData.num.material.needsUpdate = true; } }
+      for (const b of v.bombs) {
+        const k = per[b.p] = (per[b.p] || 0) + 1, s = seats.get(b.p); let g = bombs.get(b.id);
+        if (!g) { g = makeBomb(); g.position.set(0, 4, 0); g.userData.from = g.position.clone(); bombs.set(b.id, g); }
+        const u = g.userData; if (u.p !== undefined && u.p !== b.p) Object.assign(u, { air: 0, arc: 1.5, from: g.position.clone(), s0: u.s }); u.p = b.p; u.k = k - 1;
+        u.to = s ? s.pos.clone().multiplyScalar(0.93).setY(1.25 * L.size + k * 0.1).add(V3((s.pos.x > 0.1 ? -1 : 1) * (0.75 + (k - 1) * 0.55) * L.size, 0, 0.1)) : null; // null: yours, held next to your jester
+        if (u.count !== b.count) { if (u.count) u.pop = 1; u.count = b.count; u.num.material.map = numTex(b.count); u.num.material.needsUpdate = true; }
+      }
     },
     play(p, c) { S.act(p, 'throw'); const i = pile.findIndex(m => m.userData.card === c.id); if (i >= 0) { scene.remove(pile[i]); pile.splice(i, 1); } addToPile(c, p, p === me || calm ? 0 : 0.17); },
     /* Card backs flying between two places: 'deck', 'discard' or a player. */
