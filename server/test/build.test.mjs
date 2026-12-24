@@ -354,3 +354,15 @@ test('two friends on one base: each builds, opens and keeps their own, and hears
   assert.equal(s.rows().length, 0, 'nothing hangs in the air');
   assert.equal(b.have('wood'), wood); assert.equal(b.got.find((m) => m.t === 'sys').text, '2 of your building pieces fell: what held them up is gone.');
 });
+
+test('the bed you slept in last is home, until you build a newer one (L26)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'), home = () => s.ctx.buildings.bed(a.area, a.character.id).id; a.give(LOTS);
+  const bag = (dx) => { assert.equal(a.build('sleepbag', PLOT.x + dx, a.pos.y, PLOT.z + 1.5, 0, 'thatch'), undefined); return s.last(); };
+  const one = bag(-1.5), two = bag(1.5);
+  assert.equal(home(), two.id);
+  assert.equal(a.piece('sleep', one), undefined); assert.match(a.got.find((m) => m.t === 'sys').text, /is home now/); assert.equal(home(), one.id);
+  assert.ok(s.rows().find((r) => r.id === one.id).data.home > two.home, 'saved');
+  assert.equal(b.piece('sleep', two), undefined); assert.match(b.got.find((m) => m.t === 'sys').text, /someone else's/); assert.equal(home(), one.id);
+  a.pos = { ...a.pos, x: a.pos.x + 12 }; assert.match(a.piece('sleep', two), /Go closer/); a.pos = { ...a.pos, x: a.pos.x - 12 };
+  const three = bag(4); assert.equal(home(), three.id);
+});

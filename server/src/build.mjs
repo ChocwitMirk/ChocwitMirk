@@ -8,7 +8,7 @@
 // For other pieces, ctx.buildings:
 //   damage(area, id, dmg, how?)      hurt a piece; how as in the game: { smasher: 0-3 } for creatures. Returns the damage done
 //   near(area, pos, metres)          the piece closest to a point, or null
-//   bed(area, characterId)           that character's newest bed or sleeping bag there, or null (for respawning, S23)
+//   bed(area, characterId)           that character's bed or sleeping bag there, the one built or slept in last (`home`), or null (for respawning, S23)
 //   noFarm(area, x, z, characterId)  why that character can't dig a farm plot there, or null (S38)
 //   onFloor(area, x, z)              true on or right beside a foundation (creatures shouldn't appear there)
 //   ignite(area, id)                 set a wooden or thatch piece alight (S63); it burns, spreads and can be doused
@@ -22,6 +22,7 @@ import { place as movePlayer } from './players.mjs';
 import { decorDef, decorChoice } from './decor.mjs';
 
 const ROW = 'build';               // world_objects.kind
+const SLEEP_REACH = 3;              // metres to a bed, as bedNear
 const REACH = 13.5;                // metres: 10 m of aiming plus the 2.6 m a piece may jump to a snap spot
 const DOOR_REACH = 3;
 const OTHERS = 12;                 // metres to keep from someone else's building
@@ -147,7 +148,7 @@ function othersLost(ctx, gone, owner) {
 const NAMES = { tri: 'triangle foundation', window: 'window wall', triceil: 'triangle ceiling', stairs: 'staircase', roof: 'sloped roof', gate: 'fence gate', sleepbag: 'sleeping bag' };
 const nameOf = (p) => (p.kind === 'decor' ? (decorDef(p.d)?.name ?? 'decoration').toLowerCase() : NAMES[p.kind] || p.kind);
 /** what's kept in the database: the shape of the game's own save */
-const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt, d, it, kit, fire, burnt }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, d, it, kit, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined });
+const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt, d, it, kit, fire, burnt, home }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, d, it, kit, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined, home });
 
 // ---------- placing
 
@@ -189,12 +190,13 @@ function build(session, msg, ctx) {
     return want;
   });
   const r = (v) => +v.toFixed(3);
-  const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock() };
+  const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock(), ...(isBed(p) && { home: Date.now() }) };
   made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
-  if (p.kind === 'bed' || p.kind === 'sleepbag') session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: you wake up here if you die on this island, and your golden falcon flies you here.` });
+  if (isBed(p)) session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: you wake up here if you die on this island, and your golden falcon flies you here.` });
   if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
 }
+const isBed = (p) => p.kind === 'bed' || p.kind === 'sleepbag';
 const tierIndex = (t) => ['thatch', 'wood', 'stone'].indexOf(t);
 
 // ---------- decorations (S52): the game's Build.planDecor, with the side of a wall taken from the angle
@@ -252,11 +254,24 @@ function piece(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, q = A.b.pieces.find((x) => x.id === msg.id), inv = inventoryOf(ctx, session);
   if (!q) throw new Refuse('That is not there any more.');
   const door = msg.op === 'open' || msg.op === 'close', me = session.character.id;
+  if (msg.op === 'sleep') return sleep(ctx, session, q);
   if (q.owner !== me && !(door && ctx.party?.same(q.owner, me))) throw new Refuse('That belongs to someone else.');
   if (flat(q, P) > (door ? DOOR_REACH : REACH) || Math.abs(q.y - P.y) > (door ? 2 : 12)) throw new Refuse('Go closer first.');
   if (door) return swing(ctx, A, q, msg.op === 'open');
   A.b.inv = inv;
   return msg.op === 'repair' ? repair(ctx, session, A, q) : remove(ctx, session, A, q);
+}
+
+/** the page's sleepIn(): this bed is home from now on. The night is everyone's here, so nobody can sleep it away */
+function sleep(ctx, session, q) {
+  if (!isBed(q)) throw new Refuse("You can't sleep in that.");
+  if (flat(q, session.pos) > SLEEP_REACH || Math.abs(q.y - session.pos.y) > 2.5) throw new Refuse('Go closer first.');
+  const name = nameOf(q), say = (text) => session.send({ t: 'sys', kind: 'note', text });
+  if (q.owner !== session.character.id) return say(`This ${name} is someone else's. You can log out beside it to sleep in it, but only one of your own can be your home.`);
+  const home = Date.now();
+  ctx.db.worldObjects.update(q.id, rowData({ ...q, home }));
+  q.home = home;
+  say(`This ${name} is home now: you wake up here if you die on this island, and your golden falcon flies you here. To sleep in it, log out beside it.`);
 }
 
 function swing(ctx, A, q, open) {
@@ -401,8 +416,8 @@ export function start(ctx) {
   ctx.buildings = {
     damage(area, id, dmg, how = {}) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return p ? A.b.damage(p, dmg, how) : 0; },
     near: (area, pos, metres = 3) => areaOf(ctx, area)?.b.nearestPiece(pos.x, pos.z, metres, null, pos.y) ?? null,
-    bed: (area, characterId) => areaOf(ctx, area)?.b.pieces.filter((p) => p.owner === characterId && (p.kind === 'bed' || p.kind === 'sleepbag')).at(-1) ?? null,
-    bedNear: (area, { x, y, z }) => areaOf(ctx, area)?.b.pieces.find((p) => (p.kind === 'bed' || p.kind === 'sleepbag') && !p.dead && Math.hypot(p.x - x, p.z - z) < 3 && Math.abs((p.y || 0) - y) < 2.5) ?? null,   // anyone's, to sleep in
+    bed: (area, characterId) => areaOf(ctx, area)?.b.pieces.filter((p) => p.owner === characterId && isBed(p)).reduce((a, p) => (a && (a.home || 0) > (p.home || 0) ? a : p), null) ?? null,
+    bedNear: (area, { x, y, z }) => areaOf(ctx, area)?.b.pieces.find((p) => isBed(p) && !p.dead && Math.hypot(p.x - x, p.z - z) < 3 && Math.abs((p.y || 0) - y) < 2.5) ?? null,   // anyone's, to sleep in
     noFarm(area, x, z, who) {   // why this character can't dig there, or null
       const b = areaOf(ctx, area)?.b;
       if (!b) return "You can't farm here.";

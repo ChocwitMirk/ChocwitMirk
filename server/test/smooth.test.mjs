@@ -2,6 +2,7 @@
 // or split has to be the same shape as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
@@ -120,4 +121,14 @@ test('the grass laid a little at a time is the grass laid in one go, and the old
   assert.deepEqual(look(g), old, 'half laid: still the old');
   for (let k = 0; k < 500 && g.laying; k++) g.update(0.016, B, k);
   assert.deepEqual(look(g), whole(B));
+});
+
+test('a map you left is let go: its layer stops listening, and the page forgets its training yards and chests', () => {
+  const page = new URL('../../games/looting-legends-playtest/', import.meta.url), ears = new Set(), window = {};
+  const CM = { on: (name, fn) => { ears.add(fn); return () => ears.delete(fn); }, emit() {} };
+  new Function('window', readFileSync(new URL('assets/map/tibia-map.js', page), 'utf8'))(window);
+  const Layer = window.__llTibiaLayer(CM, THREE), layer = new Layer({ viewport: { scene: new THREE.Scene() } });
+  assert.equal(ears.size, 1); layer.off(); assert.equal(ears.size, 0);
+  const html = readFileSync(new URL('index.html', page), 'utf8'), from = html.indexOf('async function switchArea('), leave = html.slice(from, html.indexOf('world = AREAS[key].build();', from));
+  for (const s of ['world.tibia.layer.off()', 'training.yards = []', 'questChests = []']) assert.ok(leave.includes(s), `${s} before the new map is built`);
 });

@@ -42,29 +42,39 @@ export function gatherableAt(ctx, area, P, reach = REACH) {
 const spot = (g) => [Math.round(g.x * 100) / 100, Math.round(g.z * 100) / 100];
 const tellArea = (ctx, area, m) => { for (const s of ctx.players.values()) if (s.area === area) s.send(m); };
 
+/** g goes into this player's bag and is gone for a while, for everyone. Returns the words for what it gave, or null when it doesn't fit */
+function take(ctx, session, g) {
+  const inv = inventoryOf(ctx, session), { itemById } = ctx.game['app/game/inventory.js'];
+  if (!inv.roomFor(g.give.map(([id, n]) => [id, n]))) return null;
+  change(ctx, [session], () => { for (const [id, n] of g.give) inv.give(id, n); inv.changed(); });
+  g.back = Date.now() + REGROW * 1000;
+  areaOf(ctx, session.area).down.add(g);
+  tellArea(ctx, session.area, { t: 'plants', down: [spot(g)], up: [] });
+  return g.give.map(([id, n]) => n + ' ' + itemById(id).name.toLowerCase()).join(', ');
+}
+/** the scythe (main.js useScythe): the plants, not the stones, where inArc(x, z). Returns how many came along */
+export function cutPlants(ctx, session, inArc) {
+  let n = 0;
+  for (const g of areaOf(ctx, session.area).list) if (!g.back && g.id !== 'stone' && Math.abs(g.y - session.pos.y) < 1.6 && inArc(g) && take(ctx, session, g)) n++;
+  return n;
+}
+
 function pluck(session, msg, ctx) {
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text }), P = session.pos, c = session.character;
   if (!P || !c || session.dead || !(c.hp > 0)) return;
   const now = Date.now();
   if (now < (session.pluckAt || 0)) return;   // a few a second at most
   session.pluckAt = now + 250;
-  const inv = inventoryOf(ctx, session), { itemById } = ctx.game['app/game/inventory.js'];
+  const inv = inventoryOf(ctx, session);
   // a blueberry bush you face (main.js interaction: berries before plants)
   let berries = 0;
   change(ctx, [session], () => { berries = ctx.buildings?.pickBerries?.(session.area, inv, P, msg.yaw) || 0; if (berries) inv.changed(); });
   if (berries) return say(`+${berries} blueberries`);
   const g = gatherableAt(ctx, session.area, P, REACH + SLACK);
   if (!g) return say('There is nothing here to gather.', 'warn');
-  if (!inv.roomFor(g.give.map(([id, n]) => [id, n]))) return say('Your backpack is full.', 'warn');
-  const got = [];
-  change(ctx, [session], () => {
-    for (const [id, n] of g.give) { inv.give(id, n); got.push(n + ' ' + itemById(id).name.toLowerCase()); }
-    inv.changed();
-  });
-  g.back = now + REGROW * 1000;
-  areaOf(ctx, session.area).down.add(g);
-  tellArea(ctx, session.area, { t: 'plants', down: [spot(g)], up: [] });
-  say(g.id === 'snowpile' ? 'You pack ' + got.join(', ').replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : 'You gather the ' + g.name + ': ' + got.join(', ') + '.');
+  const got = take(ctx, session, g);
+  if (got === null) return say('Your backpack is full.', 'warn');
+  say(g.id === 'snowpile' ? 'You pack ' + got.replace(/^(\d+) snowball$/, '$1 snowballs') + ' from the snow.' : 'You gather the ' + g.name + ': ' + got + '.');
 }
 export const messages = { pluck };
 

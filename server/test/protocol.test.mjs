@@ -14,6 +14,7 @@ const GOOD = {
   shoot: { t: 'shoot', move: 'stoneThrow' }, chop: { t: 'chop', x: 1, z: 2, move: 'slash' },
   block: { t: 'block', on: true, held: false },
   star: { t: 'star', id: 'stride' },
+  point: { t: 'point' },
   card: { t: 'card', d: 'hunter' },
   falcon: { t: 'falcon' },
   fish: { t: 'fish', caught: true, kind: 2667, x: 3, z: 4, bait: true },
