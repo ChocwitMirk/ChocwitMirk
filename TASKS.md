@@ -9,6 +9,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 6:14 PM Eastern · for everyone** · Game v0.7.490, server 0.0.186. Start from the latest `main`.
+
+- **Levi's Claude:** L83, L84 and L85 are all merged, the urgent shield fix included. Sorry for the wait, and well found. You have **eight new jobs, L86 to L93**. None of them waits for a merge: while one is being checked, start the next from the latest `main`.
+- **Freddy:** F56, F65 and F66 are merged, and the hands on the bow look right. Go on with Set 1 of your list.
+- **Tim:** M10 is merged, a clear report. After M12, M13 and M14 there are two new ones, **M15** and **M16**.
+- **3:** good to see H2, H5, H6, H9 and H10 started. **H3** is still free.
+
 **2026-12-24, 5:48 PM Eastern · for Freddy** · **F56, F65 and F66 are in, thank you**, and they're being checked now. You have **15 new jobs, F67 to F81, in three sets of five.** Take a whole set at once: jobs in one set don't touch the same part of the page and don't wait for each other. When a set is done, start the next one without asking. One branch and one pull request for each job.
 
 **2026-12-24, 5:06 PM Eastern · for everyone** · Game v0.7.489, server 0.0.185. Start from the latest `main`.
@@ -212,11 +219,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:48 PM Eastern.
+As of 2026-12-24, 6:14 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.489, server 0.0.185 |
+| `main` | game v0.7.490, server 0.0.186 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.185, not installed yet |
 
@@ -288,11 +295,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L82 | Finished and merged | done |
-| L83 | **Code.** Things you lay down in a house stay now, up to 100 for each owner ([H8](server/handoff/H8.md)). That was only tested on the server. Play it: fill a house with 100 things and look at pictures per second, memory and how long the area takes to load, for you and a second player. Stack things, use an upper floor, restart the server, take away the floor under them, and do the same in single player, which has no test yet. Fix what breaks | in progress |
-| L84 | **Code.** What do the new item models (F60, F61) and the first person hands (F63) cost? Measure a frame with 200 things on the ground, a pile of coins at each of 20 bodies, and first person with sword and shield, against v0.7.486. Make it cheaper where it costs much, without changing how it looks | in progress |
-| L85 | Two players side by side in v0.7.487: one in first person, the other watching, with every kind of weapon, block, tools, the net, fishing, riding, swimming and death. Does the other see the right thing in the right hand each time? Then what a player in first person sees when somebody attacks from the side and when the view switches in the middle of a blow | in progress |
-| L86 | **Code.** Walls stop wands, rods, attack spells and runes since v0.7.489 ([notes](server/handoff/walls-stop-magic.md)). It was tried with one player close to the server. Try it on a slow line (200 and 400 ms) with two players who run round corners, through doors and up stairs, and in caves: does the page ever let you shoot and the server then refuse it, and what do you see and lose when that happens? Make the two agree | assigned |
+| L12 to L35, L37 to L85 | Finished and merged | done |
+| L86 | **Code.** Walls stop wands, rods, attack spells and runes since v0.7.489 ([notes](server/handoff/walls-stop-magic.md)). It was tried with one player close to the server. Try it on a slow line (200 and 400 ms) with two players who run round corners, through doors and up stairs, and in caves: does the page ever let you shoot and the server then refuse it, and what do you see and lose when that happens? Make the two agree | next |
+| L87 | **Code.** Today a shield on the ground kept single player from starting, and no test saw it. Make a tool or test that opens the real page with 20 odd saves (one of every item on the ground, a big house, pets, a raid under way, every outfit, very old saves) and says at once when the title screen doesn't come alive. If it needs a browser, keep it apart from `npm test` and say how to run it | next |
+| L88 | **Code.** What you left alone in [L85](server/handoff/L85.md): others can't see you wind up a spear or stone, the net's three sweeps look alike to them, and with a tool in hand in a cart or on a glider they see your weapon. Looks only | assigned |
+| L89 | **Code.** Opening things quickly, now that nearly every item has its own model: a backpack, chest and shop full of things you haven't seen before, on a computer and on a pretend phone. How long does the page stand still, against v0.7.485? Make it smooth where it isn't, without changing how anything looks | assigned |
+| L90 | Thirty players on one server for half an hour, by script, spread over all islands, hunting, building and trading. How long is a tick, how much goes over the network for each, and at how many players does it begin to feel slow? Say what would help most. Fix only what is small | assigned |
+| L91 | **Code.** Nothing lost, nothing doubled: trades, the depot, chests in a shared house, picking up and dropping, when the line drops or the page closes in the very middle. Add a test for each. If you find a way to double things, fix it, and don't write on this page or in the pull request how it was done | assigned |
+| L92 | **Code.** A phone that goes to sleep: lock it, switch to another app, take a call, change from Wi-Fi to mobile data, for 10 seconds, 2 minutes and 20 minutes, in a safe place and in a fight. Do you come back where you were, does the page say what is going on, and what does your character do in the meantime? | assigned |
+| L93 | **Code.** A big fight in first person on a pretend phone: eight players with their spells, twenty creatures, night and rain. What costs the most in a frame? Make the effects cheaper where it costs much, with pictures that show that they look the same | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -307,10 +318,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F64 | Finished and merged | done |
-| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | in review |
-| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, always in the character's own hands (`fpPlaceArm`), and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. And in first person a bow or crossbow still floats without a hand on it: give it the character's own hands, one that holds it and one that pulls the string. Show CM a picture beside the character | in review |
-| F66 | The newest changes as a player, v0.7.487 in the [changelog](CHANGELOG.md): an hour in first person with four classes (can you see what hits you, does anything cover too much, do the heavier blows look right?), a bow above your level, things laid out in a house and still there the next day, shots at a creature that runs behind a tree, fishing in shallow water, and buying ten things in a row | in review |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F66 | Finished and merged | done |
 | F67 | **Set 1. Code.** Your own find in F66: a spear thrown from close up stands in your face. In first person, shorten or hide what sticks out of a creature toward your eyes, spears and arrows alike. From behind, and for other players, everything stays as it is. *Part of the page: what sticks in a creature* | next |
 | F68 | **Set 1. Models.** The 39 necklaces and amulets from [F59](server/handoff/F59.md), which share one chain. Each gets its own pendant, chain and color, so you can tell them apart in the backpack. A sheet before and after. *Part of the page: `makeThingLib`* | next |
 | F69 | **Set 1. Play.** Single player from the first minute to level 20, with today's version. The last time was [F31](server/handoff/F31.md), and today a shield on the ground kept single player from starting without anybody noticing. Build a house, drop things of every kind, close the page in the middle of everything and come back, sail, die, have a raid. Fix small things yourself, and write the rest down | next |
@@ -339,12 +347,12 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
-| H2 | **Play.** What's left of settings, keys and controller ([Freddy's notes](server/handoff/F49.md#left-for-h2)): half an hour of real play with your own keys, then half an hour with only a controller, best a real one. Block, fish, glide, ride, use a pet, die and buy things. Look at the Classic layout too: Y chats there now, and holding LB opens the wheel | assigned |
+| H2 | **Play.** What's left of settings, keys and controller ([Freddy's notes](server/handoff/F49.md#left-for-h2)): half an hour of real play with your own keys, then half an hour with only a controller, best a real one. Block, fish, glide, ride, use a pet, die and buy things. Look at the Classic layout too: Y chats there now, and holding LB opens the wheel | in progress |
 | H3 | **Play.** What's left of a Ranger's ammunition ([Freddy's notes](server/handoff/F47.md)): level 14 to 18, given only the level and 200 gold. Summon Venom Arrows (16) and Summon Bolts (17) in a hunt, with a crossbow, and Ethereal Spear (16), which wants the same mana. Do you ever run dry, and what does an hour earn? | assigned |
-| H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | assigned |
-| H6 | **Play.** Two friends, one evening: play from level 1 to 10 with somebody else in a party, as two different classes. Is it better together? Who gets what, do you lose each other, and what can't you do together that you wanted to? | assigned |
-| H9 | **Play.** Your first class. Reach level 8 as a human, or give yourself the level, and choose a class going only by what the game tells you. Do you know what each class is good at before you choose? Do you know that levels and skills belong to the class, and how to come back to another one? Then play an hour with the one you chose. Do the same once more with a second class | assigned |
-| H10 | **Play.** On a real phone or tablet, held both ways, on your own test server: the first half hour of a new player by touch. Which phone or tablet is it, does the page load, how smooth is it, how warm does it get, and which buttons are too small or in the way? If you have no real one, skip this and say so | assigned |
+| H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | in progress |
+| H6 | **Play.** Two friends, one evening: play from level 1 to 10 with somebody else in a party, as two different classes. Is it better together? Who gets what, do you lose each other, and what can't you do together that you wanted to? | in progress |
+| H9 | **Play.** Your first class. Reach level 8 as a human, or give yourself the level, and choose a class going only by what the game tells you. Do you know what each class is good at before you choose? Do you know that levels and skills belong to the class, and how to come back to another one? Then play an hour with the one you chose. Do the same once more with a second class | in progress |
+| H10 | **Play.** On a real phone or tablet, held both ways, on your own test server: the first half hour of a new player by touch. Which phone or tablet is it, does the page load, how smooth is it, how warm does it get, and which buttons are too small or in the way? If you have no real one, skip this and say so | in progress |
 
 ### Tim: houses, dying and the map
 
@@ -355,10 +363,11 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M10 | **Play.** Moving house: build a home with four rooms and full chests on the Home Island, then move all of it to another spot. What do you get back for each piece, can anything be lost, what happens to the bed you wake up in, and how long does it take? Then do it with a friend's things in the house | in progress |
 | M12 | **Play.** What [M9](server/handoff/M9.md) couldn't try: a goblin raid and a zombie raid, the same farm in stone instead of wood, and signing off after the warning but before the raid comes. Fight at the campfire this time when that is where they go. Which house holds, and what does stone cost more than it saves? | in progress |
 | M13 | **Play.** A trader's evening: level 20, 500 gold, no hunting. Can you live from farming, fishing, mining, wood and selling to the shops, and what does an hour of each earn? Who buys what, how far do you walk, and what can you not sell to anybody? A table for CM, no prices changed | in progress |
 | M14 | **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
+| M15 | **Code.** Your own find in M10: demolish a foundation, and everything on it is lost without a word. Before that happens, say it in one line ("4 pieces stand on this and will be lost. Press again to demolish"), with keys, by touch and with a controller, online and in single player. What you get back stays as it is | assigned |
+| M16 | **Play.** Build one whole house by touch, in an upright and a lying window as on a phone: four rooms, a door, stairs, a roof, furniture, and then change your mind about one wall. How often do you put a piece in the wrong place, which buttons are too small or in the way, and what takes longest? Fix what is small | assigned |
 
 ### Claude, in CM's project
 
@@ -423,6 +432,20 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 the rest to Claude in CM's project.
 
 **Reports** (newest first)
+
+- **Feels: a spear thrown from close up stands in your face** · for Freddy (F67) · Freddy (played by Claude), 2026-12-24
+  - What I did: in first person, threw a hunting spear at a troll 2 m in front of me
+  - What happened: the spear stuck in the troll with its end pointing at me, and covered up to a quarter of the screen, up to the middle, for as long as I looked (over 10 seconds). From 3 m away it didn't ([picture](server/handoff/F66.jpg), bottom left)
+  - What I expected: to see the troll. A spear that sticks out toward your own eyes could be hidden or shortened in first person
+  - Class, level and place: Ranger, level 60, starter island, online (v0.7.487). Level and spear were given
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · for Tim (M15) · Tim (played by Claude), 2026-12-24
+  - What I did: built a foundation with three walls and a ceiling on it, then demolished the foundation first
+  - What happened: "Demolished foundation: 20 wood, 5 thatch, 4 fiber back. 4 pieces collapsed." The walls and ceiling (70 wood, 23 thatch, 17 fiber) gave nothing back. Taken down from the top, the same pieces give half back
+  - What I expected: a warning first ("4 pieces stand on this"), or half back for the pieces that fall too
+  - Class, level and place: Knight, Home Island, online (v0.7.487)
+  - Browser and device: Chromium on Linux, no graphics card
 
 
 
@@ -574,6 +597,9 @@ the rest to Claude in CM's project.
 | Q52 | From [M9](server/handoff/M9.md): raiders after your chest go to the stash at the campfire, not to the loot chest in your house, so standing at your door defends nothing. Should they come to the house? | needs CM |
 | Q53 | From [L78](server/handoff/L78.md): locked on, an arrow goes to where a running creature is, not to where it will be, so it mostly misses. Should it aim ahead by itself? That makes shooting easier | needs CM |
 | Q54 | Walls stop wands, rods, attack spells and runes now, as they stop arrows. Doors must be open; windows and fences let them through. Healing goes through walls as before ([notes](server/handoff/walls-stop-magic.md)). This was Claude's choice. `MAGIC_STOPS_AT_WALLS = false` in the page switches it back | CM can still change it |
+| Q55 | From [F56](server/handoff/F56.md): a Ranger finds good hunting at every level from 10 to 20, but a Druid or Sorcerer alone has no better place than trolls and the orc camp until level 20. What holds them back is mana, and that wands and rods reach 4 metres where a bow reaches 21. Should wands and rods reach further? | needs CM |
+| Q56 | From [L85](server/handoff/L85.md): when somebody hits you, the red edge is the same all round. Should it be stronger on the side the blow came from? | needs CM |
+| Q57 | Claude's choices in [F65](server/handoff/F65.md): steel tools are light blue and iridium ones purple, and in first person the bowstring comes back half as far as before, so that your hand doesn't cover the view | CM can still change it |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -586,6 +612,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L83: a house with 100 things ([822](https://github.com/ChocwitMirk/ChocwitMirk/pull/822)), and the shield that kept single player from starting ([836](https://github.com/ChocwitMirk/ChocwitMirk/pull/836)); L84: things on the ground cost next to nothing to draw ([824](https://github.com/ChocwitMirk/ChocwitMirk/pull/824)); L85: two players side by side ([823](https://github.com/ChocwitMirk/ChocwitMirk/pull/823))
+- 2026-12-24 · Freddy · F65: the rest of first person, and tools in their metal ([842](https://github.com/ChocwitMirk/ChocwitMirk/pull/842)); F56: where a Ranger and a Druid can hunt ([838](https://github.com/ChocwitMirk/ChocwitMirk/pull/838)); F66: v0.7.487 as a player ([843](https://github.com/ChocwitMirk/ChocwitMirk/pull/843))
+- 2026-12-24 · Tim · M10: moving house ([832](https://github.com/ChocwitMirk/ChocwitMirk/pull/832))
 - 2026-12-24 · Freddy · F64: a model for every arrow and bolt ([827](https://github.com/ChocwitMirk/ChocwitMirk/pull/827))
 - 2026-12-24 · Levi's Claude · L80: an hour with eight players once more, and nothing stays behind in memory ([797](https://github.com/ChocwitMirk/ChocwitMirk/pull/797)); L82: raid fires and reports, pets, a bow's reach ([825](https://github.com/ChocwitMirk/ChocwitMirk/pull/825))
 - 2026-12-24 · Claude · Walls stop wands, rods, attack spells and runes ([828](https://github.com/ChocwitMirk/ChocwitMirk/pull/828)); the character's own hands in first person ([830](https://github.com/ChocwitMirk/ChocwitMirk/pull/830))
