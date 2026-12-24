@@ -9,6 +9,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 3:32 AM Eastern · for everyone** · Game v0.7.468, server 0.0.165. Start from the latest `main`.
+
+- **Tim:** M1 is merged, a very useful report. Claude in CM's project fixes its bugs now, so please leave `build.js` alone for a while. **Next is M2.**
+- **3:** H7 is merged: the building guide is under Settings, Controls. **Next is H1.**
+- **Levi's Claude:** L58 and L62 are merged. L56 and L64 are being done for you. When you're back, **next is L59**, then L63 and L65.
+- **Freddy:** F52, the weapon models, then **F28**.
+
 **2026-12-24, 2:42 AM Eastern · for everyone** · Game v0.7.467, server 0.0.164. Start from the latest `main`.
 
 - **3:** **H4** is done, by Claude in the project chat. Start with **H1**. New at the end: H8.
@@ -107,11 +114,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 2:46 AM Eastern.
+As of 2026-12-24, 3:32 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.467, server 0.0.164 |
+| `main` | game v0.7.468, server 0.0.165 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.163, not installed yet |
 
@@ -173,7 +180,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L55, L57, L60 and L61 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L55, L57, L58 and L60 to L62 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -181,14 +188,12 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L55, L57, L60, L61 | Finished and merged | done |
+| L12 to L35, L37 to L55, L57, L58, L60 to L62 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
-| L58 | Going from map to map: how long does each trip take, by ship, stairs and portals, on a slow connection and on High and Low? The first visit loads in half the time since L39. Do the same for the other maps, and keep the picture moving while one loads | **taken by Claude, in CM's project** |
 | L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
-| L62 | The server stops or loses its power in the middle of things: a trade, a raid, a boat trip, a death, building, a full backpack being emptied. Start it again: does everybody get back exactly what they had, with nothing lost and nothing doubled? Try it with four players at once, and fix what isn't right | **taken by Claude, in CM's project** |
 | L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | assigned |
-| L64 | Many players in one spot: eight in one town square and eight at one raid, each fighting, casting and with a pet. What does it cost the page on High and on Low, and the server? What can be drawn or sent less often without anybody seeing it? | assigned |
+| L64 | Many players in one spot: eight in one town square and eight at one raid, each fighting, casting and with a pet. What does it cost the page on High and on Low, and the server? What can be drawn or sent less often without anybody seeing it? | **taken by Claude, in CM's project** |
 | L65 | What a player can do with a changed page: go through every message the page sends and try impossible ones on your own test server (too fast, too far, too many, things you don't have, somebody else's things). Does the server refuse each? Fix what it lets through, and tell CM's Claude in the pull request, not in the bug list | assigned |
 
 ### Freddy: play the game from start to end
@@ -226,7 +231,6 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | H3 | **Play.** What's left of a Ranger's ammunition ([Freddy's notes](server/handoff/F47.md)): level 14 to 18, given only the level and 200 gold. Summon Venom Arrows (16) and Summon Bolts (17) in a hunt, with a crossbow, and Ethereal Spear (16), which wants the same mana. Do you ever run dry, and what does an hour earn? | assigned |
 | H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | assigned |
 | H6 | **Play.** Two friends, one evening: play from level 1 to 10 with somebody else in a party, as two different classes. Is it better together? Who gets what, do you lose each other, and what can't you do together that you wanted to? | assigned |
-| H7 | **Code.** The guide inside the game (Info on the start page, and Controls in the settings): is it all still true? A lot changed this week. Fix what's wrong or missing, in short, plain sentences | assigned |
 | H8 | **Play.** Reading only: every shop in the game. Does each say what a thing is for and who can use it, before you pay? Can you tell the better of two swords, wands or shields? A table of what's unclear is enough | assigned |
 
 ### Tim: houses, dying and the map
@@ -237,7 +241,6 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 | Job | What to do | Status |
 |---|---|---|
-| M1 | **Play.** The other half of one big house, as a builder on Settler's Isle ([Freddy's notes](server/handoff/F50.md#for-m1-not-covered)): 300 pieces, all the furniture, a garden with fences, doors, repairing, taking out what carries a lot, and coming back after a trip. The three snapping bugs from the first half are fixed: walls upstairs, a second row of roof, furniture in corners. Do they feel right now? | next |
 | M2 | **Play.** What's left of dying ([notes](server/handoff/M2.md)): lava, single player, picking your things up again, and the words and the black screen on the page. The rest was tried by Claude on scripted players, and the safe seconds hold after a reload now | assigned |
 | M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
 | M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
@@ -308,6 +311,37 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 the rest to Claude in CM's project.
 
 **Reports** (newest first)
+
+- **Furniture stays in the air when its floor is taken out** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
+  - What I did: took out a foundation with a bookshelf and a lantern on it, and a ceiling upstairs with a lantern, a potted plant, a chair and a rug on it
+  - What happened: the foundation and the ceiling went, and the furniture stayed where it was: 30 cm above the ground, and 3 m above the floor below, over the hole. The same on both players' screens and on the server. Beds come down; furniture doesn't
+  - What I expected: the furniture comes down with its floor, or goes back into the backpack, as when you pick it up
+  - Class, level and place: Knight, level 15, Settler's Isle (23.5, 8) and (32.5, 11) upstairs, online. [Picture](server/handoff/M1-furniture-in-the-air.jpg), [report](server/handoff/M1.md)
+  - Browser and device: Chromium on Linux, no graphics card
+- **A bed goes through furniture and jumps 2 m from where you aim** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
+  - What I did: aimed a bed at a free spot upstairs, 2 m from the middle of the square, with a table, chairs and a shelf around it
+  - What happened: the bed went to the middle of the square, straight through a table, a chair, a bookshelf, a lantern and a plant
+  - What I expected: the bed where I aimed, and not through furniture ("Something is in the way")
+  - Class, level and place: Knight, level 15, Settler's Isle (29.5, 8) and (32.5, 8) upstairs, online. [Picture](server/handoff/M1-bed-through-furniture.jpg)
+  - Browser and device: Chromium on Linux, no graphics card
+- **The walls upstairs around the stairwell stand 25 cm lower** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
+  - What I did: built the walls upstairs on a house with a staircase in a corner, with no floor over the staircase
+  - What happened: the two walls over the stairwell stand on the walls below (5.9 m) while the others stand on the floor (6.15 m), so there's a step in the wall and a gap under the roof in that corner. Building them again in stone gives the same. The v0.7.464 fix covers the rest of the house
+  - What I expected: all walls upstairs at the same height
+  - Class, level and place: Knight, level 15, Settler's Isle (35.5, 21.5) and (37, 20), online. [Picture](server/handoff/M1-stairwell-walls.jpg)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Two decorations can stand in the same spot** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
+  - What I did: placed a potted plant in a corner, then another one 7 cm away
+  - What happened: both went in, one inside the other
+  - What I expected: "Something is in the way" for the second
+  - Class, level and place: Knight, level 15, Settler's Isle (36.5, 7) upstairs, online
+  - Browser and device: Chromium on Linux, no graphics card
+- **Feels: a trophy on a window wall says "Aim at a wall you built"** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
+  - What I did: aimed a trophy at a window wall I had built
+  - What happened: "Aim at a wall you built", though it is one
+  - What I expected: something like "Trophies and pictures don't fit on a window wall"
+  - Class, level and place: Knight, level 15, Settler's Isle upstairs, online
+  - Browser and device: Chromium on Linux, no graphics card
 
 - **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
@@ -422,6 +456,7 @@ the rest to Claude in CM's project.
 | Q39 | From [F47](server/handoff/F47.md): a new Ranger with 200 gold can't buy arrows, since the smallest pack is 100 for 300 gold. Add a pack of 30 for 90? And Summon Food takes all of a Ranger's mana to stay fed: cheaper, more food, or leave it? | needs CM |
 | Q40 | From [F48](server/handoff/F48.md): a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30. Give ore there more seldom? | needs CM |
 | Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
+| Q42 | From [L62](server/handoff/L62.md): when you stop the server on purpose, whoever is outside without a bed is left lying there asleep, and somebody who is back first could rob them. After a crash there is no body. Should a stop on purpose leave none either? Claude would say yes | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -434,6 +469,10 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · L58: arriving on an island takes less than half the time ([report](server/handoff/L58.md))
+- 2026-12-24 · Claude · L62: the server stops or loses its power in the middle of things ([723](https://github.com/ChocwitMirk/ChocwitMirk/pull/723))
+- 2026-12-24 · Claude · H7: the guide inside the game ([724](https://github.com/ChocwitMirk/ChocwitMirk/pull/724))
+- 2026-12-24 · Tim · M1: one big house, the other half ([725](https://github.com/ChocwitMirk/ChocwitMirk/pull/725))
 - 2026-12-24 · Claude · L60 and L61: battered things that load late, and the wheel's words ([720](https://github.com/ChocwitMirk/ChocwitMirk/pull/720))
 - 2026-12-24 · Claude · H4: the words of the game ([718](https://github.com/ChocwitMirk/ChocwitMirk/pull/718))
 - 2026-12-24 · Claude · M2, in part: reloading after dying keeps the safe seconds ([715](https://github.com/ChocwitMirk/ChocwitMirk/pull/715))

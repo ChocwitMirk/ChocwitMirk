@@ -171,7 +171,7 @@ export function place(ctx, session, pos) {
   startMoving(session, now);
   session.motion.fixAt = now;
   if (!away) return send(ctx, session, session.seq);
-  if (session.area !== 'underwater') session.divedAt = null;
+  if (session.area !== 'underwater' && session.character.data?.dived) delete session.character.data.dived;
   // the others in the old area hear `leave` on the next tick, as when someone walks away
   session.sees = new Set(nearby(ctx, session, SEE));
   session.send({ t: 'area', area: session.area, pos: session.pos, players: [...session.sees].map((s) => ctx.characters.playerLook(s)) });
@@ -195,9 +195,9 @@ function travel(session, msg, ctx) {
   if (!ctx.world.has(to)) return stay("This server doesn't have that area yet.");
   if (to === session.area) return stay('You are already there.');
   if (session.area === 'underwater') {                     // back up to where they dived, at any moment: the helmet may have come off
-    const back = session.divedAt || { area: 'island', ...ctx.world.spawnPoint('island') };
-    if (to !== back.area) return stay("You can't get there from here.");
-    return place(ctx, session, back);
+    // the server knows where that was, also after it stopped or the page was loaded again; their game then only guesses (L62)
+    const known = c.data.dived, home = c.data.inv?.leftTutorial && ctx.world.has('lootalulu') ? 'lootalulu' : 'island';
+    return place(ctx, session, known && ctx.world.has(known.area) ? known : { area: home, ...ctx.world.spawnPoint(home) });
   }
   if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.');
   const trip = ctx.world.trip(session.area, to, session.pos);
@@ -205,7 +205,7 @@ function travel(session, msg, ctx) {
   if (trip.level && !mayLeave(ctx.game, c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
-    session.divedAt = { area: session.area, ...session.pos };
+    c.data.dived = { area: session.area, ...session.pos };
   }
   place(ctx, session, { area: to, ...trip.arrive });
   ctx.emit('player:sailed', session);

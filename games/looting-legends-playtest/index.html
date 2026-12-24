@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.467 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.468 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -181,6 +181,7 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .row select { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; font: 700 13px Georgia, serif; }
 #menu .key { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }
 #menu .key em { color: #8a6a48; }
+#menu .group kbd { background: #f7ecd2; color: #3a2614; border: 1px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }   /* H7: they were dark on dark */
 #menu .key.listening { background: #ffc548; }
 #menu :focus-visible { outline: 3px solid #ffb347; outline-offset: 2px; }
 #menu.devwin .menu-card { box-shadow: inset 0 0 0 2px #e0a63a, inset 0 0 0 5px #23150c, 0 0 0 2px rgba(224, 166, 58, .45), 0 26px 80px rgba(0, 0, 0, .7); }
@@ -9481,10 +9482,12 @@ function makeCaveVolume(data, heightAt) {
   function tubes(x, y, z) {
     if (!box || x < box.min[0] || x > box.max[0] || y < box.min[1] || y > box.max[1] || z < box.min[2] || z > box.max[2]) return 99;
     const list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
-    if (!list) return 99;
+    return list ? tubesOf(list, x, y, z) : 99;
+  }
+  function tubesOf(list, x, y, z) {
     let d = 99, f = 99, n = -1;
-    for (const k of list) {
-      const s = segs[k];
+    for (let i = 0; i < list.length; i++) {
+      const s = segs[list[i]];
       if (x < s.min[0] || x > s.max[0] || y < s.min[1] || y > s.max[1] || z < s.min[2] || z > s.max[2]) continue;
       if(s.block){
         const b=s.block, bw=b.w??b.cs, bd=b.d??b.cs, inside=x>=b.x && x<=b.x+bw && z>=b.z && z<=b.z+bd;
@@ -9587,14 +9590,16 @@ function makeCaveVolume(data, heightAt) {
   // v0.7.307: one grid over the box round ALL the caves got coarse once an island had caves far apart (Lootalulu: 2.3 m
   // cells, Kyra with the new caves: 2.9 m; the walls went blocky). Now the caves are meshed in 32 m tiles, each only as tall
   // as the tunnels in it, all on one lattice (so the tiles meet without seams); the cells go where the caves are.
-  function mesh(opts = {}) {
+  function mesh(opts = {}) { const g = meshSteps(opts); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+  /** the same a bit at a time, for a page that has to keep drawing meanwhile (L58) */
+  function* meshSteps(opts = {}) {
     if (!box) return { pos: [], nrm: [], col: [], idx: [] };
     const out = { pos: [], nrm: [], col: [], idx: [] }, maxCells = opts.maxCells || 4e6;
     if (opts.voxel || opts.whole) {
       let v = opts.voxel || voxel;
       const lo = box.min.map((a) => a - v * 2), hi = box.max.map((a) => a + v * 2);
       for (;;) { const n = (hi[0] - lo[0]) / v * (hi[1] - lo[1]) / v * (hi[2] - lo[2]) / v; if (n <= maxCells) break; v *= 1.25; }
-      meshPart(lo, hi, v, opts, out); out.voxel = v; return out;
+      yield* meshPart(lo, hi, v, opts, out); out.voxel = v; return out;
     }
     const TS = 32, tiles = new Map();
     segs.forEach((sg) => {
@@ -9609,20 +9614,32 @@ function makeCaveVolume(data, heightAt) {
     for (const t of tiles.values()) {
       const lo = [(Math.floor(t.tx * TS / v) - 2) * v, (Math.floor(t.y0 / v) - 2) * v, (Math.floor(t.tz * TS / v) - 2) * v];
       const hi = [(Math.ceil((t.tx + 1) * TS / v) + 2) * v, (Math.ceil(t.y1 / v) + 2) * v, (Math.ceil((t.tz + 1) * TS / v) + 2) * v];
-      meshPart(lo, hi, v, opts, out);
+      yield* meshPart(lo, hi, v, opts, out);
     }
     out.voxel = v; out.tiles = tiles.size;
     return out;
   }
-  function meshPart(lo, hi, v, opts, out) {
+  function* meshPart(lo, hi, v, opts, out) {
     const nx = Math.round((hi[0] - lo[0]) / v) + 1, ny = Math.round((hi[1] - lo[1]) / v) + 1, nz = Math.round((hi[2] - lo[2]) / v) + 1;
     const F = new Float32Array(nx * ny * nz);
     const at = (i, j, k) => (k * ny + j) * nx + i;
     // the field: carve (negative in the cave); far from every tube it is just rock
+    // L58: this takes most of the time of a trip to an island with caves, so each column looks only at the tubes over it and at the
+    // heights they reach, and asks for the land's height once
+    const column = [];
+    F.fill(99);
     for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-      const x = lo[0] + i * v, z = lo[2] + k * v;
-      const list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
-      for (let j = 0; j < ny; j++) F[at(i, j, k)] = list ? carve(x, lo[1] + j * v, z) : 99;
+      if (!i) yield;
+      const x = lo[0] + i * v, z = lo[2] + k * v, list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
+      let y0 = Infinity, y1 = -Infinity; column.length = 0;
+      if (list) for (const q of list) { const s = segs[q]; if (x < s.min[0] || x > s.max[0] || z < s.min[2] || z > s.max[2]) continue; column.push(q); if (s.min[1] < y0) y0 = s.min[1]; if (s.max[1] > y1) y1 = s.max[1]; }
+      if (!column.length) continue;
+      const top = open ? 0 : H(x, z) - roof;
+      for (let j = Math.max(0, Math.ceil((y0 - lo[1]) / v - 1e-6)); j < ny; j++) {
+        const y = lo[1] + j * v; if (y > y1) break;
+        const d = tubesOf(column, x, y, z);
+        F[at(i, j, k)] = open || d >= 99 ? d : Math.max(d, y - top);
+      }
     }
     const { pos, nrm, col, idx } = out;
     const vid = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
@@ -9632,9 +9649,12 @@ function makeCaveVolume(data, heightAt) {
     const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => c ** 2.2);
     const ROCK = rgb(0x7a6e60), ROCK2 = rgb(0x5e554b), FLOOR = rgb(0x6b5a44), FLOOR2 = rgb(0x8a7a62), ROOF = rgb(0x4e463e), WET = rgb(0x3e3a36);
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const val = new Float32Array(8);
     for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      let inside = 0;
-      const val = C.map(([a, b, c]) => { const f = F[at(i + a, j + b, k + c)]; if (f < 0) inside++; return f; });
+      if (!i && !j) yield;
+      const o = at(i, j, k);
+      val[0] = F[o]; val[1] = F[o + 1]; val[2] = F[o + nx]; val[3] = F[o + nx + 1]; val[4] = F[o + nx * ny]; val[5] = F[o + nx * ny + 1]; val[6] = F[o + nx * ny + nx]; val[7] = F[o + nx * ny + nx + 1];
+      let inside = 0; for (let q = 0; q < 8; q++) if (val[q] < 0) inside++;
       if (inside === 0 || inside === 8) continue;
       let sx = 0, sy = 0, sz = 0, cnt = 0;
       for (const [p, q] of E) {
@@ -9645,8 +9665,8 @@ function makeCaveVolume(data, heightAt) {
       }
       const x = lo[0] + (i + sx / cnt) * v, y = lo[1] + (j + sy / cnt) * v, z = lo[2] + (k + sz / cnt) * v;
       // normal: toward the air
-      const e = v * 0.5;
-      let gx = carve(x + e, y, z) - carve(x - e, y, z), gy = carve(x, y + e, z) - carve(x, y - e, z), gz = carve(x, y, z + e) - carve(x, y, z - e);
+      const e = v * 0.5, dig = H(x, z) - roof - y > 12 ? tubes : carve;      // (deep down the land above makes no difference)
+      let gx = dig(x + e, y, z) - dig(x - e, y, z), gy = dig(x, y + e, z) - dig(x, y - e, z), gz = dig(x, y, z + e) - dig(x, y, z - e);
       const gl = Math.hypot(gx, gy, gz) || 1; gx = -gx / gl; gy = -gy / gl; gz = -gz / gl;
       // colour: an earthy floor, layered rock walls, a darker roof, damp low down
       const n = fbm(x * 2.3, y * 2.3, z * 2.3), band = 0.5 + 0.5 * Math.sin(y * 2.1 + n * 4);
@@ -9694,7 +9714,7 @@ function makeCaveVolume(data, heightAt) {
     for (const s of segs) if (s.room && x > s.min[0] - 2 && x < s.max[0] + 2 && z > s.min[2] - 2 && z < s.max[2] + 2 && y > s.min[1] - 2 && y < s.max[1] + 1) return true;
     return false;
   }
-  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, hasFloor, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
+  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, hasFloor, floorBelow, ceilingAbove, pushOut, raycast, mesh, meshSteps, floorSpots };
 }
 
 return { get makeCaveVolume() { return makeCaveVolume; } };
@@ -9711,8 +9731,34 @@ __M["app/sim/caves.js"] = (() => {
 //   w.isUnder also true inside a cave (the dark, the torch light, no sea)
 const { makeCaveVolume } = __M["app/sim/cave-volume.js"];
 
+// L58: the caves' shape takes a second or more to work out. An island's caves never change, so it is worked out once for each island,
+// and while you sail there if there is time: `steps` a little at a time, or the rest of it at once when the island is put together.
+const shapes = new WeakMap();   // an island's caves (its map's list) -> { steps, done }
+function shapeOf(C) {
+  let S = shapes.get(C.data);
+  if (!S) shapes.set(C.data, S = { steps: C.meshSteps(), done: null });
+  return S;
+}
+function work(S, until) {
+  while (!S.done) {
+    const r = S.steps.next();
+    if (r.done) { const A = r.value; S.done = { ...A, pos: Float32Array.from(A.pos), nrm: Float32Array.from(A.nrm), col: Float32Array.from(A.col), idx: Uint32Array.from(A.idx) }; S.steps = null; }
+    else if (performance.now() > until) return false;
+  }
+  return true;
+}
+/** the shape of a world's caves, as makeCaveVolume's mesh() gives it, in typed arrays: don't change them */
+function caveShape(C) { const S = shapeOf(C); work(S, Infinity); return S.done; }
+/** Start on the caves of a map you'll see soon, before its world is there. Returns work(ms): true once they're done. */
+function cavesAhead(w, data) {
+  if (!hasCaves(data)) return () => true;
+  const S = shapes.get(data) || shapeOf(makeCaveVolume(data, (x, z) => w._hf(x, z)));
+  return (ms) => work(S, performance.now() + ms);
+}
+const hasCaves = (data) => !!data && Array.isArray(data.burrows) && !!(data.burrows.length || data.blocks?.cells?.length);
+
 function attachCaves(w, data) {
-  if (!data || !Array.isArray(data.burrows) || (!data.burrows.length && !data.blocks?.cells?.length)) return null;
+  if (!hasCaves(data)) return null;
   const heightAt = (x, z) => (w.terrain && w.terrain.heights ? w._hf(x, z) : 0);
   const C = makeCaveVolume(data, heightAt);
   if (!C.box) return null;
@@ -9737,7 +9783,7 @@ function attachCaves(w, data) {
   return C;
 }
 
-return { get attachCaves() { return attachCaves; } };
+return { get attachCaves() { return attachCaves; }, get caveShape() { return caveShape; }, get cavesAhead() { return cavesAhead; } };
 })();
 
 // ===== app/sim/island-data.js
@@ -19657,18 +19703,18 @@ function weights(r, g, b, y, water) {
 // from the current area's terrain (the last mesh given realistic textures). Built once per area on a 2 m grid.
 let soundGround = null;
 function resetGroundSound() { soundGround = null; }   // a new area: forget the last one's ground
-const CELL = 2;
+const CELL = 2, cellKey = (i, j) => (i + 32768) * 65536 + j + 32768;   // (a number: text took half the time)
 function groundMixAt(x, z) {
   const G = soundGround;
   if (!G) return null;
   if (!G.grid) {
-    const { mesh, wt } = G, pos = mesh.geometry.attributes.position, col = mesh.geometry.attributes.color, v = new THREE.Vector3(), cells = new Map();
+    const { mesh, wt } = G, pos = mesh.geometry.attributes.position, col = mesh.geometry.attributes.color.array, v = new THREE.Vector3(), cells = new Map();
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
-      const k = Math.floor(v.x / CELL) + ',' + Math.floor(v.z / CELL);
+      const k = cellKey(Math.floor(v.x / CELL), Math.floor(v.z / CELL));
       let c = cells.get(k); if (!c) cells.set(k, (c = [0, 0, 0, 0, 0, 0]));
-      const r = col.getX(i) * 255, g = col.getY(i) * 255, b = col.getZ(i) * 255, mx = Math.max(r, g, b), sat = mx - Math.min(r, g, b);
+      const r = col[i * 3] * 255, g = col[i * 3 + 1] * 255, b = col[i * 3 + 2] * 255, mx = Math.max(r, g, b), sat = mx - Math.min(r, g, b);
       const snow = sat < 28 && mx > 220 ? 1 : 0;        // white ground: snow
       c[0] += wt[i * 4] * (1 - snow); c[1] += wt[i * 4 + 1] * (1 - snow); c[2] += wt[i * 4 + 2] * (1 - snow); c[3] += wt[i * 4 + 3] * (1 - snow); c[4] += snow; c[5]++;
     }
@@ -19678,7 +19724,7 @@ function groundMixAt(x, z) {
   const fx = x / CELL - 0.5, fz = z / CELL - 0.5, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
   const out = [0, 0, 0, 0, 0]; let tw = 0;
   for (const [dx, dz, w] of [[0, 0, (1 - tx) * (1 - tz)], [1, 0, tx * (1 - tz)], [0, 1, (1 - tx) * tz], [1, 1, tx * tz]]) {
-    const c = G.grid.get((ix + dx) + ',' + (iz + dz));
+    const c = G.grid.get(cellKey(ix + dx, iz + dz));
     if (!c || !c[5] || w <= 0) continue;
     for (let j = 0; j < 5; j++) out[j] += (c[j] / c[5]) * w;
     tw += w;
@@ -19892,6 +19938,7 @@ __M["app/view/caves-view.js"] = (() => {
 //  · a mask for the terrain: the ground is left out over the cave mouths
 
 const { groundTexture } = __M["app/view/ground-tex.js"];
+const { caveShape } = __M["app/sim/caves.js"];
 
 function caveHoleMask(C) {
   const G = C && C.holeGrid;
@@ -19906,13 +19953,13 @@ function caveHoleMask(C) {
 }
 
 function buildCaveMesh(C) {
-  const A = C.mesh();
+  const A = caveShape(C);
   if (!A.idx.length) return null;
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(A.nrm, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3));
-  g.setIndex(A.idx.length > 65535 * 3 ? new THREE.Uint32BufferAttribute(A.idx, 1) : A.idx);
+  g.setAttribute('position', new THREE.BufferAttribute(A.pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(A.nrm, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(A.col, 3));
+  g.setIndex(new THREE.BufferAttribute(A.idx, 1));
   g.computeBoundingSphere();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
   // triplanar stone / dirt once the photos are in
@@ -20183,10 +20230,15 @@ function splitMesh(mesh, size = 64) {
   }
   const lists = n.map((c) => new (P.count > 65535 ? Uint32Array : Uint16Array)(c * 3)), o = n.map(() => 0);
   for (let t = 0; t < at.length; t++) { const c = at[t], L = lists[c]; L[o[c]++] = A[t * 3]; L[o[c]++] = A[t * 3 + 1]; L[o[c]++] = A[t * 3 + 2]; }
-  const v = new THREE.Vector3(), box = new THREE.Box3();
+  const box = new THREE.Box3(), X = P.array;
   return lists.map((L) => {
     const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(L, 1));
-    box.makeEmpty(); for (let i = 0; i < L.length; i++) box.expandByPoint(v.fromBufferAttribute(P, L[i]));
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i] * 3, x = X[p], y = X[p + 1], z = X[p + 2];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    box.min.set(x0, y0, z0); box.max.set(x1, y1, z1);
     q.boundingBox = box.clone(); q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(q, mesh.material);
     m.name = mesh.name; m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; m.onBeforeRender = mesh.onBeforeRender; Object.assign(m.userData, mesh.userData);
@@ -20692,6 +20744,18 @@ function addMapScenery(group, world, M) {
   const SC = { floorWood: 0xa8763e, floorStone: 0x9a968e, carpet: 0xa83a3a, roof: 0x8a5040, roofWood: 0x7a4a2a, marquee: 0xd84a3a };
   instanced(group, new THREE.BoxGeometry(2.04, 0.18, 2.04).translate(0, -0.09, 0), white, M.slabs, (s, o) => { o.position.set(s[0], s[2] + 0.02, s[1]); return SC[s[3]] ?? 0xa8763e; });
 }
+/** L58: what three.js's computeVertexNormals gives, straight from the numbers: an island's land has 1 to 2 million corners */
+function landNormals(pos, idx) {
+  const N = new Float32Array(pos.length);
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, bx = pos[b], by = pos[b + 1], bz = pos[b + 2];
+    const ux = pos[c] - bx, uy = pos[c + 1] - by, uz = pos[c + 2] - bz, wx = pos[a] - bx, wy = pos[a + 1] - by, wz = pos[a + 2] - bz;
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx;
+    N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z;
+  }
+  for (let i = 0; i < N.length; i += 3) { const l = 1 / (Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1); N[i] *= l; N[i + 1] *= l; N[i + 2] *= l; }
+  return N;
+}
 /** L24: the caves and their stalactites in squares */
 function splitCaves(mesh) { const kids = mesh.children.slice(); mesh.clear(); return [mesh, ...kids].flatMap((m) => splitMesh(m)); }
 function buildRook(group, world) {
@@ -20712,7 +20776,7 @@ function buildRook(group, world) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeVertexNormals();
+  g.setAttribute('normal', new THREE.BufferAttribute(landNormals(pos, idx), 3));
   const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   land.receiveShadow = true; land.frustumCulled = false;
   realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) || holeMask(world.levels) });   // the World Editor's realistic grass, dirt, sand and stone; openings over stairs down
@@ -20768,7 +20832,7 @@ function buildHomeView(group, world) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeVertexNormals();
+  g.setAttribute('normal', new THREE.BufferAttribute(landNormals(pos, idx), 3));
   const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   land.receiveShadow = true; land.frustumCulled = false;
   realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) });   // v0.7.106: cave mouths cut through the ground
@@ -42538,10 +42602,10 @@ function caveSpawnBlocked(world, veins, spot, spawn) {
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
 }
 
-// Places that kill whoever walks on without thinking (F48): a line before you get there. The crypt of Lootalulu has two ways in,
-// the stairs in the graveyard and the long tunnel from the desert hole.
-const DEADLY = [{ area: 'lootalulu', x: 432, z: 300, under: 50, top: [432, 297.4, 7], level: 40,
-  text: 'A cold draught from the crypt. A Necromancer and his dead are waiting there: deadly below level 40.' }];
+// Places that kill whoever walks on without thinking (F48): a line before you get there. The graveyard of Lootalulu has a Necromancer
+// among its dead, five metres from the stairs of the crypt; the crypt also has a long tunnel to the desert hole.
+const DEADLY = [{ area: 'lootalulu', x: 432, z: 300, under: 50, top: [432, 300, 34], level: 40,
+  text: 'The old graveyard. A Necromancer walks among the graves, and his dead wait in the crypt below: deadly below level 40.' }];
 /** the deadly place someone of this level is about to walk into, if any */
 const deadlyAhead = (area, P, level) => DEADLY.find((d) => d.area === area && level < d.level
   && (P.y < 0 ? Math.hypot(P.x - d.x, P.z - d.z) < d.under : Math.hypot(P.x - d.top[0], P.z - d.top[1]) < d.top[2])) || null;
@@ -43987,7 +44051,7 @@ const touchUi = () => document.body.classList.contains('touch');
 /** how building works, with the keys you chose: k(action) gives one (L47) */
 const buildGuide = (k) => `
 <div class="group build-guide"><h4>How building works</h4>
-<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land except inside the mainland town. Everything you build is saved.</p>
+<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land outside the towns. Everything you build is saved.</p>
 <ol style="margin:6px 0 10px 18px;padding:0;line-height:1.55">
 <li><b>Gather materials.</b> Hit trees for wood and thatch, rocks for stone and bushes for fiber (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 axe hits chop a tree down, leaving a stump that grows back after about an hour of play. A pick in your backpack gets far more stone.</li>
 <li><b>Open build mode</b> with ${k('build')}, or the 🔨 button on a touch screen.</li>
@@ -43998,7 +44062,7 @@ const buildGuide = (k) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and press ${k('talk')} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k('buildDemolish')} (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k('buildDemolish')} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the Home Island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k('talk')} opens and closes doors.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k('buildDemolish')} (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k('buildDemolish')} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k('talk')} opens and closes doors.</p>
 </div>`;
 
 
@@ -44876,7 +44940,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.467';   // v0.7.467: words (H4), wheel (L61), battered things that load late (L60)
+const VERSION = '0.7.468';   // v0.7.468: quicker arrivals (L58), the guide in the game (H7)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -45408,6 +45472,8 @@ class Menu {
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
+        // H7: how building works, which only the developer window showed
+        { html: buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
       ];
     }
 
@@ -49800,6 +49866,7 @@ const training = { yards: [], on: null, barEl: null, saveT: 0 };
 const { SIM_DT, MOVE } = __M["app/sim/config.js"];
 const { Controller, wrapAngle } = __M["app/sim/controller.js"];
 const { buildLab, SPAWN: LAB_SPAWN } = __M["app/sim/lab.js"];
+const { World } = __M["app/sim/world.js"], { cavesAhead } = __M["app/sim/caves.js"];   // L58
 const { buildIsland, RAT_HINT, ISLAND_SPAWN, loadHomeIsland, buildHomeIsland, homeSpawn, homeTransform, HUNT_PORT } = __M["app/sim/island.js"];
 const { parseDetail } = __M["app/sim/rookgaard.js"];
 const { migrateHomeIsland } = __M["app/game/home-migrate.js"];
@@ -52928,7 +52995,7 @@ function prepareArea(key) {
   if (A && A.map && !A.mapReady) {
     // the Home Island from the map (sim/island.js): until it loads, the old island stands in
     if (!areaLoads[key]) areaLoads[key] = loadHomeIsland(parseDetail, (map) => convertCmworld(map, { hasAsset: hasEditorAsset })).then((data) => {
-      A.build = () => buildHomeIsland(data); A.spawn = homeSpawn(data); A.mapReady = true; return true;
+      A.land = data; A.build = () => buildHomeIsland(data); A.spawn = homeSpawn(data); A.mapReady = true; return true;
     }).catch((e) => { delete areaLoads[key]; throw e; });
     return areaLoads[key];
   }
@@ -52942,7 +53009,7 @@ function prepareArea(key) {
       if (real) await __M["app/sim/tibia-map.js"].loadTibiaLayer();
       const data = convertCmworld(map, { hasAsset: hasEditorAsset, tibiaLayer: real });
       if (!data.meta.name) data.meta.name = A.name;
-      A.data = data; A.build = () => buildRookgaard(data); A.spawn = rookSpawn(data);
+      A.data = A.land = data; A.build = () => buildRookgaard(data); A.spawn = rookSpawn(data);
       return true;
     })().catch((e) => { delete areaLoads[key]; throw e; });
     return areaLoads[key];
@@ -52968,6 +53035,27 @@ function prepareArea(key) {
     }).catch((e) => { delete areaLoads[key]; throw e; });     // a failed load can be tried again
   }
   return areaLoads[key];
+}
+/** L58: for a trip with a boat on the screen: its map, and then its caves a little at a time, so that the picture hardly stops when you arrive */
+async function prepareTrip(key) {
+  await prepareArea(key);
+  const D = AREAS[key]?.land, M = D && D.meta;
+  if (!M || key === areaKey) return;
+  const ms = () => (document.hidden ? Infinity : 9), rest = () => new Promise((r) => setTimeout(r, 5));   // nobody watches a hidden tab, and its timers hardly run
+  try {
+    if (M.caves) {
+      const w = new World(); w.setTerrain({ heights: D.heights, n: M.n, x0: -M.half, z0: -M.half, cs: M.cs, waterLevel: M.water });
+      const more = cavesAhead(w, M.caves);
+      while (!more(ms())) await rest();
+    }
+    // and one of each model that stands there
+    const lib = editorLibrary();
+    let until = performance.now() + ms();
+    if (lib) for (const id of new Set((M.editorObjects || []).map((o) => o.assetId))) {
+      try { lib.assets.template(id); } catch (e) { /* attachEditorObjects says so */ }
+      if (performance.now() > until) { await rest(); until = performance.now() + ms(); }
+    }
+  } catch (e) { console.warn('preparing ' + key, e); }   // it is made on arrival then
 }
 async function switchArea(key, at = null, again = false) {
   if (key === 'rookgaard' && !inv.data.mainlandReached) { inv.data.mainlandReached = true; inv.save(); }   // the house chest opens from now on
@@ -54106,7 +54194,7 @@ npcs.onTravel = (key, route) => {
   voyage = { key, route, start: performance.now(), dur: VOYAGE_SECS, docking: false, failed: null, ready: false };
   const v = voyage;
   // load the destination while at sea, so the boat docks the moment the trip is over
-  prepareArea(key).then(() => { v.ready = true; }).catch((e) => { v.failed = e.message || String(e); });
+  prepareTrip(key).then(() => { v.ready = true; }).catch((e) => { v.failed = e.message || String(e); });
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 };
 let voyageHtml = '';
@@ -54160,7 +54248,7 @@ function updateVoyage() {
 }
 voyageEl.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-v]'); if (!b || !voyage) return;
-  if (b.dataset.v === 'retry') { const v = voyage; v.failed = null; prepareArea(v.key).then(() => { v.ready = true; }).catch((er) => { v.failed = er.message || String(er); }); }
+  if (b.dataset.v === 'retry') { const v = voyage; v.failed = null; prepareTrip(v.key).then(() => { v.ready = true; }).catch((er) => { v.failed = er.message || String(er); }); }
   else { voyage = null; voyageEl.hidden = true; voyageHtml = ''; if (!TOUCH && hud.started) input.requestLock(); }
 });
 // ================================================================ world systems (2026-11-22)
@@ -54251,10 +54339,10 @@ function levelNotices() {
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
-      ['Player vs player', `From level ${PROTECT_LEVEL} other players can attack you on the Mainland, and you can attack them (never on your island). Attack an innocent player and your eyes glow white; kill one and they turn red: you're wanted, with a bounty on your head.`],
+      ['Player vs player', `While you're awake, other players can't attack you on the islands or the Mainland, except your own party with friendly fire on. Asleep is different: from level ${PROTECT_LEVEL} a player who finds your body in the wild can kill it and take what you carry. So log out in a bed, in a town or on your own island.`],
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
-      ['Boats', `Clear Captain Seahorse's voyage quest to reach the Hunting Island.`],
-      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, wolves after your animals, and worse later. Build walls and pens. They stop when you sail for the Mainland.`],
+      ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
+      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, trolls after your supplies, and worse later. Build strong walls. They stop when you sail for the Mainland.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
@@ -63122,6 +63210,9 @@ const homeUi = (() => {
         <p class="motto">Fight. Loot. Build. Farm. Grow.</p>
         <p>You awaken on the shores of a small island with nothing, not even your memories. Rediscover who you are, then choose a
         class at level 8: Knight, Ranger, Sorcerer or Druid.</p>
+        <p><b>First steps:</b> talk to Captain Seahorse by his boat, he has a bag for you. Hunt the rats in the sewer on the island. At level 8, visit
+        the Oracle on her hill. From level 10 a ship sails to the Mainland, but it never brings you back.</p>
+        <p>In the game, open the menu (Esc) and pick <b>Controls</b>: every key, pets and how building works.</p>
         <p class="who">Version <b>v${esc(VERSION)}</b> · ${esc(BUILD_DATE)}</p>`,
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
@@ -64234,7 +64325,7 @@ function startFerry(from, to) {
 function startSail(v) {
   if (!AREAS[v.area]) { hud.toast('That ship has nowhere to sail to yet.', 2); return; }
   const vv = voyage = { key: v.area, route: 'map', from: areaKey, dest: AREAS[v.area].name, start: performance.now(), dur: VOYAGE_SECS + 3, ready: false, docking: false, failed: null };
-  prepareArea(v.area).then(() => { vv.ready = true; }).catch((e) => { vv.failed = e.message || String(e); });
+  prepareTrip(v.area).then(() => { vv.ready = true; }).catch((e) => { vv.failed = e.message || String(e); });
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
 }
 // where a ship from `from` docks in the area that just loaded

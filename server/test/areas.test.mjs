@@ -177,10 +177,27 @@ test('diving needs the helmet, and you come back up where you went down', () => 
   assert.equal(why, null);
   for (let i = 1; i < 60 && !why; i++) why = p.goes({ y: g + i * 0.2 });
   assert.equal(why, 'flying');
-  assert.equal(p.travel('newisland').t, 'stay');
   const m = p.travel('island');
   assert.deepEqual([m.area, m.pos.x, m.pos.z], ['island', before.x, before.z]);
   assert.ok(m.players.some((q) => q.id === other.character.id), 'told who is there');
+});
+
+test('a server that stops while you dive still knows where you come up (L62)', () => {
+  const D = W.get('lootalulu').meta.diveAreas[0], w = W.get('lootalulu').world;
+  let at = null;
+  for (let r = 0; r < D.r && !at; r++) for (let i = 0; i < 24 && !at; i++) {
+    const p = { x: D.x + Math.cos(i / 24 * 2 * Math.PI) * r, y: w.waterLevel - 1, z: D.z + Math.sin(i / 24 * 2 * Math.PI) * r };
+    if (W.trip('lootalulu', 'underwater', p)) at = p;
+  }
+  assert.ok(at, 'somewhere to dive');
+  const p = player('lootalulu', at, { data: { inv: { leftTutorial: true, legends: { knight: { equip: { head: 5461 } } } } } }), before = { ...p.pos };
+  assert.equal(p.travel('underwater').area, 'underwater');
+  const back = (data, asked) => { const q = player('underwater', p.pos, { data: JSON.parse(JSON.stringify(data)) }), m = q.travel(asked); return [m.area, m.pos?.x, m.pos?.z, q.character.data.dived]; };   // what the database gives back
+  // a page that was loaded again asks for the Home Island, one that was open the whole time for where it dived
+  for (const asked of ['island', 'lootalulu']) assert.deepEqual(back(p.character.data, asked), ['lootalulu', before.x, before.z, undefined]);
+  // who dived before the server kept it: a shore they may be on
+  assert.equal(back({ inv: { leftTutorial: true } }, 'island')[0], 'lootalulu');
+  assert.equal(back({ inv: {} }, 'lootalulu')[0], 'island');
 });
 
 test('moves for the area you left are dropped without a correction', () => {
