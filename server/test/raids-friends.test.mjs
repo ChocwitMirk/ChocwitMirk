@@ -236,3 +236,17 @@ test('friends: the owner goes away or drops out in the middle of a raid, and eve
   const m = await until('the report', () => anna.raid('report')[0]);
   assert.deepEqual([m.live, m.report.live, m.report.outcome], [false, true, 'left']);
 });
+
+test('from your second death in one raid you wake up at the beach, not in the bed the raiders stand round (F46)', { timeout: 60000 }, async (t) => {
+  const { die } = await import('../src/combat.mjs');
+  const { ctx, join, piece } = await world(t), anna = await join('Anna'), dora = await join('Dora'), spot = shore(ctx), beach = ctx.world.spawnPoint('island');
+  for (const p of [anna, dora]) p.at('island', spot.x, spot.z);
+  const f = await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4); await piece(anna, 'sleepbag', f.x, f.y, f.z);
+  const wakes = (p) => { die(ctx, p.s, 'a goblin'); p.s.motion.first = false; const d = (q) => Math.hypot(p.s.pos.x - q.x, p.s.pos.z - q.z); return d(f) < 4 ? 'bed' : d(beach) < 4 ? 'beach' : 'elsewhere'; };
+  assert.deepEqual([wakes(anna), wakes(anna)], ['bed', 'bed'], 'no raid: always the bed');
+  const raid = async () => { ctx.raids.start(anna.s, 'goblin'); ctx.raids.of(anna.s).pending.at = 0; await until('goblins', () => ctx.raids.of(anna.s).live?.list.length); };
+  await raid();
+  assert.deepEqual([wakes(anna), wakes(anna), wakes(anna)], ['bed', 'beach', 'beach']);
+  await until('Anna is told why', () => anna.said(/raiders are still at the house/));
+  assert.deepEqual([wakes(dora), wakes(dora)], ['beach', 'beach']); assert.ok(!dora.said(/raiders are still/), 'a stranger to that house hears nothing');
+});
