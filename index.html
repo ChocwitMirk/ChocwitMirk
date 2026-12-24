@@ -153,6 +153,10 @@
       window.location.assign('games/plushie-punch-out/');
       return;
     }
+    if (enteredCode === 'whodundidit' || enteredCode === 'whodundidit?') {
+      window.location.assign('games/whodundidit/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');

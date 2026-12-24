@@ -1,3 +1,12 @@
+## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
+CM: "it needs to be on the website under the oragne book with the code whodundidit"
+- New game WhoDunDidIt? at `games/whodundidit/`: a 3D murder mystery where rival detectives race to solve the case. Orange book code: `whodundidit`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.
+- Solo with computer rivals, a tutorial, and private games for 2 to 4 players with a five-character code (PeerJS, like the other online games). Players and the host can drop out and return to the same place.
+- Three.js and PeerJS are in the game's folder with their licences.
+- Tested headless in Chrome: the orange book opens it, a wrong code still says so, `moregames` still works, solo at phone size, and an online game between two browsers through a local matchmaking server, with reloads by both. Not tested over the public matchmaking server, on real phones, or in Safari.
+- Files: `index.html` (one code), `games/whodundidit/**` (new), `CHANGELOG.md`
+- Rollback revision: `3fee578f`
+
 ## 2026-12-24 15:57 ET · Claude · GCA V1 v1.0.126: find the bat, and cleaner first-person hands and weapons
 3: "the baseball bat should be something you have to find, it shouldnt always be equipped in any mode. Baseball bat also needs cleaned up so it looks better in the characters hand. The fps models need cleaned up a bit more"
 - **Find the bat.** You start with your fists in Free Roam and in Battle Royale. In Free Roam a bat lies somewhere near you until you have picked one up; then it is yours. In matches bats lie on the map with the guns. The bat everyone was given is taken back once. "Baseball bats" is still a starting weapon you can pick for a match.
