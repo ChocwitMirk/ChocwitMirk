@@ -4,6 +4,14 @@
 - Server 0.0.163.
 - Rollback revision: `706a78b`
 
+## 2026-12-24 02:37 ET · Claude · Plushie Punch-Out added under the orange book (code "plushie")
+3: "Can we get this on to my website ... under the orange book and just have it hidden under plushie"
+- New game Plushie Punch-Out at `games/plushie-punch-out/`: a 3D fighting game where every fighter is a stuffed animal. Orange book code: `plushie`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.
+- Tower, versus, two players on one device, training, four-player brawls, and online games with a four-letter code (PeerJS, like the other online games). Three.js, PeerJS and the fonts are in the game's folder with their licences.
+- Checked headless in Chrome at phone sizes: the orange book opens it, a wrong code still says so, and three browsers played one online match through a local PeerJS server. Not played on a real phone, and not tried through the public PeerJS server.
+- Files: `index.html` (one code), `games/plushie-punch-out/**` (new), `CHANGELOG.md`
+- Rollback revision: `307b435`
+
 ## 2026-12-24 02:26 ET · Claude · Looting Legends v0.7.465: raids on a shared house
 - Friends who arrive in the middle of a raid hear the horn and how far it is, and whoever signs off early finds the report later. (L57, PR 714)
 - The report says when the owner took a stolen thing back, and why the raiders are gone when the owner leaves.

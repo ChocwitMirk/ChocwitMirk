@@ -145,6 +145,10 @@
       window.location.assign('games/checkers/');
       return;
     }
+    if (enteredCode === 'plushie') {
+      window.location.assign('games/plushie-punch-out/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');
