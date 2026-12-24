@@ -126,7 +126,7 @@ test('only you and your party can use your plots; anyone can water them', async 
 
 test('tools: needed, and better ones reach further', async (t) => {
   const s = await server(t), a = s.player('Anna', FIELD, []);
-  for (const [op, why] of [['till', 'a hoe'], ['water', 'a watering can'], ['reap', 'a scythe or sickle']]) assert.equal(a.farm(op, { yaw: 0 }), `You need ${why}.`);
+  for (const [op, why] of [['till', 'a hoe'], ['water', 'a watering can'], ['reap', 'a scythe or sickle']]) assert.equal(a.farm(op, { yaw: 0 }), `You need ${why}. Farmer John sells them.`);
   for (const it of [HOE, CAN]) a.give(it);
   bags.change(s.ctx, [a], () => { a.inv.L.tools = { hoe: { t: 3, b: [{ k: 'fertile', r: 4 }] }, can: { t: 3, b: [{ k: 'flowing', r: 4 }] } }; a.inv.data.can = 1; });
   assert.equal(a.farm('till', { yaw: 0 }), undefined);
@@ -151,7 +151,7 @@ test('a can fills only at water', async (t) => {
 
 test('where you can\'t farm', async (t) => {
   const s = await server(t), a = s.player('Anna'), town = s.player('Tom', { x: 3, z: 3 });
-  assert.equal(town.farm('till', { yaw: 0 }), 'No farming in a protection zone.');
+  assert.equal(town.farm('till', { yaw: 0 }), "You can't farm in a protection zone. Go further from the town.");
   a.farm('till', { yaw: 0 }); const [[id]] = a.plots();
   a.pos.x += 6;
   assert.equal(a.farm('clear', { id }), 'Go closer first.');
@@ -162,7 +162,7 @@ test('where you can\'t farm', async (t) => {
   bags.change(s.ctx, [town], () => { for (const n of Object.values(game['app/game/build.js'].BUILD_MATERIALS)) town.inv.give(n, 500); });
   Object.assign(town.pos, s.ctx.world.standSpot('rookgaard', FIELD.x + 6, FIELD.z + 5));
   build.messages.build(town, check({ t: 'build', kind: 'foundation', tier: 'wood', x: town.pos.x, y: town.pos.y, z: town.pos.z + 3, yaw: 0 }).msg, s.ctx);
-  assert.equal(a.farm('till', { yaw: 0 }), "That is too close to someone else's building.");
+  assert.equal(a.farm('till', { yaw: 0 }), "That is too close to someone else's building. Stay 12 m away from it.");
   assert.equal(town.farm('till', { yaw: 0 }), 'Something is built there.');
   a.character.hp = 0;
   assert.equal(a.farm('till', { yaw: 0 }), 'You are dead.');

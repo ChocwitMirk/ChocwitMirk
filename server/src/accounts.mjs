@@ -96,7 +96,7 @@ function checkServerPassword(body, ctx) {
   if (!want) return;
   const sum = (s) => crypto.createHash('sha256').update(s).digest();
   if (typeof body.serverPassword !== 'string' || !crypto.timingSafeEqual(sum(body.serverPassword), sum(want))) {
-    throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right.');
+    throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right. Ask whoever runs the server for it.');
   }
 }
 
@@ -131,7 +131,7 @@ async function register(req, body, ctx) {
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
   checkServerPassword(body, ctx);
   // a taken name doesn't use up a try, but asking for name after name to find out who plays here does run out
-  const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken.'); };
+  const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken. Pick another one.'); };
   // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
   const forAdmin = (ctx.config?.admin?.accounts || []).some((n) => n.toLowerCase() === account.toLowerCase());
   if (forAdmin || ctx.db.accounts.byName(account)) throw taken();
@@ -183,11 +183,11 @@ async function login(req, body, ctx) {
   const right = await checkPassword(isPassword(body.password) ? body.password : '', known ? known.passHash : await dummyHash());
   if (!known || !right) {
     ctx.db.audit.add('login_failed', { accountId: known ? known.id : null, detail: { ip: req.ip } });
-    throw fail(401, 'bad_login', 'Account name or password is not right.');
+    throw fail(401, 'bad_login', 'Account name or password is not right. Check both and try again.');
   }
   limit.giveBack(key);
   const account = ctx.db.accounts.byId(known.id), banned = banMessage(account);   // read again: it may have changed meanwhile
-  if (account.passHash !== known.passHash) throw fail(401, 'bad_login', 'Account name or password is not right.');   // changed while this one was checked
+  if (account.passHash !== known.passHash) throw fail(401, 'bad_login', 'Account name or password is not right. Check both and try again.');   // changed while this one was checked
   if (banned) throw fail(403, 'banned', banned);
   let token;
   ctx.db.transaction(() => {
