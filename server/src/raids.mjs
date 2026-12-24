@@ -78,7 +78,14 @@ function stateOf(ctx, session) {
   raid.ctx = {
     get inv() { return inventoryOf(ctx, session); },
     build: buildFacade(ctx, session), farm: NO_FARM, fx: null, sfx: null, banner: null,
+    // who a raider sees: anyone right in front of it, else the one whose house it is
+    foe: (r) => {
+      let near = null, bd = 3.2;
+      for (const o of C?.sim.others || []) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (o.alive && d < bd) { near = o; bd = d; } }
+      return near || C?.targetOf(session) || null;
+    },
     creatures: {
+      sim: C?.sim,
       // with the ones that just got away: they leave the area at once, but the raid (once a second here) hasn't counted them yet
       get list() { return C ? [...C.sim.list, ...(raid.live ? raid.live.list.filter((r) => r.escaped && !r.counted) : [])] : []; },
       spawn: async (kind, x, z, yaw) => {
