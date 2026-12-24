@@ -8,12 +8,13 @@
 const LULL = 0.25, LULL_MAX = 5, LASTS = 1;   // seconds: shorter is no break; the longest that counts; how long the rest may take to arrive
 const EARLY = 0.6;                            // how early a blow, spell or potion may come after the one before it, on any connection
 const PINGS = 5, FAST = 0.06, SLOW = 0.6;     // pings remembered; no waiting for a shield below this; and never longer than this
+const RTT_MAX = 1;                            // seconds
 const TRAIL = 1.2;                            // seconds
 
 /** a message came in: how long was it quiet before it? */
 export function heard(session, now = Date.now()) {
   const gap = (now - (session.heardAt ?? now)) / 1000;
-  session.heardAt = now;
+  session.heardAt = now; session.heardN = (session.heardN || 0) + 1;
   if (gap > LULL) session.lull = { secs: Math.min(LULL_MAX, gap), until: now + LASTS * 1000 };
   return gap;
 }
@@ -25,10 +26,11 @@ export const early = (session) => EARLY + lull(session);
  *  Later than now means too soon. Its own waiting time counts from there. All in seconds. */
 export const begun = (session, now, ready = 0) => Math.max(ready, now - early(session));
 
-/** the browser answered a ping after so many seconds */
+/** The browser answered a ping after so many seconds. More than RTT_MAX is no slow connection: someone may be holding the answer
+ *  back, since a slow one is given more time (players.mjs) */
 export function answered(session, secs) {
   const L = session.pings ||= [];
-  L.push(secs); if (L.length > PINGS) L.shift();
+  L.push(Math.min(RTT_MAX, secs)); if (L.length > PINGS) L.shift();
   const S = [...L].sort((a, b) => a - b);
   session.rtt = S[S.length >> 1];
   session.jitter = Math.min(0.1, (S[S.length - 1] - S[0]) / 2);

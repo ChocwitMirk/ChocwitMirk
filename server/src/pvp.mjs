@@ -55,16 +55,33 @@ const alive = (s) => !s.dead && s.character.hp > 0;
 /** what the fighting code works with in place of a creature. `rewarded`: a player is worth no experience and has no loot roll. */
 const standIn = (s) => ({ player: s, trail: s.trail, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
 
+/** What a break in the connection held up counts all at once (late.mjs), but not against a player: someone could hold it back on
+ *  purpose and land seconds of blows in one moment. So many of one player's blows, shots and spells may reach others at a time. */
+const AT_ONCE = 3, A_SECOND = 8;   // fists are the fastest, at 5 a second; spells and runes come between them
+const paces = new WeakMap();       // session -> { left, at, act, ok }
+function paced(ctx, session) {
+  const now = Date.now(), act = `${session.heardN} ${ctx.tick.n}`, p = paces.get(session) || { left: AT_ONCE, at: now };
+  paces.set(session, p);
+  if (p.act === act) return p.ok;   // the same blow asks more than once
+  p.left = Math.min(AT_ONCE, p.left + Math.max(0, now - p.at) / 1000 * A_SECOND);
+  Object.assign(p, { at: now, act, ok: p.left >= 1 });
+  if (p.ok) p.left--;
+  return p.ok;
+}
+
 function foe(ctx, session, id) {
   const other = ctx.players.get(id);
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
   const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way.' : null);
-  if (!why) return standIn(other);
+  if (!why) return paced(ctx, session) ? standIn(other) : null;
   const now = ctx.tick.now / 1000;
   if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
   return null;
 }
-const foes = (ctx, session) => (alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)).map(standIn) : []);
+function foes(ctx, session) {
+  const F = alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)) : [];
+  return F.length && paced(ctx, session) ? F.map(standIn) : [];
+}
 
 // ---------- hits and kills
 

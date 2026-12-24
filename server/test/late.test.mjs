@@ -56,6 +56,9 @@ test('you hit a creature where you saw it, and only as long ago as your connecti
   assert.equal(seen(s, r, 101).x, 1);
   for (let i = 0; i < 5; i++) answered(s, 0.1);
   assert.equal(seen(s, r, 101).x, 3);
+  for (let i = 0; i < 5; i++) answered(s, 50);
+  assert.equal(s.rtt, 1, 'holding the answer to a ping back gives nobody more than a second');
+  for (let i = 0; i < 5; i++) answered(s, 0.1);
   assert.equal(waitFor(s, true), 0); assert.ok(waitFor(s, false) >= 0.1 && waitFor(s, false) < 0.16);
 });
 
@@ -115,6 +118,8 @@ test('on a real server: a long break, a shield raised in time, and a bite you ca
   send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: 'test' });
   const welcome = await until('welcome', () => of('welcome')[0]), s = [...ctx.players.values()][0], inv = inventoryOf(ctx, s), C = ctx.creatures.get(welcome.area);
   await until('its ping', () => s.rtt > 0.08);
+  ws.pong(String(Date.now() - 50000)); ws.pong('x'); await sleep(400);
+  assert.ok(s.pings.every((v) => v < 0.9), 'an answer nobody asked for is ignored');
 
   // walking on for 3.5 s while nothing gets through: 53 moves and 60 other messages arrive at once, and all of them count
   const P = { ...s.pos }, top = 4.2, to = (i) => ({ area: s.area, x: P.x + Math.sin(i / 8) * 1.5, y: P.y, z: P.z + (1 - Math.cos(i / 8)) * 1.5, yaw: 0 });

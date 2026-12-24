@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.146 (2026-12-23)
+
+- Two ways to cheat in fights between players are closed. Holding back your messages for 5 seconds and sending them all at once landed 5 seconds of blows in one moment (20 in the test); now at most 3 reach other players at once, then 8 a second. And answering the server's pings late, or answering ones it never sent, made the Paralyze rune and a raised guard not slow you down; now only real answers count, up to 1 second. Creatures and honest slow connections are as before. ([PR 645](https://github.com/ChocwitMirk/ChocwitMirk/pull/645))
+
 ## 0.0.145 (2026-12-23)
 
 - The message when you light a torch or lamp names it without "lit". (F40)
