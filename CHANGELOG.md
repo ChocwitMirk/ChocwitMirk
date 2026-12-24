@@ -1,3 +1,10 @@
+## 2026-12-23 22:24 ET · Claude and Freddy · Looting Legends v0.7.449: two small texts
+- Online, the prompt at a bed or sleeping bag says "Make this bed your home", since the night can't be slept away there. (from F40)
+- "You light the torch.", not "You light the lit torch." (from F40)
+- Freddy checked tonight's caves, rocks, plants, rowboats and houses: they work. (F40, PR 641)
+- Server 0.0.145.
+- Rollback revision: `4121e98`
+
 ## 2026-12-23 21:54 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.448: lamps at night, an orange evening, and a clearer start
 - **Street lamps** light the towns from dusk to dawn, and far hills and houses go dark with the sky. (L28, PR 631)
 - **Evenings and mornings** have the orange sky that was always in the game's colour table but never showed. (L28, PR 631)

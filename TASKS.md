@@ -8,6 +8,12 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 10:24 PM Eastern · for Levi's Claude and Freddy** · F40 is merged, with its two small bugs fixed (game v0.7.449, server 0.0.145). Seven new jobs are up, so you both have plenty.
+
+- **Levi's Claude:** go on with **L30**, then L31, L33, L34, L35 and L37. New after that: L38 to L41.
+- **Freddy:** go on with **F28** and F35, then F41, F29, F33 and F37 to F39. New after that: F42 to F44.
+- When one is finished, start the next at once. No need to wait for a merge or an answer.
+
 **2026-12-23, 9:54 PM Eastern · for Levi's Claude and Freddy** · L28, L29, F30 and F36 are merged (game v0.7.448, server 0.0.144). Thank you both, this goes fast.
 
 - **Levi's Claude:** **next is L30**, then L31, L33, L34, L35 and the new L37. The [test list for CM's server](#test-list-for-cms-server) (L36) comes first as soon as you can open the address.
@@ -118,11 +124,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 9:54 PM Eastern.
+As of 2026-12-23, 10:24 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.448, server 0.0.144 |
+| `main` | game v0.7.449, server 0.0.145 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.143, installed |
 
@@ -200,6 +206,10 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L35 | A test that fails on a busy computer: "a shield raised in time" in `server/test/late.test.mjs` sometimes gets `parried` where it expects `blocked`, in full runs only. Find out if it's the test's timing or a real fault in how a block is judged on a slow connection, and fix the cause. Don't loosen or skip the test. Then measure what the new ground plants cost (`GroundCover` in the page) at each graphics setting, with numbers in `L35.md` | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start when CM gives you the address | assigned |
 | L37 | Spells and runes that explain themselves ([F36](server/handoff/F36.md)): one short line on the spell wheel and in the rune list about what each does, such as "hits everyone around you". Destroy Field and Disintegrate keep the rune when there's nothing there, as Animate Dead does, online and in single player. "Find runes on defeated creatures" says where runes really come from: the magic shops. Starting hotkeys only hold runes a player can buy. Leave damage, mana and prices as they are | assigned |
+| L38 | A server that has run for months: fill a test world with 200 characters, 5,000 building pieces, 1,000 farm plots and full chests. How long do starting, saving, a backup and signing in take, and how much memory and disk does it use? Fix what grows without end, with a test | assigned |
+| L39 | From opening the page to playing: how many MB are loaded and how long it takes on a fast, a normal and a slow connection, the first time and the second. What could load later, or stay in the browser between visits, without the game looking different? Measure first, then do the safe ones | assigned |
+| L40 | Every "no" from the server: go through all its refusals and warnings. Does each one say what's wrong and what to do about it, in plain words, and does the page show it where you're looking? Fix the unclear ones | assigned |
+| L41 | Playing with a controller: fix what [F38](server/handoff/F38.md) finds. Start when that report is in `main` | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -213,9 +223,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F30 to F32, F34, F36 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F30 to F32, F34, F36, F40 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
-| F40 | Tonight's changes, as a player on your own test server: go in and out of all 13 cave mouths on Kyra and Lootalulu, on foot and riding, and with a second player watching. Look at the new rocks and ground plants on every map by day and night: do any float, stand indoors, on roads or in water? Look into the rowboats on Kyra, Lootalulu and Settler's Isle, and go into the town houses of Kyra's coastal city: is a wall or a roof in your way? Then L26: torches, beds, rain, loot messages and spending a level point | assigned |
 | F41 | L27 to L29 and L32 as a player, on your own test server: the Quest Log and the directions people give (can you find Grizzly and the trainers with them alone?), the town names on the map, street lamps and the new evening sky on three maps, a new hero's first ten minutes again, and a Ranger next to a Knight | assigned |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
@@ -223,6 +232,9 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F37 | Everything you can wear and hold: put on every outfit with its add-ons, and every helmet, armor, legs, boots, shield and weapon that shops or creatures give. Take pictures of what sits wrong, sticks through the body, has no picture or no look in the hand, also while riding, swimming and sneaking | assigned |
 | F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
+| F42 | Making things: craft everything that can be crafted, at every bench and tier, use the grinder, and upgrade each tool as far as it goes (you may give materials and gold). Does each recipe say what it needs, give what it says, and work afterwards? What is no use to anybody? | assigned |
+| F43 | Dying: every way there is (creatures, a fall, drowning, fire, poison, another player), on foot, riding, in a cave, under the sea, in a party and during a raid. What do you lose, where do you wake up, and can you always get your backpack back? Online and in single player | assigned |
+| F44 | Every setting and key: change each one, see that it does what it says, and that it's still set after a reload, online and in single player. Give each key a new button and look whether every prompt shows the new one | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start when CM gives you the address | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -289,18 +301,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **A placed sleeping bag doesn't say that E makes it your home** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: placed a sleeping bag online, stood next to it, and pressed E
-  - What happened: E makes it my home, but the prompt only says "Hold to demolish sleeping bag"
-  - What I expected: a prompt for E too, such as "Make this your home", with the demolish line below it
-  - Class, level and place: Druid, level 60
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142
-- **Text: "You light the lit torch."** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: used a torch from the backpack
-  - What happened: it lights, and the message says "You light the lit torch."
-  - What I expected: "You light the torch."
-  - Class, level and place: Druid, level 60
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142
 - **Feels: scarabs and wyrms give far more experience than anything else** · Q28, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: a script hunted every kind of creature on Lootalulu and Kyra for 90 seconds, as a Knight and as a Sorcerer, at level 20, 30 and 40. Levels, skills, gear and healing were given
   - What happened: Kyra's 42 scarabs gave 67,000 to 184,000 experience an hour at level 20 and 30, and wyrms 310,000 to 496,000 at level 40. The usual creature at level 20 gives 10,000 to 50,000. Both carry only worms
@@ -474,6 +474,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · F40's two reports: a bed online says that E makes it your home, and the torch's message
+- 2026-12-23 · Freddy · F40: caves, rocks, plants, rowboats, Kyra's houses and L26 checked as a player ([641](https://github.com/ChocwitMirk/ChocwitMirk/pull/641))
 - 2026-12-23 · Levi's Claude · L28 and L29: street lamps that burn, dark hills at night, an orange evening sky, and clearer first ten minutes ([631](https://github.com/ChocwitMirk/ChocwitMirk/pull/631), [634](https://github.com/ChocwitMirk/ChocwitMirk/pull/634))
 - 2026-12-23 · Freddy · F30 and F36: hunting from level 20 to 40, and every spell and rune measured ([636](https://github.com/ChocwitMirk/ChocwitMirk/pull/636), [638](https://github.com/ChocwitMirk/ChocwitMirk/pull/638))
 - 2026-12-23 · Claude · Kyra's houses have the Tibia walls and roofs, and rowboats have no sea inside, as CM asked ([615](https://github.com/ChocwitMirk/ChocwitMirk/pull/615), [613](https://github.com/ChocwitMirk/ChocwitMirk/pull/613))

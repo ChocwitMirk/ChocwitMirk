@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.145 (2026-12-23)
+
+- The message when you light a torch or lamp names it without "lit". (F40)
+
 ## 0.0.144 (2026-12-23)
 
 - **L29** `/help` lists the chat commands, only for the one who asks. A full bag points to Captain Seahorse, and he says where the rats are. ([PR 634](https://github.com/ChocwitMirk/ChocwitMirk/pull/634))
