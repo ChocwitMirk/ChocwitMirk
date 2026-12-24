@@ -23348,7 +23348,47 @@ function bitePoison(def) {
   return m && m.poison > 0 && Math.random() < 0.5 ? m.poison : 0;
 }
 
-return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE };
+// ---------- what stands in the way of a shot or a spell
+
+/**
+ * Walls stop wands, rods, attack spells and runes as they stop arrows. false: they go through everything again, online and in
+ * single player. (Claude's choice, 2026-12-24: CM can change it.) Healing, potions and the walls a rune raises don't ask.
+ */
+const MAGIC_STOPS_AT_WALLS = true;
+const EYE = 1.4;                   // where a shot leaves the body
+const OVER = 0.1;                  // the page lets an arrow hit that far over a head (updateArrows): all you see of what stands close below your rock (L79)
+
+/** something solid, or land, on the straight line between two points of this world */
+function hidden(w, a, b) {
+  const d = [b.x - a.x, b.y - a.y, b.z - a.z], len = Math.hypot(...d);
+  if (len < 1e-3) return false;
+  const u = d.map((v) => v / len);
+  if (w.raycast([a.x, a.y, a.z], u, len) < len - 1e-6) return true;
+  if (w.isUnder && w.isUnder(a.x, a.z, a.y)) return false;             // in a cave the land above is not in the way
+  for (let t = 1; t < len; t++) if (w.terrainHeight(a.x + u[0] * t, a.z + u[2] * t) > a.y + u[1] * t) return true;
+  return false;
+}
+/** nothing that stops a shot between someone at P (their feet) and r: straight at its middle, its top or its sides, or over a low wall
+ *  in an arc. hid(a, b): is that line blocked? own: its sides count only where no wall cuts them off from it (it leans on the far side) */
+function clearShot(hid, P, r, own = false) {
+  const a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || (r.player ? 1.7 : 0.6), d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
+  const free = (p, q) => !hid(p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
+  const mid = at(0, h * 0.6), beside = (side) => { const q = at(side, h * 0.6); return free(a, q) && (!own || free(mid, q)); };
+  if (free(a, mid) || free(a, at(0, h)) || free(a, at(0, h + OVER)) || beside(w) || beside(-w)) return true;
+  const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
+  return free(a, top) && free(top, at(0, h));
+}
+/** can a bolt from a wand, rod, spell or rune get from someone at P to r? */
+const boltReaches = (hid, P, r) => !MAGIC_STOPS_AT_WALLS || clearShot(hid, P, r, true);
+/** does a wave, a blast or a field that starts at P reach r? Only a closed wall, a shut door or cave rock keeps it off, not a tree or a rock.
+ *  Looked at twice, 4 cm apart, so nothing gets through the crack beside a door */
+function blastReaches(hid, w, P, r) {
+  if (!MAGIC_STOPS_AT_WALLS) return true;
+  const d = Math.hypot(r.x - P.x, r.z - P.z) || 1, ox = (r.z - P.z) / d * 0.04, oz = (P.x - r.x) / d * 0.04, off = (q) => ({ x: q.x + ox, y: q.y, z: q.z + oz });
+  return !(w.wallBetween(P, r) || w.wallBetween(off(P), off(r))) || clearShot(hid, P, r, true);
+}
+
+return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -50904,7 +50944,7 @@ combat.onSwing = (move) => {
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
   const want = intendedYaw();
   // shots look for a target at range; blows only close by
-  const best = move.shot ? shotTarget(shotRange(move)) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
+  const best = move.shot ? shotTarget(shotRange(move), move.shot === 'wand') : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
   if (!best && !move.shot && !move.tool) build.gather(ctrl.pos.x, ctrl.pos.z, want, inv.equipped('weapon'));
   if (!move.shot) scytheSwing(want);   // v0.7.74: a scythe or sickle harvests ripe crops
@@ -51443,7 +51483,8 @@ function syncKit() {
 }
 function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height, ctrl.pos.z); }
 // the locked creature if there is one, else the nearest living creature within range, favouring the way you face / look
-function spellTarget(range, shot = false) {
+// (ok: which creatures count, if not all)
+function spellTarget(range, shot = false, ok = null) {
   const L = lockTarget(range + 0.5);
   if (L) return L;
   let best = null, bs = 1e9;
@@ -51452,6 +51493,7 @@ function spellTarget(range, shot = false) {
     if (c.dead || c.friend) continue;
     const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
     if (d - (c.radius || 0.2) > range + 0.5 || (Math.abs(c.y - ctrl.pos.y) > 2.5 && !(shot && shotReaches(c)))) continue;
+    if (ok && !ok(c)) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
@@ -51459,7 +51501,7 @@ function spellTarget(range, shot = false) {
   // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend)
   for (const p of netFoes()) {
     const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z, d = Math.hypot(dx, dz);
-    if (d - p.radius > range + 0.5) continue;
+    if (d - p.radius > range + 0.5 || (ok && !ok(p))) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (a > 0.3) continue;
     const score = d + a * 2.2 + 1.5;
@@ -51467,14 +51509,21 @@ function spellTarget(range, shot = false) {
   }
   return best;
 }
+// walls stop wands, rods, attack spells and runes, by the same rules as on the server (sim/combat-rules.js MAGIC_STOPS_AT_WALLS)
+const sightHidden = (a, b) => COMBAT_RULES.hidden(world, a, b);
+const boltReaches = (c) => COMBAT_RULES.boltReaches(sightHidden, ctrl.pos, c);
+const blastReaches = (c, from = ctrl.pos) => COMBAT_RULES.blastReaches(sightHidden, world, from, c);
+// the target of a spell, a rune or a wand: one it can reach if there is any, else the one behind the wall (inTheWay says so)
+function magicTarget(range, shot = false, reaches = boltReaches) { return spellTarget(range, shot, reaches) || spellTarget(range, shot); }
+function inTheWay() { hud.toast('Something is in the way. Move until nothing is between you.', 1.6); }
 // L73: what a shot is meant for when the view is behind you: the creature under the crosshair while you aim, then the one you're
 // locked on to, then the nearest you face. On a slope or a roof it may stand higher or lower than a spell's 2.5 m
-function shotTarget(range) {
+function shotTarget(range, magic = false) {
   if (lastInput && lastInput.aim && rig.mode === 'third') {
     const { creature: c, point } = crosshair();   // as near as spellTarget wants it, and no farther up or down than in first person
     if (c && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2) <= range + 0.5 && chestPos(1.3).distanceTo(point) <= range + 2) return c;
   }
-  return lockTarget() || spellTarget(range, true);
+  return lockTarget() || (magic ? magicTarget(range, true) : spellTarget(range, true));
 }
 // up to 6 m higher or lower (the server's limit too), with no ground, wall or floor between
 const SHOT_RISE = 6;
@@ -51554,7 +51603,9 @@ function castSpell(slot) {
   if (sp.utility === 'conjure' && !conjureFits(sp, inv)) { hud.toast(inv.fullText(), 2.4); return; }   // the Ranger's ammunition, food
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
-    target = spellTarget(sp.range);
+    const reaches = sp.shape === 'melee' ? blastReaches : boltReaches;
+    target = magicTarget(sp.range, false, (c) => reaches(c));
+    if (target && !reaches(target)) { inTheWay(); return; }
     if (sp.needTarget && !target) { hud.toast(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.', 1.2); return; }
     if (sp.shape === 'melee' && target && Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) - (target.radius || 0.2) > 1.6) { hud.toast('Get next to a creature first.', 1.2); return; }
   }
@@ -51606,7 +51657,7 @@ function castSpell(slot) {
       let a = Math.atan2(dx, dz) - f; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       const side = Math.sin(a) * d;     // distance off the centre line
       const inside = beam ? (Math.cos(a) > 0 && side < 0.45 + (c.radius || 0.2)) : a < 0.6 + (0.35 + (c.radius || 0)) / Math.max(d, 0.5);
-      if (d - (c.radius || 0.2) <= sp.range + 0.4 && inside) setTimeout(() => damageCreature(c, rollSpell(sp, kit), opts, 0.45), d / sp.range * (beam ? 120 : 250));
+      if (d - (c.radius || 0.2) <= sp.range + 0.4 && inside && blastReaches(c)) setTimeout(() => damageCreature(c, rollSpell(sp, kit), opts, 0.45), d / sp.range * (beam ? 120 : 250));
     }
     rig.kick(0.15);
     return;
@@ -51623,7 +51674,7 @@ function castSpell(slot) {
     for (const c of creatures.list) {
       if (c.dead) continue;
       const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z);
-      if (d - (c.radius || 0.2) <= R + 0.3 && Math.abs(c.y - ctrl.pos.y) < 2) setTimeout(() => damageCreature(c, rollSpell(sp, kit), { ...opts, blast: !!sp.launch || R >= 3 }, 0.7), d * 45);
+      if (d - (c.radius || 0.2) <= R + 0.3 && Math.abs(c.y - ctrl.pos.y) < 2 && blastReaches(c)) setTimeout(() => damageCreature(c, rollSpell(sp, kit), { ...opts, blast: !!sp.launch || R >= 3 }, 0.7), d * 45);
     }
     hitStop = 0.06; rig.kick(0.35);
     return;
@@ -51738,7 +51789,7 @@ function strikeLook(id, sp, kit, target, opts) {
     const dmg = rollSpell(sp, kit), obj = spellFx.holyObj();
     spellFx.missile(from, to, 'holy', () => {
       spellFx._drop(obj); spellFx.divineBlast(to, gy);
-      const list = hit || creatures.list.filter((c) => !c.dead && Math.hypot(c.x - to.x, c.z - to.z) - (c.radius || 0.2) < 0.5 && Math.abs(c.y - gy) < 1.5);
+      const list = hit || creatures.list.filter((c) => !c.dead && Math.hypot(c.x - to.x, c.z - to.z) - (c.radius || 0.2) < 0.5 && Math.abs(c.y - gy) < 1.5 && blastReaches(c));
       for (const c of list) if (!c.dead) damageCreature(c, dmg, opts, 0.6);
     }, 17, { obj, look: 'holy', style: 'holy', arc: 0.1, burst: false });
     return true;
@@ -52012,21 +52063,22 @@ function healCreature(c, n) {
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
 }
 // creatures inside the blast tiles take the rune's damage once
-function blastDamage(tiles, rune, kit) {
+function blastDamage(tiles, rune, kit, from) {
   for (const c of creatures.list) {
     if (c.dead) continue;
     const r = c.radius || 0.2;
-    if (tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + r * 0.8 && Math.abs(t.y - c.y) < 1.5 + (c.height || 0)))
+    if (tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + r * 0.8 && Math.abs(t.y - c.y) < 1.5 + (c.height || 0)) && blastReaches(c, from))
       damageCreature(c, rollRune(rune, kit), { element: rune.element, blockArmor: false, blast: true }, 0.7);
   }
 }
-function placeTiles(rune, cx, cz, yaw) {
+// (from: where a field or a bomb goes off. What a closed wall cuts off from there stays clear)
+function placeTiles(rune, cx, cz, yaw, from = null) {
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   return areaTiles(rune.area).map(([rt, fw]) => {
     // right of facing = (cos, -sin); forward = (sin, cos)
     const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
     return { x, z, y: groundY(x, z), ring: Math.max(Math.abs(rt), Math.abs(fw)) };
-  });
+  }).filter((t) => !from || blastReaches(t, from));
 }
 // things on the map the chameleon rune can copy
 function disguiseAt(o, d, max) {
@@ -52363,7 +52415,7 @@ function useRune() {
   } else {
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(chestPos(0.9), new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize(), false), false); return; }
     if (rune.kind !== 'heal' && rune.kind !== 'cure') {
-      creature = rune.kind === 'animate' ? null : spellTarget(RUNE_RANGE);
+      creature = rune.kind === 'animate' ? null : rune.kind === 'wall' || rune.kind === 'prison' ? spellTarget(RUNE_RANGE) : magicTarget(RUNE_RANGE);
       if (rune.kind === 'convince' && creature && !(creature.def.flags && creature.def.flags.convinceable)) creature = convinceTarget() || creature;
       if (creature) { point = new THREE.Vector3(creature.x, creature.y, creature.z); yaw = Math.atan2(creature.x - ctrl.pos.x, creature.z - ctrl.pos.z); ctrl.facing = yaw; }
       else {
@@ -52395,6 +52447,9 @@ function useRune() {
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
+  // what flies at a creature, or goes off at a spot, needs a way there. (Healing, and raising or clearing something, don't ask)
+  if (creature ? ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !boltReaches(creature)
+    : point && ['area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !blastReaches({ x: point.x, y: groundY(point.x, point.z, point.y + 1), z: point.z })) { inTheWay(); return; }
   if (rune.kind === 'missile') {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     runeFlash(rune);
@@ -52506,7 +52561,7 @@ function useRune() {
       runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'fire' : 'earth', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       let n = 0;
       for (const c of creatures.list) {
-        if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2)) continue;
+        if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2) || !blastReaches(c, { x: cx, y: groundY(cx, cz, point.y + 1), z: cz })) continue;
         if (rune.kind === 'drunk') creatures.drunk(c, rune.duration); else creatures.polymorph(c, rune.duration);
         spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, rune.kind === 'drunk' ? 'drunk' : 'polymorphed', rune.kind === 'drunk' ? '#ff9a6a' : '#9dff8a', { h: 0.16 });
         n++;
@@ -52526,7 +52581,7 @@ function useRune() {
   spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
   const cx = point.x, cz = point.z;
   const land = new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz);
-  const tiles = placeTiles(rune, cx, cz, yaw);
+  const tiles = placeTiles(rune, cx, cz, yaw, land);
   const el = rune.kind === 'field' ? FIELDS[rune.field].element : rune.element;
   throwStone(rune, land, el, () => {
     if (rune.id === 'explosion') { sfxOut('boom', {}, { x: cx, z: cz }); sfxOut(bigBoom(), { vol: 0.6 }, { x: cx, z: cz }); }
@@ -52534,7 +52589,7 @@ function useRune() {
     else sfxOut(rune.kind === 'area' ? bigBoom() : 'atk_wave', {}, { x: cx, z: cz });
     if (rune.kind === 'area') {
       runeFx.blast(tiles, rune.id === 'explosion' ? 'explosion' : rune.element, (x, z) => groundY(x, z, land.y + 1));
-      blastDamage(tiles, rune, kit);
+      blastDamage(tiles, rune, kit, land);
       const dist = Math.hypot(cx - ctrl.pos.x, cz - ctrl.pos.z);
       rig.kick(Math.max(0.05, 0.45 - dist * 0.04));
     } else {
@@ -52543,7 +52598,7 @@ function useRune() {
       for (const t of tiles) runeFx.addField(t.x, t.y, t.z, rune.field, F);
       // bombs (not single fields or walls) throw whatever is caught in the blast
       if (rune.area === 'AREA_SQUARE1X1') for (const c of creatures.list) {
-        if (c.dead || c.friend || !tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + (c.radius || 0.2) * 0.8)) continue;
+        if (c.dead || c.friend || !tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + (c.radius || 0.2) * 0.8) || !blastReaches(c, land)) continue;
         damageCreature(c, F.damage, { element: F.element, blockArmor: false, blast: true }, 0.7);
         fieldHit.set(c, performance.now() / 1000 + 2);
       }
@@ -52560,13 +52615,14 @@ function maxSummons() { return ['sorcerer', 'druid', 'necromancer'].includes(voc
 // mana to convince, from the server's monster files
 const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
 function convinceTarget() {
-  let best = null, bd = RUNE_RANGE;
+  let best = null, bd = RUNE_RANGE, behind = null, hd = RUNE_RANGE;   // (behind: the nearest one with a wall between)
   for (const c of creatures.list) {
     if (c.dead || c.friend || !c.def.flags.convinceable) continue;
     const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z);
-    if (d < bd) { bd = d; best = c; }
+    if (d < bd && boltReaches(c)) { bd = d; best = c; }
+    else if (d < hd) { hd = d; behind = c; }
   }
-  return best;
+  return best || behind;
 }
 
 // ---- solid walls: Magic Wall (shimmering stone) and Wild Growth (a thorny thicket)
@@ -60803,7 +60859,7 @@ if (ONLINE) {
     if (!sp || magic.cd[id] === was) return;          // refused: out of mana, exhausted, no target
     const p = pendingCast;
     if (p && p !== waiting) { const go = p.fire; p.fire = () => { ask(p.target); const g = inv.give; inv.give = () => true; try { go(); } finally { inv.give = g; } }; }
-    else ask(sp.shape === 'missile' || sp.shape === 'melee' ? spellTarget(sp.range) : null);
+    else { const reaches = sp.shape === 'melee' ? blastReaches : boltReaches; ask(sp.shape === 'missile' || sp.shape === 'melee' ? spellTarget(sp.range, false, (c) => reaches(c)) : null); }
   }; }
   // disguises: the server tells the others, once for each Shapeshift or Chameleon rune, and repeats it for whoever comes later
   { let told = null; tellDisguise = () => {
@@ -64854,7 +64910,8 @@ function fireShot(move) {
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false)) : null;   // L78: a wand, stone or snowball at another player too
-  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range, true));
+  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : move.shot === 'wand' ? magicTarget(range, true) : spellTarget(range, true));
+  if (move.shot === 'wand' && target && !boltReaches(target)) { inTheWay(); fighter.shotReady = 0; return; }
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
   let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
   // v0.7.347 (CM: "you should be able to shoot the bow at whatever you want not just creatures"): no creature, so the arrow
@@ -64893,7 +64950,7 @@ function fireShot(move) {
       if (move.heavy) {
         spellFx.burst(to, el, 30, 1.3, wst);
         // the charged pulse splashes onto creatures right next to the target
-        for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
+        for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3 && blastReaches(c, target)) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
       }
     } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy });
     rig.kick(move.heavy ? 0.14 : 0.06);
