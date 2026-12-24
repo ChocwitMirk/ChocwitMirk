@@ -262,7 +262,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | Job | What to do | Status |
 |---|---|---|
 | L12 to L35, L37 to L71 | Finished and merged | done |
-| L72 | Small things from [F54](server/handoff/F54.md) and [F55](server/handoff/F55.md). 1: after your second death in a raid the game says "The raiders are still at the house, so you wake up away from it", but they walk over and kill you again 16 to 20 seconds later. Let them stay by the house until you come back or attack them, online and in single player. 2: Grizzly Adams' hint for the rats sends a beginner to Dwarf Soldiers, ghouls and a Giant Spider: name the cave near 215 90 instead, if there are enough rats, and check his other hints the same way. 3: the Quest Log stays open over the "You died" screen. 4: the raids-friends test about what raiders stole fails now and then on a busy computer | next |
+| L72 | Small things from [F54](server/handoff/F54.md) and [F55](server/handoff/F55.md). 1: after your second death in a raid the game says "The raiders are still at the house, so you wake up away from it", but they walk over and kill you again 16 to 20 seconds later. Let them stay by the house until you come back or attack them, online and in single player. 2: Grizzly Adams' hint for the rats sends a beginner to Dwarf Soldiers, ghouls and a Giant Spider: name the cave near 215 90 instead, if there are enough rats, and check his other hints the same way. 3: the Quest Log stays open over the "You died" screen. 4: the raids-friends test about what raiders stole fails now and then on a busy computer. 5: when all your pets wait on another island, the paw button and the pet wheel are gone, so "Recall all" can't be reached | next |
 | L73 | Aiming up and down. In F55 a bow aimed from behind the character at a troll higher up the slope (Lootalulu, -60 40) hit nothing, and in first person it did. Try bows, crossbows, spears, wands and rods on slopes, stairs, from a roof and from a cliff, in both views, near and far, online against single player. Fix what misses although the crosshair is on the target | assigned |
 | L74 | In [L71](server/handoff/L71.md) over 90% of the server's work was creatures thinking. Find which part of it costs the most with eight players spread over all maps, and make it cheaper without any change in how creatures behave. Show with a test that they do the same as before, and measure with `evening.mjs` | assigned |
 | L75 | The Ranger's hood falls over the whole face when you sneak, ride or swim: your own [L42](server/handoff/L42.md), and Freddy's report below has the details. Pictures before and after, from the front and the side, of both Ranger outfits | assigned |
@@ -383,6 +383,12 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 the rest to Claude in CM's project.
 
 **Reports** (newest first)
+
+- **Bug: when all your pets wait on another island, "Recall all" can't be reached** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
+  - What I did: told both my pets to stay on Lootalulu, went to the starter island and wanted to call them with "Recall all"
+  - What happened: the paw button is hidden, and holding E opens no wheel, because both only look for pets in the area you're in. With one pet beside me, "Recall all" did bring the other
+  - What I expected: the pet wheel, or at least "Recall all", while I have pets anywhere
+  - Class, level and place: Knight, level 30, starter island, online (v0.7.484), on a pretend phone and with the E key. The pets were given
 
 - **Feels: Grizzly's first mission sends you to rats that live among ghouls, dwarf soldiers and a Giant Spider** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
   - What I did: took his first mission (10 rats, 5 spiders) and asked "where", then went down the ladder 100 metres south of the dwarven city
