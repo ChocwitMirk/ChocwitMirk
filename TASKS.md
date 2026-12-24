@@ -320,6 +320,12 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A mushroom gets in the way of the sewer grate, right where a new hero has to go down** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: started a new hero, walked to the sewer grate the Quest Log talks about, stood in the middle of it and pressed E
+  - What happened: the prompt says "Gather the white mushroom", because one grows at (7.6, -320.1), 1.5 m from the middle of the grate. A new hero's backpack is full, so E only says "Your backpack is full". "Climb down the sewer grate" comes up only when you step about half a metre to the east. With a controller it's the same
+  - What I expected: the grate first when I'm standing on it, or no mushroom there
+  - Class, level and place: human, level 1, Home Island (9.1, -320.2)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
 - **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
   - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
   - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
