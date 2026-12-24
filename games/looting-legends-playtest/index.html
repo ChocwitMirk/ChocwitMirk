@@ -13074,6 +13074,13 @@ class CharacterView {
     this.placeholder();
   }
 
+  /** L56: another player left. Three.js keeps every shape it has drawn until it's told to let go, 8 MB for each player who had been
+   *  here. Only what is this character's own: hair and what they hold is shared with others. */
+  gone() {
+    this.root.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.dispose(); o.geometry.dispose(); } });
+    for (const t of this.maps || []) t.dispose();
+  }
+
   // Swap the standing idle (keeps the same weight slot, so blending is unchanged).
   setIdle(name) {
     this.idleName = name;
@@ -13164,6 +13171,8 @@ class CharacterView {
       }
     });
     this.model = model;
+    this.maps = new Set();                       // this copy's own pictures (gone)
+    model.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v && v.isTexture) this.maps.add(v); });
     this.clips = {};
     for (const c of gltf.animations) this.clips[c.name] = c;
 
@@ -16329,8 +16338,8 @@ class Net {
     if (!rp) return;
     if (rp.acts && this.ctx.showAct) this.ctx.showAct(rp, 0, null, 0);
     this.ctx.scene.remove(rp.view.root); rp.fight.gone();
-    rp.view.root.traverse((o) => o.skeleton && o.skeleton.dispose());
-    rp.view.root.traverse((o) => { if (o.isMesh && o.material && o.material.map && o.isSprite) o.material.map.dispose(); });
+    rp.view.gone();
+    if (rp.tag) { rp.tag.material.map.dispose(); rp.tag.material.dispose(); }
     this.remotes.delete(id);
   }
   _shareClip(rp, name) { const v = rp.view, h = this.ctx.hero; if (v.clips && !v.clips[name] && h.clips && h.clips[name]) v.clips[name] = h.clips[name]; }
@@ -16401,7 +16410,7 @@ class Net {
         try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
-      else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
+      else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag.material.map.dispose(); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
       rp.tag.userData.n = rp.name;
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
@@ -21423,7 +21432,7 @@ class OutfitManager {
       if (this.pending !== key) return this.current;     // a newer choice won
     }
     // take off the old one
-    for (const m of this.meshes || []) { m.parent && m.parent.remove(m); if (m.skeleton !== body.skeleton) m.skeleton.dispose(); }   // (a hood has its own)
+    for (const m of this.meshes || []) { m.parent && m.parent.remove(m); m.geometry.dispose(); if (m.skeleton !== body.skeleton) m.skeleton.dispose(); }   // (a hood has its own; L56: and each outfit put on is its own copy of the shape)
     this.meshes = []; this.mesh = null; this.hero.capeLegs = 0;
     body.geometry.setIndex(body.userData.fullIndex.clone());
     // arms and legs under cloth are pulled in slightly instead of being cut away
@@ -25014,6 +25023,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   despawn(r) { const i = this.list.indexOf(r); if (i >= 0) { this.list.splice(i, 1); this._remove(r); } }
   _remove(r) {
     if (r.noodle && r.noodle.geo) r.noodle.geo.dispose();   // v0.7.237: a dead snake's own copy of the model
+    this._dropBar(r); if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }   // L56: taken away while hurt or talking
     this.scene.remove(r.root);
     if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared && !o.userData.holiday) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling; v0.7.436: nor a holiday hat's materials, which every hat shares
     else if (!r.compiling) r.mat?.dispose();
@@ -52926,7 +52936,7 @@ async function switchArea(key, at = null, again = false) {
   const was = areaKey;
   areaKey = key;
   scene.remove(areaGroup);
-  areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own
+  areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts || o._holeGeometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own; L56: and so is a hole shaped to its ground
   // L24: what still pointed at the old area kept all of it in memory, one more copy for every trip
   if (world.tibia && world.tibia.layer.off) world.tibia.layer.off();
   training.yards = []; training.on = null; questChests = [];
