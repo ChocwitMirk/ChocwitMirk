@@ -453,3 +453,17 @@ test('nobody pays as much for a thing as another shop asks, and the free first w
   for (const id of Object.values(game['app/data/oracle.js'].FIRST_WEAPON)) assert.ok(!buys.has(id), itemById(id).name);
   for (const id of game['app/data/ammo.js'].AMMO_BY_ID.keys()) assert.ok(!buys.has(id), itemById(id).name);
 });
+
+test('the captain buys fish, Farmer John and his catalog buy crops, and nobody earns by buying and reselling', (t) => {
+  const { ctx, player } = server(t), { CROPS } = game['app/game/crops-core.js'], John = NPCS['Farmer John'], captain = NPCS['Captain Seahorse'];
+  assert.deepEqual(John.sellList.map((r) => r.item).sort(), Object.keys(CROPS).map(Number).sort());
+  assert.equal(NPCS["Farmer's Catalog"].sellList, John.sellList);
+  for (const { item, price } of John.sellList) assert.ok(price >= 1 && price <= Math.max(1, CROPS[item].value / 2), itemById(item).name);
+  for (const { item, price } of [...John.sellList, ...captain.sellList]) for (const n of Object.values(NPCS)) for (const r of n.shopList || []) if (r.item === item) assert.ok(price <= r.price / (r.n || 1) / 2, `${itemById(item).name} at ${n.name}`);
+  const s = player('Fisher');
+  s.inv.give(2667, 5); change(ctx, [s], () => {});
+  s.goTo('Captain Seahorse'); s.to('Captain Seahorse', 'hi');
+  s.to('Captain Seahorse', { sell: { item: 2667 } }); assert.equal(s.inv.gold, 1);
+  s.to('Captain Seahorse', { sell: { item: 2667, all: true } }); assert.equal(s.inv.gold, 5); assert.equal(s.inv.coins ? s.inv.coins(2667) : 0, 0);
+  s.to('Captain Seahorse', { sell: { item: 2684 } }); assert.equal(s.inv.gold, 5, 'he takes no carrots');
+});
