@@ -309,6 +309,37 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Furniture stays in the air when its floor is taken out** · new · Tim (played by Claude), 2026-12-24
+  - What I did: took out a foundation with a bookshelf and a lantern on it, and a ceiling upstairs with a lantern, a potted plant, a chair and a rug on it
+  - What happened: the foundation and the ceiling went, and the furniture stayed where it was: 30 cm above the ground, and 3 m above the floor below, over the hole. The same on both players' screens and on the server. Beds come down; furniture doesn't
+  - What I expected: the furniture comes down with its floor, or goes back into the backpack, as when you pick it up
+  - Class, level and place: Knight, level 15, Settler's Isle (23.5, 8) and (32.5, 11) upstairs, online. [Picture](server/handoff/M1-furniture-in-the-air.jpg), [report](server/handoff/M1.md)
+  - Browser and device: Chromium on Linux, no graphics card
+- **A bed goes through furniture and jumps 2 m from where you aim** · new · Tim (played by Claude), 2026-12-24
+  - What I did: aimed a bed at a free spot upstairs, 2 m from the middle of the square, with a table, chairs and a shelf around it
+  - What happened: the bed went to the middle of the square, straight through a table, a chair, a bookshelf, a lantern and a plant
+  - What I expected: the bed where I aimed, and not through furniture ("Something is in the way")
+  - Class, level and place: Knight, level 15, Settler's Isle (29.5, 8) and (32.5, 8) upstairs, online. [Picture](server/handoff/M1-bed-through-furniture.jpg)
+  - Browser and device: Chromium on Linux, no graphics card
+- **The walls upstairs around the stairwell stand 25 cm lower** · new · Tim (played by Claude), 2026-12-24
+  - What I did: built the walls upstairs on a house with a staircase in a corner, with no floor over the staircase
+  - What happened: the two walls over the stairwell stand on the walls below (5.9 m) while the others stand on the floor (6.15 m), so there's a step in the wall and a gap under the roof in that corner. Building them again in stone gives the same. The v0.7.464 fix covers the rest of the house
+  - What I expected: all walls upstairs at the same height
+  - Class, level and place: Knight, level 15, Settler's Isle (35.5, 21.5) and (37, 20), online. [Picture](server/handoff/M1-stairwell-walls.jpg)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Two decorations can stand in the same spot** · new · Tim (played by Claude), 2026-12-24
+  - What I did: placed a potted plant in a corner, then another one 7 cm away
+  - What happened: both went in, one inside the other
+  - What I expected: "Something is in the way" for the second
+  - Class, level and place: Knight, level 15, Settler's Isle (36.5, 7) upstairs, online
+  - Browser and device: Chromium on Linux, no graphics card
+- **Feels: a trophy on a window wall says "Aim at a wall you built"** · new · Tim (played by Claude), 2026-12-24
+  - What I did: aimed a trophy at a window wall I had built
+  - What happened: "Aim at a wall you built", though it is one
+  - What I expected: something like "Trophies and pictures don't fit on a window wall"
+  - Class, level and place: Knight, level 15, Settler's Isle upstairs, online
+  - Browser and device: Chromium on Linux, no graphics card
+
 - **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
   - What happened: the smallest pack is 100 for 300 gold, so it took about 20 minutes of hunting to afford one. Arrows then cost about as much as the hunt earned ([F47](server/handoff/F47.md))
