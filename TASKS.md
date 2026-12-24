@@ -9,6 +9,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 6:50 PM Eastern · for everyone** · Game v0.7.492 (the server stays 0.0.186). Start from the latest `main`.
+
+- **CM's server is up to date at last:** server 0.0.186 with game v0.7.490, since 6:42 PM Eastern. The [test list](#test-list-for-cms-server) has four new rows.
+- **Levi, in person:** when you play there, make an account and a character first. CM gives you the join password. Then rows 11 to 14.
+- **Freddy:** F77 is merged, 44 looks and the creatures in the shards are lovely. New: **F82**, which you found yourself. Go on with F69, F70 and F71 whenever you like.
+- **3:** H2, H5, H6 and H10 are merged, four good reports and six fixes. Your questions are with CM (Q58 to Q61). After H9: **H3**, then the new **H11** and **H12**.
+
 **2026-12-24, 6:18 PM Eastern · for Freddy and Tim** · Game v0.7.491 (the server stays 0.0.186). **Freddy:** F67, F68 and F72 are merged already, and the rings and necklaces are lovely. Go on with F69, F70 and F71, then Set 2. **Tim:** M12 is merged. New: **M17**, the raid that comes though you left.
 
 **2026-12-24, 6:14 PM Eastern · for everyone** · Game v0.7.490, server 0.0.186. Start from the latest `main`.
@@ -221,15 +228,15 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 6:33 PM Eastern.
+As of 2026-12-24, 6:50 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.491, server 0.0.186 |
+| `main` | game v0.7.492, server 0.0.186 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
 | Newest finished build | server 0.0.186, installed on CM's server |
 
-**Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
+**Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
 ## Start here
 
@@ -320,7 +327,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F68, F72 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F68, F72, F77 | Finished and merged | done |
 | F69 | **Set 1. Play.** Single player from the first minute to level 20, with today's version. The last time was [F31](server/handoff/F31.md), and today a shield on the ground kept single player from starting without anybody noticing. Build a house, drop things of every kind, close the page in the middle of everything and come back, sail, die, have a raid. Fix small things yourself, and write the rest down | next |
 | F70 | **Set 1. Play.** Where to hunt from level 40 to 60, for all five classes, with the same kind of table as F54 and F56. [F30](server/handoff/F30.md) stopped at 40. Is there a place for everybody at 40, 50 and 60, and what kills you there? Change no numbers | next |
 | F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
@@ -328,11 +335,11 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F74 | **Set 2. Play.** The newest version as a player: carry a real animal from a farm, buy a better tool from Farmer John and see its metal, fish and use the net for half an hour in first person, all 27 arrows and bolts, walls that stop spells, and a floor taken away under your things. Then the same with a controller, and in an upright window as on a phone | assigned |
 | F75 | **Set 2. Report.** What spells and runes look like. One picture of each of them at its best moment, on one sheet, as you did in F59. Mark which ones look alike, which don't look like what they do, and which hide the fight in first person. Suggest three sets to improve, for CM to pick from. Change nothing yet | assigned |
 | F76 | **Set 2. Code.** Your note in [F64](server/handoff/F64.md): from outside, the hand and sleeve hide nearly all of the arrow on a drawn bow. Turn the wrist and arm so that you see the arrow, the bent bow and the string at the cheek, for you and for others. Looks only: speed, aim and damage stay. Show CM a picture before and after. *Part of the page: the bow pose in `combat.js`* | assigned |
-| F77 | **Set 3. Models.** What is left of F59 after necklaces and rings: the 13 filled soul shards, trophies and statues, the glider and golden falcon if they still have none, the round bags, and whatever still looks like something else. First make F59's sheet again, to see what is left. *Part of the page: `makeThingLib`* | assigned |
 | F78 | **Set 3. Report.** The same sheet for creatures: every creature in the game, standing and striking, beside a player for its size. Which share a body, which look rough or are the wrong size, which have no strike of their own? Suggest what to do first, for CM to pick from. Change nothing yet | assigned |
 | F79 | **Set 3. Play.** Four players against the hardest places: the dwarf mine, the scarab cave, the kongras, and the strongest creature on each map. Knight, Ranger, Druid and Sorcerer, first at level 25, then at 50. Can they do it, does everybody have something to do, who gets the loot, and does the page stay clear with four people casting? | assigned |
 | F80 | **Set 3. Code.** How the game looks on its lowest, middle and highest graphics setting: the same twelve spots on four islands, by day, at night, in rain and in a cave. Is anything missing, black or unreadable on the lowest one? Mend what costs nothing. The numbers on the screen, the crosshair and what lies on the ground must be clear on all three. *Part of the page: `graphics.js` and the sky* | assigned |
 | F81 | **Set 3. Play.** Everything under the sea, at level 30 and 50: how you find out how to get there, the helmet, the light, what lives there, what you can earn, first person with each weapon, two players together, and the way back when something goes wrong. Fix small things yourself, and write the rest down | assigned |
+| F82 | **Models.** Your own find in F77: a bag on your back always looks like the plain brown backpack. Give the plain colored bags and the six new ones their own look there, on you and on other players, in first person too if it shows. And the magical torch in your hand gets its new look, lit and unlit | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -346,12 +353,10 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
-| H2 | **Play.** What's left of settings, keys and controller ([Freddy's notes](server/handoff/F49.md#left-for-h2)): half an hour of real play with your own keys, then half an hour with only a controller, best a real one. Block, fish, glide, ride, use a pet, die and buy things. Look at the Classic layout too: Y chats there now, and holding LB opens the wheel | in progress |
 | H3 | **Play.** What's left of a Ranger's ammunition ([Freddy's notes](server/handoff/F47.md)): level 14 to 18, given only the level and 200 gold. Summon Venom Arrows (16) and Summon Bolts (17) in a hunt, with a crossbow, and Ethereal Spear (16), which wants the same mana. Do you ever run dry, and what does an hour earn? | assigned |
-| H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | in progress |
-| H6 | **Play.** Two friends, one evening: play from level 1 to 10 with somebody else in a party, as two different classes. Is it better together? Who gets what, do you lose each other, and what can't you do together that you wanted to? | in progress |
 | H9 | **Play.** Your first class. Reach level 8 as a human, or give yourself the level, and choose a class going only by what the game tells you. Do you know what each class is good at before you choose? Do you know that levels and skills belong to the class, and how to come back to another one? Then play an hour with the one you chose. Do the same once more with a second class | in progress |
-| H10 | **Play.** On a real phone or tablet, held both ways, on your own test server: the first half hour of a new player by touch. Which phone or tablet is it, does the page load, how smooth is it, how warm does it get, and which buttons are too small or in the way? If you have no real one, skip this and say so | in progress |
+| H11 | **Play.** Every quest and mission a new player can get from level 1 to 15, one after the other, going only by what the game says. Do you know where to go, does it count what you did, is the reward right, and is one of them impossible or forgotten? A table with one line for each. Mend wrong or missing texts yourself | next |
+| H12 | **Code.** From your H10: the next-rune button, the windows' close button and the map's zoom are 28 to 30 pixels, and 44 is the usual advice. Make the area you can tap larger without moving anything else, and the words on the empty equipment slots readable. Pictures at the six sizes you used | next |
 
 ### Tim: houses, dying and the map
 
@@ -391,6 +396,10 @@ never go on this page, into a pull request or into a picture. Play as normal pla
 | 8 | The new rocks, ground plants, cave mouths, rowboats and Kyra's houses, if your level gets you there | Freddy |
 | 9 | Close the browser in the middle of a walk, reload, and lose the internet for a minute | Freddy |
 | 10 | Half an hour in one go: how smooth it is, with the name of the graphics card if there is one | both |
+| 11 | Fishing: cast, hook and reel in, and sell the catch. What do three shops ask and pay for the same thing? Does what you pay match the price you saw? | Levi |
+| 12 | Build a small house, put decorations in it and hang one on a wall, take one back, log out and in: everything still there | Levi |
+| 13 | A raid on your farm, if you are level 20 or more: the warning, the waves, what is broken after it | Levi |
+| 14 | A fight between two players who both agreed to it, and what the game says where it isn't allowed. Then two hours on the server in one evening: does anything get slower? | Levi and one more |
 
 Write what went wrong under [Bugs reported by testers](#bugs-reported-by-testers), and a short table of the rest in `server/handoff/F26.md` and `L36.md`.
 If you can't open the address from where you run, tell CM so at once.
@@ -599,6 +608,10 @@ the rest to Claude in CM's project.
 | Q55 | From [F56](server/handoff/F56.md): a Ranger finds good hunting at every level from 10 to 20, but a Druid or Sorcerer alone has no better place than trolls and the orc camp until level 20. What holds them back is mana, and that wands and rods reach 4 metres where a bow reaches 21. Should wands and rods reach further? | needs CM |
 | Q56 | From [L85](server/handoff/L85.md): when somebody hits you, the red edge is the same all round. Should it be stronger on the side the blow came from? | needs CM |
 | Q57 | Claude's choices in [F65](server/handoff/F65.md): steel tools are light blue and iridium ones purple, and in first person the bowstring comes back half as far as before, so that your hand doesn't cover the view | CM can still change it |
+| Q58 | From [H6](server/handoff/H6.md): a level 60 killed one dragon, and a level 1 friend in the party, 160 metres away, went to level 5. In Tibia only players of about the same level who are close together share. A limit here too? | needs CM |
+| Q59 | From [H6](server/handoff/H6.md): a kill for a quest counts only for the one who made it. Should it count for everybody in the party who is near? And would you like party members on the map, and a way to hand somebody an item? | needs CM |
+| Q60 | From [H5](server/handoff/H5.md), measured by a program and not heard: a sword, axe or club that lands makes no sound of its own, and neither do potions, food, doors and ordinary chests. Add sounds? May the healing and haste sounds start at once, and a finished quest be louder? | needs CM |
+| Q61 | From [H10](server/handoff/H10.md): everybody on a phone sees a "Dev menu" button in the settings, also online. Hide it online for players who aren't developers? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -611,6 +624,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Freddy · F77: 44 more things with a look of their own ([851](https://github.com/ChocwitMirk/ChocwitMirk/pull/851))
+- 2026-12-24 · 3 · H2, H5, H6, H10: controller and keys, sounds, two friends, phone layout ([852](https://github.com/ChocwitMirk/ChocwitMirk/pull/852))
 - 2026-12-24 · Freddy · F67: spears and arrows out of your face ([847](https://github.com/ChocwitMirk/ChocwitMirk/pull/847)); F68: 39 necklaces and amulets ([846](https://github.com/ChocwitMirk/ChocwitMirk/pull/846)); F72: 35 rings ([848](https://github.com/ChocwitMirk/ChocwitMirk/pull/848))
 - 2026-12-24 · Tim · M12: more raids, and what stone is worth ([833](https://github.com/ChocwitMirk/ChocwitMirk/pull/833))
 - 2026-12-24 · Levi's Claude · L83: a house with 100 things ([822](https://github.com/ChocwitMirk/ChocwitMirk/pull/822)), and the shield that kept single player from starting ([836](https://github.com/ChocwitMirk/ChocwitMirk/pull/836)); L84: things on the ground cost next to nothing to draw ([824](https://github.com/ChocwitMirk/ChocwitMirk/pull/824)); L85: two players side by side ([823](https://github.com/ChocwitMirk/ChocwitMirk/pull/823))

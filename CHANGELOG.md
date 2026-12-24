@@ -1,3 +1,12 @@
+## 2026-12-24 18:50 ET · Freddy, 3 and Claude · Looting Legends v0.7.492: 44 more looks, and a tidier phone screen
+- A filled soul shard shows the creature inside it. Six bags, statues, trophies, charms, the golden falcon, the glider and more have a look of their own. Looks only. (F77, PR 851)
+- On a phone the Training bar no longer hides behind the quest box, the chat or your friends' bars, and the Ability Tree says "Tap a star". (H10, PR 852)
+- With a controller the hints stay on the controller's buttons, and the lines of help on the pet wheel no longer lie over each other. (H2, PR 852)
+- `TASKS.md`: CM's server runs game v0.7.490 with server 0.0.186, and its test list has four new rows.
+- Checked: all 713 server tests pass, and the page runs without errors with the new things on the ground. Not tested on a real phone, controller or graphics card.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `eb16f92`
+
 ## 2026-12-24 18:18 ET · Freddy, Tim and Claude · Looting Legends v0.7.491: rings and necklaces of their own
 - Every one of the 39 necklaces and amulets has its own pendant and chain, and every one of the 35 rings its own band and face, in the backpack, in shops and on the ground. Looks only. (F68 and F72, PRs 846 and 848)
 - In first person a spear, arrow or bolt that sticks out of a creature toward your eyes is drawn shorter, so you see what you fight. From outside and for others it stays whole. (F67, PR 847)
