@@ -705,6 +705,24 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 }
 #quest-hud { position: fixed; top: max(64px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8; max-width: min(320px, 52vw); padding: .55rem .75rem; border: 1px solid #a88154; border-radius: 8px; background: #171d22ee; color: #f7e9d2; font: 600 .78rem/1.45 system-ui, sans-serif; text-align: right; white-space: pre-line; cursor: pointer; }
 #quest-hud:hover, #quest-hud:focus-visible { background: #2b3438; outline: 1px solid #ead7a5; }
+/* L52: your party: a bar for each, under the quest box (--quest-end: its lower edge). On a phone at the left, below the buttons */
+#party-hud { position: fixed; top: calc(var(--quest-end, 136px) + 8px); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 6; width: 220px; display: grid; gap: 4px; pointer-events: none; }
+#party-hud[hidden] { display: none; }
+#party-hud .pm { justify-content: flex-start; gap: 6px; height: 21px; }
+#party-hud .pm b { flex: 0 1 auto; min-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.3; }
+#party-hud .pm small { position: relative; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.3 var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
+#party-hud .pm .how { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+#party-hud .pm.off { opacity: .65; } #party-hud .pm.off > i { filter: grayscale(1); }
+body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
+body.touch #party-hud .pm { height: 17px; padding: 0 7px; gap: 5px; } body.touch #party-hud .pm b { font-size: 11px; } body.touch #party-hud .pm small { font-size: 10px; }
+body.touch:has(#netchat.open) #party-hud { display: none; }
+@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 108px); width: calc(50vw - 34px); } body.touch:has(#party-hud:not([hidden])) #quest-hud { box-sizing: border-box; max-width: 50vw; } body.touch #netchat { --under: 268px; } }
+@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud { width: 312px; grid-template-columns: 1fr 1fr; gap: 2px 4px; } body.touch #netchat { --under: 164px; } }
+@media (max-height: 480px) and (orientation: landscape), (max-width: 620px) and (orientation: portrait) {   /* the chat's lines stay below the party */
+  body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; max-height: max(24px, calc(100dvh - var(--under) - env(safe-area-inset-bottom, 0px) - var(--party-end, 0px) - 6px)); }
+  body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) .ln { flex: none; }
+}
+@media (max-width: 350px) { #party-hud .how.pct { display: none; } }
 </style>
 <style>
 #inv .inv-tabs { display:flex; gap:6px; margin:0 0 12px; }
@@ -14688,8 +14706,9 @@ class PartyNet {
   setFF(on) { this.op({ op: 'ff', on: !!on }); }
 
   // ---- host: decide, then tell everyone
+  _name(id) { return id === 'h' ? this.net.ctx.playerName() : (this.net.remotes.get(id) || {}).name || 'Someone'; }
   hostOp(from, o) {
-    const N = this.net, name = (id) => (id === 'h' ? N.ctx.playerName() : (N.remotes.get(id) || {}).name || 'Someone');
+    const N = this.net, name = (id) => this._name(id);
     const tell = (id, m) => N.sendTo(id, { t: 'pmsg', ...m });
     const p = this.mine(from);
     if (o.op === 'invite') {
@@ -14730,9 +14749,11 @@ class PartyNet {
   hostGone(id) { this.invites.delete(id); if (this.mine(id)) this._remove(id, null); }
   _remove(id, text) {
     const p = this.mine(id); if (!p) return;
+    const led = p.leader === id;
     p.members = p.members.filter((m) => m !== id);
     if (p.leader === id && p.members.length) p.leader = p.members[0];
     if (p.members.length < 2) this.parties = this.parties.filter((q) => q !== p);
+    else if (led) text = `${text ? text + ' ' : ''}${this._name(p.leader)} leads the party now.`;   // L52
     this._broadcast(text, p);
   }
   _broadcast(text, p) {
@@ -17053,6 +17074,7 @@ class ServerNet extends Net {
     this._forgetWild(); this.vitals = null; this.guardSent = 0;
     if (this.building) this.building.clear();
     this.ctx.plots(null); this.ctx.plants(null);
+    this._party({});   // L52: the server says it again if we're still in one
     this.myId = w.you; this.area = w.area; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
@@ -17503,6 +17525,7 @@ class ServerNet extends Net {
     const P = this.party, list = Array.isArray(m.members) ? m.members : [];
     P.parties = list.length ? [{ id: 'server', leader: m.leader, ff: !!m.ff, members: list.map((q) => q.id), names: Object.fromEntries(list.map((q) => [q.id, String(q.name).slice(0, 24)])) }] : [];
     if (list.length) P.invited = null;
+    if (this.ctx.partyList) this.ctx.partyList(m.leader, list);   // L52: the list on the screen
     const sig = JSON.stringify(P.parties) + list.map((q) => q.area);     // it also comes when someone's health or place changes
     if (sig !== this.partySig) { this.partySig = sig; P._changed(); }
   }
@@ -25659,6 +25682,11 @@ class Hud {
     button.addEventListener('click', open);
     this.d.body.append(button);
     this.questButton = button;
+    this.edge(button, '--quest-end');   // L52: the party stands below it
+  }
+  /** keeps the lower edge of something on the screen in a CSS variable, for what stands below it */
+  edge(el, name) {
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (el.offsetHeight) this.d.body.style.setProperty(name, el.offsetTop + el.offsetHeight + 'px'); }).observe(el);
   }
 
   questSummary(place, safety, task, device) {
@@ -57155,6 +57183,31 @@ function partyExpSplit(xp, c) {
   return share;
 }
 
+// ---- L52: the party on the screen, online: who leads (★), class and health. The server says it once a second at most
+const partyHud = { el: null, key: '', rows: [] };
+function partyList(leader, list) {
+  const H = partyHud;
+  if (!H.el) { if (!list.length) return; H.el = document.createElement('div'); H.el.id = 'party-hud'; H.el.setAttribute('aria-label', 'Your party'); document.body.append(H.el); hud.edge(H.el, '--party-end'); }
+  H.el.hidden = !list.length;
+  const key = JSON.stringify([leader, ...list.map((q) => [q.id, q.name, q.vocation])]);
+  if (key !== H.key) {   // somebody came, went or leads now; otherwise only the bars move
+    H.key = key;
+    H.rows = list.map((q) => {
+      const el = document.createElement('div'), bar = document.createElement('i'), name = document.createElement('b'), cls = document.createElement('small'), how = document.createElement('small');
+      name.textContent = (q.id === leader ? '★ ' : '') + String(q.name).slice(0, 24); cls.textContent = (CLASS_KIT[q.vocation] || CLASS_KIT.none).cls;       el.append(bar, name, cls, how);
+      return { el, bar, how };
+    });
+    H.el.replaceChildren(...H.rows.map((q) => q.el));
+  }
+  list.forEach((q, i) => {
+    const { el, bar, how } = H.rows[i], pct = Math.max(0, Math.min(100, +q.hpPct || 0));
+    el.className = 'vbar hp pm' + (pct < 20 ? ' low' : pct < 50 ? ' mid' : '') + (q.online && q.area === net.area ? '' : ' off');
+    bar.style.width = pct + '%';
+    const word = !q.online ? 'away' : !pct ? 'fallen' : q.area !== net.area ? 'far off' : '';
+    how.textContent = word || pct + '%'; how.className = word ? 'how' : 'how pct';
+  });
+}
+
 // ---- the party in your inventory
 function partyHtml() {
   if (!net || !net.on) return '';
@@ -59301,6 +59354,7 @@ net = new (ONLINE ? ServerNet : Net)({
 });
 net.installFx(spellFx, runeFx);
 invUI.partyHtml = () => partyHtml(); invUI.onParty = (a) => onPartyAction(a);   // v0.7.158
+net.ctx.partyList = partyList;
 net.party.onChange = () => { if (invUI.open) invUI.render(); };
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
