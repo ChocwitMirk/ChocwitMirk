@@ -1,5 +1,13 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-22 — Room themes, displays and interactive exhibits
+
+- New `galleries.js` (loaded before museum.js, run from `installGalleries()` after the episode screens): `galleryThemes` holds each room's colour, header and facts; `installFactLecterns` places slanted fact stands by wall-backed, collision-free sampling and registers them as discoveries.
+- `createEpisodeDisplay` replaces the TV build: framed display with label plaque and YouTube thumbnail (fallback title card), or for `projectorRooms` a ceiling projector, drop pole, light beam and 8.4-wide screen.
+- `buildRockyVolcano` hides the GLB `Museum_VOLCANO_*` meshes and builds a noise-displaced, vertex-coloured stratovolcano with crater lava, flow tubes and boulders; the eruption starts from its crater. Tree, ant, butterfly, frog, crystal geode, ammonite/nautilus and cactus rebuilt in more detail.
+- Mini games: `galleryQuizzes` (2–3 questions per room), `roomGames` (planet order, rock sort, habitat match, fossil dig), DOM overlay `#miniGame`. One kiosk per room takes a lectern spot at least 7 units from any screen. An `interact` callback that returns 'modal' keeps the discovery state open without the fact card; `closeDiscovery` closes the game; gamepad D-pad/A navigate it.
+- Discovery entries take an 8th `interact` callback, called when the card opens. Procedural exhibits: ant, butterfly, amethyst, tornado, volcano eruption, ammonite, tree, frog, three habitat dioramas, orrery, tracking eye, nautilus.
+
 ## 2026-12-14 — Uniform galleries
 
 - Episode screens are built as slim 16:9 TVs (bezel, back plate, glass layer, standby light) with a canvas player screen per episode. All mount at a 2.7-unit centre line, and photo frames now use the same line.

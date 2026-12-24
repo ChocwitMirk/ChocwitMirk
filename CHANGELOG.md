@@ -15,7 +15,19 @@
 - You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
 - The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
 - Files: `games/gca-v1/index.html`.
-- Rollback revision: `f0c7faad`
+- Rollback revision: `6dbffca6`
+
+## 2026-12-24 01:45 ET · Claude · Eyewitness Museum: room themes, displays, projectors, facts and models
+From Freddy's request to give every room a matching theme, better screens, facts and models.
+- Every gallery has its own theme colour and 2 to 4 educational fact stands (59 in all), placed along walls clear of doorways, screens and exhibits. Press E at a stand to read it.
+- Episode screens are now framed wall displays with a museum label beside them. When YouTube thumbnails can load they show the episode's picture. Astronomy, Optical Illusions and the T. rex dome play episodes from a ceiling-mounted projector onto a large screen.
+- New models matching the episodes: giant ant and butterfly (Insects), amethyst crystal and tornado (Geology), ammonite (Fossils), tree (Birds & Jungle), frog on a lily pad (Reptiles), iceberg, desert and island dioramas (Habitats), orrery (Astronomy), giant eye (Optical Illusions) and nautilus shell (Marine Life). Pressing E makes the ant, butterfly, crystal, tornado, volcano, frog, orrery and eye do something.
+- The Geology room's smooth cone is replaced by a rugged rocky volcano with gullies, a glowing crater, lava flows and boulders. The tree, ant, butterfly, frog, crystal geode, shells and cactus were rebuilt with much more detail (bark, about 4,000 leaves, jointed legs, wing patterns, toe pads, crystal points, ribbed shell).
+- Every gallery has a game kiosk (19 in all) with a multiple-choice quiz about that room. Astronomy adds Planet parade (put the planets in order), Geology adds Rock detective (sort rocks into igneous, sedimentary and metamorphic), Habitats adds Who lives where? (match animals to polar, desert or rainforest) and Fossils adds Fossil dig (find 5 fossils with 14 brushes). Mouse, keyboard and controller (D-pad and A) all work.
+- The tornado, iceberg and polar bear, desert, island, planet model and giant eye were also rebuilt in more detail.
+- Files: games/the-museum/galleries.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome, every room screenshotted and every interaction triggered with no page errors. Thumbnails could not be checked here (YouTube's image host is blocked), so screens show the title card until checked live. Not tested on a phone.
+- Rollback revision: `ff8c4bb`
 
 ## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
 - When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
