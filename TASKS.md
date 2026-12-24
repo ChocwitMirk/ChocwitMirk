@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 4:04 AM Eastern · for Tim** · M3 is merged (game v0.7.470, server 0.0.167): Kyra's 27 walls reach the ground. **Next is M4**, the same for Settler's Isle and the Home Island.
+
 **2026-12-24, 3:42 AM Eastern · for everyone** · Game v0.7.469, server 0.0.166. Start from the latest `main`.
 
 - **Tim:** four of your five building bugs from M1 are fixed, and both of today's from M2. Thank you! **Next is M3**, the map of Kyra.
@@ -120,11 +122,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 3:42 AM Eastern.
+As of 2026-12-24, 4:04 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.469, server 0.0.166 |
+| `main` | game v0.7.470, server 0.0.167 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.163, not installed yet |
 
@@ -246,7 +248,6 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 | Job | What to do | Status |
 |---|---|---|
-| M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
 | M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
 | M6 | **Code.** The same as M3 for Lootalulu, its caves and the dwarven city | assigned |
@@ -449,6 +450,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Tim · M3: the map of Kyra ([730](https://github.com/ChocwitMirk/ChocwitMirk/pull/730))
 - 2026-12-24 · Claude · Building: furniture comes down with its floor, beds go where you aim
 - 2026-12-24 · Claude · L64: many players in one spot ([728](https://github.com/ChocwitMirk/ChocwitMirk/pull/728))
 - 2026-12-24 · Tim · M2: lava, single player and picking things up ([727](https://github.com/ChocwitMirk/ChocwitMirk/pull/727))

@@ -1,3 +1,9 @@
+## 2026-12-24 04:04 ET · Claude · Looting Legends v0.7.470: Kyra's walls reach the ground
+- 27 walls on Kyra's slopes hung up to 3 m in the air at one end. They reach the ground now, with their tops where they were. (M3, PR 730)
+- This changed `New_Island.cmworld`: open the new file in the World Editor before changing Kyra again.
+- Server 0.0.167.
+- Rollback revision: `b1ba80e`
+
 ## 2026-12-24 03:42 ET · Claude · Looting Legends v0.7.469: furniture falls with its floor, beds where you aim, lighter crowds
 - Furniture comes down with its floor, to the floor below or the ground. What was left hanging comes down too. (M1)
 - A bed goes where you aim and square with the floor, no longer to the middle of the square through whatever stood there. Two decorations don't fit in one spot, but a chair still goes under a table. A trophy aimed through a window says why it doesn't go there. (M1)
