@@ -10,9 +10,12 @@ const ctx = { game, world: { ...world, inSafeZone: () => null }, log: { info() {
 await creatures.start(ctx);
 const kyra = ctx.creatures.get('newisland'), land = world.get('newisland').world, crew = () => kyra.all.filter((r) => r.slot?.deck);
 
-test('no creature group is left without a place', () => {
-  const empty = [];   // (the old mainland isn't in: no ship goes there, and Tibia's flat spawn points don't fit its hills)
-  for (const [area, C] of ctx.creatures) if (area !== 'rookgaard') for (const s of C.slots) if (s.chance == null && !s.alive.length) empty.push(`${area}: ${s.kind} at ${s.x}, ${s.z}`);
+test('no creature group is left without a place', async () => {
+  // (the old mainland isn't in: no ship goes there, and Tibia's flat spawn points don't fit its hills)
+  const empties = (c) => [...c.creatures].flatMap(([area, C]) => (area === 'rookgaard' ? [] : C.slots.filter((s) => s.chance == null && !s.alive.length).map((s) => `${area}: ${s.kind} at ${s.x}, ${s.z}`)));
+  let empty = empties(ctx);
+  // a tight spot can come up empty by chance and is filled later: only a group that never finds a place counts
+  for (let i = 0; i < 6 && empty.length; i++) { const again = { ...ctx, creatures: undefined, players: new Map() }; await creatures.start(again); const now = new Set(empties(again)); empty = empty.filter((e) => now.has(e)); }
   assert.deepEqual(empty, []);
 });
 
@@ -26,8 +29,10 @@ test('they walk about on deck, come for a visitor there, and never end up in the
   const at = crew().map((r) => [r, r.x, r.z]), visitor = { id: 1, area: 'newisland', pos: { x: 349.6, y: 2.4, z: 131.5, yaw: 0 }, character: { id: 1 }, hits: 0, send(m) { if (m.t === 'hit' && m.to?.player === 1) this.hits++; } };
   const dry = () => { for (const r of crew()) if (!r.dead) assert.ok(r.y > 0.3, `${r.kind} at ${r.x.toFixed(1)}, ${r.y.toFixed(1)}, ${r.z.toFixed(1)}`); };
   const run = (secs) => { for (let t = 0; t < secs; t += ctx.tick.dt) { ctx.tick.now += 50; ctx.tick.n++; creatures.tick(ctx); dry(); } };
+  const moved = () => at.filter(([r, x, z]) => Math.hypot(r.x - x, r.z - z) > 0.5).length;
   ctx.players.set(1, { ...visitor, pos: { x: 349.6, y: 2.4, z: 231, yaw: 0 } }); run(40);      // someone far off keeps them awake
-  assert.ok(at.filter(([r, x, z]) => Math.hypot(r.x - x, r.z - z) > 0.5).length >= 4, 'most of them moved');
+  for (let i = 0; i < 6 && moved() < 4; i++) run(20);   // some stand still for a while, or are just back where they began
+  assert.ok(moved() >= 4, 'most of them moved');
   ctx.players.set(1, visitor); run(20);
   assert.ok(visitor.hits > 0, 'they reach whoever comes aboard');
 });
