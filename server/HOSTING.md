@@ -125,7 +125,7 @@ from before is kept in `data` as `world-replaced-<date>.db`; delete it when you'
 
 ## Good to know
 
-- The server needs about 500 MB of memory and takes about 5 seconds to start.
+- The server needs about 600 MB of memory and takes about 5 seconds to start.
 - Players need the internet even on a home network: the game loads its 3D library and fonts from the web.
 - Voice chat only works over `https://` or on the server's own computer, because browsers refuse the microphone otherwise.
 - The public site is `https://`, so it can only join (`?server=`) servers that have an `https://` address too.

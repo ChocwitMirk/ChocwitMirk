@@ -86,3 +86,16 @@ test('letting go of the string while a blow has you reeling keeps the draw until
   run(1.2, true); g.health.dead = true; g.health.stunUntil = 1e9; run(0.2, false);
   assert.equal(shots.length, 1); assert.equal(g.chargeShot, null, 'the dead let go');
 });
+
+test('the page loads what you cannot play without first, and no file under two names (L39)', () => {
+  assert.doesNotMatch(page, /\[(url \+ '|`[^`]*|'[^\]]*)\.wasm['`],/, 'the plain name is asked for first');
+  const map = page.indexOf('<script type="importmap">');
+  assert.ok(map > 0 && map < page.indexOf('rel="modulepreload"'), 'browsers ignore an import map that comes after the first module');
+  const imports = JSON.parse(page.slice(page.indexOf('{', map), page.indexOf('</script>', map))).imports;
+  for (const [, name] of page.matchAll(/^import .* from '(three[^']*)';$/gm)) {
+    const url = name === 'three' ? imports.three : imports['three/addons/'] + name.slice('three/addons/'.length);
+    assert.ok(page.includes(`<link rel="modulepreload" href="${url}">`), name);
+  }
+  assert.match(page, /heroFirst\.then\(\(\) => loadItemArt\(\)\)/);
+  assert.match(page, /\}\)\.finally\(\(\) => heroCame\(\)\);/, 'also when the character did not load');
+});
