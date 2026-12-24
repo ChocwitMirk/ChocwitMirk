@@ -349,6 +349,54 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Online, you're killed again and again in your own bed during a raid** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: built a wooden house with a bed as my home on the Home Island, and died to a zombie raid outside
+  - What happened: I woke up in bed. When the zombies were through the door they killed me there every 6 to 8 seconds, 50 times in 7 minutes. The server counts you as awake while your screen still says you're dead, so you can't do anything. Level 20 down to 9, all gear gone, and the report says the raid was won
+  - What I expected: that nothing can hurt me until I'm up and a few seconds after. Single player has that while the screen is dark
+  - Class, level and place: Knight, level 20, Home Island at (-7, -313). Raid started by hand
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Online, dying under the sea means dying over and over** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: went down with the helmet of the deep and was killed by Quara
+  - What happened: you wake up at the foot of the anchor line, still under the sea, and the Quara are there: 4 deaths in 14 seconds, level 20 down to 17. It only ends when the helmet drops and you're pulled up, and then you can't go back for your backpack
+  - What I expected: to wake up on land, or at least a moment of safety. In single player you wake there too, and I was killed again a second after getting up
+  - Class, level and place: Knight, level 20, under the sea
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Online, a backpack hangs in the air for good if you die high up** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: fell from high up and was killed on the way down
+  - What happened: the backpack and the lost gear stay where I died, 25 metres up. There is no way to take them. In single player the body falls to the ground
+  - What I expected: that it falls to the ground
+  - Class, level and place: Knight, level 20, Kyra at (74, 120). The killing blow was set off by hand
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Single player: with more than 8 things, you can't get your backpack out of your body** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: died with 20 things in the backpack, went back and pressed the loot button twice
+  - What happened: "Your backpack is full": without a backpack you can carry 8 things, and the backpack comes last. So 12 things and the backpack stay, unless you throw all you carry on the ground over and over. After 60 minutes they are gone
+  - What I expected: to get the backpack first, on my back, and then the rest
+  - Class, level and place: Human, level 20, Lootalulu
+  - Browser and device: Chromium on Linux, single player, game v0.7.451
+- **Single player: with looting on "gold only" your own things stay in your body** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: set Looting to "gold only", died and went back
+  - What happened: I got my 90 gold. The backpack, potions and rope stayed, and the loot button went away
+  - What I expected: that smart looting is for creatures, and my own body gives everything back
+  - Class, level and place: Human, level 19, Lootalulu
+  - Browser and device: Chromium on Linux, single player, game v0.7.451
+- **Single player: the body with your helmet of the deep ends up on the wrong island** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: was killed under the sea twice, and the second time the helmet was among the lost things
+  - What happened: I was pulled up to the Home Island while dead, and my body was then put on the Home Island at (0, 3), the same numbers as under the sea. Nothing tells you
+  - What I expected: my body where I died, or beside me on land
+  - Class, level and place: Human, level 18, under the sea
+  - Browser and device: Chromium on Linux, single player, game v0.7.451
+- **Wrong words when you die** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: died in a fire field, in lava, and with no backpack on
+  - What happened: online "You were killed by an a fire field". In single player "killed by something unseen" in lava, and "You lost your backpack" when I had none. If the page was closed while I was dead, nothing says what I lost
+  - What I expected: "killed by a fire field", "killed by lava", and only what I really lost
+  - Class, level and place: Knight, level 12 to 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Feels: a jump into lava can cost you everything** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: ran and jumped into the volcano's lava 5 times
+  - What happened: four times the backpack could be reached from the edge. Once it lay 6 metres out, where nobody can stand
+  - What I expected: that it is washed to the edge
+  - Class, level and place: Knight, level 20, Kyra at (-418, 182)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
 - **Online, other players don't see you sneak** · for Levi's Claude (L45) · Levi's Claude (L42), 2026-12-24
   - What I did: two players side by side on our own test server, one of them sneaking
   - What happened: on the other player's screen they stand upright. The page sends that you sneak, but the others' page leaves it out
