@@ -250,6 +250,17 @@ the rest to Claude in CM's project.
   - What happened: with spells he did about a tenth less damage (213 against 187 a second at level 40, skill 60), because he doesn't swing while casting
   - What I expected: a spell that costs mana to be worth more than the swings it replaces
   - Class, level and place: Knight, level 20 and 40, all numbers in [F32](server/handoff/F32.md)
+- **Orbs of Enchantment can't be found anywhere** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: tried everything Cipfried offers in the dwarven city, then read the game's code to see where an orb comes from
+  - What happened: he enchants with an orb, and makes one from 100 dust. But dust only comes from salvaging something enchanted, so nobody can ever start. I had to be given an orb
+  - What I expected: a creature, a quest or a shop that gives the first orb, or Cipfried saying that it isn't ready yet
+  - Class, level and place: level 40 Druid, the dwarven city
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
+- **Cipfried's small text mistakes** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: talked to Cipfried about enchanting
+  - What happened: he says that an enchantment can never be changed, though he also salvages it off again. And Yes and No buttons show before he has asked anything
+  - What I expected: that he mentions salvaging, and that the buttons come with the question
+  - Class, level and place: level 40 Druid, the dwarven city
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
 - **A new player can't pick up anything: "Your bag is full"** · for Levi's Claude (L29) · Freddy (played by Claude), 2026-12-23
   - What I did: made a new human and hit a tree 30 times to build something
