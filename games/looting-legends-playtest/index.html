@@ -38893,6 +38893,71 @@ function makePhoenix() {
 return { get glowSprite() { return glowSprite; }, get flicker() { return flicker; }, get makeBeam() { return makeBeam; }, get makePhoenix() { return makePhoenix; } };
 })();
 
+// ===== app/view/street-lamps.js
+__M["app/view/street-lamps.js"] = (() => {
+// L28: the maps' street lamps burn at night. The nearest few get one of main.js's few real lights; every lamp gets a soft
+// glow round its lantern, and one on the ground where that is flat, which shows while the lamp is too far off for a real
+// light. All glows of a map are two draw calls, and none of it adds a light, so a town of lamps costs what one lamp does.
+const STREET_LAMP = 1479, HEAD = 2.77;   // the item's id, and how high its lantern hangs
+const LIGHT = { c: 0xffb35c, p: 26, d: 17 };
+
+/** the lamps of a map, as lights for main.js's glow pool */
+function streetLamps(world) {
+  return ((world.rook || world.home)?.meta?.itemProps || []).filter((o) => o.id === STREET_LAMP).map((o) => {
+    const s = Math.max(0.5, Math.abs(o.scale?.[1] || 1));
+    return { x: o.position[0], y: o.position[1] + HEAD * s, z: o.position[2], ground: o.position[1], s, c: LIGHT.c, p: LIGHT.p, d: LIGHT.d, lamp: true };
+  });
+}
+/** how strongly lamps burn: lit as the sun goes down, out when it is up */
+const lampLevel = (night) => { const k = Math.max(0, Math.min(1, (night - 0.25) / 0.45)); return k * k * (3 - 2 * k); };
+
+const VS = `attribute vec4 lamp; uniform float uSize; uniform float uFlat; uniform vec2 uFade; varying vec2 vP; varying float vA;
+void main(){
+  vP = position.xy * 2.0;
+  vec4 mv = viewMatrix * vec4(lamp.xyz, 1.0);
+  float d = length(mv.xyz);
+  vA = 1.0 - smoothstep(uFade.x, uFade.y, d);
+  if (uFlat > 0.5) { vA *= smoothstep(14.0, 26.0, d); mv = viewMatrix * vec4(lamp.xyz + vec3(position.x, 0.0, position.y) * uSize * lamp.w, 1.0); }
+  else { mv.xy += position.xy * uSize * lamp.w; mv.z += 0.35 * lamp.w; }
+  gl_Position = vA > 0.0 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+const FS = `uniform vec3 uColor; uniform float uK; uniform float uCore; varying vec2 vP; varying float vA;
+void main(){
+  float r = length(vP); if (r >= 1.0) discard;
+  float g = 1.0 - r, a = g * g * (0.35 + 0.65 * g);
+  vec3 c = uColor * a + vec3(1.0, 0.86, 0.6) * uCore * smoothstep(0.2, 0.05, r);
+  gl_FragColor = vec4(c * uK * vA, 1.0);
+  #include <colorspace_fragment>
+}`;
+function glowMesh(at, size, flat, strength, core) {
+  const quad = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
+  g.index = quad.index; g.setAttribute('position', quad.attributes.position);
+  g.setAttribute('lamp', new THREE.InstancedBufferAttribute(new Float32Array(at.flat()), 4)); g.instanceCount = at.length;
+  const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    polygonOffset: flat, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    uniforms: { uSize: { value: size }, uFlat: { value: flat ? 1 : 0 }, uFade: { value: new THREE.Vector2(40, 90) }, uColor: { value: new THREE.Color(LIGHT.c) }, uK: { value: 0 }, uCore: { value: core } } });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.userData.strength = strength;
+  return o;
+}
+/** the glows of all lamps of a map: { group, update(level, fogFar), dispose() } */
+function lampGlows(lamps, heightAt) {
+  const group = new THREE.Group(); group.name = 'lamp glows';
+  const flat = lamps.filter((l) => [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([x, z]) => Math.abs(heightAt(l.x + x, l.z + z, l.ground) - l.ground) < 0.3));
+  group.add(glowMesh(lamps.map((l) => [l.x, l.y, l.z, l.s]), 2.6, false, 0.75, 1));
+  if (flat.length) group.add(glowMesh(flat.map((l) => [l.x, l.ground + 0.06, l.z, l.s]), 11, true, 0.09, 0));
+  return {
+    group, flat: flat.length,
+    update(level, fogFar) {
+      group.visible = level > 0.01;
+      if (group.visible) for (const m of group.children) { m.material.uniforms.uK.value = level * m.userData.strength; m.material.uniforms.uFade.value.set(fogFar * 0.7, fogFar * 1.6); }
+    },
+    dispose() { group.parent?.remove(group); for (const m of group.children) { m.geometry.dispose(); m.material.dispose(); } },
+  };
+}
+
+return { get STREET_LAMP() { return STREET_LAMP; }, get streetLamps() { return streetLamps; }, get lampLevel() { return lampLevel; }, get lampGlows() { return lampGlows; } };
+})();
+
 // ===== app/game/phoenix.js
 __M["app/game/phoenix.js"] = (() => {
 // v0.7.156 (owner): "once every 30 minutes there should be an phoenix loot drop thats always somewhere random on the map. it
@@ -43131,7 +43196,8 @@ class Sky {
     this.hour = 12;
     this.dir = new THREE.Vector3(0.45, 0.85, 0.3);
     this.base = null;      // the area's own lighting, captured after it is built
-    this._c = { sky: new THREE.Color(), fog: new THREE.Color(), sun: new THREE.Color(), top: new THREE.Color(), bot: new THREE.Color() };
+    const set = () => ({ sky: new THREE.Color(), fog: new THREE.Color(), sun: new THREE.Color(), top: new THREE.Color(), bot: new THREE.Color() });
+    this._now = set(); this._noon = set();   // L28: one set each. They shared one, so noon's colours stood in for every hour's
     this.renderer = renderer; this.baseExposure = renderer ? renderer.toneMappingExposure : 1;
   }
 
@@ -43146,14 +43212,14 @@ class Sky {
     };
   }
 
-  sample(h) {
+  sample(h, C) {
     let i = 0;
     while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
     const a = KEYS[i], b = KEYS[i + 1], t = (h - a[0]) / Math.max(1e-6, b[0] - a[0]);
     const s = t * t * (3 - 2 * t);
-    this._c.sky.copy(a[1]).lerp(b[1], s); this._c.fog.copy(a[2]).lerp(b[2], s); this._c.sun.copy(a[3]).lerp(b[3], s);
-    this._c.top.copy(a[6]).lerp(b[6], s); this._c.bot.copy(a[7]).lerp(b[7], s);
-    return { sky: this._c.sky, fog: this._c.fog, sun: this._c.sun, sunP: a[4] + (b[4] - a[4]) * s, amb: a[5] + (b[5] - a[5]) * s, top: this._c.top, bot: this._c.bot };
+    C.sky.copy(a[1]).lerp(b[1], s); C.fog.copy(a[2]).lerp(b[2], s); C.sun.copy(a[3]).lerp(b[3], s);
+    C.top.copy(a[6]).lerp(b[6], s); C.bot.copy(a[7]).lerp(b[7], s);
+    return { sky: C.sky, fog: C.fog, sun: C.sun, sunP: a[4] + (b[4] - a[4]) * s, amb: a[5] + (b[5] - a[5]) * s, top: C.top, bot: C.bot };
   }
 
   // settings: { dayNight: bool, dayMinutes, hour }
@@ -43167,8 +43233,8 @@ class Sky {
     const B = this.base;
     if (!B) return;
     const h = this.hour;
-    const k = this.sample(h);
-    const noon = this.sample(12);
+    const k = this.sample(h, this._now);
+    const noon = this.sample(12, this._noon);
     // sun path: rises in the east (+x), sets in the west
     const ang = ((h - 6) / 12) * Math.PI;
     const sunDir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.35).normalize();
@@ -43202,7 +43268,7 @@ class Sky {
       B.dome.material.uniforms.bottom.value.copy(k.bot).lerp(NIGHT_BOT, nd * 0.92);
     }
     this.scene.background.lerp(NIGHT_TOP, nd);
-    if (this.scene.fog) this.scene.fog.color.lerp(NIGHT_FOG, nd * 0.9);
+    if (this.scene.fog) this.scene.fog.color.lerp(NIGHT_FOG, nd);   // L28: all the way, so far hills go black with the sky
     // the scene's reflected "room" light (scene.environment) lit everything like noon all night: it fades with the
     // daylight too (v0.7.27). Materials are updated when the level changes noticeably, or a new model appears.
     this._envT = (this._envT || 0) - dt;
@@ -57362,7 +57428,8 @@ function updateLevels() {
 // v0.7.262 (Freddy): glowing cave plants light the cave round you. A few real lights stand in for all of them: each takes the
 // strongest plant near you that has none yet, fades in there, and fades out before it moves on. Made only on maps with plants.
 const GLOW_N = TOUCH ? 3 : 6;
-let glowPool = [], glowWorld = null, glowAt = 0;
+const { streetLamps, lampLevel, lampGlows } = __M["app/view/street-lamps.js"];
+let glowPool = [], glowWorld = null, glowAt = 0, glowLamps = [], lampView = null, lampsLit = 0;
 // v0.7.295: the World Editor's mine lanterns, braziers and forges (Lootalulu's mines and dwarven city) light up round them
 // like the glowing plants: they join the plants' few real lights
 const LIB_LIGHTS = { lootalulu_mine_lantern: { y: 2.05, c: 0xffb347, p: 12, d: 11 }, lootalulu_brazier: { y: 1.45, c: 0xff8a2a, p: 14, d: 12 }, lootalulu_forge: { y: 1.1, c: 0xff5a12, p: 16, d: 12 },
@@ -57394,7 +57461,13 @@ function libGlow() {
 }
 function updateGlowLights(dt) {
   updateLibFlames();
-  const lg = libGlow(), list = lg.length ? (world.glowLights || []).concat(lg) : world.glowLights || [];
+  if (glowWorld !== world) {   // L28: and the street lamps, by night
+    lampView?.dispose(); lampView = null; glowLamps = streetLamps(world);
+    if (glowLamps.length) scene.add((lampView = lampGlows(glowLamps, (x, z, y) => world.surfaceAt(x, z, y + 1).h)).group);
+  }
+  lampsLit = lampLevel(sky.night || 0);
+  lampView?.update(lampsLit * (1 - (sky.cave || 0)), scene.fog ? scene.fog.far : 60);
+  const lg = libGlow(), list = [...(world.glowLights || []), ...lg, ...glowLamps];
   if (glowWorld !== world) {
     glowWorld = world; glowAt = 0;
     for (const l of glowPool) scene.remove(l.light);
@@ -57405,7 +57478,7 @@ function updateGlowLights(dt) {
   if (glowAt <= 0) {
     glowAt = 0.2;
     const P = ctrl.pos, near = [];
-    for (const g of list) { const d = Math.hypot(g.x - P.x, (g.y - P.y - 1) * 1.4, g.z - P.z); if (d < 34) near.push([g, g.p / (2 + d * d * 0.12) * (glowPool.some((l) => l.want === g) ? 1.35 : 1)]); }
+    for (const g of list) { if (g.lamp && lampsLit < 0.01) continue; const d = Math.hypot(g.x - P.x, (g.y - P.y - 1) * 1.4, g.z - P.z); if (d < 34) near.push([g, g.p / (2 + d * d * 0.12) * (glowPool.some((l) => l.want === g) ? 1.35 : 1)]); }
     near.sort((a, b) => b[1] - a[1]);
     const take = [];
     for (const [g] of near) { if (take.length >= glowPool.length) break; if (!take.some((q) => Math.hypot(q.x - g.x, q.y - g.y, q.z - g.z) < Math.min(2.6, (q.d + g.d) * 0.15))) take.push(g); }
@@ -57415,7 +57488,7 @@ function updateGlowLights(dt) {
   for (const l of glowPool) {
     const L = l.light;
     if (l.at !== l.want) { L.intensity -= L.intensity * Math.min(1, dt * 5) + dt * 0.6; if (L.intensity <= 0.05) { L.intensity = 0; l.at = l.want; if (l.at) { L.position.set(l.at.x, l.at.y, l.at.z); L.color.setHex(l.at.c); L.distance = l.at.d; } } }
-    else if (l.at) L.intensity += (l.at.p - L.intensity) * Math.min(1, dt * 3);
+    else if (l.at) L.intensity += (l.at.p * (l.at.lamp ? lampsLit : 1) - L.intensity) * Math.min(1, dt * 3);
   }
 }
 // v0.7.25: the light spells (Practice Light): a warm light around you that follows you, for the night and caves.
