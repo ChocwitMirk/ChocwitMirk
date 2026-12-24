@@ -399,6 +399,66 @@ the rest to Claude in CM's project.
   - What I expected: the highlight on Yes when somebody asks a question.
   - Class, level and place: Human, level 5, Home Island
   - Browser and device: as above
+- **"Reset all settings" breaks the Graphics tab until you reload** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: Settings, Sound & mouse, "Reset all settings", then clicked Graphics
+  - What happened: the tab doesn't open. The page of the last tab stays there. Volumes, the camera distance, the graphics and the controller layout also stay as they were, while the sliders show the normal values. It all comes right after a reload. The reset also empties your loot list, which the button doesn't say. Online and in single player
+  - What I expected: everything back to normal at once, and a word about the loot list
+  - Class, level and place: any, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **"Show frames per second" shows an empty box** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: switched it on in the Graphics tab and played on
+  - What happened: a small dark box at the top of the screen, and never a number in it. Online and in single player. In the code, `renderFrame(dt)` calls `gfx.tick(now)`, but `now` doesn't exist there, and the error is caught without a word
+  - What I expected: the frames per second
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **You can't put anything on a mouse button in the Keys tab** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: chose a slot, then pressed the left, right, middle and side button, on the slot and next to the window
+  - What happened: it keeps saying "Press a key…", although the page says "press a key or mouse button". So if you move Attack or Aim off the mouse, only "Restore default keys" brings it back, and that throws away all your other keys
+  - What I expected: that a mouse button is taken like a key
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Changing a key takes it away from other actions without a word** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: put the healing spell on Q, then put the dodge roll back on Q
+  - What happened: "Build: turn left" was on Q too, on purpose, and has no key now. The healing spell has none either. Nothing tells you. The same goes for E, G and Tab, which building shares with other actions
+  - What I expected: building keys to be left alone, and a line such as "Q was Dodge roll"
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Some keys can't be changed, and they win over yours** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: looked for every key that isn't in the Keys tab, and put Jump on M
+  - What happened: M opens the Quest Log and you don't jump. The Quest Log (M), chat (Enter), and in build mode Decor (L), repair (R) and the brackets are fixed and not in the list
+  - What I expected: to find them in the Keys tab, or to be told that the key is taken
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Many texts still name the old key after you change it** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: gave every action a new key and read what the game says
+  - What happened: the prompts, the spell panel and the Controls tab show the new key. These don't: the whole help line and the "(Tab)" in build mode, "Hold G to demolish", "Press K to spend your skill point", "B again, jump or sprint to stand up" when you sneak (B is the controller's button, on the keyboard it's Q), "(I: inventory)", "let go of Tab" and "let go of J" on the wheels (the callout wheel's bar even names the other wheel's key), the building guide, "Press B to build" in the home island quest, and "(B, then L)" on every kit
+  - What I expected: the key I chose
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Long key names break the spell panel** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: put spells on "-", "=" and "\"
+  - What happened: they're called Minus, Equal and Backslash, and the spell names beside them break into "Practic e Light" and "Healin g". Others read Numpad8, Quote, Comma or Slash
+  - What I expected: - = \ , and "Num 8"
+  - Class, level and place: Human level 1, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **After a reload, Ping takes the back thumb button again** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: took the thumb buttons off Dodge roll and Ping, and reloaded
+  - What happened: every other key was kept, but Ping has Mouse 4 again
+  - What I expected: that it stays off
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **The controller texts describe an older layout** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: read the Controller and Hotkeys tabs
+  - What happened: the Standard layout says "Y rune · X heal and interact". In the game Y interacts, X heals and LB is the rune. The Hotkeys tab says a tap on the D-pad equips a hotkey, but it pings and calls out
+  - What I expected: what the buttons do
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
+  - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
+  - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
+  - What I expected: to see the face, as with the other three classes' headwear
+  - Class, level and place: Ranger outfits, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Feels: helmets, armor, legs and boots never show on your body** · Q31, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: put on all 16 helmets, 16 armors, 7 legs and 4 boots, one at a time
   - What happened: the character looks the same every time. Only the weapon, the shield and the backpack show. If that's meant, because outfits decide the look, nothing in the game says so
