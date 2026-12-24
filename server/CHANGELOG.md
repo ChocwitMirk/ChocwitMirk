@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.184 (2026-12-24)
+
+- Things on a floor somebody built don't crumble, the oldest 100 for each owner, and don't count toward the area's 200. (H8, PR 812)
+- Bows and crossbows don't shoot below their level. (H8, PR 812)
+- A shot also counts from where you let it fly and at where the target was on your screen, at most 1 second back, for creatures and players. (L78, PR 799)
+- Shots allow 10 cm over a creature's head, like the page, and a missed arrow doesn't wake it. (L79, PR 800)
+- No fish from water that is too shallow for them. `pluck` takes `at`, the spot of what the game showed. (M11, PR 802)
+- `tools/lost-line.mjs` waits for older messages first, so its test is steady on a busy computer. (L76, PR 807)
+
 ## 0.0.183 (2026-12-24)
 
 - Creatures' thinking takes about a third less time, with exactly the same result. (L74, PR 787)

@@ -27,6 +27,7 @@ export class Refuse extends Error {}
 const REACH = 2.6;                 // metres: picking up, and opening a depot
 const SEE = 60, UNSEE = 66;        // metres: items on the ground appear and disappear
 const PER_AREA = 200;              // items lying in one area; past that the oldest crumbles away (DROP_CAP in the game)
+const PER_HOUSE = 100;             // of those lying in one player's houses, the oldest this many never crumble and don't count (project chat, 2026-12-24)
 const KIND = 'item';               // world_objects.kind
 const PACK_DAYS = 7;               // game days a dropped backpack with things in it lasts (the game's main script)
 const PER_SECOND = 12;             // inventory actions a player can do
@@ -176,12 +177,23 @@ function groundOf(ctx, area) {
   return g;
 }
 const cm = (v) => Math.round(v * 100) / 100, lying = (item, n, { x, y, z }, more) => ({ item, n, x: cm(x), y: cm(y), z: cm(z), ...more });
+/** the things in `g` that lie on a floor somebody built. Spent arrows and stones don't count */
+function inHouses(ctx, area, g) {
+  const safe = new Set(), of = new Map();
+  if (ctx.buildings?.houseFloor) for (const [gid, it] of g) {
+    const floor = !it.shot && ctx.buildings.houseFloor(area, it), n = floor ? of.get(floor.owner) || 0 : PER_HOUSE;
+    if (n < PER_HOUSE) { of.set(floor.owner, n + 1); safe.add(gid); }
+  }
+  return safe;
+}
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
 export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
   const data = lying(item, n, { x, y, z }, more), g = groundOf(ctx, area);
   // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else.
   // Whoever drops things in a full area loses their own first (`who`, L65)
-  const full = (gid) => { const it = g.get(gid); return it.inside ? 3 : it.shot ? 0 : more.who && it.who === more.who ? 1 : 2; }, old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
+  const full = (gid) => { const it = g.get(gid); return it.inside ? 3 : it.shot ? 0 : more.who && it.who === more.who ? 1 : 2; };
+  const safe = g.size >= PER_AREA ? inHouses(ctx, area, g) : null, loose = safe ? [...g.keys()].filter((gid) => !safe.has(gid)) : [];
+  const old = loose.length >= PER_AREA ? loose.sort((a, b) => full(a) - full(b)).slice(0, loose.length - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
@@ -330,7 +342,12 @@ function takePack(ctx, session, inv, it) {
 /** backpacks that have lain there too long crumble */
 function crumble(ctx) {
   const now = Date.now();
-  for (const g of grounds.get(ctx)?.values() || []) for (const it of g.values()) if (it.until < now) { ctx.db.worldObjects.remove(it.gid); g.delete(it.gid); }
+  for (const [area, g] of grounds.get(ctx) || []) {
+    const old = [...g.values()].filter((it) => it.until < now);
+    if (!old.length) continue;
+    const safe = inHouses(ctx, area, g);
+    for (const it of old) if (!safe.has(it.gid)) { ctx.db.worldObjects.remove(it.gid); g.delete(it.gid); }
+  }
 }
 
 function act(session, msg, ctx) {

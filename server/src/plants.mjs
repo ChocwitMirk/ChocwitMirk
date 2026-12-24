@@ -29,13 +29,22 @@ function areaOf(ctx, key) {
   M.set(key, A);
   return A;
 }
-/** the plant or stone you'd gather at P (main.js nearGatherable), or null */
-export function gatherableAt(ctx, area, P, reach = REACH) {
-  let best = null, bd = reach;
-  for (const g of areaOf(ctx, area).list) {
-    if (g.back) continue;
+/** the plant or stone you'd gather at P facing yaw (main.js nearGatherable), or null. What you face comes first, then the nearest
+ *  (M11). `at`: the spot of the one the game showed you; that one when it's there and within reach */
+export function gatherableAt(ctx, area, P, reach = REACH, yaw = null, at = null) {
+  const list = areaOf(ctx, area).list;
+  if (Array.isArray(at) && at.every(Number.isFinite)) {
+    const g = list.find((q) => !q.back && Math.abs(q.x - at[0]) < 0.05 && Math.abs(q.z - at[1]) < 0.05);
+    if (g && Math.hypot(g.x - P.x, g.z - P.z) < reach && Math.abs(g.y - P.y) < 1.6) return g;
+  }
+  let best = null, bd = reach, front = false;
+  for (const g of list) {
+    if (g.back || Math.abs(g.y - P.y) >= 1.6) continue;
     const d = Math.hypot(g.x - P.x, g.z - P.z);
-    if (d < bd && Math.abs(g.y - P.y) < 1.6) { bd = d; best = g; }
+    if (d >= reach) continue;
+    let f = true;
+    if (Number.isFinite(yaw)) { let a = Math.atan2(g.x - P.x, g.z - P.z) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); f = d < 0.35 || Math.abs(a) < 1.2; }
+    if ((f && !front) || (f === front && d < bd)) { bd = d; best = g; front = f; }
   }
   return best;
 }
@@ -70,7 +79,7 @@ function pluck(session, msg, ctx) {
   let berries = 0;
   change(ctx, [session], () => { berries = ctx.buildings?.pickBerries?.(session.area, inv, P, msg.yaw) || 0; if (berries) inv.changed(); });
   if (berries) return say(`+${berries} blueberries`);
-  const g = gatherableAt(ctx, session.area, P, REACH + SLACK);
+  const g = gatherableAt(ctx, session.area, P, REACH + SLACK, Number.isFinite(msg.yaw) ? msg.yaw : null, msg.at);
   if (!g) return say('There is nothing here to gather.', 'warn');
   const got = take(ctx, session, g);
   if (got === null) return say(inv.fullText(), 'warn');

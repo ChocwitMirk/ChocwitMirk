@@ -1,3 +1,106 @@
+## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
+CM: "yes" (things in a house stay, and bows and crossbows need their level)
+- In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
+- New models for 73 things: coins, torches, fish, egg, tools, what creatures leave behind, furniture kits, food, bowls, ingots, orbs and more, in the backpack, in shops and on the ground, and the tools in the hand. (F60 and F61, PRs 811, 813 to 818)
+- What lies in a house stays: up to 100 things for each owner no longer crumble. Other players can still pick them up. (H8, PR 812)
+- A bow or crossbow above your level doesn't shoot, like wands and rods. It did half damage before. Shops say the level. Swords, axes and clubs have no level. (H8, PR 812)
+- Spears hit other players where fights are allowed, and so do wands, rods and stones in first person. A target that runs behind a corner as you hit it is hit on the server too. (L78, PR 799)
+- From a rock or roof, a shot at a head that just shows over the edge counts, and an arrow that misses no longer wakes the creature. (L79, PR 800)
+- The shop's list stays put when you buy, your chest shows at once when you open it, and first person has no grey card at the arrow and no white sheet at a swing. (L77, PR 804)
+- Casting into water too shallow for fish says so at once, and you pick up the stone you face. (M11, PR 802)
+- Gems and pearls say what they are for. (H8, PR 801)
+- Single player saves from v0.7.339, v0.7.400 and v0.7.447 come through whole, and a test keeps it so. (L81, PR 806)
+- Reports: v0.7.486 as a player (F62, PR 810), a farm in a raid (M9, PR 819).
+- Server 0.0.184. Update the page and the server together.
+- Rollback revision: `ec40903`
+
+## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
+CM: "it needs to be on the website under the oragne book with the code whodundidit"
+- New game WhoDunDidIt? at `games/whodundidit/`: a 3D murder mystery where rival detectives race to solve the case. Orange book code: `whodundidit`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.
+- Solo with computer rivals, a tutorial, and private games for 2 to 4 players with a five-character code (PeerJS, like the other online games). Players and the host can drop out and return to the same place.
+- Three.js and PeerJS are in the game's folder with their licences.
+- Tested headless in Chrome: the orange book opens it, a wrong code still says so, `moregames` still works, solo at phone size, and an online game between two browsers through a local matchmaking server, with reloads by both. Not tested over the public matchmaking server, on real phones, or in Safari.
+- Files: `index.html` (one code), `games/whodundidit/**` (new), `CHANGELOG.md`
+- Rollback revision: `3fee578f`
+
+## 2026-12-24 15:57 ET · Claude · GCA V1 v1.0.126: find the bat, and cleaner first-person hands and weapons
+3: "the baseball bat should be something you have to find, it shouldnt always be equipped in any mode. Baseball bat also needs cleaned up so it looks better in the characters hand. The fps models need cleaned up a bit more"
+- **Find the bat.** You start with your fists in Free Roam and in Battle Royale. In Free Roam a bat lies somewhere near you until you have picked one up; then it is yours. In matches bats lie on the map with the guns. The bat everyone was given is taken back once. "Baseball bats" is still a starting weapon you can pick for a match.
+- **The bat.** A new model with wood grain, a stamp and a wrapped grip, held in a closed hand at your side. The shoulders turn with a swing and both hands stay on the handle. It hits as hard and as often as before.
+- **First person.** Hands are one smooth piece, and the sleeves match what you wear. Every gun has more detail on the side that faces you, scopes have an eyepiece, and the M4 sight has a red dot. The bat, grenades, C4 and your fists now show in first person. Before, you saw a bit of bat or nothing. Your character's own arms no longer show under the first-person ones.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: a new save and an old one, finding and picking up the bat, Battle Royale, Slayer and Team Deathmatch against bots, swings in both views, and pictures of every weapon. Not tested: a real online match, a phone or a controller.
+- Rollback revision: `94ab319`
+
+## 2026-12-24 15:52 ET · Claude · GCA V1 v1.0.125: the darkness, and driving in Battle Royale
+3: "the storm area on the battle royale should just be called the darkness and it should just be a giant black wall that slowly caves in on the map, if you get stuck inside it everything goes black and you cant see at all, it still slowly kills you ... you need to be able to drive the cars still in the battle royale mode"
+- **The darkness.** The storm is now a solid black wall round the map. It closes in at a jog or slower. Inside it the screen goes black, and the radar, the map and the inventory are off. It takes 3 health a second at first and 7 late in the match (it was 6 a second and rising), and walking back out brings your sight back.
+- **Bots** can't see into or out of it, and it hurts them the same. The kill feed says "The darkness took" someone. The match option is now called "Darkness speed".
+- **Cars.** In Battle Royale you can get in and drive any car, truck or bike, and running people over hurts or kills them. Tank shells and exploding cars reach the other players too. You leave the car when you die or the match ends. The other modes stay on foot.
+- Online, the wall glides between the host's updates.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: the wall, blackout, damage, death and escape, a match with 15 bots, getting in, driving, running over bots, dying and restarting in a car, a sideways phone screen, and a joining player's screen with made-up host messages. Not tested: a real online match, a real phone or a controller.
+- Rollback revision: `dbd8b6b`
+
+## 2026-12-24 15:50 ET · Claude · What the Deck?!: play as any character, and pick who you play against
+CM: "you should be able to play as the bot characters and choose specific bots to play against"
+- **Choose characters** on the menu opens a new screen. Play as your own jester, any of the seven bots or any of the seven other jesters, and tap who sits at the table, bots and jesters mixed. It replaces "Swap bots for jesters", and that old setting carries over.
+- Your character sits by your cards. The choice is remembered, and a rematch or a continued match keeps the same people.
+- **With friends.** Everyone can pick a character, and the host picks the bots for the empty seats. Photos put on other jesters stay in the host's browser.
+- Bots all play equally well; the characters differ only in looks.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new: crew.js)
+- Tested headless in Chrome: desktop, phone and no-3D screens, tables of 3 and 8, saved matches, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+
+## 2026-12-24 15:47 ET · Claude · Piano Projection: 31 more songs and 8 piano sounds
+"please add more songs and more piano sounds"
+- **Songs.** 37 in all, grouped by level: more well-known tunes, plus 19 whole classical pieces such as Clair de lune, The Entertainer and Für Elise. All are out of copyright.
+- **Piano sounds.** A choice of 8 in Settings: concert grand, upright, soft felt, old saloon, electric, harpsichord, music box and organ. The first four are recordings of real pianos. The concert grand is now the usual sound.
+- The page grew from about 0.14 MB to 2.3 MB because the recordings are inside it.
+- Files: apps/piano/index.html
+- Tested headless in Chrome from the orange book on desktop, tablet and phone sizes. Not listened to by a person yet.
+- Rollback revision: `d88ef03`
+
+## 2026-12-24 15:41 ET · Claude · What the Deck?!: a button to leave full screen
+CM: "there needs to be an option to take it out of full screen"
+- **Exit full screen.** A gold button on the menu and in the match, top right, takes the game out of full screen and back in. The match carries on. It is a picture alone on small screens, and hidden where the browser has no full screen, such as iPhone.
+- It works on the bookshelf's player around the game, which is what the website puts in full screen. The bookshelf and the other games are unchanged.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
+- Tested headless in Chrome from the bookshelf: desktop, two phone sizes and sideways phone, on the menu and in a match, and the game opened on its own page. Not tested on a real phone or in Safari.
+
+- Rollback revision: `4f31e74`
+
+## 2026-12-24 15:10 ET · Claude · GCA V1 v1.0.124: a natural sprint, hands clear of the body, and everyone starts fresh
+- Sprinting is 8.2 m/s (was 11), the same as with a gun out. You run upright and lean in instead of lying flat with your head in your arms, and the legs no longer spin.
+- A slide starts at 10.6 m/s (was 14.6) and tops out at 14; down a steep hill it had no limit.
+- On the first screen the hands no longer go through the body.
+- The first time each browser opens this version, its GCA save starts over like a new player: level, money, guns, look, homes and records. Name, sound, camera and button settings stay, and it happens once. The old save is kept in the browser under `gca1-before-day1`. Looting Legends saves are untouched.
+- "Start over" now really clears the GCA save. Before, it looked for the wrong names and left the game as it was.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`
+- Rollback revision: `c5e5d14`
+
+## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
+CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
+- **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
+- **Bombs.** The holder's name plate says "Boom in 3". Your bomb floats by your jester, and cards that pass it on show who gets it. A passed bomb is thrown in an arc, and messages say who got it and how many cards the explosion cost.
+- **How bombs work.** A short picture guide opens at the first bomb against bots, and any time from the "Boom in" tag. The rules page has it too. The bomb's rules are unchanged.
+- **Fix.** An online match with fewer seats than the player count on someone's menu stopped with an error before it started.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
+- Tested headless in Chrome: desktop, phone, sideways phone and no-3D screens, bot matches with 2, 3, 4 and 8 players, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+- Rollback revision: `68a8ec3`
+
+## 2026-12-24 15:00 ET · Claude · Simply Tech Service Works v0.21: new name, hours, prices and booking page
+- The site has its new name on every page, regular visits on Sundays and Mondays from 9 AM to 6 PM, emergency evenings, updated sample prices and the missed-visit policy.
+- Booking is still a demo: it takes no payments and books nothing.
+- The bookshelf, games and accounts are unchanged.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `456726f`
+
+## 2026-12-24 14:56 ET · Claude · Piano Projection: a piano learning app in the orange book
+- The code `piano` in the orange book opens `apps/piano/`: falling notes for a MIDI keyboard, a microphone or a touch screen, with an optional webcam and projector.
+- The other codes, the shelf and the games are unchanged.
+- Files: `apps/piano/index.html` (one built file), `index.html`, `CHANGELOG.md`
+- Rollback revision: `ef17cd2`
+
 ## 2026-12-24 14:48 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.486: shots up and down hills, and shops that explain themselves
 - With the crosshair on it, a creature higher or lower than you is hit: on slopes, stairs, roofs and cliffs, up to 6 m up or down, with bows, crossbows, spears, wands and rods. Spears and stones fly in caves now. Damage, speed and range are the same. (L73, PR 786)
 - When you die in a raid, the raiders stay by your house until you come back to it or hit one of them. (L72, PR 789)

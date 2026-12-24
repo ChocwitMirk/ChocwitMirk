@@ -93,7 +93,7 @@ test('L80: shields and things the game makes itself lie about in one shape each,
   const made = {}, model = (what) => { made[what] = (made[what] || 0) + 1; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial(); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(), m); b.position.x = k; g.add(b); } return g; };
   let loaded = false;
   const no = () => false, use = { THREE, joinWorn: modules['app/view/cull.js'].joinWorn, WORN: new Map(), PACK_TONES: {}, BAG_TONES: {}, pileRoots: {}, isCoin: no, mushLib: () => null, SMALL_STONE: 1, MIRN: 2, DIVING_HELMET: 3, DEMON_SHIELD: 4,
-    hasMelee: no, rangedKind: () => '', cleanShieldShape: () => 'own', hasArmour: no, requestBundledItem() {}, shieldArt: () => null, weaponArt: () => null,
+    hasMelee: no, rangedKind: () => '', cleanShieldShape: () => 'own', hasThing: no, hasArmour: no, requestBundledItem() {}, shieldArt: () => null, weaponArt: () => null,
     makeMirnRing: () => model('ring'), demonShieldModel: () => model('demon'), cleanShieldModel: (it) => model(it.id), madeModel: (it) => (loaded ? model(it.id) : null) };
   const itemModel = new Function(...Object.keys(use), `${cut('worn1')}${cut('lyingMade')}${cut('itemModel')}; return itemModel;`)(...Object.values(use));
   assert.equal(itemModel({ id: 2682 }), null); loaded = true;

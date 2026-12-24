@@ -9,6 +9,19 @@
   D.isOpen = () => dlg.open;
   const close = '<div class="row"><button class="primary" data-dlg="close">Done</button></div>';
 
+  /* What a Time Bomb does, in three steps. */
+  const bombHow = cfg => {
+    const card = (c, t) => `<div>${A.card(c, 1)}<span>${t}</span></div>`, n = cfg.hotPotato ? W.BOMB.potatoDraw : W.BOMB.draw, two = cfg.players === 2;
+    return `<ol class="how">
+      <li>${A.bomb(3)}<span><b>It counts down</b>The number drops by one each time anyone finishes a turn.</span></li>
+      <li>${A.item('clone')}<span><b>Pass it on your turn</b>If the bomb is on you, one of these cards throws it at someone else. Other cards don’t.</span></li>
+    </ol>
+    <div class="throws">${card({ kind: 'number', color: 'red', value: 7 }, '<b>Any number</b>To the next player')}${cfg.cardsOff.includes('reverse') ? '' : card({ kind: 'reverse', color: 'blue' }, `<b>Reverse</b>${two ? 'To the other player' : 'To the player before you'}`)}${cfg.cardsOff.includes('skip') ? '' : card({ kind: 'skip', color: 'green' }, `<b>Skip</b>${two ? 'With two players, it stays on you' : 'Over the next player, to the one after'}`)}</div>
+    <ol class="how" start="3">
+      <li>${A.item('apocalypse')}<span><b>At zero it blows up</b>Whoever has it draws ${n} cards and loses a random power-up. You can’t win while a bomb is on you.</span></li>
+    </ol>`;
+  };
+  D.bomb = cfg => D.open(`<h2>How bombs work</h2>${bombHow(cfg)}<div class="row"><button class="primary" data-dlg="close">Got it</button></div>`);
   D.rules = function (cfg) {
     const s = cfg.turnMs / 1000, on = (c, t) => (c ? `<li>${t}</li>` : ''), sample = k => ({ kind: k, color: W.CARDS[k].wild ? null : { skip: 'red', reverse: 'blue', draw2: 'green', double: 'yellow' }[k], value: null });
     const kinds = ['skip', 'reverse', 'draw2', 'double', 'wild', 'wild4'].filter(k => !cfg.cardsOff.includes(k));
@@ -29,7 +42,7 @@
         <li>Use one on your turn, before you play or draw. Reactions are offered when you need them, for ${sec(cfg.reactMs)}.</li>
         ${on(cfg.counters && cfg.legendary, 'A win can be cancelled by Resurrection.')}
       </ul>
-      ${cfg.bombs ? `<h3>Time Bombs</h3><p>A bomb counts down once per finished turn. Playing a number card passes it to the next player, Reverse sends it back the other way, and Skip throws it past the next player. At zero, whoever has it draws ${cfg.hotPotato ? W.BOMB.potatoDraw : W.BOMB.draw} and loses a random power-up. You can’t win while holding one.</p>` : ''}
+      ${cfg.bombs ? `<h3>Time Bombs</h3>${bombHow(cfg)}` : ''}
       <h3>Mystery box odds</h3><table><tr><th>Your place</th>${W.RARITIES.map(r => `<th>${r[0].toUpperCase() + r.slice(1)}</th>`).join('')}</tr>
       ${(cfg.comeback ? ['leading', 'middle', 'trailing'] : ['middle']).map(p => { const o = W.engine.odds(cfg, p); return `<tr><td>${cfg.comeback ? p[0].toUpperCase() + p.slice(1) : 'Everyone'}</td>${W.RARITIES.map(r => `<td>${Math.round(o[r])}%</td>`).join('')}</tr>`; }).join('')}</table>
       <p>Fewest cards is leading and most cards is trailing.</p>

@@ -1,3 +1,24 @@
+# v0.21 — 2026-12-24
+- Added `office.html`, a doorway to the owner's password-protected print room on the booking server. It holds nothing private.
+- Owner decisions: regular visits Sunday and Monday only, 9 AM to 6 PM; emergency evenings Tuesday-Friday after 6 PM for $100 extra, not guaranteed; $99 is non-refundable once we have gone to the location and the job is rescheduled or canceled; call before leaving, call again at the door, leave a slip, photograph it.
+- Emergency requests hold the card and are charged only when the owner captures the payment in Stripe.
+- Booking database decides what is booked; Google Calendar moves are copied back. Job lengths are no longer sent to the website. Cable, signage, commercial audio, projection and software are quote-only.
+- Renamed to Simply Tech Service Works on every page; business email added to the contact page.
+- Owner decision: sample prices updated, to be adjusted later. Printer and computer setup are now separate services. Lessons, diagnostic visits, trip charge and membership are unchanged.
+- TV mounting split in two: mounting only, and mounting plus TV setup at extra cost.
+- Owner decision: after a missed visit, rescheduling costs a $49 second trip charge ($148 in trip charges in total). Cancelling loses the full $99, and a later booking pays the full trip charge again. Anything paid above $99 is refunded on cancellation.
+- Assumed, awaiting owner: 6-9 PM emergency window, 2 hours' emergency notice, ZIP codes.
+- Owner decision: full price is paid at booking. If no one is home for a confirmed visit, keep $99 and refund everything above it. Replaces the old $50 refund / $49 retained rule. The refund amount is shown on the calendar event.
+- Tested: 31 server tests against simulated Stripe and Google; demo, regular and emergency booking in headless Chromium. The page is published as a demo. The booking server is not deployed or tested with real accounts.
+- Stylesheet and script links carry `?v=21` so returning visitors get the new files. Raise the number when one of them changes.
+- Rollback: 456726f.
+
+# v0.20 — 2026-12-23
+- Added booking server: open times from Google Calendar, Stripe Checkout, calendar event after verified payment, automatic retry and clean-up. Not deployed.
+- Booking page script moved to `book.js`. It stays a demo until `booking-config.js` has the server's address.
+- Tested: 19 server tests against simulated Stripe and Google; demo and connected booking in headless Chromium, desktop and phone widths. Not tested: real Stripe, Google or Cloudflare accounts.
+- Rollback: a8b52f6.
+
 # v0.19 — 2026-12-08
 - Owner-approved $99 included trip minimum, $179 printer example, $199 annual membership, future eligible labor half-price, and 15-minute no-show policy ($50 refund/$49 retention in standard area).
 - Align homepage, pricing and booking estimates. Existing other sample prices retained; $99 services have no separate labor estimate. Demo only, no real membership enrollment or payments.

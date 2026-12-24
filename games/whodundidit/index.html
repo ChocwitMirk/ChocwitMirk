@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>WhoDunDidIt? — Blackthorn Manor</title>
+<meta name="claude:search" content="A 3D detective mystery game set in an old manor. Explore ten rooms from above, collect evidence, interview suspects, compare alibis, keep a drawing notebook and race rival detectives to name the culprit. Play alone, or with two to four friends using a room code. Dark green and gold period look with chibi characters. Has an optional step-by-step tutorial and a text size setting. Also known as a whodunit, murder mystery or mansion mystery game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="scene" tabindex="-1" aria-label="Blackthorn Manor"></canvas><div class="vignette"></div>
+<div id="hud" hidden>
+  <div class="topleft"><div class="logo">WhoDunDidIt<i>?</i></div><section id="case" class="panel"><h3 id="caseTitle"></h3><button id="asks4" aria-label="The four questions. Open your accusation"></button><div class="tally"><span>Clues</span><b id="nClues"></b><span>Suspects</span><b id="nPeople"></b></div><ul id="rivals"></ul></section></div>
+  <div class="location"><small>Blackthorn Manor</small><b id="roomName">Entrance Hall</b></div>
+  <div class="topright"><button id="map-panel" class="panel" aria-label="Open the map"><canvas id="map" width="260" height="204"></canvas><b id="mapRoom">Entrance Hall</b></button><div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="camera" aria-label="Follow or overview camera" title="Follow or overview"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="snap" aria-label="Take a photograph" title="Take a photograph (P)"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button></div></div>
+  <div id="effects"></div>
+  <div class="help" id="help"></div>
+  <div id="stick"><span></span></div>
+  <button id="interact" hidden></button>
+  <nav class="bottom"><button id="evidence"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span>Clues<kbd>I</kbd></span></button><button id="notebook"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 3v18M12 8h4M12 12h4"/></svg><span>Notebook<kbd>N</kbd></span></button><button id="tricks"><svg viewBox="0 0 24 24"><path d="M4 7h11v14H4z"/><path d="M9 7V3h11v14h-5"/></svg><b id="cardCount">0</b><span>Tricks<kbd>T</kbd></span></button><button id="accuse"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8"/></svg><span>Accuse<kbd>G</kbd></span></button><button id="menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu<kbd>H</kbd></span></button></nav>
+</div>
+<div id="coach" hidden role="status"><div><small id="coachStep"></small><p id="coachText"></p></div><div class="coachBtns"><button id="coachSkip">Skip step</button><button id="coachOff">Turn off</button></div></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal"><div class="window" id="window" role="dialog" aria-modal="true"></div></div>
+<div id="net" hidden role="alert"><div><b id="netHead"></b><p id="netText"></p><button id="netLeave">Leave the game</button></div></div>
+<div id="title"><div class="card"><h1>WhoDunDidIt<i>?</i></h1><p class="tag">Solve the crime. Protect your secrets. Outsmart your friends.</p><div id="titleBody"><p id="loading">Opening Blackthorn Manor…</p></div><p class="studio">Chocwit Mirk Studios · Version 0.4.1</p></div></div>
+<script type="module" src="js/main.js"></script></body></html>
