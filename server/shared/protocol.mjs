@@ -234,6 +234,7 @@ const SERVER = {
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cdoes: { nid: id, say: opt(str(1, 100)), heal: opt(num(0, 1e6)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
+  soul: { nid: id, id: opt(petId), kind: opt(word), x: opt(coord), y: opt(height), z: opt(coord), secs: int(0, 3600), taken: opt(bool) },
   pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, summon: opt(int(1, 3600)) },
   hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')), hard: opt(bool), fx: opt(oneOf('poisoned', 'burning', 'slowed', 'stunned')), stuck: opt(id), soak: opt(num(0, 1e9)) },
   thrown: { from: id, to: id, look: oneOf('stone', 'spear', 'arrow', 'eye', 'fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical', 'lifedrain', 'manadrain'), secs: num(0, 60), big: opt(bool) },

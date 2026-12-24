@@ -17392,6 +17392,7 @@ class ServerNet extends Net {
         break;
       case 'buff': this.ctx.buffed(m); break;
       case 'pet': this._pet(m); break;
+      case 'soul': this._soul(m); break;
       case 'field': this.ctx.field(m); break;
       case 'wall': this.ctx.wall(m); break;
       case 'cleared': this.ctx.cleared(m); break;
@@ -17458,6 +17459,19 @@ class ServerNet extends Net {
     const w = this.wild.get(m.nid); if (!w) return;
     w.pet = { owner: m.owner, id: m.id, name: m.name, level: m.level, ride: !!m.ride, summon: +m.summon || 0 };
     if (w.r) { this.ctx.petLook(w); this._wildNow(w); }
+  }
+  /** the body of a dead pet (L63): of our own, as long as a soul shard can take its soul (`secs`), also when we come back to it; 0: it's gone */
+  _soul(m) {
+    const C = this.ctx.creatures, r = this.bodies.get(m.nid), keep = (b) => { b.persistent = true; b.loot = []; b.petCorpse = { rec: { id: m.id, kind: m.kind }, at: performance.now() }; };
+    if (!(m.secs > 0)) { if (r) { if (m.taken) this.ctx.soulTaken(r); r.persistent = r.removeMe = true; this.bodies.delete(m.nid); } return; }
+    if (r) { keep(r); return; }
+    const here = this.ctx.areaKey();
+    this.ctx.spawnWild(String(m.kind), m.x, m.z, 0, m.y).then((b) => {
+      if (!this.on || this.ctx.areaKey() !== here || this.bodies.has(m.nid)) { C.despawn(b); return; }
+      Object.assign(b, { mirror: m.nid, netKilled: true, x: m.x, y: m.y, z: m.z });
+      C.hit(b, 1e9, b.x, b.z - 0.01, { by: 'net', blockArmor: false });
+      keep(b); this.bodies.set(m.nid, b);
+    }).catch((e) => console.warn('pet body', m.kind, e));
   }
   /** the mount another player sits on, for the drawing in net/p2p.js: [how high they sit, the mount's id] */
   _saddle(id) {
@@ -25238,7 +25252,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const b = r.bar; if (!b) return;
     const f = Math.max(0, r.hp / (r.maxHp || r.def.health || 1));
     b.sp.position.set(0, (r.height || 0.4) + (r.type && r.type.float ? r.type.float : 0) + 0.28, 0);
-    const key = r.hp + '/' + (r.petLevel || 0);
+    const key = r.hp + '/' + (r.petLevel || 0) + (r.petTag || '');
     if (b.shown === key) return;
     b.shown = key;
     const g = b.cv.getContext('2d');
@@ -25247,7 +25261,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     // v0.7.104: Tibia's colours: red from 30% down (when a small creature can be caught in a net), dark red under 10%
     g.fillStyle = f > 0.6 ? '#3fd23a' : f > 0.3 ? '#e8d23a' : f > 0.1 ? '#e0302a' : '#9a1410';
     g.fillRect(3, 3, Math.round(122 * f), 12);
-    if (r.petLevel) { g.font = 'bold 12px sans-serif'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#000'; g.fillStyle = '#ffe9a0'; g.strokeText('Lv ' + r.petLevel, 5, 9.5); g.fillText('Lv ' + r.petLevel, 5, 9.5); }   // v0.7.300: your pet's level
+    if (r.petLevel) { g.font = 'bold 12px sans-serif'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#000'; g.fillStyle = '#ffe9a0'; const lv = 'Lv ' + r.petLevel + (r.petTag ? ' ' + r.petTag : ''); g.strokeText(lv, 5, 9.5, 118); g.fillText(lv, 5, 9.5, 118); }   // v0.7.300: your pet's level
     b.tex.needsUpdate = true;
   }
   _dropBar(r) { if (!r.bar) return; r.root.remove(r.bar.sp); r.bar.tex.dispose(); r.bar.sp.material.dispose(); r.bar = null; }
@@ -55215,7 +55229,7 @@ function feedContext(P, tired) {
     if (d < bd) { bd = d; best = c; }
   }
   if (!best) return null;
-  const M = mountDef(best), T = best.tame, n = T ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
+  const M = mountDef(best), T = best.tame, n = ONLINE ? best.fed || 0 : T ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
   if (tired && (!food || followerFull())) return null;
   if (bd > MOUNT.reach) {   // on the way to it: the button waits, instead of picking up an arrow
     const o = carry.nearest(P, ctrl.facing);
@@ -55223,7 +55237,7 @@ function feedContext(P, tired) {
   }
   if (followerFull()) return { label: `Tame the ${name}`, run: () => hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4) };
   if (!food) return { label: `Tame the ${name} (needs ${mountFoodNames(M)})`, run: () => hud.toast(`The ${name} wants ${mountFoodNames(M)}. You have none with you.`, 2.2) };
-  return { label: `Feed the ${name} ${itemById(food.id).name}${ONLINE ? '' : ` (${n}/${M.feeds})`}`, run: () => mountFeed(best) };
+  return { label: `Feed the ${name} ${itemById(food.id).name} (${n}/${M.feeds})`, run: () => mountFeed(best) };
 }
 function mountFeed(c) {
   const M = mountDef(c); if (!M || c.dead || c.pet) return;
@@ -55701,7 +55715,9 @@ function useShard(i, it) {
   }
   // an empty shard: store the nearest creature following you
   let best = null, bd = 1e9;
-  for (const c of creatures.pets) { const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z); if (d < bd) { bd = d; best = c; } }
+  for (const c of creatures.pets) { const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) + (filledShardOf(c.def.name) ? 0 : 1000); if (d < bd) { bd = d; best = c; } }   // the nearest that fits
+  if (bd >= 1000) bd -= 1000;
+  if (best && bd <= 8 && !filledShardOf(best.def.name)) return `Only small creatures fit in a soul shard, not ${anOf(lowName(best))}.`;   // (it was lost: L63)
   if (!best || bd > 8) return 'An empty soul shard. Catch a small creature in red health with a net while you carry it, or use it near a creature that follows you to put it inside.';
   const k = best.def.name;
   spellFx.heal({ x: best.x, y: best.y, z: best.z }, { color: 0x6ad8ff });
@@ -56732,6 +56748,8 @@ function necroTalk(step) {
   const name = rec.kind.toLowerCase(), price = necroPrice(rec);
   if (step === 'ask') return { text: `Your ${name}, level ${petLevel(rec)}. Its soul still clings to the shard. ${price.toLocaleString()} gold, and I pour it back into flesh. Shall I?`, ask: true };
   if (inv.gold < price) return { text: `${price.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}. The dead are patient; I am not.` };
+  const full0 = filledShardOf(rec.kind), room = Math.max(creatures.pets.length, petList().length) < MAX_FOLLOWERS;
+  if (!room && !full0) return { text: `You already have ${MAX_FOLLOWERS} following you, and your ${name} is too big for a shard. Come back when there is room.` };
   inv.spendGold(price);
   inv.takeOne(at); D.shift();
   rec.hp = null;
@@ -57935,6 +57953,7 @@ creatures.onDeath = ((orig) => (r, opts) => {
     // v0.7.300 (Tim): dead and gone forever, unless you seal its body in a soul shard and take it to a necromancer
     const rec = r.petRec; if (rec) { rec.hp = 0; dropPet(rec); }
     if (rec) { r.persistent = true; r.petCorpse = { rec, at: performance.now() }; }
+    if (ONLINE) { if (orig) orig(r, opts); return; }   // the server tells you
     const shard = inv.bagIndex(SOUL_SHARD) >= 0;
     hud.toast(`Your ${petName(r)} died.${rec ? shard ? ' Use an empty soul shard by its body to keep its soul (10 minutes), then find a necromancer.' : ' Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.' : ''}`, 4);
   } else {
@@ -60100,6 +60119,10 @@ if (ONLINE) {
         else if (mine) { r.serverPet = w.pet.id; creatures.makePet(r); creatures.poof(r.x, r.y + 0.2, r.z, 0.6); }
         else { r.ghost = w.pet.owner; r.friend = true; r.friendUntil = Infinity; }
       }
+      if (!mine && !w.pet.summon) {                     // somebody else's: its level and the name they gave it (L63)
+        r.petLevel = w.pet.level; r.petTag = String(w.pet.name || '').toLowerCase() === r.def.name.toLowerCase() ? '' : w.pet.name;
+        creatures._showBar(r); creatures._drawBar(r);
+      }
       if (!mine || w.pet.summon) return;
       petTick();
       if (w.pet.ride && !mount && performance.now() - offAt > 1500) { climb(r); if (!mount) ask('off'); }
@@ -60110,21 +60133,39 @@ if (ONLINE) {
       for (const c of creatures.pets) {
         const rec = c.serverPet && petList().find((q) => q.id === c.serverPet);
         if (!rec || rec === c.petRec) continue;
-        if (c.petRec && petLevel(rec) > petLevel(c.petRec)) sfx.play('skill_up', { vol: 0.6, exact: true });
+        const old = c.petRec, over = (h, ...text) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + h, z: c.z }, ...text);
+        if (old && (rec.exp || 0) > (old.exp || 0)) over(0.5, rec.exp - (old.exp || 0) + ' exp', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
+        if (old && petLevel(rec) > petLevel(old)) {
+          over(0.8, 'Level ' + petLevel(rec) + '!', ['#ffffff', '#ffcf4a'], { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
+          sfx.play('skill_up', { vol: 0.6, exact: true });
+        }
         const f = c.hp / (c.maxHp || 1); applyPetStats(c, rec, false); c.hp = Math.max(1, Math.round(c.maxHp * f));
       }
     };
     checkPets = refreshPets = petExp = petTry = () => {}; spawnPets = async () => {};
     devGiveMount = async () => { hud.toast('Giving mounts isn\'t on this server yet.', 2.4); };
     mountTick = () => { if (mount) mountCheck(); };
-    mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) ask('ride', c); };
+    mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) { offAt = 0; ask('ride', c); } };   // (offAt: a `pet` from before you got off doesn't put you back on; straight back on does)
     mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
     const won = () => sfx.play('skill_up', { vol: 0.7, exact: true });
-    mountFeed = (c) => net.ask({ t: 'pet', op: 'feed', nid: c.mirror }, (text) => { if (/^You tamed /.test(text)) won(); });
+    const word = (c, h, ...text) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + h, z: c.z }, ...text);
+    mountFeed = (c) => net.ask({ t: 'pet', op: 'feed', nid: c.mirror }, (text) => {
+      const ate = / eats the .*\((\d+)\//.exec(text), tamed = /^You tamed /.test(text);
+      if (ate) c.fed = +ate[1];
+      if (ate || tamed) word(c, 0.3, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
+      if (!tamed) return;
+      won(); word(c, 0.4, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+      if (!seenTip('ride-pet')) hud.toast(`Look at it and press ${npcs.talkKey() || 'the button'} to ride it.`, 3);
+    });
     caught = (c) => net.ask({ t: 'pet', op: 'catch', nid: c.mirror, item: catchNet.item }, (text) => {
-      if (/^Gotcha!/.test(text)) won();
+      if (/^Gotcha!/.test(text)) {
+        won(); word(c, 0.4, 'Gotcha!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+        creatures.poof(c.x, c.y + (c.height || 0.3) * 0.5, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
+        if (/soul shard/.test(text)) spellFx.heal(chestPos(0), { color: 0x6ad8ff });
+      }
       if (/ breaks!| tears apart!/.test(text)) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }), 150);
     });
+    net.ctx.soulTaken = (r) => { spellFx.heal({ x: r.x, y: r.y, z: r.z }, { color: 0x9a7cff }); creatures.poof(r.x, r.y + 0.2, r.z, 0.7); };
     petIntoShard = (c) => ask('shard', c);
     useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
     petOrder = (list, what, val, group) => {

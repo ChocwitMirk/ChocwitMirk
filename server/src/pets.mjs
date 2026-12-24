@@ -250,7 +250,7 @@ function myPet(o, nid) { for (const r of o.here.values()) if (r.nid === nid && !
 
 function ride(ctx, session, msg) {
   const o = ownerOf(session), r = myPet(o, msg.nid), M = r && MOUNTS[r.def.name], P = session.pos;
-  if (o.ride) { if (o.ride.r === r) return; throw new Refuse('Get off the one you are riding first.'); }
+  if (o.ride) { if (o.ride.r === r) return retag(r); throw new Refuse('Get off the one you are riding first.'); }
   if (!M) throw new Refuse("You can't ride that.");
   if (away(session, r) > MOUNT.ride + LAG || Math.abs(r.y - P.y) > 2.5) throw new Refuse('Go closer to climb on.');
   if (swims(ctx, session)) throw new Refuse("You can't climb on in the water. Go ashore first.");
@@ -379,9 +379,10 @@ function useShard(ctx, session, i, it) {
     list(inv, 'deadShards').push(body.rec);
     giveOrChest(inv, G.DEAD_SHARD);
     inv.changed();
-    return () => { bodies.splice(bodies.indexOf(body), 1); say(session, `You seal your ${low(body.rec.kind)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
+    return () => { bodies.splice(bodies.indexOf(body), 1); buried(ctx, body, true); say(session, `You seal your ${low(body.rec.kind)}'s soul in the soul shard. Only a necromancer can bring it back now.`); };
   }
-  const near = [...o.here.values()].filter((r) => !r.dead && !r.ridden && away(session, r) <= 8).sort((a, b) => away(session, a) - away(session, b))[0];
+  const near = [...o.here.values()].filter((r) => !r.dead && !r.ridden && away(session, r) <= 8)
+    .sort((a, b) => !G.filledShardOf(a.petRec.kind) - !G.filledShardOf(b.petRec.kind) || away(session, a) - away(session, b))[0];   // the nearest that fits
   if (!near) throw new Refuse('An empty soul shard. Catch a small creature in red health with a net while you carry it, or use it near a creature that follows you to put it inside.');
   return intoShard(ctx, session, near);
 }
@@ -465,9 +466,23 @@ function died(ctx, key, r) {
   const { sim } = ctx.creatures.get(key);
   sim.petsHere = sim.petsHere.filter((c) => c !== r);
   inv.changed();
-  souls.get(ctx).push({ rec, owner: session.character.id, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 });
+  souls.get(ctx).push({ nid: r.nid, rec, owner: session.character.id, area: key, x: r.x, y: r.y, z: r.z, until: Date.now() + PET.bodySecs * 1000 });
   const shard = inv.bagIndex(ctx.game['app/data/capture.js'].SOUL_SHARD) >= 0;
   say(session, `Your ${low(rec.kind)} died. ${shard ? 'Use an empty soul shard by its body to keep its soul (10 minutes), then find a necromancer.' : 'Only a soul shard used by its body (within 10 minutes) and a necromancer can bring it back.'}`, 'warn');
+}
+/** the body of a dead pet is gone: everyone there clears it away */
+function buried(ctx, body, taken) {
+  for (const s of ctx.players.values()) if (s.area === body.area) s.send({ t: 'soul', nid: body.nid, secs: 0, ...(taken && { taken }) });
+}
+/** whoever comes back to where their pet died (another area, a lost connection) sees its body again */
+function mourn(ctx, session) {
+  const o = ownerOf(session);
+  if (o.mourned === session.area || session.motion?.first) return;
+  o.mourned = session.area;
+  for (const b of souls.get(ctx)) {
+    if (b.owner !== session.character.id || b.area !== session.area) continue;
+    session.send({ t: 'soul', nid: b.nid, id: b.rec.id, kind: b.rec.kind, x: b.x, y: b.y, z: b.z, secs: Math.max(1, Math.ceil((b.until - Date.now()) / 1000)) });
+  }
 }
 /** pets that hurt a creature get its experience when it dies: all of it for the one that killed it, half for others */
 function learn(ctx, r, killer) {
@@ -531,7 +546,7 @@ export function start(ctx) {
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };
   // creatures you convinced or raised don't come along to another area, nor wait for you when you log out
   const dismiss = (session) => { const o = owners.get(session); if (o) for (const C of ctx.creatures?.values() ?? []) for (const r of C.all) if (r.friend && !r.pet && r.owner === o) { C.tame(r, null, ctx.tick.now / 1000); C.remove(r); } };
-  ctx.on('player:area', (session) => { away1(session); dismiss(session); });
+  ctx.on('player:area', (session) => { away1(session); dismiss(session); ownerOf(session).mourned = null; });
   ctx.on('player:leave', (session) => { away1(session); dismiss(session); });
   ctx.on('player:class', away1);   // each class has its own
 }
@@ -551,6 +566,7 @@ export function tick(ctx) {
     if (now < o.checkAt) continue;
     o.checkAt = now + 1000;
     gather(ctx, o);
+    mourn(ctx, session);
   }
   if (n % 4 === 0) for (const [C, sessions] of by) tire(ctx, C, sessions);
   if (n % 40 === 0) rest(ctx);
@@ -570,6 +586,7 @@ function rest(ctx) {
     if (S[i].until > now) continue;
     const s = ctx.players.get(S[i].owner);
     if (s) say(s, `Your ${low(S[i].rec.kind)}'s body crumbles away. Its soul is gone.`);
+    buried(ctx, S[i], false);
     S.splice(i, 1);
   }
 }
