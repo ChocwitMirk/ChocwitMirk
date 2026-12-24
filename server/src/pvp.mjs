@@ -19,7 +19,7 @@ import { die, raised } from './combat.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
 import { cardCount } from './quests.mjs';
-import { nearby, place } from './players.mjs';
+import { nearby, place, safe as gettingUp } from './players.mjs';
 import { buffOf } from './spells.mjs';
 
 const FAR = 60;                    // metres: nothing in the game reaches further
@@ -39,6 +39,7 @@ export function spared(ctx, a, b) {
   const safe = (s) => !!ctx.world.inSafeZone(s.area, s.pos.x, s.pos.z);
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
   if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
+  if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
     if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party. The leader can type /party ff on.';
     return zones(ctx).inSafeZone(a.area, a.pos.x, a.pos.z) || zones(ctx).inSafeZone(b.area, b.pos.x, b.pos.z) ? "You can't fight in a protection zone." : null;
@@ -69,18 +70,21 @@ function paced(ctx, session) {
   return p.ok;
 }
 
+/** whoever goes for another player can be hurt again too, even if they have only just got up */
+const unsafe = (session) => { session.safeUntil = 0; session.wakes = false; };
+
 function foe(ctx, session, id) {
   const other = ctx.players.get(id);
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
   const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way. Move until nothing is between you.' : null);
-  if (!why) return paced(ctx, session) ? standIn(other) : null;
+  if (!why) return paced(ctx, session) ? (unsafe(session), standIn(other)) : null;
   const now = ctx.tick.now / 1000;
   if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
   return null;
 }
 function foes(ctx, session) {
   const F = alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)) : [];
-  return F.length && paced(ctx, session) ? F.map(standIn) : [];
+  return F.length && paced(ctx, session) ? (unsafe(session), F.map(standIn)) : [];
 }
 
 // ---------- hits and kills
@@ -152,7 +156,7 @@ function killed(ctx, { victim, killer }) {
     else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);
     else tell(killer, `${names.victim} is dead (justified).`);
   }
-  die(ctx, victim, killer.character.name);
+  die(ctx, victim, killer.character.name, { player: true });
   show(ctx, killer); show(ctx, victim);
 }
 function settle(ctx) {

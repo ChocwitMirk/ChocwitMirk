@@ -6,7 +6,8 @@
 
 import { inventoryOf, sendStats, change, dropAll } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
-import { nearby, place } from './players.mjs';
+import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe } from './players.mjs';
+import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
@@ -42,7 +43,7 @@ export function meleeMove(game, id, weapon, vocation) {
 /** what a creature's bite or spell does to a player */
 export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew = false }) {
   const c = session.character;
-  if (!c || session.dead || !(c.hp > 0)) return 0;
+  if (!c || session.dead || !(c.hp > 0) || safe(session)) return 0;
   const R = ctx.game['app/sim/combat-rules.js'];
   // armour and a shield soak melee (bites); magic goes through, as in the game
   if (kind === 'melee' || kind === 'special') dmg = R.soakBite(dmg, inventoryOf(ctx, session).stats());
@@ -162,11 +163,13 @@ export function raised(ctx, session, creature, dmg) {
   return { dmg: Math.round(dmg * (1 - cut)), blocked: 'blocked' };
 }
 
-/** a player dies: the death penalty, then back to their bed or the spawn with full health */
-export function die(ctx, session, by) {
+/** a player dies: the death penalty, then back to their bed or the spawn with full health. `player`: `by` is a player's name */
+export function die(ctx, session, by, { player = false } = {}) {
   const c = session.character, inv = inventoryOf(ctx, session);
   const at = { x: session.pos.x, y: session.pos.y, z: session.pos.z }, area = session.area;
   session.dead = true;
+  let rest = at;
+  try { rest = restsAt(ctx, area, at); } catch (e) { ctx.log.warn(`what ${c.name} lost stays where they died: ${e.message}`); }
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
   // your bed (S32) if you have one in this area, else the area's spawn
@@ -177,11 +180,11 @@ export function die(ctx, session, by) {
     show = change(ctx, [session], () => {
       lost = deathLosses(ctx, inv, { wanted });
       // all in one save, so a server that stops right now finds them awake in their bed, not where they fell with nothing left (L25)
-      inv.L.body = { area, ...at, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
+      inv.L.body = { area, ...rest, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
       c.hp = maxHp(c, ctx);
       Object.assign(session.pos, { x: sp.x, y: sp.y, z: sp.z });
       return lost;
-    }, (l) => dropAll(ctx, area, l.items, c.name, at));
+    }, (l) => dropAll(ctx, area, l.items, c.name, rest));
   } catch (e) { Object.assign(session.pos, at); ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
   if (typeof show === 'function') show();
   session.send({ t: 'died', by: String(by).slice(0, 80), lost });
@@ -190,8 +193,13 @@ export function die(ctx, session, by) {
   // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
   if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });
   session.dead = false;
+  // nothing can hurt them until their screen has cleared and a moment after (L48): the count starts again when their game first moves
+  session.wakes = true;
+  session.safeUntil = Date.now() + DEATH_MS + CLEARS_MS + SAFE_MS;
+  // closing the page before it says what they lost: they hear it when they come back (sleepers.mjs)
+  session.fell = { by: String(by).slice(0, 80), player, lost, until: Date.now() + DEATH_MS + CLEARS_MS };
   sendStats(ctx, session);
-  ctx.emit('player:died', session, by, lost, { area, ...at });   // where they fell (spells.mjs: the beacon)
+  ctx.emit('player:died', session, by, lost, { area, ...rest });   // where they fell (spells.mjs: the beacon)
 }
 
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */

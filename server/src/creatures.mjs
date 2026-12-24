@@ -6,7 +6,7 @@
 import { giveMoves, moveOn } from './creature-moves.mjs';
 import { guardWait } from './combat.mjs';
 import { soon, trail } from './late.mjs';
-import { nearby } from './players.mjs';
+import { nearby, safe } from './players.mjs';
 import { veinsIn } from './tools.mjs';
 
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
@@ -218,7 +218,7 @@ export function createAreaCreatures(ctx, areaKey) {
       targets.set(session, o);
     }
     const P = session.pos;
-    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
+    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !safe(session) && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
     o.sneak = !!session.sneak;
     o.hover = !!session.levitate && session.levitate.until > Date.now();   // too high above it to bite
     return o;
@@ -251,6 +251,7 @@ export function createAreaCreatures(ctx, areaKey) {
     soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); }, session);
   }
   function strike(r, session, dmg, kind, spell, thrown, flew) {
+    if (safe(session)) return;   // they are only just getting up again (L48)
     ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }), ...(flew && { flew }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
