@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import { listModules, loadGameModules } from '../shared/game-modules.mjs';
 
 const { modules } = loadGameModules(), { CharacterView } = modules['app/view/character.js'], { OutfitManager } = modules['app/view/outfits.js'];
 const { ServerNet } = modules['app/net/server-net.js'], { Creatures } = modules['app/view/creatures.js'];
@@ -60,4 +60,29 @@ test('leaving a map lets go of the holes shaped to its ground', () => {
   const own = add({}, {}), item = add({}, { sharedMapItem: true }), hole = add({ _holeGeometry: new THREE.BufferGeometry() }, { sharedMapItem: true });
   new Function('areaGroup', line)(areaGroup);
   assert.deepEqual([own.n, item.n, hole.n], [1, 0, 1]);
+});
+
+test('L71: glowing eyes are one shape for everybody, and the ring round a friend goes with it', () => {
+  const code = listModules().find((m) => m.name === 'app/view/eyes.js').code, pen = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
+  const { attachEyes } = new Function('THREE', 'document', '__M', code)(THREE, { createElement: () => ({ getContext: () => pen }) }, modules);
+  const shapes = new Set(); for (let k = 0; k < 3; k++) attachEyes(new THREE.Group(), 1.75).group.traverse((o) => { if (o.isMesh) shapes.add(o.geometry); });
+  assert.equal(shapes.size, 1);
+  const C = Object.assign(Object.create(Creatures.prototype), { scene: new THREE.Scene(), clock: 0 }), r = { root: new THREE.Group(), radius: 0.4 };
+  const ring = () => r.root.getObjectByName('friendRing');
+  C.makeFriend(r, 30); const summoned = gone(ring().geometry);
+  C.makePet(r); const pet = gone(ring().geometry); assert.deepEqual([summoned.n, pet.n], [1, 0]);
+  C._remove(r); assert.equal(pet.n, 1);
+});
+
+test('L71: every backpack and bag lying about shares its shapes with the others like it, and with the one on a back', () => {
+  const html = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  const cut = (name) => { const a = html.indexOf(`\nfunction ${name}(`); return html.slice(a, html.indexOf('\n}\n', a) + 2); };
+  let made = 0; const flicker = () => {};
+  const pack = () => { made++; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial(); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(), m); b.position.x = k; g.add(b); } const glow = new THREE.Sprite(); glow.name = 'glow'; glow.onBeforeRender = flicker; g.add(glow); return g; };
+  const { packModel, worn1 } = new Function('THREE', 'joinWorn', 'wornPack', 'makeBag', `const WORN = new Map(), PACK_TONES = { 1988: [0] }, BAG_TONES = { 1987: 1 };${cut('worn1')}${cut('packModel')}; return { packModel, worn1 };`)(THREE, modules['app/view/cull.js'].joinWorn, pack, pack);
+  const shapes = new Set(), add = (o) => o.traverse((m) => { if (m.isMesh) shapes.add(m.geometry); });
+  for (let k = 0; k < 5; k++) { add(packModel({ id: 1988 })); add(packModel({ id: 1987 })); }
+  add(worn1('pack1988', pack));
+  assert.equal(made, 2); assert.equal(shapes.size, 2);
+  assert.equal(packModel({ id: 1988 }).getObjectByName('glow').onBeforeRender, flicker, 'what moves by itself still does');
 });
