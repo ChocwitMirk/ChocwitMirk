@@ -384,6 +384,20 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: after you buy something in a shop, the list jumps and another item lies under the mouse** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: scrolled down Durgan Ironbeard's list and bought something from the middle of it with the mouse
+  - What happened: the row I had bought slid to the bottom edge of the list, 5 times out of 5. Once a Clerical Mace was under the pointer where the Brass Helmet had been, so a quick second click can hit the wrong thing. `renderShop` builds the list again and then scrolls only until the chosen row is just visible ([F57](server/handoff/F57.md))
+  - What I expected: the list to stay where it is, so I can buy two of the same
+  - Class, level and place: Ranger, level 160 (given), Lootalulu's dwarven city, online (v0.7.485)
+  - Browser and device: Chromium on Linux, no graphics card, window 1100 x 640
+
+- **Feels: when you open your stash chest, you don't see the chest** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: pressed E at the stash chest on the starter island
+  - What happened: the inventory opens at its top, and the chest is below the backpack, the hints and the party. In windows of 1366 x 768 and 1100 x 640 nothing of it can be seen until you scroll, and at 1920 x 1080 only the first row can
+  - What I expected: the inventory to scroll to the chest when I open it with E
+  - Class, level and place: Ranger, level 160, starter island, online (v0.7.485)
+  - Browser and device: as above
+
 - **Bug: when all your pets wait on another island, "Recall all" can't be reached** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
   - What I did: told both my pets to stay on Lootalulu, went to the starter island and wanted to call them with "Recall all"
   - What happened: the paw button is hidden, and holding E opens no wheel, because both only look for pets in the area you're in. With one pet beside me, "Recall all" did bring the other
