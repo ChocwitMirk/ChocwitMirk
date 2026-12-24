@@ -1,13 +1,16 @@
-## 2026-12-22 · Claude · Baby Battle Central: tidy band corner
+## 2026-12-24 · Claude · Baby Battle Central: tidy band corners, no band in the default house
 
-- The band set is now 8 separate instruments plus a stage rug, set up neatly instead of one jumbled model in the middle of a room.
-- **Default house:** a garage band. It lines up along the back of the garage in front of the storage shelves, facing the car, with drums in the middle. A walkway of about 0.6 m stays behind the car. The garage bin and the garbage bags (still a Hide & Seek spot) moved to the front corner by the amp.
-- **Grand House and Garden House:** an L in a living room corner. The drums sit angled in the corner, the keyboard runs along one wall, and the bass, guitar and DJ deck stand along the other. The sax, mic and trumpet stand out front.
-- The old office, mid-living-room and yard spots are gone. The keyboard and sax stand were rotated square. Stands have slim pole colliders so babies don't snag on tripod legs. Every instrument still plays when punched or bumped.
+- The band set is now 8 separate instruments plus a stage rug. In the Grand House and the Garden House they are set up in an L in a living room corner instead of one jumbled model in the middle of a room:
+  - the drums sit angled in the corner;
+  - the keyboard runs along one wall;
+  - the bass, guitar and DJ deck stand along the other wall;
+  - the sax, mic and trumpet stand out front.
+- The default house has no band now. Its old office spot is gone, and a garage line-up was tried and dropped at the owner's request. The garage, living room and office are unchanged from the last release.
+- The keyboard and sax stand were rotated square. Stands have slim pole colliders so babies don't snag on tripod legs. Every instrument still plays when punched or bumped.
 - **Tests:**
   - Self-tests passed in all 4 houses, along with the smoke test, the Lava bot sims (no stuck bots) and the two-player sync check.
-  - Every instrument can be punched in all 3 houses, and screenshots of each spot were checked.
-- Rollback revision: `5ae6e79` (main before this release).
+  - Every instrument can be punched in both houses, and screenshots of both corners were checked.
+- Rollback revision: `5bc9df4` (main before this release).
 
 ## 2026-12-22 22:20 ET · Claude · Looting Legends v0.7.410: Gully and his sea chart (PR 501)
 From playing the home island quest online to its end (thread C31).
