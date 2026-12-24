@@ -43151,6 +43151,27 @@ class Build {
     }
     return false;
   }
+  /** a bed or sleeping bag whose floor is gone, but so near the ground that it stays: it has to come down. `gone`: the pieces
+   *  that went; without it (nobody saw them go), any that hangs in the air */
+  adrift(p, gone) {
+    if (!SLEEP_KINDS.has(p.kind)) return false;
+    const holds = (q) => this.isCell(q) && near(this.top(q), p.y) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2;
+    return (gone ? gone.some(holds) : p.y - this.world.terrainHeight(p.x, p.z) > 0.25) && !this.pieces.some(holds);
+  }
+  /** beds and sleeping bags whose floor is gone come down to the ground (see adrift) */
+  bedsDown(gone) {
+    for (const q of [...this.pieces]) if (this.adrift(q, gone)) { this.removePiece(q); q.y = +this.world.terrainHeight(q.x, q.z).toFixed(3); this.addPiece(q, false); }
+  }
+  /** everything without support falls, and beds come down to the ground. Returns how many pieces fell. (One piece gone: fallAround) */
+  collapse() {
+    let fell = 0;
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); fell++; changed = true; }
+    }
+    this.bedsDown();
+    return fell;
+  }
   // a ceiling rests on a wall under an edge or a pillar under a corner, or reaches out up to two cells from one that does (as in ARK)
   ceilingHeld(p, live, depth, seen) {
     seen.add(p);
@@ -43710,9 +43731,9 @@ class Build {
     if (this.onDestroyed) this.onDestroyed(p, why, fell);
   }
   /** L54: after piece p is gone, whatever it held up falls, and what that held up. Returns how many. Only what p can have held is
-   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. */
+   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. Beds come down. */
   fallAround(p) {
-    let fell = 0; const all = this.pieces;
+    const all = this.pieces, down = [p];
     for (let last = [p]; last.length;) {
       const near = (q, d) => last.some((r) => Math.hypot(q.x - r.x, q.z - r.z) < d && Math.abs(q.y - r.y) < 4), close = all.filter((q) => near(q, 11));
       const gone = close.filter((q) => {
@@ -43721,17 +43742,14 @@ class Build {
         try { return !this.supported(q); } finally { this.pieces = all; }
       });
       for (const q of gone) this.removePiece(q);
-      fell += gone.length; last = gone;
+      down.push(...gone); last = gone;
     }
-    return fell;
+    this.bedsDown(down);
+    return down.length - 1;
   }
   // whatever lost its support while the area wasn't loaded (an offscreen raid) comes down now
   settle() {
-    let fell = 0;
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); fell++; changed = true; }
-    }
+    const fell = this.collapse();
     if (fell) this.save();
     return fell;
   }
@@ -48975,7 +48993,7 @@ class Raids {
       L.lost.damaged = L.had.filter(([p, hurt]) => now.has(p) && (p.hurt || 0) > hurt).length;
     }
     const rep = { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
-      stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged };
+      stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged, ...(L.saved && { saved: L.saved }) };   // `saved`: the server's (server/src/raids.mjs)
     this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
     this.s.done.push(L.id); this.s.done = this.s.done.slice(-50);
     if (this.s.pending && this.s.pending.id === L.id) this.s.pending = null;
@@ -49054,6 +49072,7 @@ class Raids {
     if (pend.before) {   // v0.7.404: the part of the raid you saw before you left
       const B = pend.before;
       rep.stolen.push(...B.stolen); rep.destroyed += B.destroyed || 0; rep.damaged += B.damaged || 0; rep.animals += B.animals || 0; rep.killed = B.killed || 0;
+      if (B.saved) rep.saved = B.saved;
       this.s.reports = this.s.reports.filter((r) => r.id !== B.id);
     }
     rep.unseen = true;
@@ -58805,12 +58824,13 @@ document.head.appendChild(panelCss);
 { const th = document.getElementById('ll-theme'); if (th) document.head.appendChild(th); }
 const mkDiv = (id) => { const d = document.createElement('div'); d.id = id; d.hidden = true; document.body.appendChild(d); return d; };
 const raidBannerEl = mkDiv('raid-banner'), pvpEl = mkDiv('pvp-status'), zmEl = mkDiv('zm-hud'), reportEl = mkDiv('ll-report');
+const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function raidBanner(p, secs, home) {
   if (!p) { raidBannerEl.hidden = true; return; }
   raidBannerEl.hidden = false;
-  const T = RAID_TYPES[p.type];
-  const html = p.away && !home ? `WARNING — YOUR HOME IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching your farm on the Home Island. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
-    : `${T.name} approaching your farm!<small>Attack in ${fmtTime(secs)}</small>`;
+  const T = RAID_TYPES[p.type], farm = p.whose ? `${escHtml(p.whose)}'s farm` : 'your farm';     // `whose`: a friend's, online (L51)
+  const html = p.away && !home ? `WARNING — ${p.whose ? 'A HOUSE YOU BUILT ON' : 'YOUR HOME'} IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching ${farm} on the Home Island. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
+    : `${T.name} approaching ${farm}!<small>Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
 const reportQueue = [];      // v0.7.405: reports that came while another was open: shown one after the other
@@ -58837,15 +58857,19 @@ function askFirst(title, text, yes, no, run) {
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
   el.querySelector('[data-a="no"]').focus();
 }
-function raidReport(r, live) {
+function raidReport(r, live, whose = '') {      // whose: the friend whose farm it was (online, L51)
+  const who = escHtml(whose);
   const took = new Map();   // several raiders may have run off with the same thing
   for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
   const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
-  showReport(live ? 'RAID OVER' : 'YOUR FARM WAS RAIDED', [
-    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: 'You left' }[r.outcome] || r.outcome]] : []),
-    ['Stolen from your stash', goods], ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
+  // what a killed raider had taken: a friend has it, or it was on the body (you get told if a friend takes it later)
+  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
+  showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
+    ...(who && live ? [['Farm', `${who}'s`]] : []),
+    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
+    [`Stolen from ${who ? who + '\'s' : 'your'} stash`, goods], ...(saved ? [['Got back from the raiders', saved]] : []), ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
-  ], live ? '' : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
+  ], live ? '' : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
 }
 function pvpStatus() {
   const e = pvp.eyes('me');
@@ -59352,22 +59376,23 @@ if (ONLINE) {
   creatures.spawn = () => new Promise(() => {});      // anything that would add one of ours just never gets it
   adventurers.update = () => {};
   // the server's raids in the game's own windows: the countdown, what a raider takes, and the report at the end
-  let raidWarn = null;
+  const raidWarns = new Map();     // whose farm ('' is yours, L51) -> its warning. The one that comes first is shown
   raids.update = () => {
-    if (raidWarn && raids.over()) { raidWarn = null; raidBanner(null); }   // you sailed away for good
-    if (!raidWarn) return;
-    const secs = (raidWarn.at - Date.now()) / 1000;
-    if (secs <= 0) { raidWarn = null; if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
-    raidBanner(raidWarn, secs, areaKey === RAID_CONFIG.home);
+    if (!raidWarns.size) return;
+    if (raids.over()) raidWarns.clear();   // you sailed away for good
+    for (const [whose, w] of raidWarns) if (w.at <= Date.now()) { raidWarns.delete(whose); if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
+    const next = [...raidWarns.values()].sort((a, b) => a.at - b.at)[0];
+    raidBanner(next, next && (next.at - Date.now()) / 1000, areaKey === RAID_CONFIG.home);
   };
   net.ctx.raid = (m) => {
-    if (m.warn && RAID_TYPES[m.warn.type]) { raidWarn = { type: m.warn.type, away: !!m.warn.away, at: Date.now() + m.warn.secs * 1000 }; raids.ctx.sfx(); }
+    if (m.warn && RAID_TYPES[m.warn.type]) { raidWarns.set(m.whose || '', { type: m.warn.type, whose: m.whose, away: !!m.warn.away, at: Date.now() + m.warn.secs * 1000 }); raids.ctx.sfx(); }
+    if (m.off && raidWarns.delete(m.whose || '') && !raidWarns.size) raidBanner(null);      // called off
     if (m.start) raids.ctx.sfx();                      // they are here
     if (m.stole) {
       const c = creatures.list.find((r) => r.mirror === m.stole.nid), it = itemById(m.stole.id);
       if (c) spellFx.text({ x: c.x, y: c.y + (c.height || 1) + 0.3, z: c.z }, `stole ${m.stole.n} ${it ? it.name : 'things'}`, '#ffd34a', { h: 0.16, life: 1.6 });
     }
-    if (m.report) raidReport(m.report, !!m.live);
+    if (m.report) raidReport(m.report, !!m.live, m.whose);
   };
   inv.addSkillTry = inv.addManaSpent = inv.addExp = () => 0;   // `stats` and `skill` bring these
   { const magicStep = updateMagic; updateMagic = (dt) => {
