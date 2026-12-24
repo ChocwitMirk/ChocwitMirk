@@ -1,3 +1,12 @@
+## 2026-12-24 13:04 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.485: shops open at once again
+- A shop or a full backpack with many pieces of the new armor opens at once, and the pictures come in one after another. Before, the game stood still for up to 3 seconds on a slow phone. New pictures no longer scroll an open shop back to the top. (L70, PR 780)
+- Many pieces of armor landing at once lie there as sacks for a moment, instead of stopping the game. (L70, PR 780)
+- Dropped backpacks, glowing eyes and the ring round a pet no longer stay in the graphics card's memory, and the lantern on a worn pack flickers again. (L71, PR 779)
+- Eight scripted players did everything for an hour: the server is as fast and steady as last night. (L71, PR 779)
+- Two reports: where to hunt from level 10 to 20 (F54, PR 782), and last night's changes as a player (F55, PR 781).
+- Server 0.0.182. Update the page and the server together.
+- Rollback revision: `b3ac36c`
+
 ## 2026-12-24 08:52 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.484: new armor looks
 - Every helmet, armor, legs and boots has a look of its own in the inventory, in shops and on the ground. Stats, names and prices are the same, and your outfit still decides how you look. (PR 774)
 - A page that stayed open while the server was updated says that it must be reloaded, with a button for it. (L67, PR 776)

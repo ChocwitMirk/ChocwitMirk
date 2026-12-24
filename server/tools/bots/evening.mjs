@@ -1,0 +1,326 @@
+// An evening with eight players (L71): two parties of four fight, trade, build, are raided, sail, sleep and lose their connection, over
+// real connections to a throwaway server of their own, for as long as you like. A report says what got slower, bigger or went wrong.
+//
+//   node tools/bots/evening.mjs --minutes 60 --out evening
+//   node tools/bots/evening.mjs --minutes 60 --out evening --page      a ninth player watches in a real browser (needs Playwright)
+//
+// To compare two versions, copy the three files evening*.mjs and lag.mjs into the older one's server/tools and run both.
+//
+// A round is eight scenes. In seven of them each party does something of its own, and in the last all eight fight in one place.
+// Then everybody stands still, the server clears out its memory, and it is measured. --out gives evening.txt (to read) and evening.json.
+//
+//   tick p50, p99, max   milliseconds the server works for one of its 20 ticks a second. It has 50
+//   stall                the longest time in which the server could do nothing else
+//   cpu                  percent of one processor core
+//   heap, buffers, rss   megabytes: what the server keeps, its raw data, and what the computer gives it
+import { fork } from 'node:child_process';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import WebSocket from 'ws';
+import { loadGameModules } from '../../shared/game-modules.mjs';
+import { checkServer } from '../../shared/protocol.mjs';
+import { createWorld } from '../../src/world/index.mjs';
+import { startLag } from '../lag.mjs';
+
+const { values: opt } = parseArgs({ options: { minutes: { type: 'string', default: '60' }, scene: { type: 'string', default: '50' }, out: { type: 'string', default: 'evening' }, page: { type: 'boolean', default: false }, shots: { type: 'string' }, snapshots: { type: 'string' } } });
+if (!(+opt.scene > 5 && +opt.minutes > 0)) { console.error('--scene is the length of a scene in seconds (more than 5), --minutes how long it all takes'); process.exit(1); }
+const COUNT = 8, SCENE = +opt.scene, SENDS = 15, HOME = 'island', AREAS = ['rookgaard', 'lootalulu', 'homestead', 'newisland'], RAIDS = ['goblin', 'troll', 'cyclops', 'fire', 'giant', 'zombie'];
+const SCENES = ['fight', 'trade', 'build', 'raid', 'sail', 'sleep', 'drop'], OFFSET = 2;   // the second party is two scenes ahead, so it has built before its raid
+const FIGHT = {
+  knight: { reach: 1.3, kind: 'melee', every: 0.6, spells: ['berserk', 'groundshaker', 'whirlwindThrow'] },
+  paladin: { reach: 7, kind: 'ranged', move: 'bowShot', every: 1.4, spells: ['etherealSpear', 'divineCaldera'] },
+  sorcerer: { reach: 2.6, kind: 'wand', move: 'wandBolt', every: 0.7, spells: ['fireWave', 'energyStrike'] },
+  druid: { reach: 2.6, kind: 'wand', move: 'wandBolt', every: 0.7, spells: ['iceWave', 'iceStrike'] },
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), r2 = (v) => Math.round(v * 100) / 100, pick = (l) => l[Math.floor(Math.random() * l.length)];
+const began = Date.now(), minute = () => ((Date.now() - began) / 60000).toFixed(1).padStart(5);
+fs.writeFileSync(`${opt.out}.txt`, '');
+const log = (text) => { const line = `${minute()} ${text}`; console.log(line); fs.appendFileSync(`${opt.out}.txt`, line + '\n'); };
+
+// ---------- the server, in its own process
+const child = fork(fileURLToPath(new URL('evening-server.mjs', import.meta.url)), [], { execArgv: ['--disable-warning=ExperimentalWarning', '--expose-gc'] }), waiting = new Map();
+let asked = 0;
+child.on('message', (m) => { const w = waiting.get(m.n); waiting.delete(m.n); if (m.error) w.no(new Error(m.error)); else w.yes(m.r); });
+child.on('exit', (code) => { if (!done) { log(`THE SERVER STOPPED, exit code ${code}`); process.exit(1); } });
+let done = false;
+const ask = (name, args) => new Promise((yes, no) => { waiting.set(++asked, { yes, no }); child.send({ n: asked, name, args }); });
+
+// ---------- a player
+const game = loadGameModules().modules, { Controller } = game['app/sim/controller.js'], { MOVE } = game['app/sim/config.js'], world = await createWorld({ game });
+const count = { sent: 0, got: 0, bytes: 0, fixes: 0, broke: 0, back: 0, slowest: 0 }, warned = {}, bad = {}, did = {}, pings = [];
+const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+
+class Player {
+  constructor(n, url, token) { Object.assign(this, { n, url, token, party: n >> 2, seq: 0, on: false, away: false, wild: new Map(), L: {}, mine: new Map(), ground: new Map(), foes: null, angle: 0, turnIn: 0, hitIn: 0, castIn: 0, busy: null, invites: 0 }); }
+
+  async make(base) {
+    const r = await fetch(`${base}/api/characters`, { method: 'POST', body: JSON.stringify({ name: `Player ${'abcdefgh'[this.n]}`, look: {} }), headers: { Authorization: `Bearer ${this.token}` } }), j = await r.json();
+    if (!j.character) throw new Error(JSON.stringify(j));
+    this.id = j.character.id;
+  }
+
+  /** come in; whoever is still counted as there tries again, as the page does */
+  async enter() {
+    for (let i = 0; i < 40; i++) { const why = await this.try(); if (!why) return; add(bad, `refused: ${why}`); await sleep(why === 'in_use' ? 1500 : 500); }
+    throw new Error(`player ${this.n} can't get in any more`);
+  }
+  try() {
+    return new Promise((yes) => {
+      const ws = this.ws = new WebSocket(this.url.replace(/^http/, 'ws') + '/ws'), from = Date.now();
+      ws.on('open', () => ws.send(JSON.stringify({ t: 'enter', token: this.token, characterId: this.id, protocol: 1, gameVersion: 'evening' })));
+      ws.on('error', () => yes('no connection'));
+      ws.on('close', () => { yes('closed'); if (ws !== this.ws) return; const was = this.on; this.on = false; if (was && !this.away) { count.broke++; this.enter().then(() => { count.back++; }, (e) => log(String(e))); } });
+      ws.on('message', (d) => {
+        const m = JSON.parse(d), ok = checkServer(m);
+        count.got++; count.bytes += d.length;
+        if (!ok.ok) add(bad, `not in the protocol: ${m.t}: ${ok.error}`);
+        if (m.t === 'refuse') return yes(m.code);
+        if (m.t === 'welcome') {
+          this.seq = 0; this.L = {}; this.vocation = m.character.vocation; const inv = m.character.data?.inv; Object.assign(this.L, inv?.legends?.[this.vocation]);
+          this.arrive(m.area, m.pos); this.mine.clear(); this.ground.clear(); this.on = true; this.away = false; count.slowest = Math.max(count.slowest, Date.now() - from); return yes(null);
+        }
+        return this.hear(m);
+      });
+    });
+  }
+  arrive(area, pos) { this.area = area; this.wild.clear(); this.ground.clear(); this.body = new Controller(world.get(area).world, MOVE); this.body.reset(pos, pos.yaw); }
+
+  hear(m) {
+    switch (m.t) {
+      case 'fix': count.fixes++; this.body.reset({ x: m.x, y: m.y, z: m.z }, this.body.facing); this.shy = Date.now() + 700; this.angle += 2; break;   // a wall somebody built, which this copy of the world doesn't have: another way round
+      case 'area': this.arrive(m.area, m.pos); this.sailed = m.area; break;
+      case 'cspawn': this.wild.set(m.nid, { x: m.x, y: m.y, z: m.z, kind: m.kind }); break;
+      case 'pet': { const w = this.wild.get(m.nid); if (w) w.pet = true; break; }
+      case 'cs': for (const [nid, x, y, z] of m.c) { const w = this.wild.get(nid); if (w) Object.assign(w, { x, y, z }); } break;
+      case 'cgone': if (m.dead && this.prey === m.nid) { this.send({ t: 'loot', corpse: m.nid, all: true }); add(did, 'kills'); } this.wild.delete(m.nid); break;
+      case 'class': this.vocation = m.vocation; this.L = { ...m.legend }; break;
+      case 'invset': for (const [k, v] of Object.entries(m.slots.mine ?? {})) if (v === null) delete this.L[k]; else this.L[k] = v; break;
+      case 'pieces': for (const p of m.add) if (p[9]) this.mine.set(p[0], { id: p[0], kind: p[1], x: p[3], y: p[4], z: p[5] }); for (const id of m.gone) this.mine.delete(id); break;
+      case 'decor': for (const p of m.add) if (p[8]) this.mine.set(p[0], { id: p[0], kind: 'decor', x: p[2], y: p[3], z: p[4] }); break;
+      case 'items': for (const [gid, item, n, x, y, z] of m.add ?? []) this.ground.set(gid, { gid, item, n, x, y, z }); for (const g of m.gone ?? []) this.ground.delete(g); break;
+      case 'npcsay': this.talk = m; break;
+      case 'pinv': this.send({ t: 'party', op: 'accept' }); break;
+      case 'party': this.members = m.members?.length ?? 0; break;
+      case 'stay': add(warned, `${m.to}: ${m.message}`); break;
+      case 'died': add(did, 'deaths'); break;
+      case 'raid': for (const k of ['warn', 'start', 'stole', 'report', 'off']) if (m[k]) add(did, `raid ${k}`); if (m.report) add(did, `raid ${m.report.outcome}`); break;
+      case 'sys': if (m.kind === 'warn') add(warned, m.text.replace(/\d+/g, '#').replace(/Player \w/g, 'Player')); break;
+      case 'pong': pings.push(performance.now() - this.pingAt); this.pingAt = 0; break;
+      default:
+    }
+  }
+  send(m) { if (this.ws?.readyState === WebSocket.OPEN) { count.sent++; this.ws.send(JSON.stringify(m)); } }
+
+  /** go to the nearest creature and fight it; false when there's none about */
+  hunt() {
+    const P = this.body.pos, F = FIGHT[this.vocation];
+    if (!F) return false;
+    let r = null, best = 45;
+    for (const [nid, w] of this.wild) { if (w.pet || (this.only && nid !== this.only)) continue; const d = Math.hypot(w.x - P.x, w.z - P.z) + Math.abs(w.y - P.y) * 4; if (d < best && !(w.not > Date.now())) { best = d; r = w; this.prey = nid; } }
+    if (!r) return false;
+    const d = Math.hypot(r.x - P.x, r.z - P.z);
+    this.gait = 'sprint'; this.angle = Math.atan2(r.x - P.x, r.z - P.z); this.rest = d < F.reach;
+    if (this.rest || this.nearest !== this.prey || d < (this.near ?? Infinity) - 0.5) { this.near = d; this.nearest = this.prey; this.stuck = 0; } else if (++this.stuck > 45) { r.not = Date.now() + 20000; this.stuck = 0; }
+    this.hitIn -= 1 / SENDS; this.castIn -= 1 / SENDS;
+    if (!this.rest) return true;
+    this.body.facing = this.angle;
+    if (this.hitIn <= 0) { this.hitIn = F.every; this.send({ t: 'attack', target: { nid: this.prey }, kind: F.kind, ...(F.move && { move: F.move, power: 0.6 }) }); this.send({ t: 'fx', ar: this.area, o: 's', n: 'swing', a: ['jab1', 0] }); }
+    if (this.castIn <= 0) { this.castIn = 2.2; this.send({ t: 'cast', spell: F.spells[this.turn = ((this.turn ?? 0) + 1) % F.spells.length], target: { nid: this.prey } }); }
+    return true;
+  }
+
+  /** a friendly fight with somebody of the party, who allows it */
+  duel(o) {
+    const P = this.body.pos, F = FIGHT[this.vocation], d = Math.hypot(o.body.pos.x - P.x, o.body.pos.z - P.z);
+    if (!F || !o.on || o.area !== this.area) return false;
+    this.gait = 'run'; this.angle = Math.atan2(o.body.pos.x - P.x, o.body.pos.z - P.z); this.rest = d < F.reach;
+    if (this.rest && (this.hitIn -= 1 / SENDS) <= 0) { this.body.facing = this.angle; this.hitIn = F.every; add(did, 'blows at friends'); this.send({ t: 'attack', target: { player: o.id }, kind: F.kind, ...(F.move && { move: F.move, power: 0.6 }) }); }
+    return true;
+  }
+
+  /** one fifteenth of a second */
+  play() {
+    if (!this.on) return;
+    const b = this.body;
+    if (this.still) this.rest = true;
+    else if (this.shy > Date.now()) this.rest = false;
+    else if (this.rival && this.duel(this.rival)) this.turnIn = 0;
+    else if (this.fights && this.hunt()) this.turnIn = 0;
+    else if (--this.turnIn <= 0) { this.angle = Math.random() * 7; this.gait = Math.random() < 0.4 ? 'sprint' : 'run'; this.rest = Math.random() < 0.3; this.turnIn = 15 + Math.random() * 45; }
+    for (let i = 0; i < 4; i++) b.step({ moveX: this.rest ? 0 : Math.sin(this.angle), moveZ: this.rest ? 0 : Math.cos(this.angle), gait: this.gait, jumpPressed: !this.still && Math.random() < 0.005, jumpHeld: true }, 1 / 60);
+    this.send({ t: 'move', seq: ++this.seq, x: r2(b.pos.x), y: r2(b.pos.y), z: r2(b.pos.z), yaw: r2(b.facing), vx: r2(b.vel.x), vz: r2(b.vel.z), anim: `${r2(b.horizSpeed)},${b.grounded ? 1 : 0}`, area: this.area });
+    if (Math.random() < 1 / SENDS / 25) this.send({ t: 'chat', ch: pick(['say', 'party', 'yell']), text: pick(['hello', 'over here', 'brb', 'nice']) });
+    if (Math.random() < 1 / SENDS / 60) this.send({ t: 'emote', id: 'wave' });
+    if (!this.pingAt && Math.random() < 1 / SENDS) { this.pingAt = performance.now(); this.send({ t: 'ping', n: this.seq }); }
+  }
+  async until(fn, ms = 2500) { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) { const v = fn(); if (v) return v; } return null; }
+  /** lose the line for so long */
+  async cut(ms) { this.away = true; this.on = false; this.ws.terminate(); add(did, 'lines lost'); await sleep(ms); await this.enter(); }
+  async bye(ms) {
+    const ws = this.ws; this.away = true; this.send({ t: 'bye' });
+    const gone = await this.until(() => ws.readyState === WebSocket.CLOSED, 4000);
+    if (!gone) { this.away = false; add(bad, 'could not sign off'); return false; }
+    this.on = false; add(did, 'signed off'); await sleep(ms); await this.enter(); return true;
+  }
+}
+
+// ---------- what a party does; every scene ends by itself before `end`
+const alive = (ps) => ps.filter((p) => p.on).map((p) => p.id), left = (end) => end - Date.now();
+const DO = {
+  async fight(ps, end, round) {
+    await ask('fight', { ids: ps.map((p) => p.id), area: AREAS[round % AREAS.length], mortal: [ps[round % 4].id, ps[(round + 2) % 4].id] });
+    for (const p of ps) p.fights = true;
+    await sleep(left(end));
+  },
+  async trade(ps, end, round) {
+    const with_ = await ask('trade', { ids: ps.map((p) => p.id), n: round });
+    for (const p of ps) p.still = true;
+    await sleep(1000);
+    await Promise.all(ps.map(async (p, i) => {
+      const npc = with_[p.id];
+      while (left(end) > 9000 && p.on) {
+        p.talk = null; p.send({ t: 'npc', npc, say: 'hi', open: true }); if (!(await p.until(() => p.talk))) break;
+        p.talk = null; p.send({ t: 'npc', npc, say: 'trade' }); const T = (await p.until(() => p.talk))?.trade;
+        if (T) {
+          for (const row of T.buy.slice(0, 4)) if (row.price * row.n < 100) { p.send({ t: 'npc', npc, buy: { item: row.item, n: row.n } }); add(did, 'bought'); await sleep(350); }
+          for (const row of T.sell.filter((q) => q.have).slice(0, 3)) { p.send({ t: 'npc', npc, sell: { item: row.item } }); add(did, 'sold'); await sleep(350); }
+        }
+        p.send({ t: 'npc', npc, say: 'bye' });
+        // hand something to the one beside you: on the ground, and they pick it up
+        const k = (p.L.bag ?? []).findIndex((id) => id), friend = ps[i ^ 1], had = new Set(friend.ground.keys());
+        if (k >= 0) {
+          p.send({ t: 'inv', op: 'drop', from: `bag:${k}`, item: p.L.bag[k], count: 1 });
+          const g = await friend.until(() => [...friend.ground.values()].find((q) => !had.has(q.gid)));
+          if (g) { friend.send({ t: 'pickup', gid: g.gid }); if (await friend.until(() => !friend.ground.has(g.gid))) add(did, 'handed over'); else add(bad, 'could not pick it up'); }
+        }
+        await sleep(1500);
+      }
+    }));
+    await sleep(left(end));
+  },
+  async build(ps, end) {
+    const at = await ask('build', { ids: ps.map((p) => p.id), party: ps[0].party });
+    for (const p of ps) p.still = true;
+    await sleep(1200);
+    const put = async (p, kind, x, y, z, yaw = 0, tier = 'wood') => {
+      for (let i = 0; i < 2; i++) { const had = new Set(p.mine.keys()); p.send({ t: 'build', kind, tier, x, y, z, yaw }); const q = await p.until(() => [...p.mine.values()].find((v) => !had.has(v.id) && v.kind === kind), 1200); if (q) { add(did, 'built'); return q; } }
+      add(did, `not built: ${kind}`); return null;
+    };
+    // last time's house down first: every piece of it, from the top
+    await Promise.all(ps.map(async (p) => { for (const q of [...p.mine.values()].sort((a, b) => b.y - a.y)) if (p.mine.has(q.id)) { p.send({ t: 'piece', op: 'remove', id: q.id }); add(did, 'taken down'); await sleep(300); } }));
+    const first = await put(ps[0], 'foundation', at.x, ps[0].body.pos.y, at.z);
+    if (first) {
+      const { x, y, z } = first;
+      for (let i = 1; i < 4; i++) await put(ps[i], 'foundation', x + i * 3, y, z);
+      await Promise.all(ps.map(async (p, i) => {
+        const X = x + i * 3;
+        await put(p, 'foundation', X, y, z + 3); await put(p, 'wall', X, y, z + 4.5, 0, pick(['wood', 'stone', 'thatch']));
+        if (i === 1) { await put(p, 'doorframe', X, y, z - 1.5, Math.PI); const d = await put(p, 'door', X, y, z - 1.5, Math.PI); if (d) for (const op of ['open', 'close']) { p.send({ t: 'piece', op, id: d.id }); await sleep(500); } } else await put(p, 'wall', X, y, z - 1.5, Math.PI);
+        if (i === 0) await put(p, 'wall', X - 1.5, y, z, Math.PI * 1.5); if (i === 3) await put(p, 'wall', X + 1.5, y, z, Math.PI / 2);
+        await put(p, 'ceiling', X, y + 3, z); await put(p, 'ceiling', X, y + 3, z + 3);
+        if (i < 2) { const bed = await put(p, 'bed', X, y, z + 3); if (bed) p.send({ t: 'piece', op: 'sleep', id: bed.id }); }
+        const q = [...p.mine.values()][0]; if (q) p.send({ t: 'piece', op: 'repair', id: q.id });
+      }));
+    }
+    // a small field, and some wood
+    await Promise.all(ps.map(async (p) => {
+      for (let k = 0; left(end) > 2500 && k < 6; k++) {
+        const yaw = Math.PI + (k % 3 - 1) * 0.8;
+        p.send({ t: 'farm', op: 'till', yaw }); await sleep(300); p.send({ t: 'farm', op: 'water', yaw }); await sleep(300);
+        const x = Math.floor(p.body.pos.x + Math.sin(yaw) * 1.1), z = Math.floor(p.body.pos.z + Math.cos(yaw) * 1.1);
+        p.send({ t: 'farm', op: 'plant', id: `${x}_${z}`, item: 2694 }); await sleep(300); p.send({ t: 'farm', op: 'clear', id: `${x}_${z}` });
+        p.send({ t: 'gather', yaw }); p.send({ t: 'pluck', yaw }); await sleep(600); add(did, 'dug');
+      }
+    }));
+    await sleep(left(end));
+  },
+  async raid(ps, end, round) {
+    const no = await ask('raid', { ids: ps.map((p) => p.id), party: ps[0].party, type: RAIDS[(round + ps[0].party * 3) % RAIDS.length] });
+    if (no) add(bad, `no raid: ${no}`);
+    for (const p of ps) p.fights = true;
+    await sleep(left(end) - 5000);
+    if (await ask('raidOver', { ids: ps.map((p) => p.id) })) add(did, 'raids cut short');
+    await sleep(left(end));
+  },
+  async sail(ps, end, round) {
+    for (const p of ps) p.still = true;
+    for (let n = round; left(end) > 7000; n++) {
+      const to = await ask('ship', { ids: alive(ps), n });
+      await sleep(1300);
+      await Promise.all(ps.map(async (p) => { if (!to[p.id] || p.area === to[p.id]) return; p.sailed = null; p.send({ t: 'travel', to: to[p.id] }); if (await p.until(() => p.sailed, 4000)) add(did, 'sailed'); else add(bad, `did not sail from ${p.area} to ${to[p.id]}`); }));
+      for (const p of ps) p.still = false;
+      await sleep(3000);
+      for (const p of ps) p.still = true;
+    }
+    await sleep(left(end));
+  },
+  async sleep(ps, end) {
+    await ask('sleep', { ids: ps.map((p) => p.id), party: ps[0].party });
+    for (const p of ps) p.still = true;
+    await sleep(1500);
+    await ask('calm', { ids: ps.map((p) => p.id) });
+    // three sleep; the fourth finds the one in the wild and robs them
+    await Promise.all(ps.slice(0, 3).map((p) => p.bye(20000)).concat((async () => {
+      const p = ps[3]; await sleep(2000);
+      p.only = await ask('body', { id: ps[2].id }); if (p.only) { add(did, 'bodies found'); p.still = false; p.fights = true; } else add(did, 'no body');
+      await sleep(16000); p.only = null; p.fights = false;
+    })()));
+    for (const p of ps) { p.still = false; p.fights = true; }
+    await sleep(left(end));
+  },
+  async drop(ps, end) {
+    await ask('fight', { ids: ps.map((p) => p.id), area: 'rookgaard' });
+    for (const p of ps) p.fights = true;
+    while (left(end) > 12000) { await sleep(3000); await Promise.all(ps.filter(() => Math.random() < 0.6).map((p) => p.cut(200 + Math.random() * 6000))); }
+    await sleep(left(end));
+  },
+};
+/** the leader invites whoever isn't in their party */
+async function together(ps) {
+  for (const p of ps.slice(1)) if (!(p.members > 1)) { ps[0].send({ t: 'party', op: 'invite', id: p.id }); await p.until(() => p.members > 1, 1500); }
+}
+
+// ---------- the evening
+const { url, logins } = await ask('start', { count: COUNT }), slow = await startLag({ to: url, ping: [100, 300], every: [40, 90], gap: [1, 4] });
+const players = logins.map((token, i) => new Player(i, i % 4 === 3 ? slow.url : url, token)), parties = [players.slice(0, 4), players.slice(4)];
+for (const p of players) { await p.make(url); await p.enter(); }
+let due = performance.now(), k = 0;
+const beat = setInterval(() => { for (const now = performance.now(); due <= now; due += 1000 / SENDS / COUNT) players[k = (k + 1) % COUNT].play(); }, 4);
+const eye = opt.page ? await (await import('./evening-page.mjs')).watch({ url, log, shots: opt.shots }) : null;
+log(`eight players on ${url}${eye ? ', and a page that watches' : ''}`);
+
+const scenes = [], rounds = [], start = Date.now();
+async function scene(name, round, play) {
+  const before = { ...count }, at = pings.length; for (const p of players) Object.assign(p, { fights: false, still: false, only: null, rival: null });
+  const m = ask('measure', { seconds: SCENE - 1 }), end = Date.now() + SCENE * 1000, page = eye?.follow(ask, players, end);
+  await play(end).catch((e) => { add(bad, `scene ${name}: ${e.message.split('\n')[0]}`); log(`scene ${name}: ${e.stack}`); });
+  const r = { round, name, ...(await m), kb: +((count.bytes - before.bytes) / 1024 / SCENE / COUNT).toFixed(1), msgs: Math.round((count.got - before.got) / SCENE / COUNT), fixes: count.fixes - before.fixes, ping: +(pings.slice(at).sort((a, b) => a - b)[Math.floor((pings.length - at) / 2)] ?? 0).toFixed(0), page: await page };
+  scenes.push(r);
+  log(`${String(round).padStart(2)} ${name.padEnd(14)} tick ${r.p50} / ${r.p99} / ${r.max} ms, stall ${r.stall}, cpu ${r.cpu}%, ${r.kb} KB/s, ${r.msgs} msg/s, ${r.fixes} fixes, ${r.kills} kills, ${r.deaths} deaths${r.page ? `, page ${JSON.stringify(r.page)}` : ''}`);
+}
+for (let round = 0; (Date.now() - start) / 60000 < +opt.minutes; round++) {
+  for (let s = 0; s < SCENES.length; s++) {
+    const names = [SCENES[s], SCENES[(s + OFFSET) % SCENES.length]];
+    await Promise.all(parties.map(together));
+    await scene(names.join('+'), round, (end) => Promise.all(parties.map((ps, i) => DO[names[i]](ps, end, round))));
+  }
+  await scene('all in one', round, async (end) => { await ask('square', { ids: players.map((p) => p.id) }); for (const p of players) p.fights = true;
+    await sleep(left(end) * 0.6);
+    for (const ps of parties) { ps[0].send({ t: 'party', op: 'ff', on: true }); await sleep(500); ps.forEach((p, i) => { p.rival = ps[i ^ 1]; }); }
+    await sleep(left(end) - 2500);
+    for (const p of players) p.rival = null;
+    await sleep(1500);      // blows on their way over the slow line still land among friends
+    for (const ps of parties) ps[0].send({ t: 'party', op: 'ff', on: false });
+    await sleep(left(end)); });
+  for (const p of players) Object.assign(p, { fights: false, still: true });
+  await sleep(3000);
+  const m = { round, minute: +minute(), ...(await ask('memory', { snapshot: opt.snapshots && (round === 1 || (round > 1 && round % 6 === 0)) ? `${opt.snapshots}-${round}.heapsnapshot` : null })), page: eye ? await eye.measure() : undefined };
+  rounds.push(m); log(`   memory ${JSON.stringify(m)}`);
+  fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ scenes, rounds, did, warned, bad, count, said: await ask('said'), page: eye?.errors, left: eye?.left }, null, 1));
+}
+log(`done: ${JSON.stringify(did)}`); log(`told: ${JSON.stringify(warned, null, 1)}`); log(`wrong: ${JSON.stringify(bad, null, 1)}`); log(`count: ${JSON.stringify(count)}`);
+clearInterval(beat); done = true; for (const p of players) p.away = true;
+log(`the server's log: ${JSON.stringify(await ask('stop'), null, 1)}`);
+if (eye) { log(`shapes the page keeps that nothing uses: ${JSON.stringify(eye.left, null, 1)}`); log(`the page's errors: ${JSON.stringify(eye.errors, null, 1)}`); await eye.stop(); }
+process.exit(0);

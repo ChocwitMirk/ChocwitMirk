@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.182 (2026-12-24)
+
+- No change to the server itself; it hands out game v0.7.485. (L70, PR 780; L71, PR 779)
+- `tools/bots/evening.mjs` plays an evening with eight scripted players and measures the server and a watching page.
+
 ## 0.0.181 (2026-12-24)
 
 - A page of another version than the one this server hands out is told to reload. A page from another address still gets in and reads both versions in the chat. (L67, PR 776)

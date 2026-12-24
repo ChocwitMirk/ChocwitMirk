@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.484 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.485 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -25406,13 +25406,13 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.friend = true; r.friendUntil = this.clock + secs; r.aggro = false; r.pending = null; r.goal = null; r.atkT = 0.8;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.25, r.radius + 0.08), 0.025, 6, 28),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; ring.name = 'friendRing';
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; ring.name = 'friendRing'; ring.userData.made = true;   // L71: its own, let go with it (_remove)
     r.root.add(ring);
   }
   // a caught creature: healed, never leaves, a gold ring, follows you and never fights
   makePet(r) {
     r.hp = r.maxHp; this._dropBar(r); r.burn = null; r.slowUntil = 0; r.flee = 0;
-    if (r.root) { const old = r.root.getObjectByName('friendRing'); if (old) r.root.remove(old); }
+    if (r.root) { const old = r.root.getObjectByName('friendRing'); if (old) { r.root.remove(old); old.geometry.dispose(); old.material.dispose(); } }
     this.makeFriend(r, Infinity, 0xffcf4a); r.pet = true;
   }
   // ---- health bar over its head, from the first time it's hurt (Tibia style: green → yellow → red)
@@ -28001,7 +28001,7 @@ const icons = new Map();      // key -> dataURL
 // icons are drawn big and shown small, so they stay crisp on high-DPI screens and in the big hotbar slots
 const ICON_PX = 256;
 const queue = [];
-let ir = null, iScene = null, iCam = null, pumping = false;
+let ir = null, iScene = null, iCam = null, pumping = false, made = null;
 let iconVersion = 0;
 const iconVersionNow = () => iconVersion;
 function iconRenderer() {
@@ -28075,9 +28075,7 @@ function iconMaterial(m) {
   iconMats.set(m, c);
   return c;
 }
-function drawIcon(key, build) {
-  const obj = build();
-  if (!obj) return;
+function drawIcon(key, obj) {
   if (/^rune/.test(key)) obj.traverse((m) => { if (m.isMesh && m.material && m.material.normalMap) m.material = iconMaterial(m.material); });
   const r = iconRenderer();
   const g = pose(key, obj);
@@ -28090,19 +28088,27 @@ function drawIcon(key, build) {
   r.render(iScene, iCam);
   icons.set(key, r.domElement.toDataURL('image/png'));
   iScene.remove(g);
+  if (obj.userData.once) obj.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });      // L70: made for this picture only
 }
+// L70: a few steps a frame, fewer when the device is slow: the game goes on meanwhile. Making a model is one step and drawing it is
+// the next, because a piece of armor takes a while for each. (A shop's 40 pictures used to be drawn in one frame, all of them.)
 function pump() {
-  pumping = true;
-  const t0 = performance.now();      // up to four a frame, fewer when the device is slow: the game goes on meanwhile
-  for (let n = 0; n < 4 && queue.length && (!n || performance.now() - t0 < 6); n++) { const [k, b] = queue.shift(); try { drawIcon(k, b); } catch (e) { console.warn('icon', k, e); icons.set(k, ''); } }
-  iconVersion++;
+  const t0 = performance.now();
+  for (let n = 0; n < 8 && queue.length && (!n || performance.now() - t0 < 6); n++) {
+    const [k, b] = queue[0];
+    try {
+      if (!made) { made = b(); if (!made) queue.shift(); continue; }
+      drawIcon(k, made);
+    } catch (e) { console.warn('icon', k, e); icons.set(k, ''); }
+    made = null; queue.shift(); iconVersion++;
+  }
   if (queue.length) requestAnimationFrame(pump); else pumping = false;
 }
 // returns the icon's data URL, or null while it isn't drawn yet (it gets queued)
 function iconFor(key, build) {
   if (icons.has(key)) return icons.get(key) || null;
   if (!src) return null;
-  if (!queue.some((q) => q[0] === key)) { queue.push([key, build]); if (!pumping) requestAnimationFrame(pump); }
+  if (!queue.some((q) => q[0] === key)) { queue.push([key, build]); if (!pumping) { pumping = true; requestAnimationFrame(pump); } }
   return null;
 }
 const runeIcon = (id) => iconFor('rune:' + id, () => runeStone(id));
@@ -42224,11 +42230,18 @@ class Npcs {
   }
   shopSell(i, all) { const n = this.talking, r = this.sellPage(n)[i]; if (n && r) { this.sell(n, r, all); this.render(); } }
   closeShop() { if (!this.shopping) return; this.shopping = false; this.render(); }
+  shopPic(item) { const u = this.iconFor && this.iconFor(item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; }
+  /** L70: pictures were drawn since: puts them in the open shop. Drawing the whole list again would scroll it back to the top. */
+  showPics() {
+    const n = this.talking; if (!this.shopping || !n) return;
+    const rows = this.shopTab === 'sell' ? this.sellPage(n) : this.shopRows(n);
+    this.el.querySelectorAll('.npc-shop .row').forEach((e) => { const r = rows[+e.dataset.i], p = e.querySelector('.pic'), h = r && this.shopPic(r.item); if (p && h && p.innerHTML !== h) p.innerHTML = h; });
+  }
   renderShop(n) {
     const selling = this.shopTab === 'sell', both = this.shopRows(n).length > 0 && this.sellRows(n).length > 0;
     const rows = selling ? this.sellPage(n) : this.shopRows(n), gold = this.inv.gold;
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
-    const pic = (r) => { const u = this.iconFor && this.iconFor(r.item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; };
+    const pic = (r) => this.shopPic(r.item);
     // v0.7.320: Buy / Sell pages (controller: left / right)
     const tabs = both ? `<div class="npc-shop-tabs">${[['buy', 'Buy'], ['sell', 'Sell']].map(([t, l]) => `<button data-t="${t}" class="${(selling ? 'sell' : 'buy') === t ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
     const sellHtml = () => rows.map((r, i) => {
@@ -45361,7 +45374,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.484';   // v0.7.484: new armor looks, and an old page says it must reload
+const VERSION = '0.7.485';   // v0.7.485: shops open at once again, armor pictures come one at a time
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -47671,6 +47684,7 @@ function glowTex() {
   return (GLOW = new THREE.CanvasTexture(c));
 }
 const EYE_COLORS = { white: 0xf4fbff, red: 0xff2a1a };
+let ball = null;   // L71: one shape for everybody's eyes; made for each player, it stayed on the graphics card after they had left
 
 /**
  * Adds the eyes to a character. root: the model's root (faces +Z, feet at y = 0); height: its height in metres.
@@ -47680,7 +47694,7 @@ function attachEyes(root, height, opts = {}) {
   const [hy, fwd, sep] = opts.eye || [0.885, 0.105, 0.042];
   const g = new THREE.Group(); g.name = 'pvp-eyes'; g.visible = false;
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  const geo = new THREE.SphereGeometry(0.017, 10, 8);
+  const geo = ball || (ball = new THREE.SphereGeometry(0.017, 10, 8));
   const sprites = [];
   for (const s of [-1, 1]) {
     const e = new THREE.Mesh(geo, mat); e.position.set(s * sep, 0, 0); g.add(e);
@@ -53904,6 +53918,7 @@ const ROD_TONES = { 2580: 0xb07a42, 10223: 0x9aa3ae, 40060: 0xd8c090, 40061: 0x5
 const BOLT = 2543;
 // v0.7.253 (Freddy: "the backpacks should look more like the pack thats on your back"): every backpack, in the slot, on the ground
 // and worn, is the worn pack's model (rig.js backpack): [leather color, what's on the flap, bedroll color]
+const WORN = new Map();   // worn1()
 const PACK_TONES = { 1988: [0], 1998: [0x4f8f45, '', 0x8a6a3c], 1999: [0xd9b23c], 2000: [0xb4342e], 2001: [0x7a44a8], 2002: [0x3668b0], 2003: [0x85888e], 2004: [0xe0a02a], 10519: [0xdd7426],
   // v0.7.255 (Freddy: "make the special backpacks look a little better"): after their Tibia sprites
   2365: [0x4a1410, 'holding', 0x7a2a14], 3940: [0x3c5a26, 'camo', 0x4a4a22], 3960: [0x9a2038, 'old', 0x6a5a4a], 5801: [0x4fa8c4, 'jewels', 0x2c7c98], 5926: [0x3a3634, 'pirate', 0x6a3c22], 5949: [0x1c8aa4, 'beach', 0xd8c08a],
@@ -54189,8 +54204,8 @@ function makeBag(hex) {   // a drawstring pouch
   for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([[s * 0.04, 0.42, 0.2], [s * 0.1, 0.3, 0.42], [s * 0.13, 0.08, 0.58], [s * 0.12, -0.08, 0.63]].map((q) => new THREE.Vector3(...q))); add(new THREE.TubeGeometry(c, 16, 0.03, 8), strap); add(new THREE.SphereGeometry(0.06, 12, 10), 0xe8b93c, s * 0.12, -0.1, 0.63, gold); }
   return g;
 }
-function packModel(it) {
-  const o = new THREE.Group(), w = !!PACK_TONES[it.id], g = w ? wornPack(it.id) : makeBag(BAG_TONES[it.id]);
+function packModel(it) {   // L71: the same pieces for every one of them (41 new ones for each backpack dropped were never let go)
+  const o = new THREE.Group(), w = !!PACK_TONES[it.id], g = w ? worn1('pack' + it.id, () => wornPack(it.id)) : worn1('bag' + it.id, () => makeBag(BAG_TONES[it.id]));
   if (w) g.rotation.y = Math.PI;   // its front is away from you
   g.scale.setScalar(w ? 0.85 : 0.3); o.add(g); o.userData.flat = true; o.userData.iconPose = 'pack';
   return o;
@@ -54253,7 +54268,7 @@ invUI.iconFor = (it, n = 1) => {
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
   if (hasMelee(it)) return modelIcon('melee-' + it.id, () => { const m = meleeLib().model(it.name); m.userData.iconPose = m.userData.headY ? 'axehead' : 'blade'; return m; });   // its own model
   { const k = rangedKind(it); if (k) return modelIcon((k === 'book' ? 'shield-book-' : 'ranged-') + it.id, () => { const m = rangedLib().model(it.name); if (k !== 'book') m.userData.iconPose = 'blade'; return m; }); }   // its own model
-  if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().model(it.name); m.userData.iconPose = 'worn'; return m; });   // its own model
+  if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().make(it.name); m.userData.iconPose = 'worn'; m.userData.once = true; return m; });   // its own model
   requestBundledItem(it.id);
   const model = it.art || it.model || (it.slot === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
   if (!model) return modelIcon('made-' + (it.id === 40200 ? 'axe-' : it.id === 40201 ? 'sickle-' : '') + it.id, () => madeModel(it));   // v0.7.251
@@ -54267,7 +54282,7 @@ heroFirst.then(() => loadItemArt()).catch(() => {});
 warmRuneIcons();
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
 let seenIcons = 0;
-setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.render(); if (npcs.shopping) npcs.render(); } }, 500);
+setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.render(); npcs.showPics(); } }, 500);
 // NPCs (Cipfried in the Rookgaard temple)
 const npcs = new Npcs(scene, {
   inv,
@@ -54795,7 +54810,21 @@ function itemModel(it, n = 1) {
     return g;
   } catch (_) { return null; }
 }
-const carry = new Carry({ scene, toast: (m) => hud.toast(m, 1.6), artFor: itemModel });
+// L70: a piece of armor takes a while to make, so when many land at once (a backpack full of them, a world with a lot lying about) each
+// lies there as a sack until it's its turn, one a frame. The first one is made right away.
+const lateArmour = new Map(); let armourAt = -1e9;
+function nextArmour() {
+  const [id, it] = lateArmour.entries().next().value; lateArmour.delete(id);
+  try { armourLib().model(it.name); for (const o of [...carry.objs]) if (o.item === id) carry.reshape(o); } catch (e) { console.warn('armor', it.name, e); }
+  armourAt = performance.now(); if (lateArmour.size) requestAnimationFrame(nextArmour);
+}
+function groundModel(it, n) {
+  if (!hasArmour(it) || armourLib().made(it.name)) return itemModel(it, n);
+  if (!lateArmour.size && performance.now() - armourAt > 100) { const m = itemModel(it, n); armourAt = performance.now(); return m; }
+  if (!lateArmour.size) requestAnimationFrame(nextArmour);
+  lateArmour.set(it.id, it); return null;
+}
+const carry = new Carry({ scene, toast: (m) => hud.toast(m, 1.6), artFor: groundModel });
 function machineSound(name, o = {}) {
   // PLACEHOLDER sounds: built from the game's existing effects until real grinder recordings are added
   const g = grinder.machine; if (!g) return;
@@ -61925,12 +61954,12 @@ function fireBlade(model) {
 }
 // L64: a worn backpack is 41 pieces and a shield 20, and each was drawn by itself, and again for its shadow: with eight players
 // around you most of the picture's pieces. Now one for each look, joined once and shared by everyone who wears that one.
-const WORN = new Map();
 function worn1(key, make) {
   let o = WORN.get(key);
   if (!o) { if (WORN.size > 60) WORN.clear(); const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
-  const c = o.clone(true);
+  const c = o.clone(true), from = []; o.traverse((m) => from.push(m));
   c.traverse((m) => {   // its own materials: being invisible or in disguise changes them
+    m.onBeforeRender = from.shift().onBeforeRender;   // L71: a copy leaves it behind, and the lantern on a pack stopped flickering
     if (!m.isMesh) return;
     const { onBeforeCompile, customProgramCacheKey } = m.material;
     m.material = Object.assign(m.material.clone(), { onBeforeCompile, customProgramCacheKey });
@@ -62969,14 +62998,19 @@ function makeArmourLib(THREE, kit) {
     'prismatic boots': (b) => { const C = [ic(0xf08ac0), ic(0x8ab8ff), ic(0x8af0c8), ic(0xf8e08a), ic(0xc09aff)]; steelBoot(b, st(0xc0c8e0), PALE, { sole: st(0x7a84a8), fn: (T, F, s) => { for (let i = 0; i < 5; i++) { const a = s * (0.5 + i * 0.45); b.shard(F.p(a, 0.21, 0.002), [sin(a) * 0.55, 1, cos(a) * 0.55], 0.0135, 0.065 + 0.03 * (i % 2), C[i]); } for (let i = 0; i < 3; i++) b.stone(F.p(0, 0.13 + i * 0.037, 0.009), 0.013, C[i + 1], [1, 1.2, 0.6]); } }); },
     'ashbone boots': (b) => pair(b, (s) => { const p = wd(0xd8ccb0), k = st(0x3c383a), { T, F } = boot(b, k, { h: 0.23, cuff: wd(0x6a6058) }); for (let i = 0; i < 4; i++) T.line([[(i - 1.5) * 0.3, 0.03], [(i - 1.5) * 0.42, 0.08], [(i - 1.5) * 0.46, 0.135]], 0.0068, p, { off: 0.003, f: (t) => 0.8 + 0.6 * abs(t * 2 - 1) }); for (const e of [-0.45, 0.45]) b.rod([F.p(e, 0.09, 0.006), F.p(e * 0.8, 0.15, 0.01), F.p(e, 0.215, 0.006)], 0.0115, p, { f: (t) => 0.75 + 0.6 * abs(t * 2 - 1) }); F.gem(0, 0.2, 0.012, gl(0xff6a20), p, [1, 1.2, 0.7]); b.rod([F.p(PI, 0.1), [0, 0.12, -0.105], [0, 0.17, -0.115]], 0.012, p, { f: (t) => 1.1 - t }); }),
   });
-  const cache = new Map();
+  const cache = new Map(), key = (name) => String(name).toLowerCase();
+  /** the piece's own model, made for you alone: 1 MB, so it isn't kept (L70) */
+  function make(name) {
+    const n = key(name); if (!W[n]) return null;
+    const b = bench(); W[n](b); const g = b.done(); delete g.userData.headY; return g;
+  }
   /** a new Group with the piece's own model (its shapes and materials shared with every other one of its kind) */
   function model(name) {
-    const n = String(name).toLowerCase(); if (!W[n]) return null;
-    if (!cache.has(n)) { const b = bench(); W[n](b); const g = b.done(); delete g.userData.headY; cache.set(n, g); }
+    const n = key(name); if (!W[n]) return null;
+    if (!cache.has(n)) cache.set(n, make(n));
     return cache.get(n).clone();
   }
-  return { model, has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W) };
+  return { model, make, made: (name) => cache.has(key(name)), has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W) };
 }
 var armourLibNow = null;
 function armourLib() { return armourLibNow || (armourLibNow = makeArmourLib(THREE, meleeLib().kit)); }
