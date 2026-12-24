@@ -663,7 +663,7 @@ body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
 body.touch.building :is(#netchat, #netbadge) { display: none; }
 body.touch #build-bar .pcs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; touch-action: pan-x; }   /* one line you swipe along */
 body.touch #build-bar .pcs .pc { flex: none; font-size: 13px; padding: 8px 12px; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
-body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: 12.5px; }
+body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; min-height: 44px; font-size: 12.5px; }
 body.touch #netchat.open #netbadge, body.touch:has(#netchat.open) #quest-hud { display: none; }
 body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 200px); }
@@ -726,6 +726,68 @@ body.touch:has(#netchat.open) #party-hud { display: none; }
   body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) .ln { flex: none; }
 }
 @media (max-width: 350px) { #party-hud .how.pct { display: none; } }
+/* L59: on a phone, upright and sideways: windows fit the screen, what you close them with stays in reach, and what you tap is
+   big enough for a thumb */
+#ll-report .card { box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 12px); max-width: min(500px, calc(100vw - 12px)); }
+#ll-report .card > * { flex: none; } #ll-report .rep-all { flex: 0 1 auto; min-height: 0; overflow-y: auto; }   /* a long report scrolls between its title and OK */
+@media (max-height: 480px) and (orientation: landscape) { body.touch #ll-report .card { max-width: min(640px, calc(100vw - 12px)); padding: 10px 14px; } body.touch #ll-report h3 { margin-bottom: 6px; } body.touch #ll-report button { margin-top: 6px; } }
+body.touch #ll-report h3 { font-size: 22px; }
+body.touch #ll-report button { min-height: 42px; margin-top: 10px; }
+/* the settings: the title and its buttons in one row, the tabs in one line you swipe along */
+body.touch #menu:not(.dock) { padding-block: 8px; padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+body.touch #menu:not(.dock) .menu-card { height: min(660px, calc(100dvh - 16px)); }
+body.touch #menu:not(.dock):not(.devwin) .menu-card header { min-height: 0; padding: 4px 14px 6px; justify-content: flex-end; gap: 12px; }
+body.touch #menu:not(.dock):not(.devwin) .menu-card header > div:first-child { margin-right: auto; }
+body.touch #menu:not(.dock):not(.devwin) .menu-card h2 { font-size: 26px; }
+body.touch #menu:not(.dock):not(.devwin) .menu-card .eyebrow { display: none; }
+body.touch #menu:not(.dock):not(.devwin) :is(#m-resume, #m-logout) { position: static; transform: none; font-size: 15px; padding: 0 14px; min-height: 40px; white-space: nowrap; }
+body.touch #menu:not(.dock):not(.devwin) #m-logout { order: -1; } body.touch #menu:not(.dock):not(.devwin) .menu-card header > div:first-child { order: -2; }
+body.touch #menu .tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 6px 8px; scrollbar-width: none; touch-action: pan-x; }
+body.touch #menu .tabs button { flex: none; min-height: 40px; }
+body.touch #menu:not(.dock) .menu-body { margin-top: 6px; padding: 6px 14px 14px; }
+body.touch #menu .row { padding: 6px 0; }
+body.touch #menu :is(.row select, .key, .btn) { min-height: 40px; }
+body.touch #menu input[type="range"] { height: 38px; }
+body.touch #menu .row.check { min-height: 40px; }
+body.touch #menu .help-grid { grid-template-columns: minmax(0, 1fr); }
+body.touch #menu .help-grid .hint { white-space: normal; align-items: baseline; } body.touch #menu .help-grid .hint > b { flex: 0 0 98px; }
+@media (max-width: 620px) and (orientation: portrait) {
+  body.touch #menu .row:has(> select), body.touch #menu .keyrow { grid-template-columns: minmax(0, 1fr); gap: 4px; } body.touch #menu .row > select { grid-column: 1; }
+  body.touch #menu .keyrow .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+/* talking and shopping: the window is never higher than the screen; the text and the list give way, not the close button */
+body.touch #npc-chat { display: flex; flex-direction: column; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
+body.touch #npc-chat[hidden] { display: none; }
+body.touch #npc-chat > * { flex: none; }
+body.touch #npc-chat header { gap: 8px; }
+body.touch #npc-chat header b { font-size: 21px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.touch #npc-chat .npc-gold { white-space: nowrap; }
+body.touch #npc-chat header button { width: 40px; height: 40px; flex: none; }
+body.touch #npc-chat .npc-log { flex: 0 1 auto; min-height: 48px; }
+body.touch #npc-chat .npc-choices { gap: 7px; } body.touch #npc-chat :is(.npc-choices, .npc-shop-tabs, .npc-type) button { min-height: 38px; }
+body.touch #npc-chat .npc-shop { flex: 0 1 auto; min-height: 84px; } body.touch #npc-chat .npc-shop > * { flex: none; }
+body.touch #npc-chat .npc-shop .row button { min-height: 40px; } body.touch #npc-chat .npc-shop .row .sellbtns { gap: 10px; }
+body.touch #npc-chat .npc-shop ~ .npc-log { flex-shrink: 0; max-height: 84px; }
+@media (max-width: 620px) and (orientation: portrait) {   /* the price goes below the name */
+  body.touch #npc-chat .npc-shop .row { grid-template-columns: 48px minmax(0, 1fr) auto; row-gap: 0; }
+  body.touch #npc-chat .npc-shop .row > :is(.pic, button, .sellbtns) { grid-row: 1 / 3; } body.touch #npc-chat .npc-shop .row > :is(button, .sellbtns) { grid-column: 3; }
+  body.touch #npc-chat .npc-shop .pic { width: 48px; height: 48px; } body.touch #npc-chat .npc-shop .pic img { width: 44px; height: 44px; }
+  body.touch #npc-chat .npc-shop .nm { align-self: end; } body.touch #npc-chat .npc-shop .pr { grid-area: 2 / 2; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  body.touch #npc-chat { width: min(640px, calc(100vw - 16px)); padding: 6px 12px 8px; } body.touch #npc-chat header { margin-bottom: 4px; }
+  body.touch #npc-chat .npc-choices { margin: 6px 0; max-height: 84px; overflow-y: auto; } body.touch #npc-chat .npc-shop { margin-bottom: 6px; }
+  body.touch #npc-chat .npc-shop ~ .npc-log { max-height: 40px; min-height: 0; padding-block: 5px; } body.touch #npc-chat .npc-shop ~ .npc-log p:not(:last-child) { display: none; }
+}
+/* the crafting bench: Close and the tabs stay in view while the list scrolls */
+body.touch #craft-bench { box-sizing: border-box; width: min(600px, calc(100vw - 16px)) !important; max-height: calc(100dvh - 16px) !important; padding: 0 12px 10px !important; background: #1e160e !important; }
+body.touch #craft-bench > div:first-child { position: sticky; top: 0; z-index: 2; margin: 0 !important; padding: 8px 0 6px; background: #1e160e; }
+body.touch #craft-bench .tabs-row { position: sticky; top: 54px; z-index: 2; display: flex; gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; background: #1e160e; }
+body.touch #craft-bench button { min-height: 40px; flex: none; } body.touch #craft-bench .tabs-row button { flex: 1 0 auto; margin: 0 !important; padding: 5px 8px !important; }
+/* a raid on its way: below the bars, the quest box and the party list */
+body.touch #raid-banner, body.touch #pvp-status { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); }
+body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; } body.touch #raid-banner:not([hidden]) ~ #pvp-status { margin-top: 50px; }
+@media (max-height: 480px) and (orientation: landscape) { body.touch #raid-banner, body.touch #pvp-status { top: calc(max(env(safe-area-inset-top, 0px) + 60px, var(--party-end, 0px)) + 6px); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(62vw - 34px); } body.touch #raid-banner { font-size: 12px; } }
 </style>
 <style>
 #inv .inv-tabs { display:flex; gap:6px; margin:0 0 12px; }
@@ -42039,7 +42101,7 @@ class Npcs {
           <span class="sellbtns"><button data-sl="${i}"${have ? '' : ' disabled'}>Sell 1</button><button data-sa="${i}"${have > 1 ? '' : ' disabled'}>All</button></span></div>`;
     }).join('');
     this.el.innerHTML = `
-      <header><b>${esc(n.name)} · ${selling ? 'Sell' : 'Shop'}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
+      <header><b>${esc(n.name)}${both && touchUi() ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       ${tabs}
       <div class="npc-shop">${selling ? sellHtml() || `<p>${esc(n.def.sellNone || '')}</p>` : rows.map((r, i) => {
         const name = this.itemName ? this.itemName(r.item) : r.what;
@@ -44154,6 +44216,7 @@ class Build {
 #build-bar .help { text-align: center; opacity: .7; font-weight: 600; font-size: 12px; margin-top: 2px; }
 #build-cross[hidden] { display: none; }
 #build-bar .pc, #build-bar .tier { cursor: pointer; }
+#build-bar .fix { display: none; } body.touch #build-bar .fix { display: inline-block; min-height: 34px; padding: 3px 12px; border-radius: 999px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 12.5px var(--f-body, sans-serif); }
 #build-bar .tbtns { display: none; gap: 6px; justify-content: center; margin-top: 6px; }
 #build-bar .tbtns button { flex: 1; max-width: 110px; padding: 8px 6px; border-radius: 12px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 13px var(--f-body, sans-serif); touch-action: none; }
 #build-bar .tbtns .place { background: #8fd06a; color: #1d2a12; } #build-bar .tbtns .rm { background: rgba(255,120,100,.25); border-color: rgba(255,150,130,.6); }
@@ -44168,7 +44231,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
 #build-prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: #f2c45a; color: #3a2410; font: 800 13px var(--f-body, sans-serif); text-align: center; }`;
     document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'build-bar'; el.hidden = true;
-    el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tier"></span><span class="cost"></span></div><div class="st"></div>'
+    el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tier"></span><button class="fix">🔧 Repair</button><span class="cost"></span></div><div class="st"></div>'
       + '<div class="tbtns"><button data-b="l">⟲</button><button data-b="r">⟳</button><button class="place" data-b="place">Place</button><button class="rm" data-b="rm">Remove</button><button data-b="done">Done</button></div>'
       + '<div class="help"></div>';
     document.body.appendChild(el); this.el = el;
@@ -44179,6 +44242,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
       if (e.target.closest('.dbook')) { if (DECOR_API) DECOR_API.book(); return; }
       const pc = e.target.closest('.pc'); if (pc && pc.dataset.d != null) { this.decorPick(+pc.dataset.d); this.render(); return; }
       if (pc) { this.sel = +pc.dataset.i; this.render(); return; }
+      if (e.target.closest('.fix')) { this.repair(); return; }   // L59: R and Y had no button on touch
       if (e.target.closest('.tier')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
     });
     el.querySelectorAll('.tbtns button').forEach((b) => {
@@ -44235,20 +44299,21 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
 
 const touchUi = () => document.body.classList.contains('touch');
 /** how building works, with the keys you chose: k(action) gives one (L47) */
+// k(action): the key for it, or null when you play by touch (L59)
 const buildGuide = (k) => `
 <div class="group build-guide"><h4>How building works</h4>
 <p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land outside the towns. Everything you build is saved.</p>
 <ol style="margin:6px 0 10px 18px;padding:0;line-height:1.55">
 <li><b>Gather materials.</b> Hit trees for wood and thatch, rocks for stone and bushes for fiber (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 axe hits chop a tree down, leaving a stump that grows back after about an hour of play. A pick in your backpack gets far more stone.</li>
-<li><b>Open build mode</b> with ${k('build')}, or the 🔨 button on a touch screen.</li>
-<li><b>Pick a piece</b> with <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd> (or tap it), and a tier with ${k('buildTier')} (or tap the tier): thatch is cheap, wood is sturdier, stone is best.</li>
-<li><b>Aim</b> where you want it. The ghost is green where it fits, red where it can't go, with the reason under the bar. Turn it with ${k('buildRotL')} / ${k('buildRotR')} (⟲ ⟳ on touch).</li>
-<li><b>Place</b> it with ${k('attack')} (Place on touch). The materials come out of your backpack.</li>
-<li><b>Decorate</b> with <kbd>L</kbd> (or tap 🖼️ Decor): trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with ${k('buildRotL')} / ${k('buildRotR')}. A display stand shows off a weapon, shield or armor from your backpack. The 📖 Decor Book lists every decoration and how to unlock it.</li>
-<li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and press ${k('talk')} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
+<li><b>Open build mode</b> with ${k ? k('build') + ', or the 🔨 button on a touch screen' : 'the 🔨 button'}.</li>
+<li><b>Pick a piece</b> ${k ? `with <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd> (or tap it), and a tier with ${k('buildTier')} (or tap the tier)` : 'by tapping it (swipe the row for more), and tap the tier to change it'}: thatch is cheap, wood is sturdier, stone is best.</li>
+<li><b>Aim</b> where you want it. The ghost is green where it fits, red where it can't go, with the reason under the bar. Turn it with ${k ? `${k('buildRotL')} / ${k('buildRotR')} (⟲ ⟳ on touch)` : '⟲ and ⟳'}.</li>
+<li><b>Place</b> it with ${k ? k('attack') + ' (Place on touch)' : 'the Place button'}. The materials come out of your backpack.</li>
+<li><b>Decorate</b> with ${k ? '<kbd>L</kbd> (or tap 🖼️ Decor)' : '🖼️ Decor at the start of the row'}: trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with ${k ? k('buildRotL') + ' / ' + k('buildRotR') : '⟲ and ⟳'}. A display stand shows off a weapon, shield or armor from your backpack. The 📖 Decor Book lists every decoration and how to unlock it.</li>
+<li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k('buildDemolish')} (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k('buildDemolish')} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k('talk')} opens and closes doors.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k ? k('talk') + ' (<kbd>Y</kbd> on a controller)' : 'its button'} to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
@@ -45144,6 +45209,13 @@ const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { buildGuide } = __M["app/game/build.js"];
 const { MOVE } = __M["app/sim/config.js"];
 const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, Input } = __M["app/input/input.js"];
+// L59: Settings › Controls on a phone: what you tap instead of the keys
+const TOUCH_HELP = [
+  ['Left side', 'put your thumb down and slide it to walk'], ['Right side', 'slide to look round; two fingers bring the camera closer or farther'],
+  ['Run', 'tap to run, until you let go of the stick'], ['Jump', 'tap; hold it to jump higher'], ['Roll', 'dodge'], ['Slash', 'attack; hold it for a bow, or to keep hitting'],
+  ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
+  ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
+];
 const { padKeys, isText } = __M["app/ui/pad-ui.js"];   // L41
 const { SOCKETS, LOADOUTS } = __M["app/view/rig.js"];
 const { keyName, keyOf, glyphFor, defaultRows } = __M["app/ui/hud.js"];
@@ -45243,7 +45315,7 @@ class Menu {
   tabList() {
     if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['loot', 'Looting'], ['help', 'Controls']];
     // v0.7.141 (owner): Outfit and Skin moved to the inventory (its Outfit section, at the bottom)
-    const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['loot', 'Looting'], ['help', 'Controls']];   // v0.7.320: Looting
+    const T = [['graphics', 'Graphics'], ['controls', this.ctx.input.touch ? 'Sound & touch' : 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['loot', 'Looting'], ['help', 'Controls']];   // v0.7.320: Looting
     if (this.ctx.net && !this.ctx.net.isServer) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
@@ -45379,6 +45451,8 @@ class Menu {
     const S = settings.data;
     const save = () => settings.save();
     this.root.querySelectorAll('.tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
+    const byTouch = !!this.ctx.input.touch;   // L59: on a phone the texts name what you tap, not keys
+    if (byTouch) { const on = this.root.querySelector('.tabs [aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     let parts = [];
     // outfits and character editing dock to the side so you can see him while you change things
     const dock = this.tab === 'outfits' || this.tab === 'character';
@@ -45498,7 +45572,7 @@ class Menu {
       const B = this.ctx.build;
       parts = [
         this.button('b-start', '🔨 Start building', () => { this.show(false); setTimeout(() => B && B.setActive(true), 60); }, 'primary'),
-        { html: buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
+        { html: buildGuide(byTouch ? null : (a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
         this.group('Options', [
           this.toggle('b-free', 'Free building (no materials needed)', () => !!(B && B.free), (v) => B && B.setFree(v)),
           this.button('b-kit', 'Give me a pile of building materials', () => B && B.giveKit()),
@@ -45537,18 +45611,22 @@ class Menu {
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
         ]),
-        this.group('Mouse', [
+        ...(byTouch ? [] : [this.group('Mouse', [
           this.slider('s-ms', 'Look sensitivity', 0.2, 3, 0.05, () => S.mouseSens, (v) => { S.mouseSens = v; save(); }),
           this.toggle('s-inv', 'Invert vertical look', () => S.invertY, (v) => { S.invertY = v; save(); }),
           this.toggle('s-rtc', `Sorcerers and Druids: the attack button (${keyOf(S.bindings, 'attack')}) casts your attack spell instead of punching`, () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
-        ]),
+        ])]),
         this.group('Touch screen', [
           this.slider('s-ts', 'Look sensitivity (drag)', 0.3, 3, 0.05, () => S.touchSens || 1, (v) => { S.touchSens = v; save(); }),
+          ...(byTouch ? [
+            this.toggle('s-inv', 'Invert vertical look', () => S.invertY, (v) => { S.invertY = v; save(); }),
+            this.toggle('s-rtc', 'Sorcerers and Druids: Slash casts your attack spell instead of punching', () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
+          ] : []),
         ], 'Left thumb walks. Tap Run to run; it turns off when you let go of the stick. Drag on the right side to look.'),
-        this.group('Movement', [
+        ...(byTouch ? [] : [this.group('Movement', [
           this.toggle('s-st', 'Run is a toggle (press once)', () => S.sprintToggle, (v) => { S.sprintToggle = v; save(); }),
-        ], `You walk by default. Hold ${keyOf(S.bindings, 'sprint')} (keyboard), click L3 (controller) or tap Run (touch) to run. ${keyOf(S.bindings, 'walk')} turns always-run on or off.`),
-        this.group('Reset', [this.button('s-reset', 'Reset all settings and empty the loot list', () => { settings.reset(); if (this.ctx.onReset) this.ctx.onReset(); this.render(); })], 'Sound, mouse, camera, controller, graphics and looting go back to how a new player has them. Your keys and how you look stay.'),
+        ], `You walk by default. Hold ${keyOf(S.bindings, 'sprint')} (keyboard), click L3 (controller) or tap Run (touch) to run. ${keyOf(S.bindings, 'walk')} turns always-run on or off.`)]),
+        this.group('Reset', [this.button('s-reset', 'Reset all settings and empty the loot list', () => { settings.reset(); if (this.ctx.onReset) this.ctx.onReset(); this.render(); })], (byTouch ? 'Sound, touch' : 'Sound, mouse') + ', camera, controller, graphics and looting go back to how a new player has them. Your keys and how you look stay.'),
       ];
     }
 
@@ -45563,7 +45641,7 @@ class Menu {
         this.group('Smart looting', [
           this.select('l-mode', 'When I loot a body, take', [['all', 'Everything'], ['gold', 'Gold only'], ['list', 'Gold and my loot list']], () => S.lootMode || 'all', (v) => { S.lootMode = v; changed(); }),
         ], 'Gold only takes just the coins (gold, platinum and crystal). Gold and my loot list also takes the items on your list. Anything you leave stays in the body: switch back to Everything to take it.'),
-        { html: `<div class="group" data-g="My loot list"><h4>My loot list (${list.length})</h4><p class="note">Add items from your inventory: right-click an item in your backpack (controller: X) and choose Add to loot list.</p>
+        { html: `<div class="group" data-g="My loot list"><h4>My loot list (${list.length})</h4><p class="note">Add items from your inventory: ${byTouch ? 'hold your finger on an item in your backpack' : 'right-click an item in your backpack (controller: X)'} and choose Add to loot list.</p>
             ${rows || '<p class="note"><em>Your loot list is empty.</em></p>'}
             ${mine.length ? `<label class="row" for="l-add"><span>Add from your backpack</span><select id="l-add"><option value="">Choose an item…</option>${mine.map((id) => `<option value="${id}">${esc(info(id).name)}</option>`).join('')}</select></label>` : ''}
             ${list.length ? '<button class="btn" id="l-clear">Clear the loot list</button>' : ''}</div>`,
@@ -45649,7 +45727,11 @@ class Menu {
       const dev = input.device === 'gamepad' ? 'gamepad' : 'keyboard';
       const row = ([a, l]) => { const g = glyphFor(a, dev, S.bindings); return g ? `<div class="hint"><span class="glyphs">${g}</span><span>${l}</span></div>` : ''; };
       const tb = dev === 'gamepad' ? (padLayout().talk || 'Y') : keyName((S.bindings.talk || ['KeyE'])[0]), pb = dev === 'gamepad' ? 'B' : 'Esc';
-      parts = [
+      parts = byTouch && dev !== 'gamepad' ? [
+        { html: `<div class="group"><h4>By touch</h4><div class="help-grid">${TOUCH_HELP.map(([b, t]) => `<div class="hint"><b>${b}</b><span>${t}</span></div>`).join('')}</div>
+          <p class="note">What you can do right now (talk, loot, open, climb…) shows as a button above the others: tap it.</p></div>` },
+        { html: buildGuide(null) },
+      ] : [
         { html: `<div class="group"><h4>${dev === 'gamepad' ? 'Controller' : 'Keyboard & mouse'}</h4><div class="help-grid">${defaultRows(rig.mode, dev).map(row).join('')}</div>
           <p class="note">Change keys under Keys, the controller under Controller. What you can do right now (talk, loot, climb a ladder…) shows above the health bar when it's possible.</p></div>` },
         // v0.7.334: pet commands
@@ -45712,7 +45794,7 @@ class Menu {
       }).join('');
       const fixed = FIXED_KEYS.map(([c, what]) => `<div class="row keyrow"><span>${what}</span><span class="slots"><kbd>${keyName(c)}</kbd></span></div>`).join('');
       parts = [
-        { html: `<div class="group"><h4>Keyboard &amp; mouse</h4><p class="note">Select a slot, then press a key or a mouse button (for the left button, click the slot again). Esc cancels.</p>${rows}</div>`,
+        { html: `<div class="group"><h4>Keyboard &amp; mouse</h4><p class="note">${byTouch ? 'For a keyboard connected to this device. ' : ''}Select a slot, then press a key or a mouse button (for the left button, click the slot again). Esc cancels.</p>${rows}</div>`,
           bind: () => this.root.querySelectorAll('.key').forEach((k) => {
             k.onclick = async () => {
               this.keyNote = null;
@@ -45730,7 +45812,7 @@ class Menu {
       const H = this.ctx.hotkeys, cur = H.slots(), opts = H.options();
       parts = [
         this.group(H.cls() + ' hotkeys', cur.map((v, i) => this.select('hk-' + i, `${i + 1} · ${H.labels[i]}`, opts, () => v, (nv) => H.set(i, nv))),
-          `Keyboard: ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => keyOf(S.bindings, 'hot' + n)).join(', ')}. Spells go on ${keyOf(S.bindings, 'spell')} or ${keyOf(S.bindings, 'heal')} and runes on ${keyOf(S.bindings, 'rune')}; potions, food and tools are used at once. Hold ${keyOf(S.bindings, 'wheel')} and move the mouse to pick from everything you have. `
+          (byTouch ? 'These eight are for a keyboard or a controller connected to this device; the buttons on the screen don\'t use them. ' : '') + `Keyboard: ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => keyOf(S.bindings, 'hot' + n)).join(', ')}. Spells go on ${keyOf(S.bindings, 'spell')} or ${keyOf(S.bindings, 'heal')} and runes on ${keyOf(S.bindings, 'rune')}; potions, food and tools are used at once. Hold ${keyOf(S.bindings, 'wheel')} and move the mouse to pick from everything you have. `
           + (padLayout().spellWheel ? 'Controller: the buttons hold what you pick, not these eight. Hold RB, LB or X, pick a spell, a rune, a potion, food or a tool with a stick, and tap that button to use it. The D-pad pings and calls out.' : 'Controller: hold LB to open the wheel with these eight, and pick one with a stick.')
           + ' Each class keeps its own set.'),
         this.group('Reset', [this.button('hk-reset', 'Restore this class\'s default hotkeys', () => { H.reset(); this.render(); })]),
@@ -56400,9 +56482,9 @@ function renderCraft() {
   }).join('');
   const pad = input.device === 'gamepad';
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
-    + `<div>${tabs}</div>${body}`
+    + `<div class="tabs-row">${tabs}</div>${body}`
     + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
-    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : `Click Craft / Upgrade · ${myKey('talk')} or Esc closes`}</p>`;
+    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : TOUCH ? 'Tap Craft or Upgrade' : `Click Craft / Upgrade · ${myKey('talk')} or Esc closes`}</p>`;
   el.hidden = false;
 }
 function craftDo() {
@@ -59288,7 +59370,6 @@ panelCss.textContent = `
 :is(#ll-report, .ll-card-screen) table { width: 100%; border-collapse: collapse; } :is(#ll-report, .ll-card-screen) td { padding: 3px 0; } :is(#ll-report, .ll-card-screen) td:last-child { text-align: right; font-weight: 800; }
 :is(#ll-report, .ll-card-screen) td.para { text-align: left !important; font-weight: 600 !important; padding: 6px 0; line-height: 1.4; } :is(#ll-report, .ll-card-screen) td.para b { color: #8a1e10; }
 :is(#ll-report, .ll-card-screen) p { font-size: 12px; opacity: .8; } :is(#ll-report, .ll-card-screen) button { margin-top: 12px; width: 100%; padding: 8px; border-radius: 10px; border: 2px solid #7a4a1e; background: #e2c48a; color: #3a2410; font: 800 14px var(--f-body, sans-serif); cursor: pointer; }
-#ll-report .card { max-height: 94vh; overflow-y: auto; }
 .ll-card-screen .card { box-sizing: border-box; max-width: min(460px, 94vw); } .ll-card-screen p { font-size: 14px; line-height: 1.45; opacity: 1; margin: 0; }
 .hint-title { font: 900 11px var(--f-body, sans-serif); letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-bottom: 2px; }
 `;
@@ -59312,7 +59393,7 @@ function showReport(title, rows, note) {
   reportEl.dataset.kind = title === 'Quest Log' ? 'quest' : '';
   reportEl.hidden = false;
   // short values sit on the right; longer explanations get a line of their own under their heading
-  reportEl.innerHTML = `<div class="card"><h3>${title}</h3><table>${rows.map(([a, b]) => String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}<button id="rep-ok">OK</button></div>`;
+  reportEl.innerHTML = `<div class="card"><h3>${title}</h3><div class="rep-all"><table>${rows.map(([a, b]) => String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}</div><button id="rep-ok">OK</button></div>`;
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
   reportEl.querySelector('#rep-ok').onclick = closeReport;
 }
@@ -64051,7 +64132,7 @@ function topCard() {
   if (askEl) return [askEl, '[data-a="no"]'];
   if (sleepState.on && sleepEl) return [sleepEl, 'button'];
   if (book && !book.hidden) return [book, '.x', book];
-  if (!reportEl.hidden) return [reportEl, '#rep-ok', reportEl.querySelector('.card')];
+  if (!reportEl.hidden) return [reportEl, '#rep-ok', reportEl.querySelector('.rep-all')];
   return null;
 }
 function padCard(f, real, menuPressed) {
