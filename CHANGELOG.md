@@ -1,3 +1,13 @@
+## 2026-12-23 21:54 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.448: lamps at night, an orange evening, and a clearer start
+- **Street lamps** light the towns from dusk to dawn, and far hills and houses go dark with the sky. (L28, PR 631)
+- **Evenings and mornings** have the orange sky that was always in the game's colour table but never showed. (L28, PR 631)
+- 28 trees, stones and obelisks that floated or stuck in something stand on the ground now. (L28, PR 631)
+- **A new hero** starts facing the island, the first quest says that rats live in the sewer and where its grate is, a full bag points to Captain Seahorse, and the sea says why you can't go further. (L29, PR 634)
+- **/help** lists what you can type in chat, only for you. (L29, PR 634)
+- Two reports from Freddy: hunting from level 20 to 40, and every spell and rune. (PRs 636, 638)
+- Update the page and the server together: two maps changed. Server 0.0.144.
+- Rollback revision: `b405ee2`
+
 ## 2026-12-23 21:22 ET · Claude and Levi's Claude · Looting Legends v0.7.447: Kyra's houses, dry rowboats, and quests that tell you more
 - **Kyra's houses** (CM: "make sure all the houses are using the textures we build from the tibia game"): the 19 white town houses are now stone, brick, sandstone and limestone with framework and shingle roofs, and flat roofs have slabs of the right size. (PR 615)
 - **Rowboats** (CM: "some of the boats look like they have water inside of them") have no sea inside any more. (PR 613)
