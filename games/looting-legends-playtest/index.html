@@ -17334,11 +17334,11 @@ class ServerNet extends Net {
     setTimeout(async () => {
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }
-      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(); else this.lost(e.message); }
+      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(); else this.lost(e.message, e.code); }
     }, RETRY[k]);
   }
   /** it's over: say why, and go back to the login screen */
-  lost(msg) {
+  lost(msg, code) {
     this.closing = true; try { this.ws && this.ws.close(); } catch (_) { /* gone */ }
     this.mode = 'off'; this.arrived = false; this._renderUi();
     if (this.lostEl) return;
@@ -17347,7 +17347,7 @@ class ServerNet extends Net {
     el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,4,8,.78);color:#f1e6cc;font:600 18px/1.4 Georgia,serif;text-align:center';
     const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
     box.style.cssText = 'max-width:min(440px,90vw);padding:22px;border-radius:8px;background:#2a2d36;box-shadow:0 0 0 2px #8a6a2f'; p.style.margin = '0 0 16px'; p.textContent = msg;
-    b.className = 'btn primary'; b.type = 'button'; b.textContent = 'Back to the login screen'; b.onclick = () => location.reload();
+    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => location.reload();   // L67: the server was updated
     box.append(p, b); el.append(box); document.body.append(el); b.focus();
   }
   /** log out: the server saves, then we're back at the character list */
@@ -50113,7 +50113,7 @@ class OnlineLogin {
     let after = null;
     try { after = await fn(); } catch (e) {
       if (e.code === 'bad_token') { this._remember(null); after = () => { this.login(); this._say('Please log in again.'); }; }
-      else after = () => this._say(e.message || String(e));
+      else after = () => { this._say(e.message || String(e)); if (e.code === 'old_version') this.net.lost(e.message, e.code); };   // L67: with a button to reload
     } finally { this.busy = false; L.forEach((b) => { b.disabled = false; }); }
     if (after) after();
   }

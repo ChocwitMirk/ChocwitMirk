@@ -41,7 +41,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 |---|---|---|---|
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
 | server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (the world's clock, in seconds: the time of day and the rain come from it, so they're the same for everyone), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
-| server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
+| server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes. `old_version`: another `protocol`, or a page that this server sent to the browser with another `gameVersion` than the page it has now (it stayed open during an update). A page from elsewhere (`?server=`) gets in, with a `sys` line about the versions |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
 | client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay |
 | server → client | `kick` | `message` | Removed by an admin or the server stopping |
