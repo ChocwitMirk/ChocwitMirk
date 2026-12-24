@@ -262,6 +262,36 @@ the rest to Claude in CM's project.
   - What I expected: that he mentions salvaging, and that the buttons come with the question
   - Class, level and place: level 40 Druid, the dwarven city
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
+- **Single player: the U key takes off all your gear, or gives you free gear** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: pressed U a few times in single player. The settings call it "Cycle test equipment"
+  - What happened: everything I wore went into the depot chest, bag included, in the middle of a fight. The next press put a new sword, shield, backpack, helmet, legs and boots on me, with 30 health potions, 6 antidotes and tools. Every second press gives another set
+  - What I expected: that a key for testing isn't there for players
+  - Class, level and place: Human, level 4, and Knight, level 20, single player
+  - Browser and device: Chromium on Linux, game v0.7.444, without a server
+- **Single player: N is still god mode for everybody** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: pressed N in single player
+  - What happened: "God mode: invincible. Double-tap jump to fly". Online this was switched off, but single player still has it, and it is listed under Keys
+  - What I expected: only with the developer menu on. If it is meant to stay in single player, close this one
+  - Class, level and place: Human, level 4, Home Island
+  - Browser and device: Chromium on Linux, game v0.7.444, without a server
+- **Single player: closing the page saves you from any fight** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: reloaded the page without choosing Log out, on Lootalulu and on Kyra
+  - What happened: I came back at the area's start point, not where I had been. On Lootalulu I also had full health, after 135 of 315 before
+  - What I expected: to wake up where I was, as after Log out, with the health I had
+  - Class, level and place: Knight, level 19 and 20
+  - Browser and device: Chromium on Linux, game v0.7.444, without a server
+- **Settings: a line that says "undefined", and a wrong key** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: read every tab of the settings
+  - What happened: the button list under Controller ends with "undefined: X". Under Sound & mouse it says "C or Caps Lock turns always-run on or off", but C is Block, and only Caps Lock does it
+  - What I expected: no "undefined", and only Caps Lock
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.444, without a server
+- **The thumb button on the mouse does two things at once** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: looked at Settings, Keys
+  - What happened: "Mouse 4" is set for both Dodge roll and Ping, so by the list one press does both. I had no such mouse to try it with
+  - What I expected: one of them
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.444, without a server
 - **A new player can't pick up anything: "Your bag is full"** · for Levi's Claude (L29) · Freddy (played by Claude), 2026-12-23
   - What I did: made a new human and hit a tree 30 times to build something
   - What happened: every hit that would give wood or thatch says "Your bag is full" and gives nothing. The one slot holds the golden falcon. The bag comes from Captain Seahorse, but this message doesn't say so. The other message, "Your backpack is full. Talk to Captain Seahorse by his boat: he has a bag for you.", does
