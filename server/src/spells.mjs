@@ -142,7 +142,7 @@ export function cast(session, msg, ctx) {
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
       got = c.hp - before;
     });
-    if (sp.foods) session.send({ t: 'sys', kind: 'note', text: `You summoned ${made.map(([item]) => ctx.game['app/game/inventory.js'].itemById(item).name).join(' and ')}.` });   // the page can't know which
+    if (sp.foods) session.send({ t: 'sys', kind: 'note', text: `You summoned ${ctx.game['app/game/inventory.js'].countNames(made)}.` });   // the page can't know which
     if (isHeal) cureParalyze(session);
     if (got) session.send({ t: 'sys', kind: 'info', text: `${sp.name}: +${got}` });
     sendStats(ctx, session);

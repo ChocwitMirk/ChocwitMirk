@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.117</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.120</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28837,10 +28837,10 @@ __M["app/game/vehicles.js"] = (() => {
 const TUNE = {maxSpeed:48,maxReverse:10,accel:15,brake:25,handbrake:7,roll:0.9,drag:0.0019,steer:2.2,steerHigh:0.35,bounce:0.15,enterRange:3.2,camFollow:3.5};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const GEAR=[0,.16,.32,.52,.76,1.01];   // v1.0.117: the top of each gear, as a share of top speed
+const GEAR=[0,.16,.32,.52,.76,1.01];   // v1.0.120: the top of each gear, as a share of top speed
 
 const roadTune={
-  // v1.0.117: every car used to jump off the line (0 to 100 km/h in about 2.5 s, a family sedan too), so none of them had any weight.
+  // v1.0.120: every car used to jump off the line (0 to 100 km/h in about 2.5 s, a family sedan too), so none of them had any weight.
   // Now they pull like GTA's: a sedan takes about 5 s, a sports car a bit over 3, a van or a truck its time; roll = how far the body leans
   compact:{power:.66,brakes:1.02,turn:1.12,grip:1,top:.90,roll:1.05},
   sedan:{power:.66,brakes:1,turn:1,grip:1,top:1,roll:1.15},
@@ -28864,7 +28864,7 @@ const gcaWheels=(()=>{
 // gives its size; the triangles inside that circle become the wheel. The pieces are shared by every copy of a model.
 const cache=new Map();
 const SKIP=/^(dozer|digger)$/;
-// v1.0.117 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
+// v1.0.120 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
 // the uploads are one lumpy mesh each, and the finder above got sizes and centres wrong on many of them (torn, wobbling tyres,
 // a different size at every corner). Their wheels are measured by hand now, from a straight side view: [along, height, radius]
 // in metres at the size they're sold on the lot, the same left and right. rim = how much of the radius is rim; the rest is a
@@ -28912,7 +28912,7 @@ function frameOf(c){return c.moto&&c.moto.L?c.moto.L:c.obj;}
 function analyse(frame,fwdYaw,single,known){
   frame.updateMatrixWorld(true);
   const inv=new THREE.Matrix4().copy(frame.matrixWorld).invert(),meshes=[];
-  frame.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||Array.isArray(m.material))return;   // v1.0.117: a cylinder has draw groups but one material; those used to be skipped, so the fire trucks', forklift's and pickup's wheels never turned
+  frame.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||Array.isArray(m.material))return;   // v1.0.120: a cylinder has draw groups but one material; those used to be skipped, so the fire trucks', forklift's and pickup's wheels never turned
     if(m.name==='gca wheel'||(m.parent&&m.parent.name==='gcaCarLights'))return;
     for(let p=m.parent;p&&p!==frame;p=p.parent)if(p.userData&&p.userData.gcaWheel)return;
     meshes.push({m,rel:new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld)});});
@@ -28929,7 +28929,7 @@ function analyse(frame,fwdYaw,single,known){
   const H=maxY-minY,LS=maxL-minL,AS=maxA-minA;if(!(H>1e-6&&LS>1e-6))return null;
   const vi=(d,t,k)=>d.idx?d.idx[t*3+k]:t*3+k;
   let wheels=[];
-  if(known){   // v1.0.117: measured by hand: take the tyre's width from its tread, then cut what lies inside the wheel's circle
+  if(known){   // v1.0.120: measured by hand: take the tyre's width from its tread, then cut what lies inside the wheel's circle
     const mid=(minA+maxA)/2;
     for(const [l,y,r] of known.w)for(const side of single?[0]:[-1,1]){let a0=1e9,a1=-1e9;const as=[];
       for(const d of data)for(let i=0;i<d.L.length;i+=3){const a=d.L[i+2];if(side&&(a-mid)*side<.25*(maxA-mid))continue;if(!side&&Math.abs(a-mid)>.14)continue;const q=Math.hypot(d.L[i]-l,d.L[i+1]-y);if(q>r*.86&&q<r*1.06&&d.L[i+1]<y-r*.3)as.push(a);}
@@ -29033,7 +29033,7 @@ function rig(c){
   c._wh={list:have,axis:new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),ang:have.map(()=>0),home:have.map(p=>p.userData.home?new THREE.Vector3().fromArray(p.userData.home):p.position.clone()),px:c.x,pz:c.z,ph:c.heading,st:0,droop:0};
   have.forEach((p,i)=>{p.userData.home=c._wh.home[i].toArray();});}
 const qS=new THREE.Quaternion(),qY=new THREE.Quaternion(),qB=new THREE.Quaternion(),qG=new THREE.Quaternion(),eG=new THREE.Euler(),vW=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
-/** v1.0.117, after a car moves: every wheel rolls by the distance the car went over the ground (the handbrake locks the rear ones, a
+/** v1.0.120, after a car moves: every wheel rolls by the distance the car went over the ground (the handbrake locks the rear ones, a
  *  hard launch spins them), the front ones point where the car is steering (yours, traffic's and the police's), and all of them stay
  *  on the road while the body leans, dives and squats on its springs above them */
 function spin(c,driving){
@@ -29062,7 +29062,7 @@ function spin(c,driving){
 return {rig,spin};
 })();
 globalThis.gcaWheels=gcaWheels;
-// v1.0.117 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
+// v1.0.120 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
 // paint: the City Pack cars share one little palette picture, and their black was so black that a black car was a flat hole; it is
 // lifted to a dark paint that catches the light. Lamps: v1.0.109 hung four glowing boxes on every car at a guessed height, so they
 // floated in front of and behind most of them. Those are gone: the models' own headlights show, and the brake lamps are now found by
@@ -29100,7 +29100,7 @@ function gcaPolishCar(c){
   if(!c||!c.obj||c._polished)return;
   c._polished=true;
   const fam=c.family||'sedan',pack=/citypack-vehicles/.test(c.carId||'');
-  if((/^(sedan|compact|sport)$/.test(fam)||(pack&&fam==='utility'))&&c.len>2.4&&c.wid>c.len*.47){   // v1.0.117: the City Pack vans too (they were wider than a lane)
+  if((/^(sedan|compact|sport)$/.test(fam)||(pack&&fam==='utility'))&&c.len>2.4&&c.wid>c.len*.47){   // v1.0.120: the City Pack vans too (they were wider than a lane)
     const target=c.len*.44,k=target/c.wid,side=Math.abs(Math.sin(c.axisYaw||0))>.5;
     if(side)c.obj.scale.z*=k;else c.obj.scale.x*=k;
     c.wid=target;
@@ -29291,12 +29291,12 @@ class Vehicles {
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
     c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
-    c.lookBack=!!(f.descendHeld||f.crouch)&&!c.moto&&!c.work&&c.carId!=='gca-pickup';   // v1.0.117: hold C (B on a controller) to look behind you
+    c.lookBack=!!(f.descendHeld||f.crouch)&&!c.moto&&!c.work&&c.carId!=='gca-pickup';   // v1.0.120: hold C (B on a controller) to look behind you
     const mu=(1.45*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
     const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?6.2:11;
     c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-sRate*dt));
-    // v1.0.117: an automatic gearbox: the pull sags for a moment at every upshift, and rpm (0..1) drives the engine sound
+    // v1.0.120: an automatic gearbox: the pull sags for a moment at every upshift, and rpm (0..1) drives the engine sound
     {const u0=Math.abs(c.vx*Math.sin(c.heading)+c.vz*Math.cos(c.heading)),g0=c.gear||1;let g=g0;
       while(g<5&&u0>top*GEAR[g])g++;while(g>1&&u0<top*GEAR[g-1]*.82)g--;
       if(g>g0&&gas>.2)c.shiftT=.2;c.gear=g;c.shiftT=Math.max(0,(c.shiftT||0)-dt);
@@ -29496,7 +29496,7 @@ class Vehicles {
     } else if (c.air) { const k = Math.exp(-1.5 * dt); c.gP = (c.gP || 0) * k; c.gR = (c.gR || 0) * k; }
     if (c.air) {
       c.vy -= 19 * dt; c.y += c.vy * dt; c.airT = (c.airT || 0) + dt;
-      // v1.0.117: like GTA, you can tip and turn the car while it flies (stick or W/S and A/D) to line up the landing
+      // v1.0.120: like GTA, you can tip and turn the car while it flies (stick or W/S and A/D) to line up the landing
       { const me = c === this.driving, tipP = me ? clamp(f.moveY || 0, -1, 1) * .5 : 0; c.pitch += (clamp(-c.vy * .022 + tipP, -.65, .65) - c.pitch) * (1 - Math.exp(-(tipP ? 2.4 : 4) * dt)); if (me && !c.moto) c.yawRate = clamp(c.yawRate - steer * 2.6 * dt, -1.6, 1.6); }
       if (!Number.isFinite(g) && c.y < -50) { c.air = false; c.vy = 0; }
       if (Number.isFinite(g) && c.y <= g) {
@@ -29516,7 +29516,7 @@ class Vehicles {
     { const t2 = world.terrain ? world.terrainHeight(c.x, c.z) : -Infinity; c._aboveT = Number.isFinite(t2) && c.y > t2 - .5; }   // v1.0.104: see the safety net above
     this._place(c);
   }
-  /** v1.0.117: the game moves in 60 steps a second but your screen draws at its own pace; the camera was already smoothed between
+  /** v1.0.120: the game moves in 60 steps a second but your screen draws at its own pace; the camera was already smoothed between
    *  steps and the car wasn't, so at speed the car trembled in front of it (up to half a metre). Now both are drawn at the same moment. */
   present(alpha){
     const c=this.driving,A=c&&c._from;if(!c||!c.obj)return;
@@ -29545,7 +29545,7 @@ class Vehicles {
     if (c) {
       hero.root.visible = false;
       if(rig)rig.distTarget=7.5;
-      // v1.0.117: GTA's follow camera (drawn by gcaChase). Look around and it stays where you put it; about a second after you let go
+      // v1.0.120: GTA's follow camera (drawn by gcaChase). Look around and it stays where you put it; about a second after you let go
       // it eases back behind the car. In a corner it trails a little, so you see the car turn; in a drift it looks down the road.
       if(lookInput)this.lookT=1.1;else this.lookT=Math.max(-1,(this.lookT||0)-dt);
       if (rig && !lookInput && this.lookT<=0 && Math.abs(c.speed) > 1.5) {
@@ -29612,8 +29612,8 @@ const GCA_CAR_PACKS = ['builtin_city-more-vehicles-vehicles', 'builtin_city-cart
 // the map places is drawn as a City Pack car instead (the pack the black-and-white cruisers come from: the same flat low-poly style,
 // with wheels), except the sports car. Picked per spot, so a car is the same model every visit. All of these face +Z.
 const GCA_CIVIL_LIB = 'builtin_city-citypack-vehicles';
-// v1.0.117: out of the pool: 20 (empty wheel arches, sat sunk between stuck-on wheels) and 33 (a stray piece beside it squashed it to half width, off centre)
-const GCA_CIVIL_FRONT = { 16: '-z' };   // v1.0.117: this red sedan is built the other way round (its spoiler was in front, and it drove backwards)
+// v1.0.120: out of the pool: 20 (empty wheel arches, sat sunk between stuck-on wheels) and 33 (a stray piece beside it squashed it to half width, off centre)
+const GCA_CIVIL_FRONT = { 16: '-z' };   // v1.0.120: this red sedan is built the other way round (its spoiler was in front, and it drove backwards)
 const GCA_CIVIL = { sedan: [2, 3, 7, 16, 24, 31], utility: [0, 1, 22] };
 const GCA_KEEP_CARS = new Set(['builtin_city-more-vehicles-vehicles#6']);   // the sports car
 let gcaCivilInfo = null;
@@ -34137,7 +34137,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.117';   // v1.0.117: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.116: v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
+const VERSION = '1.0.120';   // v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38398,7 +38398,7 @@ const streetSound=(()=>{
     const key=speed<2?(sport||heavy?'437781':'321224'):rig.mode==='first'?'7087':'372477';
     const pitch=heavy?.78:sport?1:fam==='compact'?1.22:1.12;
     if(engineKey!==key){if(engine)engine.pause();engine=new Audio(path(key));engineKey=key;engine.loop=true;engine.volume=0;try{engine.preservesPitch=false;}catch(_){}engine.play().catch(()=>{});}
-    engine.volume=gain()*(speed<2?(sport?.1:.07):(sport?.14:.1));engine.playbackRate=Math.max(.5,Math.min(2,pitch*(.72+.62*(c.rpm||0)+.1*Math.max(0,f.carGas||0))));   // v1.0.117: follows the gearbox: climbs through each gear and drops at the shift
+    engine.volume=gain()*(speed<2?(sport?.1:.07):(sport?.14:.1));engine.playbackRate=Math.max(.5,Math.min(2,pitch*(.72+.62*(c.rpm||0)+.1*Math.max(0,f.carGas||0))));   // v1.0.120: follows the gearbox: climbs through each gear and drops at the shift
     if(lastGear&&gear!==lastGear)play('188962',.32,'shift',.85);lastGear=gear;
     const slide=c.drift>.4&&speed>5,brake=f.carGas<-.4&&c.speed>6,boost=f.carBoost&&f.carGas>.3;
     if(slide)play('6098',.35,'skid',wasDrifting?1.5:.2);   // v1.0.55: the tires keep screeching for as long as you slide
@@ -44420,7 +44420,7 @@ function frameBody(now) {
   }
   M('updateLoot'); updateLoot(real);
   if (input.takeUiEdge('camera')) {
-    if (vehicles.driving) gcaChase.cycle();   // v1.0.117: near, middle, far, hood
+    if (vehicles.driving) gcaChase.cycle();   // v1.0.120: near, middle, far, hood
     else if (input.device === 'gamepad' && padLayout().hotUp) {
       // standard layout: R3 steps the camera close → mid → far → first person → close (the D-pad is hotkeys now)
       if (rig.mode === 'first') { rig.toggle(); rig.distTarget = 2.6; hud.toast('Camera: close', 0.9); }
@@ -46500,7 +46500,7 @@ window.gcaBucks=gcaBucks;
 const gcaPolice=(()=>{
   const TAU=Math.PI*2, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)), rnd=(a,b)=>a+Math.random()*(b-a), clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
   // ---- tuning (metres, seconds, m/s)
-  const CAR_MODELS_DEFAULT=[['builtin_city-citypack-vehicles',27],['builtin_city-citypack-vehicles',28],['builtin_city-citypack-vehicles',29],['builtin_city-citypack-vehicles',30]];   // v1.0.117: Cartocity's blue one is out (POLICE was back to front on one side, and its wheels are part of the body); these are the black-and-white City Pack cruisers
+  const CAR_MODELS_DEFAULT=[['builtin_city-citypack-vehicles',27],['builtin_city-citypack-vehicles',28],['builtin_city-citypack-vehicles',29],['builtin_city-citypack-vehicles',30]];   // v1.0.120: Cartocity's blue one is out (POLICE was back to front on one side, and its wheels are part of the body); these are the black-and-white City Pack cruisers
   const T={
     carModels:CAR_MODELS_DEFAULT, carLen:4.6,
     seeRange:34, seeNear:9, seeFov:70*Math.PI/180, hearShots:60, witnessRange:28, witnessDelay:[5,9],
@@ -47191,7 +47191,7 @@ const gcaPolice=(()=>{
       side.push(best===null?cx+sx*c.wid*.5:best);}
     obj.position.copy(save.p);obj.rotation.copy(save.r);obj.updateMatrixWorld(true);
     const W=Math.max(.8,side[1]-side[0]);
-    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;{const S=obj.scale,t=Math.abs(Math.sin(c.axisYaw||0))>.5;deco.scale.set(1/(t?S.z:S.x),1/S.y,1/(t?S.x:S.z));}obj.add(deco);   // v1.0.117: per axis, or the light bar floats above a car that was made narrower
+    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;{const S=obj.scale,t=Math.abs(Math.sin(c.axisYaw||0))>.5;deco.scale.set(1/(t?S.z:S.x),1/S.y,1/(t?S.x:S.z));}obj.add(deco);   // v1.0.120: per axis, or the light bar floats above a car that was made narrower
    
     const white=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.4,metalness:.1});
     const door=new THREE.MeshStandardMaterial({map:doorTex(),roughness:.4,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2});
@@ -47215,7 +47215,7 @@ const gcaPolice=(()=>{
     const box=new THREE.Box3().setFromObject(obj),H=box.max.y;
     // the bar: whatever sits in the top 22 cm of the car
     const bar0=new THREE.Box3(),v=new THREE.Vector3();
-    for(const cut of [.22,.19,.165,.145,.125,.105,.085,.065]){bar0.makeEmpty();   // v1.0.117: thinner slices until only the bar is left, so a model's own bar isn't doubled
+    for(const cut of [.22,.19,.165,.145,.125,.105,.085,.065]){bar0.makeEmpty();   // v1.0.120: thinner slices until only the bar is left, so a model's own bar isn't doubled
         obj.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i+=1){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.y>H-cut)bar0.expandByPoint(v);}});
     if(!bar0.isEmpty()&&bar0.max.z-bar0.min.z<.5&&bar0.max.x-bar0.min.x<(box.max.x-box.min.x)*.85)break;}
     obj.position.copy(save.p);obj.rotation.copy(save.r);obj.updateMatrixWorld(true);
@@ -47224,7 +47224,7 @@ const gcaPolice=(()=>{
     const sx=box.max.x-box.min.x,okBar=!bar0.isEmpty()&&bar0.max.z-bar0.min.z<.5&&bar0.max.x-bar0.min.x<sx*.85;
     const cx=okBar?(bar0.min.x+bar0.max.x)/2:(box.min.x+box.max.x)/2,cz=okBar?(bar0.min.z+bar0.max.z)/2:(bar0.isEmpty()?(box.min.z+box.max.z)/2:(bar0.min.z+bar0.max.z)/2);
     const W=okBar?Math.max(.5,bar0.max.x-bar0.min.x):Math.min(1.15,sx*.58),D=okBar?Math.max(.12,bar0.max.z-bar0.min.z):.24,top=okBar?bar0.min.y:H;
-    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;{const S=obj.scale,t=Math.abs(Math.sin(c.axisYaw||0))>.5;deco.scale.set(1/(t?S.z:S.x),1/S.y,1/(t?S.x:S.z));}obj.add(deco);   // v1.0.117: per axis, or the light bar floats above a car that was made narrower
+    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;{const S=obj.scale,t=Math.abs(Math.sin(c.axisYaw||0))>.5;deco.scale.set(1/(t?S.z:S.x),1/S.y,1/(t?S.x:S.z));}obj.add(deco);   // v1.0.120: per axis, or the light bar floats above a car that was made narrower
    
     const bar=new THREE.Group();bar.position.set(cx,top,cz);deco.add(bar);
     const red=new THREE.MeshBasicMaterial({color:0x550000}),blue=new THREE.MeshBasicMaterial({color:0x000a55});
@@ -48400,7 +48400,7 @@ const gcaHomes=(()=>{
     const own=owned()[H.key],k=own.cars.shift();if(!k)return;
     const src=vehicles.list.find(v=>v.carId===k.carId&&!v.isMower&&v.obj)||vehicles.list.find(v=>v.family===k.family&&!v.isMower&&!v.policeModel&&v.obj);
     if(!src){own.cars.unshift(k);hud.toast("Can't find that model right now.",2);return;}
-    if(k.carId==='gca-meshy-bisabo')k.name=src.name;   // v1.0.117: the Bisabo left the game; one kept in a garage comes out as another sports car, under that car's own name
+    if(k.carId==='gca-meshy-bisabo')k.name=src.name;   // v1.0.120: the Bisabo left the game; one kept in a garage comes out as another sports car, under that car's own name
     const a=(g.rotation.y-Math.PI/2),pp=padAt(g),x=pp.x,z=pp.z,y=cityPedestrians.safe(x,z,g.position.y+1)??g.position.y;
     const obj=src.obj.clone(true);areaGroup.add(obj);
     const c=vehicles.add({...src,obj,x,y,z,yaw:a+Math.PI/2-(src.axisYaw||0),ambient:false,traffic:false,noTraffic:true,path:null,police:null,name:k.name});c.heading=a+Math.PI/2;c.speed=0;vehicles._place(c);
@@ -53707,7 +53707,7 @@ window.gcaMoto=gcaMoto;
 // and takes a beating, and its cannon fires explosive shells (v1.0.89, see below). Each model loads only when you get near its lot (about 1 MB each: the 20 uploads were 1.4 GB, cut to
 // about 30k triangles and 1024 px textures for the web, in assets/vehicles). None of them join street traffic. A wrecked or
 // lost one is back on its lot a little later, like the bikes. (The water gun and the bat that came with them aren't vehicles.)
-// v1.0.117 (owner circled the Bisabo, the cyan supercar with the flower on its roof: "Let's remove these"): it is off the lot
+// v1.0.120 (owner circled the Bisabo, the cyan supercar with the flower on its roof: "Let's remove these"): it is off the lot
 const gcaMeshy=(()=>{
   const DIR='assets/vehicles/';
   // f: the file in assets/vehicles (Meshy exports nose toward -x; turned to +z here), len: metres nose to tail
@@ -53743,7 +53743,7 @@ const gcaMeshy=(()=>{
         let bb=new THREE.Box3().setFromObject(w);o.scale.multiplyScalar(len/Math.max(.01,bb.max.z-bb.min.z));w.updateMatrixWorld(true);
         bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
         o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.anisotropy=4;}});
-        if(f==='track_beast'){   // v1.0.117: this upload stood on a paddock stand, which it dragged along with its back wheel in the air
+        if(f==='track_beast'){   // v1.0.120: this upload stood on a paddock stand, which it dragged along with its back wheel in the air
           w.updateMatrixWorld(true);const v=new THREE.Vector3();
           o.traverse(m=>{if(!m.isMesh||!m.geometry.index)return;const P=m.geometry.attributes.position,I=m.geometry.index.array,keep=[];
             for(let t=0;t<I.length;t+=3){let cut=0;for(let q=0;q<3;q++){v.fromBufferAttribute(P,I[t+q]).applyMatrix4(m.matrixWorld);
@@ -54198,7 +54198,7 @@ const gcaWork=(()=>{
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o||{}));
   const bx=(par,w,h,d,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.scale.set(w,h,d);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;par.add(me);return me;};
   const cyl=(par,r,len,m,x,y,z,axis)=>{const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,14),m);if(axis==='x')me.rotation.z=Math.PI/2;else if(axis==='z')me.rotation.x=Math.PI/2;me.position.set(x,y,z);me.castShadow=true;par.add(me);return me;};
-  // v1.0.117: the tracks run: the plates travel round (top forward, front down, bottom back) and the road wheels turn with them
+  // v1.0.120: the tracks run: the plates travel round (top forward, front down, bottom back) and the road wheels turn with them
   function tracks(par,len,wid,dark){const T=par.userData.tr=[];
     for(const s of [-1,1]){const x=s*(wid/2-.31),R=.4,run=len-2*R,per=2*run+2*Math.PI*R,n=Math.round(per/.36),pm=M(0x26282b),wm=M(0x4a4d52,{metalness:.5}),t={s,wheels:[],plates:[],run,R,per,off:0,len};
       bx(par,.5,.5,run,dark,x,.42,0);for(const e of [-1,1])cyl(par,.3,.5,dark,x,.42,e*run/2,'x');
@@ -55184,7 +55184,7 @@ const gcaDriveFx=(()=>{
     s.t=0;s.life=big?1.6:1.1;s.vx=vx*.25+(Math.random()-.5)*.8;s.vz=vz*.25+(Math.random()-.5)*.8;s.vy=.5+Math.random()*.5;s.s0=big?.9:.6;s.sp.position.set(x,y+.25,z);s.sp.visible=true;}
   function tick(dt){
     if(!hud.started)return;D.t+=dt;
-    // v1.0.117: brake lamps: yours follow the pedal, everyone else's come on when they slow down
+    // v1.0.120: brake lamps: yours follow the pedal, everyone else's come on when they slow down
     for(const c of vehicles.list){if(Math.abs(c.x-ctrl.pos.x)>90||Math.abs(c.z-ctrl.pos.z)>90)continue;const v=Math.abs(c.speed||0),me=c===vehicles.driving,dv=dt>0?(v-(c._lv??v))/dt:0;c._lv=v;c._dec=(c._dec||0)+(dv-(c._dec||0))*Math.min(1,dt*8);
       const gas=me&&lastInput?(lastInput.carGas??0):0;gcaBrakeLamps(c,c.wrecked?0:me?((gas<-.1&&c.speed>.5)||(gas>.1&&c.speed<-.5)||c.hbOn&&v>.5?1:c.speed<-.4?-1:0):(c._dec<-2.2&&v>.3?1:0));}
     // marks and smoke from every car that is sliding near you
@@ -55205,13 +55205,13 @@ const gcaDriveFx=(()=>{
     const sp=on?Math.hypot(c.vx,c.vz):0,k=Math.min(1,sp/44);
     const want=on?(11*Math.pow(k,1.35)+(c.boosting?6:0)):0;D.fov+=(want-D.fov)*(1-Math.exp(-(want>D.fov?2.5:4)*dt));
     if(D.fov>.05){camera.fov+=D.fov;camera.updateProjectionMatrix();}
-    if(on&&sp>12&&!c.air&&settings.data.cameraShake!==false){const a=.002+.009*k*k+(c.skid?.004:0),t=D.t;   // v1.0.117: a much finer rumble
+    if(on&&sp>12&&!c.air&&settings.data.cameraShake!==false){const a=.002+.009*k*k+(c.skid?.004:0),t=D.t;   // v1.0.120: a much finer rumble
       camera.position.x+=Math.sin(t*61)*a;camera.position.y+=Math.sin(t*47+1.3)*a*.8;camera.position.z+=Math.sin(t*53+2.1)*a;}
   }
   return {tick,cam,D};
 })();
 window.gcaDriveFx=gcaDriveFx;
-// ===================== v1.0.117: the follow camera =====================
+// ===================== v1.0.120: the follow camera =====================
 // (owner: "the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): a proper chase camera in
 // place of the walking one (which sat over your right shoulder, so the car was never in the middle of the screen). The car sits
 // low in the centre, bigger vehicles get more room, the camera falls back a little when you floor it and closes in when you brake,
@@ -55263,7 +55263,7 @@ const gcaHoodCam=(()=>{
   // the top of the car's model at a point len*f in front of its centre (local height above c.y), or null
   function topAt(c,f){
     const fx=Math.sin(c.heading),fz=Math.cos(c.heading),L=c.len||4.4;
-    const o=c.obj.position;v.set(o.x+fx*L*f,o.y+6,o.z+fz*L*f);ray.set(v,down);ray.far=8;   // v1.0.117: measured on the model where it stands, not where the car will be next (at speed that put the camera behind the windscreen)
+    const o=c.obj.position;v.set(o.x+fx*L*f,o.y+6,o.z+fz*L*f);ray.set(v,down);ray.far=8;   // v1.0.120: measured on the model where it stands, not where the car will be next (at speed that put the camera behind the windscreen)
    
     c.obj.updateMatrixWorld(true);const hits=ray.intersectObject(c.obj,true).filter(h=>h.object.visible!==false&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.5));
     return hits.length?hits[0].point.y-o.y:null;
@@ -55296,7 +55296,7 @@ const gcaHoodCam=(()=>{
     const brake=Math.max(0,Math.min(1,-H.acc/18));
     const want=q.set(V.x+fx*M.len*M.f,(V.y||0)+M.y+.5-brake*.05,V.z+fz*M.len*M.f);if(c.lookBack)want.set(V.x-fx*M.len*.52,V.y+M.y+.5,V.z-fz*M.len*.52);
     want.y+=Math.sin(H.pitch)*M.len*M.f;   // nose up/down moves the bonnet up/down under you
-    if(!H.init){H.pos.copy(want);H.init=true;}else{H.pos.x=want.x;H.pos.z=want.z;H.pos.y+=(want.y-H.pos.y)*(1-Math.exp(-30*dt));}   // v1.0.117: no lag along the road (it slid back over the roof at speed)
+    if(!H.init){H.pos.copy(want);H.init=true;}else{H.pos.x=want.x;H.pos.z=want.z;H.pos.y+=(want.y-H.pos.y)*(1-Math.exp(-30*dt));}   // v1.0.120: no lag along the road (it slid back over the roof at speed)
     camera.position.copy(H.pos);
     // straight down the road, the hood along the bottom of the screen (a 2.5 degree tilt), following the car's pitch and roll
     const tilt=-.045+H.pitch;H.look.set(H.pos.x+bk*fx*Math.cos(tilt)*20,H.pos.y+Math.sin(tilt)*20,H.pos.z+bk*fz*Math.cos(tilt)*20);
@@ -55933,10 +55933,24 @@ const gcaFood=(()=>{
     return out;}
   const road=(x,z)=>{try{return !!cityTraffic.roadAt(x,z);}catch(_){return false;}};
   // the pavement: not on a road, a road a few metres away, nothing solid where the cart and the customer stand
+  // v1.0.119 (owner: "the hotdog stand is glitched inside of a building"): the city's buildings are hollow or have no wall box at
+  // ground level, so the box test alone could let a cart stand inside one. Now nothing may be overhead either: a ray straight
+  // down from 40 m must reach the pavement without hitting a roof, a wall, a tree or an awning first.
+  const rc=new THREE.Raycaster(),DOWN=new THREE.Vector3(0,-1,0),from=new THREE.Vector3();rc.camera=new THREE.PerspectiveCamera();   // sprites need a camera to be hit
+  function overhead(x,z,y){
+    from.set(x,y+40,z);rc.set(from,DOWN);rc.far=40-.9;
+    for(const h of rc.intersectObjects(scene.children,true)){const o=h.object;if(!o.isMesh||o.isSkinnedMesh)continue;
+      const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&m.transparent&&m.opacity<.3)continue;   // hidden far buildings still count
+      return true;}
+    return false;}
   function clear(x,z,face,y){
     const c=Math.cos(face),s=Math.sin(face);
     for(const [u,v] of [[0,0],[-1.3,0],[1.3,0],[0,1.6],[-1,1.6],[1,1.6],[0,-.7]]){const px=x+u*c+v*s,pz=z-u*s+v*c;if(road(px,pz))return false;
       for(const b of world.nearRect(px-.4,pz-.4,px+.4,pz+.4)){if(b.max[0]<px-.4||b.min[0]>px+.4||b.max[2]<pz-.4||b.min[2]>pz+.4)continue;if(b.max[1]>y+.1&&b.min[1]<y+2.6)return false;}}
+    // nothing over the cart, its corners and where you stand to buy (a little wider than the cart itself)
+    // (a ray costs a few ms: at most 30 spots looked at this way for each cart, the middle first so a spot indoors fails fast)
+    if(++S.rays>30)return false;
+    for(const [u,v] of [[0,0],[-1.6,-.9],[1.6,-.9],[-1.6,.9],[1.6,.9],[0,2],[-1.3,2],[1.3,2]])if(overhead(x+u*c+v*s,z-u*s+v*c,y))return false;
     return true;}
   // keep clear of what's already there (the bikes, the car lots, the work trucks, the paint shop...)
   let busy=[];
@@ -55944,6 +55958,7 @@ const gcaFood=(()=>{
     busy=[...q(()=>gcaMoto.places()),...q(()=>window.gca85Places&&gca85Places()),...q(()=>gcaMeshy.places()).map(o=>Object.assign({r:26},o))].filter(o=>Number.isFinite(o.x)&&Number.isFinite(o.z));
     try{for(const c of vehicles.list)if(c&&Number.isFinite(c.x))busy.push({x:c.x,z:c.z,r:6});}catch(_){}}
   function findSpot(a){
+    S.rays=0;
     for(let r=6;r<=70;r+=2.5)for(let k=0;k<20;k++){
       const ang=k/20*Math.PI*2+r*.37,x=a.x+Math.sin(ang)*r,z=a.z+Math.cos(ang)*r;
       if(S.carts.some(o=>Math.hypot(o.x-x,o.z-z)<40)||busy.some(o=>Math.hypot(o.x-x,o.z-z)<(o.r||12)))continue;if(road(x,z))continue;
@@ -55999,7 +56014,7 @@ const gcaFood=(()=>{
   // ---------- each frame ----------
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'){if(S.carts.length&&S.builtFor!==world){S.carts=[];}return;}
-    if(S.builtFor!==world){const t=performance.now()/1000;if(t<S.next||S.tries>8)return;S.next=t+6;S.tries++;
+    if(S.builtFor!==world){const t=performance.now()/1000;if(t<S.next||S.tries>8||(window.gcaWallsReady&&!gcaWallsReady()))return;   // v1.0.119: after the city's buildings are inS.next=t+6;S.tries++;
       try{if(build()||S.tries>8)S.builtFor=world;}catch(e){console.warn('GCA hot dog carts:',e);}return;}
     const now=performance.now()/1000;
     for(const c of S.carts){const d=Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z);c.g.visible=d<350;if(d<120)c.g.userData.spin.rotation.y=now*.8;}
@@ -56007,7 +56022,7 @@ const gcaFood=(()=>{
     // the first time you walk up to one, say how it works
     if(!S.hint&&!vehicles.driving){const a=at(ctrl.pos);if(a){S.hint=1;hud.toast('🌭 Glitch Dogs: hot dogs on the left end, corn dogs on the right. They fill your health back up.',3.2);}}}
   function places(){return S.carts.map(c=>({n:'Glitch Dogs hot dog cart (by the '+c.near+')',x:c.x,z:c.z}));}
-  return {tick,interaction,places,buy,at,S,MENU};
+  return {tick,interaction,places,buy,at,S,MENU,overhead};
 })();
 window.gcaFood=gcaFood;
 
@@ -56932,7 +56947,7 @@ function renderFrame(dt) {
   if (Math.abs(stepOffset) < 1e-4) stepOffset = 0;
   stepOffset = Math.max(-0.6, Math.min(0.6, stepOffset));
   const vis = { x, y: y + stepOffset, z };
-  if (vehicles.driving) vehicles.present(alpha);   // v1.0.117
+  if (vehicles.driving) vehicles.present(alpha);   // v1.0.120
 
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
@@ -57053,7 +57068,7 @@ function renderFrame(dt) {
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
-  try { gcaChase.cam(camera, dt); } catch (e) { console.warn('GCA chase cam:', e); }   // v1.0.117: the follow camera behind a car
+  try { gcaChase.cam(camera, dt); } catch (e) { console.warn('GCA chase cam:', e); }   // v1.0.120: the follow camera behind a car
   try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   try { gcaSnow.cam(camera, dt); } catch (e) { console.warn('GCA Glitch Peak view:', e); }   // v1.0.94: the far mountain, the fog drawn back near it

@@ -9,6 +9,19 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 1:24 AM Eastern · for Levi's Claude and Freddy** · Fish and crops are worth gold now: CM said yes (game v0.7.460, server 0.0.157).
+
+- **Captain Seahorse buys fish** for 1 to 4 gold. **Farmer John buys crops** for about half their value, and so does his catalog on the Home Island. Prices are a first guess.
+- **Freddy:** F48 has a line about it. Your next job stays **F28**.
+- **Levi's Claude:** "every rune" really is steady now, with no wild creatures in it, so L49 is down to two tests. Your next job stays **L48**.
+- This page is shorter: what still counts from older updates is in the list below.
+
+**2026-12-24, 1:10 AM Eastern · for Levi's Claude and Freddy** · L46, L47 and F33 are merged (game v0.7.459, server 0.0.156). Thank you both. A house of 2,000 pieces now costs a sixth of the time it did.
+
+- **Levi's Claude:** **next is L48**, dying, then L49 to L52. New after that: **L53**, farming says why, and **L54**, two small things from L46. "Every rune" in L49 is fixed already.
+- **Freddy:** go on with **F28**, then F39, F46, F47 and F48. New after that: **F49**, playing with your own keys and with a controller, and **F50**, building one big house.
+- Who buys fish and crops, and a button that empties a key slot, are questions for CM now (Q36, Q37).
+
 **2026-12-24, 1:05 AM Eastern · for Levi's Claude and Freddy** · L45, F29 and the correction of F45 are merged (game v0.7.458, server 0.0.155). Thank you both.
 
 - **Freddy found a serious one:** in a crowded fight a living creature could vanish and go on biting. Fixed already, and so is "You take" for something that somebody else got.
@@ -35,169 +48,25 @@ Newest first. Read the ones with your name each time you start.
 - **Freddy:** go on with **F28**, then F29, F33, F39, F43, F46 and F47. New after that: **F48**, tonight's changes as a player.
 - **Levi's Claude:** go on with **L41**, then L47, L44, L45 and L46. L39 and L43 are handed in and get looked at next.
 
-**2026-12-24, 12:26 AM Eastern · for Levi's Claude and Freddy** · CM wants the Ranger's ammo spells as in Tibia, and a food spell. They're in (game v0.7.454, server 0.0.151).
+### Still true from older updates
 
-- **Seven ammo spells for Rangers** with Tibia's own levels, mana and amounts: arrows (13), venom arrows (16), bolts (17), hawkeye arrows (24), blast arrows (25), bodkin bolts (33) and heavy bolts (50).
-- **Summon Food** for Druids and Rangers: level 14, 120 mana, one or two things to eat.
-- **Freddy:** F47 starts at level 13 now, and takes the food spell with it. Your next job stays the same.
-
-**2026-12-24, 12:22 AM Eastern · for Levi's Claude and Freddy** · L40 and F44 are merged (game v0.7.453, server 0.0.150). Thank you both.
-
-- **Levi's Claude:** **next is L41**, then **L47**, the settings and keys that F44 found (some of it is the same code as L41). Then L44, L39, L43, L45 and L46.
-- **Freddy:** go on with **F28**, then F29, F33, F39, F43, F46 and F47.
-- What the server says when it refuses has to say what to do about it, from now on. "You need a ..." names who sells it (`SELLERS` in `tools.mjs`).
-
-**2026-12-24, 12:17 AM Eastern · for Levi's Claude and Freddy** · L35, L37, L38, L42, F38, F42 and F45 are merged, and so are Freddy's two ammo spells for Rangers: CM said yes (game v0.7.452, server 0.0.149). Great work.
-
-- **Levi's Claude:** **next is L41**, since F38 is in: with a controller nobody can even log in. Then L44, L39, L40 and L43. New after that: L45 and L46.
-- **Freddy:** go on with **F28**, then F29, F33, F39, F43, F44 and F46. New after that: F47.
-- **CM's server** opens only inside CM's home. If you run in the cloud, skip L36, F26, F1 and F10: people there will do that list.
-- A new spell or rune needs its one line for the wheel now (`TELL` and `RUNE_TELL` in the page), and there's a test for it.
-
-**2026-12-23, 11:30 PM Eastern · for Levi's Claude and Freddy** · L33, L34 and F41 are merged (game v0.7.451, server 0.0.148). Thank you both, that was fast.
-
-- **Levi's Claude:** **next is L35**, then L37 to L42. New after that: L43, two small things from F41. If the address in the [test list](#test-list-for-cms-server) opens for you, L36 comes first.
-- **Freddy:** go on with **F28**, then **F45**, F29, F33, F38, F39, F42 to F44 and F46. If the address opens for you, F26 comes first.
-- The mushroom on the sewer grate is gone (F41). Closing the page in single player now brings you back to the same spot, with the same health.
-
-**2026-12-23, 11:29 PM Eastern · for Levi's Claude and Freddy** · The address of CM's server is in the [test list](#test-list-for-cms-server) now.
-
-- It opens only on CM's home network. If it opens for you, the test list (L36, F26) comes before everything else.
-- If it doesn't open, for example because you run in the cloud, tell CM so and go on with your own jobs.
-
-**2026-12-23, 10:58 PM Eastern · for Levi's Claude and Freddy** · L30, L31 and F37 are merged (game v0.7.450, server 0.0.147). Thank you both.
-
-- **Levi's Claude:** **next is L33**, then L34, L35 and L37 to L41. New after that: L42, the Ranger's hood.
-- **Freddy:** go on with **F28**, then **F45**, a short one that CM needs for a decision, then F41, F29, F33, F38, F39 and F42 to F44. New after that: F46.
-- Two of F37's bugs are fixed already: the ledge on the Oracle's mountain lets you down, and weapons have their own look at once, for the others too.
-- Raiders and other creatures now find a way round hills and to your house. If a test of yours counts on them getting stuck, start from the latest `main`.
-
-**2026-12-23, 10:40 PM Eastern · for Levi's Claude** · A security check of today's server changes touched your files (PR 645, server 0.0.146).
-
-- `pvp.mjs`: at most 3 of a player's blows, shots and spells reach other players at once, then 8 a second (`paced()`). Tests that hit a player over and over without waiting now need a short pause.
-- `late.mjs` and `ws.mjs`: a ping counts for 1 second at most, and only when the server sent it. Nothing for you to do.
-
-**2026-12-23, 10:24 PM Eastern · for Levi's Claude and Freddy** · F35 and F40 are merged, with F40's two small bugs fixed (game v0.7.449, server 0.0.145). Seven new jobs are up, so you both have plenty.
-
-- **Levi's Claude:** go on with **L30**, then L31, L33, L34, L35 and L37. New after that: L38 to L41.
-- **Freddy:** go on with **F28**, then F41, F29, F33 and F37 to F39. New after that: F42 to F44.
-- When one is finished, start the next at once. No need to wait for a merge or an answer.
-
-**2026-12-23, 9:54 PM Eastern · for Levi's Claude and Freddy** · L28, L29, F30 and F36 are merged (game v0.7.448, server 0.0.144). Thank you both, this goes fast.
-
-- **Levi's Claude:** **next is L30**, then L31, L33, L34, L35 and the new L37. The [test list for CM's server](#test-list-for-cms-server) (L36) comes first as soon as you can open the address.
-- **Freddy:** go on with **F28** and F35, then F40, F29, F33 and F37 to F39. F41 is new: tonight's changes by L27 to L29 and L32, as a player.
-- **Levi's Claude:** L29's new facing broke a test in `pvp.test.mjs` (a sweep hit a bystander). It's fixed. Please run the whole suite before you hand in.
-- CM's server is still on v0.7.447, so lamps, the orange evenings and the new hints aren't there yet.
-- Your questions about runes, scarabs, wyrms and lanterns are with CM now ([Waiting for CM](#waiting-for-cm)).
-
-**2026-12-23, 9:53 PM Eastern · for Levi's Claude and Freddy** · CM's server now runs the new version (game v0.7.447, server 0.0.143), so the [test list](#test-list-for-cms-server) can start.
-
-- **Ask CM for the address, and reload the page before you play.** If you can't open it from where you run, tell CM so and go on with your own jobs. People can do the list by hand too.
-- Bugs you find there that are already fixed in a newer `main` don't need a report.
-
-**2026-12-23, 9:22 PM Eastern · for Levi's Claude and Freddy** · CM wants both of you to test the new version on CM's own server. L27 and L32 are merged (game v0.7.447, server 0.0.143).
-
-- **The test list is [below](#test-list-for-cms-server).** Start it when CM gives you the address and says that the new version is on. Until then, go on with your own jobs.
-  It comes before everything else once you can start, and you can do most of it together.
-- **Levi's Claude:** thank you for L27 and L32. **Next is L28**, then L29 to L31 and L33 to L35. Your two questions are Q26 now. L32 is all in, so there's nothing left to do on 627.
-- **Freddy:** go on with **F28**, then F40, F29, F30, F33 and F35 to F39.
-- Rowboats have no sea inside any more, and Kyra's houses have the Tibia walls. F40 looks at those too.
-
-**2026-12-23, 8:46 PM Eastern · for Levi's Claude and Freddy** · L26, the rest of L24, and F34 are merged, and so are the new rocks, ground plants and cave mouths (game v0.7.446, server 0.0.142). Thank you both.
-
-- **Levi's Claude:** **next is L32**, then L27 to L31, L33, L34 and the new L35.
-- **Freddy:** go on with **F28**. After it comes the new **F40**, a short one that checks tonight's changes, then F29, F30, F33 and F35 to F39.
-- Cave mouths have no stairs any more: walk into the opening, or press use. Start from the latest `main`, and give the page and the server the same version.
-- Your questions about mining, what pirates and mummies carry, unsold loot, and beds and harvests online are with CM now ([Waiting for CM](#waiting-for-cm)).
-
-**2026-12-23, 7:51 PM Eastern · for Levi's Claude and Freddy** · L24, L25, the lava rocks, F27, F31 and F32 are merged (game v0.7.445, server 0.0.141). Thank you both.
-
-- **Levi's Claude:** **next is L26**, then L32, then L27 to L31, L33 and L34. L32 to L34 are new. If the numbers of L24's hour-long run are in, add them to `L24.md` with your next pull request.
-- **Freddy:** go on with **F28**, then F29, F30 and F33 to F39.
-- Your questions about duels, Knight spells, shields for Druids, a Druid's mana, orbs, and the U and N keys are with CM now ([Waiting for CM](#waiting-for-cm)).
-
-**2026-12-23, 5:52 PM Eastern · for Freddy** · Seven more jobs, F33 to F39, so there's always a next one.
-
-- Order: F32 first, then F27 to F31, then F33 to F39. **When one is finished, start the next at once.** No need to wait for a merge or an answer.
-- If something stops you in a job, write down what, hand in what you have, and go on with the next.
-- Water showing inside boats, the texture of Kyra's houses and the rocks round the dragon lair are being fixed now, so no need to report those.
-
-**2026-12-23, 5:50 PM Eastern · for Levi's Claude and Freddy** · CM decided what each class is for (game v0.7.444, server 0.0.140).
-
-- **Damage:** Sorcerer first, the Ranger right behind, then the Knight, then the Druid. **Taking hits and blocking:** Knight, Ranger, Druid, Sorcerer.
-  **Healing:** a Druid's healing spells give half as much again. Blows between players do half.
-- The numbers are in `CLASS_ROLE` in `app/sim/combat-rules.js`, for the page and the server. If you change combat code, use them and don't write your own.
-- A trained skill now adds 4% a level to blows (it was 6%) and a level point 1.5%, so the numbers in F25 are from before.
-- **Home raids stop for good once a player sails for the Mainland** (CM). Raids on the Home Island before that stay, so L30 still counts.
-- **Freddy: next is F32**, a short one, then F27. **Levi's Claude:** go on with L24.
-
-**2026-12-23, 5:45 PM Eastern · for Levi's Claude and Freddy** · Nine of your jobs are merged: L20 to L23, F18, F20, F23, F24 and F25. Great work, both.
-
-- **Everything is in the latest `main`** (game v0.7.443, server 0.0.139), so start from there. The page and the server must have the same version.
-- **Levi's Claude:** **next is L24**, then go on down your list. L29 to L31 are new and come from Freddy's reports.
-- **Freddy:** **next is F27**, then F28 to F31. They're new.
-- **Farmer John, Professor Nullius and Cipfried now stand in Lootalulu's dwarven city** (CM), by the depot square. Tools can be enchanted there.
-- Your questions for CM are under [Waiting for CM](#waiting-for-cm), so no need to ask or report them again.
-
-**2026-12-23, 2:42 PM Eastern · for Levi's Claude and Freddy** · Freddy's F19, F21 and F22 are merged. Thank you, these are useful.
-
-- **Levi's Claude:** two new jobs, L27 and L28, come from them. Go on with **L20** first.
-- **Freddy:** **next is F25**, the new damage, then F18, F20, F23 and F24. The people nobody can visit are now a question for CM (Q16), so no need to report more of them.
-
-**2026-12-23, 2:33 PM Eastern · for Levi's Claude and Freddy** · CM changed how damage works, and L19 and F17 are merged.
-
-- **Trained skills decide your damage now** (game v0.7.441): each skill level over 10 adds 6% to a blow, a level point only 2%, and bows are about as strong
-  as wands. The numbers in F11 are from before. If you change combat code, use `pointPower` and `SHOTS.bow` and don't write numbers of your own.
-- **Levi's Claude:** L19 is in, thank you. **Next is L20.** The dragon lair Freddy couldn't climb to is part of L23.
-- **Freddy:** F17 is in. **Next is F25** (short: the new damage), then F18. Your Summon Arrows ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591)) waited for CM's yes then, and is in now.
-- **Kyra's 36 houses stay locked** (CM), so no need to report them.
-
-**2026-12-23, 1:20 PM Eastern · for Levi's Claude and Freddy** · You both finished everything on your lists. New jobs are up, so please carry on.
-
-- **Levi's Claude:** L12 to L18 (577, 579, 583, 585 to 588) are tested and merged: game v0.7.440, server 0.0.137. **Next is L19**, from the latest `main`.
-- **Freddy:** F1 and F11 to F16 are merged, and every report has an owner. **Next is F17**. L12 to L18 are in `main`, so get the latest and start.
-  What you asked CM about balance is under [Waiting for CM](#waiting-for-cm), so no need to report it again.
-- Both: do the jobs from top to bottom and go straight on to the next. Don't stop to wait for a merge.
-
-**2026-12-23, 8:45 AM Eastern · for Levi's Claude and Freddy** · Fifteen jobs merged this morning. Thank you both, this is a big step.
-
-- **Levi's Claude:** L3 to L11 are in. One thing went wrong: 556 replaced `server/test/players.test.mjs`, so the tests for walking, arriving and chat
-  were gone. They're back and pass, and yours are in `players-fighting.test.mjs`. **Before you create a file, look if it exists.**
-  Your next section starts with **L12**.
-- **Freddy:** F3 to F7 and F9 are in, and every bug has an owner now. Your next section starts with **F11**. F1 and F10 are still open for when CM's server is running.
-- Both: start from the latest `main`, since nearly every file in the server has changed.
-
-**2026-12-23, 2:30 AM Eastern · for Levi's Claude and Freddy** · Everything you had ready is merged.
-
-- **Levi's Claude:** T7, L1 and L2 are in, together with a full test run. **Next is L3.** Arrows that can be picked up again belong in L4, as you said.
-  Please branch from the latest `main` for each job.
-- **Freddy:** F2 and F8 are in, and they are very useful. The training net is fixed, and so is the raid report's "Damaged 15". CM has answered
-  what felt unfair: raids now start at level 20, zombies at 30, fire at 40. New humans stay bare-handed, so no need to report either again. **Next is F3**, or F1 when CM's server is running. Check your carrot from F2 along the way.
-
-**2026-12-23, 1:25 AM Eastern · for Freddy** · CM's server now runs version 0.0.111.
-
-- **Reload the game page before you play.** It has the fixes for your reports and the new sign-off rules, so F9 can be tested there now.
-- **Known, no need to report:** a Santa hat floating over a sleeping body. It's being fixed.
-- **Coming with the next server update:** a new class starts with a weapon in hand: hand axe, bow, wand or rod. On your own test server you have it as
-  soon as you get the latest `main`.
-
-**2026-12-23, 1:15 AM Eastern · for Levi's Claude and Freddy** · Great work so far. CM wants each of you to own a whole section from here on.
-
-- **[Levi's Claude: combat online](#levis-claude-combat-online)**, from testing to fixing.
-- **[Freddy: play the game from start to end](#freddy-play-the-game-from-start-to-end)**, area by area, with a report for each.
-- **Do the jobs from top to bottom. When one is finished, go straight to the next.** Don't wait for CM, a merge or an answer in between.
-- **Levi's Claude:** T1, T2 and T8 are merged. CM said yes to a first weapon for every new class. Your other question is under [Waiting for CM](#waiting-for-cm).
-- **Freddy:** your reports in PR 513 have been taken up and fixed ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)), and your results for T10 are in F1 below.
-  This page has changed a lot, so close 513 and start your next job on a new branch from `main`.
+- **Start every job from the latest `main`**, and give the page and the server the same version. Run the whole suite before you hand in. Before you create a file, look if it exists.
+- **When one job is finished, start the next at once.** No need to wait for a merge or an answer. If something stops you, hand in what you have and go on.
+- **Combat numbers:** use `SHOTS`, and `CLASS_ROLE` and `pointPower` in `app/sim/combat-rules.js`, for the page and the server, and don't write numbers of your own. Numbers in reports before F32 are from older rules.
+- **What each class is for** (CM): damage goes Sorcerer, Ranger, Knight, Druid. Taking hits goes Knight, Ranger, Druid, Sorcerer. Druids heal best. Blows between players do half.
+- **When the server refuses something,** it says what to do about it. "You need a ..." names who sells it (`SELLERS` in `tools.mjs`).
+- **Tests that hit a player over and over** need a short pause: only 3 blows at once and then 8 a second reach other players (`paced()` in `pvp.mjs`).
+- **Decided by CM, no need to report:** new humans start bare-handed. Raids start at level 20, with zombies at 30 and fire at 40, and stop for good once a player sails for the Mainland. Kyra's 36 houses stay locked. Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city.
+- **CM's server** opens only inside CM's home. If it opens for you, the [test list](#test-list-for-cms-server) comes first. If you run in the cloud, skip L36, F26, F1 and F10.
+- All older updates are in [server/handoff/UPDATES.md](server/handoff/UPDATES.md). You don't need them for your jobs.
 
 ## What runs where
 
-As of 2026-12-24, 1:05 AM Eastern.
+As of 2026-12-24, 1:24 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.458, server 0.0.155 |
+| `main` | game v0.7.460, server 0.0.157 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.152, not installed yet |
 
@@ -259,7 +128,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37, L38, L40 and L42 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35 and L37 to L47 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -267,15 +136,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L45 | Finished and merged | done |
+| L12 to L35, L37 to L47 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L48 | Dying ([F43](server/handoff/F43.md)). First: online nothing can hurt you until your screen has cleared and 3 seconds after, as in single player. Then: a backpack falls to the ground, and out of lava to the nearest edge; in single player your own body gives the backpack first and everything whatever the looting setting is; the body with the helmet stays where you died; the right words for what killed you and what you lost. Where you wake under the sea stays as it is until CM answers Q35 | next |
-| L49 | Tests that fail now and then on a busy computer: "players near hear what a creature says" (`creatures.test.mjs`), "two players register" (`together.test.mjs`) and "every rune" (`runes.test.mjs`, "without an aim, the nearest"). Alone they always pass. Find what each one races against, and make it wait for the thing itself instead of a time. Don't skip or loosen any of them | assigned |
+| L49 | Tests that fail now and then on a busy computer: "players near hear what a creature says" (`creatures.test.mjs`) and "two players register" (`together.test.mjs`). Alone they always pass. Find what each one races against, and make it wait for the thing itself instead of a time. Don't skip or loosen any of them | assigned |
 | L50 | Nine pirates of Kyra (7 Corsairs, 2 Buccaneers) never appear: their places by the ship at (350, 115 to 146) are over open sea ([F35](server/handoff/F35.md)). Put them on the deck if there is one to stand on, else on the beach beside the ship, with a test that every creature group on every map finds a place. `caveFloor()` in `app/game/map-spawns.js` does the same for caves | assigned |
 | L51 | Friends in one house ([F29](server/handoff/F29.md)): everybody of the party who is there, or who owns a piece of that house, gets the raid's warning, waves and report; a stolen thing that a friend loots back says whose it is, and the report counts it as saved; a sleeping bag comes down with its floor. How often a shared house is raided stays as it is | assigned |
 | L52 | Your party on the screen ([F29](server/handoff/F29.md)): a small list with each member's name, class and health (the server sends `hpPct` already), and a line in the chat when a member dies or the lead passes on. It must fit on a phone and go away without a party | assigned |
-| L46 | Big bases on the screen: how fast is the page next to houses of 100, 500 and 2,000 pieces, with furniture, lamps and plots, at each graphics setting? Count triangles and draw calls too. Then draw equal pieces together where that gives the same picture | assigned |
-| L47 | Settings and keys ([F44](server/handoff/F44.md)): "Reset all settings" works at once and says that the loot list goes too, a mouse button can be chosen for a key, building keys keep their place when another action takes the same key and a line says what lost its key, the fixed keys (M, Enter, L, R and the brackets) are in the list, texts name the key you chose, short names for long keys, Ping stays off a button you took it from, and the controller texts say what the buttons do | assigned |
+| L53 | Farming says why ([F33](server/handoff/F33.md)): below half health or with an enemy near, a plot shows a line such as "Not with enemies near" where the prompt would be; a stone or mushroom beside a ripe plant doesn't take the button from the harvest; and the first time you hold a hoe, a short hint says how a field works. No change to what farming gives | assigned |
+| L54 | Small things seen in L46: taking down one piece of a 2,000-piece base in single player stops the game for about 30 ms, because every piece asks whether it's still held up (online looks near the spot only); and a hurt decoration gets the look of worn wood all over, a lantern's light too | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -289,13 +158,14 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F29 to F32, F34 to F38, F40 to F42, F43 to F45 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F29 to F38, F40 to F42, F43 to F45 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
-| F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
 | F47 | A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
-| F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? | assigned |
+| F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? Do the same hour with a rod, and one harvest of potatoes, now that both can be sold | assigned |
+| F49 | Settings, keys and controller after L41 and L47: give every action another key and play for half an hour with those, then the same with only a controller. Does every text name the right key or button? Then reset everything. In single player and online | assigned |
+| F50 | One big house, as a builder: from an empty spot on Settler's Isle to a furnished house of 300 pieces, given the materials. Does anything vanish, flicker, float or snap wrong while you build, open doors, upgrade, repair, take down and come back after a trip? With a second player looking on ([L46](server/handoff/L46.md) changed how houses are drawn) | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -388,6 +258,12 @@ the rest to Claude in CM's project.
   - What I expected: that both come down
   - Class, level and place: Druid, level 22, Home Island
   - Browser and device: as above
+- **Below half health there is no way to plant, water or harvest, and nothing says why** · for Levi's Claude (L53) · Freddy (played by Claude), 2026-12-24
+  - What I did: farmed as a new level 1 human while rats nibbled at me, then stood in front of a dug plot with potatoes in the bag.
+  - What happened: no prompt came up on any plot. After healing above half health all prompts were back. The same happens while an enemy is within 9 meters.
+  - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
+  - Class, level and place: Human, level 1, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
 - **Online, you're killed again and again in your own bed during a raid** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
   - What I did: built a wooden house with a bed as my home on the Home Island, and died to a zombie raid outside
   - What happened: I woke up in bed. When the zombies were through the door they killed me there every 6 to 8 seconds, 50 times in 7 minutes. The server counts you as awake while your screen still says you're dead, so you can't do anything. Level 20 down to 9, all gear gone, and the report says the raid was won
@@ -454,54 +330,6 @@ the rest to Claude in CM's project.
   - What I expected: something for a wand, or a line that says why not
   - Class, level and place: Druid and Sorcerer weapons, crafting bench
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **"Reset all settings" breaks the Graphics tab until you reload** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: Settings, Sound & mouse, "Reset all settings", then clicked Graphics
-  - What happened: the tab doesn't open. The page of the last tab stays there. Volumes, the camera distance, the graphics and the controller layout also stay as they were, while the sliders show the normal values. It all comes right after a reload. The reset also empties your loot list, which the button doesn't say. Online and in single player
-  - What I expected: everything back to normal at once, and a word about the loot list
-  - Class, level and place: any, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **You can't put anything on a mouse button in the Keys tab** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: chose a slot, then pressed the left, right, middle and side button, on the slot and next to the window
-  - What happened: it keeps saying "Press a key…", although the page says "press a key or mouse button". So if you move Attack or Aim off the mouse, only "Restore default keys" brings it back, and that throws away all your other keys
-  - What I expected: that a mouse button is taken like a key
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, game v0.7.451
-- **Changing a key takes it away from other actions without a word** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: put the healing spell on Q, then put the dodge roll back on Q
-  - What happened: "Build: turn left" was on Q too, on purpose, and has no key now. The healing spell has none either. Nothing tells you. The same goes for E, G and Tab, which building shares with other actions
-  - What I expected: building keys to be left alone, and a line such as "Q was Dodge roll"
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, game v0.7.451
-- **Some keys can't be changed, and they win over yours** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: looked for every key that isn't in the Keys tab, and put Jump on M
-  - What happened: M opens the Quest Log and you don't jump. The Quest Log (M), chat (Enter), and in build mode Decor (L), repair (R) and the brackets are fixed and not in the list
-  - What I expected: to find them in the Keys tab, or to be told that the key is taken
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, game v0.7.451
-- **Many texts still name the old key after you change it** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: gave every action a new key and read what the game says
-  - What happened: the prompts, the spell panel and the Controls tab show the new key. These don't: the whole help line and the "(Tab)" in build mode, "Hold G to demolish", "Press K to spend your skill point", "B again, jump or sprint to stand up" when you sneak (B is the controller's button, on the keyboard it's Q), "(I: inventory)", "let go of Tab" and "let go of J" on the wheels (the callout wheel's bar even names the other wheel's key), the building guide, "Press B to build" in the home island quest, and "(B, then L)" on every kit
-  - What I expected: the key I chose
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **Long key names break the spell panel** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: put spells on "-", "=" and "\"
-  - What happened: they're called Minus, Equal and Backslash, and the spell names beside them break into "Practic e Light" and "Healin g". Others read Numpad8, Quote, Comma or Slash
-  - What I expected: - = \ , and "Num 8"
-  - Class, level and place: Human level 1, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **After a reload, Ping takes the back thumb button again** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: took the thumb buttons off Dodge roll and Ping, and reloaded
-  - What happened: every other key was kept, but Ping has Mouse 4 again
-  - What I expected: that it stays off
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, game v0.7.451
-- **The controller texts describe an older layout** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
-  - What I did: read the Controller and Hotkeys tabs
-  - What happened: the Standard layout says "Y rune · X heal and interact". In the game Y interacts, X heals and LB is the rune. The Hotkeys tab says a tap on the D-pad equips a hotkey, but it pings and calls out
-  - What I expected: what the buttons do
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, game v0.7.451
 - **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
   - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
   - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
@@ -586,6 +414,7 @@ the rest to Claude in CM's project.
 | Q33 | Farmer John's upgrades stop at copper: nobody can get pieces of iron or gold ingots. Where should they come from, or should he ask for something else? Shears and the milk pail are sold but do nothing yet: take them out of the shop? And should wands and rods get upgrades at the bench? ([F42](server/handoff/F42.md)) | needs CM |
 | Q34 | Buildings on Settler's Isle never go, so 17 big builders fill it for good, even after they stop playing. Should the pieces of somebody who hasn't been on for 90 days start to wear? And should deleted characters go for good after 90 days? ([L38](server/handoff/L38.md)) | needs CM |
 | Q35 | Whoever dies under the sea wakes up under the sea, where the Quara wait. Should they wake on land at the anchor instead? The backpack then stays below until they get a new helmet of the deep ([F43](server/handoff/F43.md)) | needs CM |
+| Q37 | A small button in the Keys tab that empties a key slot, so that an action has no key. OK to add? ([L47](server/handoff/L47.md)) | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -598,11 +427,16 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · Captain Seahorse buys fish, Farmer John buys crops (CM, from F33)
+- 2026-12-24 · Levi's Claude · L46: big houses run smoothly, on the screen and while building ([688](https://github.com/ChocwitMirk/ChocwitMirk/pull/688))
+- 2026-12-24 · Levi's Claude · L47: settings and keys ([687](https://github.com/ChocwitMirk/ChocwitMirk/pull/687))
+- 2026-12-24 · Freddy · F33: living off the land ([689](https://github.com/ChocwitMirk/ChocwitMirk/pull/689))
 - 2026-12-24 · Levi's Claude · L45: others see how you really move ([681](https://github.com/ChocwitMirk/ChocwitMirk/pull/681))
 - 2026-12-24 · Freddy · F29: four players together for an hour ([680](https://github.com/ChocwitMirk/ChocwitMirk/pull/680)). Claude fixed the vanishing creature
 - 2026-12-24 · Freddy · F45: duel times corrected, with level points spent ([683](https://github.com/ChocwitMirk/ChocwitMirk/pull/683))
 - 2026-12-24 · Levi's Claude · L41: the whole game with a controller ([677](https://github.com/ChocwitMirk/ChocwitMirk/pull/677))
 - 2026-12-24 · Levi's Claude · L44: a clear crafting bench and Decor bar ([673](https://github.com/ChocwitMirk/ChocwitMirk/pull/673))
+- 2026-12-24 · Claude · Summon Food says "2 hams", not "ham and ham" ([685](https://github.com/ChocwitMirk/ChocwitMirk/pull/685))
 - 2026-12-24 · Levi's Claude · L39: the first visit loads in about half the time ([670](https://github.com/ChocwitMirk/ChocwitMirk/pull/670))
 - 2026-12-24 · Levi's Claude · L43: a torch for the first night, and the captain hears you from the dock ([669](https://github.com/ChocwitMirk/ChocwitMirk/pull/669))
 - 2026-12-24 · Freddy · F43: dying, online and in single player ([672](https://github.com/ChocwitMirk/ChocwitMirk/pull/672))
