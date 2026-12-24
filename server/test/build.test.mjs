@@ -10,7 +10,7 @@ import { openInventory } from '../src/characters.mjs';
 import * as bags from '../src/inventory.mjs';
 import * as build from '../src/build.mjs';
 
-const game = loadGameModules().modules, { Build, KIND_HP, BUILD_MATERIALS: MAT, DECAY_HOURS } = game['app/game/build.js'];
+const game = loadGameModules().modules, { Build, PIECES, KIND_HP, BUILD_MATERIALS: MAT, DECAY_HOURS } = game['app/game/build.js'];
 const HOUR = 3600e3, PLOT = { x: -120, z: -160 };   // the wolf woods clearing
 const HATCHET = game['app/game/inventory.js'].CATALOG.find((i) => i.weaponType === 'axe').id;
 
@@ -406,4 +406,50 @@ test('the bed you slept in last is home, until you build a newer one (L26)', asy
   assert.equal(b.piece('sleep', two), undefined); assert.match(b.got.find((m) => m.t === 'sys').text, /someone else's/); assert.equal(home(), one.id);
   a.pos = { ...a.pos, x: a.pos.x + 12 }; assert.match(a.piece('sleep', two), /Go closer/); a.pos = { ...a.pos, x: a.pos.x - 12 };
   const three = bag(4); assert.equal(home(), three.id);
+});
+
+/** a hut of n × m cells with a ceiling, and a page in build mode beside it (H2/M1: what Freddy ran into in a big house) */
+async function floorAbove(t, kinds) {
+  const s = await server(t), page = Object.assign(Object.create(Build.prototype), { world: s.world.get('rookgaard').world, key: 'rookgaard', nodes: [], free: true, rot: 0, tier: 1 });
+  const y = 20, at = (kind, x, up, z, a = 0) => ({ kind, tier: 'wood', x: PLOT.x + x, y: y + up, z: PLOT.z + z, a });
+  page.pieces = kinds.map((k) => at(...k));
+  const plan = (kind, x, up, z, rot = 0) => { page.sel = PIECES.findIndex((q) => q.k === kind); page.rot = rot; const p = page.plan_({ x: PLOT.x + x, y: y + up, z: PLOT.z + z }); return { p, why: page.check(p, { x: 0, y: 0, z: 0 }), at: [p.x - PLOT.x, p.y - y, p.z - PLOT.z].map((v) => +v.toFixed(2)) }; };
+  return { s, page, plan };
+}
+
+test('upstairs every wall stands on the floor, also where there is a wall below', async (t) => {
+  const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 3, 0, 0], ['wall', 0, 0, 1.5], ['wall', -1.5, 0, 0, Math.PI / 2], ['wall', 3, 0, 1.5], ['ceiling', 0, 3, 0], ['ceiling', 3, 3, 0]]);
+  const floor = page.top(page.pieces.at(-1)) - 20;
+  for (const up of [2.9, 3.3, 4, 5]) { const w = plan('wall', 0, up, 1.4); assert.deepEqual([w.at, w.why], [[0, +floor.toFixed(2), 1.5], null], 'aimed at ' + up); }
+  assert.equal(plan('wall', 1.5, 3.3, 0).at[1], +floor.toFixed(2), 'and the one in the middle of the room');
+  // a wall from before, straight on the wall below: still taken, no second one 25 cm higher
+  page.pieces.push({ kind: 'wall', tier: 'wood', x: PLOT.x, y: 23, z: PLOT.z + 1.5, a: 0 });
+  assert.equal(page.slotTaken({ kind: 'wall', x: PLOT.x, y: 20 + floor, z: PLOT.z + 1.5, a: 0 }), true);
+  page.pieces = page.pieces.filter((q) => q.kind !== 'ceiling' && q.y < 21);
+  assert.deepEqual(plan('wall', 0, 4, 1.4).at, [0, 3, 1.5], 'without a floor above it a wall goes on the wall');
+});
+
+test('a piece takes the nearest free spot; with none it says the spot is taken', async (t) => {
+  const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 0, 0, 3], ['wall', 0, 0, -1.5], ['roof', 0, 3, 0]]);
+  const second = plan('roof', 0, 3.75, 0); assert.deepEqual([second.at, second.why], [[0, 4.5, 3], null], 'the second row, aimed at the middle of the first');
+  page.pieces.push({ ...second.p, tier: 'wood' });
+  page.pieces = page.pieces.filter((q) => q.kind !== 'roof'); page.pieces.push({ kind: 'ceiling', tier: 'wood', x: PLOT.x, y: 23, z: PLOT.z, a: 0 });
+  const up = plan('roof', 0, 3.1, -0.8); assert.equal(up.why, null); assert.ok(up.at[1] > 3.2, 'on the ceiling over an outer wall, not in it');
+  page.pieces = [page.pieces.find((q) => q.kind === 'foundation'), { kind: 'doorframe', tier: 'wood', x: PLOT.x, y: 20, z: PLOT.z - 1.5, a: 0 }, { kind: 'door', tier: 'wood', x: PLOT.x, y: 20, z: PLOT.z - 1.5, a: 0 }];
+  assert.equal(plan('door', 0, 1.2, -1.4).why, 'Something is already built there');
+});
+
+test('two players on one spot: the second is refused, and nothing is built beside it', async (t) => {
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS); const h = hut(s, a), n = s.rows().length;
+  assert.match(a.build('wall', h.x, h.top, h.z + 1.5), /already built/); assert.match(a.build('ceiling', h.x, h.top + 3, h.z), /already built/);
+  assert.equal(s.rows().length, n);
+});
+
+test('furniture stands on the floor into the corners of a room, on the page and on the server', async (t) => {
+  const { page } = await floorAbove(t, [['foundation', 0, 0, 0, 0.4], ['ceiling', 0, 3, 0, 0.4], ['triceil', 10, 3, 0, 0.4]]);
+  Object.assign(page, { decorSel: () => ({ id: 'f_table' }), drot: 0 });
+  for (const q of page.pieces) for (const c of page.corners(q)) for (const [k, on] of [[0.97, true], [1.4, false]]) {
+    const p = page.planDecor({ x: q.x + (c.x - q.x) * k, y: page.top(q) + 0.01, z: q.z + (c.z - q.z) * k });
+    assert.equal(Math.abs(p.y - page.top(q)) < 0.01, on, `${q.kind}, ${k} of the way to a corner`);
+  }
 });

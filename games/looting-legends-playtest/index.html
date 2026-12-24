@@ -312,6 +312,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .row.check input:checked + .sw::after { transform: translateX(18px); }
 .row.check input:focus-visible + .sw { outline: 3px solid var(--sky); outline-offset: 2px; }
 .keyrow { grid-template-columns: minmax(0, 1fr) auto; }
+.keyrow kbd { min-width: 84px; padding: 5px 8px; text-align: center; font-size: 12px; background: var(--cream); color: var(--plum); }
 .slots { display: flex; gap: 6px; }
 .key { font: 700 12px var(--f-mono); min-width: 84px; padding: 5px 8px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--cream); color: var(--plum); cursor: pointer; box-shadow: 0 2px 0 var(--gold-deep); }
 .key em { color: #8b7fa0; font-style: normal; }
@@ -642,6 +643,7 @@ body.touch #mp { display: none; }
 .vbar.hit { box-shadow: 0 0 0 2px rgba(255, 80, 80, .8); }
 .vbar.beat { animation: hp-beat .9s ease-in-out infinite; }
 #hints { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 6px 12px; border-radius: 999px; max-width: min(560px, 90vw); }
+body:has(#inv:not([hidden])) #hints { left: calc((100vw - min(400px, 100vw - 24px) - 12px) / 2); max-width: calc(100vw - 440px); }   /* beside the backpack, not under it */
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, calc(100vw - 352px)); }
@@ -1207,7 +1209,7 @@ body #intro .skp-sw{width:30px;height:30px}
 <div class="hud" id="hints"></div>
 <div class="hud" id="crosshair" hidden></div>
 <div class="hud" id="toast" hidden></div>
-<div class="hud" id="lock-hint" hidden>Click the view to look around · or drag with the mouse · , and . turn the camera</div>
+<div class="hud" id="lock-hint" hidden>Click the view to look around · or drag with the mouse · <span></span> turn the camera</div>
 <div class="hud" id="loading" hidden></div>
 <div class="hud" id="debug" hidden></div>
 <div class="hud" id="anim-now" hidden><span>&#9654; <b id="anim-now-name"></b></span><button class="btn sm" id="anim-stop">Stop</button></div>
@@ -16891,7 +16893,7 @@ class Net {
     }).join('');
     this.chatEl.hidden = !this.on && !lines.length && this.badge.hidden;
   }
-  tapText() { return this.ctx.onPad && this.ctx.onPad() ? 'Hold the D-pad, then Y to chat' : this.tapToChat; }
+  tapText() { return this.ctx.onPad && this.ctx.onPad() ? (padLayout().dpadSocial ? 'Hold the D-pad, then Y to chat' : 'Y to chat') : this.tapToChat; }
   _fadeChat() { if (this.chatLog.length) this._renderChat(); }
   _renderUi() {
     if (!this.badge) return;
@@ -25623,9 +25625,9 @@ const padSpan = (b) => `<span class="${PAD_CLASS(b)}">${PAD_TEXT[b] || b}</span>
 const FIXED = {
   move: { pad: '<span class="pad pad-stick">LS</span>', key: (k) => k('forward') + k('left') + k('back') + k('right') },
   look: { pad: '<span class="pad pad-stick">RS</span>', key: () => '<kbd>Mouse</kbd>' },
-  zoom: { pad: null, key: () => '<kbd>Wheel</kbd>' },
+  zoom: { get pad() { return padLayout().zoomIn ? padSpan(padLayout().zoomIn) + padSpan(padLayout().zoomOut) : ''; }, key: () => '<kbd>Wheel</kbd>' },
   lb: { pad: padSpan('LB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
-  hotkeys: { pad: '<span class="pad pad-stick">D-pad</span>', key: () => '<kbd>1</kbd>–<kbd>8</kbd>' },
+  hotkeys: { get pad() { return padLayout().hotUp ? '<span class="pad pad-stick">D-pad</span>' : ''; }, key: (k) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => k('hot' + n)).join('') },
   menu: { pad: padSpan('MENU'), key: () => '<kbd>Esc</kbd>' },
   padMove: { pad: '<span class="pad pad-stick">D-pad</span>', key: () => '<kbd>Mouse</kbd>' },
   padAccept: { pad: padSpan('A'), key: () => '<kbd>Click</kbd>' },
@@ -25644,6 +25646,7 @@ function glyphFor(action, device, bindings) {
   if (device === 'touch') return '';                 // the button on the screen says what it does
   if (device === 'gamepad') {
     if (fx && 'pad' in fx && !CONTEXT_PAD[action]) return fx.pad;
+    if (action === 'heal' && !padLayout().heal) return padSpan('LB') + '<small>tap</small>';   // Classic
     const b = CONTEXT_PAD[action] || padLayout()[action] || (action === 'rune' && padLayout().lbTapRune ? 'LB' : null);
     if (!b || typeof b !== 'string') return '';
     if (action === 'rune' && !padLayout().rune && padLayout().lbTapRune) return padSpan('LB') + '<small>tap</small>';
@@ -25876,7 +25879,7 @@ class Hud {
       this._pvName = pv.name;
       this.d.getElementById('anim-now-name').textContent = (ANIM_INFO[pv.name] ? ANIM_INFO[pv.name][0] : pv.name) + (pv.loop ? ' (looping)' : '');
     }
-    { const h = this.locked !== false || !this.started || input.device === 'gamepad'; if (this.el.lockHint.hidden !== h) this.el.lockHint.hidden = h; }   // L41: a controller doesn't click
+    { const h = this.locked !== false || !this.started || input.device === 'gamepad'; if (this.el.lockHint.hidden !== h) { this.el.lockHint.hidden = h; this.el.lockHint.querySelector('span').textContent = `${keyOf(input.bindings, 'lookLeft')} and ${keyOf(input.bindings, 'lookRight')}`; } }   // L41: a controller doesn't click
     this.el.cross.hidden = !(rig.blend > 0.5 || (aiming && rig.mode === 'third'));
     this.el.cross.classList.toggle('aim', !!aiming);
 
@@ -43063,13 +43066,11 @@ class Build {
   /** v0.7.141: the bed or sleeping bag next to you, if any */
   nearBed(pos) { let best = null, bd = 1.8; for (const q of this.pieces) if (SLEEP_KINDS.has(q.kind) && Math.abs(pos.y - q.y) < 1.4) { const d = Math.hypot(q.x - pos.x, q.z - pos.z); if (d < bd) { bd = d; best = q; } } return best; }
   /** v0.7.351: is (x, z) under one of the foundations (square or triangle, at any turn)? A tree stump there stays hidden. */
-  covers(x, z, pad = 0.2) {
-    for (const q of this.pieces) {
-      if (!FOUND.has(q.kind)) continue;
-      const [lx, lz] = rot(x - q.x, z - q.z, -(q.a || 0));
-      if (q.kind === 'tri' ? inTri(lx, lz, pad) : Math.abs(lx) < CELL / 2 + pad && Math.abs(lz) < CELL / 2 + pad) return true;
-    }
-    return false;
+  covers(x, z, pad = 0.2) { return this.pieces.some((q) => FOUND.has(q.kind) && this.over(q, x, z, pad)); }
+  /** is (x, z) over this foundation or ceiling, into its corners? */
+  over(q, x, z, pad) {
+    const [lx, lz] = rot(x - q.x, z - q.z, -(q.a || 0));
+    return TRIS.has(q.kind) ? inTri(lx, lz, pad) : Math.abs(lx) < CELL / 2 + pad && Math.abs(lz) < CELL / 2 + pad;
   }
   /** v0.7.351: collision boxes of the stumps of felled trees: a foundation can go over them (as in ARK) */
   stumpBoxes() {
@@ -43096,7 +43097,8 @@ class Build {
         for (const e of this.edges(q)) { const off = k === 'tri' ? TRI_IN : CELL / 2; out.push({ x: e.x + e.nx * off, y: q.y, z: e.z + e.nz * off, a: e.a }); }
       if (WALLISH.has(k)) {
         if (this.isCell(q)) for (const e of this.edges(q)) out.push({ x: e.x, y: e.y, z: e.z, a: e.a + flip, cy: e.y + 1.5 });
-        if (WALLISH.has(q.kind) && q.kind !== 'fence') out.push({ x: q.x, y: q.y + WALL_H, z: q.z, a: q.a, cy: q.y + WALL_H + 1.5 });
+        // on the wall below, unless there's a floor on it: then the walls upstairs all stand on that
+        if (WALLISH.has(q.kind) && q.kind !== 'fence' && !this.isOnCell({ x: q.x, y: q.y + WALL_H + CEIL, z: q.z })) out.push({ x: q.x, y: q.y + WALL_H, z: q.z, a: q.a, cy: q.y + WALL_H + 1.5 });
       }
       if (k === 'pillar') {
         if (this.isCell(q)) for (const c of this.corners(q)) out.push({ ...c, cy: c.y + 1.5 });
@@ -43121,7 +43123,7 @@ class Build {
       if (k === 'roof') {
         if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, cy: c.y + 0.7 });
         if (q.kind === 'ceiling') out.push({ x: q.x, y: q.y + CEIL, z: q.z, a: q.a + quarter, cy: q.y + 1 });
-        if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, cy: q.y + CELL / 2 + 0.7 }); }
+        if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, by: [q.x + x / 2, q.y + CELL / 2, q.z + z / 2] }); }   // the next row: aimed at by the upper edge of this one
       }
       if (k === 'door' && q.kind === 'doorframe') out.push({ x: q.x, y: q.y, z: q.z, a: q.a + flip, cy: q.y + 1.2 });
       // v0.7.141: fences and gates on the open ground run on from either end of another, straight on or round a corner
@@ -43143,11 +43145,8 @@ class Build {
   plan_(aim) {
     if (this.decorOn) return this.planDecor(aim);   // v0.7.330
     const pc = PIECES[this.sel], k = pc.k, free = this.rot * Math.PI / 2;
-    let best = null, bd = 2.6;
-    for (const s of this.sockets(k, aim)) {
-      const d = Math.hypot(s.x - aim.x, (s.cy != null ? s.cy : s.y) - aim.y, s.z - aim.z);
-      if (d < bd) { bd = d; best = s; }
-    }
+    const spots = this.sockets(k, aim).map((s) => { const [x, y, z] = s.by || [s.x, s.cy ?? s.y, s.z]; return { s, d: Math.hypot(x - aim.x, y - aim.y, z - aim.z) }; }).filter((o) => o.d < 2.6).sort((a, b) => a.d - b.d);
+    const best = (spots.find((o) => !this.slotTaken({ kind: k, x: o.s.x, y: o.s.y, z: o.s.z, a: o.s.a })) || spots[0] || {}).s;   // the nearest free one
     if (best) return { kind: k, x: best.x, y: best.y, z: best.z, a: normA(best.a), snapped: true };
     if (FOUND.has(k)) { const [y, ok] = this.foundationY(aim.x, aim.z, free, k); return { kind: k, x: aim.x, y, z: aim.z, a: free, snapped: false, groundOk: ok }; }
     if (k === 'pillar' || FENCES.has(k) || SLEEP_KINDS.has(k) || k === 'stairs') return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, onGround: true };
@@ -43237,7 +43236,8 @@ class Build {
     return false;
   }
   slotTaken(p) {
-    if (WALLISH.has(p.kind)) return !!this.at(WALLISH, p.x, p.y, p.z);
+    // a wall on the floor and one straight on the wall below it are a ceiling's thickness apart: the same spot
+    if (WALLISH.has(p.kind)) return this.pieces.some((q) => WALLISH.has(q.kind) && near(q.x, p.x) && near(q.z, p.z) && Math.abs(q.y - p.y) < 1);
     if (CEILS.has(p.kind) || p.kind === 'roof') {
       if (p.kind === 'ceiling' && this.at('foundation', p.x, p.y, p.z)) return true;
       // v0.7.359: not over a foundation at the same height (a ceiling off a foundation's side can't overlap the one next to it)
@@ -43337,7 +43337,7 @@ class Build {
     }
     // on the floor: the top of a foundation or ceiling under the aim, else the ground
     let y = this.world.terrainHeight(aim.x, aim.z);
-    for (const q of this.pieces) if (this.isCell(q) && Math.hypot(q.x - aim.x, q.z - aim.z) < RIN(q.kind) + 0.1 && this.top(q) <= aim.y + 0.4 && this.top(q) > y) y = this.top(q);
+    for (const q of this.pieces) if (this.isCell(q) && this.over(q, aim.x, aim.z, 0.1) && this.top(q) <= aim.y + 0.4 && this.top(q) > y) y = this.top(q);
     return { ...base, x: aim.x, y, z: aim.z, a };
   }
   checkDecor(p) {
@@ -43940,7 +43940,7 @@ const buildGuide = (k) => `
 </div>`;
 
 
-return { Build: Build, BUILD_MATERIALS: MAT, buildGuide: buildGuide, WALLISH: WALLISH, TIER_HP: TIER_HP, KIND_HP: KIND_HP, get SLEEP_KINDS() { return SLEEP_KINDS; }, get OUTSIDE_ZONE_MUL() { return OUTSIDE_ZONE_MUL; }, get DECAY_HOURS() { return DECAY_HOURS; } };
+return { Build: Build, get PIECES() { return PIECES; }, BUILD_MATERIALS: MAT, buildGuide: buildGuide, WALLISH: WALLISH, TIER_HP: TIER_HP, KIND_HP: KIND_HP, get SLEEP_KINDS() { return SLEEP_KINDS; }, get OUTSIDE_ZONE_MUL() { return OUTSIDE_ZONE_MUL; }, get DECAY_HOURS() { return DECAY_HOURS; } };
 })();
 
 // ===== app/game/clock.js
@@ -45228,7 +45228,7 @@ class Menu {
         this.group('Mouse', [
           this.slider('s-ms', 'Look sensitivity', 0.2, 3, 0.05, () => S.mouseSens, (v) => { S.mouseSens = v; save(); }),
           this.toggle('s-inv', 'Invert vertical look', () => S.invertY, (v) => { S.invertY = v; save(); }),
-          this.toggle('s-rtc', 'Sorcerers and Druids: the attack button (left click) casts your attack spell instead of punching', () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
+          this.toggle('s-rtc', `Sorcerers and Druids: the attack button (${keyOf(S.bindings, 'attack')}) casts your attack spell instead of punching`, () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
         ]),
         this.group('Touch screen', [
           this.slider('s-ts', 'Look sensitivity (drag)', 0.3, 3, 0.05, () => S.touchSens || 1, (v) => { S.touchSens = v; save(); }),
@@ -45344,13 +45344,13 @@ class Menu {
         { html: `<div class="group"><h4>Pets</h4><p class="note"><b>Look at your pet</b> (within 6 m) to see its name, level, health and orders.<br>
           <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? 'Point with the right stick' : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group.<br>
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, which group hears you).<br>
-          <b>Tap ${tb}</b> still talks, loots and opens doors. Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyName((S.bindings.ping || ['KeyP'])[0])} to send your pets at it; tap it with no lock-on and they come back.<br>
+          <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
       ];
     }
 
     if (this.tab === 'pad') {
-      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'healWheel' && a !== 'dpadSocial').map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : a === 'dodge' ? 'Dodge roll (tap) · block with a shield or two-hander (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
+      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'healWheel' && a !== 'dpadSocial' && (a !== 'outfit' || document.body.classList.contains('dev'))).map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : a === 'dodge' ? 'Dodge roll (tap) · block with a shield or two-hander (hold)' : a === 'equip' && !document.body.classList.contains('dev') ? 'Chat (online)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
       parts = [
         this.group('Look stick', [
           this.slider('p-ls', 'Look speed', 90, 420, 5, () => S.padLookSens, (v) => { S.padLookSens = v; save(); }, '°/s'),
@@ -45416,7 +45416,7 @@ class Menu {
       const H = this.ctx.hotkeys, cur = H.slots(), opts = H.options();
       parts = [
         this.group(H.cls() + ' hotkeys', cur.map((v, i) => this.select('hk-' + i, `${i + 1} · ${H.labels[i]}`, opts, () => v, (nv) => H.set(i, nv))),
-          `Keyboard: ${keyOf(S.bindings, 'hot1')} to ${keyOf(S.bindings, 'hot8')}. Spells go on ${keyOf(S.bindings, 'spell')} or ${keyOf(S.bindings, 'heal')} and runes on ${keyOf(S.bindings, 'rune')}; potions, food and tools are used at once. Hold ${keyOf(S.bindings, 'wheel')} and move the mouse to pick from everything you have. `
+          `Keyboard: ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => keyOf(S.bindings, 'hot' + n)).join(', ')}. Spells go on ${keyOf(S.bindings, 'spell')} or ${keyOf(S.bindings, 'heal')} and runes on ${keyOf(S.bindings, 'rune')}; potions, food and tools are used at once. Hold ${keyOf(S.bindings, 'wheel')} and move the mouse to pick from everything you have. `
           + (padLayout().spellWheel ? 'Controller: the buttons hold what you pick, not these eight. Hold RB, LB or X, pick a spell, a rune, a potion, food or a tool with a stick, and tap that button to use it. The D-pad pings and calls out.' : 'Controller: hold LB to open the wheel with these eight, and pick one with a stick.')
           + ' Each class keeps its own set.'),
         this.group('Reset', [this.button('hk-reset', 'Restore this class\'s default hotkeys', () => { H.reset(); this.render(); })]),
@@ -49775,7 +49775,7 @@ const { Combat, slashTargets } = __M["app/view/combat.js"];
 const { Hud, keyName, keyOf, glyphFor } = __M["app/ui/hud.js"];
 const myKey = (a) => keyOf(settings.data.bindings, a);   // L47: the key you chose, for the texts
 const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
-const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL } = __M["app/data/hotkeys.js"];
+const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL, lendSlots } = __M["app/data/hotkeys.js"];
 const { SHOTS, MOVES } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
@@ -62742,7 +62742,7 @@ function updateCreaturePoison(dt) {
 }
 window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
-input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; hud.toast('Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt).', 5); } };
+input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
@@ -63334,8 +63334,12 @@ function frameBody(now) {
   }
   if (input.takeUiEdge('debug') && (isDev() || state.debug)) { state.debug = !state.debug; hud.showDebug(state.debug); }
   // v0.7.455 (CM): the two testing keys, U (test gear) and N (god mode), only with the developer window on. God mode can always be left
-  if (input.takeUiEdge('equip') && isDev()) setLoadout(state.loadout + 1);
-  if (input.takeUiEdge('outfit') && hero.loaded) cycleOutfit(1);
+  // Classic controller layout: these two sit on Y and X. For players Y chats there, and X only interacts
+  if (input.takeUiEdge('equip')) {
+    if (isDev()) setLoadout(state.loadout + 1);
+    else if (input.device === 'gamepad' && net && net.on && !invUI.open && !build.active && !npcs.talking && !wheel.isOpen) { input.takeEdges(); net.padChat(); }
+  }
+  if (input.takeUiEdge('outfit') && hero.loaded && (isDev() || input.device !== 'gamepad')) cycleOutfit(1);
   if (input.takeUiEdge('inventory')) toggleInventory();
   if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) { if (!ONLINE) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); } else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
   if (input.takeUiEdge('god') && (isDev() || state.god)) setGod(!state.god);
