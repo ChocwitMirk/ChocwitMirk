@@ -1,8 +1,18 @@
+## 2026-12-24 01:47 ET · Claude · GCA V1 v1.0.123: riders on boats and jet skis
+
+- **You no longer sink into the water.** Climbing onto a boat, jet ski or water skis from the water left the swim running, which held you a metre under the surface for the whole ride.
+- **Swells no longer wash over you.** The ends of a swell were drawn at full height where the water was really flat, and hulls stayed level while a swell passed. Swells now taper off at the ends, hulls tilt with the water and ride over it, and the camera stays above it.
+- **You sit down.** On a jet ski you sit on the saddle with your feet in the footwells and your hands on the bars; in the speedboat you sit at the wheel. Water skiers hold the rope handle, and the ski boat's driver sits at the wheel. Guns and the bat are put away while your hands are on the bars.
+- The jet ski and the speedboat are rebuilt with a real hull, saddle, cockpit, seats, windshield and outboard. They lean into turns, and the bars and the wheel turn.
+- Online, friends sit on the same models. A friend's speedboat used to sit about a metre too low.
+- Rollback revision: `3683df1`
+
 ## 2026-12-24 01:48 ET · Claude and Levi's Claude · Looting Legends v0.7.463: party list, pirates and farming hints
 - Online, your party stands on the screen with class and health, and the chat says when a member dies or somebody else leads. (L52, PR 705)
 - Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, who never appeared before. (L50)
 - A farm plot says why you can't use it when you're badly hurt or enemies are near, a ripe plant comes before a stone beside it, and the first hoe explains how a field works. (L53, PR 707)
 - Server 0.0.160.
+
 - Rollback revision: `1946090`
 
 ## 2026-12-24 01:40 ET · Claude · GCA V1 v1.0.122: carjacking redone
@@ -45,6 +55,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Match guns and match kills stay in the match: no money, police or saved guns.
 - The old start menu and the old Battle Royale screen are gone.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/logo.webp`.
+- Rollback revision: `8fbc597`
 
 ## 2026-12-24 01:30 ET · Claude and Levi's Claude · Looting Legends v0.7.461: dying is fair now
 - When you die, nothing can hurt you until your screen has cleared and 3 seconds after, online and in single player. Attack another player and you can be hurt again at once. (L48, PR 696)
@@ -52,7 +63,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Battered or burnt furniture keeps its own colours, only darker, and a repair brings its look back. Taking down a piece of a big base no longer makes the game hitch. (L54, PR 697)
 - Four server tests no longer fail now and then on a busy computer. (L49, PR 695)
 - Server 0.0.158.
-- Rollback revision: `8fbc597`
+- Rollback revision: `1656a2e`
 
 ## 2026-12-24 01:28 ET · Claude · GCA V1 v1.0.120: the vehicles cleaned up, tires that move, and driving closer to GTA 5
 
@@ -3895,7 +3906,6 @@ Rollback revision: `78602ea`
 - Added the World Editor v0.47.0 to the orange-book menu. The book code opens the standalone editor page. The page asks search engines to skip indexing and is publicly reachable by URL.
 - The editor release includes the standalone HTML. Animation libraries, separate game projects, and local asset folders were left out of this website update.
 - Verified the two book codes and invalid-code handling with a local form test. Rollback revision is 27e414c8279ef20b43d29af8c882903c5832e3b2.
-
 
 ## 2026-11-30 — Eyewitness Museum V13 isolated HTML test script
 
