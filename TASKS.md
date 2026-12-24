@@ -424,6 +424,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: closing the game during a raid's warning doesn't stop the raid** · Tim (played by Claude), 2026-12-24
+  - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
+  - What happened: the raid started anyway. Wanda got "RAID! Frost giants attack Timber's farm!" and "Wave 1 of 3", and a fence was hit, before "Timber left, so the raid is over and the raiders are gone." My report on return said "Outcome: You left"
+  - What I expected: a raid whose owner has signed off before it comes is called off, as raids.mjs says. It seems the server still counts you as there while it keeps a lost connection
+  - Class, level and place: Knight, level 38, Home Island, online (v0.7.487)
+  - Browser and device: Chromium on Linux, no graphics card
+
 
 
 - **Feels: raiders after your chest go to the campfire stash, not the loot chest in your house** · Q52, needs CM · Tim (played by Claude), 2026-12-24
