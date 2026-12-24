@@ -317,12 +317,14 @@ test('players near hear what a creature says and see it heal; its spell flies be
   await creatures.start(ctx);
   const C = ctx.creatures.get('rookgaard'), g = C.all.find((q) => !q.slot.inCave), r = C.add('Bonelord', g.x, g.z);
   const a = player(ctx, 1, r.x + 6, r.z), b = player(ctx, 2, r.x + 40, r.z);
-  run(ctx, 0.3);
+  r.voiceT = r.spellT = 1e9;   // it says and casts only what this test tells it to
+  // a player hears of 16 new creatures at a time, the nearest first, so in a crowd it takes a while before they know this one
+  for (let i = 0; i < 200 && ![a, b].every((p) => p.sent.some((m) => m.t === 'cspawn' && m.nid === r.nid)); i++) run(ctx, ctx.tick.dt);
   C.sim.say(r, 'Eye for eye!'); C.sim.onCreatureHeal(r, 12);
   const does = (p) => p.sent.filter((m) => m.t === 'cdoes' && m.nid === r.nid);   // its neighbours talk too
   assert.deepEqual(does(a), [{ t: 'cdoes', nid: r.nid, say: 'Eye for eye!' }, { t: 'cdoes', nid: r.nid, heal: 12 }]);
   assert.deepEqual(does(b), [{ t: 'cdoes', nid: r.nid, heal: 12 }]);
-  C.all.forEach((q) => { if (q !== r) C.remove(q); }); events.length = a.sent.length = 0; r.spellT = 1e9;
+  C.all.forEach((q) => { if (q !== r) C.remove(q); }); events.length = a.sent.length = 0;
   C.sim.others[0].onSpellHit(r, { name: 'fire', range: 7 }, 30, 'fire');
   const m = a.sent.find((q) => q.t === 'thrown'), hits = () => events.filter(([e, h]) => e === 'creature:hit' && h.kind === 'fire');
   assert.equal(m.look, 'eye'); assert.ok(m.secs > 0.3 && m.secs < 0.5, String(m.secs));

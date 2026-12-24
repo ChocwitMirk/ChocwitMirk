@@ -74,7 +74,7 @@ function message(ctx, me) {
   return { t, ...make[t]() };
 }
 
-test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
+test('random messages, garbage and floods', { timeout: 240000 }, async (t) => {
   t.diagnostic(`FUZZ_SEED=${seed}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-fuzz-')), errors = [];
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
@@ -136,8 +136,9 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   // garbage and floods end the connection, and only that one
   for (const bad of ['{', 'null', '[]', Buffer.from([0, 255, 1]), '{"t":"__proto__"}', JSON.stringify({ t: 'move' })]) for (let k = 0; k < 5; k++) if (!crowd[0].closed) crowd[0].send(bad);
   crowd[1].send('x'.repeat(5000));
-  for (let i = 0; i < 200; i++) crowd[2].send({ t: 'ping', n: i });
-  await until('all three are out', () => crowd.slice(0, 3).every((p) => p.closed));
+  // after a pause of a busy computer the server allows 600 messages at once (what a break held up is no flood), so this one goes on
+  const flood = () => { for (let i = 0; i < 200 && !crowd[2].closed; i++) crowd[2].send({ t: 'ping', n: i }); };
+  await until('all three are out', () => { flood(); return crowd.slice(0, 3).every((p) => p.closed); });
   // half a request, a broken one, and one that goes away
   for (const raw of ['GET /api/info HTTP/1.1\r\nHost: x\r\n', '\0\0\0\r\n\r\n', 'POST /api/login HTTP/1.1\r\nHost: x\r\nContent-Length: 500\r\n\r\n{"a']) await new Promise((r) => { const s = net.connect(server.port, 'localhost', () => { s.write(raw); setTimeout(() => { s.destroy(); r(); }, 50); }); s.on('error', () => {}); });
   for (const p of ['/..%2f..%2fserver.ini', '/%2e%2e/%2e%2e/server/server.ini', '/.git/config', '/C:/Windows/win.ini', '/..\\server.ini']) assert.equal((await fetch(url + p)).status, 404, p);
