@@ -1,3 +1,11 @@
+## 2026-12-24 04:46 ET · Claude and Tim · Looting Legends v0.7.474: pets and mounts for a whole evening
+- Online, getting off a mount and straight back on no longer leaves you stuck. Friends see your pet's level and name. Feeding, taming, catching and learning show their words again. (L63, PR 748)
+- A dead pet's body goes away once its soul is taken or its time is up, and is there again when you come back to it.
+- In single player too, a soul shard or the necromancer could take a mount for good. Both refuse now.
+- 16 walls of the dwarven city, two of its towers and the lighthouse on Settler's Isle reach the ground. (M4 and M6, PRs 739 and 740)
+- Server 0.0.171. The page and the server belong together: there is a new message, `soul`.
+- Rollback revision: `7284e07`
+
 ## 2026-12-24 04:31 ET · Claude · Looting Legends v0.7.473: the online world no longer stops behind a window
 - Online, the picture stood still while the Quest Log or the menu was open, but creatures went on biting. Now you see them come. Alone, both still pause the game. (F39, PR 736)
 - A connection lost while a map loads, or on the death screen, is made again. Before, only reloading helped.
