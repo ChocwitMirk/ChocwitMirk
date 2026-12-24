@@ -37582,7 +37582,7 @@ function tunnelMaterial() {
     sh.vertexShader = 'varying vec3 vTunP; varying vec3 vTunD;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vTunP = position; vTunD = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`);
     sh.fragmentShader = `uniform sampler2D uStone; uniform float uStoneOn; uniform mat4 modelMatrix; uniform mat3 normalMatrix; varying vec3 vTunP; varying vec3 vTunD;
-      float tunLump(vec3 p) { return sin(p.x * 1.9 + p.z * 1.3 + 1.0) * sin(p.y * 2.3 - p.z * 1.7) * 0.6 + sin(p.x * 4.3 - p.y * 3.1 + p.z * 2.9) * 0.28 + sin(p.y * 6.7 + p.z * 5.3 + p.x * 3.7) * 0.12; }
+      float tunLump(vec3 p) { return sin(p.x * 1.9 + p.z * 1.3 + 1.0) * sin(p.y * 2.3 - p.z * 1.7) * 0.6 + sin(p.x * 3.7 + p.z * 2.3) * sin(p.y * 3.9 - p.z * 2.9 + 2.0) * 0.3 + sin(p.y * 6.7 + p.x * 2.1) * sin(p.z * 5.3 - p.x * 3.7) * 0.12; }
       float tunFloor(vec3 p) { return p.y - 0.04 - 0.07 * tunLump(p * 0.8 + 3.0) - 0.012 * p.x * p.x; }
       // how far it is to the floor or the wall: an arch that gets a little narrower and bends to one side
       float tunMap(vec3 p) {
