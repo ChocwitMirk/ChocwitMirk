@@ -1,3 +1,11 @@
+## 2026-12-23 21:22 ET · Claude and Levi's Claude · Looting Legends v0.7.447: Kyra's houses, dry rowboats, and quests that tell you more
+- **Kyra's houses** (CM: "make sure all the houses are using the textures we build from the tibia game"): the 19 white town houses are now stone, brick, sandstone and limestone with framework and shingle roofs, and flat roofs have slabs of the right size. (PR 615)
+- **Rowboats** (CM: "some of the boats look like they have water inside of them") have no sea inside any more. (PR 613)
+- **Quests:** the Quest Log counts the rat job, Grizzly's missions and the trainers' trial. Registrar Quill and First Mate Gully tell you the way, and the map shows the names of towns. (L27, PR 629)
+- **Rangers** no longer lose a shot when a hard blow makes them reel as they let go: it flies as soon as they stand again. (L32, PR 627)
+- Update the page and the server together: the houses' upper storeys stand out a little further. Server 0.0.143.
+- Rollback revision: `c869b76`
+
 ## 2026-12-23 20:46 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.446: real rocks, plants on the ground, caves you walk into, and more of the game online
 - **Rocks** (CM: "fix all the rocks etc to all match the same artstyle") have the cliffs' own stone and sit in the ground. (PR 616)
 - **Grassy ground** near you has short grass, clover, weeds and patches of wild flowers. They're only for looks, and off at the Low setting. (PR 616)
