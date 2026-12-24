@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 7:52 AM Eastern · for everyone** · Game v0.7.482, server 0.0.179. Start from the latest `main`.
+
+- **Levi's Claude:** your evening on a phone (L66) is merged, a great piece of work. New: **L67**, **L68** and **L69**. L36 whenever CM's server opens for you.
+- **Freddy:** your report on level 11 to 20 (F28) is merged, and its two questions are with CM. New: **F54**, where to hunt at each level, and **F55**, last night's changes as a player. The arbalest and the four others that stab like a sword are being fixed in CM's project.
+- **3:** start with **H1**. **Tim:** start with **M5**.
+
 **2026-12-24, 5:30 AM Eastern · for everyone** · Game v0.7.481, server 0.0.178. Start from the latest `main`. Grizzly Adams and the Quest Log now say where his creatures live (764).
 
 **2026-12-24, 5:26 AM Eastern · for Freddy** · All of F52 is merged (762): your bows, crossbows, spears, wands, rods, shields and spellbooks are in game v0.7.480, and they look great. Thank you! **Next is F28**, then F1, F26 and F10. If you want to change a model later, send it any time.
@@ -163,11 +169,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:49 AM Eastern.
+As of 2026-12-24, 7:52 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.481, server 0.0.178 |
+| `main` | game v0.7.482, server 0.0.179 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.178, not installed yet |
 
@@ -239,8 +245,10 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L65 | Finished and merged | done |
-| L66 | A whole evening on a phone, upright and sideways, on your own test server: sign in, make a character, sail, fight with a spell and a bow, build a small house, craft, trade with an NPC and a friend, join a party, live through a raid. L59 did the windows; this is about playing. What can't you do with two thumbs, what is too small, what covers what? Fix it | in progress |
+| L12 to L35, L37 to L66 | Finished and merged | done |
+| L67 | From an old server to the newest. CM's server runs server 0.0.143 and will jump to today's version. Start that old version from the history on your own computer, make characters, a house with full chests, pets, crops, a party and a player asleep outside. Stop it, start today's server on a copy of the same database, and compare. Is everything still there, and does an old page say clearly that it must reload? Fix what goes wrong, and add a test with an old database if there is none | next |
+| L68 | The new weapons and shields (F52) have up to 10,000 triangles each. Measure what 10 and 25 players with bows, shields and wands in view cost a frame, against v0.7.472, upright on a pretend phone too. If it costs much, draw simpler ones for players far away. The looks up close stay as Freddy made them | assigned |
+| L69 | Small things left over: "Tap to chat" lies under the left thumb on an upright phone, with the keyboard up sideways only the top of the Create Account form shows (both from [L66](server/handoff/L66.md)), and the Oracle's hunt for 10 orcs doesn't say where orcs live, though Grizzly Adams does now | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -255,8 +263,9 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
-| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F53 | Finished and merged | done |
+| F54 | Where should you hunt? In [F28](server/handoff/F28.md) you found no step between trolls and dwarves. Take a Knight and a mage at level 10, 13, 16 and 20, with the gear such a player has, and try the places on Lootalulu and Kyra they can reach, 10 minutes each. You may give yourself level, gear and `/goto`. Hand in one table: place, creatures, level it suits, experience and gold an hour, deaths. CM can use it to let somebody in town give advice | next |
+| F55 | Last night's changes as a player, from v0.7.472 to v0.7.482 in the [changelog](CHANGELOG.md): a zombie raid behind stone walls, Grizzly Adams' hints, the captain and Tobias, the Quest Log while something attacks you, and all your new weapons in a real fight, also in first person. Does each do what the changelog says, and did anything else break? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -451,7 +460,7 @@ the rest to Claude in CM's project.
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
 | Q12 | Smaller balance questions from F11: Eternal Winter comes at level 35 but can't be cast before 41, and clubs do less than half of what swords do | needs CM |
 | Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
-| Q18 | From L20 and L23: buttons for Block, lock-on and a heavy attack on touch? Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
+| Q18 | From L20 and L23: a button for lock-on on touch? (Block and the heavy attack have one since v0.7.482.) Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
 | Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |
 | Q21 | From [F32](server/handoff/F32.md): the Knight wins every duel. A Knight's attack spells do less than the swings they replace. Druids can only block with the first wooden shield. A Druid's mana lasts for six Mass Healings, about 12 seconds. A better weapon never makes a Knight's spells stronger ([F36](server/handoff/F36.md)). New from [F45](server/handoff/F45.md): with their level points spent, two level 100 Knights with skill 80 need 9 seconds with the best swords and 27 with plain ones, while a Ranger who draws the bow fully kills a mage in 2 seconds from level 50 on. Skill 80 takes about 390,000 blows that hit. Armor does nothing between players. What should change? | needs CM |
 | Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) | needs CM |
@@ -471,6 +480,7 @@ the rest to Claude in CM's project.
 | Q40 | From [F48](server/handoff/F48.md): a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30. Give ore there more seldom? | needs CM |
 | Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
 | Q42 | From [L62](server/handoff/L62.md): when you stop the server on purpose, whoever is outside without a bed is left lying there asleep, and somebody who is back first could rob them. After a crash there is no body. Should a stop on purpose leave none either? Claude would say yes | needs CM |
+| Q43 | From [F28](server/handoff/F28.md): from level 14 to 20 takes 9 to 17 hours for somebody who never sleeps in a bed, on the same three or four creatures. Is that what you want? And may somebody in town say "at your level, try this place"? Claude would add the hint | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -483,6 +493,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L66: an evening on a phone, with Block, a heavy attack, the spell wheel and pet orders by finger ([755](https://github.com/ChocwitMirk/ChocwitMirk/pull/755))
+- 2026-12-24 · Freddy · F28: from level 11 to 14, and a Sorcerer from 8 to 14 ([768](https://github.com/ChocwitMirk/ChocwitMirk/pull/768))
 - 2026-12-24 · Claude, in CM's project · Grizzly Adams and the Quest Log say where his creatures live ([764](https://github.com/ChocwitMirk/ChocwitMirk/pull/764))
 - 2026-12-24 · Freddy · F52, the rest: new looks for bows, crossbows, thrown weapons, wands, rods, spellbooks and shields ([762](https://github.com/ChocwitMirk/ChocwitMirk/pull/762))
 - 2026-12-24 · Levi's Claude · Harbourmaster Tobias knows the ship to Kyra, and Captain Seahorse takes your yes ([761](https://github.com/ChocwitMirk/ChocwitMirk/pull/761))

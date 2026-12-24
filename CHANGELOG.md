@@ -1,3 +1,10 @@
+## 2026-12-24 07:52 ET · Levi's Claude · Looting Legends v0.7.482: a whole evening on a phone
+- On a touch screen you can block, hold Slash for a heavy attack, give your pets orders (the paw button), and choose another spell, rune or potion by holding Spell, Heal or Rune. (L66, PR 755)
+- Tips no longer lie over the title screen and the sign-in form, also with a mouse. Buttons there are big enough for a finger.
+- Two fingers on a window no longer zoom the whole game, and the backpack no longer slides sideways.
+- Server 0.0.179: the new page, and tests.
+- Rollback revision: `7965d8a`
+
 ## 2026-12-24 05:30 ET · Claude · Looting Legends v0.7.481: Grizzly Adams says where his creatures live
 - Ask Grizzly Adams "where", or name a creature, and he says where it lives. The Quest Log says the same for what is left. (From F53, PR 764)
 - Server 0.0.178: online, a crowd of creatures can't push one through a thin door any more. Update the page and the server together.
