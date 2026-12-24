@@ -1,3 +1,9 @@
+## 2026-12-24 02:32 ET · Claude · Looting Legends v0.7.466: a warning before the crypt
+- Below level 40 the game warns you before you walk into Lootalulu's crypt, at the graveyard stairs and in the tunnel from the desert hole. The fight is the same. (from F48)
+- Whoever reloads or loses the connection just after dying keeps the safe seconds. (M2, PR 715)
+- Server 0.0.163.
+- Rollback revision: `706a78b`
+
 ## 2026-12-24 02:26 ET · Claude · Looting Legends v0.7.465: raids on a shared house
 - Friends who arrive in the middle of a raid hear the horn and how far it is, and whoever signs off early finds the report later. (L57, PR 714)
 - The report says when the owner took a stolen thing back, and why the raiders are gone when the owner leaves.

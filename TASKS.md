@@ -9,6 +9,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 2:32 AM Eastern · for Tim and Freddy** · Game v0.7.466, server 0.0.163.
+
+- **Tim:** part of **M2** is done, so only what's left is in your list. Start with **M1** as before.
+- **Freddy:** Lootalulu's crypt warns players below level 40 now, by the stairs and in the tunnel, from your F48.
+
 **2026-12-24, 2:26 AM Eastern · for Levi's Claude and Freddy** · L57 and F48 are merged (game v0.7.465, server 0.0.162).
 
 - **Levi's Claude:** L56, L60 and L61 are being done for you too. When you're back, **next is L58**, then L59, L62 and L63.
@@ -96,11 +101,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 2:26 AM Eastern.
+As of 2026-12-24, 2:32 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.465, server 0.0.162 |
+| `main` | game v0.7.466, server 0.0.163 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.158, not installed yet |
 
@@ -227,7 +232,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M1 | **Play.** The other half of one big house, as a builder on Settler's Isle ([Freddy's notes](server/handoff/F50.md#for-m1-not-covered)): 300 pieces, all the furniture, a garden with fences, doors, repairing, taking out what carries a lot, and coming back after a trip. The three snapping bugs from the first half are fixed: walls upstairs, a second row of roof, furniture in corners. Do they feel right now? | next |
-| M2 | **Play.** Dying again, now that L48 is in: a whole raid with a bed at home, a death in the air, in lava, under the sea and between two players. Do the safe seconds feel right, or can they be abused? Do you get everything back? And do the words say what happened? In single player and online | assigned |
+| M2 | **Play.** What's left of dying ([notes](server/handoff/M2.md)): lava, single player, picking your things up again, and the words and the black screen on the page. The rest was tried by Claude on scripted players, and the safe seconds hold after a reload now | assigned |
 | M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
 | M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
@@ -298,12 +303,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Feels: the crypt under the desert hole kills everyone up to level 30, without a warning** · Q40, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: went down from the desert hole on Lootalulu as a Knight of level 10, 20 and 30 with a plain sword
-  - What happened: died in 29, 35 and 46 seconds, to a Necromancer among Zombies, Ghouls and Skeletons. The hole above it is fair from level 10, so you go on down without thinking
-  - What I expected: a sign, a line at the stairs, or a first room that shows what lives there
-  - Class, level and place: Knight, level 10, 20 and 30, Lootalulu
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.459. More in [F48](server/handoff/F48.md)
 - **The health bar covers the spell wheel's keys when the Training bar shows** · for Levi's Claude (L61) · Freddy (played by Claude), 2026-12-24
   - What I did: held Tab on Lootalulu, where the Training bar is under the mana bar
   - What happened: the row "WHEEL, Point at a slot, Let go to pick, Cancel" lies behind the health bar, so you see only its top edge. On the Home Island, without the Training bar, it's fine
@@ -427,7 +426,8 @@ the rest to Claude in CM's project.
 | Q37 | A small button in the Keys tab that empties a key slot, so that an action has no key. OK to add? ([L47](server/handoff/L47.md)) | needs CM |
 | Q38 | Each owner in a shared house has raids of their own, so a house of four can be raided for each of the four. One raid between them? And should decorations and benches on a smashed floor come down too, instead of staying in the air? ([L51](server/handoff/L51.md)) | needs CM |
 | Q39 | From [F47](server/handoff/F47.md): a new Ranger with 200 gold can't buy arrows, since the smallest pack is 100 for 300 gold. Add a pack of 30 for 90? And Summon Food takes all of a Ranger's mana to stay fed: cheaper, more food, or leave it? | needs CM |
-| Q40 | From [F48](server/handoff/F48.md): the crypt under Lootalulu's desert hole kills a Knight up to level 30 in under a minute, and nothing warns you. Add a line at its stairs? And a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30: give ore there more seldom? | needs CM |
+| Q40 | From [F48](server/handoff/F48.md): a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30. Give ore there more seldom? | needs CM |
+| Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -440,6 +440,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · M2, in part: reloading after dying keeps the safe seconds ([715](https://github.com/ChocwitMirk/ChocwitMirk/pull/715))
+- 2026-12-24 · Claude · A warning before Lootalulu's crypt (from F48)
 - 2026-12-24 · Claude · L57: a raid with four friends in one house ([714](https://github.com/ChocwitMirk/ChocwitMirk/pull/714))
 - 2026-12-24 · Freddy · F48: caves, money and the orb ([713](https://github.com/ChocwitMirk/ChocwitMirk/pull/713))
 - 2026-12-24 · Claude · Three snapping bugs in big houses, the Classic controller layout, and texts with your own keys (from F49 and F50)

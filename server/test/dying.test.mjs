@@ -181,3 +181,23 @@ test('closing the game while it says "You died": you hear what happened when you
   assert.match(say('lava', { exp: 5, washed: true, items: [{ id: 2376, n: 1 }, { id: 2383, n: 1 }] }), /Your things washed up on the nearest shore, and anyone can take them\.$/);
   assert.equal(say('lava', { exp: 5, items: [{ id: 2376, n: 1 }, { id: 2383, n: 1 }] }), 'Just before you left you were killed by lava. You lost 5 experience and everything you carried (2 things). Your things lie on the ground where you fell, and anyone can take them.');
 });
+
+test('reloading while getting up keeps the safe seconds, and reloading again adds none', async (t) => {
+  const { ctx, player } = await world(t, ['newisland']), a = await player('Hedda');
+  const back = async () => { a.ws.close(); await until('gone', () => !ctx.players.size); await a.enter(); return a.session; };
+  rich(ctx, a.session);
+  die(ctx, a.session, 'Zombie');
+  let s = await back();
+  assert.ok(safe(s) && s.wakes, 'still getting up');
+  s.safeUntil = Date.now() + 50;   // their game took long to load: the seconds count from their first move
+  a.send({ t: 'move', seq: s.seq + 1, area: s.area, ...s.pos, vx: 0, vz: 0, anim: '0' });
+  await until('they got up', () => !s.wakes);
+  const { safeUntil } = s;
+  assert.ok(safeUntil - Date.now() > CLEARS_MS + SAFE_MS - 500);
+  s = await back();
+  assert.equal(s.safeUntil, safeUntil, 'only what was left');
+  assert.ok(!s.wakes);
+  s.safeUntil = Date.now() - 1;
+  s = await back();
+  assert.ok(!safe(s), 'and nothing once it is over');
+});
