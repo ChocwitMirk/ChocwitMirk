@@ -289,6 +289,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Four caves on Lootalulu are empty because their creatures are placed on top of the hill** · Q14, for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: looked into the ice cave, both bear caves, and the desert hole with the graveyard crypt, and asked the server 40 times for a place at each spawn that never fills
+  - What happened: nothing lives there. Their 17 spawns, about 45 creatures, have the height of the ground above the cave, and all 40 tries fail. On the cave floor below, nearly all 40 work
+  - What I expected: the bears, scorpions, skeletons and winter wolves that are in the map
+  - Class, level and place: Lootalulu, for example the ice cave at (-326, -255) and the bear cave at (-330, 159). On Kyra, 9 pirates by the ship at (350, 115) are placed over open sea in the same way
+  - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. The list is in `server/handoff/F35.md`
+- **Feels: creatures wait right at the foot of nine stairs and ladders** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: went down every way into the caves and measured how far the nearest creatures are placed
+  - What happened: two Hydras 4 m from the hydra ladder, two Wyrms 4 m from the cliff top's stairs, and Scarabs, Tarantulas, Rotworms and dwarves at 1 to 6 m at seven others
+  - What I expected: a moment to look round, as in the dragon lair, where the dragons are 34 m away
+  - Class, level and place: Druid, level 60, Lootalulu and Kyra
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Feels: scarabs and wyrms give far more experience than anything else** · Q28, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: a script hunted every kind of creature on Lootalulu and Kyra for 90 seconds, as a Knight and as a Sorcerer, at level 20, 30 and 40. Levels, skills, gear and healing were given
   - What happened: Kyra's 42 scarabs gave 67,000 to 184,000 experience an hour at level 20 and 30, and wyrms 310,000 to 496,000 at level 40. The usual creature at level 20 gives 10,000 to 50,000. Both carry only worms
