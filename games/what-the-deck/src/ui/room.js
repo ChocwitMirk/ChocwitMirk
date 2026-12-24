@@ -3,7 +3,7 @@
    every player. Empty seats, and players who lose their connection, are played by bots. */
 (function (root) {
   'use strict';
-  const W = root.WTD, E = W.engine, A = W.art, B = W.booth, { $, esc, plural } = W.table;
+  const W = root.WTD, E = W.engine, A = W.art, B = W.booth, C = W.crew, { $, esc, plural } = W.table;
   const PROTO = 1, ABC = 'ABCDEFGHJKMNPQRTUVWXYZ2346789', MAX = 8, dlg = $('roomDlg'), body = $('room');
   const rid = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => ABC[v % ABC.length]).join('');
   const clean = s => String(s === undefined || s === null ? '' : s).replace(/[\u0000-\u001f{}[\]|]/g, '').trim().slice(0, 12);
@@ -17,15 +17,18 @@
   const photo = () => local('showFace') === '1' && B.who[0].face;
   let face = { of: null, src: null };
   function profile() {
-    const j = B.who[0]; let src = null;
-    if (photo()) {
+    const j = B.who[0], char = app.setup.you; let src = null;
+    if (char === 'j0' && photo()) {
       if (face.of !== j.src) { const c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(j.face, 0, 0, 160, 160); face = { of: j.src, src: c.toDataURL('image/webp', 0.82) }; }
       src = face.src;
     }
-    return { name: clean(local('name')), hat: j.hat, src };
+    return { name: clean(local('name')), hat: char[0] === 'j' ? B.who[+char[1]].hat : j.hat, src, char };
   }
   /* What another browser says about itself is checked before it is used. */
-  const checked = d => ({ name: clean(d.name), hat: W.HATS.some(h => h.id === d.hat) ? d.hat : W.HATS[0].id, src: typeof d.src === 'string' && d.src.length < 120000 && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.src) ? d.src : null });
+  const checked = d => ({ char: C.valid(d.char) ? d.char : 'j0', name: clean(d.name), hat: W.HATS.some(h => h.id === d.hat) ? d.hat : W.HATS[0].id, src: typeof d.src === 'string' && d.src.length < 120000 && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.src) ? d.src : null });
+  /* A character's own model or color, worked out from its id. */
+  const withChar = p => { const o = { name: p.name, hat: p.hat, src: p.src, char: p.char }; if (p.char[0] === 'b') { o.bot = C.bot(p.char); o.src = null; } else if (p.char !== 'j0') { o.color = W.JESTERS[+p.char[1]].color; o.src = null; } return o; };
+  const seen = d => withChar(checked(d));
   const picture = src => new Promise(done => { if (!src) return done(null); const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = src; });
 
   /* ---------- turning the table round for one player ---------- */
@@ -62,7 +65,9 @@
   const memberAt = p => R && R.host && R.members.find(m => m.seat === p);
   X.human = p => !!(memberAt(p) || {}).line; // someone's own browser is playing this seat right now
   const uniq = list => { const seen = new Set(); return list.map((s, i) => { const base = s || (i ? 'Friend' : 'Host'); let t = base, k = 2; while (seen.has(t.toLowerCase())) t = base.slice(0, 10) + ' ' + k++; seen.add(t.toLowerCase()); return t; }); };
-  const crowd = () => { const all = [profile(), ...live()], names = uniq(all.map(p => p.name)); return all.map((p, i) => ({ name: names[i], hat: p.hat, src: p.src })); };
+  const crowd = () => { const all = [profile(), ...live()], names = uniq(all.map(p => p.name)); return all.map((p, i) => withChar(Object.assign({}, p, { name: names[i] }))); };
+  /* The seats without a person, in the order the host picked. Photos the host put on other jesters stay with the host. */
+  const filler = (list, n) => C.next(app.setup, n - list.length, list.map(p => p.char)).map(id => withChar({ char: id, name: clean(C.name(id)), hat: id[0] === 'j' ? B.who[+id[1]].hat : W.HATS[0].id, src: null }));
   const seatsNow = () => Math.max(R.seats, live().length + 1, 2);
   function lobbyFor(m) { const list = crowd(), i = live().indexOf(m) + 1; return { t: 'lobby', list, you: i, mode: R.mode, seats: seatsNow(), playing: R.playing }; }
   function tellLobby() { for (const m of live()) R.net.send(m.line, lobbyFor(m)); keep(); paint(); }
@@ -84,7 +89,7 @@
     if (W.configProblem(cfg)) return say(W.configProblem(cfg));
     for (const m of R.members) m.seat = null;
     people.forEach((m, i) => { m.seat = i + 1; }); R.members = people;
-    R.looks = list.map(p => Object.assign({}, p)); for (let i = list.length; i < n; i++) R.looks.push({ bot: i - 1, name: W.BOTS[i - 1].name });
+    R.looks = [...list, ...filler(list, n)];
     R.playing = true;
     const S = E.create(cfg, uniq(R.looks.map(l => l.name)), rnd31());
     R.looks.forEach((l, i) => { l.name = S.players[i].name; });
@@ -126,11 +131,11 @@
   /* ---------- guest ---------- */
   function guestHears(d) {
     if (d.t === 'lobby') {
-      R.lost = false; R.in = true; R.info = { list: (Array.isArray(d.list) ? d.list : []).slice(0, MAX).map(checked), you: d.you, mode: d.mode, seats: d.seats, playing: !!d.playing }; hurt = false; note = ''; keep();
+      R.lost = false; R.in = true; R.info = { list: (Array.isArray(d.list) ? d.list : []).slice(0, MAX).map(seen), you: d.you, mode: d.mode, seats: d.seats, playing: !!d.playing }; hurt = false; note = ''; keep();
       if (!d.playing && app.state) { app.menu(); show(); } else if (!app.state) paint(true);
     } else if (d.t === 'start' && Array.isArray(d.looks) && d.view) {
       queue = queue.then(async () => {
-        const looks = await dress(d.looks.slice(0, MAX).map(l => (Number.isInteger(l.bot) ? { bot: Math.abs(l.bot) % 7, name: clean(l.name) } : checked(l)))); if (!R) return;
+        const looks = await dress(d.looks.slice(0, MAX).map(l => (Number.isInteger(l.bot) ? seen({ char: 'b' + Math.abs(l.bot) % 7, name: l.name }) : seen(l)))); if (!R) return;
         shut(); app.play(mirror(d), { host: false, looks, clock: d.clock });
       });
     } else if (d.t === 'step') queue = queue.then(() => { if (R && app.state) app.step(mirror(d, app.state), d.events, d.clock); });
@@ -161,7 +166,7 @@
   function keep() {
     if (!R) return;
     const o = { host: R.host, code: R.code, key: R.key, at: Date.now() };
-    if (R.host) { Object.assign(o, { mode: R.mode, seats: R.seats, playing: R.playing, looks: R.looks, members: R.members.map(m => ({ key: m.key, seat: m.seat, name: m.name, hat: m.hat, src: m.src })) }); if (R.playing && app.state) { const S = app.state.S; o.S = Object.assign({}, S, { log: S.log.slice(-80), events: [] }); } }
+    if (R.host) { Object.assign(o, { mode: R.mode, seats: R.seats, playing: R.playing, looks: R.looks, members: R.members.map(m => ({ key: m.key, seat: m.seat, name: m.name, hat: m.hat, src: m.src, char: m.char })) }); if (R.playing && app.state) { const S = app.state.S; o.S = Object.assign({}, S, { log: S.log.slice(-80), events: [] }); } }
     try { sessionStorage.setItem('wtd.room', JSON.stringify(o)); } catch (e) { /* storage unavailable: only a reload loses the game */ }
   }
   function drop() { if (R) { if (R.net) R.net.close(); R = null; } note = ''; hurt = false; try { sessionStorage.removeItem('wtd.room'); } catch (e) { /* storage unavailable */ } pill(''); }
@@ -180,7 +185,7 @@
     const asked = codeOf(new URLSearchParams(location.search).get('join'));
     if (o && Date.now() - o.at < 3 * 3600e3 && codeOf(o.code).length === 5 && !(asked && asked !== o.code)) {
       if (o.host) {
-        R = Object.assign({}, o, { S: undefined, members: (o.members || []).map(m => Object.assign({ line: null, seq: 0 }, m)) });
+        R = Object.assign({}, o, { S: undefined, members: (o.members || []).map(m => Object.assign({ line: null, seq: 0, char: 'j0' }, m)) });
         if (o.playing && o.S && o.S.v === W.VERSION && o.S.winner === null) { connect(); run(o.S); } else { R.playing = false; R.members = []; connect(); show(); }
       } else { R = { host: false, code: o.code, key: o.key, line: null, in: false, info: null }; connect(); show(); }
     } else if (asked) joinForm('', asked);
@@ -189,9 +194,9 @@
   /* ---------- the lobby ---------- */
   const say = text => { note = text; hurt = true; paint(); };
   const shut = () => { if (dlg.open) dlg.close(); };
-  const pic = p => B.picOf(p);
+  const pic = p => (p.bot === undefined ? B.picOf(p) : A.bot(p.bot, 'idle'));
   const nameField = () => `<div class="opt"><label for="roomName">Your name</label><input type="text" id="roomName" maxlength="12" autocomplete="nickname" placeholder="Type your name" value="${esc(clean(local('name')))}"></div>`;
-  const faceField = () => `<div class="row"><button data-room="booth">Change my jester</button></div>` + (B.who[0].face ? `<label class="opt tick"><span>Show my face photo to the players</span><input type="checkbox" id="roomFace"${local('showFace') === '1' ? ' checked' : ''}></label>` : '');
+  const faceField = () => `<div class="row"><button data-room="crew">${R && R.host ? 'Choose characters' : 'Choose my character'}</button><button data-room="booth">My face and hat</button></div>` + (B.who[0].face && app.setup.you === 'j0' ? `<label class="opt tick"><span>Show my face photo to the players</span><input type="checkbox" id="roomFace"${local('showFace') === '1' ? ' checked' : ''}></label>` : '');
   function joinForm(why, code) {
     note = why || ''; hurt = !!why;
     body.className = 'join'; body.innerHTML = `<h2>Join a game</h2><p>Type the five-character code from your friend’s screen.</p>
@@ -219,7 +224,7 @@
     if (!R || !dlg.open || !$('roomList')) return;
     if (R.host) {
       const list = crowd(), n = seatsNow(), bots = n - list.length;
-      $('roomList').innerHTML = people(list, 0) + Array.from({ length: bots }, (_, i) => `<span class="token lit bot">${A.bot(list.length - 1 + i, 'idle')}<span>${W.BOTS[list.length - 1 + i].name}</span></span>`).join('');
+      $('roomList').innerHTML = people(list, 0) + filler(list, n).map(p => `<span class="token lit bot">${pic(p)}<span>${esc(p.name)}</span></span>`).join('');
       $('roomWho').textContent = list.length < 2 ? 'Waiting for friends to join.' : `You, ${plural(list.length - 1, 'friend')}${bots ? ` and ${plural(bots, 'bot')}` : ''}.`;
       $('roomSeats').innerHTML = Array.from({ length: MAX - 1 }, (_, i) => i + 2).filter(k => k >= list.length).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k}${k > list.length ? ` (${plural(k - list.length, 'bot')})` : ''}</option>`).join('');
       $('roomStart').disabled = list.length < 2;
@@ -244,8 +249,10 @@
   dlg.addEventListener('click', e => {
     const b = e.target.closest('[data-room]'); if (!b) return; W.sound.unlock(); const a = b.dataset.room;
     if (a === 'join') tryJoin(); else if (a === 'start') X.start(); else if (a === 'invite') invite();
-    else if (a === 'leave') { if (R) X.leave(); shut(); } else if (a === 'booth') B.open(0, () => { app.recast(); if (R) { const s = R; show(); if (R === s) changed(); } else joinForm('', $('roomCode').value); });
+    else if (a === 'leave') { if (R) X.leave(); shut(); } else if (a === 'booth') B.open(0, i => { app.recast(i); back(); }); else if (a === 'crew') C.open({ setup: app.setup, change() { if (R && R.host && !app.state) tellLobby(); }, done() { app.recast(); back(); }, table: R && R.host ? { count: () => seatsNow() - crowd().length, set: k => { R.seats = k + crowd().length; }, min: () => (live().length ? 0 : 1), max: () => MAX - crowd().length, taken: () => crowd().slice(1).map(p => p.char) } : null });
   });
+  /* Back from the booth or the character screen. The match may have started meanwhile. */
+  const back = () => { if (app.state) changed(); else if (R) { const s = R; show(); if (R === s) changed(); } else joinForm('', $('roomCode').value); };
   dlg.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'roomCode' || (e.target.id === 'roomName' && !R))) { e.preventDefault(); if (e.target.id === 'roomName') local('name', clean(e.target.value)); tryJoin(); } });
   dlg.addEventListener('change', e => {
     const t = e.target;

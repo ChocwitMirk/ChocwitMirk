@@ -33,7 +33,7 @@
   const kept = new Map();
   B.picOf = (j, mood) => {
     if (!W.scene) return drawn(j);
-    const m = mood === 'happy' ? 'happy' : 'idle', k = [j.hat, m, j.src].join(); let p = kept.get(k);
+    const m = mood === 'happy' ? 'happy' : 'idle', k = [j.hat, m, j.color, j.src].join(); let p = kept.get(k);
     if (p) return `<img class="face" alt="" src="${p}">`;
     if (j.src && !j.face) { const o = Object.assign({}, j); load(j.src).then(im => { if (im) { o.face = im; const s = W.scene.jesterPic(o, m, 192); if (kept.size > 60) kept.clear(); kept.set(k, s); document.querySelectorAll('img[data-wait]').forEach(e => { if (e.dataset.wait === k) { e.src = s; e.removeAttribute('data-wait'); } }); } }); return `<img class="face" alt="" data-wait="${esc(k)}" src="${W.scene.jesterPic(Object.assign({}, j, { src: null, face: null }), m, 192)}">`; }
     p = W.scene.jesterPic(j, m, 192); if (kept.size > 60) kept.clear(); kept.set(k, p); return `<img class="face" alt="" src="${p}">`;
@@ -65,14 +65,14 @@
       ${ed ? `<p>Drag to line up the face, with the eyes on the dotted line.</p><canvas id="boothCrop" width="600" height="600" aria-label="Photo position"></canvas>
         <label class="slide"><span>Zoom</span><input type="range" id="boothZ" min="0.4" max="5" step="0.01" value="${ed.z}"></label><label class="slide"><span>Turn</span><input type="range" id="boothR" min="-180" max="180" step="1" value="${ed.r}"></label>
         <div class="row"><button class="primary" data-booth="use">Use this face</button><button data-booth="drop">Cancel</button></div>`
-        : `${mine ? '<p>This is you. Your jester sits by your cards and reacts to everything that happens to you.</p>' : `<div class="opt"><label for="boothName">Name</label><input type="text" id="boothName" maxlength="12" value="${esc(j.name)}"></div>`}
+        : `${mine ? '<p>This is your own jester. Change its face or hat and you play as it. It sits by your cards and reacts to everything that happens to you.</p>' : `<div class="opt"><label for="boothName">Name</label><input type="text" id="boothName" maxlength="12" value="${esc(j.name)}"></div>`}
         <div class="row left"><button class="primary" data-booth="photo">${j.src ? 'Change photo' : 'Add a face photo'}</button>${j.src ? '<button data-booth="clear">Remove photo</button>' : ''}</div>
         <h3>Hat</h3><div class="hats" role="group" aria-label="Hat">${W.HATS.map(h => `<button data-booth="hat" data-id="${h.id}" aria-pressed="${h.id === j.hat}"><i style="background:linear-gradient(100deg,${h.pattern === 'flame' ? '#ffd23b,#ff5a1e 50%,#1a1a1a 51%' : h.pattern === 'checker' ? '#151515 50%,#eee 51%' : `${h.horns[0]} 50%,${h.horns[1]} 51%`})"></i>${h.name}</button>`).join('')}</div>`}
       <p class="fine" role="status">${note || 'Photos stay in this browser. Friends only see yours if you switch that on when you play together.'}</p></div></div>
       <input type="file" id="boothFile" accept="image/*" hidden><div class="row"><button class="${ed ? '' : 'primary'}" data-dlg="close">Done</button></div>`, 'boothbox');
     note = ''; preview(); redraw();
   }
-  function commit() { save(); delete pics[at]; if (changed) changed(); }
+  function commit() { save(); delete pics[at]; if (changed) changed(at); }
   async function take(file) {
     if (!file) return;
     const url = URL.createObjectURL(file), im = await load(url); URL.revokeObjectURL(url);
