@@ -43039,11 +43039,12 @@ class Build {
     if (pad) {
       input.takeUiEdge('attack');
       if (e('RT')) this.place();
+      if (this.decorOn && e('UP') && DECOR_API) DECOR_API.book();   // L41: the Decor Book
       if (e('DOWN')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330
       const dn = Math.max(1, this.decorList().length);
       if (e('RIGHT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + 1) % dn; else this.sel = (this.sel + 1) % PIECES.length; this.render(); }
       if (e('LEFT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + dn - 1) % dn; else this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
-      if (e('UP')) { if (this.decorOn) DECOR_API && DECOR_API.book(); else { this.tier = (this.tier + 1) % TIERS.length; this.render(); } }   // L41: the Decor Book
+      if (e('UP')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
       if (e('LB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 7) % 8; else this.rot = (this.rot + 3) % 4; }
       if (e('RB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 1) % 8; else this.rot = (this.rot + 1) % 4; }
       if (e('X')) this.gDown();
@@ -43480,10 +43481,15 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">${pad ? 'D-pad ▼' : 'L'}</b></span>`;   // v0.7.330
     if (this.decorOn) {
       const L = this.decorList(), cur = this.decorSel();
-      this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? num((i + 1) % 10) : ''}${D.name}</span>`).join('')
-        + `<span class="pc dbook">📖 Decor Book${pad ? ' <b style="margin:0 0 0 4px">D-pad ▲</b>' : ''}</span>`;
-      this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : pad ? 'Decorate · LB / RB turn 45°' : 'Decorate · Q / E turn 45°';
+      this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
+        + `<span class="pc dbook">📖 Decor Book</span>`;
+      this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : 'Decorate · Q / E turn 45°';
       this.el.querySelector('.help').textContent = 'Left click place · Q / E turn · 1–0, [ ] = decoration · tap G pick up · L back to building · B done';
+      if (pad) {   // L41: the controller's buttons instead of the keys
+        this.el.querySelectorAll('.pc[data-d] > b').forEach((b) => b.remove());
+        this.el.querySelector('.dbook').insertAdjacentHTML('beforeend', ' <b style="margin:0 0 0 4px">D-pad ▲</b>');
+        this.el.querySelector('.tier').textContent = 'Decorate · LB / RB turn 45°';
+      }
       this.lastCost = ''; this.renderCost();
       return;
     }
