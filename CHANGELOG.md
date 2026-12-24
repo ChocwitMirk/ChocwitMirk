@@ -1,3 +1,13 @@
+## 2026-12-23 20:46 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.446: real rocks, plants on the ground, caves you walk into, and more of the game online
+- **Rocks** (CM: "fix all the rocks etc to all match the same artstyle") have the cliffs' own stone and sit in the ground. (PR 616)
+- **Grassy ground** near you has short grass, clover, weeds and patches of wild flowers. They're only for looks, and off at the Low setting. (PR 616)
+- **Cave mouths** on Kyra and Lootalulu are rock tunnels you walk into. The wooden stair frames that were stuck in the rock are gone. (PR 616)
+- **Online:** loot, coins and farming are shown on the screen, torches and lamps light, a bed can be made your home, a level point can be spent, the scythe cuts grass, and rain waters crops. Everyone has the same time of day and weather. (L26, PR 625)
+- **Memory:** the game no longer gets heavier the more islands you visit. After two rounds through six maps it holds 386 MB instead of 956. (L24, PR 626)
+- A report on every shop's prices from Freddy. (F34, PR 623)
+- Update the page and the server together. Server 0.0.142.
+- Rollback revision: `0d2c457`
+
 ## 2026-12-23 19:51 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.445: a smoother game, lava rocks, and no losses when the server crashes
 - **Smoother:** only what you can see is drawn, and grass and maps are made a little at a time. A frame takes the computer about a third less in most places, and it looks the same. (L24, PR 618)
 - **Kyra's lava rocks** are jagged boulders with glowing cracks, not smooth black eggs. (PR 612)

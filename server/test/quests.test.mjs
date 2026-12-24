@@ -47,6 +47,22 @@ test('missions and the skill tree', async (t) => {
   assert.ok(inv.perks.stride > 0, 'the perk works at once');
   assert.ok(ctx.db.characters.byId(session.character.id).data.inv.constellation.includes('stride'), 'and is saved');
 
+  // a level point goes into the attack skill (L26), and the answer says what it answers
+  const base = { points: inv.L.points, skill: inv.L.attackSkill || 0 };
+  change(ctx, [session], () => { inv.L.points = 1; inv.changed(); });
+  p.send({ t: 'point' });
+  await until('spent', () => sys(/^Attack skill /));
+  assert.deepEqual([inv.L.points, inv.L.attackSkill], [0, base.skill + 1]);
+  assert.equal(ctx.db.characters.byId(session.character.id).data.inv.legends.knight.attackSkill, base.skill + 1, 'and is saved');
+  p.send({ t: 'point' });
+  await until('no more', () => sys(/^No skill points/));
+  assert.equal(inv.L.attackSkill, base.skill + 1);
+  assert.equal(p.of('sys').find((m) => /You learned/.test(m.text)).re, 'star');
+  assert.equal(p.of('sys').find((m) => /^Attack skill/.test(m.text)).re, 'point');
+  session.send({ t: 'sys', kind: 'info', text: 'bertil joined the game.' });
+  await until('told', () => sys(/bertil/));
+  assert.equal(p.of('sys').find((m) => /bertil/.test(m.text)).re, undefined, 'news is no answer');
+
   // Grizzly Adams' first mission: 10 rats and 5 spiders, counted when you kill them
   const k0 = kitnoOf(ctx, session), first = k0.mission;
   const [[prey1, n1], [prey2, n2]] = k0.mission.kill;

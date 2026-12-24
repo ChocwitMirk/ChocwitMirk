@@ -65,8 +65,9 @@ function loot(session, msg, ctx) {
   body.v++;
   body.creature.loot = body.items;
   const { itemById, countName } = ctx.game['app/game/inventory.js'];
+  const { COIN_VALUE } = ctx.game['app/game/inventory.js'], gold = got.reduce((sum, { id, n }) => sum + n * (COIN_VALUE[id] || 0), 0);
   const names = got.map(({ id, n }) => countName(n, itemById(id).name));
-  session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' : ''}` });
+  session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' : ''}`, ...(gold && { gold }) });
 }
 
 export const messages = {

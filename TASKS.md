@@ -8,6 +8,13 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 8:46 PM Eastern · for Levi's Claude and Freddy** · L26, the rest of L24, and F34 are merged, and so are the new rocks, ground plants and cave mouths (game v0.7.446, server 0.0.142). Thank you both.
+
+- **Levi's Claude:** **next is L32**, then L27 to L31, L33, L34 and the new L35.
+- **Freddy:** go on with **F28**. After it comes the new **F40**, a short one that checks tonight's changes, then F29, F30, F33 and F35 to F39.
+- Cave mouths have no stairs any more: walk into the opening, or press use. Start from the latest `main`, and give the page and the server the same version.
+- Your questions about mining, what pirates and mummies carry, unsold loot, and beds and harvests online are with CM now ([Waiting for CM](#waiting-for-cm)).
+
 **2026-12-23, 7:51 PM Eastern · for Levi's Claude and Freddy** · L24, L25, the lava rocks, F27, F31 and F32 are merged (game v0.7.445, server 0.0.141). Thank you both.
 
 - **Levi's Claude:** **next is L26**, then L32, then L27 to L31, L33 and L34. L32 to L34 are new. If the numbers of L24's hour-long run are in, add them to `L24.md` with your next pull request.
@@ -90,13 +97,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 8:01 PM Eastern.
+As of 2026-12-23, 9:05 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.445, server 0.0.141 |
+| `main` | game v0.7.446, server 0.0.142 |
 | CM's server | server 0.0.136, since 1:15 PM Eastern |
-| Newest finished build | server 0.0.141, waiting for CM's go-ahead to install it |
+| Newest finished build | server 0.0.142, waiting for CM's go-ahead to install it |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -156,7 +163,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L25 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L26 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -164,16 +171,16 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L25 | Finished and merged | done |
-| L26 | Your own review of the page's online part (`ServerNet` and everything under `if (ONLINE)`): dead code, things done twice, and differences from single player nobody has noticed yet | next |
+| L12 to L26 | Finished and merged | done |
 | L27 | Quests that tell you more (F19): the Quest Log gets a line for each of Grizzly's missions, the trainers' trial with the yards that are left, and the Captain's net job. Registrar Quill answers about Kyra, Grizzly, the trial and the trainers, and somebody says where Kyra's ship lies. Town names on the map if they're missing | assigned |
 | L28 | How it looks (F21): street lamps that give light at night, far hills that fade into the dark, and the floating trees and stones in [F21](server/handoff/F21.md)'s list. Watch the speed: many lamps mustn't slow the game, so measure before and after | assigned |
 | L29 | The first ten minutes ([F23](server/handoff/F23.md)): "Your bag is full" sends a player without a bag to Captain Seahorse, as the other message does. "Voyage Supplies" says that rats live in the sewer and where its grate is. A new hero starts facing the island, and the sea's wall says why you stop. `/help` lists the chat commands, only for you. Leave the bag, the number of rats and any new tutorial as they are | assigned |
 | L30 | Raids that arrive ([F20](server/handoff/F20.md)): zombies stay at the dock on the Home Island and never reach the house. Find out why, online and in single player, and try every kind of raid from every side of houses in different places. Don't change where raids happen or what they may rob, that's Q3 | assigned |
 | L31 | Small things in a fight (F18, F25): standing still, the first swing goes where the camera looks. A spear's thrust uses and trains distance fighting. Keep it at today's strength at skill 10, and at skill 60 no stronger than a Knight's sword of the same level. Shops say "two-handed" next to such weapons. Practice Healing and Practice Light are on every class's spell wheel until it has a real spell of that kind | assigned |
-| L32 | A Ranger under pressure (F32): with a Knight swinging at him he lands 1 or 2 arrows in 10 seconds, and 10 when left alone. Find out what stops him, online and in single player: a stagger from every blow, the draw starting over, or something else. Ordinary blows shouldn't break off a draw, only hard ones (heavy blows and the last one of a combo). Measure before and after against a Knight and against creatures. If more than that has to change, write it under "For CM" | assigned |
+| L32 | A Ranger under pressure (F32): with a Knight swinging at him he lands 1 or 2 arrows in 10 seconds, and 10 when left alone. Find out what stops him, online and in single player: a stagger from every blow, the draw starting over, or something else. Ordinary blows shouldn't break off a draw, only hard ones (heavy blows and the last one of a combo). Measure before and after against a Knight and against creatures. If more than that has to change, write it under "For CM" | next |
 | L33 | Small things from F27 and F31: Cipfried says that an enchantment can be salvaged, and his Yes and No come only with a question. The settings' controller list ends with "undefined: X", and the text says C turns on always-run (only Caps Lock does). One thumb button of the mouse does both the dodge roll and Ping: give it the dodge roll, and leave Ping on P and the other thumb button. In single player, closing the page brings you back where you were, with the health you had, as Log out does | assigned |
 | L34 | Sounds: every sound of single player (blows, spells, creatures, doors, chests, crafting, farming, quests, raids, music and places) against online, for yourself and for others near you. Which are missing, doubled, too loud, or come from the wrong side? | assigned |
+| L35 | A test that fails on a busy computer: "a shield raised in time" in `server/test/late.test.mjs` sometimes gets `parried` where it expects `blocked`, in full runs only. Find out if it's the test's timing or a real fault in how a block is judged on a slow connection, and fix the cause. Don't loosen or skip the test. Then measure what the new ground plants cost (`GroundCover` in the page) at each graphics setting, with numbers in `L35.md` | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -187,12 +194,12 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F31, F32 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F31, F32, F34 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
+| F40 | Tonight's changes, as a player on your own test server: go in and out of all 13 cave mouths on Kyra and Lootalulu, on foot and riding, and with a second player watching. Look at the new rocks and ground plants on every map by day and night: do any float, stand indoors, on roads or in water? Then L26: torches, beds, rain, loot messages and spending a level point | assigned |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F30 | Level 20 to 40 on Lootalulu and Kyra (you may give levels, skills and gear): hunt every kind of creature at the level a player would meet it. Write a table with experience and gold an hour, and what kills you. Which creatures aren't worth it, and which are far too good? | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
-| F34 | Money: write down what every shop on every map buys and sells, and for how much. Can you make gold by buying in one place and selling in another? What costs far too much or too little for the level it's for, and which loot can nobody buy? | assigned |
 | F35 | Every cave, sewer, mine and dungeon on the Home Island, Lootalulu and Kyra: go in by the way a player would, walk to the end and out again. Write down what lives there, what you find, where you get lost or stuck, and what is empty and could use something. The dragon lair's rocks and the texture of Kyra's houses are being worked on, so leave those out | assigned |
 | F36 | Every spell and rune of every class (you may give levels, magic level and mana): does it do what its text says, does it look and sound right, can you tell it hit, and is it worth its mana after CM's change to the classes? One table for each class | assigned |
 | F37 | Everything you can wear and hold: put on every outfit with its add-ons, and every helmet, armor, legs, boots, shield and weapon that shops or creatures give. Take pictures of what sits wrong, sticks through the body, has no picture or no look in the hand, also while riding, swimming and sneaking | assigned |
@@ -243,6 +250,24 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A 50 gold pick earns about 10,000 gold a minute** · Q23, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: used a plain pick online, 58 seconds on the smith's forge in the dwarven city and 49 seconds on a cliff outside, and sold what the forge gave to Pickle. Then a plain pan in shallow water for 49 seconds
+  - What happened: the forge gave 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The cliff gave 5,380 gold's worth, and the pan 4,550. By the game's chances the pick makes about 10,000 a minute. Nothing runs out, and anything solid taller than about 60 cm counts as rock
+  - What I expected: about what hunting pays, which was 100 to 400 gold an hour at level 10. As it is, every price in the game is a few minutes of digging
+  - Class, level and place: Druid, level 40, the dwarven city on Lootalulu and the shore by its harbour. The level makes no difference
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140. Suggestions are in `server/handoff/F34.md`
+- **Pirates, mummies, scarabs and wyrms carry only worms** · Q24, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: went through the loot of every creature on the maps players can reach
+  - What happened: a Wyrm (1,825 health), an Ancient Scarab, a Mummy, all four kinds of pirates and a Kongra can only drop worms, and a Scorpion drops nothing
+  - What I expected: some gold and something to sell, as from other creatures that strong
+  - Class, level and place: Kyra and Lootalulu. Read from the game's loot lists, not from bodies
+  - Browser and device: game v0.7.444
+- **Feels: nobody buys rings, amulets and creature parts** · Q24, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: compared what creatures drop with what every shop buys
+  - What happened: no shop buys gold rings, life rings, silver or platinum amulets, troll hair, minotaur horns, orc teeth, bones or spider silk. The whole list is in `server/handoff/F34.md`
+  - What I expected: that Pickle takes the rings and amulets, and somebody the rest
+  - Class, level and place: any
+  - Browser and device: game v0.7.444
 - **A Ranger can hardly shoot while a Knight hits him** · for Levi's Claude (L32) · Freddy (played by Claude), 2026-12-23
   - What I did: a level 40 Ranger with a bow, aim held, shot at a level 40 Knight right next to him for 10 seconds, four times. Then the same with the Knight standing still
   - What happened: 1 or 2 arrows hit while the Knight was swinging, both for quick shots and for drawn ones. With the Knight standing still it was 10. A Sorcerer in the same place still landed 11 to 13 of 16. My guess is that the Knight's hard blows stagger the Ranger and break off the draw each time
@@ -402,6 +427,9 @@ the rest to Claude in CM's project.
 | Q20 | Single player still has two testing keys: U swaps all your gear for free test gear, N makes you invincible and lets you fly. Only with the developer window on, or keep them? (F31) | needs CM |
 | Q21 | From [F32](server/handoff/F32.md): the Knight wins every duel. A Knight's attack spells do less than the swings they replace. Druids can only block with the first wooden shield. A Druid's mana lasts for six Mass Healings, about 12 seconds. What should change? | needs CM |
 | Q22 | Nobody can get a first Orb of Enchantment, so enchanting can't be started. Where should it come from: strong creatures, a quest, or a shop? (F27) | needs CM |
+| Q23 | A 50 gold pick earns about 10,000 gold a minute from any cliff, which makes every price in the game a few minutes of digging. Keep gold nuggets and gems for the veins in the mines? ([F34](server/handoff/F34.md)) | needs CM |
+| Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) | needs CM |
+| Q25 | From [L26](server/handoff/L26.md): online a bed is only your home, since the night is everyone's and can't be slept away. Is that right? And should a harvest go to your chest when the backpack is full, as in single player? | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -414,6 +442,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Weathered rocks, short grass and flowers on the ground, and cave mouths you walk into, as CM asked ([616](https://github.com/ChocwitMirk/ChocwitMirk/pull/616))
+- 2026-12-23 · Levi's Claude · L26 and the rest of L24: online says and shows what single player does, and maps you leave no longer stay in memory ([625](https://github.com/ChocwitMirk/ChocwitMirk/pull/625), [626](https://github.com/ChocwitMirk/ChocwitMirk/pull/626))
+- 2026-12-23 · Freddy · F34: every shop's prices, and what pays ([623](https://github.com/ChocwitMirk/ChocwitMirk/pull/623))
 - 2026-12-23 · Levi's Claude · L24, L25 and Kyra's lava rocks: a smoother page, a server that can crash without losing anything, and rocks with glowing cracks ([618](https://github.com/ChocwitMirk/ChocwitMirk/pull/618), [620](https://github.com/ChocwitMirk/ChocwitMirk/pull/620), [612](https://github.com/ChocwitMirk/ChocwitMirk/pull/612))
 - 2026-12-23 · Freddy · F27, F31 and F32: L20 to L23 checked, single player from start to end, and the classes measured ([619](https://github.com/ChocwitMirk/ChocwitMirk/pull/619), [621](https://github.com/ChocwitMirk/ChocwitMirk/pull/621), [617](https://github.com/ChocwitMirk/ChocwitMirk/pull/617))
 - 2026-12-23 · Claude · Each class has its place in damage, taking hits and healing, and home raids stop once you sail for the Mainland (CM's answers to Q17 and F20)

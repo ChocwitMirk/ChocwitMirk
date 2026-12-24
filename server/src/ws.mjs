@@ -33,10 +33,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
   function connect(ws, ip) {
     const session = {
       id: nextId++, ws, ip, account: null, character: null, area: null, pos: null,
+      asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
         if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
-        ws.send(JSON.stringify(msg));
+        ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
       close(code = 1000, message = '') {
         end();
@@ -94,10 +95,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       if (!handler) return undefined;   // a good message that this server can't do yet: not the player's fault
       if (!session.character && !BEFORE_ENTER.has(msg.t)) return refused(`"${msg.t}" before entering`);
       if (session.character && msg.t === 'enter') return refused('entering twice');
+      session.asking = msg.t;
       try {
         const done = handler(session, msg, ctx);
         if (typeof done?.then === 'function') done.then(null, (e) => failed(msg.t, e));
-      } catch (e) { failed(msg.t, e); }
+      } catch (e) { failed(msg.t, e); } finally { session.asking = null; }
     });
   }
 
