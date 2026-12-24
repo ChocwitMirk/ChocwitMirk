@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.143 (2026-12-23)
+
+- **L27** Registrar Quill says that you can ask for the way, and the page counts more jobs. Tests check every distance he gives. ([PR 629](https://github.com/ChocwitMirk/ChocwitMirk/pull/629))
+- Kyra's town houses have new walls to walk into, the same as on the page. ([PR 615](https://github.com/ChocwitMirk/ChocwitMirk/pull/615))
+
 ## 0.0.142 (2026-12-23)
 
 - **L26** New: `point` (spend a level point), `piece` op `sleep` (make a bed your home), `farm` `swing`, and `re` and `gold` on `sys`. Torches and lamps light in the hand and go out under the sea (`src/lights.mjs`), rain waters plots by the server's clock, and farming says what it did. ([PR 625](https://github.com/ChocwitMirk/ChocwitMirk/pull/625))

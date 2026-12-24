@@ -97,7 +97,7 @@ export function hqTalk(ctx, session, name, topic) {
       if (lv < HQ.lvl[0]) return { text: `Come back when you are level ${HQ.lvl[0]}. The crown doesn't deed land to children.` };
       if (!yes) return { ask: true, text: 'Land, you say? Every hill here has an owner. But there is one island west of here, uncharted, that the crown will deed to a settler who proves themselves. Will you hear what it takes?' };
       s.step = 1;
-      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. (Quest point earned.)` };
+      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. Ask me about Kyra, Grizzly Adams or the trial if you don't know the way. (Quest point earned.)` };
     }
     if (s.step === 1) {
       const need = [], m = missionsDone(ctx, session);
