@@ -7,7 +7,7 @@
 // size, and CreatureSim.hit on a stand-in ends up in hurt() here.
 //
 // For other pieces, ctx.pvp:
-//   foe(session, id)     the player with that character id as something this player may hit now, or null (and they're told why)
+//   foe(session, id, shot, more)  the player with that character id as something this player may hit now, or null (and they're told why)
 //   foes(session)        everyone near whom this player may hit now, for blows and spells that hit an area
 //   spared(a, b)         why a can't hurt b now, or null
 //   standIn(session)     that player as something CreatureSim.hit can hurt. Ask spared() first
@@ -16,8 +16,10 @@
 //   marked(session)      true with white or red eyes
 
 import { die, raised } from './combat.mjs';
+import { clearShot } from './arrows.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
+import { behind, lately } from './late.mjs';
 import { cardCount } from './quests.mjs';
 import { nearby, place, safe as gettingUp } from './players.mjs';
 import { buffOf } from './spells.mjs';
@@ -51,7 +53,10 @@ export function spared(ctx, a, b) {
   if (b.character.level < level) return `${b.character.name} is below level ${level}, so you can't attack them.`;
   return null;
 }
-const hidden = (ctx, a, b) => ctx.world.hidden(a.area, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, { x: b.pos.x, y: b.pos.y + 1, z: b.pos.z });
+/** `at`: where b stands, or stood */
+const hidden = (ctx, a, b, at = b.pos) => ctx.world.hidden(a.area, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, { x: at.x, y: at.y + 1, z: at.z });
+/** L78: could `a` not see `b` on their screen either, which shows where b was a moment ago? A shot may also come over a low wall */
+const unseen = (ctx, a, b, shot, more) => hidden(ctx, a, b) && lately(b, b.pos, Date.now() / 1000, behind(a, { player: b }) + more).every((p) => hidden(ctx, a, b, p)) && !(shot && clearShot(ctx, a, standIn(b), shot));
 const alive = (s) => !s.dead && s.character.hp > 0;
 /** what the fighting code works with in place of a creature. `rewarded`: a player is worth no experience and has no loot roll. */
 const standIn = (s) => ({ player: s, trail: s.trail, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
@@ -73,10 +78,11 @@ function paced(ctx, session) {
 /** whoever goes for another player can be hurt again too, even if they have only just got up */
 const unsafe = (session) => { session.safeUntil = 0; session.wakes = false; };
 
-function foe(ctx, session, id) {
+/** `shot`: it is shot or thrown, and flies at least so many metres a second. `more`: seconds since it picked them, for what follows its target */
+function foe(ctx, session, id, shot = 0, more = 0) {
   const other = ctx.players.get(id);
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
-  const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way. Move until nothing is between you.' : null);
+  const why = spared(ctx, session, other) ?? (unseen(ctx, session, other, shot, more) ? 'Something is in the way. Move until nothing is between you.' : null);
   if (!why) return paced(ctx, session) ? (unsafe(session), standIn(other)) : null;
   const now = ctx.tick.now / 1000;
   if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
@@ -223,7 +229,7 @@ export function start(ctx) {
     C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg, x, z, opts) : hit.call(this, r, dmg, x, z, opts); };
   }
   const mark = (by, victim) => { by.foughtAt = victim.foughtAt = Date.now(); ctx.emit('player:fight', by, victim); attacked(ctx, by, victim); };
-  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id) => foe(ctx, s, id), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
+  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
   ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
   ctx.on('player:leave', (session) => {
     settle(ctx);                   // someone who dies and pulls the plug has still died
