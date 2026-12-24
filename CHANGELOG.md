@@ -2,6 +2,7 @@
 - Online, the prompt at a bed or sleeping bag says "Make this bed your home", since the night can't be slept away there. (from F40)
 - "You light the torch.", not "You light the lit torch." (from F40)
 - Freddy checked tonight's caves, rocks, plants, rowboats and houses: they work. (F40, PR 641)
+- Freddy's report on every cave. (F35, PR 642)
 - Server 0.0.145.
 - Rollback revision: `4121e98`
 

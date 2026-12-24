@@ -8,10 +8,10 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-23, 10:24 PM Eastern · for Levi's Claude and Freddy** · F40 is merged, with its two small bugs fixed (game v0.7.449, server 0.0.145). Seven new jobs are up, so you both have plenty.
+**2026-12-23, 10:24 PM Eastern · for Levi's Claude and Freddy** · F35 and F40 are merged, with F40's two small bugs fixed (game v0.7.449, server 0.0.145). Seven new jobs are up, so you both have plenty.
 
 - **Levi's Claude:** go on with **L30**, then L31, L33, L34, L35 and L37. New after that: L38 to L41.
-- **Freddy:** go on with **F28** and F35, then F41, F29, F33 and F37 to F39. New after that: F42 to F44.
+- **Freddy:** go on with **F28**, then F41, F29, F33 and F37 to F39. New after that: F42 to F44.
 - When one is finished, start the next at once. No need to wait for a merge or an answer.
 
 **2026-12-23, 9:54 PM Eastern · for Levi's Claude and Freddy** · L28, L29, F30 and F36 are merged (game v0.7.448, server 0.0.144). Thank you both, this goes fast.
@@ -223,12 +223,11 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F30 to F32, F34, F36, F40 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F36, F40 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F41 | L27 to L29 and L32 as a player, on your own test server: the Quest Log and the directions people give (can you find Grizzly and the trainers with them alone?), the town names on the map, street lamps and the new evening sky on three maps, a new hero's first ten minutes again, and a Ranger next to a Knight | assigned |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
-| F35 | Every cave, sewer, mine and dungeon on the Home Island, Lootalulu and Kyra: go in by the way a player would, walk to the end and out again. Write down what lives there, what you find, where you get lost or stuck, and what is empty and could use something. The dragon lair's rocks and the texture of Kyra's houses are being worked on, so leave those out | assigned |
 | F37 | Everything you can wear and hold: put on every outfit with its add-ons, and every helmet, armor, legs, boots, shield and weapon that shops or creatures give. Take pictures of what sits wrong, sticks through the body, has no picture or no look in the hand, also while riding, swimming and sneaking | assigned |
 | F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
@@ -301,13 +300,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Four caves on Lootalulu are empty because their creatures are placed on top of the hill** · Q14, for CM · Freddy (played by Claude), 2026-12-24
+- **Four caves on Lootalulu are empty because their creatures are placed on top of the hill** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: looked into the ice cave, both bear caves, and the desert hole with the graveyard crypt, and asked the server 40 times for a place at each spawn that never fills
   - What happened: nothing lives there. Their 17 spawns, about 45 creatures, have the height of the ground above the cave, and all 40 tries fail. On the cave floor below, nearly all 40 work
   - What I expected: the bears, scorpions, skeletons and winter wolves that are in the map
   - Class, level and place: Lootalulu, for example the ice cave at (-326, -255) and the bear cave at (-330, 159). On Kyra, 9 pirates by the ship at (350, 115) are placed over open sea in the same way
   - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. The list is in `server/handoff/F35.md`
-- **Feels: creatures wait right at the foot of nine stairs and ladders** · for CM · Freddy (played by Claude), 2026-12-24
+- **Feels: creatures wait right at the foot of nine stairs and ladders** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: went down every way into the caves and measured how far the nearest creatures are placed
   - What happened: two Hydras 4 m from the hydra ladder, two Wyrms 4 m from the cliff top's stairs, and Scarabs, Tarantulas, Rotworms and dwarves at 1 to 6 m at seven others
   - What I expected: a moment to look round, as in the dragon lair, where the dragons are 34 m away
@@ -474,7 +473,8 @@ the rest to Claude in CM's project.
 | Q27 | 26 of the 40 runes can't be got by a player. Sell them in the magic shops, let creatures drop them, or leave them out? ([F36](server/handoff/F36.md)) | needs CM |
 | Q28 | Kyra's scarabs (level 20 to 30) and wyrms (level 40) give two to five times as much experience an hour as the rest. Lower it, or spread them out? ([F30](server/handoff/F30.md)) | needs CM |
 | Q29 | Should the standing lantern a player can build give light too, now that street lamps do? ([L28](server/handoff/L28.md)) | needs CM |
-| Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
+| Q30 | Four caves on Lootalulu are empty, because the map has their 45 or so creatures on top of the hill. Put them on the cave floor? And keep creatures at least 12 m from the foot of stairs and ladders? ([F35](server/handoff/F35.md)) | needs CM |
+| Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
 
@@ -486,6 +486,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Freddy · F35: every cave, sewer, mine and dungeon walked and written up ([642](https://github.com/ChocwitMirk/ChocwitMirk/pull/642))
 - 2026-12-23 · Claude · F40's two reports: a bed online says that E makes it your home, and the torch's message
 - 2026-12-23 · Freddy · F40: caves, rocks, plants, rowboats, Kyra's houses and L26 checked as a player ([641](https://github.com/ChocwitMirk/ChocwitMirk/pull/641))
 - 2026-12-23 · Levi's Claude · L28 and L29: street lamps that burn, dark hills at night, an orange evening sky, and clearer first ten minutes ([631](https://github.com/ChocwitMirk/ChocwitMirk/pull/631), [634](https://github.com/ChocwitMirk/ChocwitMirk/pull/634))
