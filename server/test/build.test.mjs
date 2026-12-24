@@ -560,7 +560,7 @@ test('what lies in a house stays, up to 100 things for each owner, and what lies
   assert.ok(!has(inside), 'without the house it is like anything else');
 });
 
-test('L83: what lay on a floor or a table falls when that goes, where everyone sees it and can pick it up', async (t) => {
+test('L83: what lay on a floor falls when that goes, where everyone sees it and can pick it up', async (t) => {
   const db = openDb(':memory:'), clock = { now: 1.7e12 };
   let s = await server(t, db, clock);
   const a = s.player('Anna'); a.give(LOTS);

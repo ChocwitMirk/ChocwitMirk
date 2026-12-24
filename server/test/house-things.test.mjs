@@ -4,9 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGameModules } from '../shared/game-modules.mjs';
+import { decorDef } from '../src/decor.mjs';
 
 const { modules } = loadGameModules(), { Build } = modules['app/game/build.js'], { Carry } = modules['app/game/carry.js'], { World } = modules['app/sim/world.js'];
 
+Object.assign(Object.create(Build.prototype), { pieces: [] }).setDecorApi({ def: decorDef, list: () => [], mesh: () => null, book() {} });
 /** two storeys on 2 x 1 cells, on flat land */
 function house() {
   const b = Object.create(Build.prototype), world = new World(), told = [];
@@ -27,6 +29,13 @@ test('what lay on a floor falls to the one below, what lies on the next one stay
   assert.deepEqual([on, beside, over].map((t) => b.layOn(gone, t)), [true, false, true]);
   const lands = b.thingLands(on); assert.deepEqual([lands.x, lands.z], [0, 0.5]); assert.ok(Math.abs(lands.y - down) < 1e-6);
   const l = b.thingLands(over); assert.ok(Math.abs(l.y - down) < 1e-6 && l.z > -1.2, `inside, beside the wall: ${JSON.stringify(l)}`);
+});
+
+test('what lay on a table comes down when the table does', () => {
+  const { b, told, at, up, down } = house(), table = b.addPiece({ kind: 'decor', d: 'f_table', tier: 'wood', x: 0, y: up, z: 0, a: 0 }), top = b.world.surfaceAt(0, 0.1, up + 1.5).h, t = { x: 0, y: top, z: 0.1 };
+  assert.ok(top > up + 0.2); b.removePiece(at.ceilings[0]); b.fallAround(at.ceilings[0]);
+  assert.ok(Math.abs(table.y - down) < 0.01 && b.layOn(told.flat(), t));
+  assert.ok(Math.abs(b.thingLands(t).y - (top - up + down)) < 0.01, 'on the table again, a storey lower');
 });
 
 test('everything falls with the house, and the page hears of every piece that went', () => {
