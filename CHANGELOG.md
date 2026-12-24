@@ -1,3 +1,12 @@
+## 2026-12-24 15:50 ET · Claude · What the Deck?!: play as any character, and pick who you play against
+CM: "you should be able to play as the bot characters and choose specific bots to play against"
+- **Choose characters** on the menu opens a new screen. Play as your own jester, any of the seven bots or any of the seven other jesters, and tap who sits at the table, bots and jesters mixed. It replaces "Swap bots for jesters", and that old setting carries over.
+- Your character sits by your cards. The choice is remembered, and a rematch or a continued match keeps the same people.
+- **With friends.** Everyone can pick a character, and the host picks the bots for the empty seats. Photos put on other jesters stay in the host's browser.
+- Bots all play equally well; the characters differ only in looks.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new: crew.js)
+- Tested headless in Chrome: desktop, phone and no-3D screens, tables of 3 and 8, saved matches, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+
 ## 2026-12-24 15:47 ET · Claude · Piano Projection: 31 more songs and 8 piano sounds
 "please add more songs and more piano sounds"
 - **Songs.** 37 in all, grouped by level: more well-known tunes, plus 19 whole classical pieces such as Clair de lune, The Entertainer and Für Elise. All are out of copyright.
@@ -13,6 +22,7 @@ CM: "there needs to be an option to take it out of full screen"
 - It works on the bookshelf's player around the game, which is what the website puts in full screen. The bookshelf and the other games are unchanged.
 - Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
 - Tested headless in Chrome from the bookshelf: desktop, two phone sizes and sideways phone, on the menu and in a match, and the game opened on its own page. Not tested on a real phone or in Safari.
+
 - Rollback revision: `4f31e74`
 
 ## 2026-12-24 15:10 ET · Claude · GCA V1 v1.0.124: a natural sprint, hands clear of the body, and everyone starts fresh
