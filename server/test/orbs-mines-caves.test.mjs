@@ -55,3 +55,14 @@ test('the caves of Lootalulu are full, and nothing appears at the foot of the st
     assert.ok(s.clear >= 5, `${s.name} keeps only ${s.clear.toFixed(1)} m clear`);
   }
 });
+
+test('the crypt of Lootalulu warns before you are in it, by the stairs and by the tunnel, and only who it can kill (F48)', () => {
+  const { deadlyAhead } = game['app/game/map-spawns.js'], W = world.get('lootalulu'), way = (link) => W.meta.caveWays.find((w) => w.link === link), P = ([x, z, y]) => ({ x, y, z });
+  const crypt = way('lootalulu-graveyard-crypt'), hole = way('lootalulu-desert-hole');
+  assert.ok(deadlyAhead('lootalulu', P(crypt.a), 30)); assert.ok(deadlyAhead('lootalulu', P(crypt.b), 30));
+  assert.ok(deadlyAhead('lootalulu', { x: 392, y: -10, z: 280 }, 10), 'in the tunnel, 45 metres before it');
+  for (const at of [hole.a, hole.b]) assert.equal(deadlyAhead('lootalulu', P(at), 10), null, 'the desert hole itself is fair');
+  assert.equal(deadlyAhead('lootalulu', { x: 432, y: 12, z: 270 }, 10), null, 'walking past above it');
+  assert.equal(deadlyAhead('lootalulu', P(crypt.b), 40), null); assert.equal(deadlyAhead('newisland', P(crypt.b), 10), null);
+  assert.ok(W.meta.spawns.some((s) => s.creature === 'Ghoul' && Math.hypot(s.pos[0] - 432, s.pos[2] - 300) < 12), 'the dead are still there');
+});

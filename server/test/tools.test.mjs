@@ -42,7 +42,7 @@ test('the talking and the finds are still the game\'s', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf('\n' + from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at)); };
   const text = part('function toolTalk(k) {', '\n}\n') + part('function usePan(it) {', '\n}\n') + part('function useAxe(it) {', '\n}\n') + part("  if (it.use === 'mine') {", '\n  }\n');
   const hash = crypto.createHash('sha256').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '')).digest('hex').slice(0, 16);
-  assert.equal(hash, '4c5d66a2d3dbd2fb', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
+  assert.equal(hash, 'd47c1d44b4a4de1c', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
 });
 
 test('Farmer John upgrades a tool for gold and ore', (t) => {
@@ -66,7 +66,7 @@ test('Cipfried enchants with an orb, salvages, and swaps dust', (t) => {
   s.give([HOE]);
   assert.match(s.talk('Cipfried', 'hi', 'enchant', 'hoe', 'yes'), /You need an Orb/);
   s.give([FT.ORB]);
-  assert.match(s.talk('Cipfried', 'enchant', 'hoe', 'yes'), /The orb shatters/);
+  assert.match(s.talk('Cipfried', 'orb', 'hoe', 'yes'), /The orb shatters.* It is now your [^.]+\. (Common|Uncommon|Rare|Elite|Legendary): [^.]*/);
   assert.equal(s.have(FT.ORB), 0);
   assert.ok(saved().tools.hoe.b.length >= 1);
   s.give([FT.ORB]);

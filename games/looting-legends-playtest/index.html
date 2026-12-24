@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.464 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.466 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5867,7 +5867,7 @@ const FARM_TOOL_GOODS = [
   { id: 40205, name: 'milk', kind: 'food', icon: '🥛', eat: 6, weight: 1.0, desc: 'Fresh from the cow.' },
   { id: 40206, name: 'wool', kind: 'material', icon: '🧶', weight: 0.4 },
   { id: 40207, name: 'magical dust', kind: 'material', icon: '✨', weight: 0.01, desc: 'Left over from salvaging an enchantment. Cipfried swaps 100 for an Orb of Enchantment.' },
-  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Strong creatures drop one now and then. Cipfried on the Mainland enchants with it.' },
+  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Strong creatures drop one now and then. Cipfried, in the dwarven city on Lootalulu, enchants with it.' },
 ];
 const DUST = 40207, ORB = 40208, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
 // v0.7.455 (CM: gold nuggets and gems "only in mine veins"): what any cliff and the shallows give, [chance, item]. A 50 gold pick
@@ -5900,6 +5900,7 @@ const BONUSES = {
   gentle:  { pre: 'Gentle',      suf: 'of Kindness',  kinds: ['pail', 'shears'], v: [0.15, 0.25, 0.35, 0.5, 0.75], say: (v) => `${Math.round(v * 100)}% chance of an extra`, },
 };
 const attrName = (b) => (b.pre ? BONUSES[b.k].pre : BONUSES[b.k].suf);
+const attrSays = (b) => `${RARITY[b.r]}: ${BONUSES[b.k].say(BONUSES[b.k].v[b.r])}`;   // where the name has just been said
 const attrLine = (b) => `${attrName(b)} (${RARITY[b.r]}): ${BONUSES[b.k].say(BONUSES[b.k].v[b.r])}`;
 
 function toolState(L, kind) {
@@ -5968,7 +5969,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { attrSays, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -7749,7 +7750,7 @@ const yesNo = (topic) => [
 ];
 NPCS.Cipfried.answerOnlyWhenAsked = true;   // Yes and No come with his questions
 NPCS.Cipfried.keywords.unshift(
-  TOOL_TOPIC('enchant', ['enchant tool', 'enchant', 'bless tool', 'enchantment'], 'tool-bless'),
+  TOOL_TOPIC('enchant', ['enchant tool', 'enchant', 'bless tool', 'enchantment', 'orb'], 'tool-bless'),
   TOOL_TOPIC('salvage', ['salvage'], 'tool-salvage'),
   { keywords: ['magical dust', 'dust', 'exchange'], action: 'info', topic: 'dust-x', text: '', children: yesNo('dust-x') },
 );
@@ -42536,7 +42537,15 @@ function caveSpawnBlocked(world, veins, spot, spawn) {
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
 }
 
-return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get floorSpot() { return floorSpot; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
+// Places that kill whoever walks on without thinking (F48): a line before you get there. The crypt of Lootalulu has two ways in,
+// the stairs in the graveyard and the long tunnel from the desert hole.
+const DEADLY = [{ area: 'lootalulu', x: 432, z: 300, under: 50, top: [432, 297.4, 7], level: 40,
+  text: 'A cold draught from the crypt. A Necromancer and his dead are waiting there: deadly below level 40.' }];
+/** the deadly place someone of this level is about to walk into, if any */
+const deadlyAhead = (area, P, level) => DEADLY.find((d) => d.area === area && level < d.level
+  && (P.y < 0 ? Math.hypot(P.x - d.x, P.z - d.z) < d.under : Math.hypot(P.x - d.top[0], P.z - d.top[1]) < d.top[2])) || null;
+
+return { deadlyAhead, get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get floorSpot() { return floorSpot; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
 })();
 
 // ===== app/game/build.js
@@ -44861,7 +44870,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.464';   // v0.7.464: houses snap right, things wash ashore (L55), Classic controller layout
+const VERSION = '0.7.466';   // v0.7.466: a warning before the crypt (F48), safe seconds after a reload (M2)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -49868,7 +49877,7 @@ const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge, shore } = __M["app/game/lava-edge.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
-const { floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
+const { deadlyAhead, floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -55615,7 +55624,7 @@ function toolTalk(k) {
     s.b = FT.rollEnchant(kind) || [];
     inv.changed(); syncTools();
     spellFx.heal(chestPos(0), { color: 0xc89bff });
-    return { text: `The orb shatters into light! It is now your ${FT.toolName(L, kind)}. ${s.b.map(FT.attrLine).join('. ')}.` };
+    return { text: `The orb shatters into light! It is now your ${FT.toolName(L, kind)}. ${s.b.map(FT.attrSays).join('. ')}.` };
   }
   if (salvage) {
     if (!s.b.length) return { text: `Your ${name} has no enchantment to salvage.` };
@@ -58165,8 +58174,16 @@ function bagTool(use) {
   return multi;
 }
 // every frame: holes close again; walk onto an open hole and you fall, onto the stairs and you go down (or up)
+const deadlyTold = { place: null, at: -1e9 };   // said once a visit, and again after five minutes
+function warnDeadly() {
+  const d = deadlyAhead(areaKey, ctrl.pos, syncKit().level), now = performance.now();
+  if (!d || (deadlyTold.place === d && now - deadlyTold.at < 300e3)) return;
+  deadlyTold.place = d; deadlyTold.at = now;
+  setTimeout(() => hud.toast(d.text, 6), 1600);   // after "You go down the stairs."
+}
 function updateCaveWays() {
   if (!caveWays.length || health.dead) return;
+  warnDeadly();
   const now = performance.now(), P = ctrl.pos;
   for (const w of caveWays) {
     if (w.openUntil && now >= w.openUntil) { w.openUntil = 0; swapWayModel(w.a, w.a.id); }
@@ -58998,13 +59015,13 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
   for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
   const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
   // what a killed raider had taken: a friend has it, or it was on the body (you get told if a friend takes it later)
-  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
+  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.owner ? (who || 'you') + ' took it back' : g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
   showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
     ...(who && live ? [['Farm', `${who}'s`]] : []),
-    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
+    ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
     [`Stolen from ${who ? who + '\'s' : 'your'} stash`, goods], ...(saved ? [['Got back from the raiders', saved]] : []), ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
-  ], live ? '' : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
+  ], live ? '' : r.live ? (who ? 'You weren\'t there when it ended. This counts the whole house.' : 'You left before it was over.') : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
 }
 function pvpStatus() {
   const e = pvp.eyes('me');
