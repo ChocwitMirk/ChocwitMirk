@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.119</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.120</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28834,22 +28834,25 @@ __M["app/game/vehicles.js"] = (() => {
 // Tuning numbers are at the top (TUNE).
 
 
-const TUNE = {maxSpeed:48,maxReverse:10,accel:15,brake:25,handbrake:7,roll:0.9,drag:0.0035,steer:2.2,steerHigh:0.35,bounce:0.15,enterRange:3.2,camFollow:3.5};
+const TUNE = {maxSpeed:48,maxReverse:10,accel:15,brake:25,handbrake:7,roll:0.9,drag:0.0019,steer:2.2,steerHigh:0.35,bounce:0.15,enterRange:3.2,camFollow:3.5};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const GEAR=[0,.16,.32,.52,.76,1.01];   // v1.0.120: the top of each gear, as a share of top speed
 
 const roadTune={
-  compact:{power:1.04,brakes:1.06,turn:1.12,grip:1,top:.90},
-  sedan:{power:1,brakes:1,turn:1,grip:1,top:1},
-  sport:{power:1.22,brakes:1.10,turn:1.03,grip:1.13,top:1.13},
-  utility:{power:.82,brakes:.90,turn:.83,grip:.93,top:.86},
-  bus:{power:.60,brakes:.76,turn:.64,grip:.86,top:.68},
-  moto:{power:1.3,brakes:1.12,turn:1.6,grip:1.18,top:1.05,fall:14},   // v1.0.81: the motorcycle (v1.0.82: turns tighter)
+  // v1.0.120: every car used to jump off the line (0 to 100 km/h in about 2.5 s, a family sedan too), so none of them had any weight.
+  // Now they pull like GTA's: a sedan takes about 5 s, a sports car a bit over 3, a van or a truck its time; roll = how far the body leans
+  compact:{power:.66,brakes:1.02,turn:1.12,grip:1,top:.90,roll:1.05},
+  sedan:{power:.66,brakes:1,turn:1,grip:1,top:1,roll:1.15},
+  sport:{power:.92,brakes:1.12,turn:1.05,grip:1.15,top:1.15,roll:.7},
+  utility:{power:.58,brakes:.90,turn:.88,grip:.92,top:.84,roll:1.35},
+  bus:{power:.46,brakes:.76,turn:.66,grip:.86,top:.66,roll:1.3},
+  moto:{power:1.2,brakes:1.12,turn:1.6,grip:1.18,top:1.05,fall:14},   // v1.0.81: the motorcycle (v1.0.82: turns tighter)
   dozer:{power:1.6,brakes:1.6,turn:.95,grip:1.7,top:.27},              // v1.0.85: the bulldozer (slow, strong, grips anywhere)
   digger:{power:1.3,brakes:1.6,turn:.85,grip:1.7,top:.22},             // v1.0.85: the excavator
-  firetruck:{power:.85,brakes:.9,turn:.72,grip:.95,top:.8},            // v1.0.85: the fire truck
+  firetruck:{power:.6,brakes:.9,turn:.72,grip:.95,top:.8,roll:1.2},            // v1.0.85: the fire truck
   forklift:{power:.9,brakes:1.4,turn:1.55,grip:1.4,top:.42},           // v1.0.86: the forklift (slow, turns on the spot)
-  monster:{power:1.15,brakes:1.05,turn:.92,grip:1.3,top:.9},          // v1.0.89: the Blue Flame monster trucks (grip on grass and dirt too)
+  monster:{power:.95,brakes:1.05,turn:.95,grip:1.2,top:.85,roll:1.6},          // v1.0.89: the Blue Flame monster trucks (grip on grass and dirt too)
   tank:{power:1.5,brakes:1.6,turn:1.1,grip:1.8,top:.42},               // v1.0.89: the battle tank (slow, strong, turns on its tracks)
   dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
@@ -28860,16 +28863,61 @@ const gcaWheels=(()=>{
 // to the body (Meshy), the tread touching the ground gives each wheel's place and a circle fitted to the tyre's underside
 // gives its size; the triangles inside that circle become the wheel. The pieces are shared by every copy of a model.
 const cache=new Map();
-const SKIP=/^(tank|dozer|digger)$/;
+const SKIP=/^(dozer|digger)$/;
+// v1.0.120 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
+// the uploads are one lumpy mesh each, and the finder above got sizes and centres wrong on many of them (torn, wobbling tyres,
+// a different size at every corner). Their wheels are measured by hand now, from a straight side view: [along, height, radius]
+// in metres at the size they're sold on the lot, the same left and right. rim = how much of the radius is rim; the rest is a
+// clean round tyre laid over the lumpy one.
+const KNOWN={
+  sunset_racer:{w:[[.963,.45,.445],[-.99,.45,.445]],rim:.74},turbo_sunset:{w:[[1.068,.48,.475],[-1.138,.48,.475]],rim:.8},
+  neon_drift:{w:[[1.065,.435,.43],[-1.038,.43,.425]],rim:.7},vaporwave:{w:[[1.038,.39,.39],[-.989,.395,.395]],rim:.82},
+  samurai:{w:[[1.093,.475,.475],[-1.036,.48,.48]],rim:.66,lugs:1},
+  monster_a:{w:[[1.583,.8,.8],[-1.404,.8,.8]],rim:.52,knob:1},monster_b:{w:[[1.388,.77,.77],[-1.51,.77,.77]],rim:.46,knob:1},
+  trailblazer:{w:[[1.24,.44,.44],[-1.042,.44,.44]],rim:.62,built:1,paint:0x8b9097,knob:1},ironhide:{w:[[1.051,.48,.48],[-1.263,.48,.48]],rim:.74},
+  green_pickup:{w:[[1.593,.395,.395],[-1.295,.395,.395]],rim:.5,lugs:1},
+  cement_mixer:{w:[[1.909,.51,.51],[-.583,.51,.51],[-1.676,.51,.51]],rim:.8},
+  tank:{w:[[1.06,.48,.3],[.26,.48,.3],[-.5,.48,.3],[-1.24,.48,.3],[-2,.48,.3]],track:1},
+  golden_sentinel:{w:[[.738,.32,.308],[-.749,.335,.3]]},track_beast:{w:[[.731,.305,.3],[-.636,.3,.305]]},
+  unicron:{w:[[.831,.355,.352],[-.825,.287,.288]]},dirt_bike:{w:[[.715,.337,.327],[-.736,.3,.3]]}};
+const BUILT={'gca-pickup':{rim:.6,paint:0xc9ced4},'gca-firetruck':{rim:.62,paint:0xd8dde2},'gca-forklift':{rim:.6,paint:0xf1f3f5,rearSteer:1}};
+const knownOf=c=>{const m=/^gca-meshy-(.+)$/.exec(c.carId||'');return m?KNOWN[m[1]]:null;};
+// ---------- clean wheels: a round tyre (knobbly on the trucks) and, where the model has no rim worth keeping, a five-spoke rim ----------
+const MT={},geoCache=new Map();
+const mat=(k,o)=>MT[k]||(MT[k]=new THREE.MeshStandardMaterial(o));
+const tyreMat=()=>mat('tyre',{color:0x17181b,roughness:.92,metalness:0,name:'gca tyre'}),wellMat=()=>mat('well',{color:0x08090a,roughness:1,metalness:0,name:'gca wheel well'});
+const rimMat=h=>mat('rim'+h,{color:h,roughness:.32,metalness:.6,name:'gca wheel rim'});
+function merge(list){const P=[],N=[];for(let g of list){if(g.index)g=g.toNonIndexed();P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));o.computeBoundingSphere();return o;}
+/** all wheel parts turn round X; +X is the outside of the car */
+function tyreGeo(r,rim,w,knob){const k='t'+[r,rim,w,knob].join();if(geoCache.has(k))return geoCache.get(k);
+  const R=r*(knob?.975:1.015),i=r*rim,h=w/2,pts=[[i,-h*.86],[i+(R-i)*.12,-h],[i+(R-i)*.7,-h*1.02],[R*.975,-h*.86],[R,-h*.6],[R,h*.6],[R*.975,h*.86],[i+(R-i)*.7,h*1.02],[i+(R-i)*.12,h],[i,h*.86],[i,-h*.86]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const L=[new THREE.LatheGeometry(pts,36).rotateZ(-Math.PI/2)];
+  if(knob){const n=22;for(let q=0;q<n;q++)for(const s of [-1,1])L.push(new THREE.BoxGeometry(w*.5,r*.07,r*.13).rotateY(s*.35).translate(s*w*.26,r*.985,0).rotateX((q+(s>0?.5:0))/n*Math.PI*2));}
+  const g=merge(L);geoCache.set(k,g);return g;}
+function rimGeo(r,rim,w,lugsOnly){const k='r'+[r,rim,w,lugsOnly].join();if(geoCache.has(k))return geoCache.get(k);
+  const i=r*rim,h=w/2,L=[];
+  if(!lugsOnly){L.push(new THREE.TorusGeometry(i*.97,r*.035,6,32).rotateY(Math.PI/2).translate(h*.92,0,0),new THREE.CylinderGeometry(i*.2,i*.24,w*.2,16).rotateZ(-Math.PI/2).translate(h*.72,0,0));
+    for(let q=0;q<5;q++)L.push(new THREE.BoxGeometry(w*.14,i*.86,i*.2).translate(h*.72,i*.52,0).rotateX(q/5*Math.PI*2));}
+  for(let q=0;q<5;q++)L.push(new THREE.CylinderGeometry(i*.055,i*.055,w*.09,6).rotateZ(Math.PI/2).translate(h*(lugsOnly?1.03:.95),i*(lugsOnly?.5:.32),0).rotateX((q+.5)/5*Math.PI*2));
+  const g=merge(L);geoCache.set(k,g);return g;}
+function dress(p,w,o,yaw){   // put the clean parts on wheel group p
+  const g=new THREE.Group();g.rotation.y=yaw+(w.side<0?Math.PI:0);const add=(G,m)=>{const me=new THREE.Mesh(G,m);me.castShadow=me.receiveShadow=true;me.name='gca wheel';g.add(me);return me;};
+  const r=+w.r.toFixed(3),wd=+Math.max(.14,w.w+.03).toFixed(3);
+  add(tyreGeo(r,o.rim,wd,o.knob?1:0),tyreMat());
+  if(o.built){add(new THREE.CylinderGeometry(r*o.rim*1.02,r*o.rim*1.02,wd*.5,24).rotateZ(Math.PI/2),wellMat());add(rimGeo(r,o.rim,wd,false),rimMat(o.paint||0xc9ced4));}
+  else if(o.lugs)add(rimGeo(r,o.rim,wd,true),wellMat());
+  p.add(g);}
 function frameOf(c){return c.moto&&c.moto.L?c.moto.L:c.obj;}
-function analyse(frame,fwdYaw,single){
+function analyse(frame,fwdYaw,single,known){
   frame.updateMatrixWorld(true);
   const inv=new THREE.Matrix4().copy(frame.matrixWorld).invert(),meshes=[];
-  frame.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||Array.isArray(m.material)||(m.geometry.groups&&m.geometry.groups.length>1))return;
+  frame.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||Array.isArray(m.material))return;   // v1.0.120: a cylinder has draw groups but one material; those used to be skipped, so the fire trucks', forklift's and pickup's wheels never turned
+    if(m.name==='gca wheel'||(m.parent&&m.parent.name==='gcaCarLights'))return;
     for(let p=m.parent;p&&p!==frame;p=p.parent)if(p.userData&&p.userData.gcaWheel)return;
     meshes.push({m,rel:new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld)});});
   if(!meshes.length)return null;
-  const key=fwdYaw.toFixed(3)+(single?'s':'')+'|'+meshes.map(o=>o.m.geometry.uuid+':'+o.rel.elements.map(v=>v.toFixed(3)).join(',')).join('|');
+  const key=fwdYaw.toFixed(3)+(single?'s':'')+(known?'k':'')+'|'+meshes.map(o=>o.m.geometry.uuid+':'+o.rel.elements.map(v=>v.toFixed(3)).join(',')).join('|');
   if(cache.has(key))return {res:cache.get(key),meshes};
   const fx=Math.sin(fwdYaw),fz=Math.cos(fwdYaw);
   // every vertex in frame space, as (l along the nose, a across, y up)
@@ -28881,8 +28929,15 @@ function analyse(frame,fwdYaw,single){
   const H=maxY-minY,LS=maxL-minL,AS=maxA-minA;if(!(H>1e-6&&LS>1e-6))return null;
   const vi=(d,t,k)=>d.idx?d.idx[t*3+k]:t*3+k;
   let wheels=[];
+  if(known){   // v1.0.120: measured by hand: take the tyre's width from its tread, then cut what lies inside the wheel's circle
+    const mid=(minA+maxA)/2;
+    for(const [l,y,r] of known.w)for(const side of single?[0]:[-1,1]){let a0=1e9,a1=-1e9;const as=[];
+      for(const d of data)for(let i=0;i<d.L.length;i+=3){const a=d.L[i+2];if(side&&(a-mid)*side<.25*(maxA-mid))continue;if(!side&&Math.abs(a-mid)>.14)continue;const q=Math.hypot(d.L[i]-l,d.L[i+1]-y);if(q>r*.86&&q<r*1.06&&d.L[i+1]<y-r*.3)as.push(a);}
+      if(as.length<6)continue;as.sort((p,q)=>p-q);a0=as[Math.floor(as.length*.02)];a1=as[Math.floor(as.length*.98)];
+      wheels.push({l,y,r,a0,a1,side,cut:true,known:true});}
+  }
   // 1) separate round pieces touching the ground
-  for(const d of data){
+  if(!known)for(const d of data){
     const n=d.L.length/3,eps=Math.max(LS,H)*1e-4,map=new Map(),wid=new Int32Array(n);
     for(let i=0;i<n;i++){const k=Math.round(d.L[i*3]/eps)+','+Math.round(d.L[i*3+1]/eps)+','+Math.round(d.L[i*3+2]/eps);let w=map.get(k);if(w===undefined){w=map.size;map.set(k,w);}wid[i]=w;}
     const par=new Int32Array(map.size);for(let i=0;i<par.length;i++)par[i]=i;
@@ -28892,12 +28947,12 @@ function analyse(frame,fwdYaw,single){
     for(let t=0;t<d.tc;t++){const r=fd(wid[vi(d,t,0)]);let c=comps.get(r);if(!c){c={tris:[],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};comps.set(r,c);}c.tris.push(t);
       for(let k=0;k<3;k++){const q=vi(d,t,k)*3;for(let j=0;j<3;j++){const x=d.L[q+j];if(x<c.mn[j])c.mn[j]=x;if(x>c.mx[j])c.mx[j]=x;}}}
     d.comps=[...comps.values()];}
-  for(const d of data)for(const c of d.comps){
+  if(!known)for(const d of data)for(const c of d.comps){
     const el=c.mx[0]-c.mn[0],ey=c.mx[1]-c.mn[1],ea=c.mx[2]-c.mn[2];
     if(c.tris.length<8||ey<.12*H||ey>.8*H||Math.abs(el-ey)>.25*ey||ea>1.2*ey||ea<.04*ey||c.mn[1]>minY+.08*H||el>.5*LS)continue;
     wheels.push({l:(c.mn[0]+c.mx[0])/2,y:(c.mn[1]+c.mx[1])/2,a0:c.mn[2],a1:c.mx[2],r:(el+ey)/4,parts:[{d,tris:c.tris}],own:c});}
   for(let i=0;i<wheels.length;i++)for(let j=wheels.length-1;j>i;j--){const A=wheels[i],B=wheels[j];if(Math.hypot(A.l-B.l,A.y-B.y)<Math.max(A.r,B.r)*.5&&A.a0<B.a1+A.r*.3&&B.a0<A.a1+A.r*.3){if(B.r>A.r){A.l=B.l;A.y=B.y;A.r=B.r;}A.a0=Math.min(A.a0,B.a0);A.a1=Math.max(A.a1,B.a1);A.parts.push(...B.parts);A.owns=(A.owns||[A.own]).concat(B.own);wheels.splice(j,1);}}
-  {
+  if(!known){
     // hubs and rims: smaller pieces inside a wheel
     for(const d of data)for(const c of d.comps){if(wheels.some(w=>w.own===c||(w.owns&&w.owns.includes(c))))continue;
       const cl=(c.mn[0]+c.mx[0])/2,cy=(c.mn[1]+c.mx[1])/2;
@@ -28909,7 +28964,7 @@ function analyse(frame,fwdYaw,single){
     // 2) tyres fused to the body: on each side (bikes: the one track), the underside seen from the side dips into a circle at
     // each tyre; fit circles to those dips, then cut every triangle inside a circle (and across the tread) out as that wheel
     const mid=(minA+maxA)/2,NB=120,bw=LS/NB,found=wheels.length;
-    for(const side of single?[0]:[-1,1]){
+    for(const side of known?[]:single?[0]:[-1,1]){
       const low=new Float32Array(NB).fill(1e9);
       for(const d of data)for(let i=0;i<d.L.length;i+=3){if(side&&(d.L[i+2]-mid)*side<0)continue;if(!side&&Math.abs(d.L[i+2]-mid)>.12*AS)continue;const b=Math.min(NB-1,Math.floor((d.L[i]-minL)/bw));if(d.L[i+1]<low[b])low[b]=d.L[i+1];}
       const used=new Uint8Array(NB);
@@ -28932,9 +28987,10 @@ function analyse(frame,fwdYaw,single){
     for(const w of wheels){if(!w.cut)continue;
       const wd=w.a1-w.a0;
       const lo=!w.side?w.a0-.1*w.r:w.side>0?w.a0-.3*wd:-1e9,hi=!w.side?w.a1+.1*w.r:w.side>0?1e9:w.a1+.3*wd,R2=(w.r*1.04)**2;
+      if(w.known){const m=known.track?.05:single?.012:.04;w.lo=w.side<0?-1e9:w.a0-m;w.hi=w.side>0?1e9:w.a1+m;if(known.track){w.lo=w.a0-m;w.hi=w.a1+m;if(w.side>0)w.hi=1e9;else w.lo=-1e9;}}
       w.parts=[];
       for(const d of data){const tris=[];
-        for(let t=0;t<d.tc;t++){let ok=true;for(let k=0;k<3&&ok;k++){const q=vi(d,t,k)*3,dl=d.L[q]-w.l,dy=d.L[q+1]-w.y,a=d.L[q+2];if(dl*dl+dy*dy>R2||a<lo||a>hi)ok=false;}if(ok)tris.push(t);}
+        for(let t=0;t<d.tc;t++){let ok=true;for(let k=0;k<3&&ok;k++){const q=vi(d,t,k)*3,dl=d.L[q]-w.l,dy=d.L[q+1]-w.y,a=d.L[q+2];if(dl*dl+dy*dy>R2||a<(w.lo??lo)||a>(w.hi??hi))ok=false;}if(ok)tris.push(t);}
         if(tris.length)w.parts.push({d,tris});}}
     wheels=wheels.filter(w=>w.parts.length);
   }
@@ -28949,53 +29005,103 @@ function analyse(frame,fwdYaw,single){
     out.body.set(data.indexOf(d),geo(d.o.m.geometry,keep));}
   for(const w of wheels){
     const c=new THREE.Vector3(w.l*fx+((w.a0+w.a1)/2)*fz,w.y,w.l*fz-((w.a0+w.a1)/2)*fx);
-    out.wheels.push({c:c.toArray(),r:w.r,front:w.l>lc,parts:w.parts.map(p=>({mi:data.indexOf(p.d),geo:geo(p.d.o.m.geometry,p.tris.flatMap(t=>[vi(p.d,t,0),vi(p.d,t,1),vi(p.d,t,2)]))}))});}
+    out.wheels.push({c:c.toArray(),r:w.r,w:w.a1-w.a0,side:Math.sign((w.a0+w.a1)/2-(minA+maxA)/2)||1,l:w.l,front:w.l>lc,parts:w.parts.map(p=>({mi:data.indexOf(p.d),geo:geo(p.d.o.m.geometry,p.tris.flatMap(t=>[vi(p.d,t,0),vi(p.d,t,1),vi(p.d,t,2)]))}))});}
   cache.set(key,out);return {res:out,meshes};}
 function geo(src,ix){const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);
   g.setIndex(ix);g.computeBoundingBox();g.computeBoundingSphere();return g;}
 /** find (or cut out) the wheels of a vehicle; c.obj (c.moto.L for a bike), c.axisYaw */
 function rig(c){
   c._whObj=c.obj;c._whMoto=c.moto;c._wh=null;
-  if(!c.obj||SKIP.test(c.family||'')||c.vclass==='tank'||(c.moto&&c.moto.wheels&&c.moto.wheels.length))return;
+  if(!c.obj||SKIP.test(c.family||'')||(c.moto&&c.moto.wheels&&c.moto.wheels.length))return;
   const frame=frameOf(c);if(!frame)return;
   // a copy of a car that already has its wheels (traffic copies a parked car's model)
   const have=frame.children.filter(o=>o.userData&&o.userData.gcaWheel);
   if(!have.length){
-    let A=null;try{A=analyse(frame,c.axisYaw||0,!!c.moto);}catch(e){console.warn('GCA wheels:',e);return;}
+    let A=null;const K=knownOf(c),B=BUILT[c.carId];if(c.family==='tank'&&!K)return;
+    try{A=analyse(frame,c.axisYaw||0,!!c.moto||/^(moto|dirt)$/.test(c.family||''),K);}catch(e){console.warn('GCA wheels:',e);return;}
     if(!A||!A.res)return;const R=A.res;
     R.body.forEach((g,mi)=>{A.meshes[mi].m.geometry=g;});
-    for(const w of R.wheels){const p=new THREE.Group();p.position.fromArray(w.c);p.userData={gcaWheel:1,r:w.r,front:w.front?1:0};p.name='wheel';
-      for(const part of w.parts){const M=A.meshes[part.mi],off=new THREE.Group();off.matrixAutoUpdate=false;
+    for(const w of R.wheels){const p=new THREE.Group();p.position.fromArray(w.c);p.userData={gcaWheel:1,r:w.r,front:B&&B.rearSteer?(w.front?0:-1):K&&K.track?0:w.front?1:0,rear:w.front?0:1};p.name='wheel';
+      if(B)dress(p,w,{...B,built:1},c.axisYaw||0);else if(K&&K.rim)dress(p,w,K,c.axisYaw||0);
+      if(!B&&!(K&&K.built))for(const part of w.parts){const M=A.meshes[part.mi],off=new THREE.Group();off.matrixAutoUpdate=false;
         off.matrix.makeTranslation(-w.c[0],-w.c[1],-w.c[2]).multiply(M.rel);
         const m=new THREE.Mesh(part.geo,M.m.material);m.name=M.m.name;m.castShadow=M.m.castShadow;m.receiveShadow=M.m.receiveShadow;Object.assign(m.userData,M.m.userData);
         off.add(m);p.add(off);}
       frame.add(p);have.push(p);}}
   if(!have.length)return;
   const a=c.axisYaw||0;
-  c._wh={list:have,axis:new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),spin:0,px:c.x,pz:c.z};}
-const qS=new THREE.Quaternion(),qY=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
-/** after a car moves: roll the wheels by the distance it went; front wheels follow the steering when you drive */
+  c._wh={list:have,axis:new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),ang:have.map(()=>0),home:have.map(p=>p.userData.home?new THREE.Vector3().fromArray(p.userData.home):p.position.clone()),px:c.x,pz:c.z,ph:c.heading,st:0,droop:0};
+  have.forEach((p,i)=>{p.userData.home=c._wh.home[i].toArray();});}
+const qS=new THREE.Quaternion(),qY=new THREE.Quaternion(),qB=new THREE.Quaternion(),qG=new THREE.Quaternion(),eG=new THREE.Euler(),vW=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+/** v1.0.120, after a car moves: every wheel rolls by the distance the car went over the ground (the handbrake locks the rear ones, a
+ *  hard launch spins them), the front ones point where the car is steering (yours, traffic's and the police's), and all of them stay
+ *  on the road while the body leans, dives and squats on its springs above them */
 function spin(c,driving){
   if(c._whWait)return;
   if(c._whObj!==c.obj||c._whMoto!==c.moto)rig(c);
   const W=c._wh;if(!W)return;
-  const dx=c.x-W.px,dz=c.z-W.pz;W.px=c.x;W.pz=c.z;
-  const d=dx*Math.sin(c.heading)+dz*Math.cos(c.heading);
-  const s=(c.obj.scale.x||1)*(c.moto&&c.moto.L?c.moto.L.scale.x||1:1);
-  if(Math.abs(d)<6)W.spin=(W.spin+d/(W.list[0].userData.r*s))%(Math.PI*2);
-  const st=driving&&!c.moto?-(c.steerNow||0)*.45:0;
-  for(const p of W.list){qS.setFromAxisAngle(W.axis,W.spin*(W.list[0].userData.r/p.userData.r));
-    if(p.userData.front&&st){qY.setFromAxisAngle(UP,st);p.quaternion.multiplyQuaternions(qY,qS);}else p.quaternion.copy(qS);}}
+  const dx=c.x-W.px,dz=c.z-W.pz,dh=Math.atan2(Math.sin(c.heading-W.ph),Math.cos(c.heading-W.ph));W.px=c.x;W.pz=c.z;W.ph=c.heading;
+  let d=dx*Math.sin(c.heading)+dz*Math.cos(c.heading);if(!(Math.abs(d)<6))d=0;
+  const slip=c._slipD||0;c._slipD=0;
+  const sy=c.obj.scale.y*(c.moto&&c.moto.L?c.moto.L.scale.y||1:1)||1;
+  if(driving)W.st=c._delta||0;
+  else if(Math.abs(d)>.002){const t=Math.max(-.55,Math.min(.55,Math.atan(dh*(c.len||4.4)*.6/d)));W.st+=(t-W.st)*Math.min(1,Math.abs(d)*.9);}
+  const st=c.moto?W.st*.35:W.st;
+  // the ground's tilt as the body sees it: turns the wheels back out of the body's lean
+  const lean=!c.moto&&(Math.abs(c.pitch||0)+Math.abs(c.roll||0)+Math.abs(c.shockPitch||0)+Math.abs(c.shockRoll||0)>.001),a=c.axisYaw||0;
+  if(lean&&!c.air){const P=c.gP||0,Ro=c.gR||0;eG.set(P*Math.cos(a)-Ro*Math.sin(a),c.heading-a,Ro*Math.cos(a)+P*Math.sin(a),'YXZ');qG.setFromEuler(eG);qB.copy(c.obj.quaternion).invert().multiply(qG);}
+  W.droop+=((c.air?.11:0)-W.droop)*.2;
+  for(let i=0;i<W.list.length;i++){const p=W.list[i],r=p.userData.r,H=W.home[i];
+    const lock=driving&&c.hbOn&&p.userData.rear&&Math.abs(c.speed)>1;
+    W.ang[i]=(W.ang[i]+(lock?0:d+(p.userData.rear?slip:0))/(r*sy))%(Math.PI*2);
+    qS.setFromAxisAngle(W.axis,W.ang[i]);
+    if(p.userData.front&&st){qY.setFromAxisAngle(UP,st*p.userData.front);p.quaternion.multiplyQuaternions(qY,qS);}else p.quaternion.copy(qS);
+    if(c.moto)continue;
+    let y=H.y;if(lean&&!c.air){vW.copy(H).multiply(c.obj.scale).applyQuaternion(qB);y=H.y+Math.max(-.3*r,Math.min(.3*r,vW.y/c.obj.scale.y-H.y));p.quaternion.premultiply(qB);}
+    p.position.set(H.x,y-W.droop/sy,H.z);}}
 return {rig,spin};
 })();
 globalThis.gcaWheels=gcaWheels;
-// v1.0.109: cleaner paint, glass and lamps on every car, and passenger cars that are not wider than they should be.
+// v1.0.120 (owner: "All of the vehicles need cleaned up a lot. All the tires need to move properly, and the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): 
+// paint: the City Pack cars share one little palette picture, and their black was so black that a black car was a flat hole; it is
+// lifted to a dark paint that catches the light. Lamps: v1.0.109 hung four glowing boxes on every car at a guessed height, so they
+// floated in front of and behind most of them. Those are gone: the models' own headlights show, and the brake lamps are now found by
+// feeling for the back of the body, so they sit flush on it. They glow when a car brakes (gcaDriveFx).
+const lampCache=new Map(),LAMP={off:new THREE.MeshStandardMaterial({color:0x7a0d0d,emissive:0xff1408,emissiveIntensity:.18,roughness:.25,metalness:.1,name:'gca lamp'}),
+  on:new THREE.MeshStandardMaterial({color:0xe00000,emissive:0xff0600,emissiveIntensity:1.15,roughness:.25,metalness:.1,name:'gca lamp'}),
+  rev:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff6e0,emissiveIntensity:1.6,roughness:.25,metalness:.1,name:'gca lamp'})};
+function lampSpots(c){
+  const key=(c.carId||'')+'|'+(c.len||0).toFixed(2);if(c.carId&&lampCache.has(key))return lampCache.get(key);
+  const o=c.obj,par=o.parent,keep=[o.position.clone(),o.quaternion.clone()],out=[];
+  if(par)par.remove(o);
+  try{
+    o.position.set(0,0,0);o.rotation.set(0,-(c.axisYaw||0),0);o.updateMatrixWorld(true);
+    const rc=new THREE.Raycaster(),L=c.len||4.4,W=c.wid||1.9,box=new THREE.Box3().setFromObject(o),H=box.max.y,big=c.family==='monster';rc.layers.enableAll();rc.far=L*.75;
+    const at=(x,y)=>{rc.set(new THREE.Vector3(x,y,-L*.5-.6),new THREE.Vector3(0,0,1));const h=rc.intersectObject(o,true).find(q=>q.object.visible&&q.face);if(!h)return null;
+      const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);return h.point.z<-L*.34&&n.z<-.55?h.point.z:null;};
+    // the model's own tail lamps: feel over the back of the car for red or orange paint
+    {const px=new Map(),tint=h=>{const m=Array.isArray(h.object.material)?h.object.material[0]:h.object.material,im=m&&m.map&&m.map.image;if(!im||!h.uv)return null;
+        let d=px.get(im);if(!d){const w=Math.min(512,im.width),hh=Math.min(512,im.height),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,hh);d={w,h:hh,a:g.getImageData(0,0,w,hh).data};px.set(im,d);}
+        const uv=m.map.transformUv(h.uv.clone()),x=Math.min(d.w-1,Math.max(0,Math.floor(uv.x*d.w))),y=Math.min(d.h-1,Math.max(0,Math.floor(uv.y*d.h))),i=(y*d.w+x)*4;return [d.a[i],d.a[i+1],d.a[i+2]];};
+      const S=[];let seen=0;const sx=W*.036,sy=.06;for(let x=W*.12;x<=W*.49;x+=sx)for(let y=big?H*.52:Math.max(.36,H*.24);y<=(big?H*.76:Math.min(1.75,H*.72));y+=sy){
+        rc.set(new THREE.Vector3(x,y,-L*.5-.6),new THREE.Vector3(0,0,1));const h=rc.intersectObject(o,true).find(q=>q.object.visible&&q.face);if(!h||h.point.z>-L*.32)continue;seen++;
+        let t=null;try{t=tint(h);}catch(_){}if(t&&t[0]>140&&t[1]<t[0]*.62&&t[2]<t[0]*.45)S.push([x,y,h.point.z]);}
+      if(S.length>=2&&S.length<seen*.22){S.sort((a,b)=>a[0]-b[0]);const med=[0,1].map(k=>S.map(q=>q[k]).sort((a,b)=>a-b)[S.length>>1]),N=S.filter(q=>Math.abs(q[0]-med[0])<.22&&Math.abs(q[1]-med[1])<.2);
+        const lo=k=>Math.min(...N.map(q=>q[k])),hi=k=>Math.max(...N.map(q=>q[k])),cx=(lo(0)+hi(0))/2,cy=(lo(1)+hi(1))/2,w=Math.min(.3,hi(0)-lo(0)+sx),h=Math.min(.24,hi(1)-lo(1)+sy);
+        if(N.length>=2){out.own=true;out.push([-cx,cy,lo(2),w,h],[cx,cy,lo(2),w,h]);}}}
+    let best=null;
+    if(!out.length)for(let y=big?H*.52:Math.max(.42,H*.3);y<=(big?H*.76:Math.min(1.45,H*.66))&&!best;y+=.05)for(const u of [.38,.34,.3,.25]){
+      const z=[-1,1].map(s=>at(s*W*u,y)),e=[-1,1].map(s=>at(s*(W*u-.13),y+.045)),q=[-1,1].map(s=>at(s*(W*u+.13),y-.045));
+      if([...z,...e,...q].every(v=>v!=null)&&Math.abs(z[0]-z[1])<.08&&[0,1].every(i=>Math.abs(z[i]-e[i])<.07&&Math.abs(z[i]-q[i])<.09)){best={x:W*u,y,z};break;}}
+    if(best)out.push([-best.x,best.y,best.z[0]],[best.x,best.y,best.z[1]]);
+  }finally{o.position.copy(keep[0]);o.quaternion.copy(keep[1]);if(par)par.add(o);o.updateMatrixWorld(true);}
+  if(c.carId)lampCache.set(key,out);return out;}
 function gcaPolishCar(c){
   if(!c||!c.obj||c._polished)return;
   c._polished=true;
-  const fam=c.family||'sedan';
-  if(/^(sedan|compact|sport)$/.test(fam)&&c.len>2.4&&c.wid>c.len*.50){
-    const target=c.len*.46,k=target/c.wid,side=Math.abs(Math.sin(c.axisYaw||0))>.5;
+  const fam=c.family||'sedan',pack=/citypack-vehicles/.test(c.carId||'');
+  if((/^(sedan|compact|sport)$/.test(fam)||(pack&&fam==='utility'))&&c.len>2.4&&c.wid>c.len*.47){   // v1.0.120: the City Pack vans too (they were wider than a lane)
+    const target=c.len*.44,k=target/c.wid,side=Math.abs(Math.sin(c.axisYaw||0))>.5;
     if(side)c.obj.scale.z*=k;else c.obj.scale.x*=k;
     c.wid=target;
   }
@@ -29003,31 +29109,30 @@ function gcaPolishCar(c){
     if(!m||!m.isMaterial||m.userData.gcaPolish)return m;
     const n=m.clone();n.userData.gcaPolish=1;
     const col=n.color,lum=col?col.r*.30+col.g*.50+col.b*.20:.5;
-    if(n.map){n.roughness=Math.min(n.roughness??.7,.40);n.metalness=Math.max(n.metalness??0,.20);}
-    else if(lum<.16){n.roughness=.12;n.metalness=.58;if(n.color)n.color.offsetHSL(0,0,-.02);}
-    else if(lum<.30){n.roughness=.90;n.metalness=.03;}
-    else{n.roughness=.28;n.metalness=.40;}
+    if(n.map){n.roughness=Math.min(n.roughness??.7,.34);n.metalness=pack?.12:Math.max(n.metalness??0,.15);
+      if(pack){n.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n  diffuseColor.rgb=max(diffuseColor.rgb,vec3(.016,.018,.022));');};n.customProgramCacheKey=()=>'gcaPackPaint';}}
+    else if(lum<.16){n.roughness=Math.max(.5,n.roughness);}
+    else if(lum>=.30&&!n.transparent&&!/tyre|glass/i.test(n.name||'')){n.roughness=.3;n.metalness=Math.max(n.metalness,.25);}
     n.needsUpdate=true;return n;
   };
   c.obj.traverse(o=>{
-    if(!o.isMesh||!o.material)return;
+    if(!o.isMesh||!o.material||o.name==='gca wheel'||o.name==='gca brake lamp')return;
     o.material=Array.isArray(o.material)?o.material.map(polish):polish(o.material);
     o.castShadow=true;o.receiveShadow=true;
   });
-  if(!c.obj.getObjectByName('gcaCarLights')&&!c.moto&&!/^(dozer|digger|tank|forklift|moto|dirt)$/.test(fam)){
-    const g=new THREE.Group();g.name='gcaCarLights';
-    const lamp=(color,x,y,z,sx,sy,sz,glow)=>{
-      const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:glow,roughness:.22,metalness:.12}));
-      m.position.set(x,y,z);g.add(m);
-    };
-    const L=c.len||4.5,W=Math.min(c.wid||1.9,L*.5),y=Math.max(.48,(c._hgt||1.35)*.42);
-    lamp(0xfff3cc,-W*.33,y,L*.485,.26,.11,.07,.7);
-    lamp(0xfff3cc, W*.33,y,L*.485,.26,.11,.07,.7);
-    lamp(0xff2a1c,-W*.33,y,-L*.485,.24,.10,.06,.55);
-    lamp(0xff2a1c, W*.33,y,-L*.485,.24,.10,.06,.55);
+  if(!c.obj.getObjectByName('gcaCarLights')&&!c.moto&&!c.isMower&&!/^(dozer|digger|tank|forklift|moto|dirt|firetruck)$/.test(fam)&&c.carId!=='gca-pickup'){
+    let P=[];try{P=lampSpots(c);}catch(e){console.warn('GCA lamps:',e);}
+    const g=new THREE.Group();g.name='gcaCarLights';g.rotation.y=c.axisYaw||0;const S=c.obj.scale,sd=Math.abs(Math.sin(c.axisYaw||0))>.5;g.scale.set(1/(sd?S.z:S.x),1/S.y,1/(sd?S.x:S.z));
+    for(const [x,y,z,w,h] of P){const m=new THREE.Mesh(new THREE.BoxGeometry(w||.24,h||.085,.05),LAMP.off);m.position.set(x,y,z+(w?.018:.008));m.name='gca brake lamp';if(w){m.userData.own=1;m.visible=false;}g.add(m);}   // lamps the model already has only light up
     c.obj.add(g);
   }
 }
+/** brake lamps: 1 braking, -1 reversing, 0 off */
+function gcaBrakeLamps(c,v){
+  if(c._lampV===v&&c._lampObj===c.obj)return;
+  if(c._lampObj!==c.obj){c._lampObj=c.obj;c._lamps=[];c.obj.traverse(o=>{if(o.name==='gca brake lamp')c._lamps.push(o);});}
+  c._lampV=v;for(const m of c._lamps){m.material=v>0?LAMP.on:v<0?LAMP.rev:LAMP.off;if(m.userData.own)m.visible=v>0;}}
+globalThis.gcaBrakeLamps=gcaBrakeLamps;
 globalThis.gcaPolishCar=gcaPolishCar;
 class Vehicles {
   /** ctx: { world, hero, ctrl, rig, hud } */
@@ -29053,6 +29158,7 @@ class Vehicles {
     this.list = [];
   }
   _place(c) { c.obj.position.set(c.x, c.y, c.z); c.obj.rotation.y = c.heading - (c.axisYaw || 0); if(c.obj.rotation && c.obj.rotation.set){const a=c.axisYaw||0,P=c.pitch+c.shockPitch+(c.gP||0),R=c.roll+c.shockRoll+(c.gR||0);c.obj.rotation.set(P*Math.cos(a)-R*Math.sin(a),c.heading-a,R*Math.cos(a)+P*Math.sin(a), "YXZ");}   // v1.0.96: gP / gR = the slope of the ground under the car
+    if(c===this.driving)(c._to||(c._to=new THREE.Quaternion())).copy(c.obj.quaternion);
     try{gcaWheels.spin(c,c===this.driving);}catch(e){console.warn('GCA wheels:',e);c._wh=null;c._whObj=c.obj;c._whMoto=c.moto;} }
   /** the car you'd get into from here */
   nearest(P) {
@@ -29079,7 +29185,7 @@ class Vehicles {
     if(c.ambient && this.ctx.startTakeover){this.ctx.startTakeover(c);return;}
     if(!c.ambient && this.ctx.startTakeover && this.ctx.copInside && this.ctx.copInside(c)){this.ctx.startTakeover(c,true);return;}   // GCA v1.0.68: an officer sits in every police car
     this.ctx.audio?.play('372469',.35);if(/utility|bus|monster|tank/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
-    this.driving = c;
+    this.driving = c;c._from=null;c._to=null;c._vis=null;c.lookBack=false;this.lookT=0;
     if(c.ambient){c.ambient=false;c.traffic=false;}
     if(!c.coasting){c.vx=Math.sin(c.heading)*c.speed;c.vz=Math.cos(c.heading)*c.speed;}
     c.coasting=false; this.bailT=0;
@@ -29087,7 +29193,7 @@ class Vehicles {
     hero.root.visible = false;
     ctrl.vel.set ? ctrl.vel.set(0, 0, 0) : (ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0);
     if (this.ctx.rig) this.ctx.rig.distTarget = Math.max(this.ctx.rig.distTarget || 0, 7.5);
-    hud && hud.toast && hud.toast('Arrows / WASD · Space drift · Shift boost · E exit | RT / LT · A drift · X boost · Y exit', 3);
+    hud && hud.toast && hud.toast('Arrows / WASD · Space handbrake · Shift boost · C look back · V camera · E exit | RT / LT · A handbrake · X boost · B look back · R3 camera · Y exit', 3.5);
   }
   exit(quiet) {
     const c = this.driving, { hero, ctrl, world } = this.ctx;
@@ -29156,7 +29262,9 @@ class Vehicles {
   step(f, e, dt) {
     const c = this.driving, { world, ctrl } = this.ctx;
     if (!c) return;
+    const A=c._from||(c._from={p:new THREE.Vector3(),q:new THREE.Quaternion(),h:0});A.p.set(c.x,c.y,c.z);A.q.copy(c._to||c.obj.quaternion);A.h=c.heading;A.on=true;
     this.advance(c,f,dt);
+    if(Math.hypot(c.x-A.p.x,c.z-A.p.z)>4)A.on=false;
     ctrl.pos.x=c.x;ctrl.pos.z=c.z;ctrl.pos.y=c.y+.25;ctrl.facing=c.heading;
     ctrl.vel.x=c.vx;ctrl.vel.z=c.vz;ctrl.vel.y=0;ctrl.grounded=true;ctrl.airTime=0;
   }
@@ -29174,7 +29282,7 @@ class Vehicles {
     // v1.0.82 (owner: "pulling back while driving should ride a wheelie"): on a motorcycle or dirt bike, pull the left stick back
     // (or hold C on the keyboard) while rolling and the front comes up; more throttle lifts it faster, and it settles at a balance
     // point with a little wobble. Let go and the front drops back down. The steering goes light while the front wheel is up.
-    if(c.moto){const stick=f.carGas!=null&&f.moveY!=null&&f.carGas!==f.moveY?clamp(-(f.moveY||0),0,1):0,wIn=Math.max(f.descendHeld?1:0,stick);
+    if(c.moto){const stick=f.carGas!=null&&f.moveY!=null&&f.carGas!==f.moveY?clamp(-(f.moveY||0),0,1):0,wIn=Math.max(f.descendHeld||f.crouch?1:0,stick);
       const sp0=Math.hypot(c.vx,c.vz),ok=!c.air&&sp0>2.5&&(c.speed||0)>0;c.whT=(c.whT||0)+dt;
       const tgt=ok&&wIn>.25?(c.motoKind==='dirt'?.7:.58)*Math.min(1,wIn*1.2)*(gas>.1?1:.55)+.045*Math.sin(c.whT*3.1)+.025*Math.sin(c.whT*7.3):0;
       const rate=tgt>(c.wh||0)?2.2+3*Math.max(0,gas):(ok&&wIn>.25?3:5.5);c.wh=Math.max(0,(c.wh||0)+(tgt-(c.wh||0))*(1-Math.exp(-rate*dt)));if(c.wh<.004)c.wh=0;}
@@ -29183,10 +29291,17 @@ class Vehicles {
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
     c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
-    const mu=(1.16*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
+    c.lookBack=!!(f.descendHeld||f.crouch)&&!c.moto&&!c.work&&c.carId!=='gca-pickup';   // v1.0.120: hold C (B on a controller) to look behind you
+    const mu=(1.45*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
-    const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?5.5:11;
+    const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?6.2:11;
     c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-sRate*dt));
+    // v1.0.120: an automatic gearbox: the pull sags for a moment at every upshift, and rpm (0..1) drives the engine sound
+    {const u0=Math.abs(c.vx*Math.sin(c.heading)+c.vz*Math.cos(c.heading)),g0=c.gear||1;let g=g0;
+      while(g<5&&u0>top*GEAR[g])g++;while(g>1&&u0<top*GEAR[g-1]*.82)g--;
+      if(g>g0&&gas>.2)c.shiftT=.2;c.gear=g;c.shiftT=Math.max(0,(c.shiftT||0)-dt);
+      const lo=g>1?GEAR[g-1]*.55:0,want=clamp((u0/top-lo)/(GEAR[g]-lo),0,1),free=(hb||c.air)&&gas>.1?.95:0;c.rpm=(c.rpm||0)+(Math.max(want,free,gas>.1&&u0<4?.45*gas:0)-(c.rpm||0))*(1-Math.exp(-(c.shiftT>0?18:9)*dt));}
+    const climb=1+.85*clamp(Math.sin(c._slope||0)*(gas>0?1:0),0,.8);   // low gear on a hill: a steep climb is slow, never a dead stop
     const N=Math.max(1,Math.ceil(dt/(1/120))),h=dt/N;
     let nh=c.heading,ax=0,ay=0,driveAcc=0;
     c.yawRate=c.yawRate||0;
@@ -29195,9 +29310,9 @@ class Vehicles {
       let u=c.vx*fx+c.vz*fz,v=c.vx*lx+c.vz*lz,r=c.yawRate;const vx0=c.vx,vz0=c.vz;let FyfS=0;
       const spd=Math.hypot(u,v);
       // engine, brakes, reverse
-      const motor=TUNE.accel*tune.power*(.32+.68*Math.max(0,1-Math.abs(u)/top))*(boost?1.45:1)*(onRoad?1:.8);
+      const motor=TUNE.accel*tune.power*(.26+.74*Math.max(0,1-Math.pow(Math.abs(u)/top,1.35)))*(boost?1.5:1)*(onRoad?1:.85)*climb*(c.shiftT>0&&!c.moto?.45:1);
       const braking=gas*u<-.4&&Math.abs(u)>.5;
-      let Fx=braking?-Math.sign(u)*Math.abs(gas)*TUNE.brake*.55*tune.brakes*m:(gas<0?motor*.55:motor)*gas*m;
+      let Fx=braking?-Math.sign(u)*Math.abs(gas)*TUNE.brake*.52*tune.brakes*m:(gas<0?motor*.55:motor)*gas*m;
       if(c.air)Fx=0;
       const brakeIn=u>3?Math.max(0,-gas):0;
       // weight transfer from the last step's longitudinal acceleration
@@ -29218,6 +29333,7 @@ class Vehicles {
       // counter-steer help: while the tail is out, the front wheels lean toward the slide (less when you steer into it on purpose)
       const beta=us>2?Math.atan2(v,us):0,assist=clamp(Math.sign(beta)*Math.max(0,Math.abs(beta)-.12)*.75,-.35,.35)*(us>6?1:0)*(1-.5*Math.abs(c.steerNow));   // v1.0.70: only in a real slide
       const delta=(-c.steerNow*dmax+assist*Math.sign(u||1))*(c.air?.0:1);
+      c._delta=c.air?-c.steerNow*dmax:delta;   // the front wheels point where the tyres are really steered
       const k=clamp((u-1.5)/4,0,1)*(1-clamp((Math.abs(v)-2)/3,0,1))+clamp((Math.abs(v)-2)/3,0,1)*clamp((spd-3)/3,0,1);   // 0: kinematic (parking speeds and reversing), 1: tyres. v1.0.70: a car sliding sideways stays on its tyres (it used to stop dead when the nose swung across)
       let dv=0,dr=0;
       if(k>0&&!c.air){
@@ -29269,19 +29385,20 @@ class Vehicles {
       // The arcade helpers above (drift hold, stability) turned the velocity with the nose for free, so a handbrake turn could
       // circle at 28 m/s on a 7 m radius (over 10 g) and a full-lock corner pulled 2 g without losing speed.
       {const s0=Math.hypot(vx0,vz0);if(s0>3&&!c.air){const dx=vx0/s0,dz=vz0/s0,Ax=(c.vx-vx0)/h,Az=(c.vz-vz0)/h,Al=Ax*dx+Az*dz;
-        let Px=Ax-Al*dx,Pz=Az-Al*dz;const Pm=Math.hypot(Px,Pz),lim=G*1.3*tune.grip*c.muK*(drifting?.85:1);
+        let Px=Ax-Al*dx,Pz=Az-Al*dz;const Pm=Math.hypot(Px,Pz),lim=G*1.62*tune.grip*c.muK*(drifting?.85:1);
         if(Pm>lim){Px*=lim/Pm;Pz*=lim/Pm;c.vx=vx0+(Al*dx+Px)*h;c.vz=vz0+(Al*dz+Pz)*h;}}}
       {const yMax=Math.min(4,1.2+18/Math.max(4,Math.hypot(u,v)));r=clamp(r,-yMax,yMax);}   // a spin can't whip round faster than the car can rotate
       c.yawRate=clamp(r,-4,4);
-      c._ax=ax;driveAcc=Fx/m;c.skid=!c.air&&(Math.abs(beta)>.2&&us>5||braking&&Math.abs(gas)>.6&&us>7||hb&&us>3||gas>.9&&u<7&&fam==='sport');   // v1.0.58: marks and smoke
+      c._ax=ax;driveAcc=Fx/m;c.skid=!c.air&&(Math.abs(beta)>.2&&us>5||braking&&Math.abs(gas)>.6&&us>7||hb&&us>3||gas>.9&&u<7&&u>-.5&&fam==='sport');   // v1.0.58: marks and smoke
+      if(gas>.85&&u>-.5&&u<8&&!c.air&&!braking&&/^(sport|compact|sedan|monster)$/.test(fam))c._slipD=(c._slipD||0)+(8-u)*(fam==='sport'?1:.45)*h;   // the driven wheels spin up on a hard launch
     }
     {const fx=Math.sin(nh),fz=Math.cos(nh),u=c.vx*fx+c.vz*fz,v=c.vx*fz-c.vz*fx,sp=Math.hypot(c.vx,c.vz);
       const slide=sp>5?Math.min(1,Math.abs(Math.atan2(v,Math.abs(u)+.1))/.32):0;c.drift+=(slide-c.drift)*(1-Math.exp(-10*dt));c.slip=Math.atan2(v,Math.abs(u)+.1);}
     let nx=c.x+c.vx*dt,nz=c.z+c.vz*dt;
     // springy body: rolls out of corners and dips under braking, with a little overshoot
     if(!Number.isFinite(c.roll))c.roll=0;if(!Number.isFinite(c.pitch))c.pitch=0;
-    c.rollV=c.rollV||0;c.rollV+=((clamp(-ay*.008,-.09,.09)-c.roll)*70-c.rollV*9)*dt;c.roll+=c.rollV*dt;
-    c.pitchV=c.pitchV||0;c.pitchV+=((clamp(-ax*.0055,-.07,.07)-c.pitch)*60-c.pitchV*8)*dt;if(!c.air)c.pitch+=c.pitchV*dt;
+    c.rollV=c.rollV||0;c.rollV+=((clamp(-ay*.0075*(tune.roll??1),-.12,.12)-c.roll)*62-c.rollV*8)*dt;c.roll+=c.rollV*dt;
+    c.pitchV=c.pitchV||0;c.pitchV+=((clamp(-ax*.0068*(tune.roll??1),-.085,.085)-c.pitch)*55-c.pitchV*7)*dt;if(!c.air)c.pitch+=c.pitchV*dt;
     const impact=(dx,dz,other,contact)=>{
       const movingAI=other?.ambient && !other.coasting;
       const ox=movingAI?Math.sin(other.heading)*other.speed:other?.vx||0;
@@ -29379,7 +29496,8 @@ class Vehicles {
     } else if (c.air) { const k = Math.exp(-1.5 * dt); c.gP = (c.gP || 0) * k; c.gR = (c.gR || 0) * k; }
     if (c.air) {
       c.vy -= 19 * dt; c.y += c.vy * dt; c.airT = (c.airT || 0) + dt;
-      c.pitch += (clamp(-c.vy * .022, -.3, .3) - c.pitch) * (1 - Math.exp(-4 * dt));
+      // v1.0.120: like GTA, you can tip and turn the car while it flies (stick or W/S and A/D) to line up the landing
+      { const me = c === this.driving, tipP = me ? clamp(f.moveY || 0, -1, 1) * .5 : 0; c.pitch += (clamp(-c.vy * .022 + tipP, -.65, .65) - c.pitch) * (1 - Math.exp(-(tipP ? 2.4 : 4) * dt)); if (me && !c.moto) c.yawRate = clamp(c.yawRate - steer * 2.6 * dt, -1.6, 1.6); }
       if (!Number.isFinite(g) && c.y < -50) { c.air = false; c.vy = 0; }
       if (Number.isFinite(g) && c.y <= g) {
         const hitV = -c.vy; c.y = g; c.air = false; c.vy = 0;
@@ -29397,6 +29515,15 @@ class Vehicles {
     }
     { const t2 = world.terrain ? world.terrainHeight(c.x, c.z) : -Infinity; c._aboveT = Number.isFinite(t2) && c.y > t2 - .5; }   // v1.0.104: see the safety net above
     this._place(c);
+  }
+  /** v1.0.120: the game moves in 60 steps a second but your screen draws at its own pace; the camera was already smoothed between
+   *  steps and the car wasn't, so at speed the car trembled in front of it (up to half a metre). Now both are drawn at the same moment. */
+  present(alpha){
+    const c=this.driving,A=c&&c._from;if(!c||!c.obj)return;
+    const V=c._vis||(c._vis={x:0,y:0,z:0,h:0});
+    if(!A||!A.on||!c._to){V.x=c.x;V.y=c.y;V.z=c.z;V.h=c.heading;return;}
+    V.x=A.p.x+(c.x-A.p.x)*alpha;V.y=A.p.y+(c.y-A.p.y)*alpha;V.z=A.p.z+(c.z-A.p.z)*alpha;V.h=A.h+wrap(c.heading-A.h)*alpha;
+    c.obj.position.set(V.x,V.y,V.z);c.obj.quaternion.copy(A.q).slerp(c._to,alpha);
   }
   /** every frame: swing the camera behind a moving car; keep walkers out of parked cars */
   update(dt, lookInput) {
@@ -29417,13 +29544,17 @@ class Vehicles {
     const c = this.driving;
     if (c) {
       hero.root.visible = false;
-      if(rig)rig.distTarget=7.5+Math.min(4,Math.hypot(c.vx,c.vz)*.083);
-      if (rig && TUNE.camFollow > 0 && Math.abs(c.speed) > 2 && !lookInput) {
-        // v1.0.58: in a slide the camera looks partly down the road you're travelling, so you see the car sideways in a drift
-        const velDir = Math.atan2(c.vx, c.vz), sp = Math.hypot(c.vx, c.vz);
-        const mix = (c.dl > 0 || c.hbOn) ? .55 : .12;   // v1.0.61: only a real drift swings the view; normal driving stays behind the car
-        const want = c.speed >= 0 ? (sp > 6 ? c.heading + wrap(velDir - c.heading) * mix : c.heading) : c.heading + Math.PI;
-        rig.yaw += wrap(want - rig.yaw) * (1 - Math.exp(-(TUNE.camFollow + Math.min(3, sp * .06)) * dt));
+      if(rig)rig.distTarget=7.5;
+      // v1.0.120: GTA's follow camera (drawn by gcaChase). Look around and it stays where you put it; about a second after you let go
+      // it eases back behind the car. In a corner it trails a little, so you see the car turn; in a drift it looks down the road.
+      if(lookInput)this.lookT=1.1;else this.lookT=Math.max(-1,(this.lookT||0)-dt);
+      if (rig && !lookInput && this.lookT<=0 && Math.abs(c.speed) > 1.5) {
+        const velDir = Math.atan2(c.vx, c.vz), sp = Math.hypot(c.vx, c.vz), ease=Math.min(1,.25-this.lookT*1.2);
+        const mix = (c.dl > 0 || c.hbOn) ? .55 : .15;
+        if(c.speed<-1.5)c._revT=(c._revT||0)+dt;else c._revT=0;
+        const want = c.speed < 0 ? (c._revT>.9 ? c.heading + Math.PI : c.heading) : sp > 6 ? c.heading + wrap(velDir - c.heading) * mix : c.heading;   // a quick reverse out of a spot doesn't swing the view round
+        rig.yaw += wrap(want - rig.yaw) * (1 - Math.exp(-(2.5 + Math.min(2.9, sp * .085)) * ease * dt));
+        rig.pitch += (.02 - .75 * (c.gP || 0) - rig.pitch) * (1 - Math.exp(-2.2 * ease * dt));
       }
       return;
     }
@@ -29481,7 +29612,9 @@ const GCA_CAR_PACKS = ['builtin_city-more-vehicles-vehicles', 'builtin_city-cart
 // the map places is drawn as a City Pack car instead (the pack the black-and-white cruisers come from: the same flat low-poly style,
 // with wheels), except the sports car. Picked per spot, so a car is the same model every visit. All of these face +Z.
 const GCA_CIVIL_LIB = 'builtin_city-citypack-vehicles';
-const GCA_CIVIL = { sedan: [2, 3, 7, 16, 20, 24, 31, 33], utility: [0, 1, 22] };
+// v1.0.120: out of the pool: 20 (empty wheel arches, sat sunk between stuck-on wheels) and 33 (a stray piece beside it squashed it to half width, off centre)
+const GCA_CIVIL_FRONT = { 16: '-z' };   // v1.0.120: this red sedan is built the other way round (its spoiler was in front, and it drove backwards)
+const GCA_CIVIL = { sedan: [2, 3, 7, 16, 24, 31], utility: [0, 1, 22] };
 const GCA_KEEP_CARS = new Set(['builtin_city-more-vehicles-vehicles#6']);   // the sports car
 let gcaCivilInfo = null;
 const GCA_CAR_FRONT = { 'builtin_city-more-vehicles-vehicles#5': '-z' };
@@ -29588,7 +29721,7 @@ async function attachLibraryObjects(world, group) {
         if (!c) continue;
         const lengths={bus:9,utility:5.2,sport:4.45,compact:3.65,sedan:4.55};
         const carId=useLib+'#'+usePart, audited=GCA_CAR_PACKS.includes(lib);
-        const shape=carShape(c,civil?'+z':o.front || GCA_CAR_FRONT[carId] || (audited?'+z':undefined) || (/^sports car/i.test(o.name||'')?'+z':undefined));   // v1.0.19
+        const shape=carShape(c,civil?GCA_CIVIL_FRONT[usePart]||'+z':o.front || GCA_CAR_FRONT[carId] || (audited?'+z':undefined) || (/^sports car/i.test(o.name||'')?'+z':undefined));   // v1.0.19
         if(!Number.isFinite(shape.len)||shape.len<=.001)continue;
         const ratio=lengths[family]/shape.len;
         c.scale.multiplyScalar(ratio);
@@ -34004,7 +34137,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.119';   // v1.0.119: hot dog carts no longer stand inside buildings (was 1.0.116: v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third (was 1.0.114: v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))
+const VERSION = '1.0.120';   // v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38258,14 +38391,14 @@ const streetSound=(()=>{
     if(document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead){stop();return;}
     for(const [a,v] of voices)a.volume=gain()*v;
     if(!c||window.gcaCars?.engineDead(c)){if(engine)stopEngine();if(c&&!blocked&&held)play('386166',.44,'horn',1.3);return;}   // v1.0.23: out of gas / wrecked
-    const speed=Math.hypot(c.vx,c.vz),gear=Math.min(5,1+Math.floor(speed/9));
+    const speed=Math.hypot(c.vx,c.vz),gear=c.gear||1;
     // v1.0.55 (owner: engines way too loud, normal cars sounding like diesel trucks): the rumbly muscle idle is for sports cars and trucks only,
     // everyday cars idle on the smoother engine loop pitched up; each kind of car gets its own pitch, and everything is about half as loud
     const fam=c.family||'sedan',heavy=fam==='utility'||fam==='bus'||fam==='monster'||fam==='tank',sport=fam==='sport';
     const key=speed<2?(sport||heavy?'437781':'321224'):rig.mode==='first'?'7087':'372477';
     const pitch=heavy?.78:sport?1:fam==='compact'?1.22:1.12;
     if(engineKey!==key){if(engine)engine.pause();engine=new Audio(path(key));engineKey=key;engine.loop=true;engine.volume=0;try{engine.preservesPitch=false;}catch(_){}engine.play().catch(()=>{});}
-    engine.volume=gain()*(speed<2?(sport?.1:.07):(sport?.14:.1));engine.playbackRate=Math.max(.5,Math.min(2,pitch*(.86+.35*Math.min(1,(speed%9)/9)+.12*Math.max(0,f.carGas||0))));
+    engine.volume=gain()*(speed<2?(sport?.1:.07):(sport?.14:.1));engine.playbackRate=Math.max(.5,Math.min(2,pitch*(.72+.62*(c.rpm||0)+.1*Math.max(0,f.carGas||0))));   // v1.0.120: follows the gearbox: climbs through each gear and drops at the shift
     if(lastGear&&gear!==lastGear)play('188962',.32,'shift',.85);lastGear=gear;
     const slide=c.drift>.4&&speed>5,brake=f.carGas<-.4&&c.speed>6,boost=f.carBoost&&f.carGas>.3;
     if(slide)play('6098',.35,'skid',wasDrifting?1.5:.2);   // v1.0.55: the tires keep screeching for as long as you slide
@@ -44287,7 +44420,8 @@ function frameBody(now) {
   }
   M('updateLoot'); updateLoot(real);
   if (input.takeUiEdge('camera')) {
-    if (input.device === 'gamepad' && padLayout().hotUp) {
+    if (vehicles.driving) gcaChase.cycle();   // v1.0.120: near, middle, far, hood
+    else if (input.device === 'gamepad' && padLayout().hotUp) {
       // standard layout: R3 steps the camera close → mid → far → first person → close (the D-pad is hotkeys now)
       if (rig.mode === 'first') { rig.toggle(); rig.distTarget = 2.6; hud.toast('Camera: close', 0.9); }
       else if (rig.distTarget < 3.6) { rig.distTarget = 4.8; hud.toast('Camera: middle', 0.9); }
@@ -46366,7 +46500,7 @@ window.gcaBucks=gcaBucks;
 const gcaPolice=(()=>{
   const TAU=Math.PI*2, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)), rnd=(a,b)=>a+Math.random()*(b-a), clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
   // ---- tuning (metres, seconds, m/s)
-  const CAR_MODELS_DEFAULT=[['builtin_city-citypack-vehicles',27],['builtin_city-citypack-vehicles',28],['builtin_city-citypack-vehicles',29],['builtin_city-citypack-vehicles',30],['builtin_city-cartocity-vehicles',6]];   // black-and-white City Pack cruisers; Cartocity's blue one only until the City Pack has loaded
+  const CAR_MODELS_DEFAULT=[['builtin_city-citypack-vehicles',27],['builtin_city-citypack-vehicles',28],['builtin_city-citypack-vehicles',29],['builtin_city-citypack-vehicles',30]];   // v1.0.120: Cartocity's blue one is out (POLICE was back to front on one side, and its wheels are part of the body); these are the black-and-white City Pack cruisers
   const T={
     carModels:CAR_MODELS_DEFAULT, carLen:4.6,
     seeRange:34, seeNear:9, seeFov:70*Math.PI/180, hearShots:60, witnessRange:28, witnessDelay:[5,9],
@@ -47057,7 +47191,8 @@ const gcaPolice=(()=>{
       side.push(best===null?cx+sx*c.wid*.5:best);}
     obj.position.copy(save.p);obj.rotation.copy(save.r);obj.updateMatrixWorld(true);
     const W=Math.max(.8,side[1]-side[0]);
-    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;deco.scale.setScalar(1/(obj.scale.x||1));obj.add(deco);
+    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;{const S=obj.scale,t=Math.abs(Math.sin(c.axisYaw||0))>.5;deco.scale.set(1/(t?S.z:S.x),1/S.y,1/(t?S.x:S.z));}obj.add(deco);   // v1.0.120: per axis, or the light bar floats above a car that was made narrower
+   
     const white=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.4,metalness:.1});
     const door=new THREE.MeshStandardMaterial({map:doorTex(),roughness:.4,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2});
     side.forEach((x,k)=>{const sx=k?1:-1;const pnl=new THREE.Mesh(new THREE.PlaneGeometry(L*.46,H*.24),door);pnl.position.set(x+sx*.02,H*.42,cz);pnl.rotation.y=sx*Math.PI/2;deco.add(pnl);});
@@ -47080,14 +47215,17 @@ const gcaPolice=(()=>{
     const box=new THREE.Box3().setFromObject(obj),H=box.max.y;
     // the bar: whatever sits in the top 22 cm of the car
     const bar0=new THREE.Box3(),v=new THREE.Vector3();
-    obj.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i+=1){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.y>H-.22)bar0.expandByPoint(v);}});
+    for(const cut of [.22,.19,.165,.145,.125,.105,.085,.065]){bar0.makeEmpty();   // v1.0.120: thinner slices until only the bar is left, so a model's own bar isn't doubled
+        obj.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i+=1){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.y>H-cut)bar0.expandByPoint(v);}});
+    if(!bar0.isEmpty()&&bar0.max.z-bar0.min.z<.5&&bar0.max.x-bar0.min.x<(box.max.x-box.min.x)*.85)break;}
     obj.position.copy(save.p);obj.rotation.copy(save.r);obj.updateMatrixWorld(true);
     // v1.0.55 (owner: the cop cars need cleaned up): on some models the top 22 cm is the whole cab roof, and the lamps were drawn over all of it
     // as big red and blue blocks. A real bar is narrow front to back; when the top isn't one, a slim bar of our own goes on the roof instead.
     const sx=box.max.x-box.min.x,okBar=!bar0.isEmpty()&&bar0.max.z-bar0.min.z<.5&&bar0.max.x-bar0.min.x<sx*.85;
     const cx=okBar?(bar0.min.x+bar0.max.x)/2:(box.min.x+box.max.x)/2,cz=okBar?(bar0.min.z+bar0.max.z)/2:(bar0.isEmpty()?(box.min.z+box.max.z)/2:(bar0.min.z+bar0.max.z)/2);
     const W=okBar?Math.max(.5,bar0.max.x-bar0.min.x):Math.min(1.15,sx*.58),D=okBar?Math.max(.12,bar0.max.z-bar0.min.z):.24,top=okBar?bar0.min.y:H;
-    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;deco.scale.setScalar(1/(obj.scale.x||1));obj.add(deco);
+    const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;{const S=obj.scale,t=Math.abs(Math.sin(c.axisYaw||0))>.5;deco.scale.set(1/(t?S.z:S.x),1/S.y,1/(t?S.x:S.z));}obj.add(deco);   // v1.0.120: per axis, or the light bar floats above a car that was made narrower
+   
     const bar=new THREE.Group();bar.position.set(cx,top,cz);deco.add(bar);
     const red=new THREE.MeshBasicMaterial({color:0x550000}),blue=new THREE.MeshBasicMaterial({color:0x000a55});
     const hgt=okBar?Math.max(.08,H-top)+.012:.11;
@@ -48262,6 +48400,7 @@ const gcaHomes=(()=>{
     const own=owned()[H.key],k=own.cars.shift();if(!k)return;
     const src=vehicles.list.find(v=>v.carId===k.carId&&!v.isMower&&v.obj)||vehicles.list.find(v=>v.family===k.family&&!v.isMower&&!v.policeModel&&v.obj);
     if(!src){own.cars.unshift(k);hud.toast("Can't find that model right now.",2);return;}
+    if(k.carId==='gca-meshy-bisabo')k.name=src.name;   // v1.0.120: the Bisabo left the game; one kept in a garage comes out as another sports car, under that car's own name
     const a=(g.rotation.y-Math.PI/2),pp=padAt(g),x=pp.x,z=pp.z,y=cityPedestrians.safe(x,z,g.position.y+1)??g.position.y;
     const obj=src.obj.clone(true);areaGroup.add(obj);
     const c=vehicles.add({...src,obj,x,y,z,yaw:a+Math.PI/2-(src.axisYaw||0),ambient:false,traffic:false,noTraffic:true,path:null,police:null,name:k.name});c.heading=a+Math.PI/2;c.speed=0;vehicles._place(c);
@@ -53423,9 +53562,9 @@ const gcaMoto=(()=>{
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.2},o||{}));
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   function wheel(R,tube,knobby,dark,chrome){const w=new THREE.Group();
-    const t=new THREE.Mesh(new THREE.TorusGeometry(R-tube*.6,tube,8,knobby?14:22),dark);t.rotation.y=Math.PI/2;t.castShadow=true;w.add(t);
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(R*.34,R*.34,.14,12).rotateZ(Math.PI/2),chrome);w.add(hub);
-    const disc=new THREE.Mesh(new THREE.CylinderGeometry(R*.55,R*.55,.03,16).rotateZ(Math.PI/2),M(0x8d939a,{metalness:.7,roughness:.3}));disc.position.x=.08;w.add(disc);
+    const t=new THREE.Mesh(new THREE.TorusGeometry(R-tube*.62,tube*.62,10,36),dark);t.rotation.y=Math.PI/2;t.scale.z=1.3;t.castShadow=true;w.add(t);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(R*.16,R*.16,.16,12).rotateZ(Math.PI/2),chrome);w.add(hub);
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(R*.36,R*.36,.03,16).rotateZ(Math.PI/2),M(0x8d939a,{metalness:.7,roughness:.3}));disc.position.x=.08;w.add(disc);
     for(let k=0;k<(knobby?10:5);k++){const s=new THREE.Mesh(new THREE.BoxGeometry(.02,R*1.5,.025),chrome);s.rotation.x=k/(knobby?10:5)*Math.PI;w.add(s);}
     return w;}
   // nose toward +z, wheels on y 0; the lean group pivots on the contact line
@@ -53444,7 +53583,7 @@ const gcaMoto=(()=>{
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),M(0xfff3bf,{emissive:0xfff3bf,emissiveIntensity:.8}));lamp.position.set(0,.98,.72);L.add(lamp);
     bx(.36,.04,.28,paint,0,.74,.86,.5);bx(.3,.05,.3,paint,0,.68,-.86,-.6);         // fenders
     bx(.12,.06,.04,M(0xd92b2b,{emissive:0x7a0000}),0,.86,-.96);                     // tail light
-    const ex=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.9,10).rotateX(Math.PI/2),chrome);ex.position.set(.2,.38,-.45);ex.rotation.x=Math.PI/2+.12;L.add(ex);
+    const ex=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.9,10).rotateX(Math.PI/2),chrome);ex.position.set(.2,.38,-.45);ex.rotation.x=.12;L.add(ex);
     return {g,L,wheels:[wf,wr],R,seat:new THREE.Vector3(0,.95,-.28),bars:new THREE.Vector3(0,1.1,.5),kick:.12};}
   function dirtMesh(){
     const g=new THREE.Group(),L=new THREE.Group();g.add(L);
@@ -53507,13 +53646,14 @@ const gcaMoto=(()=>{
         if(e.gone>45&&far&&vehicles.driving!==c){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}
           const n=spawn(e.k,B.list.indexOf(e));Object.assign(e,n);}continue;}
       e.gone=0;
-      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),v=(c.vx||0)*fx+(c.vz||0)*fz;
-      for(const w of P.wheels)w.rotation.x+=v/P.R*dt;
+      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),v=(c.vx||0)*fx+(c.vz||0)*fz,rid0=vehicles.driving===c;
+      for(const w of P.wheels)w.rotation.x+=((c.hbOn&&rid0&&w===P.wheels[1])?0:v/P.R*dt);
       // lean into the turn (the bike tips toward the inside), stand on the kickstand when nobody rides it
       const rid=vehicles.driving===c,tgt=rid?cl(-Math.atan((c.yawRate||0)*v/9.8)*1.1,-.62,.62):(Math.abs(v)<.5?P.kick:0);
       c.lean+=(tgt-c.lean)*Math.min(1,dt*(rid?6:3));P.L.rotation.z=c.lean;
       // v1.0.82: a wheelie pitches the bike up about the back tyre's contact patch (the rider goes with it)
-      const w=c.wh||0,zr=P.wheels[1]?P.wheels[1].position.z:(P.rearZ||-.7);   // v1.0.89: a Meshy bike is one mesh, no wheels to turnP.L.rotation.x=-w;P.L.position.set(0,-zr*Math.sin(w),zr*(1-Math.cos(w)));
+      const w=c.wh||0,zr=P.wheels[1]?P.wheels[1].position.z:(P.rearZ||-.7);   // v1.0.89: a Meshy bike is one mesh, no wheels to turn
+      P.L.rotation.x=-w;P.L.position.set(0,-zr*Math.sin(w),zr*(1-Math.cos(w)));
       if(w>.3){e.whTime=(e.whTime||0)+dt;e.whPeak=Math.max(e.whPeak||0,w);}
       else if(w<.06&&e.whPeak>.3){   // the front comes down: a thump, and a long wheelie pays a little
         if(rid){try{rig.kick&&rig.kick(.25);}catch(_){}const t=e.whTime||0;
@@ -53560,13 +53700,14 @@ window.gcaMoto=gcaMoto;
 
 // ===================== v1.0.89: the owner's Meshy vehicles =====================
 // (owner uploaded their Meshy AI vehicle models): every one of them drives. Neon Motors, a car lot near the safe house, has the
-// five neon sports cars, the Bisabo (the cyan supercar with the flower on its roof), the Neon Samurai Ride and the four new
+// four neon sports cars, the Neon Samurai Ride and the four new
 // bikes (two sport bikes, the purple cruiser and a Roblox-style dirt bike). Big Wheels, a yard next to it, has the two Blue Flame
 // monster trucks, the Red Trailblazer, the Ironhide pickup, the green pickup, the cement mixer and the battle tank. The Prismatic
 // jet waits at the airport next to the Dart. Monster trucks and the tank keep their grip on grass and dirt; the tank is slow
 // and takes a beating, and its cannon fires explosive shells (v1.0.89, see below). Each model loads only when you get near its lot (about 1 MB each: the 20 uploads were 1.4 GB, cut to
 // about 30k triangles and 1024 px textures for the web, in assets/vehicles). None of them join street traffic. A wrecked or
 // lost one is back on its lot a little later, like the bikes. (The water gun and the bat that came with them aren't vehicles.)
+// v1.0.120 (owner circled the Bisabo, the cyan supercar with the flower on its roof: "Let's remove these"): it is off the lot
 const gcaMeshy=(()=>{
   const DIR='assets/vehicles/';
   // f: the file in assets/vehicles (Meshy exports nose toward -x; turned to +z here), len: metres nose to tail
@@ -53576,7 +53717,6 @@ const gcaMeshy=(()=>{
       {f:'turbo_sunset',name:'Neon Turbo Sunset',family:'sport',len:4.1},
       {f:'neon_drift',name:'Neon Drift Sunset',family:'sport',len:4.0},
       {f:'vaporwave',name:'Vaporwave Velocity',family:'sport',len:4.1},
-      {f:'bisabo',name:'Bisabo',family:'sport',len:4.2},
       {f:'samurai',name:'Neon Samurai Ride',family:'compact',len:3.9},
       {f:'golden_sentinel',name:'Golden Sentinel',family:'moto',len:2.1,bike:{seat:[.82,-.22],bars:[1.0,.48]}},
       {f:'track_beast',name:'Blue Track Beast',family:'moto',len:2.1,bike:{seat:[.82,-.22],bars:[1.0,.48]}},
@@ -53591,7 +53731,7 @@ const gcaMeshy=(()=>{
       {f:'cement_mixer',name:'Cement mixer',family:'bus',len:6.8,vclass:'truck'},
       {f:'tank',name:'Battle tank',family:'tank',len:6.2,vclass:'tank'}]}};
   // width / length of each model as it comes from Meshy (for laying out the bays before the models load)
-  const RATIO={sunset_racer:.65,turbo_sunset:.58,neon_drift:.6,vaporwave:.58,bisabo:.55,samurai:.6,monster_a:.68,monster_b:.75,trailblazer:.56,ironhide:.59,green_pickup:.48,cement_mixer:.48,tank:.54};
+  const RATIO={sunset_racer:.65,turbo_sunset:.58,neon_drift:.6,vaporwave:.58,samurai:.6,monster_a:.68,monster_b:.75,trailblazer:.56,ironhide:.59,green_pickup:.48,cement_mixer:.48,tank:.54};
   const S={lots:{},tries:0,next:0,done:false,list:[]};
   const cache=new Map();
   // one model, turned nose-to-+z, scaled to len, its wheels on y 0 and centred; shared by every copy
@@ -53603,6 +53743,14 @@ const gcaMeshy=(()=>{
         let bb=new THREE.Box3().setFromObject(w);o.scale.multiplyScalar(len/Math.max(.01,bb.max.z-bb.min.z));w.updateMatrixWorld(true);
         bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
         o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.anisotropy=4;}});
+        if(f==='track_beast'){   // v1.0.120: this upload stood on a paddock stand, which it dragged along with its back wheel in the air
+          w.updateMatrixWorld(true);const v=new THREE.Vector3();
+          o.traverse(m=>{if(!m.isMesh||!m.geometry.index)return;const P=m.geometry.attributes.position,I=m.geometry.index.array,keep=[];
+            for(let t=0;t<I.length;t+=3){let cut=0;for(let q=0;q<3;q++){v.fromBufferAttribute(P,I[t+q]).applyMatrix4(m.matrixWorld);
+                const d=Math.hypot(v.z+.622,v.y-.359);if(v.z<-.4&&v.y<.44&&(d>.325||Math.abs(v.x)>.115)&&!(v.y>.3&&d<.09&&Math.abs(v.x)<.15))cut++;}
+              if(cut<3)keep.push(I[t],I[t+1],I[t+2]);}
+            m.geometry.setIndex(keep);});
+          const tilt=new THREE.Group();tilt.rotation.x=-.04;tilt.position.y=-.035;tilt.add(o);w.add(tilt);}
         return {obj:w,len:bb.max.z-bb.min.z,wid:bb.max.x-bb.min.x,h:bb.max.y-bb.min.y};})
       .catch(e=>{console.warn('GCA Meshy vehicle:',e);cache.delete(key);return null;});
     cache.set(key,p);S.q=p;return p;}
@@ -54050,9 +54198,20 @@ const gcaWork=(()=>{
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o||{}));
   const bx=(par,w,h,d,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.scale.set(w,h,d);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;par.add(me);return me;};
   const cyl=(par,r,len,m,x,y,z,axis)=>{const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,14),m);if(axis==='x')me.rotation.z=Math.PI/2;else if(axis==='z')me.rotation.x=Math.PI/2;me.position.set(x,y,z);me.castShadow=true;par.add(me);return me;};
-  function tracks(par,len,wid,dark){for(const s of [-1,1]){const t=bx(par,.62,.82,len,dark,s*(wid/2-.31),.41,0);
-      for(let k=0;k<5;k++)cyl(par,.26,.66,M(0x4a4d52,{metalness:.5}),s*(wid/2-.31),.32,-len/2+.45+k*(len-.9)/4,'x');
-      for(let k=0;k<Math.floor(len/.35);k++)bx(par,.66,.06,.12,M(0x26282b),s*(wid/2-.31),.84,-len/2+.2+k*.35);}}
+  // v1.0.120: the tracks run: the plates travel round (top forward, front down, bottom back) and the road wheels turn with them
+  function tracks(par,len,wid,dark){const T=par.userData.tr=[];
+    for(const s of [-1,1]){const x=s*(wid/2-.31),R=.4,run=len-2*R,per=2*run+2*Math.PI*R,n=Math.round(per/.36),pm=M(0x26282b),wm=M(0x4a4d52,{metalness:.5}),t={s,wheels:[],plates:[],run,R,per,off:0,len};
+      bx(par,.5,.5,run,dark,x,.42,0);for(const e of [-1,1])cyl(par,.3,.5,dark,x,.42,e*run/2,'x');
+      for(let k=0;k<5;k++){const g=new THREE.Group();g.position.set(x,.33,-run/2+k*run/4);par.add(g);cyl(g,.25,.6,wm,0,0,0,'x');for(let q=0;q<4;q++){const b=bx(g,.63,.07,.07,pm,0,Math.cos(q*Math.PI/2)*.15,Math.sin(q*Math.PI/2)*.15);b.rotation.x=-q*Math.PI/2;}t.wheels.push(g);}
+      for(let k=0;k<n;k++){const b=bx(par,.64,.07,.27,k%2?pm:dark,x,0,0);t.plates.push(b);}
+      T.push(t);layTrack(t);}}
+  function layTrack(t){const n=t.plates.length;for(let k=0;k<n;k++){let d=((t.off+k*t.per/n)%t.per+t.per)%t.per,y,z,a;const p=t.plates[k],R=t.R,h=t.run/2;
+      if(d<t.run){z=-h+d;y=R*2;a=0;}else if((d-=t.run)<Math.PI*R){a=d/R;z=h+Math.sin(a)*R;y=R+Math.cos(a)*R;}
+      else if((d-=Math.PI*R)<t.run){z=h-d;y=0;a=Math.PI;}else{d-=t.run;a=Math.PI+d/R;z=-h+Math.sin(a)*R;y=R+Math.cos(a)*R;}
+      p.position.y=y+.035;p.position.z=z;p.rotation.x=a;}}
+  function runTracks(c,dt){const T=c.obj&&c.obj.userData.tr;if(!T||!(dt>0))return;
+    for(const t of T){const v=(c.speed||0)-t.s*(c.wid||2.9)*.4*(c.yawRate||0);   // the inside track runs slower in a turn
+      if(Math.abs(v)<.02)continue;t.off+=v*dt;layTrack(t);for(const w of t.wheels)w.rotation.x+=v/.25*dt;}}
   // ---------- the models (nose toward +z, wheels / tracks on y = 0) ----------
   function dozerMesh(){
     const g=new THREE.Group(),yel=M(0xf2b705,{roughness:.45,metalness:.25,name:'paint'}),dark=M(0x1d1f22,{roughness:.9}),grey=M(0x5c6168,{metalness:.5}),glass=M(0x9ad0ff,{roughness:.1,metalness:.4,transparent:true,opacity:.55});
@@ -54404,7 +54563,7 @@ const gcaWork=(()=>{
       else if(c.workKind==='fire'){
         const on=vehicles.driving===c&&!!(lastInput&&lastInput.attackRaw)&&!W.armMode;sprayTick(c,dt,on);
         ladderTick(c,dt);if(c.ladder>.05&&vehicles.driving===c){c.speed=0;c.vx=c.vz=0;}}
-      // the tracks don't roll like wheels, so no wheel spin; treads squeak a little at speed
+      runTracks(c,dt);
     }
     demoTick(dt);fxTick(dt);flyTick(dt);dropsTick(dt);
   }
@@ -55025,6 +55184,9 @@ const gcaDriveFx=(()=>{
     s.t=0;s.life=big?1.6:1.1;s.vx=vx*.25+(Math.random()-.5)*.8;s.vz=vz*.25+(Math.random()-.5)*.8;s.vy=.5+Math.random()*.5;s.s0=big?.9:.6;s.sp.position.set(x,y+.25,z);s.sp.visible=true;}
   function tick(dt){
     if(!hud.started)return;D.t+=dt;
+    // v1.0.120: brake lamps: yours follow the pedal, everyone else's come on when they slow down
+    for(const c of vehicles.list){if(Math.abs(c.x-ctrl.pos.x)>90||Math.abs(c.z-ctrl.pos.z)>90)continue;const v=Math.abs(c.speed||0),me=c===vehicles.driving,dv=dt>0?(v-(c._lv??v))/dt:0;c._lv=v;c._dec=(c._dec||0)+(dv-(c._dec||0))*Math.min(1,dt*8);
+      const gas=me&&lastInput?(lastInput.carGas??0):0;gcaBrakeLamps(c,c.wrecked?0:me?((gas<-.1&&c.speed>.5)||(gas>.1&&c.speed<-.5)||c.hbOn&&v>.5?1:c.speed<-.4?-1:0):(c._dec<-2.2&&v>.3?1:0));}
     // marks and smoke from every car that is sliding near you
     for(const c of vehicles.list){
       if(!c.skid||Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z)>80){if(D.last.has(c))D.last.delete(c);continue;}
@@ -55038,15 +55200,58 @@ const gcaDriveFx=(()=>{
   }
   // the view: wider with speed, a fine rumble, then the rig's usual shake on top
   function cam(camera,dt){
+    gcaChase.tick(dt);
     const c=vehicles.driving,on=!!c&&(rig.mode!=='first'||gcaHoodCam.on);   // v1.0.77: the hood camera gets the speed feel too
     const sp=on?Math.hypot(c.vx,c.vz):0,k=Math.min(1,sp/44);
-    const want=on?(13*Math.pow(k,1.35)+(c.boosting?7:0)):0;D.fov+=(want-D.fov)*(1-Math.exp(-(want>D.fov?2.5:4)*dt));
+    const want=on?(11*Math.pow(k,1.35)+(c.boosting?6:0)):0;D.fov+=(want-D.fov)*(1-Math.exp(-(want>D.fov?2.5:4)*dt));
     if(D.fov>.05){camera.fov+=D.fov;camera.updateProjectionMatrix();}
-    if(on&&sp>12&&!c.air&&settings.data.cameraShake!==false){const a=.006+.022*k*k+(c.skid?.012:0),t=D.t;camera.position.x+=Math.sin(t*61)*a;camera.position.y+=Math.sin(t*47+1.3)*a*.8;camera.position.z+=Math.sin(t*53+2.1)*a;}
+    if(on&&sp>12&&!c.air&&settings.data.cameraShake!==false){const a=.002+.009*k*k+(c.skid?.004:0),t=D.t;   // v1.0.120: a much finer rumble
+      camera.position.x+=Math.sin(t*61)*a;camera.position.y+=Math.sin(t*47+1.3)*a*.8;camera.position.z+=Math.sin(t*53+2.1)*a;}
   }
   return {tick,cam,D};
 })();
 window.gcaDriveFx=gcaDriveFx;
+// ===================== v1.0.120: the follow camera =====================
+// (owner: "the game needs to feel very similar to Grand Theft Auto 5 when you're driving the cars around"): a proper chase camera in
+// place of the walking one (which sat over your right shoulder, so the car was never in the middle of the screen). The car sits
+// low in the centre, bigger vehicles get more room, the camera falls back a little when you floor it and closes in when you brake,
+// and it tilts with the hills. V (R3) steps through near, middle, far and the hood. Hold C (B) to look behind you.
+const gcaChase=(()=>{
+  const H={on:false,car:null,zoom:1,surge:0,y:0,sp:0,col:9,back:0},ZOOM=[['near',.8],['middle',1],['far',1.4]];
+  const f=new THREE.Vector3(),o=new THREE.Vector3(),b=new THREE.Vector3(),L=new THREE.Vector3();
+  function cycle(){
+    if(rig.mode==='first'){rig.toggle();H.zoom=0;hud.toast('Camera: near',.9);return;}
+    if(H.zoom<2){H.zoom++;hud.toast('Camera: '+ZOOM[H.zoom][0],.9);}else{rig.toggle();hud.toast('Camera: hood',.9);}}
+  function cam(camera,dt){
+    const c=vehicles.driving;
+    if(!c||rig.mode==='first'||rig.blend>.5||health.dead||(window.gcaJunk&&gcaJunk.crane)||(window.gcaWork&&(gcaWork.armMode||gcaWork.climbing))){H.on=false;return;}
+    const V=c._vis||c,len=c.len||4.4,hgt=Math.min(3.4,c._chH||(c._chH=(()=>{try{const v=new THREE.Box3().setFromObject(c.obj);return Math.max(1,Math.min(4,v.max.y-c.y));}catch(_){return 1.45;}})()));
+    const sp=Math.hypot(c.vx||0,c.vz||0);
+    if(!H.on||H.car!==c){H.on=true;H.car=c;H.y=V.y;H.sp=sp;H.surge=0;H.col=len+2;}
+    const acc=dt>0?(sp-H.sp)/dt:0;H.sp=sp;H.surge+=(Math.max(-.7,Math.min(1,acc*.075))-H.surge)*(1-Math.exp(-2.6*dt));
+    H.y+=(V.y-H.y)*(1-Math.exp(-(c.air?22:14)*dt));if(Math.abs(V.y-H.y)>3)H.y=V.y;
+    const D=(len*.8+(c.moto?2.3:2.5)+Math.min(1.1,sp*.026)+H.surge)*ZOOM[H.zoom][1];
+    const pitch=Math.max(-1.3,Math.min(.6,rig.pitch-.17)),yaw=rig.yaw+(c.lookBack?Math.PI:0),cp=Math.cos(pitch);
+    f.set(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);
+    o.set(V.x,H.y+hgt*.62+.5,V.z);b.copy(f).negate();
+    const hit=world.raycast(o.toArray(),b.toArray(),D+.4,.25),ok=Math.max(1.2,Math.min(D,hit-.15));
+    H.col=ok<H.col?H.col+(ok-H.col)*(1-Math.exp(-30*dt)):H.col+(ok-H.col)*(1-Math.exp(-5*dt));if(H.col>ok+.25)H.col=ok+.25;
+    if(H.wasBack!==!!c.lookBack){H.wasBack=!!c.lookBack;H.col=ok;}
+    camera.position.copy(o).addScaledVector(b,H.col);
+    const under=world.isUnder&&world.isUnder(o.x,o.z,o.y-1);
+    if(world.terrain&&!under){const fl=Math.max(world.terrainHeight(camera.position.x,camera.position.z),world.waterAt(camera.position.x,camera.position.z)??-1e9)+.4;if(camera.position.y<fl)camera.position.y=fl;}
+    if(rig.shake>0&&settings.data.cameraShake!==false){const k=rig.shake*rig.shake*.06;H.st=(H.st||0)+dt*40;camera.position.x+=Math.sin(H.st*1.3)*k;camera.position.y+=Math.sin(H.st)*k;}
+    camera.up.set(0,1,0);camera.lookAt(L.copy(camera.position).add(f));
+  }
+  // the vehicle's name, bottom right, when you get in (as GTA does)
+  let el=null,last=null,hide=0;
+  function tick(dt){const c=vehicles.driving;
+    if(c!==last){last=c;if(c&&hud.started){if(!el){el=document.createElement('div');el.id='gca-carname';el.style.cssText='position:fixed;right:max(28px,env(safe-area-inset-right,0px));bottom:92px;z-index:7;pointer-events:none;color:#fff;font:italic 800 30px/1.1 Georgia,"Times New Roman",serif;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .45s';document.body.appendChild(el);}
+        const n=String(c.name||'').replace(/\s*\(start\)/i,'');el.textContent=!n||/^(parked )?car$/i.test(n)?({sport:'Sports car',utility:'Van',compact:'Compact',bus:'Truck'}[c.family]||'Sedan'):n;el.style.opacity=1;hide=3;}else if(el)el.style.opacity=0;}
+    if(hide>0&&(hide-=dt)<=0&&el)el.style.opacity=0;}
+  return {cam,cycle,tick,H};
+})();
+window.gcaChase=gcaChase;
 // ===== GCA V1 1.0.77 (owner: "clean up the first person mode when youre driving so its the classic camera above the hood"):
 //  first person in a car is the hood camera. It sits low over the front of the bonnet, a little above it, and looks straight down
 //  the road with the hood along the bottom of the screen. It follows the car's heading, pitch and lean on bumps (smoothed), dips
@@ -55058,9 +55263,10 @@ const gcaHoodCam=(()=>{
   // the top of the car's model at a point len*f in front of its centre (local height above c.y), or null
   function topAt(c,f){
     const fx=Math.sin(c.heading),fz=Math.cos(c.heading),L=c.len||4.4;
-    v.set(c.x+fx*L*f,(c.y||0)+6,c.z+fz*L*f);ray.set(v,down);ray.far=8;
+    const o=c.obj.position;v.set(o.x+fx*L*f,o.y+6,o.z+fz*L*f);ray.set(v,down);ray.far=8;   // v1.0.120: measured on the model where it stands, not where the car will be next (at speed that put the camera behind the windscreen)
+   
     c.obj.updateMatrixWorld(true);const hits=ray.intersectObject(c.obj,true).filter(h=>h.object.visible!==false&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.5));
-    return hits.length?hits[0].point.y-(c.y||0):null;
+    return hits.length?hits[0].point.y-o.y:null;
   }
   function measure(c){
     if(c._hood&&c._hood.obj===c.obj)return c._hood;
@@ -55083,17 +55289,17 @@ const gcaHoodCam=(()=>{
     const busy=!c||rig.mode!=='first'||(window.gcaJunk&&gcaJunk.crane)||health.dead||!c.obj;
     if(busy){if(H.on){H.on=false;H.init=false;}return;}
     if(H.car!==c){H.car=c;H.init=false;}
-    const M=measure(c),fx=Math.sin(c.heading),fz=Math.cos(c.heading),cp=Math.cos(c.pitch||0);
+    const V=c._vis||{x:c.x,y:c.y,z:c.z,h:c.heading},M=measure(c),fx=Math.sin(V.h),fz=Math.cos(V.h),bk=c.lookBack?-1:1,cp=Math.cos(c.pitch||0);
     // the car's lean, smoothed so bumps don't shake the view
     const k=1-Math.exp(-8*dt);H.pitch+=((c.pitch||0)-H.pitch)*k;H.roll+=((c.roll||0)-H.roll)*k;
     const sp=Math.abs(c.speed||0),acc=dt>0&&H.sp!=null?(sp-H.sp)/dt:0;H.sp=sp;H.acc=(H.acc||0)+(acc-(H.acc||0))*(1-Math.exp(-6*dt));
     const brake=Math.max(0,Math.min(1,-H.acc/18));
-    const want=q.set(c.x+fx*M.len*M.f,(c.y||0)+M.y+.5-brake*.05,c.z+fz*M.len*M.f);
+    const want=q.set(V.x+fx*M.len*M.f,(V.y||0)+M.y+.5-brake*.05,V.z+fz*M.len*M.f);if(c.lookBack)want.set(V.x-fx*M.len*.52,V.y+M.y+.5,V.z-fz*M.len*.52);
     want.y+=Math.sin(H.pitch)*M.len*M.f;   // nose up/down moves the bonnet up/down under you
-    if(!H.init){H.pos.copy(want);H.init=true;}else H.pos.lerp(want,1-Math.exp(-30*dt));
+    if(!H.init){H.pos.copy(want);H.init=true;}else{H.pos.x=want.x;H.pos.z=want.z;H.pos.y+=(want.y-H.pos.y)*(1-Math.exp(-30*dt));}   // v1.0.120: no lag along the road (it slid back over the roof at speed)
     camera.position.copy(H.pos);
     // straight down the road, the hood along the bottom of the screen (a 2.5 degree tilt), following the car's pitch and roll
-    const tilt=-.045+H.pitch;H.look.set(H.pos.x+fx*Math.cos(tilt)*20,H.pos.y+Math.sin(tilt)*20,H.pos.z+fz*Math.cos(tilt)*20);
+    const tilt=-.045+H.pitch;H.look.set(H.pos.x+bk*fx*Math.cos(tilt)*20,H.pos.y+Math.sin(tilt)*20,H.pos.z+bk*fz*Math.cos(tilt)*20);
     camera.up.set(Math.cos(c.heading)*Math.sin(H.roll)*.6,1,-Math.sin(c.heading)*Math.sin(H.roll)*.6).normalize();
     camera.lookAt(H.look);camera.up.set(0,1,0);
     camera.near=.05;camera.updateProjectionMatrix();
@@ -56741,6 +56947,7 @@ function renderFrame(dt) {
   if (Math.abs(stepOffset) < 1e-4) stepOffset = 0;
   stepOffset = Math.max(-0.6, Math.min(0.6, stepOffset));
   const vis = { x, y: y + stepOffset, z };
+  if (vehicles.driving) vehicles.present(alpha);   // v1.0.120
 
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
@@ -56861,6 +57068,7 @@ function renderFrame(dt) {
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
+  try { gcaChase.cam(camera, dt); } catch (e) { console.warn('GCA chase cam:', e); }   // v1.0.120: the follow camera behind a car
   try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   try { gcaSnow.cam(camera, dt); } catch (e) { console.warn('GCA Glitch Peak view:', e); }   // v1.0.94: the far mountain, the fog drawn back near it
