@@ -126,3 +126,41 @@ test('ice, pictures, a string and what is hidden stay as they are', () => {
   assert.equal(pieces(g), 1 + kept.length);
   for (const m of kept) assert.equal(m.parent, g);
 });
+
+// L84: things on the ground
+test('things that lie still are drawn together, and by themselves as soon as they move, are hidden or are picked up', () => {
+  const scene = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xffc040, metalness: 0.8, roughness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: 0xc02020 });
+  const heap = () => { const g = new THREE.Group(); g.userData.flat = true; for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 9), i % 3 ? gold : red); m.position.set(i * 0.02, i * 0.005, 0); m.rotation.y = i; g.add(m); } return g; };
+  const carry = new Carry({ scene, artFor: heap }); carry.save = () => {};
+  carry.attach({ surfaceAt: () => ({ h: 0 }), nearRect: () => [] }, scene, 'island');
+  const id = 2148, you = { x: 9, y: 0, z: 9 }, frame = () => carry.update(0.016, you, 0, false);
+  const shown = () => { let n = 0; scene.traverseVisible((o) => { if (o.isMesh) n++; }); return n; };
+  /** where the heaps are drawn, in one go or not */
+  const places = () => {
+    const out = [], M = new THREE.Matrix4(); scene.updateMatrixWorld(true);
+    scene.traverseVisible((o) => { if (o.isMesh) for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { if (o.isInstancedMesh) o.getMatrixAt(i, M); else M.identity(); M.premultiply(o.matrixWorld); out.push([12, 13, 14].map((k) => Math.round(M.elements[k] * 100) / 100 || 0).join()); } });
+    return out.sort();
+  };
+  const all = [0, 1, 2, 3].map((k) => carry.addItem(id, 50, k, 0, { save: false, y: 0 }));
+  assert.ok(all.every(Boolean));
+  assert.equal(shown(), 4, 'a heap of twelve coins is one piece');
+  const before = places();
+  frame();
+  assert.equal(shown(), 1); assert.deepEqual(places(), before);
+  assert.equal(all.filter((o) => o.laid.as.parent === scene).length, 4, 'the grass still finds them');
+
+  all[1].mesh.position.y = 2; frame();
+  assert.equal(shown(), 2, 'one that falls is drawn by itself'); assert.ok(places().includes('1,2,0'));
+  frame(); assert.equal(shown(), 1); assert.ok(places().includes('1,2,0'), 'and lies where it came down');
+  all[2].mesh.visible = false; frame(); assert.equal(places().length, 3, 'a hidden one is not drawn');
+  all[2].mesh.visible = true; frame(); assert.equal(places().length, 4);
+  assert.ok(carry.pick(all[3])); frame(); assert.equal(all[3].laid, null); assert.equal(shown(), 2);
+  carry.reshape(all[0]); frame(); assert.equal(places().length, 4, 'a pile that grew is not drawn twice');
+
+  // a thrown spear puts a model of its own in the mesh
+  while (all[0].mesh.children.length) all[0].mesh.remove(all[0].mesh.children[0]);
+  all[0].mesh.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), red)); frame(); frame();
+  assert.equal(all[0].laid, null); assert.equal(places().length, 4);
+  for (const o of all) carry.remove(o);
+  assert.equal(shown(), 0);
+});
