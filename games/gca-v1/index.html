@@ -247,8 +247,11 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 /* v1.0.114: aiming in first person leaves a small red dot over the sights; no crosshair while you sprint */
 #gca-gun-cross.fpads i:not(.dot), #gca-gun-cross.run i { opacity: 0; }
 #gca-gun-cross.fpads .dot { width: 4px; height: 4px; left: -2px; top: -2px; background: #ff3b30; box-shadow: 0 0 4px rgba(255,40,30,.8); }
-#gca-gun-cross.tps .t, #gca-gun-cross.tps .b, #gca-gun-cross.tps .l, #gca-gun-cross.tps .r { opacity: .15; }
-#gca-gun-cross.tps.ads .dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: #fff; box-shadow: 0 0 0 1px #111, 0 0 6px #fff8; }
+/* v1.0.116: third person has GTA's small round dot, only while the gun is up; red over someone you can hit */
+#gca-gun-cross.tps i:not(.dot), #gca-gun-cross.tps.low .dot { opacity: 0; }
+#gca-gun-cross.hot i, #gca-gun-cross.tps.hot .dot { background: #ff4a3d; }
+#gca-gun-cross.lock::after { content: ""; position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #ff4a3d; border-radius: 50%; opacity: .9; }
+#gca-gun-cross.tps .dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: #fff; box-shadow: 0 0 0 1px #111, 0 0 6px #fff8; }
 #gca-ammo { font: 800 26px/1.05 Impact, "Arial Black", sans-serif; letter-spacing: .05em; text-align: right; padding: 8px 12px 7px; background: rgba(12,10,20,.42); border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,228,180,.18); }
 #gca-ammo small { display: block; font: 700 12px system-ui, sans-serif; opacity: .82; letter-spacing: .1em; margin-top: 2px; }
 #gca-ammo.low { color: #ff8787; }
@@ -1975,7 +1978,7 @@ class Controller {
       if (Math.hypot(dx, dz) < 1.2) { dx = mx; dz = mz; }
       if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.facing); dz = Math.cos(this.facing); }
       const l = Math.hypot(dx, dz) || 1;
-      const spd = Math.max(t.slideSpeed, this.horizSpeed * 1.12);
+      const spd = Math.max(t.slideSpeed * (this.slideMul || 1), this.horizSpeed * 1.12);   // slideMul: v1.0.116, first person with a gun
       this.slideMove = { t: 0, dir: [dx / l, dz / l], spd };
       this.facing = Math.atan2(dx, dz);
       this.events.push({ type: 'slide' });
@@ -4075,6 +4078,7 @@ const DEFAULTS = {
   padDeadOuter: 0.95,
   padTurnBoost: 0.6,
   southpaw: false,
+  aimAssist: true,         // v1.0.116: controller / touch lock-on in third person, slowdown and light tracking in first person
   padLayout: 'standard',    // 'standard' (X light, Y heavy, D-pad hotkeys) or 'classic' (the original)
   layoutV: 4,
   dayNight: false,         // day and night cycle
@@ -4226,7 +4230,7 @@ class CameraRig {
   }
 
   // charPos: smoothed visual position of the feet. eyeH: eye height above feet.
-  update(dt, charPos, { aiming, speed, grounded, phase, eyeH, chestH }) {
+  update(dt, charPos, { aiming, gunAim = null, speed, grounded, phase, eyeH, chestH }) {
     const s = this.settings.data;
     if (this.yawGoal != null) {
       let d = this.yawGoal - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -4239,7 +4243,9 @@ class CameraRig {
     const rate = dt / 0.28;
     this.blend = goal > this.blend ? Math.min(goal, this.blend + rate) : Math.max(goal, this.blend - rate);
     const b = smooth(this.blend);
-    this.aim += ((aiming ? 1 : 0) - this.aim) * (1 - Math.exp(-14 * dt));
+    // v1.0.116: with a gun out the gun's own aim (0..1, already eased) drives the camera, so the two move as one
+    const gun = gunAim != null;
+    if (gun) this.aim = gunAim; else this.aim += ((aiming ? 1 : 0) - this.aim) * (1 - Math.exp(-14 * dt));
     this.dist += (this.distTarget - this.dist) * (1 - Math.exp(-10 * dt));
 
     // pivot follows the character with a little vertical lag (stairs feel smooth)
@@ -4255,9 +4261,10 @@ class CameraRig {
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
 
     // ---- third person position
-    const gunAim = !!(window.gcaGun && gcaGun.strafe && gcaGun.strafe());
-    const shoulder = (0.34 + (gunAim ? 0.52 : 0.38) * this.aim) * s.shoulderSide;   // v1.0.109: GTA over-the-right-shoulder
-    const wantDist = this.dist * (1 - (gunAim ? 0.5 : 0.42) * this.aim);
+    // v1.0.116 (owner: "feels like Grand theft Auto v when you're in third person"): aiming a gun brings the camera in close over
+    // the right shoulder, to the same spot whatever your zoom
+    const shoulder = (0.34 + (gun ? 0.44 : 0.38) * this.aim) * s.shoulderSide;
+    const wantDist = gun ? this.dist + (Math.min(this.dist, 2.5) - this.dist) * this.aim : this.dist * (1 - 0.42 * this.aim);
     const Ctl = window.__lab && window.__lab.ctrl;
     const slideK = (Ctl && Ctl.slideMove) ? 1 : 0;
     const crouchK = Ctl ? (Ctl.crouchAmt || 0) : 0;
@@ -4276,7 +4283,8 @@ class CameraRig {
     this.obstructed = allowed < wantDist - 0.05;
     // pull in fast, ease back out slowly: no popping when passing pillars
     if (allowed < this.colDist) this.colDist += (allowed - this.colDist) * (1 - Math.exp(-40 * dt));
-    else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-4.5 * dt));
+    else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-(this.blockT > 0 ? 4.5 : 14) * dt));
+    this.blockT = this.obstructed ? 0.7 : Math.max(0, (this.blockT || 0) - dt);   // v1.0.116: only slow after a wall, not when you stop aiming
     this.colDist = Math.min(this.colDist, allowed + 0.0); // never sit inside geometry
     const tp = origin.clone().addScaledVector(back, this.colDist);
     const caveCam = !!(this.world.isUnder && this.world.isUnder(origin.x, origin.z, origin.y - 1));   // in a cave: the ground is above you
@@ -4315,7 +4323,7 @@ class CameraRig {
     this.cam.lookAt(look);
     if (this.kickP) this.cam.rotateX(this.kickP);
     const sprinting = !!(Ctl && Ctl.gait === 'sprint' && (Ctl.horizSpeed || 0) > 6);
-    let fov = s.fovThird + (s.fovFirst - s.fovThird) * b - 8 * this.aim * (1 - b);
+    let fov = s.fovThird + (s.fovFirst - s.fovThird) * b - (gun ? 14 : 8) * this.aim * (1 - b);
     fov += sprinting ? 4.2 : 0;
     fov += 5.4 * (this.slideDip || 0);
     fov -= 2.2 * (this.crouchDip || 0) * (1 - (this.slideDip || 0));
@@ -33900,7 +33908,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.117';   // v1.0.117: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.114: v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))
+const VERSION = '1.0.117';   // v1.0.117: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.116: v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third (was 1.0.114: v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -34357,6 +34365,7 @@ class Menu {
           this.slider('p-lc', 'Precision curve', 1, 3, 0.05, () => S.padLookCurve, (v) => { S.padLookCurve = v; save(); }),
           this.slider('p-tb', 'Turn boost at full tilt', 0, 1.5, 0.05, () => S.padTurnBoost, (v) => { S.padTurnBoost = v; save(); }),
           this.toggle('p-inv', 'Invert vertical look', () => S.invertY, (v) => { S.invertY = v; save(); }),
+          this.toggle('p-aa', 'Gun aim assist (locks on in third person)', () => S.aimAssist !== false, (v) => { S.aimAssist = v; save(); }),
         ], 'Higher curve = finer aim near the center of the stick.'),
         this.group('Dead zones', [
           this.slider('p-di', 'Inner dead zone', 0, 0.4, 0.01, () => S.padDeadInner, (v) => { S.padDeadInner = v; save(); }),
@@ -38338,9 +38347,10 @@ const fighter = new CombatController(combat, {
 });
 // Local Meshy assets. One retained model; selection tokens discard stale loads.
 const cityItems={
-  glock:['Glock 23',.28,18,.30,22], 'desert-eagle':['Desert Eagle',.34,24,.45,24],
-  ak:['AK-47',.76,19,.21,30],m4:['M4 carbine',.74,18,.18,32],rifle:['Rifle',.82,23,.4,34],
-  tactical:['Tactical firearm',.66,19,.25,28],shotgun:['Shotgun',.80,33,.8,13],
+  // v1.0.116: fire rates like Apex / Call of Duty (AK 600 a minute, M4 700, SMG 860), with less damage a round
+  glock:['Glock 23',.28,17,.17,22], 'desert-eagle':['Desert Eagle',.34,26,.38,24],
+  ak:['AK-47',.76,13,.1,30],m4:['M4 carbine',.74,11,.086,32],rifle:['Rifle',.82,23,.4,34],
+  tactical:['Tactical firearm',.66,9,.07,28],shotgun:['Shotgun',.80,33,.8,13],
   'auto-shotgun':['Autoloader shotgun',.80,28,.48,15],sniper:['Sniper rifle',.93,42,.95,48],
   launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.21,60,.95,12,5],
   charge:['C4 charge',.31,32,1.15,5,3],
@@ -38595,7 +38605,15 @@ const gcaGun = (() => {
   const up = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
   let gun = null, adsT = 0, fireT = 9, kick = 0, bloom = 0, scopeEl = null, crossEl = null, ammoEl = null, gapNow = 10;
   let drawT = 1, holsterP = null, reloadT = -1, reloadDur = 1, reloadSnd = 0, recP = 0, recY = 0, recVP = 0, recVY = 0, swayT = 0, breath = 4, breathOut = false;
-  let bobPh = 0, lagX = 0, lagY = 0, lastCamQ = null, padX = false, lastSound = {}, inspectT = 0, slideKick = 0, fovGun = 0;
+  let bobPh = 0, lagX = 0, lagY = 0, lastCamQ = null, padX = false, lastSound = {}, inspectT = 0, slideKick = 0;
+  // v1.0.116 (owner: "feels like Apex when you're in first person or call of duty ... and then it feels like Grand theft Auto v when
+  // you're in third person"): aimOn = aim held; upW = how far the gun is raised in third person and upHold how long it stays up after
+  // a shot; wantT = a trigger pull waiting for the gun to be ready; zoomK = how much slower the view turns while zoomed in;
+  // rcP / rcY = recoil still to climb, rcAcc = climb that settles back by itself; rcN = shots in this burst
+  let aimOn = false, upW = 0, upHold = 0, wantT = 0, zoomK = 1, rcP = 0, rcY = 0, rcAcc = 0, rcN = 0, faceOk = true, hot = null, hotT = 0;
+  let lock = null, lockOld = false, lockBreak = 0, lockT = 0, lockSee = 0, near = null, nearA = null, nearT = 0;
+  const ADS_TIME = 1.35;   // the per-gun adsT, as the seconds from hip to sights
+  const PACE = { jog: 5.1, sprint: 8.2, slide: 10.6, ads: d => d.pistol || d.cls === 'smg' ? 3.3 : d.scope || d.shoulder ? 2 : 2.7, tpAim: 2.2, tpFire: 3.2 };
   const ammo = {};
   const aimPoint = V(), tmp = [V(), V(), V(), V(), V(), V(), V(), V()], tq = [Q(), Q(), Q(), Q()];
   const mtx = new THREE.Matrix4();
@@ -38712,6 +38730,7 @@ const gcaGun = (() => {
     gun = root; if (!root.parent || (root.parent !== scene && root.parent !== vmScene)) scene.add(root);
     const gid = root.userData.gun && root.userData.gun.id, d = GCA_GUN[gid];
     if (d && ammo[gid] === undefined) ammo[gid] = d.mag;
+    loadShots(gid);
   }
   // put the gun away: lower it, then resolve (selectCityWeapon waits for this before swapping)
   function holster() {
@@ -38721,10 +38740,98 @@ const gcaGun = (() => {
   }
   const active = () => !!(gun && gun.parent && cityModel === gun && GCA_GUN[cityEquipped]);
   const ads = () => active() ? adsT : 0;
-  const strafe = () => active() && !vehicles.driving;   // v1.0.109: gun out = face the crosshair (GTA / COD)
-  const speedMul = () => 1 - .45 * ads();
-  const lookMul = () => { const d = GCA_GUN[cityEquipped]; return active() ? 1 - ads() * (d && d.scope ? .7 : .35) : 1; };
-  const canFire = () => active() && reloadT < 0 && drawT > .85 && !holsterP;
+  const FPV = () => rig.mode === 'first';
+  // facing the crosshair: always in first person; in third person only while the gun is up (GTA V), otherwise you run where you steer
+  const strafe = () => active() && !vehicles.driving && (FPV() || aimOn || upHold > 0);
+  const camAim = () => active() && !vehicles.driving ? smooth(adsT) : null;
+  const lookMul = () => active() ? zoomK : 1;
+  const ready = () => FPV() ? sprintW < .45 : upW > .85 && faceOk;   // the gun is up and pointing where you look
+  const canFire = () => active() && reloadT < 0 && drawT > .85 && !holsterP && ready();
+  // a trigger pull that can't fire yet (the gun is coming up, or the last shot is still cycling) fires as soon as it can
+  function queue(cycling) { if (!active()) return; wantT = Math.max(wantT, cycling ? .14 : .4); if (!cycling) upHold = Math.max(upHold, .5); }
+  const queued = () => active() && wantT > 0 && reloadT < 0;
+  const special = () => vehicles.driving || gcaSkate.on || gcaBike.on || gcaIsland.riding || !!(window.gcaSwim && gcaSwim.on) || !!(window.gcaSnow && gcaSnow.busy);
+  const shooting = f => (f && f.attackHeld && reloadT < 0) || wantT > 0 || fireT < .25;
+  // how you move with a gun out. First person: jog, sprint forward only, firing or aiming stops the sprint, a steady pace on the
+  // sights. Third person: as usual with the gun down, a slow walk while aiming. null = no change
+  function gait(f) {
+    if (!active() || special()) return null;
+    if (FPV()) return f.sprint && !f.crouch && !f.aim && !shooting(f) && f.moveY > .35 && adsT < .5 ? 'sprint' : 'run';
+    if (f.crouch) return null;
+    return f.aim || adsT > .5 || upHold > 0 ? 'run' : null;
+  }
+  function paceMul(g) {
+    const on = active() && !special(); ctrl.slideMul = on && FPV() ? PACE.slide / MOVE.slideSpeed : 1;
+    if (!on) return 1;
+    const d = GCA_GUN[cityEquipped], e = smooth(adsT);
+    if (FPV()) return g === 'sprint' ? PACE.sprint / MOVE.sprintSpeed : g === 'run' ? (PACE.jog + (PACE.ads(d) - PACE.jog) * e) / MOVE.runSpeed : 1;
+    return g === 'run' && (aimOn || adsT > .5 || upHold > 0) ? (PACE.tpFire + (PACE.tpAim - PACE.tpFire) * e) / MOVE.runSpeed : 1;
+  }
+  // third person: turn round to the crosshair quickly instead of in one frame, then stay on it
+  function face(yaw, dt) {
+    if (!active() || FPV()) { faceOk = true; return yaw; }
+    if (faceOk) return yaw;
+    const diff = wrapAngle(yaw - ctrl.facing); if (Math.abs(diff) < .06) { faceOk = true; return yaw; }
+    return wrapAngle(ctrl.facing + diff * (1 - Math.exp(-22 * dt)));
+  }
+  // ---- what you're aiming at (the red reticle) and the controller's / touch screen's aim help
+  const alive = t => t && !t.dead && !t.extracting && !t.rag && t.mode !== 'headless' && !(t.root && !t.root.parent);
+  const tall = t => t.br || t.root ? (t.height || 1.7) : Math.max(.4, (t.hitH || .5) * 2);
+  const threat = t => !!t.br || t.mode === 'fight' || t.mode === 'gfight' || t.mode === 'brawl' || (t.cop && !!t.state && t.state !== 'patrol');
+  const seen = (E, x, y, z) => { const dx = x - E.x, dy = y - E.y, dz = z - E.z, l = Math.hypot(dx, dy, dz) || 1; return !(world.raycast([E.x, E.y, E.z], [dx / l, dy / l, dz / l], l) < l - .5); };
+  function angles(t, E, k) { const dx = t.x - E.x, dz = t.z - E.z, h = Math.hypot(dx, dz); return { yaw: Math.atan2(dx, dz), pitch: Math.atan2(t.y + tall(t) * k - E.y, h), d: h }; }
+  // the best target inside 'cone' radians of the crosshair
+  function pickTarget(range, cone, k) {
+    const E = camera.position, D = camera.getWorldDirection(tmp[4]), cy = Math.atan2(D.x, D.z), cp = Math.asin(Math.max(-1, Math.min(1, D.y))), c = [];
+    for (const list of [cityPedestrians.people, creatures.list, window.gcaBR && gcaBR.on ? gcaBR.targets() : []]) for (const t of list) {
+      if (!alive(t) || t.friend || Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z) > range) continue;
+      const a = angles(t, E, k), off = Math.hypot(wrapAngle(a.yaw - cy), (a.pitch - cp) * .7); if (off > cone) continue;
+      c.push([off * (threat(t) ? .4 : 1) + a.d * .002, t]);
+    }
+    c.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < Math.min(4, c.length); i++) { const t = c[i][1]; if (seen(E, t.x, t.y + tall(t) * k, t.z)) return t; }
+    return null;
+  }
+  function updateHot(dt) {
+    if ((hotT -= dt) > 0) return; hotT = .06; hot = null;
+    const E = camera.position, D = camera.getWorldDirection(tmp[4]), h = Math.hypot(D.x, D.z) || 1e-6, R = (cityItems[cityEquipped] || [])[4] || 30; let bd = R + 3;
+    for (const list of [cityPedestrians.people, creatures.list, window.gcaBR && gcaBR.on ? gcaBR.targets() : []]) for (const t of list) {
+      if (!alive(t)) continue;
+      const dx = t.x - E.x, dz = t.z - E.z, along = (dx * D.x + dz * D.z) / h; if (along < .5 || along > bd) continue;
+      if (Math.abs(dx * D.z - dz * D.x) / h > (t.radius || .32) + .04) continue;
+      const y = E.y + D.y / h * along - t.y; if (y < -.05 || y > tall(t) + .1) continue;
+      bd = along; hot = t;
+    }
+    if (hot && !seen(E, hot.x, hot.y + tall(hot) * .6, hot.z)) hot = null;
+  }
+  // your look input goes through here: finer while zoomed in, plus the aim help. Pulling down against the recoil keeps what you pulled
+  function lookIn(f, dt) {
+    const m = lookMul(); let dx = f.lookX * m, dy = f.lookY * m;
+    const on = active() && !special() && !health.dead && !menu.open && settings.data.aimAssist !== false && (input.device === 'gamepad' || input.device === 'touch');
+    const aim = on && f.aim, E = camera.position, stick = dt > 0 ? Math.hypot(f.lookX, f.lookY) / dt : 0, d = GCA_GUN[cityEquipped];
+    // third person: aiming snaps to the nearest target and stays on it; a push on the look stick lets go
+    if (aim && !FPV() && !lockOld) { lock = pickTarget(35, .38, .62); lockT = 0; lockBreak = 0; lockSee = .3; }
+    lockOld = !!aim; if (!aim || FPV()) lock = null;
+    if (lock) {
+      lockT += dt; lockBreak = stick > 1.1 && lockT > .2 ? lockBreak + dt : 0;
+      if ((lockSee -= dt) <= 0) { lockSee = .3; if (!seen(E, lock.x, lock.y + tall(lock) * .62, lock.z)) lockBreak = 1; }
+      if (!alive(lock) || lockBreak > .07 || Math.hypot(lock.x - ctrl.pos.x, lock.z - ctrl.pos.z) > 45) lock = null;
+      else { const a = angles(lock, E, .62), k = 1 - Math.exp(-(lockT < .3 ? 20 : 13) * dt); rig.yawGoal = null; dx = wrapAngle(a.yaw - rig.yaw) * k; dy = (a.pitch - rig.pitch) * k; }
+    }
+    // first person: the view turns slower across a target and follows it a little while you move or look
+    if (on && FPV() && d && !d.scope) {
+      if ((nearT -= dt) <= 0) { nearT = .1; const t = pickTarget(40, .3, .62); if (t !== near) { near = t; nearA = null; } }
+      if (alive(near)) {
+        const a = angles(near, E, .62), off = Math.hypot(wrapAngle(a.yaw - rig.yaw), (a.pitch - rig.pitch) * .5) * a.d;
+        if (off < 1) { const busy = stick > .05 || Math.hypot(f.moveX, f.moveY) > .2;
+          dx *= .55; dy *= .65;
+          if (nearA && busy) { dx += Math.max(-.03, Math.min(.03, wrapAngle(a.yaw - nearA.yaw))) * .5; dy += Math.max(-.02, Math.min(.02, a.pitch - nearA.pitch)) * .3; } }
+        nearA = a;
+      } else near = nearA = null;
+    } else near = nearA = null;
+    if (dy < 0) rcAcc = Math.max(0, rcAcc + dy);
+    rig.addLook(dx, dy);
+  }
   function basis(dir, out) {   // a quaternion with +Z along dir and +Y as close to world up as possible
     const z = tmp[5].copy(dir).normalize(), x = tmp[6].crossVectors(up, z);
     if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize();
@@ -38795,22 +38902,26 @@ const gcaGun = (() => {
     shellTick(dt);
     if (gun && !on && cityModel !== gun) gun = null;
     const d = GCA_GUN[cityEquipped];
-    if (!on) { if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; }
+    if (!on) { aimOn = false; adsT = upW = upHold = wantT = rcP = rcY = rcAcc = 0; zoomK = 1; if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; }
     const id = cityEquipped;
     // input: reload (R key is the old spell key, X on the controller is free on foot)
     const pd = !!(lastInput && lastInput.padDown && lastInput.padDown.has && lastInput.padDown.has('X'));
     if (pd && !padX && !vehicles.driving) reload(); padX = pd;
     if (ammo[id] <= 0 && reloadT < 0 && fireT > .25) reload();
+    if (!shotBuf[d.sounds[0]]) loadShots(id);   // the sound system starts with your first click
     if (reloadT >= 0) {
       reloadT += dt; reloadSounds(d);
-      const sprintCancel = !!(lastInput && lastInput.sprint) && reloadT > reloadDur * .2;
-      if (sprintCancel) { reloadT = -1; }
-      else if (reloadT >= reloadDur) { reloadT = -1; const need = d.mag - Math.max(0, ammo[id] || 0); ammo[id] = Math.max(0, ammo[id] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(id, need) : need)); }   // v1.0.50: from your spare rounds
+      if (reloadT >= reloadDur) { reloadT = -1; const need = d.mag - Math.max(0, ammo[id] || 0); ammo[id] = Math.max(0, ammo[id] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(id, need) : need)); }   // v1.0.50: from your spare rounds
     }
     const aimHeld = (!!(lastInput && lastInput.aim) || !!window.__gcaForceAim) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0 && !holsterP;
-    const adsRate = 1 / Math.max(.08, d.adsT || .14);
-    adsT += ((aimHeld ? 1 : 0) - adsT) * (1 - Math.exp(-adsRate * 8 * dt));   // v1.0.112: exponential ADS
-    adsT = Math.max(0, Math.min(1, adsT));
+    // v1.0.116: to the sights in a fixed time (pistols .18 s, rifles .2, snipers .3), eased at both ends
+    const adsTime = Math.max(rig.mode === 'first' ? .12 : .22, (d.adsT || .14) * ADS_TIME); aimOn = aimHeld;
+    adsT = Math.max(0, Math.min(1, adsT + (aimHeld ? dt : -dt * 1.15) / adsTime));
+    const firing = !!(lastInput && lastInput.attackHeld) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0;
+    wantT = Math.max(0, wantT - dt); if (firing && upHold > 0) upHold = Math.max(upHold, .5);
+    upHold = lastInput && lastInput.sprint && !firing && fireT > .3 && wantT <= 0 ? 0 : Math.max(0, upHold - dt);
+    if (!strafe()) faceOk = false;
+    upW += ((aimHeld || upHold > 0 ? 1 : 0) - upW) * (1 - Math.exp(-(aimHeld || upHold > 0 ? 20 : 7) * dt));
     drawT = holsterP ? Math.max(0, drawT - dt / .18) : Math.min(1, drawT + dt / .2);
     inspectT = Math.max(0, inspectT - dt);
     slideKick = Math.max(0, slideKick - dt * 9);
@@ -38819,6 +38930,10 @@ const gcaGun = (() => {
     recVP += (-recP * 18 - recVP * 11) * dt; recVY += (-recY * 18 - recVY * 11) * dt;
     recP += recVP * dt; recY += recVY * dt;
     recP *= Math.exp(-3.2 * dt); recY *= Math.exp(-3.2 * dt);
+    // the recoil really moves your aim: it climbs with every round, and about two thirds settles back once you stop
+    { const k = 1 - Math.exp(-26 * dt), p = rcP * k, y = rcY * k; rcP -= p; rcY -= y; rcAcc += p;
+      let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * .66; } if (fireT > .35) rcN = 0;
+      rig.pitch = Math.max(-1.5, Math.min(1.5, rig.pitch + dp)); rig.yaw += y; }
     const vis = !vehicles.driving && hero.root && hero.root.visible !== false && !health.dead;
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
@@ -38832,7 +38947,6 @@ const gcaGun = (() => {
     updateAimPoint();
     const U = gun.userData.gun, tpK = U.styled ? (gun.userData.holdScale || (gun.userData.holdScale = gun.scale.x)) * 1.45 : 1;   // third person: big, to read next to the chibi body
     const pos = V(), q = Q();
-    const camQ = camera.getWorldQuaternion(Q());
     if (fp) {
       // v1.0.114: the viewmodel. The view kick comes first, so the gun moves with the view
       vmEnsure(); if (gun.parent !== vmScene) vmScene.add(gun);
@@ -38845,8 +38959,8 @@ const gcaGun = (() => {
         lagX += (Math.max(-.06, Math.min(.06, -eu.y * .6)) - lagX) * k; lagY += (Math.max(-.05, Math.min(.05, -eu.x * .6)) - lagY) * k; }
       lastCamQ = (lastCamQ || Q()).copy(cq); lagX *= Math.exp(-7 * dt); lagY *= Math.exp(-7 * dt);
       if (ctrl.grounded && !airG) airDip = Math.min(.07, Math.max(.012, -airVy * .0055)); airG = ctrl.grounded; airVy = ctrl.vel.y; airDip *= Math.exp(-7 * dt);
-      const run = ctrl.gait === 'sprint' && hs > 6 && ctrl.grounded && !ctrl.slideMove && fireT > .45 && !(lastInput && lastInput.attackHeld);
-      sprintW += ((run ? 1 : 0) - sprintW) * (1 - Math.exp(-(run ? 9 : 18) * dt)); slideW += ((ctrl.slideMove ? 1 : 0) - slideW) * (1 - Math.exp(-10 * dt));
+      const run = ctrl.gait === 'sprint' && hs > 5.6 && ctrl.grounded && !ctrl.slideMove && fireT > .3 && wantT <= 0 && !firing && !aimHeld;
+      sprintW += ((run ? 1 : 0) - sprintW) * (1 - Math.exp(-(run ? 9 : 13) * dt)); slideW += ((ctrl.slideMove ? 1 : 0) - slideW) * (1 - Math.exp(-10 * dt));
       const sw = smooth(sprintW) * (1 - e) * (1 - rl), sl = smooth(slideW) * hipK;
       bobPh += dt * hs * (1.9 - .5 * sw) * (ctrl.grounded && !ctrl.slideMove ? 1 : 0);
       const amp = spd * hipK * (1 + 1.2 * sw) * (ctrl.grounded ? 1 : .25) * (ctrl.slideMove ? 0 : 1), side = ((ctrl.vel.x || 0) * R.x + (ctrl.vel.z || 0) * R.z) * hipK;
@@ -38874,7 +38988,7 @@ const gcaGun = (() => {
       const sh = hero.rig && hero.rig.bone('upper_arm.R');
       const S = sh ? sh.getWorldPosition(V()) : chestPos(.74);
       const at = (f, u, r) => V().copy(S).addScaledVector(F, f).addScaledVector(up, u).addScaledVector(R, r);
-      const fire = Math.max(0, Math.min(1, (1.4 - fireT) / .25)) * (1 - e) * (1 - rl);
+      const fire = upW * (1 - rl);   // v1.0.116: raised and lowered smoothly
       const readyPos = d.pistol ? at(.14, -.22, .02) : d.shoulder ? at(.04, .02, .06) : at(.10, -.15, 0);
       const readyDir = d.pistol ? V().copy(F).addScaledVector(up, -.75) : d.shoulder ? V().copy(F) : V().copy(F).addScaledVector(up, -.38).addScaledVector(R, -.5);
       const hipPos = d.pistol ? at(.25, -.06, -.02) : d.shoulder ? at(.04, .04, .06) : at(.16, -.05, 0);
@@ -38918,19 +39032,20 @@ const gcaGun = (() => {
     }
     gun.updateMatrixWorld(true);
     // the view: aiming zooms; a scope puts the camera at your eye with the scope picture; recoil and sway turn the view a little
+    // v1.0.116: the zoom follows the sights exactly (iron sights 1.25-1.35x), and the view turns slower by just that much. The close
+    // third-person camera is the rig's (CameraRig)
+    const half = Math.tan(camera.fov * Math.PI / 360); zoomK = 1;
     if (e > 0.001) {
-      const cq = camQ;
-      if (scoped || fp) { const want = d.scope || (d.pistol ? 54 : d.shoulder ? 48 : 46); fovGun += (want - (fovGun || camera.fov)) * (1 - Math.exp(-14 * dt)); camera.fov = camera.fov + (fovGun - camera.fov) * Math.min(1, e); }
-      else { fovGun += ((camera.fov - 14) - (fovGun || camera.fov)) * (1 - Math.exp(-12 * dt)); camera.fov += (fovGun - camera.fov) * e; }
-      if (!fp) {
-        if (d.scope) {   // third person scope: the view moves to your eye
-          const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
-          camera.position.lerp(eye, Math.min(1, e * 1.4));
-        } else {   // GTA5 over-the-shoulder: zoom in, sit further right, keep the target and the gun both clear
-          camera.position.addScaledVector(camera.getWorldDirection(V()), (rig.dist || 4) * .22 * e).addScaledVector(V().set(1, 0, 0).applyQuaternion(cq), .42 * e).addScaledVector(up, .08 * e);
-        }
+      if (d.scope || fp) {
+        const want = d.scope ? Math.tan(d.scope * Math.PI / 360) : half / (d.pistol ? 1.2 : d.shoulder ? 1.25 : 1.35), t = half + (want - half) * e;
+        camera.fov = Math.atan(t) * 360 / Math.PI; zoomK = Math.max(.2, t / half);
+      } else zoomK = 1 - .35 * e;
+      if (!fp && d.scope) {   // third person scope: the view moves to your eye
+        const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
+        camera.position.lerp(eye, Math.min(1, e * 1.4));
       }
     }
+    updateHot(dt);
     if (!fp && (recP || recY || swayAmp)) viewKick(swayAmp);
     camera.updateProjectionMatrix();
     hud2(true, fp, scoped, e, holding);
@@ -38945,7 +39060,8 @@ const gcaGun = (() => {
     const adsK = d.adsSpread !== undefined ? d.adsSpread / Math.max(.0001, d.spread) : .22;
     const slideK = ctrl.slideMove ? 1.28 : 1;
     const crouchK = (ctrl.crouchAmt || 0) > .5 && !ctrl.slideMove ? .82 : 1;
-    return d.spread * (1 - e + e * adsK) * (1 + move * .62) * slideK * crouchK + bloom * (1 - .65 * e) + (ctrl.grounded ? 0 : .024);
+    const fp = rig.mode === 'first';   // v1.0.116: on the sights in first person rounds go where the dot is; the recoil is what you fight
+    return d.spread * (1 - e + e * adsK * (fp && !d.pellets ? .35 : 1)) * (1 + move * (fp ? .4 : .62) * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - (fp ? .92 : .65) * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
   }
   function hud2(show, fp, scoped, e, holding) {
     if (!crossEl) {
@@ -38966,7 +39082,8 @@ const gcaGun = (() => {
     if (ammoEl.innerHTML !== txt) ammoEl.innerHTML = txt;
     ammoEl.classList.toggle('reload', reloadT >= 0);
     ammoEl.classList.toggle('low', reloadT < 0 && magN <= Math.max(1, Math.ceil((d.mag || 1) * .25)));
-    crossEl.classList.toggle('tps', !fp); crossEl.classList.toggle('fpads', !!fp && (e || 0) > .5); crossEl.classList.toggle('run', !!fp && sprintW > .4);   // v1.0.114
+    crossEl.classList.toggle('tps', !fp); crossEl.classList.toggle('fpads', !!fp && (e || 0) > .5); crossEl.classList.toggle('run', !!fp && sprintW > .4);
+    crossEl.classList.toggle('low', !fp && upW < .5); crossEl.classList.toggle('hot', !!hot); crossEl.classList.toggle('lock', !fp && !!lock);   // v1.0.114
     const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
     if (sb.textContent !== st) sb.textContent = st;
     if (!on) return;
@@ -38996,18 +39113,47 @@ const gcaGun = (() => {
     const d = GCA_GUN[cityEquipped]; fireT = 0; if (!d) return;
     if (!(window.gcaCheats && gcaCheats.infiniteAmmo)) ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
     const e = smooth(adsT);
-    kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : .006 + .01 * d.kick));
+    upHold = 1.2; wantT = 0;
+    kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : (.006 + .01 * d.kick) * (d.auto ? .6 : 1)));
     slideKick = 1; kickRoll = (Math.random() - .5) * .25; if (rig.blend > .5) eject(d);
-    recP = Math.min(.12, recP + .015 * d.kick * (1 - .42 * e)); recY += (Math.random() - .5) * .006 * d.kick * (1 - .3 * e);
-    recVP += .04 * d.kick; 
+    // v1.0.116: a climb you can learn (up, drifting left and right the same way each burst) plus a light punch of the view
+    const fp = rig.mode === 'first', amt = (.0045 + .01 * d.kick) * (d.auto ? 1 : 2) * (1 - .22 * e) * (fp ? 1 : .55) * ((ctrl.crouchAmt || 0) > .5 ? .85 : 1) * (cityEquipped === 'paintball' ? .3 : 1);
+    rcP += amt * (rcN < 2 ? .8 : 1); rcY += amt * (Math.sin(rcN * .62) * .42 + (Math.random() - .5) * .3); rcN++;
+    recP = Math.min(.06, recP + .006 * d.kick * (1 - .42 * e)); recY += (Math.random() - .5) * .003 * d.kick * (1 - .3 * e);
+    recVP += .015 * d.kick;
     rig.kick(.012 + .018 * d.kick * (1 - .55 * e));
   }
   function hitmark(kind) {
+    if (!FPV() && kind !== 'kill') return;   // v1.0.116: like GTA V, third person only marks a kill
     let el = document.getElementById('gca-hitmark');
     if (!el) { el = document.createElement('div'); el.id = 'gca-hitmark'; el.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.appendChild(el); }
     el.className = 'show' + (kind === 'head' ? ' head' : kind === 'kill' ? ' kill' : '');
     clearTimeout(hitmark._t); hitmark._t = setTimeout(() => { el.className = ''; }, kind === 'kill' ? 220 : kind === 'head' ? 140 : 95);
-    try { sfx.play(kind === 'kill' ? 'punch_h03' : kind === 'head' ? 'punch_h01' : 'punch_l04', { vol: kind === 'kill' ? .62 : kind === 'head' ? .42 : .3 }); } catch (_) {}
+    tick(kind);
+  }
+  // v1.0.116: a short tick for a hit (higher for the head, a double knock for a kill) in place of the punch sounds
+  function tick(kind) {
+    const c = sfx.ctx, now = performance.now(), rank = kind === 'kill' ? 3 : kind === 'head' ? 2 : 1;
+    if (!c || c.state !== 'running' || (now - (tick.at || 0) < 45 && rank <= (tick.rank || 0))) return; tick.at = now; tick.rank = rank;
+    const note = (f0, f1, at, len, vol, type) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(sfx.master); o.start(t); o.stop(t + len + .01); };
+    if (kind === 'kill') { note(900, 320, 0, .07, .26, 'triangle'); note(1500, 520, .055, .11, .22, 'triangle'); }
+    else note(kind === 'head' ? 3100 : 2100, kind === 'head' ? 1900 : 1100, 0, .04, kind === 'head' ? .2 : .13, 'square');
+  }
+  // v1.0.116: gunshots are decoded ahead (when the gun comes out) and start at once, so fast fire doesn't lag, drop shots or cut off
+  // other sounds. Until a clip is decoded, or where that isn't possible (opened as a file), streetSound plays it as before
+  const shotBuf = {}, shotLive = [];
+  function loadShots(gid) {
+    const c = sfx.ctx, d = GCA_GUN[gid]; if (!c || !d) return;
+    for (const n of d.sounds) if (!shotBuf[n]) { shotBuf[n] = { b: null };
+      fetch('assets/gca-audio/' + encodeURIComponent(cityClips[n])).then(q => { if (!q.ok) throw Error(q.status); return q.arrayBuffer(); }).then(a => c.decodeAudioData(a)).then(b => { shotBuf[n].b = b; }).catch(() => {}); }
+  }
+  function shotVoice(name, vol, rate) {
+    const c = sfx.ctx, b = shotBuf[name] && shotBuf[name].b; if (!c || !b || c.state !== 'running' || document.hidden) return false;
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(sfx.master); s.start(t);
+    shotLive.push({ s, g }); s.onended = () => { const i = shotLive.findIndex(v => v.s === s); if (i >= 0) shotLive.splice(i, 1); g.disconnect(); };
+    if (shotLive.length > 5) { const o = shotLive.shift(); o.g.gain.setTargetAtTime(0, t, .03); try { o.s.stop(t + .15); } catch (_) {} }   // the oldest tail fades out
+    return true;
   }
   // one sound per action: a different take from the last one, a little pitch and volume variation
   function sound(gid) {
@@ -39016,6 +39162,7 @@ const gcaGun = (() => {
     const pool = list.length > 1 ? list.filter(n => n !== lastSound[gid]) : list, name = pool[Math.floor(Math.random() * pool.length)];
     lastSound[gid] = name;
     if (d) try { gcaPolice.onShot(); } catch (e) { console.warn('GCA police (shot):', e); }   // v1.0.22: cops hear gunshots, people run
+    if (d && shotVoice(name, d.vol * (.86 + Math.random() * .14), .95 + Math.random() * .1)) return null;
     const a = streetSound.play(name, (d ? d.vol : .4) * (.86 + Math.random() * .14), 'shot', .03);
     if (a) { try { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = .94 + Math.random() * .12; } catch (_) {} }
     return a;
@@ -39039,17 +39186,25 @@ const gcaGun = (() => {
   }
   const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, .5);
   function ensure() { if (!fxOn || fx.parent !== scene) { scene.add(fx); fxOn = true; } }
+  // v1.0.116: sprites and streaks are kept and used again. Throwing their materials away made the graphics card build the same
+  // shaders again on the next shot, which showed as a hitch
+  const pool = { s0: [], s1: [], l0: [], l1: [] };
+  function take(kind, add) {
+    const key = kind + (add ? 1 : 0), old = pool[key].pop(); if (old) return old;
+    const o = { transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending };
+    const n = kind === 's' ? new THREE.Sprite(new THREE.SpriteMaterial(Object.assign(o, { map: textures().puff }))) : new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial(o)); n.userData.pool = key; return n;
+  }
+  function release(o) { fx.remove(o); if (o.userData.pool) pool[o.userData.pool].push(o); else o.material.dispose(); }
   function sprite(map, pos, size, life, opts = {}) {
     ensure();
-    const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: opts.add ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: opts.op ?? 1, rotation: Math.random() * 6.28 });
-    const s = new THREE.Sprite(m); s.position.copy(pos); s.scale.setScalar(size); fx.add(s);
+    const s = take('s', opts.add), m = s.material; m.map = map; m.opacity = opts.op ?? 1; m.rotation = Math.random() * 6.28;
+    s.position.copy(pos); s.scale.setScalar(size); fx.add(s);
     live.push({ o: s, t: 0, life, size, grow: opts.grow ?? 1, op: opts.op ?? 1, vel: opts.vel || null, g: opts.g || 0 });
   }
   function line(from, to, width, color, op, life, add, drift) {
     ensure();
     const len = from.distanceTo(to); if (len < .05) return;
-    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
-    const o = new THREE.Mesh(unitBox, m); o.position.copy(from); o.lookAt(to); o.scale.set(width, width, len); fx.add(o);
+    const o = take('l', add); o.material.color.set(color); o.material.opacity = op; o.position.copy(from); o.lookAt(to); o.scale.set(width, width, len); fx.add(o);
     live.push({ o, t: 0, life, op, line: true, drift: drift || 0, w: width });
   }
   // the bullet: a short bright streak racing from the muzzle to the hit, and a faint smoke line that fades
@@ -39058,8 +39213,7 @@ const gcaGun = (() => {
     dir.normalize();
     line(from, to, heavy ? .024 : .016, 0xffe8b0, heavy ? .28 : .2, .22, true, .18);
     ensure();
-    const m = new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending });
-    const o = new THREE.Mesh(unitBox, m); o.position.copy(from); o.lookAt(to); o.scale.set(.02, .02, Math.min(2.4, len)); fx.add(o);
+    const o = take('l', true); o.material.color.set(0xffe2a0); o.material.opacity = .95; o.position.copy(from); o.lookAt(to); o.scale.set(.02, .02, Math.min(2.4, len)); fx.add(o);
     live.push({ o, t: 0, life: Math.max(.04, len / 320), streak: { from: from.clone(), dir, len }, op: .95 });
   }
   function flash(pos, size) { sprite(textures().flash, pos, size * 1.15, .048, { add: true, grow: 1.45 }); sprite(textures().fire, pos, size * .55, .04, { add: true, grow: 1.2 }); }
@@ -39092,7 +39246,7 @@ const gcaGun = (() => {
         if (P.kind !== 'rocket') { p.y += Math.sin(Math.PI * k) * Math.min(3, P.from.distanceTo(P.to) * .22); L.o.rotation.x += dt * 9; L.o.rotation.z += dt * 5; }
         else { L.o.lookAt(P.to); P.smoke -= dt; if (P.smoke <= 0) { P.smoke = .025; sprite(textures().puff, p, .18, .9, { grow: 3.5, op: .5, vel: V().set(0, .5, 0) }); } }
         L.o.position.copy(p);
-        if (k >= 1) { fx.remove(L.o); L.o.material.dispose(); live.splice(i, 1); try { P.land(); } catch (e) { console.warn('GCA gun:', e); } }
+        if (k >= 1) { release(L.o); live.splice(i, 1); try { P.land(); } catch (e) { console.warn('GCA gun:', e); } }
         continue;
       }
       if (L.streak) {
@@ -39104,8 +39258,22 @@ const gcaGun = (() => {
         if (L.vel) { L.vel.y -= (L.g || 0) * dt; L.o.position.addScaledVector(L.vel, dt); }
         L.o.scale.setScalar(L.size * (1 + (L.grow - 1) * k)); L.o.material.opacity = L.op * (1 - k);
       }
-      if (k >= 1) { fx.remove(L.o); L.o.material.dispose(); live.splice(i, 1); }
+      if (k >= 1) { release(L.o); live.splice(i, 1); }
     }
+  }
+  // v1.0.116: build the shaders for the gun, your hands and gunfire while the game is starting (gcaWarm), not on the first draw and
+  // the first shot. These copies stay, unseen, so the shaders do too
+  let warmed = null;
+  function warm() {
+    if (!warmed) {
+      warmed = new THREE.Group(); warmed.name = 'gca gun warm-up'; warmed.visible = false;
+      for (const k of ['s', 'l']) for (const a of [false, true]) { const o = take(k, a); o.userData.pool = ''; warmed.add(o); }
+      const g = gcaMakeGun('ak'); g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); warmed.add(g);
+      vmEnsure(); const v = gcaMakeGun('ak'); v.name = 'warm-up'; v.visible = false; v.traverse(o => { if (o.isMesh) o.castShadow = true; }); vmScene.add(v, new THREE.Mesh(shellGeo, brass), new THREE.Mesh(shellBigGeo, redShell));
+      for (const o of vmScene.children.slice(-2)) o.visible = false;
+    }
+    if (warmed.parent !== scene) scene.add(warmed);
+    vmScene.environment = scene.environment || null; renderer.compile(vmScene, vmCam);
   }
   function cancelReload() { if (reloadT >= 0) reloadT = -1; }
   function canCancelReload() { return reloadT >= reloadDur * .55; }
@@ -39114,10 +39282,11 @@ const gcaGun = (() => {
     reloadT = -1; const need = d.mag - Math.max(0, ammo[cityEquipped] || 0);
     ammo[cityEquipped] = Math.max(0, ammo[cityEquipped] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(cityEquipped, need) : need));
   }
-  return { vmRender, handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
+  return { vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
     cancelReload, canCancelReload, finishReload,
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
-    _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint };
+    _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
+    _dbg: () => ({ upW, upHold, wantT, zoomK, rcAcc, sprintW, faceOk, lock, hot, near, shots: Object.values(shotBuf).filter(v => v.b).length }) };
 })();
 // the sound files: assets/gca-audio/gun_*.mp3 (tools: Atlas cut single shots from the realistic recordings in snd_fx; see assets/gca-audio/GUN_SOUNDS_CREDITS.md)
 for (const n of ['gun_pistol_01', 'gun_pistol_02', 'gun_magnum_01', 'gun_smg_01', 'gun_smg_02', 'gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03', 'gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03',
@@ -39217,18 +39386,19 @@ const gcaMelee = (() => {
 
 function cityAttack(){
   if(cityEquipped==='bat'){gcaMelee.swing();return;}   // v1.0.21: the baseball bat
-  const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead||performance.now()<cityReady)return;
+  const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead)return;
+  if(performance.now()<cityReady){if(GCA_GUN[cityEquipped]&&!GCA_GUN[cityEquipped].auto)gcaGun.queue(true);return;}   // v1.0.116: a click a moment early still fires
   // v1.0.21: real gunshots (assets/gca-audio/gun_*.mp3, a little pitch and volume variation), spread, pellets, plain tracers
   const G=GCA_GUN[cityEquipped], thrown=!G;
   if(G&&gcaGun.reloading){ if(gcaGun.canCancelReload&&gcaGun.canCancelReload()) gcaGun.finishReload(); else return; }
-  if(G&&!gcaGun.canFire())return;   // drawing, putting away or reloading
+  if(G&&!gcaGun.canFire()){gcaGun.queue();return;}   // drawing, putting away, reloading, or (v1.0.116) still bringing the gun up
   if(G&&gcaGun.ammo()<=0){gcaGun.dryFire();gcaGun.reload();cityReady=performance.now()+300;return;}
   if(thrown&&window.gcaArms&&!gcaArms.useThrowable(cityEquipped)){cityReady=performance.now()+300;return;}   // v1.0.50: grenades and C4 get used up
   gcaGun.sound(cityEquipped);
-  cityReady=performance.now()+item[3]*1000;
+  {const t=performance.now();cityReady=(t-cityReady<40?cityReady:t)+item[3]*1000;}   // v1.0.116: an even rate of fire at any frame rate
   const eye=camera.getWorldPosition(new THREE.Vector3());
   const aim0=camera.getWorldDirection(new THREE.Vector3());
-  ctrl.facing=Math.atan2(aim0.x,aim0.z);
+  if(thrown||rig.mode==='first')ctrl.facing=Math.atan2(aim0.x,aim0.z);   // v1.0.116: in third person gcaGun.face has turned you already
   const from=gcaGun.muzzle()||chestPos(.85);
   const people=cityPedestrians.people;
   const brBots=(window.gcaBR&&gcaBR.targets)?gcaBR.targets():[];
@@ -39251,7 +39421,7 @@ function cityAttack(){
       if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.82,t.z),h*.185),true);
     }
     const _pt=ray.at(Math.min(distance,range),new THREE.Vector3());
-    if(!trace.sent){trace.sent=1;try{gcaNet.event({k:'shot',a:[+origin.x.toFixed(2),+origin.y.toFixed(2),+origin.z.toFixed(2)],b:[+_pt.x.toFixed(2),+_pt.y.toFixed(2),+_pt.z.toFixed(2)]});}catch(_){}}   // v1.0.45: others see and hear it
+    if(!trace.sent){trace.sent=1;if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',a:[+origin.x.toFixed(2),+origin.y.toFixed(2),+origin.z.toFixed(2)],b:[+_pt.x.toFixed(2),+_pt.y.toFixed(2),+_pt.z.toFixed(2)]});}catch(_){}}   // v1.0.45: others see and hear it
     return {point:_pt,victim,head,miss:!Number.isFinite(distance)||distance>=range};
   }
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown?0:gcaGun.spreadNow();
@@ -39309,7 +39479,8 @@ function cityAttack(){
       const pop=impact.head&&pellets===1;
       {const dist=from.distanceTo(to), fall=G&&G.falloff?Math.max(.42,1-Math.max(0,dist-G.falloff)/Math.max(8,item[4]||30)*.7):1;
       const hs=pop?(G&&G.head||1.75):1; const dmg0=pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2];
-      const dmg=Math.max(1,Math.round(dmg0*fall*hs));hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp,pop);}   // v1.0.114: a headshot that kills takes the head off again
+      const dmg=pop&&people.includes(impact.victim)&&!impact.victim.soldier?Math.max(impact.victim.hp,Math.round(dmg0*fall*hs)):Math.max(1,Math.round(dmg0*fall*hs));   // v1.0.116: a headshot drops anyone but a soldier (GTA V); Battle Royale keeps the multiplier
+      hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp,pop);}   // v1.0.114: a headshot that kills takes the head off again
       {const t=impact.victim;try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':pop?'head':'hit');}catch(_){}}
     } else if(!impact.miss)gcaGun.impact(to);
     if (window.gcaCheats && gcaCheats.explosive && i === 0) { try { gcaCheats.boom(to); } catch (e) { console.warn('GCA explosive bullets:', e); } }
@@ -43871,6 +44042,7 @@ const gcaWarm = (() => {
     if (n >= 3 || typeof renderer.compile !== 'function') return;
     const now = performance.now(); if (!at) { at = now + 3000; return; } if (now < at) return;
     n++; at = now + 12000;
+    try { gcaGun.warm(); } catch (e) { console.warn('GCA gun warm-up', e); }   // v1.0.116
     gcaLights.begin(scene, camera);
     // compile() starts the builds and returns; the driver finishes them while the game runs (three's compileAsync is not used: in
     // three 0.160 it fails when a pedestrian's material is thrown away while it waits)
@@ -44080,6 +44252,7 @@ function frameBody(now) {
   }
   if (input.takeUiEdge('heavy')) attackPress('H');
   if (cityEquipped && f.attackHeld && GCA_GUN[cityEquipped] && GCA_GUN[cityEquipped].auto && !wheel.isOpen && !vehicles.driving && !menu.open && !health.dead) attackPress('L');   // v1.0.21: hold to fire (AK, M4, SMG)
+  else if (gcaGun.queued() && !wheel.isOpen && !vehicles.driving && !menu.open && !health.dead) attackPress('L');   // v1.0.116: the shot that was waiting for the gun
   if (input.takeUiEdge('rune')) useRune();
   if (input.takeUiEdge('runeNext')) cycleRune(1);
   if (input.takeUiEdge('runePrev')) cycleRune(-1);
@@ -44088,14 +44261,13 @@ function frameBody(now) {
   if (input.takeUiEdge('zoomCycle')) hud.toast('Camera: ' + rig.cyclePreset(), 1.2);
   { const z = document.getElementById('t-zoom-lbl'); const n = rig.presetName(); if (z && z.textContent !== n) z.textContent = n; }
 
-  M('rig.addLook'); rig.addLook(f.lookX * gcaGun.lookMul(), f.lookY * gcaGun.lookMul());   // v1.0.21: finer aim down the sights
+  M('rig.addLook'); gcaGun.lookIn(f, real);   // v1.0.21: finer aim down the sights; v1.0.116: and the aim help
   vehicles.update(real, Math.abs(f.lookX) + Math.abs(f.lookY) > 0.001);   // GCA V1
   M('updateLock'); updateLock(f, real);
   ctrl.perks = inv.perks;
   ctrl.speedMul = (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
     * (wearingDivingHelmet() ? 0.5 : 1)     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
     * (window.gcaBR ? gcaBR.speedMul() : 1)   // v1.0.117: a little slower with the ball
-    * gcaGun.speedMul()                      // v1.0.21: slower while aiming down the sights
     * gcaPolice.playerSpeedMul();            // v1.0.24: badly hurt (under 35% HP), you limp
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   if (f.zoom && cityEquipped && !vehicles.driving && !wheel.isOpen) {   // v1.0.109: scroll wheel cycles guns
@@ -44124,7 +44296,8 @@ function frameBody(now) {
   // walk by default; run only while sprint is pressed (or 'always run' is toggled on)
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
-  const gait = lowHp || gcaGun.ads() > 0.5 ? 'walk' : f.sprint && !f.crouch ? 'sprint' : f.crouch ? 'walk' : f.alwaysRun ? 'run' : 'walk';   // v1.0.112: crouch walks; sprint+C still slides because slide reads horizSpeed
+  const gait = lowHp ? 'walk' : gcaGun.gait(f) || (f.sprint && !f.crouch ? 'sprint' : f.crouch ? 'walk' : f.alwaysRun ? 'run' : 'walk');   // v1.0.112: crouch walks; sprint+C still slides because slide reads horizSpeed
+  ctrl.speedMul *= gcaGun.paceMul(gait);   // v1.0.116: Apex pace in first person, a slow walk while aiming in third
   const stunned = performance.now() / 1000 < health.stunUntil;
 
   try { gcaCarSolid.prepare(); } catch (e) { console.warn('GCA solid cars:', e); ctrl.world = world; }   // v1.0.21
@@ -44205,7 +44378,7 @@ function frameBody(now) {
     if (window.gcaBR && gcaBR.dropping) { try { gcaBR.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA BR drop:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     if (window.gcaCheats && gcaCheats.skyfalling) { try { gcaCheats.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA skyfall:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     ctrl.step({
-      moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
+      moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : gcaGun.face(rig.yaw, SIM_DT),
       jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge && !f.crouch,   // v1.0.78: A pushes the board
       crouchPressed: !!e.crouch || (!!f.crouch && !ctrl._crouchHeld), crouchHeld: !!f.crouch,
     }, SIM_DT);
@@ -56550,7 +56723,7 @@ function renderFrame(dt) {
     if (invUI.open && performance.now() > automapT) { automapT = performance.now() + 150; invUI.drawMaps(); }
   }
   hud.health && hud.health(health);
-  M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
+  M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
