@@ -17963,7 +17963,7 @@ const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))
 const NOT_YET = 'You can\'t collect things this way on this server yet.';
 
 class ServerItems {
-  /** ctx: { net, inv, invUI, npcs, carry, toast, used(item), coins(gold), earned(class, hunt) } */
+  /** ctx: { net, inv, invUI, npcs, carry, toast, used(item), coins(gold), earned(class, hunt), otherClass(message `class`) } */
   constructor(ctx) {
     Object.assign(this, ctx);
     this.mine = this.shared = null;     // what the server last said we have
@@ -18020,6 +18020,17 @@ class ServerItems {
     if (again && legends) Object.assign(inv.data, shared, { legends });
     this.mine = (legends && legends[this.voc]) || {}; this.shared = shared;
     this._show();
+    if (!again) return;
+    if (this.voc !== (inv.current || 'none')) this.otherClass({ vocation: this.voc, legend: this.mine, look: c.look });   // L76: the Oracle's answer was lost with the connection
+    this._talkAgain();
+  }
+  /** connected again: whoever you were talking to has forgotten it, so say hi once more, and open their shop again if it was (L76) */
+  _talkAgain() {
+    const { npcs } = this, n = npcs.talking, shop = npcs.shopping;
+    if (!n) return;
+    n.focused = false; npcs.words = npcs.trade = npcs.sold = null; npcs.shopping = false; npcs.fresh = true;
+    npcs.playerSay('hi');
+    if (shop) npcs.playerSay('shop');
   }
   /** v0.7.413: another class: from now on `mine` is that class's own record */
   become(voc, legend) {
@@ -60600,12 +60611,14 @@ if (ONLINE) {
   const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);
   { const glow = applyBuff; applyBuff = () => {};     // haste, magic shield, protector and light start when the server says so
     net.ctx.buffed = (m) => {
+      const on = magic.buffs[m.kind], now = performance.now() / 1000;
+      if (on && m.secs > 0 && Math.abs(on.until - now - m.secs) < 1.5) { on.until = now + m.secs; return; }   // L76: connected again, and it was still on here
       if (m.kind === 'poison') {
         if (m.secs > 0) magic.buffs.poison = { until: performance.now() / 1000 + m.secs, mul: 1, name: String(m.name || '☠ Poisoned') };
         else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { color: 0x9fe83a }); delete magic.buffs.poison; }
         return;
       }
-      if (m.kind === 'paralyze') { if (m.secs > 0) paralyzeMe(String(m.name || 'A player')); else cureParalyze(); return; }   // v0.7.428
+      if (m.kind === 'paralyze') { if (m.secs > 0) { paralyzeMe(String(m.name || 'A player')); magic.buffs.paralyze.until = health.dazedUntil = now + m.secs; } else cureParalyze(); return; }   // v0.7.428
       if (!(m.secs > 0) || UTILITY.has(m.kind)) return;   // (the utility spells are drawn as they're cast)
       glow({ name: String(m.name || ''), buff: { radius: (Object.values(SPELLS).find((s) => s.buff && s.name === m.name) || { buff: {} }).buff.radius, kind: String(m.kind), duration: m.secs, mul: m.mul } });
     }; }
@@ -60631,7 +60644,8 @@ if (ONLINE) {
   { let told = null; tellDisguise = () => {
     const d = runes.disguise ? runes.disguiseD : null;
     if (d !== told) { told = d; net.request({ t: 'dis', d }); }
-  }; }
+  };
+  net.ctx.plain = () => setTimeout(() => { if (!runes.disguise) net.request({ t: 'dis', d: null }); }, 1000); }   // L76: a page that was reloaded no longer wears what the server kept for you
   // the beacon: your body is where the server says you last fell
   { const mine = myGraves; myGraves = (area = areaKey) => {
     const B = inv.L.body, out = mine(area);
@@ -60655,7 +60669,7 @@ if (ONLINE) {
       while (o.mesh.children.length) o.mesh.remove(o.mesh.children[0]);
       o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m); carry.lay(o, m);
     },
-    net, inv, invUI, npcs, carry, earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
+    net, inv, invUI, npcs, carry, otherClass: (m) => net.ctx.becameClass(m), earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } else net.does('eat', it.id); spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
   });
   giveFalcon = () => {};
@@ -60678,7 +60692,10 @@ if (ONLINE) {
     });
   };
   const arrive = net.ctx.arrive;
-  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first); if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
+  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first);
+    if (!first) delete magic.buffs.poison;   // (the server has let go of it)
+    if (first) net.ctx.plain();
+    if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
   { const use = useItem; useItem = (i, it) => {
     if (it && it.use === 'douse' && !health.dead) {      // the water bucket: the server puts the fire out
       net.request({ t: 'douse' });
