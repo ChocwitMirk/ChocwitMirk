@@ -921,12 +921,12 @@ function installDiscoveries(){
   ctx.fillText('i',48,50);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   const material=new THREE.SpriteMaterial({map,transparent:true,depthWrite:false});
-  for(const [title,x,y,z,description,tank,episode] of discoveryEntries){
+  for(const [title,x,y,z,description,tank,episode,interact] of discoveryEntries){
     const sprite=new THREE.Sprite(material);
     sprite.position.set(x,y,z);
     sprite.scale.set(.54,.54,1);sprite.visible=false;
     scene.add(sprite);
-    discoveryMarkers.push({title,description,tank,sprite,episode});
+    discoveryMarkers.push({title,description,tank,sprite,episode,interact});
   }
 }
 
@@ -966,6 +966,8 @@ function openDiscovery(){
   const item=discoveryTarget;
   if(item.episode){openMuseumEpisode(item.episode);return;}
   discoveries.add(item.title);
+  // Interactive exhibits start moving as the fact card opens; mini game kiosks open their own screen.
+  if(item.interact?.()==='modal'){inputX=inputZ=0;keys.clear();document.exitPointerLock?.();discoveryOpen=true;return;}
   inputX=inputZ=0;
   keys.clear();
   document.exitPointerLock?.();
@@ -979,6 +981,7 @@ function openDiscovery(){
   $('discoveryCard').hidden=false;
 }
 function closeDiscovery(){
+  window.closeMiniGame?.();
   discoveryOpen=false;
   $('discoveryCard').hidden=true;
   keys.clear();
@@ -1025,6 +1028,11 @@ function controllerInput(dt){
     if(tapped(0)||tapped(5))$('nextTank').click();
     if(tapped(2))$('quietTank').click();
     if(tapped(3))toggleMusic();
+  }else if(discoveryOpen&&window.miniGameOpen){
+    if(tapped(1))closeDiscovery();
+    else if(tapped(12)||tapped(14))miniGameNavigate(-1);
+    else if(tapped(13)||tapped(15))miniGameNavigate(1);
+    else if(tapped(0))miniGamePress();
   }else if(discoveryOpen){
     if(tapped(1))closeDiscovery();
     else if(tapped(0)){
@@ -1062,7 +1070,7 @@ document.addEventListener('keydown',event=>{
   if(!['KeyE','Escape'].includes(event.code)){usingPad=false;return;}
   if(event.repeat)return;
   if(discoveryOpen){
-    if(event.code==='Escape'||event.code==='KeyE')closeDiscovery();
+    if(event.code==='Escape'||(event.code==='KeyE'&&!window.miniGameOpen))closeDiscovery();
   }else if(event.code==='KeyE'){
     usingPad=false;
     openDiscovery();
@@ -1725,69 +1733,16 @@ function installEpisodeGalleryScreens(){
     }
   }
 
-  // Slim wall-mounted flat-screen TVs: 16:9 panel, thin glossy black bezel.
-  const screenWidth=5.6,screenHeight=3.15,bezel=.07,depth=.09;
-  const bezelGeometry=new THREE.BoxGeometry(screenWidth+bezel*2,screenHeight+bezel*2,depth);
-  const bezelMaterial=new THREE.MeshPhysicalMaterial({color:0x0b0d10,roughness:.28,metalness:.1,clearcoat:1,clearcoatRoughness:.12});
-  const backGeometry=new THREE.BoxGeometry(screenWidth*.62,screenHeight*.62,.06);
-  const backMaterial=new THREE.MeshStandardMaterial({color:0x1b1f24,roughness:.7});
-  const glassMaterial=new THREE.MeshPhysicalMaterial({color:0x000000,roughness:.06,metalness:0,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.12,depthWrite:false});
-  const lightGeometry=new THREE.PlaneGeometry(.06,.025);
-  const lightMaterial=new THREE.MeshBasicMaterial({color:0x6fe3ff,toneMapped:false});
-  const screenGeometry=new THREE.PlaneGeometry(screenWidth,screenHeight);
   const tvCenterHeight=2.7;
-  // Each gallery gets its own accent colour on its screens.
-  const hueFor=room=>{let h=0;for(const c of room)h=(h*31+c.charCodeAt(0))%360;return h;};
   for(const {item,slot:{point,outward,clearance}} of mounts){
     const group=new THREE.Group();
     group.name='EyewitnessScreen_'+item.title.replace(/\s+/g,'_');
     group.position.copy(point).addScaledVector(outward,-clearance);
     group.position.y=tvCenterHeight;
     group.rotation.y=Math.atan2(-outward.x,-outward.z);
-    const frame=new THREE.Mesh(bezelGeometry,bezelMaterial);frame.position.z=depth/2;group.add(frame);
-    const back=new THREE.Mesh(backGeometry,backMaterial);back.position.z=-.03;group.add(back);
-    const screen=new THREE.Mesh(screenGeometry,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
-    screen.position.z=depth+.002;
-    const glass=new THREE.Mesh(screenGeometry,glassMaterial);glass.position.z=depth+.006;group.add(glass);
-    const power=new THREE.Mesh(lightGeometry,lightMaterial);power.position.set(screenWidth/2-.18,-screenHeight/2-bezel/2,depth+.003);group.add(power);
-    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=576;
-    const ctx=canvas.getContext('2d'),hue=hueFor(item.room);
-    const sky=ctx.createLinearGradient(0,0,1024,576);
-    sky.addColorStop(0,`hsl(${hue},48%,22%)`);sky.addColorStop(.55,`hsl(${(hue+28)%360},42%,12%)`);sky.addColorStop(1,'#05070a');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,1024,576);
-    const glow=ctx.createRadialGradient(760,250,20,760,250,420);
-    glow.addColorStop(0,`hsla(${hue},70%,60%,.35)`);glow.addColorStop(1,'hsla(0,0%,0%,0)');
-    ctx.fillStyle=glow;ctx.fillRect(0,0,1024,576);
-    ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    ctx.fillStyle=`hsl(${hue},70%,72%)`;ctx.font='600 26px system-ui,Segoe UI,sans-serif';
-    ctx.fillText('EYEWITNESS',70,120);
-    ctx.fillStyle='#ffffff';
-    let size=92;ctx.font=`700 ${size}px system-ui,Segoe UI,sans-serif`;
-    while(ctx.measureText(item.title).width>560&&size>48){size-=4;ctx.font=`700 ${size}px system-ui,Segoe UI,sans-serif`;}
-    ctx.fillText(item.title,66,250);
-    ctx.fillStyle='rgba(235,242,247,.72)';ctx.font='400 30px system-ui,Segoe UI,sans-serif';
-    ctx.fillText(item.room,70,305);
-    const playable=item.video||item.dailymotion;
-    // Play button
-    ctx.beginPath();ctx.arc(790,250,92,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.14)';ctx.fill();
-    ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
-    ctx.fillStyle='#ffffff';
-    if(playable){ctx.beginPath();ctx.moveTo(762,200);ctx.lineTo(762,300);ctx.lineTo(848,250);ctx.closePath();ctx.fill();}
-    else{ctx.fillRect(782,205,16,16);ctx.fillRect(782,234,16,62);}
-    // Player bar
-    ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(70,470,884,6);
-    ctx.fillStyle=`hsl(${hue},75%,62%)`;ctx.fillRect(70,470,120,6);
-    ctx.beginPath();ctx.arc(190,473,11,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='600 26px system-ui,Segoe UI,sans-serif';
-    ctx.fillText(playable?'Press E or A to watch':'Press E or A for details',70,530);
-    ctx.textAlign='right';ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='500 24px system-ui,Segoe UI,sans-serif';
-    ctx.fillText(item.dailymotion?'Dailymotion':item.video?'YouTube':'Coming soon',954,530);
-    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-    texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-    screen.material.map=texture;screen.material.needsUpdate=true;
-    group.add(screen);
+    createEpisodeDisplay(item,group,outward);
     scene.add(group);
-    const approach=group.position.clone().addScaledVector(outward,-2.6);
+    const approach=group.position.clone().addScaledVector(outward,projectorRooms.has(item.room)?-4.2:-2.6);
     discoveryEntries.push(['Video: '+item.title,approach.x,1.8,approach.z,'Eyewitness: '+item.title+' · '+item.room,undefined,item]);
   }
 }
@@ -1812,7 +1767,7 @@ function installPlayfulLoading() {
 }
 
 async function loadModel(){const stopEmoji=installPlayfulLoading();try{$('progress').textContent='Loading museum geometry (optimized for faster startup)…';$('fill').style.width='8%';const str=$('glbdata').textContent.trim();if(!str)throw new Error('Museum data missing');const chunks=[];const step=300000;for(let i=0;i<str.length;i+=step){const txt=atob(str.slice(i,i+step));const a=new Uint8Array(txt.length);for(let j=0;j<txt.length;j++)a[j]=txt.charCodeAt(j);chunks.push(a);if(i%(step*20)===0){$('fill').style.width=`${8+Math.round(40*i/str.length)}%`;await new Promise(r=>setTimeout(r,0));}}const compressed=new Blob(chunks,{type:'application/gzip'});chunks.length=0;$('progress').textContent='Restoring textured 3D museum…';$('fill').style.width='54%';if(!('DecompressionStream' in window))throw new Error('This browser cannot unpack the embedded museum. Use current Chrome, Edge or Firefox.');const glb=await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();$('progress').textContent='Building galleries, lighting and navigation…';$('fill').style.width='75%';const loader=new GLTFLoader();const gltf=await loader.parseAsync(glb,'');museum=gltf.scene;museum.rotation.x=-Math.PI/2;scene.add(museum);museum.updateMatrixWorld(true);
- await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installStageOneMuseumUpgrades();await installRealEarthAndMoon(loader);installEpisodeGalleryScreens();installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;stopEmoji();startMusic();setRoom();lock();};}catch(err){stopEmoji();console.error(err);$('progress').textContent=[
+ await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installStageOneMuseumUpgrades();await installRealEarthAndMoon(loader);installEpisodeGalleryScreens();installGalleries();installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;stopEmoji();startMusic();setRoom();lock();};}catch(err){stopEmoji();console.error(err);$('progress').textContent=[
   'OH NO! 🦖 The T. rex escaped with the museum keys! Try again!',
   'Who let the tiger borrow the keys? 🐯 We need another try!',
   'Uh-oh! 🐘 The elephant got grounded for not doing his homework. Try again!',
