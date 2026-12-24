@@ -676,13 +676,13 @@ body.touch #npc-chat { box-sizing: border-box; }
 body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }   /* smaller, and an iPhone zooms in when you type */
 @media (max-width: 620px) and (orientation: portrait) {
   body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 58px); width: auto; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; }
-  body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 131px); }   /* H10: below the Training bar, which ends at 125 */
   body.touch #menu .row:has([type="range"]) { grid-template-columns: minmax(0, 1fr) 58px; } body.touch #menu .row:has([type="range"]) > span:first-child { grid-column: 1 / -1; }
   body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px); }
-  body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+  body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 131px); }
   /* L69: "Tap to chat" lay under the left thumb: now left of the quest box, or below your party */
-  body.touch #netbadge { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 108px); margin: 0; max-width: calc(48vw - 34px); box-sizing: border-box; }
-  body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 208px); }
+  body.touch #netbadge { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 131px); margin: 0; max-width: calc(48vw - 34px); box-sizing: border-box; }
+  body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 231px); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) { left: auto; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 236px); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); max-width: calc(100vw - 272px - env(safe-area-inset-right, 0px)); }
@@ -713,6 +713,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
   #menu.dock .tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; } #menu.dock .tabs button { flex: none; }
 }
 #quest-hud { position: fixed; top: max(64px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8; max-width: min(320px, 52vw); padding: .55rem .75rem; border: 1px solid #a88154; border-radius: 8px; background: #171d22ee; color: #f7e9d2; font: 600 .78rem/1.45 system-ui, sans-serif; text-align: right; white-space: pre-line; cursor: pointer; }
+@media (max-width: 900px) and (min-width: 621px), (max-width: 900px) and (orientation: landscape) { body.touch #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); } }   /* H10: a tablet held upright, a small phone on its side: below the Training bar */
 #quest-hud:hover, #quest-hud:focus-visible { background: #2b3438; outline: 1px solid #ead7a5; }
 /* L52: your party: a bar for each, under the quest box (--quest-end: its lower edge). On a phone at the left, below the buttons */
 #party-hud { position: fixed; top: calc(var(--quest-end, 136px) + 8px); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 6; width: 220px; display: grid; gap: 4px; pointer-events: none; }
@@ -725,8 +726,8 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
 body.touch #party-hud .pm { height: 17px; padding: 0 7px; gap: 5px; } body.touch #party-hud .pm b { font-size: 11px; } body.touch #party-hud .pm small { font-size: 10px; }
 body.touch:has(#netchat.open) #party-hud { display: none; }
-@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 108px); width: calc(50vw - 34px); } body.touch:has(#party-hud:not([hidden])) #quest-hud { box-sizing: border-box; max-width: 50vw; } body.touch #netchat { --under: 322px; } body.touch:has(#party-hud:not([hidden])) #netbadge { top: calc(var(--party-end, 0px) + 6px); } }
-@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud { width: 312px; grid-template-columns: 1fr 1fr; gap: 2px 4px; } body.touch #netchat { --under: 164px; } }
+@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 131px); width: calc(50vw - 34px); } body.touch:has(#party-hud:not([hidden])) #quest-hud { box-sizing: border-box; max-width: 50vw; } body.touch #netchat { --under: 322px; } body.touch:has(#party-hud:not([hidden])) #netbadge { top: calc(var(--party-end, 0px) + 6px); } }
+@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 84px); width: 312px; grid-template-columns: 1fr 1fr; gap: 2px 4px; } body.touch #netchat { --under: 164px; } }
 @media (max-height: 480px) and (orientation: landscape), (max-width: 620px) and (orientation: portrait) {   /* the chat's lines stay below the party */
   body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; max-height: max(24px, calc(100dvh - var(--under) - env(safe-area-inset-bottom, 0px) - var(--party-end, 0px) - 6px)); }
   body.touch:has(#party-hud:not([hidden])) #netchat:not(.open) .ln { flex: none; }
@@ -796,7 +797,7 @@ body.touch:has(#you-died-text.on) :is(#quest-hud, #party-hud, #raid-banner) { vi
 body.touch #raid-banner, body.touch #pvp-status { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); }
 body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; } body.touch #raid-banner:not([hidden]) ~ #pvp-status { margin-top: 50px; }
 @media (max-width: 620px) and (orientation: portrait) { body.touch:has(#party-hud:not([hidden])) :is(#raid-banner, #pvp-status) { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px) + 54px) + 6px); } }   /* L69: "Tap to chat" stands below the party */
-@media (max-height: 480px) and (orientation: landscape) { body.touch #raid-banner, body.touch #pvp-status { top: calc(max(env(safe-area-inset-top, 0px) + 60px, var(--party-end, 0px)) + 6px); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(62vw - 34px); } body.touch #raid-banner { font-size: 12px; } }
+@media (max-height: 480px) and (orientation: landscape) { body.touch #raid-banner, body.touch #pvp-status { top: calc(max(env(safe-area-inset-top, 0px) + 78px, var(--party-end, 0px)) + 6px); left: max(14px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(62vw - 34px); } body.touch #raid-banner { font-size: 12px; } }
 </style>
 <style>
 #inv .inv-tabs { display:flex; gap:6px; margin:0 0 12px; }
@@ -11360,6 +11361,7 @@ class Input {
     for (const ev of ['mousedown', 'mouseup', 'auxclick', 'pointerup']) this._on(window, ev, sideBtn, true);
     this._on(document, 'mousemove', (e) => {
       if (!this.locked && !(this.dragLook && e.buttons)) return;
+      if (!e.movementX && !e.movementY) return;   // H2: the browser sends these when the page changes; with a controller the hints turned into keys
       // Chrome occasionally reports a huge jump right after locking; drop it
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
       this.mouseDX += e.movementX;
@@ -39503,6 +39505,7 @@ const CSS = `
 #fishui{position:fixed;inset:0;pointer-events:none;z-index:7;font:800 13px/1.2 var(--f-body,system-ui,sans-serif);color:#fff}
 #fishui[hidden],#fishui [hidden]{display:none!important}
 #fishui .fhint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translateX(-50%);background:rgba(20,14,30,.72);padding:6px 14px;border-radius:999px;white-space:nowrap;text-shadow:0 1px 2px #000}
+body:has(#swheel:not([hidden])) #fishui .fhint{visibility:hidden}
 #fishui .fpow{position:fixed;left:calc(50% + 70px);top:50%;transform:translateY(-50%);width:20px;height:150px;border-radius:8px;background:rgba(20,14,30,.7);border:2px solid rgba(255,255,255,.5);overflow:hidden}
 #fishui .fpow i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#e0262c,#f0c22c 55%,#3fbf52)}
 #fishui .fbang{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font:900 76px/1 var(--f-display,Impact,sans-serif);color:#ffe94a;-webkit-text-stroke:4px #3a1a00;text-shadow:0 4px 0 #3a1a00;animation:fbang .25s ease-out}
@@ -39542,7 +39545,7 @@ class Fishing {
     u.el.hidden = !this.mode;
     if (!this.mode) return;
     const s = this.state, a = this.attackName;
-    const txt = s === 'ready' ? `Hold ${a} to cast · click the rod in your hand slot to put it away`
+    const txt = s === 'ready' ? `Hold ${a} to cast · use the rod in your hand slot to put it away`
       : s === 'charge' ? 'Let go to cast' : s === 'wait' ? `Waiting for a bite… (${a}: reel in)`
       : s === 'bite' ? `Press ${a}!` : s === 'reel' ? `Hold ${a} to raise the green bar. Keep the fish inside it.` : '';
     if (u.hint.textContent !== txt) u.hint.textContent = txt;
@@ -41725,7 +41728,7 @@ class InventoryUI {
       <div class="tree-branches">${labels.map((label) => `<span>${label}</span>`).join('')}</div>
       <div class="tree-sky"><svg class="tree-art" viewBox="${TREE_VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${constellationTree()}</svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${roots}${edges}<circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="3" fill="#c5d8ff" opacity=".3"/><circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="1.6" fill="#edf5ff"/></svg>${stars}</div>
       ${detail}
-      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
+      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : touchUi() ? 'Tap a star to see what it does and to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
     </section>`;
   }
 
@@ -59984,6 +59987,7 @@ function hintContext(act) {
   if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
   if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', build.decorOn ? 'Choose a decoration' : 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', build.decorOn ? 'Decor Book' : 'Material'], ['buildDecor', build.decorOn ? 'Back to building' : 'Decorate'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
+  if (wheel.isOpen && wheel.pet && input.device === 'gamepad') return {};   // H2: the line under the wheel says it all, this strip lay behind it
   if (wheel.isOpen && wheel.pet) return { title: 'Pet orders', rows: [['look', 'Point at a command'], ['talk', 'Let go / press to pick'], ['dodge', 'Cancel']] };   // v0.7.334
   if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], [paged && input.device === 'gamepad' ? { rb: 'spell', lb: 'lb', x: 'heal', dpad: 'hotkeys' }[paged.mode] || 'wheel' : 'wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
   if (carry.held) return { title: 'Carrying ' + carry.held.name, rows: [['talk', act ? act.label : 'Put down'], ['throwIt', 'Throw'], ['move', 'Move'], ['look', 'Look'], ['jump', 'Jump'], ['sprint', 'Run'], ['menu', 'Menu']] };
