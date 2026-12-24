@@ -1,3 +1,15 @@
+## 2026-12-24 18:14 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.490: single player starts again, and hands on bows
+- **Fixed: a shield on the ground kept single player from starting.** Your save was never harmed: it opens again. Things on the ground that stayed plain sacks get their own look. (L83, PR 836)
+- In first person bows and crossbows have the character's own hands on them, and the fishing rod, the net and what you carry are held in front of you. The torch in your hand is the one from the backpack. New models for the four fishing rods, the watering can and the pan. (F65, PR 842)
+- Copper, steel, gold and iridium tools show their metal, in the hand and in the backpack. (F65, PR 842)
+- When a floor or table goes, what lay on it falls to where you can pick it up. It hung in the air before. (L83, PR 822)
+- Things on the ground cost next to nothing to draw: 200 pieces of loot took 10 to 12 ms a frame, now less than 1. (L84, PR 824)
+- Other players see your net, hoe or axe in your hand. A thrown spear leaves the hand. A blow from beside you no longer puts a white sheet over your view. (L85, PR 823)
+- Skin no longer comes through the Ranger's sleeve in first person.
+- Checked: all 708 server tests pass. In the real page: single player with two shields and eight other things on the ground, and bow, crossbow, sword and shield and fishing rod in first person, with seven looks. Not tested on a real graphics card or phone.
+- Page and server go together: put both on the server at the same time.
+- Rollback revision: `8747377`
+
 ## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
 - Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.
 - Nothing else changed.

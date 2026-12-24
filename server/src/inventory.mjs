@@ -198,6 +198,14 @@ export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
 }
+/** Pieces of a house are gone (build.mjs, `b` is the area's Build): what lay on them falls to what is under it, or it would hang in the air
+ *  where nobody can pick it up (L83) */
+export function floorGone(ctx, area, gone, b) {
+  const g = groundOf(ctx, area), falls = [];
+  for (const it of g.values()) { const to = b.layOn(gone, it) && b.thingLands(it); if (to) falls.push({ ...it, x: cm(to.x), y: cm(to.y), z: cm(to.z) }); }
+  if (falls.length) ctx.db.transaction(() => { for (const { gid, ...data } of falls) ctx.db.worldObjects.update(gid, data); });
+  for (const it of falls) g.set(it.gid, it);   // a new object, so everyone hears about it again
+}
 /** Written down as lying there, but nobody sees it until the server starts again: for something the server only knows in its head,
  *  which a crash would lose. Returns the row's id; take the row away when the thing is somewhere else. */
 export function dropUnseen(ctx, area, item, n, at, more = {}) {
