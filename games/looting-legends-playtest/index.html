@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.486 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.487 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6167,6 +6167,9 @@ function ammoKindOf(w) {
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
+// Project chat, 2026-12-24: "Melee weapons can be used any lvl, wands, rods, bows and cross bows cannot": below its level a bow doesn't shoot at all, like
+// a wand (wandCheck). Special arrows and bolts still do half damage below theirs. '' if it may shoot, else the reason
+const bowCheck = (w, level) => (w && level < (BOW_LEVEL[w.id] || 0) ? `You need level ${BOW_LEVEL[w.id]} to use this ${ammoKindOf(w) === 'bolt' ? 'crossbow' : 'bow'}.` : '');
 
 // The reference's hit chance (weapons.cpp WeaponDistance::useWeapon) for a distance in tiles (a tile is about a metre
 // here) and a distance skill. max 90: two-handed (bows, crossbows); 75: thrown (spears, stars, knives); 100: hawkeye.
@@ -6211,7 +6214,7 @@ const FX = {
   heavyPower: 0.85,   // knock-back of a heavy bolt (a normal arrow 0.4)
 };
 
-return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
+return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get bowCheck() { return bowCheck; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
 })();
 
 // ===== app/data/goods.js
@@ -6677,7 +6680,7 @@ const { constellationBonuses, starBlock } = __M["app/data/constellation.js"];
 const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID } = __M["app/data/ammo.js"];
+const { AMMO_BY_ID, BOW_LEVEL } = __M["app/data/ammo.js"];
 const { wandInfo } = __M["app/data/wands.js"];   // v0.7.183
 
 const SLOTS = [
@@ -6759,7 +6762,8 @@ function applyItemDb(db) {
     it.name = e.name;
     if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
     else { it.model = e.model || null; it.slot = slotOf(it); it.icon = g.icon || iconOf(it); it.stack = !!g.stack || isStackSpear(it); }
-    if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
+    if (BOW_LEVEL[it.id]) it.level = BOW_LEVEL[it.id];   // said on the item, too
+  if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
     n++;
   }
   itemDbInfo.updated = db.updated || ''; itemDbInfo.count = n;
@@ -6846,7 +6850,9 @@ const TELL_USE = { rope: 'climbs a ledge', dig: 'digs', mine: 'mines rock' };
 // too long, missing or not true yet in the item's own words
 const TELL_ITEM = {
   13173: 'catches small creatures that are nearly dead, breaks after 3 catches', 2050: 'a light to hold in your shield hand', 3976: 'fish bite sooner while you carry worms',
-  5880: 'for tool upgrades and crafting', 2146: 'for the best tool upgrades', 8838: 'food, or plant it in a farm plot', 2685: 'food, or plant it in a farm plot',
+  5880: 'for tool upgrades and crafting', 2146: 'for the best tool upgrades, to sell, or to decorate your house',
+  ...Object.fromEntries([2147, 2149, 2150, 9970, 2145, 2143, 2144].map((id) => [id, 'to decorate your house, or to sell'])),   // small gems and pearls
+  8838: 'food, or plant it in a farm plot', 2685: 'food, or plant it in a farm plot',
   2681: 'food, or plant it in a farm plot', 2682: 'food, or plant it in a farm plot', 2683: 'food, or plant it in a farm plot',
   40203: 'does nothing yet: there are no cows to milk', 40204: 'does nothing yet: there are no sheep to shear',
 };
@@ -16098,7 +16104,10 @@ class Combat {
   }
   gone() { this.scene.remove(this.trail); this.trail.geometry.dispose(); this.trail.material.dispose(); }
 
+  // L77: `trailNear` (main.js: 1 in first person). There the ribbon passes right before your eyes, where it was a hard white sheet,
+  // so it is much fainter and fades out toward the hand
   fadeTrail(dt) {
+    const near = this.trailNear || 0;
     for (const p of this.pts) p.age += dt;
     while (this.pts.length && this.pts[0].age > 0.2) this.pts.shift();
     const g = this.trail.geometry, P = g.attributes.position.array, C = g.attributes.color.array;
@@ -16110,7 +16119,7 @@ class Combat {
         if (!p) { P[o] = P[o + 1] = P[o + 2] = 0; C[q + 3] = 0; continue; }
         const v = k ? p.b : p.a;
         P[o] = v.x; P[o + 1] = v.y; P[o + 2] = v.z;
-        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) : 0;
+        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) * (k ? 1 - 0.6 * near : 1 - near) : 0;
         C[q] = 0.8 * a; C[q + 1] = 0.95 * a; C[q + 2] = 1.0 * a; C[q + 3] = a;
       }
     }
@@ -27869,6 +27878,29 @@ async function fetchBytes(url) {
   throw err || new Error('items.glb not found');
 }
 
+/** L77: the arrow's feathers are a photo on white paper, and a JPEG has nothing see-through, so the paper showed as a card round
+ *  every feather. It is cut away here: the whiter, the more see-through, and the paper's white is taken out of the feather's colour. */
+function cutFeathers(arrow) {
+  const done = new Map();
+  if (arrow) arrow.traverse((o) => {
+    const m = o.isMesh && o.material, t = m && m.name === 'Feather' && m.map, im = t && t.image;
+    if (!im || !im.width || done.has(m)) return;
+    done.set(m, true);
+    const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const D = new Uint8Array(g.getImageData(0, 0, cv.width, cv.height).data);
+    for (let i = 0; i < D.length; i += 4) {
+      const a = Math.max(0, Math.min(1, (250 - Math.min(D[i], D[i + 1], D[i + 2])) / 90));
+      for (let k = 0; k < 3; k++) D[i + k] = a > 0.1 ? Math.max(0, (D[i + k] - 255 * (1 - a)) / a) : [196, 104, 46][k];
+      D[i + 3] = a * 255;
+    }
+    const c = new THREE.DataTexture(D, cv.width, cv.height);
+    c.colorSpace = t.colorSpace; c.wrapS = t.wrapS; c.wrapT = t.wrapT; c.flipY = t.flipY; c.anisotropy = 4;
+    c.generateMipmaps = true; c.minFilter = THREE.LinearMipmapLinearFilter; c.magFilter = THREE.LinearFilter; c.needsUpdate = true;
+    m.map = c; m.alphaTest = 0.4; m.needsUpdate = true; t.dispose();
+  });
+}
+
 function loadItemArt() {
   if (loading) return loading;
   // two files: the first packs (items.glb) and the Looting Legends item pack (items2.glb: "ll_" names)
@@ -27882,6 +27914,7 @@ function loadItemArt() {
       o.traverse((m) => { if (m.isMesh) { m.castShadow = true; if (m.material && m.material.map) m.material.map.anisotropy = 4; } });
       src[o.name] = o;
     }
+    cutFeathers(src.arrow);
     src.rope = ropeCoil();
     Object.assign(src, tibiaGems());   // v0.7.295
     for (const f of waiters.splice(0)) f();
@@ -39368,6 +39401,7 @@ __M["app/view/fishing.js"] = (() => {
 
 
 const MAX_FISH = 14, NEAR = 30;
+const FISH_DEPTH = 0.5;   // M11 (Tim): a fish only swims in water this deep. Shallower water takes a cast, but nothing ever bites there
 // difficulty 0-100 and how the fish moves (Stardew's motion types)
 const KINDS = [
   { id: 2667, w: 70, col: 0x8aa6b8, size: 0.32, diff: 25, move: 'mixed' },     // fish
@@ -39466,6 +39500,14 @@ class Fishing {
     this.fish = []; this.world = world; this.group = group;
   }
   // open water deep enough for a fish at (x, z): returns the surface height, else null
+  // M11 (Tim): can a fish ever come to a bobber here? Fish swim in water FISH_DEPTH deep, and come to the bobber from up to 9 m
+  // away (control: _spawnNear 3-7 m, a fish already swimming within 9 m). The server asks the same (server/src/fishing.mjs)
+  fishable(x, z) {
+    const deep = (a, b) => Fishing.prototype.water.call(this, a, b, FISH_DEPTH) !== null;
+    if (deep(x, z)) return true;
+    for (let r = 1.5; r <= 9; r += 1.5) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (deep(x + Math.cos(a) * r, z + Math.sin(a) * r)) return true; }
+    return false;
+  }
   water(x, z, depth = 0.35) {
     const w = this.world; if (!w || !w.waterAt || !w.terrainHeight) return null;
     const wl = w.waterAt(x, z);
@@ -39476,7 +39518,7 @@ class Fishing {
   _spawn(px, pz, exact = false) {
     for (let tries = 0; tries < (exact ? 1 : 12); tries++) {
       const a = Math.random() * Math.PI * 2, r = exact ? 0 : 5 + Math.random() * (NEAR - 6), x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
-      const wl = this.water(x, z, 0.5);
+      const wl = this.water(x, z, FISH_DEPTH);
       if (wl == null) continue;
       const kind = pickKind(), obj = makeFish(kind);
       const depth = Math.min(1.2, (wl - this.world.terrainHeight(x, z)) * 0.5);
@@ -39684,6 +39726,7 @@ class Fishing {
       bobPos = new THREE.Vector3(tip.x + (L.x - tip.x) * k, tip.y + (L.land - tip.y) * k + Math.sin(k * Math.PI) * 1.6, tip.z + (L.z - tip.z) * k);
       if (k >= 1) {
         if (L.wl == null) { this.cancel('The line landed on dry ground. Face open water.'); return; }
+        if (!this.fishable(L.x, L.z)) { this.cancel('The water is too shallow for fish here. Cast into deeper water.'); return; }   // M11 (Tim)
         this.state = 'wait'; L.t = 0; this._show();
       }
     } else {
@@ -41378,6 +41421,15 @@ class InventoryUI {
     if (on) this.render();
   }
 
+  /** L77: you opened a chest: it is below the backpack, so scroll down until all of it shows (or its first rows, when it is long) */
+  showChest() {
+    this.chestOpen = true; this.tab = 'equipment'; this.render();
+    const bar = this.el.querySelector('.chestbar'), grid = this.el.querySelector('.bgrid.chest');
+    if (!bar || !grid) return;
+    if (this.padMode) { this.pi = this._btns().findIndex((b) => b === (grid.querySelector('button') || bar)); this.highlight(); }
+    grid.scrollIntoView({ block: 'nearest' }); if (bar.getBoundingClientRect().top < this.el.getBoundingClientRect().top) bar.scrollIntoView({ block: 'start' });
+  }
+
   // controller: D-pad moves a highlight over the buttons, A clicks, X right-clicks (safe pocket), B closes
   pad(p) {
     if (!this.open) return;
@@ -42290,6 +42342,10 @@ class Npcs {
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <span class="sellbtns"><button data-sl="${i}"${have ? '' : ' disabled'}>Sell 1</button><button data-sa="${i}"${have > 1 ? '' : ' disabled'}>All</button></span></div>`;
     }).join('');
+    // L77: the list stays where it is when it is drawn again (you bought something), also when his answer below it got longer
+    const at = `${n.name}|${selling}`, rowY = () => this.el.querySelector(`.npc-shop .row[data-i="${this.shopSel}"]`)?.getBoundingClientRect().top;
+    const old = this._shopAt === at ? this.el.querySelector('.npc-shop') : null, was = old && { top: old.scrollTop, y: rowY(), sel: this._shopSel };
+    this._shopAt = at; this._shopSel = this.shopSel;
     this.el.innerHTML = `
       <header><b>${esc(n.name)}${both && this.el.ownerDocument.body.classList.contains('touch') ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       ${tabs}
@@ -42309,8 +42365,9 @@ class Npcs {
     this.el.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sl, false); }; });
     this.el.querySelectorAll('[data-sa]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sa, true); }; });
     // v0.7.141: keep the controller's row in view (a long catalog scrolls)
-    this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
-    this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
+    if (was) { const box = this.el.querySelector('.npc-shop'); box.scrollTop = was.top; if (was.y != null) box.scrollTop += (rowY() ?? was.y) - was.y; }
+    if (!was || was.sel !== this.shopSel) this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
+    this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = this._shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
   }
   shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, r); }
 
@@ -43681,6 +43738,8 @@ class Build {
     for (const q of this.pieces) if (this.isCell(q) && this.over(q, x, z, 0.1) && this.top(q) <= y && !(best && this.top(best) >= this.top(q))) best = q;
     return best;
   }
+  /** the floor somebody built that a thing at (x, y, z) lies on, up to a storey below it, or null. Things in a house don't crumble */
+  houseFloor(x, y, z) { const q = this.floorUnder(x, z, y + 0.3); return q && y - this.top(q) < WALL_H ? q : null; }
   /** where a bed or sleeping bag goes on a floor: where you aim, square with the floor, or as near to that as it fits on the way to the
    *  middle of the square. null: no square floor there (M1: it always jumped to the middle, through whatever stood there) */
   bedSpot(k, aim) {
@@ -45412,7 +45471,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.486';   // v0.7.486: shots up and down hills, and shops that explain themselves
+const VERSION = '0.7.487';   // v0.7.487: weapons and shields in front of you in first person, and 73 new item models
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -50474,7 +50533,7 @@ const { Hud, keyName, keyOf, glyphFor } = __M["app/ui/hud.js"];
 const myKey = (a) => keyOf(settings.data.bindings, a);   // L47: the key you chose, for the texts
 const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
 const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL, lendSlots } = __M["app/data/hotkeys.js"];
-const { SHOTS, MOVES } = __M["app/data/attacks.js"];
+const { SHOTS, MOVES, FALLBACK } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
@@ -50499,7 +50558,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { AMMO_BY_ID, ammoKindOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -50796,6 +50855,7 @@ const fighter = new CombatController(combat, {
 const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, speed: 0.5, shove: 0.5 };
 // v0.7.178: a shower of sparks off the guard toward the attacker (more and brighter for a parry)
 function blockSparks(toward, parry, rg = hero.rig, kind = blockState.kind, at = null) {   // v0.7.179: also for other players (rg, kind, at = their position)
+  if (rg && rg === hero.rig) fpArms.jolt = 1;   // F63: the shield in front of you takes the knock
   const bn = rg && rg.bone(kind === 'shield' ? 'hand.L' : 'hand.R');
   const p = bn ? bn.getWorldPosition(new THREE.Vector3()) : at ? new THREE.Vector3(at.x, at.y + 1.2, at.z) : chestPos(1.2);
   p.x += Math.sin(toward) * 0.15; p.z += Math.cos(toward) * 0.15;
@@ -50876,7 +50936,7 @@ function smokePuff(c, dir, power = 0.4) {
   }
 }
 // Fred's Claude (M121): the charge gathering at the tip of a wand or rod while the cast winds up
-combat.onCastCharge = (tip, k, heavy, el) => spellFx.castCharge(tip, el, k, heavy);
+combat.onCastCharge = (tip, k, heavy, el) => spellFx.castCharge(fpWandTip() || tip, el, k, heavy);
 combat.onHit = (move) => {
   if (move.spell) { firePendingCast(); return; }   // v0.7.346: the cast animation's strike frame
   if (move.shot) { fireShot(move); return; }
@@ -51929,7 +51989,7 @@ function traceRay(o, d, max, players = false, foes = false) {
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
       if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
     }
-    if (players) for (const c of netFoes()) if (Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
+    if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
     const g = groundBelow(p.x, p.z, p.y);
     if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
   }
@@ -52728,7 +52788,7 @@ function aheadProbe(dist = 0.8) {
 function swingTool(it) {
   // show the tool in hand for the swing, then put the weapon back
   if (!hero.rig) return;
-  const m = makeArt(it.art);
+  const m = toolArt(it);
   if (m) { hero.rig.clear(); hero.rig.attach('main_hand', m); if (net) net.does('tool', it.id); }
   combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] });
   clearTimeout(swingTool.t); swingTool.t = setTimeout(() => updateGear(), 750);
@@ -53818,6 +53878,7 @@ giveFalcon();   // v0.7.362
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
 const DROP_CAP = 200;
+const inHouse = (o) => !!build.houseFloor(o.x, o.y, o.z);   // project chat, 2026-12-24: what lies in a house stays
 const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36); return Number.isFinite(t) ? Date.now() - t : 0; };
 const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),
@@ -53835,7 +53896,8 @@ const invUI = new InventoryUI(inv, {
     else {
       // v0.7.124: items stay on the ground until the area holds DROP_CAP of them; then the oldest loose item crumbles away
       // (Tibia-style decay), so dropping always works and the area never fills with more than DROP_CAP meshes
-      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held&&!o.inside);   // v0.7.156: a full backpack never crumbles this way
+      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held&&!o.inside), home=new Set(loose.filter(inHouse).sort((a,b)=>dropAge(b)-dropAge(a)).slice(0,100));   // as online: 100 things in your houses stay
+      for(let k=loose.length;k--;)if(home.has(loose[k]))loose.splice(k,1);   // v0.7.156: a full backpack never crumbles this way
       let crumbled=0;
       while(loose.length>=DROP_CAP){const old=loose.reduce((a,b)=>dropAge(a)>=dropAge(b)?a:b);loose.splice(loose.indexOf(old),1);carry.remove(old);crumbled++;}
       if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
@@ -53885,7 +53947,7 @@ invUI.onUse = (i, it) => useItem(i, it);
 // v0.7.140: Tibia's coins: the World Editor's coin model (CM.coins), a pile that grows with the count like Tibia's sprite
 const coinLib = () => { const cm = editorLibrary(); return cm && cm.coins; };
 const mushLib = () => { const cm = editorLibrary(); return cm && cm.tibiaMushrooms; };   // v0.7.141
-function coinModel(id, n) { const c = coinLib(); return c ? c.make(id, n) : null; }
+function coinModel(id, n) { const c = coinLib(); return c ? thingLib().dressCoins(id, c.make(id, n)) : null; }
 // v0.7.231 (Freddy: "small stone sprite in the backpack seems to be messed up and only showing a little square"): Windows 10 has no
 // drawing for the newer emoji (the stone, the log, the worm...) and shows an empty square. These get a picture of a little model.
 const PLAIN_PICS = (() => {
@@ -54344,7 +54406,7 @@ invUI.iconFor = (it, n = 1) => {
   // v0.7.93 (owner: "the small item sprite does not look like the helmet"): a picture of the helmet's own model
   if (it.id === DIVING_HELMET) return modelIcon('helmet-of-the-deep', () => makeDivingHelmet());
   // v0.7.104: the net and the soul shards (the owner's Aethercore Shard model; a filled one glows brighter)
-  if (it.id === NET || it.id === TRAINING_NET) return modelIcon('catch-net', () => makeCatchNet());
+  if (it.id === NET || (it.id === TRAINING_NET && !hasThing(it))) return modelIcon('catch-net', () => makeCatchNet());
   if (it.id === BLUEBERRY_ITEM) return modelIcon('blueberries', () => makeBlueberryCluster());   // v0.7.128
   // v0.7.156 (owner: "the normal stone and small stones need to switch sprites for the inventory sprite only, and make the new small
   // stone sprite (the old stone sprite) a little smaller"): the stone (90012) gets the rendered stone picture; the small stone shows
@@ -54358,6 +54420,7 @@ invUI.iconFor = (it, n = 1) => {
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
   if (hasMelee(it)) return modelIcon('melee-' + it.id, () => { const m = meleeLib().model(it.name); m.userData.iconPose = m.userData.headY ? 'axehead' : 'blade'; return m; });   // its own model
   { const k = rangedKind(it); if (k) return modelIcon((k === 'book' ? 'shield-book-' : 'ranged-') + it.id, () => { const m = rangedLib().model(it.name); if (k !== 'book') m.userData.iconPose = 'blade'; return m; }); }   // its own model
+  if (hasThing(it)) return modelIcon('thing-' + it.id, () => thingLib().icon(it.id));   // its own model
   if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().make(it.name); m.userData.iconPose = 'worn'; m.userData.once = true; return m; });   // its own model
   requestBundledItem(it.id);
   const model = it.art || it.model || (it.slot === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
@@ -54720,7 +54783,10 @@ npcs.needOf = (id) => {
     return [`level ${it.level}`, who.join(', ')].join(' · ') + (!mine ? ' (not for your class)' : kit.level < it.level ? ' (too high for you)' : '');
   }
   if (it && it.kind === 'ammo') return [it.level && `level ${it.level}`].filter(Boolean).join('') + (!fighter.profile().bow ? (it.level ? ' (not for your class)' : 'not for your class') : kit.level < (it.level || 0) ? ' (half damage until then)' : '');
-  if (it && it.kind !== 'potion') return [it.slot === 'weapon' && it.slotType === 'two-handed' && 'two-handed', !(fighter.canUse(it) && !mageOnlyGear(it)) && 'not for your class'].filter(Boolean).join(' · ');   // v0.7.438 (Freddy): a Knight bought a rod
+  if (it && it.kind !== 'potion') {
+    const can = fighter.canUse(it) && !mageOnlyGear(it), lvl = it.weaponType === 'distance' && it.level;   // a bow or crossbow doesn't shoot below its level
+    return [it.slot === 'weapon' && it.slotType === 'two-handed' && 'two-handed', lvl && 'level ' + lvl + (can && kit.level < lvl ? ' (too high for you)' : ''), !can && 'not for your class'].filter(Boolean).join(' · ');
+  }   // v0.7.438 (Freddy): a Knight bought a rod
   if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
 };
@@ -54894,6 +54960,7 @@ function itemModel(it, n = 1) {
   if (hasMelee(it)) { const g = new THREE.Group(), m = meleeLib().model(it.name); if (m.userData.headY) m.rotation.z = Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; }   // lies on its side
   { const k = rangedKind(it); if (k) { const g = new THREE.Group(), m = rangedLib().model(it.name); if (k === 'book') m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // lies flat
   if (it.weaponType === 'shield' && (it.id === DEMON_SHIELD || cleanShieldShape(it))) { const g = new THREE.Group(), m = it.id === DEMON_SHIELD ? demonShieldModel() : cleanShieldModel(it); if (m) { m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // the same shield as in the hand, on its back
+  if (hasThing(it)) return thingLib().ground(it.id);
   if (hasArmour(it)) { const g = new THREE.Group(), m = armourLib().model(it.name); if (/^(body|legs)$/.test(it.slot)) m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; }   // armour and legs lie on their back, a helmet and boots stand
   requestBundledItem(it.id);
   const key = it.art || it.model || (it.weaponType === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
@@ -56997,7 +57064,7 @@ function showFishing(rp, A, act, st, dt) {
 function otherDoes(rp, what, id) {
   const it = itemById(id), root = rp.view.root; if (!it) return;
   if (what === 'tool') {
-    const m = rp.view.rig && it.kind === 'tool' && makeArt(it.art); if (!m) return;
+    const m = rp.view.rig && it.kind === 'tool' && toolArt(it); if (!m) return;
     rp.view.rig.clear(); rp.view.rig.attach('main_hand', m);
     clearTimeout(rp.toolT); rp.toolT = setTimeout(() => { if (rp.view.rig) dressGear(rp.view.rig, (rp.info && rp.info.gear) || {}, rp.fight); }, 750);
     return;
@@ -57347,7 +57414,7 @@ function updatePacks(dt) {
   packT -= dt;
   for (const o of carry.objs) {
     if (!o.inside || o.gone) continue;
-    if (packT <= 0 && o.until && gameNow() > o.until) { carry.remove(o); continue; }
+    if (packT <= 0 && o.until && gameNow() > o.until && !inHouse(o)) { carry.remove(o); continue; }
     if (!o.glow) { o.glow = glowSprite(0xffc46a, 1.3); o.glow.position.y = 0.32; o.mesh.add(o.glow); o.seed = Math.random() * 10; }
     const d = Math.hypot(o.x - ctrl.pos.x, o.z - ctrl.pos.z);
     const near = Math.max(0, Math.min(1, (16 - d) / 8));            // starts at 16 m, full by 8 m
@@ -59231,10 +59298,18 @@ function chestAccess() {
 // v0.7.128: gather plants by hand (view/editor-objects.js GATHER): the plant goes, its fiber / thatch goes in your bag, and it
 // grows back after GATHER_REGROW seconds
 const GATHER_REGROW = 300, _zero = new THREE.Matrix4().makeScale(0, 0, 0);
-function nearGatherable(P) {
+// M11 (Tim): what you face comes first, then the nearest. A stone in front of you is gathered, not the fern beside or behind you.
+// The server picks the same way (server/src/plants.mjs gatherableAt)
+function nearGatherable(P, yaw = ctrl.facing) {
   const L = world.gatherables; if (!L || !L.length) return null;
-  let best = null, bd = 1.7;
-  for (const g of L) { if (g.back) continue; const d = Math.hypot(g.x - P.x, g.z - P.z); if (d < bd && Math.abs(g.y - P.y) < 1.6) { bd = d; best = g; } }
+  let best = null, bd = 1.7, front = false;
+  for (const g of L) {
+    if (g.back || Math.abs(g.y - P.y) >= 1.6) continue;
+    const d = Math.hypot(g.x - P.x, g.z - P.z); if (d >= 1.7) continue;
+    let a = Math.atan2(g.x - P.x, g.z - P.z) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+    const f = d < 0.35 || Math.abs(a) < 1.2;
+    if ((f && !front) || (f === front && d < bd)) { bd = d; best = g; front = f; }
+  }
   return best;
 }
 function gatherPlant(g) {
@@ -59308,7 +59383,7 @@ function interaction() {
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
   { const cb = !build.active && benchNear(P); if (cb) return { label: 'Use the crafting bench', run: () => openCraft() }; }   // v0.7.363
-  { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.chestOpen = true; invUI.render(); } }; }   // v0.7.363: your chest storage
+  { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.showChest(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: ONLINE ? `Make this ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} your home` : bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
@@ -59345,7 +59420,7 @@ function interaction() {
   { const qc = nearQuestChest(); if (qc) return { label: 'Open the treasure chest', run: () => openQuestChest(qc) }; }
   // v0.7.191: the Oracle opens the talk panel like every NPC (it used to open the inventory's class list)
   { const or = nearOracle(); if (or) return { label: 'Speak to the Oracle', run: () => { npcs.open(or.npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } }; }
-  if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.chestOpen = true; invUI.render(); } };
+  if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.showChest(); } };
   return null;
 }
 // ---- floors above and below the ground (sim/levels.js): use a ladder to climb up, a sewer grate, trapdoor or hole to climb down
@@ -60811,7 +60886,7 @@ if (ONLINE) {
   }
   // plants, loose stones, snow piles and blueberries by hand: the server gives them, and says which are gone and which are back
   {
-    const pluck = () => net.ask({ t: 'pluck', yaw: Math.atan2(Math.sin(ctrl.facing), Math.cos(ctrl.facing)) });
+    const pluck = (g) => net.ask({ t: 'pluck', yaw: Math.atan2(Math.sin(ctrl.facing), Math.cos(ctrl.facing)), ...(g && Number.isFinite(g.x) ? { at: [g.x, g.z] } : {}) });   // M11: the one you were shown
     const show = (g, back) => { g.back = back ? 0 : Infinity; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, back ? g.mats[k] : _zero); im.instanceMatrix.needsUpdate = true; }); };
     let wait = [];                                     // said to be gone, but not on the map yet (it's still loading)
     gatherPlant = pluck;
@@ -61264,6 +61339,7 @@ function fpMuzzle() {
 }
 const _fpo = new THREE.Vector3(), _fpq = new THREE.Quaternion(), _fpe = new THREE.Euler();
 function updateFpView(dt) {
+  combat.trailNear = rig.blend;
   if (!fpView) return;
   const on = rig.blend > 0.5 && !!combat.bowObj && !health.dead && !window.__homeOpen;
   fpView.obj.visible = on;
@@ -61301,10 +61377,215 @@ function updateFpView(dt) {
 const _fpz = new THREE.Vector3(0, 0, 1), _fpx = new THREE.Vector3(1, 0, 0);
 // drawn over the world, after it (its own depth), so it never pokes into a wall you stand against
 function drawFpView() {
-  if (!fpView || !fpView.obj.visible) return;
+  if (!(fpView && fpView.obj.visible) && !fpArms.on) return;
   const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth();
   renderer.render(fpScene, camera);
   renderer.autoClear = ac;
+}
+// F63 (CM picked it from server/handoff/F58.md; Claude's choice, CM can still change it): in first person your sword, axe, club, spear,
+// star, wand, rod, tool, shield, spellbook or torch is held up in front of you as well, the way the bow above is: a second copy drawn after
+// the world, the weapon low on the right, the other hand low on the left. The crosshair stays free while you stand. Only what you
+// see: blows, reach and timing come from the same moves as ever (combat.cur), and this follows their clock.
+const FP_HANDS = true;   // false: back to what first person showed up to v0.7.486 (only the bow and crossbow in front of you)
+// Poses: [where the fist is, which way the weapon points, which way its edge (an axe's head) looks], camera space (x right, y up,
+// -z ahead), metres, for a normal window and a field of view of 78.
+const FPH = {
+  rest: { blade: [[0.3, -0.37, -0.55], [-0.28, 0.86, -0.42], [-1, 0, 0.1]], knife: [[0.24, -0.32, -0.5], [-0.3, 0.8, -0.5], [-1, 0, 0.1]], head: [[0.3, -0.38, -0.55], [-0.25, 0.88, -0.4], [-1, 0, 0.45]],
+    two: [[0.24, -0.4, -0.6], [-0.3, 0.9, -0.35], [-1, 0, 0.1]], pole: [[0.27, -0.42, -0.75], [-0.16, 0.95, -0.2], [-1, 0, 0.45]], spear: [[0.27, -0.27, -0.4], [-0.16, 0.22, -1], [-1, 0, 0]],
+    star: [[0.22, -0.25, -0.5], [-0.1, 0.7, -0.6], [-1, 0, 0.1]], wand: [[0.28, -0.36, -0.6], [-0.28, 0.85, -0.45], [-1, 0, 0.1]] },
+  // a blow: wound up, half way (it lands about here), followed through
+  left: [[[0.34, -0.19, -0.44], [0.8, 0.75, 0.05], [-1, 0, 0]], [[0.1, -0.23, -0.57], [-0.05, 0.3, -1], [-1, 0, 0]], [[-0.24, -0.32, -0.47], [-1, 0, -0.4], [0, 0, 1]]],
+  right: [[[-0.18, -0.23, -0.46], [-0.95, 0.45, -0.1], [1, 0, 0]], [[0.05, -0.23, -0.57], [-0.08, 0.3, -1], [1, 0, 0]], [[0.34, -0.29, -0.45], [1, 0.05, -0.4], [0, 0, 1]]],
+  over: [[[0.2, -0.1, -0.43], [0.12, 0.95, 0.45], [0, 0, -1]], [[0.14, -0.15, -0.56], [-0.06, 0.55, -1], [0, -1, -0.3]], [[0.1, -0.35, -0.55], [-0.12, -0.35, -1], [0, -1, 0]]],
+  up: [[[0.22, -0.44, -0.45], [0.05, -0.45, -1], [0, 1, 0]], [[0.16, -0.24, -0.56], [-0.08, 0.35, -1], [0, 1, 0.3]], [[0.17, -0.1, -0.48], [-0.08, 1, -0.1], [0, 0, 1]]],
+  thrust: [[[0.27, -0.26, -0.34], [-0.12, 0.16, -1], [-1, 0, 0]], [[0.14, -0.21, -0.6], [-0.08, 0.12, -1], [-1, 0, 0]], [[0.09, -0.19, -0.74], [-0.05, 0.1, -1], [-1, 0, 0]]],
+  throw: [[[0.3, -0.06, -0.26], [-0.12, 0.28, -1], [-1, 0, 0]], [[0.19, -0.1, -0.36], [-0.14, 0.1, -1], [-1, 0, 0]], [[0.08, -0.3, -0.62], [-0.1, -0.4, -1], [-1, 0, 0]]],
+  wand: [[[0.25, -0.24, -0.46], [0.15, 0.95, 0.2], [-1, 0, 0]], [[0.15, -0.23, -0.62], [-0.12, 0.45, -1], [-1, 0, 0]], [[0.14, -0.25, -0.64], [-0.12, 0.3, -1], [-1, 0, 0]]],
+  rod: [[[0.32, -0.24, -0.46], [0.6, 0.8, 0.2], [-1, 0, 0]], [[0.15, -0.24, -0.62], [-0.12, 0.5, -1], [-1, 0, 0]], [[0.08, -0.27, -0.62], [-0.4, 0.3, -1], [-1, 0, 0]]],
+  guard: [[0.3, -0.25, -0.52], [-1, 0.3, -0.12], [0, 1, 0]],   // a two-hander held across to block
+  off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
+  elbow: { R: [0.4, -0.72, -0.12], L: [-0.44, -0.72, -0.12] },
+};
+const fpArms = { root: null, R: null, L: null, bob: new THREE.Vector3(), low: 1, jolt: 0, yaw: 0, sway: 0, paint: '', hid: [] };
+const fpPose = ([p, d, e], head) => {   // e: a blade's edge (+X of the model) or, for an axe or pick, its head (+Y)
+  const Z = new THREE.Vector3(...d).normalize(), E = new THREE.Vector3(...e); E.addScaledVector(Z, -E.dot(Z)).normalize();
+  const m = head ? new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(E, Z), E, Z) : new THREE.Matrix4().makeBasis(E, new THREE.Vector3().crossVectors(Z, E), Z);
+  return { p: new THREE.Vector3(...p), q: new THREE.Quaternion().setFromRotationMatrix(m) };
+};
+const fpBetween = (a, b, k) => ({ p: a.p.clone().lerp(b.p, k), q: a.q.clone().slerp(b.q, k) });
+// ---- the arm: a fist closed round the handle (its +Z), the wrist and the sleeve
+const FP_SKIN = new THREE.MeshStandardMaterial({ roughness: 0.75 }), FP_GLOVE = new THREE.MeshStandardMaterial({ roughness: 0.75 }), FP_CUFF = new THREE.MeshStandardMaterial({ roughness: 0.85 }), FP_SLEEVE = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+function fpArm() {
+  const g = new THREE.Group(), fist = new THREE.Group(), fore = new THREE.Group(), add = (to, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.frustumCulled = false; to.add(m); return m; };
+  // the palm lies on the arm's side (+X) of the handle; four fingers go round it and the thumb over them
+  const palm = add(fist, new THREE.SphereGeometry(0.04, 14, 10), FP_GLOVE, 0.026, 0, 0); palm.scale.set(0.75, 0.85, 1.08);
+  for (let i = 0; i < 4; i++) { const f = add(fist, new THREE.TorusGeometry(0.03, 0.0125, 7, 12, 4.3), FP_GLOVE, 0, 0, (i - 1.5) * 0.0215); f.rotation.z = 0.5; f.scale.setScalar(i === 0 || i === 3 ? 0.94 : 1); }
+  const core = add(fist, new THREE.CylinderGeometry(0.031, 0.031, 0.084, 14), FP_GLOVE); core.rotation.x = Math.PI / 2;   // fills the fist where there's no handle to see
+  const thumb = add(fist, new THREE.CapsuleGeometry(0.0125, 0.034, 4, 8), FP_GLOVE, 0.004, -0.036, 0.034); thumb.rotation.set(0.35, 0, 1.25);
+  add(fore, new THREE.CylinderGeometry(0.031, 0.029, 0.13, 14), FP_SKIN, 0, 0.065, 0);
+  const cuff = add(fore, new THREE.CylinderGeometry(0.043, 0.04, 0.035, 16), FP_CUFF, 0, 0.062, 0);
+  const sleeve = add(fore, new THREE.CylinderGeometry(0.062, 0.041, 1, 16), FP_SLEEVE, 0, 0, 0);
+  g.add(fist, fore); g.userData = { fist, fore, cuff, sleeve }; return g;
+}
+const _fy = new THREE.Vector3(0, 1, 0);
+function fpPlaceArm(arm, p, q, elbow) {   // p: the fist, q: the weapon's turn, elbow: where the arm comes from
+  const { fist, fore, sleeve } = arm.userData, d = elbow.clone().sub(p), L = d.length(), Z = new THREE.Vector3(0, 0, 1).applyQuaternion(q); d.divideScalar(L || 1);
+  const X = d.clone().addScaledVector(Z, -d.dot(Z)); if (X.lengthSq() < 1e-4) X.set(1, 0, 0).applyQuaternion(q); X.normalize();
+  fist.position.copy(p); fist.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z));
+  fore.position.copy(p).addScaledVector(X, 0.02); fore.quaternion.setFromUnitVectors(_fy, d);
+  const at = arm.userData.cuff.visible ? 0.07 : 0.11, l = Math.max(0.05, L - at); const thin = arm.userData.cuff.visible ? 1 : 0.76; sleeve.scale.set(thin, l, thin); sleeve.position.y = at + l / 2;
+}
+// ---- the outfit's own colours: what it shows on the forearm, the cuff and the hand, recoloured the way its shader does (view/outfits.js
+// TINT_CODE); bare skin where it has nothing there
+function fpOutfitTone(from, to) {
+  const seen = [];
+  for (const sm of outfits.meshes || []) {
+    const P = sm.visible && !(sm.userData.piece === 'arrows') && sm.geometry.attributes.position; if (!P) continue;
+    const UV = sm.geometry.attributes.uv, mat = Array.isArray(sm.material) ? sm.material[0] : sm.material, img = mat.map && mat.map.image, at = [];
+    for (let i = 0; i < P.count; i++) { const x = Math.abs(P.getX(i)), y = P.getY(i); if (x > from && x < to && y > 0.8 && y < 1.1) at.push(i); }
+    if (at.length < 6) continue;
+    const step = Math.max(1, Math.floor(at.length / 60)), u = mat.userData.llTint, R = sm.geometry.attributes.llRegion; let cx = null, W = 0, H = 0;
+    if (UV && img && img.width) { const cv = document.createElement('canvas'); W = cv.width = Math.min(256, img.width); H = cv.height = Math.min(256, img.height); cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, W, H); cx = cx.getImageData(0, 0, W, H).data; }
+    for (let j = 0; j < at.length; j += step) {
+      const i = at[j]; let c = [1, 1, 1];
+      if (cx) { let s = UV.getX(i), t = UV.getY(i); s -= Math.floor(s); t -= Math.floor(t); if (mat.map.flipY) t = 1 - t; const o = (Math.min(H - 1, Math.floor(t * H)) * W + Math.min(W - 1, Math.floor(s * W))) * 4; c = [cx[o] / 255, cx[o + 1] / 255, cx[o + 2] / 255]; }
+      if (u && R) {
+        const reg = u.llCut.value.z > 0.5 ? 1 : Math.round(R.array[i]), hsv = fpHsv(c), a = hsv[0] * 6.2831853, k = Math.min(1, Math.max(0, (hsv[2] - 0.04) / 0.11)), sat = hsv[1] * k * k * (3 - 2 * k), f = [Math.cos(a) * sat, Math.sin(a) * sat, hsv[2] * 0.9];
+        let best = 0, bd = 9; for (let q = 0; q < 7; q++) { const V = u.llP.value[reg * 7 + q]; if (!V || V.w < -0.5) break; const e = (f[0] - V.x) ** 2 + (f[1] - V.y) ** 2 + (f[2] - V.z) ** 2; if (e < bd) { bd = e; best = Math.round(V.w); } }
+        const D = best && u.llDst.value[reg * 3 + best - 1], B = best && u.llSrc.value[reg * 3 + best - 1];
+        if (D && D.w > 0.5) c = fpRgb(D.x, Math.min(1, D.y * (B.x > 0.3 ? hsv[1] / Math.max(B.x, 0.05) : 1)), Math.min(1, B.y * Math.min(10, Math.max(0.1, 1 + (D.z / Math.max(B.y, 0.04) - 1) * 0.85)) * Math.pow(hsv[2] / Math.max(B.y, 0.04), B.y > 0.26 ? 1 : 0.6)));
+      }
+      seen.push(c);
+    }
+  }
+  if (seen.length < 6) return null;
+  // the colour most of it has (a mean of gold and steel would be mud)
+  const near = (a) => seen.filter((q) => Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]) + Math.abs(q[2] - a[2]) < 0.35);
+  let top = []; for (const a of seen) { const q = near(a); if (q.length > top.length) top = q; }
+  const mean = (i) => top.reduce((t, q) => t + q[i], 0) / top.length;
+  return new THREE.Color().setRGB(mean(0), mean(1), mean(2), THREE.SRGBColorSpace);
+}
+const fpHsv = ([r, g, b]) => { const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); return [(!d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, mx ? d / mx : 0, mx]; };
+const fpRgb = (h, s, v) => [5, 3, 1].map((n) => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); });
+function fpPaint() {   // only when something about your look changed
+  const key = [state.outfit, look.values.skin, settings.data.outfitHat, JSON.stringify(settings.data.outfitColors || 0), JSON.stringify(settings.data.outfitStyles || 0), JSON.stringify(settings.data.addons || 0), (outfits.meshes || []).map((m) => m.uuid + m.visible).join()].join('|');
+  if (key === fpArms.paint) return; fpArms.paint = key;
+  const skin = new THREE.Color(look.values.skin || '#ffcc99'), sleeve = fpOutfitTone(0.42, 0.52), cuff = sleeve && fpOutfitTone(0.52, 0.58);
+  FP_SKIN.color.copy(skin); FP_GLOVE.color.copy(fpOutfitTone(0.62, 0.75) || skin); FP_SLEEVE.color.copy(sleeve || skin); FP_CUFF.color.copy(cuff || sleeve || skin);
+  for (const S of [fpArms.R, fpArms.L]) if (S) for (const a of [S.arm, S.arm2]) if (a) a.userData.cuff.visible = !!sleeve;
+}
+// ---- what's in the hands: a copy of whatever the character holds there, so every kind of thing is covered
+function fpSide(side) {
+  const sock = hero.rig && hero.rig.sockets[side === 'R' ? 'main_hand' : 'off_hand'], src = sock && sock.obj.children.find((c) => c !== sock.axes);
+  let S = fpArms[side]; if (S && S.src === src) return S;
+  if (S) { fpArms.root.remove(S.g); S = fpArms[side] = null; }
+  if (!src) return null;
+  const w = inv.equipped('weapon'), lit = side === 'L' && src.userData.light, tool = side === 'R' && (heldTool.it || (combat.cur && combat.cur.move.tool));
+  // a flame or a burning blade moves by itself, so it's made anew; the rest shares its shapes with the one in the hand
+  const obj = lit ? GEAR.heldLight(lit, !!LIT_LIGHTS[inv.L.equip.shield]) : side === 'R' && !tool && w && FLAMING.test(w.name) && hasMelee(w) ? fireBlade(meleeLib().model(w.name)) : src.clone(true);
+  if (src === combat.castObj) { obj.quaternion.identity(); obj.position.set(0, 0, 0); }
+  if (lit && obj.children[0]) { const at = (lit === 'torch' ? 0 : lit === 'lamp' ? -0.13 : 0.05) * 1.45; obj.children[0].position.set(Math.cos(0.85) * at, -Math.sin(0.85) * at, 0); }   // the fist on its handle: a lamp hangs from it, a candle stands on it
+  obj.visible = true; obj.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = false; });
+  const g = new THREE.Group(), item = new THREE.Group(), arm = fpArm(); item.add(obj); g.add(item, arm); g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(item), size = box.getSize(new THREE.Vector3());
+  S = { src, g, item, arm, obj, lit, up: tool ? 1 : 0, move: null };
+  if (side === 'R') {
+    const two = !tool && /2$/.test(fighter.meleeKind()), t = tool ? 'axe' : w && w.weaponType, far = Math.max(0.1, box.max.z);
+    S.head = !!tool || t === 'axe' || !!src.userData.headY; S.two = two;
+    S.kind = tool ? 'head' : t === 'wand' ? 'wand' : t === 'distance' ? (/star|knife|stone|snowball/.test(w.name) ? 'star' : 'spear') : two ? (t === 'sword' ? 'two' : 'pole') : S.head || t === 'club' ? 'head' : far < 0.62 ? 'knife' : 'blade';
+    S.scale = S.kind === 'star' ? 1 : S.kind === 'wand' ? Math.min(0.72, 0.62 / far) : S.kind === 'spear' ? 0.7 : Math.min(1, Math.max(0.55, 0.7 / far));
+    if (two) { S.arm2 = fpArm(); g.add(S.arm2); S.grip2 = t === 'sword' ? -0.12 : 0.24; }
+  } else S.scale = lit ? 0.62 : Math.min(1, 0.72 / Math.max(size.x, size.y, 0.1));
+  if (tool) arm.userData.fist.scale.set(1.45, 1.45, 1.15);   // their handles are thick
+  fpArms.root.add(g); fpArms.paint = ''; return (fpArms[side] = S);
+}
+// the way a blow goes, from the numbers of the move (a clip move's are its base's)
+const fpWays = new Map();
+function fpWay(m) {
+  if (m.shot === 'throw') return 'throw';
+  if (m.shot === 'wand') return combat.castKind === 'rod' ? 'rod' : 'wand';
+  if (/thrust/.test(m.name || '') || (m.limb && !m.blade)) return 'thrust';   // a weapon your class can't use: you punch with the hand that holds it
+  if (/overhead|chop|smash|slam/.test(m.name || '')) return 'over';
+  if (/rising (cut|slash)|launcher|rising cut/.test(m.name || '') && m.launch) return 'up';
+  if (!fpWays.has(m.id)) { const b = m.from ? m : MOVES[FALLBACK[m.id]] || m; fpWays.set(m.id, b.over ? 'over' : Array.isArray(b.from) && b.from[0] < b.to[0] ? 'right' : 'left'); }
+  return fpWays.get(m.id);
+}
+const fpEase = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+function fpBusy() {   // both hands have something else to do: they are the character's own then, as they were
+  return health.dead || !!window.__homeOpen || !!combat.bowObj || catchNet.out || !!fishing.mode || !!carry.held || !!corpses.dragging || !!cartRide || !!tride || !!seat || !!ctrl.glide || (!!ctrl.swimming && !state.flying && !lev);
+}
+function updateFpHands(dt) {
+  const A = fpArms, on = FP_HANDS && rig.blend > 0.5 && hero.loaded && !fpBusy();
+  if (!on) { if (A.root) A.root.visible = false; A.on = false; A.low = 1; return; }
+  if (!A.root) { A.root = new THREE.Group(); fpScene.add(A.root); }
+  const R = fpSide('R'), L = fpSide('L'); A.on = !!(R || L); A.root.visible = A.on; if (!A.on) return;
+  fpPaint();
+  const c = combat.cur, m = c && c.move, hit = m && !/foot\./.test(m.limb || ''), ease = (r) => 1 - Math.exp(-r * dt);
+  // the window: held a little closer together in an upright one, a little further out in a wide one, and the same place at any field of view
+  const asp = camera.aspect, k = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((39 * Math.PI) / 180), nx = Math.min(1, 0.12 + asp / 1.55), wx = Math.max(1, Math.min(1.35, asp / 1.78)), small = asp < 1 ? 0.8 : 1;
+  const place = (p, calm) => p.set(p.x * k * nx * (1 + (wx - 1) * calm), p.y * k, p.z);
+  let dy = rig.yaw - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw = rig.yaw; A.sway += (Math.max(-0.05, Math.min(0.05, dy * 0.35)) - A.sway) * ease(10);
+  A.t = (A.t || 0) + dt; A.jolt *= Math.exp(-dt * 9); A.low += (0 - A.low) * ease(12);
+  const bob = rig.bobAmp * (blockState.on ? 0.5 : 1), ph = rig.bobPhase || A.t * 6;
+  A.bob.set(Math.sin(A.t * 1.3) * 0.002 + Math.sin(ph) * 0.009 * bob + A.sway, Math.sin(A.t * 1.7) * 0.003 - Math.abs(Math.cos(ph)) * 0.012 * bob - A.low * 0.4, A.jolt * 0.07);
+  A.guard = (A.guard || 0) + ((blockState.on ? 1 : 0) - (A.guard || 0)) * ease(16);
+  const guard = fpEase(A.guard);
+  let out = 0;   // how far into a blow, for the other hand to give way
+  if (R) {
+    R.up += (1 - R.up) * ease(11);
+    const rest = fpPose(FPH.rest[R.kind], R.head); let P = rest, gone = false;
+    if (R.kind === 'pole' || R.two) { if (guard > 0.01) P = fpBetween(rest, fpPose(FPH.guard, R.head), guard); }
+    else if (guard > 0.01) P.p.add(new THREE.Vector3(0.05, -0.04, 0).multiplyScalar(guard));
+    if (chargeShot && chargeShot.kind !== 'bow' && !c) P = fpBetween(rest, fpPose(FPH.throw[0], R.head), fpEase(chargePower() * 1.4));
+    if (hit && m.spell) { const w = c.w || 0; P.p.add(new THREE.Vector3(-0.03, 0.07, -0.08).multiplyScalar(w)); out = w * 0.4; }
+    else if (hit) {
+      const [TW, TS, TR] = m.t || [0.1, 0.14, 0.25], K = FPH[fpWay(m)].map((q) => fpPose(q, R.head));
+      if (R.move !== c) { R.move = c; R.from = R.now || rest; }   // it winds up from where it is, so one blow runs into the next
+      if (c.t < TW) { const e = fpEase(c.t / TW); P = fpBetween(R.from, K[0], e); out = e; }
+      else if (c.t < TW + TS) { const s = (c.t - TW) / TS, u = 0.35 * fpEase(s) + 0.65 * (1 - (1 - s) ** 3); P = u < 0.6 ? fpBetween(K[0], K[1], u / 0.6) : fpBetween(K[1], K[2], (u - 0.6) / 0.4); out = 1; }
+      else { const e = fpEase((c.t - TW - TS) / TR); P = fpBetween(K[2], rest, e); out = 1 - e; }
+      gone = m.shot === 'throw' && c.t >= TW + TS * 0.45;   // it has left the hand
+      if (gone) R.up = 0;
+    } else R.move = null;
+    R.now = P; const p = place(P.p.clone(), 1 - out).add(A.bob); p.y -= gone ? 0 : (1 - R.up) * 0.35;
+    const s = R.scale * small; R.item.visible = !gone;
+    R.item.position.copy(p); R.item.quaternion.copy(P.q); R.item.scale.setScalar(s);
+    fpPlaceArm(R.arm, p, P.q, place(new THREE.Vector3(...FPH.elbow.R), 1));
+    if (R.arm2) fpPlaceArm(R.arm2, p.clone().add(new THREE.Vector3(0, 0, R.grip2 * s).applyQuaternion(P.q)), P.q, place(new THREE.Vector3(...FPH.elbow.L), 1));
+  }
+  if (L) {
+    L.g.visible = !(R && R.two); L.up += (1 - L.up) * ease(11);
+    const O = FPH.off, face = ([p, d]) => fpFace(p, d); let P, s = L.scale;
+    if (L.lit) { P = { p: new THREE.Vector3(...O.light[0]), q: _fpLight }; if (L.lit === 'lamp') P.p.y += 0.12; }
+    else { P = fpBetween(face(O.rest), face(O.block), blockState.kind === 'shield' ? guard : 0); s *= O.rest[2] + (O.block[2] - O.rest[2]) * guard; }
+    P.p.x -= 0.05 * out * (1 - guard); P.p.y -= 0.07 * out * (1 - guard);
+    const p = place(P.p, 1 - guard).add(A.bob); p.y -= (1 - L.up) * 0.35;
+    L.item.position.copy(p); L.item.quaternion.copy(P.q); L.item.scale.setScalar(s * small);
+    // the fist lies across the back of a shield, upright round a torch
+    fpPlaceArm(L.arm, p.clone().add(L.lit ? new THREE.Vector3() : new THREE.Vector3(0, -0.01, 0.045)), L.lit ? _fpUp : _fpAcross, place(new THREE.Vector3(...FPH.elbow.L), 1));
+  }
+  camera.updateMatrixWorld(); camera.getWorldPosition(A.root.position); camera.getWorldQuaternion(A.root.quaternion);
+}
+// a light's stem leans out of the fist in the hand (GEAR.heldLight): here it stands nearly straight up
+const _fpLight = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(Math.cos(0.85), -Math.sin(0.85), 0), new THREE.Vector3(0.12, 0.96, -0.25).normalize());
+const _fpUp = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _fpAcross = new THREE.Quaternion().setFromAxisAngle(_fy, Math.PI / 2);
+const fpFace = (p, d) => { const Z = new THREE.Vector3(...d).normalize(), Y = new THREE.Vector3(0, -1, 0).addScaledVector(Z, Z.y).normalize(); return { p: new THREE.Vector3(...p), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z)) }; };
+// where the held-up wand's or rod's tip is (world), so its charge and its bolt start there. null: not held up
+function fpWandTip() {
+  const S = fpArms.on && fpArms.R; if (!S || S.src !== combat.castObj || !combat.castTip()) return null;
+  S.obj.updateWorldMatrix(true, false); return S.obj.localToWorld(combat.castObj.userData.castTip.clone());
+}
+// while the world is drawn, the character's own arm and what it holds are away on each side that is held up (one of each is enough).
+// Only for the drawing: everything that asks where the hand is still finds it
+function fpHideOwn(hide) {
+  const H = fpArms.hid;
+  if (!hide) { for (const [o, k, v] of H) { if (k === 'visible') o.visible = v; else { o.scale.copy(v); o.updateWorldMatrix(false, true); } } H.length = 0; return; }
+  if (!fpArms.on) return;
+  for (const [S, sock, bone] of [[fpArms.R, 'main_hand', 'upper_arm.R'], [fpArms.L || (fpArms.R && fpArms.R.two ? fpArms.R : null), 'off_hand', 'upper_arm.L']]) {
+    if (!S) continue; const s = hero.rig.sockets[sock], b = hero.rig.bone(bone);
+    if (s) { H.push([s.obj, 'visible', s.obj.visible]); s.obj.visible = false; }
+    if (b) { H.push([b, 'scale', b.scale.clone()]); b.scale.setScalar(0.001); }
+  }
 }
 /** weapon, shield / light and pack on a character's sockets (yours, or another player's: g = { w, s, p, net } item ids) */
 
@@ -63117,12 +63398,247 @@ function makeArmourLib(THREE, kit) {
     if (!cache.has(n)) cache.set(n, make(n));
     return cache.get(n).clone();
   }
-  return { model, make, made: (name) => cache.has(key(name)), has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W) };
+  return { model, make, made: (name) => cache.has(key(name)), has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W),
+    kit: { sheet, form, cut, leaf, both, rnd } };   // shapes for the other things you carry (makeThingLib)
 }
 var armourLibNow = null;
 function armourLib() { return armourLibNow || (armourLibNow = makeArmourLib(THREE, meleeLib().kit)); }
 // does this helmet, armour, legs or boots have a model of its own here? (one picked in the shared item database still wins)
 function hasArmour(it) { return !!it && /^(head|body|legs|feet)$/.test(it.slot || '') && it.id !== DIVING_HELMET && !/^file:/.test(it.model || '') && armourLib().has(it.name); }
+// ---------------------------------------------------------------- the things everybody sees (F60, picked by CM from F59)
+// Coins, torches, fish and the egg: each a model of its own, made with the weapons' workbench (makeMeleeLib's kit) and the armour's
+// shapes (makeArmourLib's kit), so they all match. By item id. Long things lie along Z with their head at +Z, like the weapons.
+// Kept light, because they lie about by the dozen: a few hundred triangles each.
+function makeThingLib(THREE, kit, shapes) {
+  const { bench, st, wd, gl, ic, mix, lite, deep } = kit, { sheet, cut, both, rnd } = shapes, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, TAU = PI * 2;
+  const { sin, cos, abs, min, max, pow } = Math, BLACK = wd(0x17130f), IRON = st(0x868e9a);
+  const T = {};   // id: { b: how it's made, pose: how its picture shows it (view/item-art.js), stand: upright on the ground }
+
+  // ---- coins. A raised rim round a sunk field with a mark on it: a crown, a star, a cut gem. `far`: the light one for a big heap
+  const CROWN = [[-0.5, -0.38], [0.5, -0.38], [0.58, 0.32], [0.27, 0], [0, 0.5], [-0.27, 0], [-0.58, 0.32]];
+  const STAR = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * TAU, r = i % 2 ? 0.27 : i % 4 ? 0.42 : 0.66; return [sin(a) * r, cos(a) * r]; });
+  const COIN = { 2148: { p: st(0xf2b02c), rim: st(0xffcf55), in: st(0xc8801c), mark: CROWN, m: st(0xffd868) }, 2152: { p: st(0xc6cddb), rim: st(0xeef1f7), in: st(0x8e98ad), mark: STAR, m: st(0xf8fafd) }, 2160: { p: gl(0x2f9ae0), rim: gl(0x86d8ff), in: gl(0x1668b4), m: gl(0x58b8f0), top: gl(0x9adcfa) } };
+  const coinCache = {};
+  function coin(id, far) {   // the pieces of one coin, lying flat, 6 cm across
+    const key = id + (far ? 'far' : ''); if (coinCache[key]) return coinCache[key];
+    const C = COIN[id], b = bench(), s = far ? 14 : 28;
+    b.put(new THREE.Matrix4().makeScale(0.03, 0.03, 0.03), () => b.at([0, 0, 0], [0, 1, 0], () => {
+      b.lathe([[0, 0], [0.96, 0]], C.p, { hard: true, s }); b.lathe(far ? [[0.96, 0], [1, 0.19]] : [[0.96, 0], [1, 0.03], [1, 0.16], [0.96, 0.19]], C.p, { hard: true, s });
+      b.lathe([[0.96, 0.19], [0.82, 0.19], [0.78, 0.13]], C.rim, { hard: true, s }); b.lathe([[0.78, 0.13], [0, 0.13]], C.in, { hard: true, s });
+      if (C.mark) cut(b, [0, 0, far ? 0.15 : 0.165], [0, 0, 1], C.mark, far ? 0.05 : 0.09, C.m, far ? 0.001 : 0.03);
+      else { b.lathe([[0.52, 0.13], [0.3, 0.21]], C.m, { hard: true, s: 6, sc: [0.8, 1.05, 1] }); b.lathe([[0.3, 0.21], [0, 0.21]], C.top, { hard: true, s: 6, sc: [0.8, 1.05, 1] }); }
+    }));
+    return (coinCache[key] = b.done().children);
+  }
+  /** the coins of a pile (the World Editor's, made for the count) get these faces */
+  function dressCoins(id, g) {
+    if (!COIN[id] || !g) return g;
+    const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
+    all.forEach((m, i) => { const [first, ...rest] = coin(id, all.length > 5); m.geometry = first.geometry; m.material = first.material; if (all.length > 1) m.rotateY(i * 2.4); for (const r of rest) m.add(r.clone()); });
+    return g;
+  }
+
+  // ---- torches
+  const shaft = (b, z0, z1, r, c, n = 9) => { b.lathe([[0, z0], [r * 0.9, z0], [r, z0 + 0.02], [r * 0.88, (z0 + z1) / 2], [r * 1.05, z1], [0, z1]], wd(c), { hard: true, s: n }); };
+  const rag = (b, z0, z1, r, c, n = 4) => { const L = z1 - z0; b.lathe([[r * 0.55, z0], [r * 0.95, z0 + L * 0.2], [r, z0 + L * 0.6], [r * 0.7, z1], [0, z1 + L * 0.08]], wd(mix(c, 0, 0.35)), { hard: true, s: 8 });
+    b.rod(Array.from({ length: n * 6 + 1 }, (_, i) => { const t = i / (n * 6), a = t * n * TAU, q = r * (0.68 + 0.34 * sin(min(1, t * 1.25) * PI * 0.72)); return [cos(a) * q, sin(a) * q, z0 + L * (0.05 + t * 0.9)]; }), L / n * 0.5, wd(c), { n: n * 6, s: 3, flat: 0.5 }); };
+  const torch = (b) => { shaft(b, -0.24, 0.16, 0.021, 0x8a5a30); for (const z of [-0.13, -0.09]) b.lathe([[0.022, z], [0.0265, z + 0.008], [0.0265, z + 0.02], [0.022, z + 0.028]], wd(0x4e2f1c), { hard: true, s: 9 }); b.lathe([[0.02, 0.085], [0.036, 0.1], [0.036, 0.125], [0.026, 0.13]], IRON, { hard: true, s: 10 }); };
+  T[2050] = { pose: 'blade', b: (b) => { torch(b); rag(b, 0.12, 0.27, 0.05, 0xd8c49a); b.ball([0, 0, 0.272], 0.026, wd(0x3a2a20), [1, 1, 0.5], 8); } };
+  T[2051] = { pose: 'blade', stand: true, b: (b) => { torch(b); rag(b, 0.12, 0.24, 0.046, 0x5a3a22); const F = [[0, 0, 0.06, 0.24, 0xf4601a], [0.03, 0.012, 0.034, 0.16, 0xff8a20], [-0.028, -0.014, 0.034, 0.15, 0xff8a20], [0.004, -0.03, 0.03, 0.13, 0xffb42e], [-0.004, 0.032, 0.03, 0.14, 0xffb42e]];
+    for (const [x, y, r, l, c] of F) b.at([x, y, 0.2], [x * 2, y * 2, 1], () => b.lathe([[r * 0.5, 0], [r, l * 0.24], [r * 0.62, l * 0.56], [0, l]], gl(c), { s: 7, hard: true })); } };
+  T[2056] = { pose: 'blade', b: (b) => { shaft(b, -0.2, 0.06, 0.021, 0x6e4a2c); b.lathe([[0.021, 0.0], [0.024, 0.03], [0.022, 0.1], [0.012, 0.13], [0, 0.13]], wd(0x241c18), { hard: true, s: 8 });
+    for (const [x, y, z, l] of [[0.012, 0.004, 0.11, 0.075], [-0.011, 0.006, 0.11, 0.05], [0, -0.012, 0.11, 0.06]]) b.spike([x, y, z], [x * 6, y * 6, 1], 0.012, l, wd(0x1c1613), 5);
+    b.lathe([[0.02, 0.05], [0.034, 0.062], [0.034, 0.08], [0.024, 0.085]], st(0x5c4a40), { hard: true, s: 9 }); b.rod([[0.026, 0, 0.09], [0.04, 0.012, 0.06], [0.036, 0.016, 0.02], [0.046, 0.012, -0.01]], 0.009, wd(0x4a4038), { s: 5, n: 6, flat: 0.4 });
+    for (const [x, y, z] of [[0.018, 0.012, 0.1], [-0.016, 0.014, 0.115], [0.004, 0.021, 0.085]]) b.stone([x, y, z], 0.0065, gl(0xe0501a)); } };
+
+  const dot = (b, r, p, sc = [1, 1, 1]) => b.lathe([[r, 0], [0, r * 0.3]], p, { hard: true, s: 6, sc });
+  // a flat piece without a bevel
+  const slab = (b, pts, th, p) => b.at([0, 0, 0], [0, 1, 0], () => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: th, bevelEnabled: false }); g.translate(0, 0, -th / 2); b.geo(g, p); });
+
+  // ---- fish, lying on their side: the back toward +X, the head at +Z
+  // len, [[height, along 0..1 from the tail], ...], back, side, belly; line(t, h) paints more: t along it, h -1 belly .. 1 back
+  function fish(b, o) {
+    const { len, H, back, side, belly, fin, line, thick = 0.5, tail = 0.075, fork = 0.4 } = o, z = (t) => (t - 0.42) * len;
+    const at = (t) => { let i = 0; while (i < H.length - 2 && t > H[i + 1][1]) i++; const u = min(1, max(0, (t - H[i][1]) / (H[i + 1][1] - H[i][1]))), k = u * u * (3 - 2 * u); return H[i][0] + (H[i + 1][0] - H[i][0]) * k; };
+    const P = (a, t) => V(cos(a) * at(t) + (o.lift || 0) * at(t), sin(a) * at(t) * thick * (0.55 + 0.45 * min(1, t * 1.6)), z(t));
+    sheet(b, (u, t) => P(u * TAU, t), 12, o.nv || 10, (u, t) => { const h = cos(u * TAU); return (line && line(t, h)) || (h > 0.52 ? back : h < -0.5 ? belly : side); }, true);
+    const flat = (pts, p, T2 = 0.007) => slab(b, pts.map(([x, zz]) => [x, -zz]), T2, p), h0 = at(0);
+    flat([[h0 * 0.9, z(0.03)], [tail, z(0) - len * 0.17], [tail * 0.55, z(0) - len * 0.175], [0, z(0) - len * 0.17 * (1 - fork)], [-tail * 0.55, z(0) - len * 0.175], [-tail, z(0) - len * 0.17], [-h0 * 0.9, z(0.03)]], fin);
+    for (const [s, t0, t1, h, spiky] of o.fins) { const x = (t) => s * at(t) * 0.86 + (o.lift || 0) * at(t), n = spiky ? 9 : 4, pts = [[x(t0), z(t0)]]; for (let i = 1; i < n; i++) { const t = t1 + (t0 - t1) * (1 - i / n) ; pts.push([x(t) + s * h * (spiky ? (i % 2 ? 1 : 0.55) * (1 - 0.35 * abs(i / n - 0.6)) : [0, 0.75, 1, 0.55][i]), z(t) - h * 0.35]); } pts.push([x(t1), z(t1)]); if (s < 0) pts.reverse(); flat(pts, fin, 0.006); }
+    both((s) => { const e = P(s * 0.95, 0.875), g = 0.74; b.ball(e.toArray(), len * 0.02, wd(0xf2dc90), [1, 0.6, 1], 5); b.ball([e.x, e.y + s * len * 0.007, e.z], len * 0.0145, BLACK, [1, 0.6, 1], 4);
+      b.rod([0.95, 1.35, 1.75, 2.1].map((a) => { const q = P(s * a, g - 0.05 * sin(((a - 0.95) / 1.15) * PI)); return q.toArray(); }), len * 0.006, deep(side, 0.45), { s: 3, n: 4 });
+      b.at(P(s * 1.95, 0.66).toArray(), [-0.25, s * 0.5, -1], () => b.lathe([[0.0005, 0], [len * 0.034, len * 0.09], [0.0005, len * 0.135]], fin, { hard: true, s: 4, sc: [1, 0.3, 1] })); });
+    const w = at(0.97); both((s) => b.rod([[-w * 0.1, 0, z(1) - 0.001], [-w * 0.35, s * w * thick * 0.75, z(0.975)], [-w * 0.55, s * w * thick * 0.95, z(0.93)]], len * 0.005, deep(side, 0.6), { s: 3, n: 3 }));
+    for (const [t, h, r, p] of o.dots || []) both((s) => { const a = s * Math.acos(h), q = P(a, t), n = V(cos(a) * thick, sin(a), 0).normalize(); b.at(q.toArray(), n.toArray(), () => dot(b, r, p)); });
+  }
+  const FISHES = {
+    2667: { len: 0.42, H: [[0.018, 0], [0.044, 0.25], [0.064, 0.55], [0.052, 0.8], [0.022, 0.96], [0.006, 1]], back: st(0x4d7892), side: st(0x9cbccb), belly: st(0xe8eef0), fin: wd(0x5d8296), fins: [[1, 0.38, 0.66, 0.045], [-1, 0.2, 0.36, 0.034]], line: (t, h) => (abs(h - 0.08) < 0.2 && t > 0.05 && t < 0.72 ? st(0xb8d2dc) : null) },
+    2669: { len: 0.58, thick: 0.62, tail: 0.066, H: [[0.017, 0], [0.038, 0.2], [0.048, 0.5], [0.044, 0.74], [0.027, 0.87], [0.021, 0.96], [0.008, 1]], back: wd(0x4c6230), side: wd(0x7f9446), belly: wd(0xe6e0b4), fin: wd(0xb06a34), fins: [[1, 0.1, 0.27, 0.045], [-1, 0.1, 0.25, 0.04]],
+      dots: [[0.2, 0.1, 0.0085], [0.31, 0.38, 0.0085], [0.33, -0.18, 0.0085], [0.43, 0.1, 0.0095], [0.54, 0.4, 0.0085], [0.55, -0.2, 0.0085], [0.65, 0.12, 0.0085]].map((d) => [...d, wd(0xe2dc96)]) },
+    7158: { len: 0.44, tail: 0.072, fork: 0.2, H: [[0.02, 0], [0.043, 0.22], [0.062, 0.52], [0.053, 0.78], [0.026, 0.95], [0.009, 1]], back: st(0x5f7f56), side: st(0xccd2c4), belly: st(0xf2eee6), fin: wd(0xc97a62), fins: [[1, 0.42, 0.6, 0.042], [1, 0.13, 0.19, 0.022], [-1, 0.18, 0.31, 0.032]], line: (t, h) => (abs(h) < 0.45 && t < 0.92 ? st(0xec6a86) : null),
+      dots: [[0.16, 0.72, 0.0065], [0.27, 0.5, 0.0065], [0.36, 0.78, 0.007], [0.46, 0.48, 0.0065], [0.55, 0.76, 0.007], [0.64, 0.5, 0.0065], [0.73, 0.76, 0.006], [0.1, 0.42, 0.006]].map((d) => [...d, wd(0x2c3428)]) },
+    7159: { len: 0.36, nv: 15, thick: 0.4, lift: 0.1, tail: 0.066, fork: 0.25, H: [[0.018, 0], [0.05, 0.22], [0.086, 0.55], [0.066, 0.78], [0.03, 0.94], [0.009, 1]], back: wd(0x2f6a34), side: wd(0x74b04a), belly: wd(0xf0e8b0), fin: wd(0xe8742a), fins: [[1, 0.42, 0.76, 0.05, true], [1, 0.17, 0.36, 0.034], [-1, 0.17, 0.32, 0.036]], line: (t, h) => (h > -0.35 && t > 0.08 && t < 0.72 && Math.floor(t * 20) % 3 === 1 ? wd(0x2a5c30) : null) },
+  };
+  for (const [id, o] of Object.entries(FISHES)) T[id] = { pose: 'blade', b: (b) => fish(b, o) };
+
+  // ---- the egg: smooth, cream, with brown speckles
+  T[2695] = { pose: 'worn', stand: true, b: (b) => {
+    const R = (t) => 0.043 * pow(sin(PI * pow(t, 0.86)), 0.62) * (1.04 - 0.16 * t), pr = Array.from({ length: 11 }, (_, i) => [R((1 - cos((i / 10) * PI)) / 2), 0.114 * (1 - cos((i / 10) * PI)) / 2]); pr[0][0] = pr[10][0] = 0; b.lathe(pr, wd(0xf0dcb8), { raw: true, s: 14 });
+    const r = rnd(7); for (let i = 0; i < 15; i++) { const t = 0.16 + 0.74 * ((i + r() * 0.7) / 15), a = i * 2.4 + r(), q = R(t), sl = (R(min(1, t + 0.03)) - R(max(0, t - 0.03))) / (0.06 * 0.114); b.at([cos(a) * q, sin(a) * q, t * 0.114], [cos(a), sin(a), -sl], () => dot(b, 0.0028 + r() * 0.0034, wd(i % 3 ? 0xa8703e : 0x7c4c28), [1, 1.25, 1])); } } };
+
+  // ---- tools: the grip in the fist (z 0), the working end at +Z, and what bites toward +Y (inside b.axe that is +X)
+  const plate = (b, pts, th, p, at = [0, 0, 0]) => b.put(new THREE.Matrix4().makeTranslation(...at), () => slab(b, pts.map(([x, z]) => [x, -z]), th, p));
+  const pole = (b, z0, z1, r, c, o = {}) => { const p = wd(c), m = (z0 + z1) / 2; b.lathe([[0, z0 - 0.012], [r * 1.25, z0], [r * 1.3, z0 + 0.03], [r, z0 + 0.07], [r * 0.92, m], [r * 1.05, z1], [0, z1]], p, { hard: true, s: 8 }); if (o.wrap) for (const z of [-0.05, -0.015, 0.02, 0.055]) b.lathe([[r * 0.95, z - 0.02], [r * 1.35, z - 0.008], [r * 1.35, z + 0.008], [r * 0.95, z + 0.02]], wd(o.wrap), { hard: true, s: 8 }); };
+  const collar = (b, z, h, r, p) => b.lathe([[r * 0.8, z], [r, z + h * 0.15], [r, z + h * 0.85], [r * 0.8, z + h]], p, { hard: true, s: 8 });
+  const WOODY = 0x8a5a30, HIDE = 0x4e2f1c;
+  const pickHead = (b, z, p, tip, r = 0.034) => { const f = (t) => { const k = abs(2 * t - 1); return 1 - 0.86 * k * k; }, P = (x) => [x, 0, z - x * x * 1.7];
+    b.rod([-0.25, -0.17, -0.085, 0, 0.085, 0.17, 0.25].map(P), r, p, { n: 12, s: 6, f, flat: 0.8 }); both((s) => b.spike(P(s * 0.236), [s, 0, -0.85], r * 0.3, 0.05, tip, 5)); b.box([0, 0, z - 0.005], [0.085, 0.07, 0.075], deep(p, 0.25), 0.01); };
+  T[2553] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.26, 0.5, 0.021, WOODY, { wrap: HIDE }); pickHead(b, 0.46, st(0x98a2b0), st(0xe2e8f0)); b.box([0, 0, 0.508], [0.03, 0.03, 0.022], wd(0xb98a52), 0.004); }) };
+  T[40017] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.26, 0.5, 0.02, 0xb98a58, { wrap: 0x3e6a34 }); pickHead(b, 0.46, wd(0x6e4226), wd(0x9a6238), 0.036); both((s) => { for (const x of [0.07, 0.125]) b.at([s * x, 0, 0.46 - x * x * 1.7], [s, 0, -x * 3.4], () => collar(b, -0.008, 0.016, 0.034 - x * 0.04, wd(0xd6b27a))); }); }) };
+  const shovel = (b, c, metal, wrap, light) => { pole(b, -0.24, 0.42, 0.018, c, { wrap }); collar(b, 0.34, 0.1, 0.027, deep(metal, 0.3));
+    b.blade({ z0: 0.41, L: light ? 0.24 : 0.27, r: light ? [[0.05, 0], [0.075, 0.12], [0.078, 0.55], [0.05, 0.85], [0, 1]] : [[0.06, 0], [0.095, 0.06], [0.095, 0.6], [0.07, 0.88], [0, 1]], T: 0.02, cut: 'dia', sharp: true, p: metal, e: lite(metal, 0.45) });
+    if (light) b.rod([[-0.055, 0, -0.25], [0, 0, -0.256], [0.055, 0, -0.25]], 0.016, wd(c), { n: 4, s: 6 });
+    else { b.rod([[0, 0, -0.24], [0.05, 0, -0.275], [0.05, 0, -0.33], [-0.05, 0, -0.33], [-0.05, 0, -0.275], [0, 0, -0.24]], 0.01, deep(metal, 0.3), { n: 12, s: 5 }); b.rod([[-0.045, 0, -0.33], [0.045, 0, -0.33]], 0.015, wd(c), { n: 2, s: 6 }); } };
+  T[2554] = { pose: 'blade', b: (b) => shovel(b, WOODY, st(0x8790a0), HIDE, false) };
+  T[5710] = { pose: 'blade', b: (b) => shovel(b, 0xc79a62, st(0xc4d0de), 0x3a6ea0, true) };
+  T[2552] = { pose: 'blade', b: (b) => b.axe(() => { pole(b, -0.3, 0.52, 0.019, WOODY, { wrap: HIDE }); collar(b, 0.44, 0.09, 0.028, IRON); b.rod([[0.015, 0, 0.5], [0.07, 0, 0.515], [0.115, 0, 0.485]], 0.012, IRON, { n: 5, s: 5 });
+    b.put(new THREE.Matrix4().compose(V(0.12, 0, 0.42), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.12), V(1, 1, 1)), () => { b.at([0, 0, 0], [1, 0, 0], () => { const q = [[-0.07, 0.05], [-0.085, -0.075], [0.085, -0.075], [0.07, 0.05]]; const g = (pts, th, p) => { const e = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([y, z]) => new THREE.Vector2(-z, y))), { depth: th, bevelEnabled: false }); e.translate(0, 0, -th / 2); b.geo(e, p); }; g(q, 0.014, st(0x98a2b0)); g([[-0.085, -0.075], [-0.088, -0.1], [0.088, -0.1], [0.085, -0.075]], 0.007, st(0xe2e8f0)); }); }); }) };
+  T[40200] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.24, 0.5, 0.021, WOODY, { wrap: 0x7a2e24 }); cut(b, [0, 0, 0], [0, 1, 0], [[-0.05, 0.39], [-0.05, 0.47], [0.04, 0.475], [0.125, 0.52], [0.125, 0.33], [0.04, 0.385]].map(([x, z]) => [x, -z]), 0.052, st(0x7e8896), 0.007); plate(b, [[0.12, 0.522], [0.165, 0.54], [0.18, 0.43], [0.165, 0.31], [0.12, 0.328]], 0.016, st(0xe2e8f0)); b.box([0, 0, 0.505], [0.028, 0.026, 0.022], wd(0xb98a52), 0.004); }) };
+  T[40201] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.36, 0.56, 0.018, WOODY, { wrap: HIDE }); b.rod([[0, 0, -0.2], [0.05, 0, -0.2], [0.085, 0, -0.19]], 0.013, wd(0x6e4524), { n: 3, s: 6 }); collar(b, 0.49, 0.07, 0.027, IRON);
+    const E = 9, o = [], n = []; for (let i = 0; i <= E; i++) { const t = i / E, x = 0.01 + 0.4 * t, z = 0.545 + 0.05 * sin(t * PI * 0.8) - 0.2 * t * t; o.push([x, z]); n.push([x - 0.012 * t, z - 0.062 * (1 - t ** 3) - 0.004]); } const m = o.map((q, i) => [n[i][0] + (q[0] - n[i][0]) * 0.42, n[i][1] + (q[1] - n[i][1]) * 0.42]);
+    plate(b, [...o, ...m.slice().reverse()], 0.016, st(0x8f99a8)); plate(b, [...m, ...n.slice().reverse()], 0.008, st(0xe8edf4)); }) };
+  // the three gadgets of the goblins' workshop: a geared hub on a handle, each with its own working end and its own colours
+  const gadget = (b, c, metal, wheel) => { b.lathe([[0, -0.17], [0.026, -0.165], [0.031, -0.1], [0.024, -0.02], [0.03, 0.07], [0.024, 0.1]], wd(c), { hard: true, s: 8 }); for (const z of [-0.11, -0.06, -0.01, 0.04]) b.lathe([[0.024, z], [0.0335, z + 0.008], [0.0335, z + 0.018], [0.024, z + 0.026]], wd(mix(c, 0, 0.35)), { hard: true, s: 8 }); collar(b, 0.095, 0.03, 0.036, metal);
+    const teeth = Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * TAU, r = i % 4 < 2 ? 0.062 : 0.047; return [cos(a) * r, sin(a) * r + 0.165]; }); plate(b, teeth, 0.03, wheel); b.at([0, 0, 0.165], [0, 1, 0], () => { b.lathe([[0, -0.024], [0.022, -0.024], [0.022, 0.024], [0, 0.024]], metal, { hard: true, s: 8 }); }); };
+  T[10511] = { pose: 'blade', b: (b) => { gadget(b, 0x2f5a34, st(0x6b7480), st(0xc08a3c)); b.blade({ z0: 0.2, L: 0.34, r: [[0.03, 0], [0.034, 0.3], [0.02, 0.8], [0, 1]], T: 0.022, sharp: true, p: st(0xaeb8c6), e: st(0xe8edf4) }); b.rod([[0.05, 0, 0.19], [0.1, 0, 0.23], [0.11, 0, 0.3], [0.075, 0, 0.33]], 0.011, st(0x5fbf4a), { n: 7, s: 5, f: (t) => 1 - t * 0.7 }); b.rod([[-0.05, 0, 0.19], [-0.09, 0, 0.21], [-0.1, 0, 0.26]], 0.01, st(0x5fbf4a), { n: 5, s: 5, f: (t) => 1 - t * 0.7 }); } };
+  T[10513] = { pose: 'blade', b: (b) => { gadget(b, 0xc8488c, st(0x8d95a1), st(0xe6ab35)); both((s) => { b.rod([[s * 0.02, 0, 0.21], [s * 0.095, 0, 0.27], [s * 0.1, 0, 0.36], [s * 0.022, 0, 0.45]], 0.02, st(0xf07ab4), { n: 9, s: 6, f: (t) => 1 - t * 0.45, flat: 0.8 }); for (const [x, z] of [[0.098, 0.325], [0.092, 0.365]]) b.spike([s * x, 0, z], [-s, 0, 0.15], 0.014, 0.048, st(0xe6ebf2), 5); }); } };
+  T[10515] = { pose: 'blade', b: (b) => { gadget(b, 0x2c4c86, st(0x8d95a1), st(0xc6562c)); b.lathe([[0.03, 0.205], [0.066, 0.225], [0.066, 0.255], [0.052, 0.27], [0, 0.5]], st(0xb4bdca), { hard: true, s: 10 }); b.rod(Array.from({ length: 19 }, (_, i) => { const t = i / 18, a = t * 3 * TAU, r = 0.054 * (1 - t) + 0.003; return [cos(a) * r, sin(a) * r, 0.27 + t * 0.215]; }), 0.0085, st(0xf0b83c), { n: 30, s: 3, f: (t) => 1 - t * 0.6 }); } };
+  T[40062] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.26, 0.5, 0.016, 0xa87440, { wrap: 0x3a6ea0 }); collar(b, 0.44, 0.07, 0.024, wd(0x5a3a1e)); const R = 0.16, c = 0.5 + R, ring = (r, d, k, p, n) => b.rod(Array.from({ length: 10 }, (_, i) => [d, cos((i / 10) * TAU) * r, c + sin((i / 10) * TAU) * r]), k, p, { closed: true, n, s: 4 });
+    ring(R, 0, 0.011, wd(0xd6a258), 18); ring(R * 0.84, 0.1, 0.0032, wd(0xf0e6cc), 10); ring(R * 0.55, 0.19, 0.0032, wd(0xf0e6cc), 8); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, P = (r, d) => [d, cos(a) * r, c + sin(a) * r]; b.rod([P(R, 0), P(R * 0.84, 0.1), P(R * 0.55, 0.19), P(R * 0.06, 0.25)], 0.0034, wd(0xf0e6cc), { n: 4, s: 3 }); } }) };
+
+  // ---- what creatures leave behind. Flat things lie in the X-Z plane, up is +Y
+  const blob = (n, seed, rx, rz, jag) => { const r = rnd(seed); return Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU, k = 1 - jag * (i % 2 ? r() : r() * 0.35); return [cos(a) * rx * k, sin(a) * rz * k]; }); };
+  const HIDE_SHAPE = [[0, 0.2], [0.05, 0.17], [0.14, 0.215], [0.175, 0.17], [0.115, 0.09], [0.125, -0.06], [0.185, -0.15], [0.14, -0.195], [0.06, -0.15], [0.02, -0.23], [-0.02, -0.23], [-0.06, -0.15], [-0.14, -0.195], [-0.185, -0.15], [-0.125, -0.06], [-0.115, 0.09], [-0.175, 0.17], [-0.14, 0.215], [-0.05, 0.17]];
+  const inner = (pts, k) => pts.map(([x, z]) => [x * k, z * k]);
+  T[40001] = { pose: 'blade', b: (b) => { const c = 0xb8763e; b.lathe([[0.052, -0.17], [0.055, 0], [0.052, 0.17]], wd(c), { hard: true, s: 14 }); both((s) => { b.at([0, 0, s * 0.17], [0, 0, s], () => { b.lathe([[0.052, 0], [0.041, 0.001]], wd(mix(c, 0xffe0b0, 0.45)), { hard: true, s: 14 }); b.lathe([[0.041, -0.004], [0.03, -0.004]], wd(mix(c, 0, 0.55)), { hard: true, s: 12 }); b.lathe([[0.03, 0.001], [0.019, 0.001]], wd(mix(c, 0xffe0b0, 0.45)), { hard: true, s: 12 }); b.lathe([[0.019, -0.004], [0, -0.004]], wd(mix(c, 0, 0.6)), { hard: true, s: 10 }); }); b.lathe([[0.053, s * 0.095 - 0.012], [0.061, s * 0.095 - 0.006], [0.061, s * 0.095 + 0.006], [0.053, s * 0.095 + 0.012]], wd(HIDE), { hard: true, s: 12 }); b.ball([0.02, 0.058, s * 0.095], 0.013, wd(HIDE), [1.3, 0.8, 1], 6); });
+    b.put(new THREE.Matrix4().compose(V(0.045, 0.035, 0), new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -0.75), V(1, 1, 1)), () => plate(b, [[-0.02, -0.168], [0.045, -0.15], [0.055, -0.06], [0.048, 0.03], [0.058, 0.12], [0.04, 0.166], [-0.02, 0.168]], 0.008, wd(mix(c, 0xffffff, 0.12)))); } };
+  T[5878] = { pose: 'lying', b: (b) => { plate(b, HIDE_SHAPE, 0.012, wd(0x6a3a20)); plate(b, inner(HIDE_SHAPE, 0.84), 0.008, wd(0xb06a3c), [0, 0.007, 0]); const r = rnd(5); for (let i = 0; i < 16; i++) { const z = -0.15 + i * 0.02; b.spike([(r() - 0.5) * 0.035, 0.01, z], [(r() - 0.5) * 0.9, 0.55, -1], 0.014, 0.05, wd(i % 2 ? 0x4e2814 : 0x6a3a20), 4); } } };
+  T[12435] = { pose: 'lying', b: (b) => { plate(b, HIDE_SHAPE, 0.012, wd(0x4a5c26)); plate(b, inner(HIDE_SHAPE, 0.86), 0.008, wd(0x84963e), [0, 0.007, 0]); b.rod([[-0.07, 0.013, 0.08], [-0.02, 0.013, 0.02], [0.03, 0.013, -0.01], [0.07, 0.013, -0.08]], 0.004, wd(0x3a4420), { n: 6, s: 4 }); for (const [x, z] of [[-0.055, 0.062], [-0.028, 0.03], [0.004, 0.008], [0.034, -0.014], [0.056, -0.055]]) b.rod([[x - 0.017, 0.014, z - 0.02], [x, 0.02, z], [x + 0.017, 0.014, z + 0.02]], 0.0038, wd(0xe8dcb4), { n: 3, s: 4 }); for (const [x, z, k] of [[0.06, 0.1, 0.02], [-0.07, -0.07, 0.024], [-0.01, -0.13, 0.016]]) b.at([x, 0.011, z], [0, 1, 0], () => dot(b, k, wd(0x66782e), [1, 1.3, 0.4])); } };
+  T[5913] = { pose: 'thing', b: (b) => { const c = 0x9a6238; [[0.24, 0.17, 0.03, 0], [0.232, 0.164, 0.028, 0.004], [0.236, 0.168, 0.028, -0.003]].forEach(([w, d, h, x], i) => { b.box([x, 0.015 + i * 0.029, 0], [w, h, d], wd(mix(c, i % 2 ? 0 : 0xffffff, 0.12)), 0.009); }); both((s) => b.box([s * 0.075, 0.0445, 0], [0.016, 0.0925, 0.176], wd(0xe0c088), 0.003)); } };
+  T[11208] = { pose: 'lying', b: (b) => { const rag1 = [[-0.17, 0.12], [-0.1, 0.105], [-0.07, 0.15], [-0.02, 0.11], [0.03, 0.16], [0.06, 0.115], [0.13, 0.135], [0.16, 0.07], [0.125, 0.03], [0.175, -0.03], [0.13, -0.06], [0.15, -0.13], [0.09, -0.115], [0.06, -0.17], [0.02, -0.12], [-0.03, -0.155], [-0.07, -0.115], [-0.14, -0.14], [-0.125, -0.06], [-0.18, -0.02], [-0.135, 0.03]]; plate(b, rag1, 0.01, wd(0x5e6034)); plate(b, inner(rag1, 0.86), 0.006, wd(0x8a8848), [0, 0.006, 0]); for (const [x, z, rx, rz, k] of [[-0.06, 0.04, 0.034, 0.024, 3], [0.06, -0.045, 0.03, 0.036, 4], [0.075, 0.06, 0.016, 0.014, 5]]) { plate(b, blob(9, k, rx * 1.3, rz * 1.3, 0.3), 0.003, wd(0x55562c), [x, 0.0095, z]); plate(b, blob(9, k, rx, rz, 0.3), 0.003, wd(0x1e1c12), [x, 0.011, z]); } for (const [x0, z0, x1, z1] of [[-0.13, -0.09, -0.02, -0.04], [-0.01, 0.12, 0.01, 0.02]]) b.rod([[x0, 0.008, z0], [(x0 + x1) / 2, 0.018, (z0 + z1) / 2 + 0.01], [x1, 0.008, z1]], 0.012, wd(0x74733c), { n: 5, s: 5, f: (t) => 0.25 + sin(t * PI) * 0.75 }); } };
+  const horn = (b, pts, r, p, root, f) => { b.rod(pts, r, p, { n: 14, s: 8, f }); b.at(pts[0], [pts[0][0] - pts[1][0], pts[0][1] - pts[1][1], pts[0][2] - pts[1][2]], () => b.lathe([[r * 0.98, -0.02], [r * 1.12, -0.008], [r * 1.02, 0.008], [r * 0.6, 0.004], [0, -0.006]], root, { hard: true, s: 9 })); };
+  T[12428] = { pose: 'blade', b: (b) => { const P = [[0.06, 0, -0.16], [-0.02, 0, -0.1], [-0.05, 0, 0], [-0.02, 0, 0.1], [0.07, 0, 0.17]]; horn(b, P, 0.045, wd(0xd8bf88), wd(0x6e4a2c), (t) => (1 - t) ** 0.75 + 0.02 + (t < 0.62 && Math.round(t * 14) % 2 ? 0.05 : 0)); b.rod([[0.028, 0, 0.142], [0.05, 0, 0.158], [0.074, 0, 0.173]], 0.0165, wd(0x4a3626), { n: 5, s: 7, f: (t) => 1.02 - t }); } };
+  T[11113] = { pose: 'blade', b: (b) => { horn(b, [[0.03, 0, -0.1], [-0.012, 0, -0.04], [-0.018, 0, 0.04], [0.035, 0, 0.12]], 0.036, wd(0xf0e6c4), wd(0xa8543c), (t) => (1 - t) ** 0.6 + 0.01); b.rod([[0.026, 0, -0.092], [0.014, 0, -0.076], [0.003, 0, -0.06]], 0.039, wd(0xc9a468), { n: 2, s: 8, f: (t) => 1 - t * 0.12 }); b.rod([[-0.03, 0.022, -0.03], [-0.032, 0.02, 0.01], [-0.022, 0.017, 0.045]], 0.004, wd(0xb49a68), { n: 4, s: 3 }); } };
+  T[12441] = { pose: 'thing', b: (b) => { const c = 0x31564e, dome = (z, rx, ry, rz, p) => b.geo(new THREE.SphereGeometry(1, 12, 5, 0, TAU, 0, PI / 2), p, [0, 0, z], [rx, ry, rz]), on = (x, z) => 0.095 * Math.sqrt(max(0, 1 - (x / 0.12) ** 2 - ((z + 0.03) / 0.135) ** 2));
+    dome(-0.03, 0.12, 0.095, 0.135, wd(c)); dome(0.1, 0.07, 0.056, 0.062, wd(mix(c, 0, 0.3))); for (const z of [-0.1, -0.045, 0.01, 0.06]) { const w = 0.115 * Math.sqrt(1 - ((z + 0.03) / 0.135) ** 2); b.rod([-0.95, -0.6, 0, 0.6, 0.95].map((k) => [k * w, on(k * w, z) + 0.001, z]), 0.005, wd(mix(c, 0, 0.5)), { n: 6, s: 4 }); }
+    for (const [x, z, r] of [[0, -0.072, 0.02], [0, -0.016, 0.024], [0, 0.036, 0.018], [0.055, -0.045, 0.012], [-0.055, -0.045, 0.012], [0.05, 0.02, 0.01], [-0.05, 0.02, 0.01]]) { const y = on(x, z); b.at([x, y, z], [x / 0.0144, y / 0.009, (z + 0.03) / 0.0182], () => dot(b, r, gl(0x7ed83a))); }
+    b.at([0, 0, -0.03], [0, 1, 0], () => b.lathe([[0.116, 0], [0.13, 0.005], [0.112, 0.014]], wd(mix(c, 0, 0.55)), { hard: true, s: 14, sc: [1, 1.12, 1] })); } };
+  T[12440] = { pose: 'thing', b: (b) => { const r = rnd(11), c = 0x5a4230, N = 11, ring = (k, y) => Array.from({ length: N + 1 }, (_, i) => { const a = ((i % N) / N) * TAU, q = k * (0.88 + 0.24 * abs(sin(a * 2.3 + k * 31))); return V(cos(a) * q * 1.15, y, sin(a) * q); }), R = [ring(0.155, 0), ring(0.125, 0.032), ring(0.078, 0.068), ring(0.03, 0.09), ring(0.0001, 0.094)]; for (let i = 0; i < 4; i++) b.band(R[i], R[i + 1], wd(mix(c, i % 2 ? 0x2a1c12 : 0x8a6a48, 0.18)), (p) => V(p.x, 0.05, p.z));
+    for (let i = 0; i < 11; i++) { const a = r() * TAU, q = 0.07 + r() * 0.1; b.stone([cos(a) * q * 1.15, max(0.008, 0.075 - q * 0.42), sin(a) * q], 0.011 + r() * 0.014, wd(i % 3 ? 0x3e2c1e : 0x7a6a5a)); }
+    const B0 = wd(0xe8dfc4); b.rod([[0.02, 0.05, 0.02], [0.062, 0.12, 0.012], [0.09, 0.165, 0.006]], 0.0115, B0, { n: 4, s: 6 }); b.ball([0.083, 0.177, 0.006], 0.0155, B0, [1, 1, 1], 6); b.ball([0.103, 0.166, 0.006], 0.0155, B0, [1, 1, 1], 6); b.rod([[-0.05, 0.05, 0.05], [-0.068, 0.095, 0.062], [-0.052, 0.122, 0.074]], 0.0085, wd(0x6a8a3a), { n: 4, s: 4, f: (t) => 1 - t * 0.7 }); } };
+  T[12423] = { pose: 'thing', b: (b) => { const B0 = wd(0xe6dcbc), M0 = wd(0x7c4a44); b.rod([[-0.165, 0.045, 0], [0, 0.05, 0], [0.165, 0.045, 0]], 0.014, B0, { n: 4, s: 7 }); both((s) => both((k) => b.ball([s * 0.172, 0.045, k * 0.016], 0.021, B0, [1, 1, 1], 7)));
+    b.geo(new THREE.IcosahedronGeometry(1, 1), M0, [-0.012, 0.052, 0], [0.098, 0.054, 0.062]); b.geo(new THREE.IcosahedronGeometry(1, 1), wd(0x5f7a38), [0.03, 0.072, 0.008], [0.056, 0.042, 0.05]); for (const [x, y, z] of [[-0.075, 0.082, 0.026], [-0.05, 0.094, 0.012], [-0.09, 0.066, 0.038]]) b.ball([x, y, z], 0.017, wd(0xb8635a), [1, 1, 1], 6); for (const [x, y, z, q] of [[0.05, 0.112, 0.02, 0.011], [0.018, 0.112, 0.028, 0.008], [0.062, 0.092, 0.044, 0.008]]) b.ball([x, y, z], q, gl(0x9ed83e), [1, 0.7, 1], 6); } };
+  T[12431] = { pose: 'lying', b: (b) => b.put(new THREE.Matrix4().makeRotationY(PI), () => { const c = 0x3a2450, trim = wd(0x9a5ad0), R0 = [[-0.05, 0.19], [-0.1, 0.17], [-0.235, 0.05], [-0.18, 0.0], [-0.095, 0.07], [-0.1, -0.05], [-0.15, -0.23], [-0.08, -0.215], [-0.04, -0.24], [0, -0.22], [0.04, -0.24], [0.08, -0.215], [0.15, -0.23], [0.1, -0.05], [0.095, 0.07], [0.18, 0.0], [0.235, 0.05], [0.1, 0.17], [0.05, 0.19]]; plate(b, R0, 0.026, wd(c));
+    b.geo(new THREE.SphereGeometry(1, 10, 6), wd(mix(c, 0, 0.25)), [0, 0.012, 0.2], [0.072, 0.036, 0.066]); b.geo(new THREE.SphereGeometry(1, 8, 5), wd(0x120a1c), [0, 0.03, 0.182], [0.044, 0.024, 0.04]);
+    plate(b, [[-0.013, 0.13], [0.013, 0.13], [0.03, -0.225], [0, -0.215], [-0.03, -0.225]], 0.008, wd(0x1c1028), [0, 0.014, 0]); both((s) => { b.rod([[s * 0.016, 0.017, 0.14], [s * 0.021, 0.017, -0.04], [s * 0.036, 0.017, -0.222]], 0.005, trim, { n: 3, s: 4 }); b.rod([[s * 0.236, 0.013, 0.048], [s * 0.181, 0.013, -0.001]], 0.0065, trim, { n: 2, s: 4 }); for (const x of [0.075, 0.105]) b.rod([[s * x * 0.8, 0.013, -0.05], [s * x * 1.1, 0.013, -0.2]], 0.004, wd(mix(c, 0, 0.4)), { n: 2, s: 4 }); }); b.box([0, 0.014, 0.012], [0.206, 0.012, 0.022], wd(0x6a4630), 0.003);
+    const S0 = wd(0xe8e0c8); b.ball([0, 0.03, 0.118], 0.027, S0, [1, 0.7, 1], 8); b.box([0, 0.028, 0.09], [0.028, 0.02, 0.02], S0, 0.003); both((s) => b.ball([s * 0.0105, 0.0465, 0.115], 0.0075, BLACK, [1, 0.5, 1], 5)); }) };
+
+  // ================================================ F61: what had no look, or the wrong one. These stand with +Y up and look to +Z
+  const bx = (b, at, [w, h, d], p) => b.geo(new THREE.BoxGeometry(w, h, d), p, at);
+  const turned = (b, at, pr, p, s = 12, sc) => b.at(at, [0, 1, 0], () => b.lathe(pr, p, { hard: true, s, sc }));
+  const lf = (b, at, dir, len, p, w = 0.3, th = 0.3) => b.at(at, dir, () => b.lathe([[0.0004, 0], [len * w, len * 0.4], [0, len]], p, { hard: true, s: 6, sc: [1, th, 1] }));
+  const LW = wd(0xc08c50), MW = wd(0x94602f), DW = wd(0x5e3a1e), ROPE = wd(0xe0c48c), GOLDEN = st(0xf0b83c), IR = st(0x6e7888);
+
+  // ---- furniture kits: the piece itself, small, roped to a little pallet
+  const kit61 = (id, k, w, d, fn, pose = 'worn') => { T[id] = { pose, b: (b) => b.put(new THREE.Matrix4().makeScale(k, k, k), () => {
+    const h = 0.05 / k * 0.26, W = w + 0.16, D = d + 0.16; for (const x of [-1, 0, 1]) bx(b, [x * W * 0.42, h * 0.5, 0], [W * 0.1, h, D], DW); for (let i = 0; i < 4; i++) bx(b, [0, h * 1.35, (i - 1.5) * D * 0.262], [W, h * 0.7, D * 0.2], i % 2 ? LW : MW);
+    b.put(new THREE.Matrix4().makeTranslation(0, h * 1.7, 0), fn.bind(null, b)); }) }; };
+  const legs = (b, x, z, h, t, p) => { for (const a of [-1, 1]) for (const c of [-1, 1]) bx(b, [a * x, h / 2, c * z], [t, h, t], p); };
+  const strap = (b, x, y0, y1, d, t = 0.03) => { both((s) => bx(b, [x, (y0 + y1) / 2, s * d], [t, y1 - y0, t * 0.7], ROPE)); bx(b, [x, y1, 0], [t, t * 0.7, d * 2 + t * 0.7], ROPE); };
+  kit61(40310, 0.2, 1.4, 0.9, (b) => { bx(b, [0, 0.79, 0], [1.4, 0.08, 0.9], LW); for (const z of [-0.15, 0.15]) bx(b, [0, 0.833, z], [1.4, 0.006, 0.014], MW); bx(b, [0, 0.69, 0], [1.24, 0.12, 0.74], DW); legs(b, 0.6, 0.36, 0.75, 0.11, MW); bx(b, [0, 0.22, 0], [1.2, 0.07, 0.07], DW); strap(b, -0.34, 0, 0.85, 0.47); strap(b, 0.34, 0, 0.85, 0.47); });
+  kit61(40311, 0.27, 0.5, 0.5, (b) => { bx(b, [0, 0.47, 0], [0.5, 0.06, 0.5], LW); legs(b, 0.2, 0.2, 0.45, 0.065, MW); both((s) => bx(b, [s * 0.2, 0.79, -0.21], [0.065, 0.62, 0.06], MW)); for (const y of [0.64, 0.79, 0.95]) bx(b, [0, y, -0.21], [0.36, y > 0.9 ? 0.13 : 0.07, 0.035], LW); both((s) => bx(b, [s * 0.2, 0.2, 0], [0.035, 0.04, 0.36], DW)); bx(b, [0, 0.505, 0.02], [0.4, 0.035, 0.38], wd(0xa83a34)); strap(b, 0, 0, 0.53, 0.265); });
+  kit61(40312, 0.17, 1.2, 0.42, (b) => { bx(b, [0, 0.95, -0.18], [1.2, 1.9, 0.05], DW); both((s) => bx(b, [s * 0.58, 0.95, 0], [0.07, 1.9, 0.42], MW)); const C = [0xb8383a, 0x3560a8, 0x3e8a48, 0xd8a838, 0x7a4aa8]; for (let r = 0; r < 4; r++) { bx(b, [0, 0.06 + r * 0.47, 0], [1.1, 0.055, 0.4], LW); if (r > 2) { bx(b, [0.2, 1.6, 0], [0.3, 0.2, 0.2], GOLDEN); } let x = -0.52; for (let k = 0; x < (r > 2 ? -0.05 : 0.42); k++) { const w = 0.1 + ((r * 7 + k * 3) % 4) * 0.02, h = 0.27 + ((r + k) % 3) * 0.045; bx(b, [x + w / 2, 0.09 + r * 0.47 + h / 2, 0.02], [w - 0.012, h, 0.27], wd(C[(r * 2 + k) % 5])); x += w; } } bx(b, [0, 1.92, 0], [1.3, 0.08, 0.48], MW); });
+  kit61(40313, 0.24, 1.1, 0.42, (b) => { const R = [wd(0xb03a3c), wd(0xe6b84a), wd(0x8a2430)]; b.at([-0.55, 0.19, 0], [1, 0, 0], () => { const Z = [0, 0.09, 0.15, 0.95, 1.01, 1.1], P = [0, 1, 0, 1, 0]; for (let i = 0; i < 5; i++) b.lathe([[0.19, Z[i]], [0.19, Z[i + 1]]], R[P[i]], { hard: true, s: 14 }); for (const z of [0, 1.1]) { const o = z ? 1 : -1; b.lathe(o > 0 ? [[0.19, z], [0.14, z]] : [[0.14, z], [0.19, z]], R[0], { hard: true, s: 14 }); b.lathe(o > 0 ? [[0.14, z - 0.01], [0.1, z - 0.01]] : [[0.1, z + 0.01], [0.14, z + 0.01]], R[2], { hard: true, s: 12 }); b.lathe(o > 0 ? [[0.1, z], [0.05, z]] : [[0.05, z], [0.1, z]], R[1], { hard: true, s: 12 }); b.lathe(o > 0 ? [[0.05, z - 0.01], [0, z - 0.01]] : [[0, z + 0.01], [0.05, z + 0.01]], R[2], { hard: true, s: 10 }); }
+      for (const z of [0.32, 0.78]) b.lathe([[0.19, z - 0.025], [0.212, z - 0.012], [0.212, z + 0.012], [0.19, z + 0.025]], ROPE, { hard: true, s: 14 }); }); bx(b, [0, 0.012, 0.22], [1.1, 0.024, 0.2], R[0]); for (let i = 0; i < 12; i++) bx(b, [-0.52 + i * 0.0945, 0.01, 0.345], [0.03, 0.014, 0.06], ROPE); }, 'thing');
+  kit61(40314, 0.2, 0.42, 0.42, (b) => { turned(b, [0, 0, 0], [[0.2, 0], [0.2, 0.04], [0.09, 0.09], [0.035, 0.13]], IR, 10); turned(b, [0, 0.1, 0], [[0.032, 0], [0.032, 1.1]], IR, 8); turned(b, [0, 0.6, 0], [[0.03, -0.04], [0.06, 0], [0.03, 0.04]], IR, 8); turned(b, [0, 1.18, 0], [[0.03, 0], [0.16, 0.05], [0.16, 0.08]], IR, 6); turned(b, [0, 1.26, 0], [[0.115, 0], [0.135, 0.13], [0.115, 0.27]], gl(0xffc24a), 6); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; bx(b, [cos(a) * 0.135, 1.395, sin(a) * 0.135], [0.022, 0.28, 0.022], IR); } turned(b, [0, 1.53, 0], [[0.18, 0], [0.18, 0.025], [0.05, 0.14], [0, 0.14]], IR, 6); b.rod([[-0.045, 1.66, 0], [-0.04, 1.73, 0], [0.04, 1.73, 0], [0.045, 1.66, 0]], 0.012, IR, { n: 5, s: 4 }); });
+  kit61(40315, 0.26, 0.42, 0.42, (b) => { const POT = wd(0xc0643c); turned(b, [0, 0, 0], [[0, 0], [0.14, 0], [0.19, 0.27]], POT, 12); turned(b, [0, 0.26, 0], [[0.19, 0], [0.225, 0.01], [0.225, 0.075], [0.185, 0.08], [0.18, 0.03]], wd(0xd47a4c), 12); turned(b, [0, 0.3, 0], [[0.18, 0], [0, 0.015]], wd(0x4a3222), 10); turned(b, [0, 0.12, 0], [[0.164, 0], [0.172, 0.008], [0.178, 0.045], [0.174, 0.05]], wd(0xf0d8a8), 12);
+    const r = rnd(4); for (let i = 0; i < 13; i++) { const a = i * 2.4, t = i / 13, up = 0.25 + t * 1.2, l = 0.42 - t * 0.08; b.at([cos(a) * 0.03, 0.31, sin(a) * 0.03], [cos(a), up, sin(a)], () => lf(b, [0, 0, 0], [0, 0.0, 1], l + r() * 0.06, wd([0x3e8a3c, 0x56a846, 0x2e7238][i % 3]), 0.17, 0.28)); } });
+  kit61(40316, 0.36, 0.44, 0.44, (b) => { turned(b, [0, 0.44, 0], [[0, 0], [0.19, 0], [0.215, 0.02], [0.215, 0.05], [0.19, 0.065], [0, 0.058]], LW, 14); turned(b, [0, 0.5, 0], [[0.13, 0.0], [0.13, 0.008], [0.1, 0.008], [0.1, 0]], MW, 12); for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.5; b.rod([[cos(a) * 0.2, 0, sin(a) * 0.2], [cos(a) * 0.12, 0.45, sin(a) * 0.12]], 0.028, MW, { n: 2, s: 6 }); } turned(b, [0, 0.17, 0], [[0.15, -0.014], [0.168, 0], [0.15, 0.014], [0.14, 0]], DW, 12); });
+  kit61(40317, 0.26, 0.6, 0.6, (b) => { const S = [[0.24, 0], [0.285, 0.2], [0.305, 0.42], [0.285, 0.64], [0.24, 0.84]]; for (let i = 0; i < 4; i++) turned(b, [0, 0, 0], [S[i], S[i + 1]], i % 2 ? MW : wd(0xa06a38), 14); turned(b, [0, 0.8, 0], [[0.23, 0.04], [0.21, 0.04], [0.21, 0], [0, 0]], LW, 14); for (const [y, r] of [[0.07, 0.262], [0.27, 0.298], [0.57, 0.298], [0.77, 0.262]]) turned(b, [0, y, 0], [[r - 0.012, -0.028], [r + 0.008, -0.026], [r + 0.008, 0.026], [r - 0.012, 0.028]], IR, 14); b.at([0, 0.42, 0.3], [0, 0, 1], () => b.lathe([[0.045, 0], [0.04, 0.03], [0, 0.03]], DW, { hard: true, s: 8 })); });
+  kit61(40318, 0.17, 1.24, 0.6, (b) => { bx(b, [0, 1.0, 0], [1.2, 1.86, 0.56], MW); bx(b, [0, 1.97, 0], [1.34, 0.09, 0.68], DW); bx(b, [0, 2.04, 0], [1.1, 0.06, 0.5], MW); bx(b, [0, 0.05, 0], [1.28, 0.1, 0.62], DW); both((s) => { bx(b, [s * 0.285, 1.1, 0.29], [0.53, 1.5, 0.03], LW); for (const [y, h] of [[1.47, 0.6], [0.72, 0.6]]) bx(b, [s * 0.285, y, 0.306], [0.36, h, 0.016], MW); b.ball([s * 0.055, 1.08, 0.335], 0.036, GOLDEN, [1, 1, 1], 6); }); bx(b, [0, 0.23, 0.29], [1.1, 0.18, 0.03], LW); b.ball([0, 0.23, 0.32], 0.034, GOLDEN, [1, 1, 1], 6); });
+  kit61(40319, 0.19, 1.6, 0.42, (b) => { for (const z of [-0.105, 0.105]) bx(b, [0, 0.46, z], [1.6, 0.07, 0.2], z < 0 ? wd(0xb07e46) : LW); both((s) => { bx(b, [s * 0.6, 0.22, 0], [0.09, 0.43, 0.32], MW); bx(b, [s * 0.6, 0.03, 0], [0.13, 0.06, 0.42], DW); bx(b, [s * 0.68, 0.17, 0], [0.09, 0.05, 0.05], DW); }); bx(b, [0, 0.17, 0], [1.3, 0.09, 0.05], DW); strap(b, -0.3, 0.09, 0.505, 0.215); strap(b, 0.3, 0.09, 0.505, 0.215); });
+  const chest = (b, body, band, plate2, n) => { bx(b, [0, 0.24, 0], [0.9, 0.46, 0.56], body); for (const y of [0.16, 0.32]) bx(b, [0, y, 0], [0.905, 0.012, 0.566], deep(body, 0.5)); b.at([-0.45, 0.47, 0], [1, 0, 0], () => { const q = Array.from({ length: 9 }, (_, i) => (i / 8) * PI), P = (x, k = 1) => q.map((a) => V(-sin(a) * 0.28 * k, cos(a) * 0.28 * k, x)); b.band(P(0), P(0.9), body, (p) => V(p.x, p.y, 0)); for (const x of [0, 0.9]) b.band(P(x), q.map(() => V(0, 0, x)), body, V(0, 0, x ? 1 : -1)); for (const x of n) b.band(P(x - 0.035, 1.05), P(x + 0.035, 1.05), band, (p) => V(p.x, p.y, 0)); }); for (const x of n) bx(b, [x - 0.45, 0.24, 0], [0.07, 0.47, 0.585], band); bx(b, [0, 0.475, 0], [0.92, 0.035, 0.59], band); bx(b, [0, 0.42, 0.3], [0.15, 0.19, 0.03], plate2); bx(b, [0, 0.4, 0.317], [0.03, 0.07, 0.006], BLACK); };
+  kit61(40320, 0.3, 0.9, 0.56, (b) => chest(b, wd(0xa06a38), DW, GOLDEN, [0.14, 0.76]));
+  kit61(40321, 0.3, 0.9, 0.56, (b) => { chest(b, DW, st(0x8d97a6), GOLDEN, [0.05, 0.3, 0.6, 0.85]); both((s) => both((c) => bx(b, [s * 0.45, 0.06, c * 0.275], [0.11, 0.12, 0.11], st(0xaab4c2)))); both((s) => b.at([s * 0.45, 0.32, 0], [s, 0, 0], () => b.rod([[0, -0.09, 0], [0, -0.07, 0.05], [0, 0.07, 0.05], [0, 0.09, 0]], 0.015, st(0xaab4c2), { n: 5, s: 4 }))); });
+
+  // ---- food
+  const lump = (b, at, [x, y, z], p, seed, amt = 0.12, d = 1) => { const g = new THREE.IcosahedronGeometry(1, d), a = g.attributes.position, r = rnd(seed), M = new Map(), v = V(0, 0, 0); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const k = v.toArray().map((q) => q.toFixed(3)).join(); if (!M.has(k)) M.set(k, 1 - amt + r() * amt * 2); v.multiplyScalar(M.get(k)); a.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); b.geo(g, p, at, [x, y, z]); };
+  T[2689] = { pose: 'thing', b: (b) => { const c = 0xc8853c; b.at([-0.13, 0.045, 0], [1, 0, 0], () => b.lathe([[0, 0], [0.036, 0.012], [0.058, 0.05], [0.064, 0.13], [0.058, 0.21], [0.036, 0.248], [0, 0.26]], wd(c), { s: 12, raw: true, sc: [0.82, 1.1, 1] })); for (const x of [-0.072, -0.024, 0.024, 0.072]) { const q = (0.064 - abs(x) * 0.11) * 1.1; b.rod([[x - 0.016, 0.044 + q * 0.62, 0.042], [x, 0.044 + q, 0.002], [x + 0.016, 0.044 + q * 0.62, -0.038]], 0.0105, wd(0xf4d89a), { n: 5, s: 5, f: (t) => 0.2 + sin(t * PI) * 0.8, flat: 0.8 }); } } };
+  T[40027] = { pose: 'thing', b: (b) => { const M0 = wd(0x8a3f24); b.at([-0.1, 0.075, 0], [1, 0, 0], () => { b.lathe([[0.03, 0], [0.066, 0.022], [0.078, 0.09], [0.07, 0.17]], M0, { s: 12, raw: true }); b.lathe([[0.07, 0.17], [0.056, 0.177]], wd(0xf0d8b0), { hard: true, s: 12 }); b.lathe([[0.056, 0.177], [0.02, 0.179]], wd(0xd0705a), { hard: true, s: 12 }); b.lathe([[0.021, 0.176], [0.021, 0.19], [0, 0.19]], wd(0xf4ead0), { hard: true, s: 8 }); for (const z of [0.035, 0.085, 0.135]) b.lathe([[0.069 + (z > 0.05 ? 0.008 : 0), z - 0.006], [0.083 - abs(z - 0.09) * 0.12, z], [0.069 + (z > 0.05 && z < 0.12 ? 0.008 : 0), z + 0.006]], ROPE, { hard: true, s: 12 }); });
+    b.rod([[-0.09, 0.075, 0], [-0.13, 0.08, 0], [-0.165, 0.085, 0]], 0.014, wd(0xeee2c4), { n: 2, s: 6 }); both((k) => b.ball([-0.17, 0.086, k * 0.013], 0.019, wd(0xeee2c4), [1, 1, 1], 6)); b.rod([[-0.02, 0.153, -0.03], [0.0, 0.162, 0.0], [0.03, 0.155, 0.03]], 0.004, wd(0x4c8a3a), { n: 3, s: 4 }); for (const [x, z] of [[-0.012, -0.012], [0.004, 0.004], [0.02, 0.02]]) lf(b, [x, 0.158, z], [0.7, 0.35, -0.8], 0.026, wd(0x5a9a42)); } };
+  T[40026] = { pose: 'thing', b: (b) => { const O = [[-0.12, 0.0], [-0.095, 0.06], [-0.03, 0.082], [0.045, 0.075], [0.105, 0.04], [0.118, -0.015], [0.08, -0.062], [0.01, -0.07], [-0.06, -0.066], [-0.108, -0.04]], S = (k, y, th, p) => plate(b, O.map(([x, z]) => [x * k, z * k]), th, p, [0, y, 0]); S(1, 0.02, 0.04, wd(0xa8482e)); S(0.97, 0.044, 0.012, wd(0xe0802e)); S(0.84, 0.052, 0.008, gl(0xf0a040)); for (const x of [-0.06, -0.01, 0.04]) b.rod([[x - 0.022, 0.058, 0.045], [x, 0.06, 0], [x + 0.022, 0.058, -0.045]], 0.0055, wd(0x7a2c16), { n: 3, s: 4 }); for (const [x, z, l] of [[-0.085, 0.066, 0.03], [0.02, 0.082, 0.038], [0.1, 0.045, 0.026]]) b.rod([[x, 0.046, z], [x * 1.03, 0.03, z * 1.05], [x * 1.03, 0.046 - l, z * 1.05]], 0.0085, gl(0xf0a040), { n: 3, s: 5, f: (t) => 0.7 + t * 0.5 }); for (const [x, z] of [[-0.035, -0.02], [0.018, 0.03], [0.062, -0.01], [-0.07, 0.022]]) b.stone([x, 0.06, z], 0.006, wd(0xf8ecc4)); b.at([0.115, 0.022, 0.012], [1, 0, 0.1], () => b.lathe([[0.017, 0], [0.017, 0.04], [0, 0.04]], wd(0xf4ead0), { hard: true, s: 7 })); } };
+  T[40028] = { pose: 'thing', b: (b) => { lump(b, [0, 0.055, 0], [0.078, 0.058, 0.07], wd(0x4a3226), 3, 0.13); lump(b, [0.064, 0.036, 0.03], [0.045, 0.038, 0.042], wd(0x5a3e2e), 8, 0.14); b.at([-0.035, 0.074, 0.04], [-0.5, 0.75, 0.75], () => { b.lathe([[0.036, 0.002], [0.034, 0.012], [0, 0.012]], wd(0xe4cfa8), { hard: true, s: 9 }); for (const [a, l] of [[0.3, 0.026], [2.2, 0.024], [4.2, 0.026]]) b.rod([[0, 0, 0.0125], [cos(a) * l * 0.5, sin(a) * l * 0.5 + 0.005, 0.013], [cos(a) * l, sin(a) * l, 0.0125]], 0.0026, wd(0x8a6240), { n: 3, s: 3 }); }); for (const [x, y, z] of [[0.03, 0.108, -0.02], [-0.02, 0.107, -0.03], [0.055, 0.075, -0.035], [0.085, 0.066, 0.045]]) b.stone([x, y, z], 0.0085, wd(0x7a5a44)); } };
+  T[40029] = { pose: 'blade', b: (b) => { b.lathe([[0, -0.17], [0.007, -0.13], [0.017, -0.07], [0.032, 0.0], [0.043, 0.055], [0.034, 0.085], [0, 0.092]], wd(0xb8944e), { s: 9, raw: true }); for (const [z, r] of [[-0.045, 0.024], [0.005, 0.0355], [0.045, 0.043]]) b.lathe([[r - 0.002, z - 0.005], [r + 0.0025, z], [r - 0.002, z + 0.005]], wd(0x7e6030), { hard: true, s: 9 }); for (const [a, z] of [[0.5, -0.03], [2.6, 0.015], [4.4, -0.065]]) b.rod([[cos(a) * 0.022, sin(a) * 0.022, z], [cos(a) * 0.05, sin(a) * 0.05, z - 0.015], [cos(a) * 0.062, sin(a) * 0.062, z - 0.045]], 0.005, wd(0x9a7a3e), { n: 4, s: 4, f: (t) => 1 - t * 0.8 }); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; lf(b, [cos(a) * 0.008, sin(a) * 0.008, 0.083], [cos(a) * 0.55, sin(a) * 0.55, 1], 0.12 + (i % 2) * 0.03, wd(i % 2 ? 0x4e9a3e : 0x6cb84a), 0.17, 0.3); } } };
+  const apple = (b, p, hi, c) => { turned(b, [0, 0, 0], [[0, 0.012], [0.016, 0.001], [0.036, 0.01], [0.053, 0.04], [0.0555, 0.066], [0.045, 0.092], [0.026, 0.1], [0.008, 0.09], [0, 0.084]], p, 12); b.at([0.0, 0.0, 0.0], [0, 1, 0], () => {}); b.rod([[0, 0.084, 0], [0.003, 0.106, 0], [0.012, 0.124, 0.002]], 0.0048, wd(0x5e3a1e), { n: 3, s: 5 }); lf(b, [0.005, 0.107, 0], [0.9, 0.35, 0.35], 0.056, wd(0x58a83e), 0.24, 0.2); b.at([-0.032, 0.076, 0.034], [-0.62, 0.4, 0.68], () => b.lathe([[0.011, -0.001], [0.006, 0.0035], [0, 0.0045]], hi, { hard: true, s: 7, sc: [0.7, 1.3, 1] })); };
+  T[2674] = { pose: 'worn', b: (b) => apple(b, wd(0xd03428), wd(0xf49a86)) };
+  T[40025] = { pose: 'worn', b: (b) => { apple(b, gl(0xe8a020), gl(0xfff0b0)); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; b.at([cos(a) * 0.0545, 0.054, sin(a) * 0.0545], [cos(a), 0, sin(a)], () => b.lathe([[0.0065, 0], [0, 0.004]], gl(0xffe27a), { hard: true, s: 4, sc: [1, i % 2 ? 2.6 : 1.7, 1] })); } } };
+  // a bowl, by its outside; what's in it by the colour of the top
+  const bowl = (b, p, rim, soup, o = {}) => { const { s = 16, R = 0.1 } = o, k = R / 0.1; turned(b, [0, 0, 0], [[0, 0.004], [0.04 * k, 0], [0.044 * k, 0.012], [0.075 * k, 0.03], [0.096 * k, 0.062], [0.1 * k, 0.08]], p, s); turned(b, [0, 0, 0], [[0.1 * k, 0.08], [0.103 * k, 0.087], [0.092 * k, 0.087], [0.089 * k, 0.078]], rim, s); if (soup) { turned(b, [0, 0, 0], [[0.0895 * k, 0.076], [0, 0.077]], soup, s); } else turned(b, [0, 0, 0], [[0.089 * k, 0.078], [0.07 * k, 0.038], [0.03 * k, 0.018], [0, 0.018]], deep(p, 0.35), s); };
+  T[40030] = { pose: 'thing', b: (b) => { bowl(b, wd(0x94602f), LW, wd(0xf8f4e8)); turned(b, [0.02, 0.077, 0.01], [[0.03, 0], [0.026, 0.003], [0, 0.003]], wd(0xffffff), 10); turned(b, [-0.035, 0.077, -0.025], [[0.014, 0], [0, 0.003]], wd(0xffffff), 8); } };
+  T[40031] = { pose: 'thing', b: (b) => { bowl(b, wd(0x94602f), LW, wd(0xb07a44)); for (const [x, z, k, c, t] of [[-0.03, 0.012, 1, 0xc8402e, 0.3], [0.036, 0.022, 0.8, 0x8a5a34, -0.4], [0.008, -0.036, 0.9, 0xd8b080, 0.1]]) b.at([x, 0.07, z], [t, 1, t * 0.5], () => { b.lathe([[0.011 * k, 0], [0.009 * k, 0.026 * k]], wd(0xf2e6cc), { hard: true, s: 7 }); b.lathe([[0.009 * k, 0.024 * k], [0.031 * k, 0.022 * k], [0.026 * k, 0.038 * k], [0, 0.049 * k]], wd(c), { hard: true, s: 9 }); if (c === 0xc8402e) for (const a of [0, 2.1, 4.2]) b.stone([cos(a) * 0.016, sin(a) * 0.016, 0.0425], 0.0035, wd(0xfff4e0)); }); for (const [x, z] of [[0.055, -0.03], [-0.055, -0.035], [0.0, 0.055]]) lf(b, [x, 0.08, z], [1, 0.1, x * 9], 0.02, wd(0x5a9a42)); } };
+
+  // ---- bowls and things of the house
+  const steam = (b, c) => { for (const [x, z, r] of [[0.03, 0.02, 0.0085], [-0.034, 0.014, 0.007], [0.0, -0.036, 0.0095], [-0.01, 0.045, 0.006]]) b.ball([x, 0.081, z], r, gl(c), [1, 0.7, 1], 6); };
+  T[2032] = { pose: 'thing', b: (b) => { bowl(b, wd(0xb07038), LW, null); turned(b, [0, 0, 0], [[0.0885, 0.05], [0.0925, 0.053], [0.0955, 0.06], [0.0925, 0.062]], wd(0x6e4424), 16); } };
+  T[40051] = { pose: 'thing', b: (b) => { bowl(b, st(0xc47c42), st(0xeab070), null); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; b.stone([cos(a) * 0.0945, 0.055, sin(a) * 0.0945], 0.0075, st(0xeab070)); } turned(b, [0, 0, 0], [[0.05, -0.012], [0.052, -0.006], [0.036, 0.006]], st(0xa05e30), 14); } };
+  T[40032] = { pose: 'thing', b: (b) => { bowl(b, st(0x76839a), st(0xc6d2e2), gl(0x2c8ae8)); steam(b, 0x9ad8ff); turned(b, [0, 0.0765, 0], [[0.062, 0], [0.058, 0.0025], [0.054, 0]], gl(0x7cc4ff), 14); } };
+  T[40033] = { pose: 'thing', b: (b) => { bowl(b, st(0x8a6a4a), st(0xe6b860), gl(0xe89020)); steam(b, 0xffe08a); turned(b, [0, 0.0765, 0], [[0.062, 0], [0.058, 0.0025], [0.054, 0]], gl(0xffc860), 14); } };
+  T[18343] = { pose: 'worn', b: (b) => { const G0 = st(0xe8ae38); turned(b, [0, 0, 0], [[0.066, 0.034], [0.079, 0.012], [0.083, 0.012], [0.083, 0.022], [0.06, 0.05], [0.049, 0.09], [0.043, 0.126], [0.027, 0.146], [0, 0.15]], G0, 14); turned(b, [0, 0, 0], [[0.079, 0.012], [0.05, 0.05], [0.0, 0.1]], st(0x7a5216), 14); for (const [y, r] of [[0.052, 0.061], [0.117, 0.0455]]) turned(b, [0, y, 0], [[r - 0.004, -0.005], [r + 0.002, -0.003], [r + 0.001, 0.004], [r - 0.004, 0.006]], st(0xffe08a), 14); b.rod([[0, 0.06, 0], [0, 0.018, 0]], 0.004, IR, { n: 2, s: 5 }); b.ball([0, 0.009, 0], 0.0155, IR, [1, 1, 1], 7); turned(b, [0, 0.147, 0], [[0.014, 0], [0.011, 0.016], [0.015, 0.03], [0.02, 0.055], [0.0165, 0.092], [0, 0.098]], wd(0x6e3a1e), 9); turned(b, [0, 0.16, 0], [[0.0165, -0.005], [0.0195, 0], [0.0165, 0.005]], st(0xffe08a), 9); } };
+  const curl = (b, x0, x1, at, r, p, a0 = 0) => { const N = 13, q = (x) => Array.from({ length: N }, (_, i) => { const t = i / (N - 1), a = a0 + t * TAU * 1.45, k = r * (1 - t * 0.55); return V(x, at[1] + cos(a) * k, at[0] + sin(a) * k); }), A = q(x0), B = q(x1); b.band(A, B, p, (u) => V(0, u.y - at[1], u.z - at[0])); b.band(A.map((v) => v.clone()), B.map((v) => v.clone()), deep(p, 0.2), (u) => V(0, at[1] - u.y, at[0] - u.z)); };
+  T[1949] = { pose: 'lying', b: (b) => { const P0 = wd(0xf0deb0); plate(b, [[-0.085, -0.115], [0.085, -0.115], [0.088, -0.04], [0.083, 0.03], [0.085, 0.115], [-0.085, 0.115], [-0.082, 0.04], [-0.088, -0.03]], 0.004, P0, [0, 0.006, 0]); both((s) => { b.at([-0.087, 0.018, s * 0.122], [1, 0, 0], () => { b.lathe([[0.0195, 0], [0.0195, 0.174]], wd(0xe2ca92), { hard: true, s: 10 }); }); b.at([-0.118, 0.018, s * 0.122], [1, 0, 0], () => b.lathe([[0, 0], [0.0125, 0.003], [0.0125, 0.014], [0.007, 0.018], [0.007, 0.218], [0.0125, 0.222], [0.0125, 0.233], [0, 0.236]], wd(0x7a3e22), { hard: true, s: 8 })); for (const x of [-0.087, 0.087]) b.at([x, 0.018, s * 0.122], [x < 0 ? -1 : 1, 0, 0], () => b.lathe([[0.0195, 0], [0, 0.001]], wd(0xc8a868), { hard: true, s: 10 })); });
+    for (let i = 0; i < 6; i++) { const w = [0.12, 0.13, 0.1, 0.13, 0.115, 0.07][i]; bx(b, [-0.065 + w / 2, 0.0088, -0.078 + i * 0.024], [w, 0.0014, 0.0065], wd(0x5a3c26)); } b.at([0.045, 0.009, 0.072], [0, 1, 0], () => b.lathe([[0.018, 0], [0.016, 0.004], [0.009, 0.004], [0.008, 0.0025], [0, 0.0025]], wd(0xb8282c), { hard: true, s: 10 })); } };
+  T[1956] = { pose: 'lying', b: (b) => { plate(b, [[-0.15, -0.105], [-0.05, -0.1], [0.05, -0.107], [0.148, -0.1], [0.152, 0.0], [0.146, 0.104], [0.05, 0.1], [-0.05, 0.107], [-0.148, 0.102], [-0.153, 0]], 0.005, wd(0xe8cf96)); plate(b, [[-0.137, -0.092], [0.136, -0.09], [0.137, 0.09], [-0.136, 0.092]], 0.002, wd(0x9ccbd0), [0, 0.003, 0]);
+    plate(b, [[-0.115, -0.02], [-0.08, -0.07], [-0.02, -0.062], [0.01, -0.03], [0.055, -0.045], [0.09, -0.01], [0.075, 0.045], [0.02, 0.066], [-0.03, 0.04], [-0.08, 0.052]], 0.003, wd(0xb8c46a), [0, 0.004, 0]); plate(b, [[0.085, -0.075], [0.12, -0.07], [0.115, -0.045], [0.09, -0.048]], 0.003, wd(0xb8c46a), [0, 0.004, 0]); for (const [x, z] of [[-0.075, -0.022], [-0.054, -0.036], [-0.044, -0.014]]) b.spike([x, 0.005, z], [0, 1, 0], 0.012, 0.014, wd(0x8a7a64), 5);
+    for (const [x, z] of [[-0.05, 0.022], [-0.028, 0.012], [-0.008, 0.022], [0.012, 0.012], [0.03, 0.0]]) bx(b, [x, 0.0062, z], [0.011, 0.002, 0.0045], wd(0x7a3020)); for (const r of [0.7, -0.7]) b.put(new THREE.Matrix4().compose(V(0.052, 0.0065, 0.004), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r), V(1, 1, 1)), () => bx(b, [0, 0, 0], [0.034, 0.0035, 0.008], wd(0xd02a24))); b.at([0.107, 0.004, 0.062], [0, 1, 0], () => { cut(b, [0, 0, 0.001], [0, 0, 1], Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU, r = i % 2 ? 0.006 : 0.022; return [cos(a) * r, sin(a) * r]; }), 0.003, wd(0x5a3c26), 0.0005); }); for (const x of [-0.05, 0.05]) bx(b, [x, 0.0045, 0], [0.0022, 0.0022, 0.19], wd(0xc8ac74)); } };
+  T[40049] = { pose: 'worn', b: (b) => { const h = 0.3, w = 0.24; both((s) => { bx(b, [s * w * 0.5, h / 2, 0], [0.024, h, 0.026], MW); bx(b, [0, s > 0 ? h - 0.016 : 0.03, 0], [w + 0.05, 0.024, 0.03], DW); }); const C = [0xb8383a, 0xe6c060, 0x3a6ea0, 0xe6c060, 0xb8383a, 0x3e8a5a, 0xb8383a]; C.forEach((c, i) => bx(b, [0, 0.062 + i * 0.0305, 0], [w - 0.022, 0.0305, 0.01], wd(c))); for (let i = 0; i < 5; i++) b.at([(i - 2) * 0.04, 0.1535, 0.004], [0, 0, 1], () => b.lathe([[0.017, 0], [0.008, 0.006], [0, 0.006]], wd(i % 2 ? 0xb8383a : 0xf6ead0), { hard: true, s: 4 })); for (let i = 0; i < 9; i++) bx(b, [(i - 4) * 0.024, 0.0365, 0.002], [0.007, 0.022, 0.005], wd(0xf6ead0)); } };
+  const door = (b, a, c, band, frame) => { const w = 0.2, h = 0.36; for (let i = 0; i < 4; i++) bx(b, [(i - 1.5) * w * 0.25, h / 2, 0], [w * 0.244, h, 0.022], i % 2 ? a : c); bx(b, [0, h / 2, 0], [w, h - 0.01, 0.014], deep(a, 0.5)); for (const y of [0.075, 0.285]) { both((s) => bx(b, [-0.012, y, s * 0.0125], [w * 0.86, 0.026, 0.006], band)); for (const x of [-0.085, -0.03, 0.025]) both((s) => b.ball([x, y, s * 0.0165], 0.006, lite(band, 0.4), [1, 1, 0.6], 5)); bx(b, [-w / 2 - 0.004, y, 0], [0.016, 0.045, 0.026], band); } both((s) => { b.at([0.07, 0.178, s * 0.011], [0, 0, s], () => { b.lathe([[0.014, 0], [0.014, 0.004], [0, 0.004]], frame, { hard: true, s: 8 }); b.rod([[0, 0, 0.006], [0, -0.012, 0.012], [0.012, -0.024, 0.012], [0, -0.036, 0.012], [-0.012, -0.024, 0.012], [0, -0.012, 0.012]], 0.0033, frame, { n: 9, s: 4 }); }); }); };
+  T[40052] = { pose: 'worn', b: (b) => door(b, wd(0x94602f), wd(0xa8723c), st(0x4e5662), GOLDEN) };
+  T[40053] = { pose: 'worn', b: (b) => { door(b, st(0x76808e), st(0x868fa0), st(0x4a525e), st(0xc8d0da)); both((s) => { for (const y of [0.24, 0.225, 0.21]) bx(b, [-0.01, y, s * 0.012], [0.07, 0.006, 0.004], BLACK); }); } };
+
+  // ---- materials
+  const ingot = (b, p, mark, stamp) => { const L = 0.24, W = 0.1, H = 0.055, t = 0.72, c = (y, k) => [[-L / 2 * (k === 1 ? 1 : 0.86), -W / 2 * k], [L / 2 * (k === 1 ? 1 : 0.86), -W / 2 * k], [L / 2 * (k === 1 ? 1 : 0.86), W / 2 * k], [-L / 2 * (k === 1 ? 1 : 0.86), W / 2 * k]].map(([x, z]) => V(x, y, z)), A = c(0, 1), A2 = c(0.008, 1), B = c(H - 0.005, t), C = c(H, t - 0.07); const ring = (P, Q, q) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, m = P[i].clone().add(P[j]); m.y = 0; b.band([P[i], P[j]], [Q[i], Q[j]], q, m); } }; ring(A, A2, deep(p, 0.15)); ring(A2, B, p); ring(B, C, lite(p, 0.55)); b.band([C[0], C[1]], [C[3], C[2]], p, V(0, 1, 0)); b.band([A[0], A[1]], [A[3], A[2]], deep(p, 0.4), V(0, -1, 0));
+    b.at([0, H, 0], [0, 1, 0], () => cut(b, [0, 0, 0], [0, 0, 1], stamp, 0.006, mark, 0.001)); both((s) => bx(b, [s * 0.078, H, 0], [0.005, 0.003, 0.046], mark)); };
+  const rosette = (n, r0, r1) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * TAU; return [cos(a) * (i % 2 ? r1 : r0), sin(a) * (i % 2 ? r1 : r0)]; });
+  T[9971] = { pose: 'thing', b: (b) => ingot(b, st(0xf0b02c), st(0xc07c18), CROWN.map(([x, y]) => [x * 0.034, y * 0.034])) };
+  T[40035] = { pose: 'thing', b: (b) => ingot(b, st(0xd07a48), st(0x8e4626), rosette(3, 0.022, 0.01)) };
+  T[40036] = { pose: 'thing', b: (b) => ingot(b, st(0xc8d0dc), st(0x828da0), rosette(8, 0.021, 0.0145)) };
+  const claw = (b, p, n = 4) => { turned(b, [0, 0, 0], [[0, 0], [0.048, 0], [0.05, 0.01], [0.032, 0.02]], p, 10); for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.4; b.rod([[cos(a) * 0.036, 0.012, sin(a) * 0.036], [cos(a) * 0.062, 0.034, sin(a) * 0.062], [cos(a) * 0.066, 0.066, sin(a) * 0.066], [cos(a) * 0.052, 0.09, sin(a) * 0.052]], 0.0085, p, { n: 6, s: 5, f: (t) => 1.05 - t * 0.75 }); } };
+  T[40043] = { pose: 'worn', b: (b) => { claw(b, st(0xaebccc)); b.ball([0, 0.074, 0], 0.056, ic(0x8ed4ff), [1, 1, 1], 14); b.stone([0, 0.074, 0], 0.028, gl(0xeafaff)); for (const [x, y, z, l] of [[-0.3, 1, 0.3, 0.045], [0.5, 0.9, 0.1, 0.036], [0.0, 1, -0.5, 0.034]]) { const n = V(x, y, z).normalize(); b.shard([n.x * 0.05, 0.074 + n.y * 0.05, n.z * 0.05], n.toArray(), 0.011, l, gl(0xc8eeff), 5); } for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; b.at([0, 0.074, 0.055], [0, 0, 1], () => b.rod([[cos(a) * 0.004, sin(a) * 0.004, 0.003], [cos(a) * 0.026, sin(a) * 0.026, -0.003]], 0.0022, gl(0xffffff), { n: 2, s: 3 })); } } };
+  T[40044] = { pose: 'worn', b: (b) => { claw(b, wd(0x6e4a28), 3); b.ball([0, 0.074, 0], 0.055, gl(0x3a9a38), [1, 1, 1], 14); b.stone([0.017, 0.094, 0.035], 0.017, gl(0xbcf47a)); for (let k = 0; k < 2; k++) b.rod(Array.from({ length: 9 }, (_, i) => { const t = i / 8, a = t * 4.4 + k * PI, y = -0.048 + t * 0.1, r = Math.sqrt(max(0, 0.0575 ** 2 - y * y)); return [cos(a) * r, 0.074 + y, sin(a) * r]; }), 0.0052, wd(0x4a7a2c), { n: 12, s: 4, f: (t) => 1 - t * 0.5 }); for (const [a, y] of [[0.8, -0.01], [2.4, 0.022], [3.9, -0.012], [5.4, 0.02]]) { const r = Math.sqrt(0.057 ** 2 - y * y); lf(b, [cos(a) * r, 0.074 + y, sin(a) * r], [cos(a) * 0.7 - sin(a) * 0.5, 0.7, sin(a) * 0.7 + cos(a) * 0.5], 0.034, wd(0x7ed04a), 0.27, 0.25); } } };
+  T[40045] = { pose: 'thing', b: (b) => { lump(b, [0, 0.05, 0], [0.066, 0.05, 0.06], wd(0x2e2422), 5, 0.16); for (const [x, y, z, r] of [[0.03, 0.074, 0.036, 0.018], [-0.036, 0.068, 0.034, 0.015], [-0.005, 0.094, 0.0, 0.019], [0.05, 0.05, -0.012, 0.015], [-0.05, 0.05, -0.02, 0.014], [0.0, 0.05, 0.056, 0.016]]) b.stone([x, y, z], r, gl(0xff6a1c)); for (const [x, z, r, l, c] of [[0, 0, 0.026, 0.1, 0xff7a20], [0.026, 0.012, 0.016, 0.066, 0xffa830], [-0.024, 0.008, 0.017, 0.074, 0xffa830], [0.002, 0.022, 0.012, 0.05, 0xffe070]]) b.at([x, 0.085, z], [x * 5, 1, z * 5], () => b.lathe([[r * 0.55, 0], [r, l * 0.25], [r * 0.55, l * 0.6], [0, l]], gl(c), { hard: true, s: 6 })); } };
+  T[40034] = { pose: 'thing', b: (b) => { for (const [x, y, z, k, s] of [[-0.045, 0.036, 0.02, 1, 2], [0.045, 0.034, 0.028, 0.92, 6], [0.004, 0.034, -0.045, 0.95, 9], [0, 0.088, 0.002, 0.86, 13]]) { lump(b, [x, y, z], [0.05 * k, 0.041 * k, 0.047 * k], wd(0x6e645e), s, 0.15); for (const [a, c] of [[s, 0.35], [s * 2.1, 0.1], [s * 3.7, 0.75]]) { const q = Math.sqrt(1 - c * c); b.stone([x + cos(a) * q * 0.043 * k, y + c * 0.036 * k, z + sin(a) * q * 0.041 * k], 0.0135 * k, st(0xe08850)); } } } };
+  T[40038] = { pose: 'thing', b: (b) => { const C = wd(0x34343c), br = (x, y, z, r) => b.put(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r), V(1, 1, 1)), () => { b.at([0, -0.02, 0], [0, 1, 0], () => b.lathe([[0.026, 0], [0.047, 0.013], [0.047, 0.027], [0.026, 0.04], [0, 0.042]], C, { hard: true, s: 4 })); for (const u of [-0.011, 0.011]) bx(b, [u, 0.0205, 0], [0.004, 0.003, 0.03], BLACK); }); br(-0.043, 0.02, 0.03, 0.3); br(0.043, 0.02, 0.035, 1.0); br(0.002, 0.02, -0.042, 0.6); br(0.0, 0.061, 0.006, 0.1); br(-0.075, 0.02, -0.036, 1.2); for (const [x, z] of [[0.09, -0.02], [-0.02, 0.085], [0.07, -0.055]]) b.stone([x, 0.006, z], 0.009, C); } };
+  T[40039] = { pose: 'thing', b: (b) => { const L0 = [[-0.1, -0.02], [-0.06, -0.058], [0.02, -0.05], [0.1, -0.016], [0.07, 0.036], [0.01, 0.056], [-0.055, 0.045]], c = [0x5a6472, 0x6e7a8a, 0x4e5764, 0x7c899a]; L0.length; for (let i = 0; i < 4; i++) plate(b, L0.map(([x, z], j) => [x * (1 - i * 0.1) + (i % 2 ? 0.008 : -0.004), z * (1 - i * 0.12) + ((j + i) % 3 - 1) * 0.004]), 0.014, st(c[i]), [0, 0.007 + i * 0.0135, 0]); plate(b, [[-0.02, -0.018], [0.03, -0.012], [0.02, 0.014], [-0.012, 0.012]], 0.01, st(0x8f9cae), [0.05, 0.005, 0.075]); } };
+  T[40040] = { pose: 'worn', b: (b) => { lump(b, [0, 0.018, 0], [0.075, 0.026, 0.06], wd(0x5c5a6c), 4, 0.15); for (const [x, z, r, l, dx, dz, c] of [[0, 0, 0.028, 0.15, 0, 0, 0xc8b4ff], [0.034, 0.012, 0.018, 0.095, 0.35, 0.1, 0xa88af0], [-0.032, 0.014, 0.02, 0.105, -0.32, 0.12, 0xb49af6], [0.012, 0.034, 0.013, 0.062, 0.1, 0.45, 0xe4dcff], [-0.012, -0.032, 0.016, 0.085, -0.1, -0.35, 0x9a7ce4]]) b.at([x, 0.02, z], [dx, 1, dz], () => b.lathe([[r * 0.8, 0], [r, l * 0.68], [0, l]], gl(c), { hard: true, s: 6 })); } };
+  T[40041] = { pose: 'thing', b: (b) => { const H0 = [0xd8b878, 0xc4a060, 0xe2c68c]; for (let i = 0; i < 4; i++) turned(b, [0, 0.013 + i * 0.021, 0], [[0.06, -0.011], [0.082 + (i % 2) * 0.004, -0.006], [0.082 + (i % 2) * 0.004, 0.006], [0.06, 0.011], [0.044, 0.005], [0.044, -0.005], [0.06, -0.011]], wd(H0[i % 3]), 14); for (const a of [0.6, 3.7]) b.rod([[cos(a) * 0.04, 0.04, sin(a) * 0.04], [cos(a) * 0.044, 0.09, sin(a) * 0.044], [cos(a) * 0.086, 0.09, sin(a) * 0.086], [cos(a) * 0.094, 0.04, sin(a) * 0.094], [cos(a) * 0.084, 0.004, sin(a) * 0.084]], 0.009, wd(0x9a7038), { n: 8, s: 5 }); b.rod([[0.05, 0.075, 0.06], [0.09, 0.06, 0.075], [0.115, 0.012, 0.06], [0.15, 0.01, 0.03]], 0.0105, wd(H0[0]), { n: 9, s: 5 }); for (const k of [-1, 0, 1]) b.rod([[0.148, 0.01, 0.031], [0.172, 0.008 + abs(k) * 0.002, 0.012 + k * 0.012]], 0.004, wd(H0[2]), { n: 1, s: 4 }); } };
+  T[40042] = { pose: 'thing', b: (b) => b.put(new THREE.Matrix4().makeRotationY(PI), () => { const N = 9, F = (k, y) => Array.from({ length: N * 2 + 1 }, (_, i) => { const a = PI * (0.1 + 0.8 * (i / (N * 2))), o = i % 2 ? 0 : 1; return V(cos(a) * k * (0.1 + o * 0.006), y + o * 0.0075 * min(1, k * 1.6), 0.07 - sin(a) * k * (0.134 + o * 0.008)); }), R = [F(1, 0.004), F(0.82, 0.032), F(0.52, 0.045), F(0.12, 0.028)], p = [0xf8f0dc, 0xe6cda6, 0xf8f0dc]; for (let i = 0; i < 3; i++) b.band(R[i], R[i + 1], wd(p[i]), V(0, 1, 0));
+    b.band(R[0], R[0].map((v) => V(v.x, 0, v.z)), wd(0xd8b88c), (u) => V(u.x, 0, u.z - 0.07)); plate(b, [[-0.05, 0.034], [0, 0.026], [0.05, 0.034], [0.044, 0.07], [-0.044, 0.07]], 0.014, wd(0xe6cda6), [0, 0.012, 0]); b.ball([0, 0.021, 0.058], 0.018, wd(0xd8b88c), [1.3, 0.9, 1], 8); }) };
+
+  const cache = new Map();
+  /** a new Group with the thing's own model (its shapes and materials shared with every other one of its kind) */
+  function model(id) { if (!T[id]) return null; if (!cache.has(id)) { const b = bench(); T[id].b(b); const g = b.done(); delete g.userData.headY; cache.set(id, g); } return cache.get(id).clone(); }
+  /** the same for its picture: posed */
+  function icon(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
+  /** lying on the ground (or standing on it) */
+  function ground(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); if (T[id].stand) m.rotation.x = -PI / 2; if (T[id].pose === 'axehead' && id !== 40062) m.rotation.z = PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.005; return g; }
+  return { model, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number) };
+}
+var thingLibNow = null;
+function thingLib() { return thingLibNow || (thingLibNow = makeThingLib(THREE, meleeLib().kit, armourLib().kit)); }
+// does this thing have a model of its own there? (one picked in the shared item database still wins)
+// what a tool looks like in the hand
+function toolArt(it) { return (hasThing(it) && thingLib().model(it.id)) || (it.art && makeArt(it.art)) || madeModel(it); }
+function hasThing(it) { return !!it && !/^file:/.test(it.model || '') && thingLib().has(it.id); }
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
@@ -63130,7 +63646,7 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
   // plain grey hammer, or nothing, until you opened your inventory (and stayed one on other players)
   for (const it of [w, sh, g.tool && itemById(g.tool)]) if (it && !hasMelee(it) && !rangedKind(it)) requestBundledItem(it.id);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
-  else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = (ti.art && makeArt(ti.art)) || madeModel(ti); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
+  else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = toolArt(ti); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
   else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = makeRod(); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
   else if (w) {
     const t = w.weaponType;
@@ -64274,7 +64790,8 @@ function updateSpears(dt) {
       const x = S.p.x, z = S.p.z, ground = groundBelow(x, z, was), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // the point meets a creature
-      for (const c of creatures.list) {
+      // L78: or another player you may fight. It flies past the others
+      for (const c of [...creatures.list, ...netFoes().filter((p) => canHitPlayer(p, false))]) {
         if (c.dead || c.friend || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.12 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.5) continue;
         if (ONLINE) { net.attack(c, 'ranged', 'spearThrow', { power: S.power }); scene.remove(S.mesh); sfxAt('atk_strike', c.x, c.z, 0.7); done = true; break; }   // v0.7.421
         const lost = damageCreature(c, S.dmg, { element: 'physical', blockArmor: true }, 0.6);
@@ -64336,7 +64853,7 @@ function fireShot(move) {
   const power = nextShotPower == null ? 0.6 : nextShotPower; nextShotPower = null;   // v0.7.147: how far it was wound up / drawn
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
-  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
+  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false)) : null;   // L78: a wand, stone or snowball at another player too
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range, true));
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
   let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
@@ -64368,7 +64885,8 @@ function fireShot(move) {
     if (wandLast) wandLast.dealt = dmg;
     // Fred's Claude (M121): the bolt leaves the tip of the wand or rod with a flash; each element flies and lands its own
     // way (view/spells.js: a crackling orb of energy, an ice shard, a thorny seed of earth, fire and death as before)
-    const from = combat.castTip() || handPos(), wst = WAND_STYLE[el];
+    const own = combat.castTip() || handPos(), from = fpWandTip() || own, wst = WAND_STYLE[el];
+    const flyK = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / (Math.hypot(to.x - own.x, to.y - own.y, to.z - own.z) || 1);   // F63: from the wand in front of you it still lands at the same moment
     spellFx.castFlash(from, el, !!move.heavy);
     spellFx.missile(from, to, el, target ? () => {
       damageCreature(target, dmg, { element: el, blockArmor: false }, move.power);
@@ -64377,7 +64895,7 @@ function fireShot(move) {
         // the charged pulse splashes onto creatures right next to the target
         for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
       }
-    } : null, move.heavy ? 16 : 20, { style: wst, heavy: !!move.heavy });
+    } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy });
     rig.kick(move.heavy ? 0.14 : 0.06);
     return;
   }
@@ -64424,6 +64942,8 @@ function fireShot(move) {
   const xb = ammoKindOf(w) === 'bolt', sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level;
   let ammo = null;
   if (move.shot === 'bow') {
+    const why = bowCheck(w, lvl);
+    if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
     ammo = loadedAmmo(w);
     if (!ammo) { hud.toast(xb ? 'You have no bolts. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.' : 'You have no arrows. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.', 3); return; }
     const first = inv.bagIndex(ammo.id) < 0;                                     // online: the 100 to start with are on their way
@@ -64431,9 +64951,9 @@ function fireShot(move) {
     const left = first ? 100 : inv.coins(ammo.id);
     if (!left) hud.toast(`That was your last ${ammo.name}.`, 1.6); else if (left === 10) hud.toast(`10 ${ammo.name}s left.`, 1.4);
   }
-  // below the ammo's or the bow's level it works "unproperly" (reference weapons.xml): here at half damage
-  const need = Math.max((ammo && ammo.level) || 0, BOW_LEVEL[w.id] || 0), under = lvl < need;
-  if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo && ammo.level === need ? ammo.name + 's' : 'this ' + w.name} properly: half damage until then.`, 2.4); }
+  // below the ammo's level it works "unproperly" (reference weapons.xml): here at half damage
+  const need = (ammo && ammo.level) || 0, under = lvl < need;
+  if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo.name}s properly: half damage until then.`, 2.4); }
   let mul = k * (under ? 0.5 : 1);
   if (move.shot === 'bow') mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * COMBAT_RULES.bowPower(classKey(), lvl);   // v0.7.147: a half-drawn bow hits softer
   const physAtk = move.shot === 'throw' ? (w.attack || 20) * SHOTS.throw.mul : ammo.atk + (w.attack || 0);
@@ -64787,7 +65307,7 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
+window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
@@ -66524,8 +67044,9 @@ function renderFrame(dt) {
   try { gfx.tick(performance.now()); } catch (_) { /* counter */ }
   try { updatePlotMarks(); } catch (e) { /* v0.7.141: the hoe's gold squares */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
+  try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
-  M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); renderer.render(scene, camera); drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { renderer.render(scene, camera); } finally { fpHideOwn(false); } drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
 

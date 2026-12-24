@@ -10,10 +10,10 @@ import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe } from './players.mjs
 import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
-import { isSpear, throwSpear } from './spears.mjs';
+import { SPEAR, isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
 import { lands, seen, shaky, soon, waitFor } from './late.mjs';
-import { DRAW, FAR, arrowKept, arrowReached, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
+import { DRAW, FAR, SLOWEST, arrowKept, arrowReached, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -204,6 +204,7 @@ export function die(ctx, session, by, { player = false } = {}) {
   ctx.emit('player:died', session, by, lost, { area, ...rest });   // where they fell (spells.mjs: the beacon)
 }
 
+const WAND_FLIES = 0.25;   // seconds: a bolt goes after the one it was meant for, 4 m at 16 m a second
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
 export function attack(session, msg, ctx) {
   const c = session.character;
@@ -211,7 +212,7 @@ export function attack(session, msg, ctx) {
   arrived(session);
   session.stealth = 0;   // attacking breaks invisibility (main.js damageCreature; spells.mjs: the Stealth rune)
   const C = ctx.creatures && ctx.creatures.get(session.area);
-  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
+  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player, msg.kind !== 'ranged' ? 0 : msg.move === 'spearThrow' ? SPEAR.speed[0] : SLOWEST, msg.kind === 'wand' ? WAND_FLIES : 0) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;
   ctx.pets?.getOff(session);   // you don't fight from the saddle (S37)
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
@@ -463,12 +464,14 @@ function shoot(ctx, session, msg, r, C) {
     return;
   }
 
-  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls
+  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls. Below the bow's level it doesn't shoot
+  const tooLow = A.bowCheck(weapon, lvl);
+  if (tooLow) return warn(session, tooLow);
   const ammo = ammoOrGift(ctx, session, inv, weapon);
   if (!ammo) return;
   const power = ready();
   if (power === null) return;
-  const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
+  const under = lvl < (ammo.level || 0);
   let mul = k * (under ? 0.5 : 1);
   mul *= SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * G['app/sim/combat-rules.js'].bowPower(c.vocation, lvl);
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
@@ -480,7 +483,7 @@ function shoot(ctx, session, msg, r, C) {
   if (hits) {
     lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
     if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
-  } else r.aggro = true;
+  }   // L79: a miss comes down beside it, as in single player, and it doesn't notice
   const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
   const { stuck, lands } = arrowReached(ctx, session, ammo, r, hits);
   tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }), ...(fx && { fx }), ...(stuck && { stuck: ammo.id }) });
@@ -506,7 +509,11 @@ function shootAir(session, msg, ctx) {
   let id, ammo = null;
   if (move.shot === 'wand') return castAir(ctx, session, inv, weapon, move, now);
   if (move.stone) id = weapon && weapon.id === SNOWBALL ? SNOWBALL : SMALL_STONE;
-  else { ammo = ammoOrGift(ctx, session, inv, weapon); if (!ammo) return; id = ammo.id; }
+  else {
+    const why = G['app/data/ammo.js'].bowCheck(weapon, inv.level);
+    if (why) return warn(session, why);
+    ammo = ammoOrGift(ctx, session, inv, weapon); if (!ammo) return; id = ammo.id;
+  }
   const i = inv.bagIndex(id);
   if (i < 0 || drawn(session, now, drawOf(G, move, weapon, msg)) === null) return;
   const kept = ammo ? arrowKept(ammo) : id === SMALL_STONE;
