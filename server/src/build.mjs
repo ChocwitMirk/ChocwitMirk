@@ -233,7 +233,7 @@ function planDecor(b, D, msg, P, base) {
   }
   // on the floor: the top of a foundation or ceiling under the aim, else the ground
   let y = b.world.terrainHeight(aim.x, aim.z);
-  for (const q of b.pieces) if (b.isCell(q) && Math.hypot(q.x - aim.x, q.z - aim.z) < (q.kind === 'tri' || q.kind === 'triceil' ? CELL / (2 * Math.sqrt(3)) : CELL / 2) + 0.1 && b.top(q) <= aim.y + 0.4 && b.top(q) > y) y = b.top(q);
+  for (const q of b.pieces) if (b.isCell(q) && b.over(q, aim.x, aim.z, 0.1) && b.top(q) <= aim.y + 0.4 && b.top(q) > y) y = b.top(q);
   return { ...base, x: aim.x, y, z: aim.z, a };
 }
 

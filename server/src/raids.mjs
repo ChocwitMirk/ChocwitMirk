@@ -98,9 +98,19 @@ function warnFriends(ctx, session, S) {
   const secs = Math.max(0, Math.round((at - Date.now()) / 1000));
   for (const s of friends(ctx, session, S)) {
     if (S.told.has(s)) continue;
-    S.told.add(s);
+    S.told.add(s); S.heard.add(s.character.id);
     s.send({ t: 'raid', warn: { type, secs, away: s.area !== HOME }, whose });
     say(s, `${T.name} will reach ${whose}'s farm in ${secs > 90 ? `${Math.round(secs / 60)} minutes` : `${secs} seconds`}.${S.house?.owners.has(s.character.id) ? ' Part of that house is yours.' : ''}`);
+  }
+}
+/** friends who come while the raiders are here (signed in just now, came home, walked up): the horn, and how far it is (L57) */
+function greetLate(ctx, session, S) {
+  const L = S.raid.live, alive = L.list.filter((r) => !r.dead).length;
+  for (const s of there(ctx, session, S)) {
+    if (S.here.has(s) || s.motion?.first) continue;       // (not before their map has loaded)
+    S.here.add(s); S.heard.add(s.character.id);
+    s.send({ t: 'raid', start: true });
+    say(s, `RAID! ${L.T.name} attack ${session.character.name}'s farm!${alive ? ` Wave ${L.wave} of ${L.waves}, ${alive} raider${alive === 1 ? '' : 's'} left.` : ''}`);
   }
 }
 /** the warning is over, or the raid itself: the owner is gone */
@@ -124,6 +134,13 @@ function reportFriends(ctx, session, S, rep, live) {
     F.dirty = true;
     if (s.area !== HOME) say(s, `${whose}'s farm was raided. Part of that house is yours: you'll find out how bad when you get home.`);
   }
+  // who heard of it, owns a piece and signed off before it was over: when they're next home (L57)
+  for (const id of S.heard) if (S.house?.owners.has(id) && id !== session.character.id && !ctx.players.has(id)) {
+    const c = ctx.db.characters.byId(id), data = c?.data.inv;
+    if (!data || data.leftTutorial) continue;
+    data.raids = { ...data.raids, reports: [...(data.raids?.reports || []), { ...rep, whose, unseen: true }].slice(-12) };
+    if (!ctx.db.characters.save(c)) ctx.log.warn(`${c.name} won't see the report of the raid on ${whose}'s farm: they were changed elsewhere`);
+  }
 }
 
 function say(session, text, kind = 'warn') { session.send({ t: 'sys', kind, text }); }
@@ -146,7 +163,7 @@ function stateOf(ctx, session) {
   raid.s = { lastRaidPlay: -1e9, play: 0, pending: null, reports: [], done: [], ...structuredClone(inv.data.raids || {}) };
   const left = raid.s.held; delete raid.s.held;
   raid.s.pending = null;                       // a warning from an earlier visit doesn't carry over a sign-off (CM's rule)
-  S = { raid, awaySince: null, dirty: true, held: new Map(), house: null, told: new Set(), goods: [] };   // goods: what raiders of the last raid took: { r, id, n, by, said }
+  S = { raid, awaySince: null, dirty: true, held: new Map(), house: null, told: new Set(), heard: new Set(), here: new Set(), goods: [] };   // told: sessions that were warned; heard: ids of friends who know of this raid; here: sessions that heard the horn; goods: what raiders of the last raid took: { r, id, n, by, said, owner: the owner took it back }
   raid.save = () => { S.dirty = true; };
   raid.ctx = {
     get inv() { return inventoryOf(ctx, session); },
@@ -186,6 +203,8 @@ function stateOf(ctx, session) {
   raid.startLive = (...args) => {
     S.house = houseOf(ctx, session); S.told.clear(); S.goods = [];
     Raids.prototype.startLive.apply(raid, args);
+    S.here = new Set(there(ctx, session, S));
+    for (const s of S.here) S.heard.add(s.character.id);
   };
   // the report counts the whole house, friends' pieces too, and what killed raiders had taken
   raid.finishLive = (how) => {
@@ -196,7 +215,7 @@ function stateOf(ctx, session) {
         L.lost.pieces = Math.max(L.lost.pieces, S.house.pieces.filter(([p]) => p.gone).length);
         L.lost.damaged = S.house.pieces.filter(([p, hurt]) => !p.gone && (p.hurt || 0) > hurt).length;
       }
-      const saved = S.goods.filter((g) => g.r.dead && !g.r.escaped).map((g) => ({ id: g.id, n: g.n, ...(g.by && { by: g.by }) }));
+      const saved = S.goods.filter((g) => g.r.dead && !g.r.escaped).map((g) => ({ id: g.id, n: g.n, ...(g.by && { by: g.by }), ...(g.owner && { owner: true }) }));
       if (saved.length) L.saved = saved;
     }
     return Raids.prototype.finishLive.call(raid, how);
@@ -241,7 +260,7 @@ function persist(ctx, session, S) {
 function taken(ctx, r, by) {
   for (const session of ctx.players.values()) {
     const S = states.get(session), g = S?.goods.find((q) => q.r === r);
-    if (g && by && by !== session) g.by = by.character.name;
+    if (g && by === session) g.owner = true; else if (g && by) g.by = by.character.name;
     if (S?.held.delete(r)) change(ctx, [session], () => keep(ctx, session, S));
   }
 }
@@ -262,8 +281,9 @@ function endLive(ctx, S, how) {
   const L = S.raid.live;
   if (!L) return;
   const rep = S.raid.finishLive(how);
-  // S69: signed off mid-raid: what was taken by then waits for you, shown when you're next home (it used to be lost)
-  if (rep && how === 'left' && (rep.stolen.length || rep.destroyed || rep.damaged)) rep.unseen = true;
+  // S69: signed off mid-raid: what was taken by then waits for you, shown when you're next home (it used to be lost). L57: also
+  // when nothing was taken, or whose connection broke for a moment finds the raiders gone and never hears why
+  if (rep && how === 'left') rep.unseen = true;
   const C = ctx.creatures.get(HOME);
   for (const r of L.list) if (!r.gone && C) C.remove(r);
   return rep;
@@ -283,7 +303,7 @@ function start(ctx, session, type, { away = false } = {}) {
   if (away) R.warnAway(type); else R.warnHome(type);
   session.send({ t: 'raid', warn: { type, secs: Math.round((R.s.pending.at - Date.now()) / 1000), away } });
   R.s.lastRaidPlay = R.s.play;
-  S.house = houseOf(ctx, session); S.told.clear();
+  S.house = houseOf(ctx, session); S.told.clear(); S.heard.clear();
   warnFriends(ctx, session, S);
   return null;
 }
@@ -315,8 +335,8 @@ function second(ctx, session, now) {
   } else if (pend && !pend.resolved) warnFriends(ctx, session, S);
   if (R.live) {
     const L = R.live;
-    if (home) R.updateLive(1);
-    else { change(ctx, [session], () => { R.updateLive(1); keep(ctx, session, S); }); reportFriends(ctx, session, S, R.s.reports.at(-1), false); }   // you left: the rest is worked out without you, from your chest
+    if (home) { greetLate(ctx, session, S); R.updateLive(1); }
+    else { for (const s of there(ctx, session, S)) say(s, `${c.name} went away, so the raiders have gone too. The report says what they managed.`, 'note'); change(ctx, [session], () => { R.updateLive(1); keep(ctx, session, S); }); reportFriends(ctx, session, S, R.s.reports.at(-1), false); }   // you left: the rest is worked out without you, from your chest
     sweep(ctx, L);
     return;
   }

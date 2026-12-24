@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plushie Punch-Out</title>
+<meta name="description" content="A 3D fighting game where every fighter is a stuffed animal.">
+<meta name="author" content="Chocwit Mirk Studios">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body class="menu">
+<main id="stage">
+  <canvas id="view" aria-label="The fight"></canvas>
+  <div id="vig"></div>
+  <div id="hud" hidden>
+    <div class="side a"><div class="bar"><i id="g0"></i><b id="h0"></b></div><div class="who"><strong id="n0"></strong><span id="v0"></span><u id="p0"><s></s><s></s></u></div></div>
+    <div id="clock">90</div>
+    <div class="side b"><div class="bar"><i id="g1"></i><b id="h1"></b></div><div class="who"><strong id="n1"></strong><span id="v1"></span><u id="p1"><s></s><s></s></u></div></div>
+    <div class="combo c0" id="c0"></div><div class="combo c1" id="c1"></div>
+    <ul id="guide" hidden></ul>
+    <div class="note n0" id="s0"></div><div class="note n1" id="s1"></div>
+    <div class="meter a" id="m0"><span><i></i></span><span><i></i></span><span><i></i></span></div>
+    <div class="meter b" id="m1"><span><i></i></span><span><i></i></span><span><i></i></span></div>
+  </div>
+  <div id="bhud" hidden></div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="sub" hidden><b></b><span></span></div>
+  <div id="flash"></div>
+</main>
+<div id="pad">
+  <div id="stick" aria-label="Move"><i>▲</i><i>▶</i><i>▼</i><i>◀</i><div id="nub"></div></div>
+  <div id="keys"><button data-k="T" class="kT" id="kT">Throw</button><button data-k="1" class="k1">FP</button><button data-k="2" class="k2">BP</button><button data-k="3" class="k3">FK</button><button data-k="4" class="k4">BK</button><button data-k="S" class="kS" aria-label="Special">SP</button><button data-k="B" class="kB">Block</button><button data-k="X" class="kX" id="kX">X-ray</button></div>
+</div>
+<div id="corner"><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="ui" hidden></div>
+<div id="load"><h1>Plushie Punch-Out</h1><p>Opening the toy chest</p><div><i></i></div></div>
+<script src="lib/three.min.js"></script>
+<script src="js/plush.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/arenas.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/hazards.js"></script>
+<script src="js/brawl.js"></script>
+<script src="js/net.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="js/room.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -58,3 +58,15 @@ test('the page: menus read the controller through these, and texts name its butt
   assert.match(page, /device === 'gamepad' \? ' \[hold ☰\]' : ' \[M\]'/);
   assert.match(page, /'Hold the D-pad, then Y to chat'/);
 });
+
+test('the Classic layout: every text names what its buttons do, and the wheel has its eight slots', () => {
+  const { glyphFor, defaultRows } = modules['app/ui/hud.js'], { setPadLayout, DEFAULT_BINDINGS } = modules['app/input/input.js'], g = (a, d = 'gamepad') => glyphFor(a, d, DEFAULT_BINDINGS);
+  try {
+    assert.match(g('heal'), />X</); assert.match(g('hotkeys'), /D-pad/); assert.equal(g('zoom'), '');
+    setPadLayout('classic');
+    assert.match(g('heal'), />LB<.*tap/); assert.equal(g('hotkeys'), '', 'no hotkeys on the D-pad'); assert.match(g('zoom'), /↑.*↓/); assert.match(g('rune'), /→/); assert.match(g('wheel'), />LB<.*hold/);
+    assert.ok(defaultRows('third', 'gamepad').every(([, text]) => text));
+  } finally { setPadLayout('standard'); }
+  assert.equal(glyphFor('hotkeys', 'keyboard', { ...DEFAULT_BINDINGS, hot1: ['KeyZ'] }).match(/<kbd>(.*?)<\/kbd>/)[1], 'Z');
+  assert.match(page, /const \{ [^}]*lendSlots[^}]* \} = __M\["app\/data\/hotkeys\.js"\]/, 'the wheel asks for it at every opening');
+});

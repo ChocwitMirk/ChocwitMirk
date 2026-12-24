@@ -15,6 +15,7 @@ import { hazardAt, restsAt } from '../src/hazards.mjs';
 import { CLEARS_MS, DEATH_MS, SAFE_MS, place, safe } from '../src/players.mjs';
 import { fellWords } from '../src/sleepers.mjs';
 import { asClass } from './as-class.mjs';
+import { walk } from './reachable.mjs';
 
 const PAGE = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
 
@@ -104,7 +105,7 @@ test('after dying, no player can hurt you, unless you attack someone yourself', 
   assert.equal(ctx.pvp.spared(a.session, b.session), null);
 });
 
-test('what you lost falls to the ground, floats on water, and washes out of lava', async (t) => {
+test('what you lost falls to the ground, and washes out of deep water and lava', async (t) => {
   const { ctx, player } = await world(t, ['newisland']), a = await player('Falla'), { session } = a;
   const W = ctx.world.get('newisland'), w = W.world, S = ctx.world.standSpot('newisland', 74, 120);
   place(ctx, session, { area: 'newisland', x: S.x, y: S.y + 25, z: S.z });
@@ -118,7 +119,18 @@ test('what you lost falls to the ground, floats on water, and washes out of lava
   // the sea
   const sea = { x: S.x, z: S.z };
   while (!w.isDeepWater(sea.x, sea.z)) sea.x += 3;
-  assert.ok(Math.abs(restsAt(ctx, 'newisland', { ...sea, y: w.waterLevel + 20 }).y - w.waterAt(sea.x, sea.z)) < 0.01, 'floating');
+  // L55: over deep water, whatever height: onto the nearest beach
+  place(ctx, session, { area: 'newisland', x: sea.x, y: w.waterLevel + 20, z: sea.z }); session.pos = { ...session.pos, x: sea.x, y: w.waterLevel + 20, z: sea.z };
+  rich(ctx, session); a.got.length = 0; Math.random = () => 0;
+  try { die(ctx, session, 'Dragon'); } finally { Math.random = random; }
+  const B = inv.L.body;
+  assert.ok(!w.isDeepWater(B.x, B.z) && Math.hypot(B.x - sea.x, B.z - sea.z) < 150 && Math.abs(B.y - w.waterLevel) < 1.3, `on the beach: ${JSON.stringify([sea, B])}`);
+  assert.equal(ctx.world.blocked('newisland', B.x, B.y, B.z), null);
+  assert.ok(ctx.db.worldObjects.forArea('newisland').some((r) => r.data.item === 1988 && Math.hypot(r.data.x - B.x, r.data.z - B.z) < 0.1));
+  await until('told that they washed up', () => a.of('died').some((m) => m.lost.washed === true));
+  // where people can swim, or in shallow water, they stay
+  const pool = w.swimZones.map((q) => q.pts ? null : q).find(Boolean) ?? null;
+  if (pool) assert.ok(!restsAt(ctx, 'newisland', { x: pool.x, y: 1, z: pool.z }).washed);
   // anywhere in the volcano's lava
   const H = W.meta.hazards, lake = H.find((h) => h.kind === 'lava' && !h.path), lava = (P) => hazardAt(H, P, (x, z) => w.terrainHeight(x, z))?.kind === 'lava';
   let tried = 0;
@@ -132,6 +144,20 @@ test('what you lost falls to the ground, floats on water, and washes out of lava
     assert.ok(Math.hypot(e.x - x, e.z - z) < lake.r + 2, 'the nearest edge');
   }
   assert.ok(tried > 10);
+});
+
+test('whatever deep water it was, a beach that leads somewhere', async (t) => {
+  const { ctx } = await world(t, ['homestead', 'island']), { shore } = ctx.game['app/game/lava-edge.js'];
+  for (const key of ['homestead', 'island']) {
+    const w = ctx.world.get(key).world, T = w.terrain, V = walk(ctx.world, ctx.game, key);
+    let n = 0;
+    for (let x = T.x0; x < T.x0 + (T.n - 1) * T.cs; x += 60) for (let z = T.z0; z < T.z0 + (T.n - 1) * T.cs; z += 60) {
+      const s = shore(w, key, { x, y: w.waterAt(x, z), z });
+      if (!w.isDeepWater(x, z, w.waterAt(x, z)) || w.inSwimZone(x, z)) { assert.equal(s, null, `${key}: ${x}, ${z}`); continue; }
+      assert.ok(s && V.near(s.x, s.z, s.y, 1.5), `${key}: from ${x}, ${z} to ${JSON.stringify(s)}`); n++;
+    }
+    assert.ok(n > 5);
+  }
 });
 
 test('closing the game while it says "You died": you hear what happened when you come back', async (t) => {
@@ -152,5 +178,26 @@ test('closing the game while it says "You died": you hear what happened when you
   const say = (by, lost, player) => fellWords(ctx, { by, player, lost });
   assert.equal(say('Dragon', { exp: 0, items: [], protectedLevel: true }), 'Just before you left you were killed by a dragon. You lost nothing.');
   assert.equal(say('Anna', { exp: 5, items: [{ id: 1988, n: 1, pack: true }, { id: 2376, n: 1 }] }, true), 'Just before you left you were killed by Anna. You lost 5 experience and your backpack with 1 thing in it. It lies on the ground where you fell, and anyone can take it.');
+  assert.match(say('lava', { exp: 5, washed: true, items: [{ id: 2376, n: 1 }, { id: 2383, n: 1 }] }), /Your things washed up on the nearest shore, and anyone can take them\.$/);
   assert.equal(say('lava', { exp: 5, items: [{ id: 2376, n: 1 }, { id: 2383, n: 1 }] }), 'Just before you left you were killed by lava. You lost 5 experience and everything you carried (2 things). Your things lie on the ground where you fell, and anyone can take them.');
+});
+
+test('reloading while getting up keeps the safe seconds, and reloading again adds none', async (t) => {
+  const { ctx, player } = await world(t, ['newisland']), a = await player('Hedda');
+  const back = async () => { a.ws.close(); await until('gone', () => !ctx.players.size); await a.enter(); return a.session; };
+  rich(ctx, a.session);
+  die(ctx, a.session, 'Zombie');
+  let s = await back();
+  assert.ok(safe(s) && s.wakes, 'still getting up');
+  s.safeUntil = Date.now() + 50;   // their game took long to load: the seconds count from their first move
+  a.send({ t: 'move', seq: s.seq + 1, area: s.area, ...s.pos, vx: 0, vz: 0, anim: '0' });
+  await until('they got up', () => !s.wakes);
+  const { safeUntil } = s;
+  assert.ok(safeUntil - Date.now() > CLEARS_MS + SAFE_MS - 500);
+  s = await back();
+  assert.equal(s.safeUntil, safeUntil, 'only what was left');
+  assert.ok(!s.wakes);
+  s.safeUntil = Date.now() - 1;
+  s = await back();
+  assert.ok(!safe(s), 'and nothing once it is over');
 });

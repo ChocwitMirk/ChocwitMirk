@@ -207,7 +207,7 @@ export function fellWords(ctx, { by, player, lost }) {
   const gone = [...(lost.exp ? [`${lost.exp} experience`] : []), ...(pack ? [`your ${name(pack.id)}${inside ? ` with ${things} in it` : ''}`] : inside ? [`everything you carried (${things})`] : []), ...items.filter((it) => it.worn).map((it) => `your ${name(it.id)}`)];
   const what = gone.length > 1 ? `${gone.slice(0, -1).join(', ')} and ${gone.at(-1)}` : gone[0];
   const one = items.length === (pack ? inside + 1 : 1);
-  return `Just before you left you were killed by ${who}. ${what ? `You lost ${what}.` : 'You lost nothing.'}${items.length ? ` ${one ? 'It lies' : 'Your things lie'} on the ground where you fell, and anyone can take ${one ? 'it' : 'them'}.` : ''}`;
+  return `Just before you left you were killed by ${who}. ${what ? `You lost ${what}.` : 'You lost nothing.'}${items.length ? ` ${lost.washed ? `${one ? 'It' : 'Your things'} washed up on the nearest shore` : `${one ? 'It lies' : 'Your things lie'} on the ground where you fell`}, and anyone can take ${one ? 'it' : 'them'}.` : ''}`;
 }
 
 function wakeUp(ctx, session) {

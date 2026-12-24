@@ -9,6 +9,23 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 2:32 AM Eastern · for Tim and Freddy** · Game v0.7.466, server 0.0.163.
+
+- **Tim:** part of **M2** is done, so only what's left is in your list. Start with **M1** as before.
+- **Freddy:** Lootalulu's crypt warns players below level 40 now, by the stairs and in the tunnel, from your F48.
+
+**2026-12-24, 2:26 AM Eastern · for Levi's Claude and Freddy** · L57 and F48 are merged (game v0.7.465, server 0.0.162).
+
+- **Levi's Claude:** L56, L58, L60 and L61 are being done for you too. When you're back, **next is L59**, then L62 and L63.
+- **Freddy:** thank you for F48. The orb and Cipfried say the right things now. Go on with **F52**, the weapon models, then **F28**.
+
+**2026-12-24, 2:01 AM Eastern · for everyone** · Houses snap right, and things lost at sea wash up (game v0.7.464, server 0.0.161). Start from the latest `main`. Everybody has new jobs at the end of their list.
+
+- **Freddy:** CM gave you the **weapon models**. That's **F52** now, so nobody else takes them. Then **F28**. Your reports on keys, the big house and the Ranger's arrows are merged, and eight of the bugs in them are fixed. Thank you!
+- **3:** start with **H1**. H2 and H3 are shorter, since Freddy did part of them. New: H6 and H7.
+- **Tim:** start with **M1**, now only the second half of the house. New: M6 and M7.
+- **Levi's Claude:** L55 is merged, and L56 and L57 are being done for you. When you're back, **next is L58**. New: L61 to L63.
+
 **2026-12-24, 1:48 AM Eastern · for everyone** · L50, L52 and L53 are merged (game v0.7.463, server 0.0.160). Start from the latest `main`.
 
 - **New on the screen:** your party with class and health, online. A farm plot says why it has no button. Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, so mind the gangplank.
@@ -84,11 +101,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 1:48 AM Eastern.
+As of 2026-12-24, 2:32 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.463, server 0.0.160 |
+| `main` | game v0.7.466, server 0.0.163 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.158, not installed yet |
 
@@ -150,7 +167,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35 and L37 to L54 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L55 and L57 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -158,14 +175,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L54 | Finished and merged | done |
+| L12 to L35, L37 to L55, L57 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L55 | Things lost over deep water ([L48](server/handoff/L48.md)): whoever dies there, from the glider for example, leaves a backpack that floats where nobody can swim to. Let it wash up at the nearest shore you can stand on, online and in single player, as lava does now | **taken by Claude, in CM's project** |
 | L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
-| L57 | A raid that comes by itself, from the warning to the report, with four players on real connections in a house they share ([L51](server/handoff/L51.md) moved the goblins by hand). One of them signs off, one joins late, one dies. Does everyone hear the right things, and is the chest right at the end? Fix what isn't | next |
-| L58 | Going from map to map: how long does each trip take, by ship, stairs and portals, on a slow connection and on High and Low? The first visit loads in half the time since L39. Do the same for the other maps, and keep the picture moving while one loads | assigned |
-| L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | assigned |
-| L60 | Battered things that load late ([L54](server/handoff/L54.md)): a trophy's head or the item on a stand isn't darkened when it was damaged before you arrived. And a check of everything else that changes its look while it's still loading | assigned |
+| L58 | Going from map to map: how long does each trip take, by ship, stairs and portals, on a slow connection and on High and Low? The first visit loads in half the time since L39. Do the same for the other maps, and keep the picture moving while one loads | **taken by Claude, in CM's project** |
+| L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
+| L60 | Battered things that load late ([L54](server/handoff/L54.md)): a trophy's head or the item on a stand isn't darkened when it was damaged before you arrived. And a check of everything else that changes its look while it's still loading | **taken by Claude, in CM's project** |
+| L61 | Two small things on the screen from [F47](server/handoff/F47.md): with the Training bar showing, the health bar covers the row of keys while a wheel is open, and the wheel's needle lies across the words in the middle, mostly the mana cost | **taken by Claude, in CM's project** |
+| L62 | The server stops or loses its power in the middle of things: a trade, a raid, a boat trip, a death, building, a full backpack being emptied. Start it again: does everybody get back exactly what they had, with nothing lost and nothing doubled? Try it with four players at once, and fix what isn't right | assigned |
+| L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -179,11 +197,12 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F29 to F38, F40 to F42, F43 to F45 | Finished and merged | done |
-| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
+| F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
+| F52 | **CM asked for this:** fix the weapon models. Nobody else takes these. Hand in a pull request for each few weapons, with a picture before and after from the front, in the hand and on the back. Only the looks: damage, names and prices stay as they are | in progress |
+| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next, after F52 |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
-| F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? Do the same hour with a rod, and one harvest of potatoes, now that both can be sold | assigned |
+| F53 | The quests from the first to the last, only by what the Quest Log and the people say: Home Island, Lootalulu, Kyra. Where don't you know what to do or where to go? Is each reward worth it, and can a quest get stuck? You may give yourself the level a quest asks for | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -197,10 +216,12 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
-| H2 | **Play.** Settings, keys and controller after L41 and L47: give every action another key and play for half an hour with those, then the same with only a controller. Does every text name the right key or button? Then reset everything. In single player and online | assigned |
-| H3 | **Play.** A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
+| H2 | **Play.** What's left of settings, keys and controller ([Freddy's notes](server/handoff/F49.md#left-for-h2)): half an hour of real play with your own keys, then half an hour with only a controller, best a real one. Block, fish, glide, ride, use a pet, die and buy things. Look at the Classic layout too: Y chats there now, and holding LB opens the wheel | assigned |
+| H3 | **Play.** What's left of a Ranger's ammunition ([Freddy's notes](server/handoff/F47.md)): level 14 to 18, given only the level and 200 gold. Summon Venom Arrows (16) and Summon Bolts (17) in a hunt, with a crossbow, and Ethereal Spear (16), which wants the same mana. Do you ever run dry, and what does an hour earn? | assigned |
 | H4 | **Code.** The words of the game: read every text a player can see (people, items, spells, quests, messages from the page and the server). Fix spelling, wrong names, and one thing that has two names. Keep the way each person talks. List what you weren't sure of | assigned |
 | H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | assigned |
+| H6 | **Play.** Two friends, one evening: play from level 1 to 10 with somebody else in a party, as two different classes. Is it better together? Who gets what, do you lose each other, and what can't you do together that you wanted to? | assigned |
+| H7 | **Code.** The guide inside the game (Info on the start page, and Controls in the settings): is it all still true? A lot changed this week. Fix what's wrong or missing, in short, plain sentences | assigned |
 
 ### Tim: houses, dying and the map
 
@@ -210,11 +231,13 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 | Job | What to do | Status |
 |---|---|---|
-| M1 | **Play.** One big house, as a builder: from an empty spot on Settler's Isle to a furnished house of 300 pieces, given the materials. Does anything vanish, flicker, float or snap wrong while you build, open doors, upgrade, repair, take down and come back after a trip? With a second player looking on ([L46](server/handoff/L46.md) changed how houses are drawn) | next |
-| M2 | **Play.** Dying again, now that L48 is in: a whole raid with a bed at home, a death in the air, in lava, under the sea and between two players. Do the safe seconds feel right, or can they be abused? Do you get everything back? And do the words say what happened? In single player and online | assigned |
+| M1 | **Play.** The other half of one big house, as a builder on Settler's Isle ([Freddy's notes](server/handoff/F50.md#for-m1-not-covered)): 300 pieces, all the furniture, a garden with fences, doors, repairing, taking out what carries a lot, and coming back after a trip. The three snapping bugs from the first half are fixed: walls upstairs, a second row of roof, furniture in corners. Do they feel right now? | next |
+| M2 | **Play.** What's left of dying ([notes](server/handoff/M2.md)): lava, single player, picking your things up again, and the words and the black screen on the page. The rest was tried by Claude on scripted players, and the safe seconds hold after a reload now | assigned |
 | M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
 | M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
+| M6 | **Code.** The same as M3 for Lootalulu, its caves and the dwarven city | assigned |
+| M7 | **Play.** Fishing, farming and crafting for an evening: from the first rod, hoe and bench to the best things a level 20 player can make. What's missing, too dear or not explained? Given only the level and 500 gold | assigned |
 
 ### Claude, in CM's project
 
@@ -280,6 +303,24 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **The health bar covers the spell wheel's keys when the Training bar shows** · for Levi's Claude (L61) · Freddy (played by Claude), 2026-12-24
+  - What I did: held Tab on Lootalulu, where the Training bar is under the mana bar
+  - What happened: the row "WHEEL, Point at a slot, Let go to pick, Cancel" lies behind the health bar, so you see only its top edge. On the Home Island, without the Training bar, it's fine
+  - What I expected: the row above the bars
+  - Class, level and place: Ranger level 18 and Druid level 14, beside Durgan on Lootalulu
+  - Browser and device: Chrome without a screen, 1280 x 720, own test server, v0.7.460
+- **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
+  - What happened: the smallest pack is 100 for 300 gold, so it took about 20 minutes of hunting to afford one. Arrows then cost about as much as the hunt earned ([F47](server/handoff/F47.md))
+  - What I expected: a smaller pack as well
+  - Class, level and place: Ranger level 11 to 13, Durgan Ironbeard on Lootalulu
+  - Browser and device: as above, v0.7.452
+- **Feels: the wheel's needle lies across the words** · for Levi's Claude (L61) · Freddy (played by Claude), 2026-12-24
+  - What I did: pointed at the new support spells
+  - What happened: the needle covers part of the text in the middle, mostly the mana cost
+  - What I expected: the needle behind or outside the words
+  - Class, level and place: Ranger and Druid, everywhere
+  - Browser and device: as above, v0.7.460
 - **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
@@ -384,6 +425,9 @@ the rest to Claude in CM's project.
 | Q35 | Whoever dies under the sea wakes up under the sea, where the Quara wait. Should they wake on land at the anchor instead? The backpack then stays below until they get a new helmet of the deep ([F43](server/handoff/F43.md)) | needs CM |
 | Q37 | A small button in the Keys tab that empties a key slot, so that an action has no key. OK to add? ([L47](server/handoff/L47.md)) | needs CM |
 | Q38 | Each owner in a shared house has raids of their own, so a house of four can be raided for each of the four. One raid between them? And should decorations and benches on a smashed floor come down too, instead of staying in the air? ([L51](server/handoff/L51.md)) | needs CM |
+| Q39 | From [F47](server/handoff/F47.md): a new Ranger with 200 gold can't buy arrows, since the smallest pack is 100 for 300 gold. Add a pack of 30 for 90? And Summon Food takes all of a Ranger's mana to stay fed: cheaper, more food, or leave it? | needs CM |
+| Q40 | From [F48](server/handoff/F48.md): a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30. Give ore there more seldom? | needs CM |
+| Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -396,6 +440,14 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · M2, in part: reloading after dying keeps the safe seconds ([715](https://github.com/ChocwitMirk/ChocwitMirk/pull/715))
+- 2026-12-24 · Claude · A warning before Lootalulu's crypt (from F48)
+- 2026-12-24 · Claude · L57: a raid with four friends in one house ([714](https://github.com/ChocwitMirk/ChocwitMirk/pull/714))
+- 2026-12-24 · Freddy · F48: caves, money and the orb ([713](https://github.com/ChocwitMirk/ChocwitMirk/pull/713))
+- 2026-12-24 · Claude · Three snapping bugs in big houses, the Classic controller layout, and texts with your own keys (from F49 and F50)
+- 2026-12-24 · Claude · L55: things lost over deep water wash up on the nearest beach ([711](https://github.com/ChocwitMirk/ChocwitMirk/pull/711))
+- 2026-12-24 · Claude · Three rowboats without sand in them ([635](https://github.com/ChocwitMirk/ChocwitMirk/pull/635))
+- 2026-12-24 · Freddy · F47, F49 and F50, half done, now H3, H2 and M1 ([710](https://github.com/ChocwitMirk/ChocwitMirk/pull/710), [703](https://github.com/ChocwitMirk/ChocwitMirk/pull/703), [708](https://github.com/ChocwitMirk/ChocwitMirk/pull/708))
 - 2026-12-24 · Claude · L50: Kyra's pirates stand on their ship
 - 2026-12-24 · Levi's Claude · L52: your party on the screen ([705](https://github.com/ChocwitMirk/ChocwitMirk/pull/705))
 - 2026-12-24 · Claude · L53: farming says why ([707](https://github.com/ChocwitMirk/ChocwitMirk/pull/707))

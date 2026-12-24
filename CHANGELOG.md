@@ -1,3 +1,33 @@
+## 2026-12-24 02:32 ET · Claude · Looting Legends v0.7.466: a warning before the crypt
+- Below level 40 the game warns you before you walk into Lootalulu's crypt, at the graveyard stairs and in the tunnel from the desert hole. The fight is the same. (from F48)
+- Whoever reloads or loses the connection just after dying keeps the safe seconds. (M2, PR 715)
+- Server 0.0.163.
+- Rollback revision: `706a78b`
+
+## 2026-12-24 02:37 ET · Claude · Plushie Punch-Out added under the orange book (code "plushie")
+3: "Can we get this on to my website ... under the orange book and just have it hidden under plushie"
+- New game Plushie Punch-Out at `games/plushie-punch-out/`: a 3D fighting game where every fighter is a stuffed animal. Orange book code: `plushie`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.
+- Tower, versus, two players on one device, training, four-player brawls, and online games with a four-letter code (PeerJS, like the other online games). Three.js, PeerJS and the fonts are in the game's folder with their licences.
+- Checked headless in Chrome at phone sizes: the orange book opens it, a wrong code still says so, and three browsers played one online match through a local PeerJS server. Not played on a real phone, and not tried through the public PeerJS server.
+- Files: `index.html` (one code), `games/plushie-punch-out/**` (new), `CHANGELOG.md`
+- Rollback revision: `307b435`
+
+## 2026-12-24 02:26 ET · Claude · Looting Legends v0.7.465: raids on a shared house
+- Friends who arrive in the middle of a raid hear the horn and how far it is, and whoever signs off early finds the report later. (L57, PR 714)
+- The report says when the owner took a stolen thing back, and why the raiders are gone when the owner leaves.
+- The Orb of Enchantment says where Cipfried is, and he answers to "orb". (from F48)
+- Server 0.0.162.
+- Rollback revision: `5c10cea`
+
+## 2026-12-24 02:01 ET · Claude · Looting Legends v0.7.464: houses that snap right, things washed ashore, Classic controller layout
+- Building: walls upstairs all stand on the floor, a second row of roof goes on easily, a piece takes the nearest free spot, and furniture stands on the floor right into the corners.
+- Whoever dies over deep water finds their things on the nearest beach. (L55, PR 711)
+- Classic controller layout: holding LB opens the wheel again instead of freezing the game, Y opens the chat online, and the texts name the right buttons.
+- Texts name the keys you chose for the camera, the hotkeys and the attack button. The keys that can't be changed can be read.
+- No sand in three rowboats on Settler's Isle and Kyra. (PR 635)
+- Server 0.0.161.
+- Rollback revision: `d37f32d`
+
 ## 2026-12-24 01:47 ET · Claude · GCA V1 v1.0.123: riders on boats and jet skis
 
 - **You no longer sink into the water.** Climbing onto a boat, jet ski or water skis from the water left the swim running, which held you a metre under the surface for the whole ride.
@@ -55,6 +85,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Match guns and match kills stay in the match: no money, police or saved guns.
 - The old start menu and the old Battle Royale screen are gone.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/logo.webp`.
+- Rollback revision: `8fbc597`
 
 ## 2026-12-24 01:30 ET · Claude and Levi's Claude · Looting Legends v0.7.461: dying is fair now
 - When you die, nothing can hurt you until your screen has cleared and 3 seconds after, online and in single player. Attack another player and you can be hurt again at once. (L48, PR 696)
@@ -62,7 +93,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Battered or burnt furniture keeps its own colours, only darker, and a repair brings its look back. Taking down a piece of a big base no longer makes the game hitch. (L54, PR 697)
 - Four server tests no longer fail now and then on a busy computer. (L49, PR 695)
 - Server 0.0.158.
-- Rollback revision: `8fbc597`
+- Rollback revision: `1656a2e`
 
 ## 2026-12-24 01:28 ET · Claude · GCA V1 v1.0.120: the vehicles cleaned up, tires that move, and driving closer to GTA 5
 
