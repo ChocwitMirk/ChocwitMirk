@@ -183,9 +183,9 @@ function wearsHelmet(c) {
 
 function travel(session, msg, ctx) {
   const now = Date.now(), { to } = msg, c = session.character, stay = (message) => session.send({ t: 'stay', to, message });
-  if (now - (session.travelAt || 0) < 1000) return stay('One moment.');
+  if (now - (session.travelAt || 0) < 1000) return stay('Wait a second and try again.');
   session.travelAt = now;
-  if (session.dead) return stay("You can't travel now.");
+  if (session.dead) return stay("You can't travel while you are dead.");
   if (!ctx.world.has(to)) return stay("This server doesn't have that area yet.");
   if (to === session.area) return stay('You are already there.');
   if (session.area === 'underwater') {                     // back up to where they dived, at any moment: the helmet may have come off
@@ -193,9 +193,9 @@ function travel(session, msg, ctx) {
     if (to !== back.area) return stay("You can't get there from here.");
     return place(ctx, session, back);
   }
-  if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle!');
+  if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.');
   const trip = ctx.world.trip(session.area, to, session.pos);
-  if (!trip) return stay("You can't get there from here.");
+  if (!trip) return stay("You can't get there from here. Go to the ship that sails there.");
   if (trip.level && !mayLeave(ctx.game, c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
@@ -239,7 +239,7 @@ async function enter(session, msg, ctx) {
   if (gone.has(session)) return;
   if (!r.ok) return refuse(r.code, r.message);
   // someone may have come in with the same character or account while this one was loading
-  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing.');
+  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing. Log out there first. If your connection was cut, wait a minute and try again.');
 
   const { area, ...at } = arrival(ctx, r.character);
   session.account = r.account;
@@ -294,7 +294,7 @@ function move(session, msg, ctx) {
   }
   if (now - m.fixAt < QUIET_MS) return;
   m.fixAt = now;
-  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: "This is a protection zone: you can't enter while your eyes glow." }); }
+  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." }); }
   if (++m.refused % 20 === 0) ctx.log.warn(`${session.character.name}: ${m.refused} moves corrected, the last one: ${why}`);
   send(ctx, session, msg.seq);
 }

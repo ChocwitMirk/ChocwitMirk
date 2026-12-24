@@ -42,7 +42,7 @@ export function throwSpear(ctx, session, msg, { r = null, C = null, at = null })
   const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power, reach = Math.max(SHOTS.throw.range, speed * speed / G) + SLACK;
   const to = r || at, there = r ? seen(session, r, now) : at, dist = to ? Math.hypot(there.x - P.x, there.z - P.z) : Infinity;
   if (dist - (r?.radius || 0) > reach || (r && Math.abs(r.y - P.y) > 6)) return;
-  if (r && !clearShot(ctx, session, r)) return session.send({ t: 'sys', kind: 'warn', text: 'Something is in the way.' });
+  if (r && !clearShot(ctx, session, r)) return session.send({ t: 'sys', kind: 'warn', text: 'Something is in the way. Move until nothing is between you.' });
   session.lastShot = from + Math.max(cd * 0.85, cd / 2 + power * WIND_UP);
 
   const { rollDamage, hitChance, triesFor } = ctx.game['app/data/ammo.js'], skill = L.skills?.distance || 10;

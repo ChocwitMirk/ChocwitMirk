@@ -390,7 +390,7 @@ function shoot(ctx, session, msg, r, C) {
   // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
   const aimed = bow && !!msg.aimed;
   if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && Math.abs(r.y - P.y) > 6)) return;
-  if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way.');
+  if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way. Move until nothing is between you.');
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
   if (from === null) return;
   const { SHOTS } = G['app/data/attacks.js'], k = G['app/sim/combat-rules.js'].pointPower(inv.L.attackSkill);
@@ -428,7 +428,7 @@ function shoot(ctx, session, msg, r, C) {
   // main.js fireShot: a held snowball is thrown instead of a stone. It does no harm; a hit trains distance fighting (S65)
   if (move.stone && weapon && weapon.id === SNOWBALL) {
     const si = inv.bagIndex(SNOWBALL);
-    if (si < 0) return warn(session, 'You have no snowballs left.');
+    if (si < 0) return warn(session, 'You have no snowballs left. Pack more from a pile of snow.');
     const power = ready();
     if (power === null) return;
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: 0, kind: 'snowball' });

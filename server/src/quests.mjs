@@ -128,7 +128,7 @@ export function boatTrip(ctx, session, boat) {
     if (now - (session.boatSaid || 0) > 3000) { session.boatSaid = now; session.send({ t: 'sys', kind: 'warn', text }); }
     return false;
   };
-  if (ctx.pvp?.marked?.(session)) return no('First get rid of those blood stains! You are not going to ruin my vehicle!');
+  if (ctx.pvp?.marked?.(session)) return no('First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.');
   if (inv.data.leftTutorial) return no('You left for the Mainland. There is no way back.');
   if (boat !== 'hunt' || v.completed) return true;
   if (v.rats < 3 || meatOf(inv) < 5) return no(suppliesText(inv, hintOf(ctx)));
@@ -177,7 +177,7 @@ export function captainTalk(ctx, session) {
     travelBlock({ route }) {
       const inv = inventoryOf(ctx, session);
       if (session.area !== 'island') return "The ships don't sail online yet.";
-      if (session.eyes) return 'First get rid of those blood stains! You are not going to ruin my vehicle!';
+      if (session.eyes) return 'First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.';
       if (route !== 'mainland' && inv.data.leftTutorial) return 'You left for the Mainland. There is no way back.';
       if (route === 'home') return outbound() ? 'You are already on the starter island.' : null;
       if (!outbound()) return route === 'hunt' ? 'Take the boat from the starter island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
