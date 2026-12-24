@@ -20558,7 +20558,7 @@ const shapes = new WeakMap(), looks = new WeakMap();
 function shapeOf(g) {
   if (shapes.has(g)) return shapes.get(g);
   let a = 7, b = 11; const eat = (A) => { for (let i = 0; i < A.length; i++) { a = Math.imul(a ^ A[i], 16777619); b = Math.imul(b + A[i], 1540483477) ^ (b >>> 15); } };
-  for (const k of ['position', 'normal', 'uv', 'color']) if (g.attributes[k]) { const A = g.attributes[k].array; eat(new Uint8Array(A.buffer, A.byteOffset, A.byteLength)); }
+  for (const k of ['position', 'normal', 'uv', 'color', 'aLook', 'aGlow']) if (g.attributes[k]) { const A = g.attributes[k].array; eat(new Uint8Array(A.buffer, A.byteOffset, A.byteLength)); }
   if (g.index) eat(g.index.array);
   const id = `${g.attributes.position.count}.${a}.${b}`; shapes.set(g, id); return id;
 }
@@ -48299,7 +48299,7 @@ __M["app/game/carry.js"] = (() => {
 // a mesh. Props and dropped items are saved per area. Animals and eggs belong to the farm (game/farm.js),
 // which registers them here with hooks so their own state (AI, incubation) pauses while you hold them.
 
-const { Together } = __M["app/view/cull.js"];
+const { Together, onePiece } = __M["app/view/cull.js"];
 const { itemById } = __M["app/game/inventory.js"];
 
 const CARRY_CONFIG = { maxWeight: 30, pickRange: 1.7, throwSpeed: 7.5, throwUp: 3.2 };
@@ -48357,7 +48357,7 @@ const PROPS = {
     return g; } },
   sack: { name: 'sack', weight: 3, made: {}, make() {
     const g = new THREE.Group(), [ball, neck] = sackShapes || (sackShapes = [new THREE.SphereGeometry(0.2, 10, 8), new THREE.CylinderGeometry(0.05, 0.08, 0.1, 8)]), b = new THREE.Mesh(ball, mat('sack', 0xc9b07a)); b.scale.set(1, 0.8, 1); b.position.y = 0.16; g.add(b);
-    const t = new THREE.Mesh(neck, mat('sack', 0xc9b07a)); t.position.y = 0.36; g.add(t); return g; } },
+    const t = new THREE.Mesh(neck, mat('sack', 0xc9b07a)); t.position.y = 0.36; g.add(t); g.userData.sack = true; return g; } },
 };
 
 let sackShapes = null;   // L80: one for every sack; a thing whose model is still being made lies there as one, so many come and go
@@ -48401,20 +48401,44 @@ class Carry {
   /** an inventory item lying in the world (dropped, or out of the grinder) */
   addItem(id, n, x, z, o = {}) {
     const it = itemById(id); if (!it) return null;
-    let mesh = this.artFor(it, n) || null;
-    // v0.7.140: coins come as a flat pile already (their look grows with the count)
-    if (mesh) { const g = new THREE.Group(); if (!mesh.userData.flat) { mesh.rotation.x = Math.PI / 2; mesh.position.y = 0.05; } g.add(mesh); mesh = g; }
-    else mesh = PROPS.sack.make();
-    mesh.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-    const obj = { id: o.id || newId('item'), kind: 'item', item: id, n, name: (n > 1 ? n + ' × ' : '') + it.name, weight: Math.max(0.2, (it.weight || 1) * n / 35), mesh, x, z, y: o.y ?? this.groundAt(x, z), a: o.a ?? Math.random() * 6.28, pickup: !!o.pickup };
+    const { mesh, body } = this._look(this.artFor(it, n));
+    const obj = { id: o.id || newId('item'), kind: 'item', item: id, n, name: (n > 1 ? n + ' × ' : '') + it.name, weight: Math.max(0.2, (it.weight || 1) * n / 35), mesh, body, x, z, y: o.y ?? this.groundAt(x, z), a: o.a ?? Math.random() * 6.28, pickup: !!o.pickup };
     // v0.7.156: a dropped backpack with things in it: inside = [{ id, n }], until = the game time it crumbles, by = who dropped it
     if (o.inside && o.inside.length) { obj.inside = o.inside; obj.until = o.until; obj.by = o.by; obj.name = it.name + ' (full)'; }
     return this.add(obj, o.save !== false);
+  }
+  /** what an item on the ground looks like. body: its model in one piece (L84: a heap of coins was 48 pieces, and 48 shadows) */
+  _look(model) {
+    const mesh = new THREE.Group(), body = new THREE.Group(); model = model || PROPS.sack.make();
+    // v0.7.140: coins come as a flat pile already (their look grows with the count)
+    if (!model.userData.flat && !model.userData.sack) { model.rotation.x = Math.PI / 2; model.position.y = 0.05; }
+    model.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    body.add(onePiece(model)); mesh.add(body);
+    return { mesh, body };
+  }
+  /** L84: things that lie still are drawn together with those that look like them, the way arrows are (lay). Whatever moves, turns or
+   *  hides a thing's mesh needn't know: it's looked at here every frame, and drawn by itself until it lies still again. */
+  _settle() {
+    if (!this.together) return;
+    for (const o of this.objs) {
+      if (!o.body || o === this.held) continue;
+      const g = o.mesh, p = g.position, q = g.quaternion, was = o.lies || (o.lies = [p.x, p.y, p.z, q.x, q.y, q.z, q.w]);
+      const still = p.x === was[0] && p.y === was[1] && p.z === was[2] && q.x === was[3] && q.y === was[4] && q.z === was[5] && q.w === was[6];
+      if (!still) { was[0] = p.x; was[1] = p.y; was[2] = p.z; was[3] = q.x; was[4] = q.y; was[5] = q.z; was[6] = q.w; }
+      const rests = still && g.visible && g.parent === this.group && o.body.parent === g;
+      if (o.laid) { if (!rests) this.lift(o); continue; }
+      if (!rests || o.alone === o.body) continue;
+      let moves = false; o.body.traverse((m) => { if (m.userData.flame || m.customDepthMaterial || m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) moves = true; });
+      if (!moves) this.lay(o, o.body);
+      if (o.laid) this.group.add(o.laid.as);      // not drawn, but the grass makes room for it as before
+      else o.alone = o.body;
+    }
   }
   /** L64: `m`, how an arrow or a spear lies in `o`, is drawn in one go with all the others that look like it. After a fight with eight
    *  players 200 arrows lay about, 6 pieces each, and took more drawing than the town round them. Call lift() before it moves. */
   lay(o, m) {
     this.lift(o); if (!this.together) return;
+    if (m !== o.body) o.body = null;      // an arrow in place of the item's own model: whoever put it there says when it moves
     o.mesh.updateMatrix(); m.updateMatrix();
     const as = new THREE.Group(); as.matrix.multiplyMatrices(o.mesh.matrix, m.matrix).decompose(as.position, as.quaternion, as.scale);
     as.add(...m.children);
@@ -48422,17 +48446,16 @@ class Carry {
   }
   lift(o) {
     const L = o.laid; if (!L) return;
-    o.laid = null; L.by.remove(L.as); L.m.add(...L.as.children);
+    o.laid = null; L.by.remove(L.as); L.as.removeFromParent(); L.m.add(...L.as.children);
   }
   // v0.7.244: draw a dropped item again (its pile grew, or its model has only just loaded)
   reshape(o) {
-    const it = o.kind === 'item' && itemById(o.item); let m = it && this.artFor(it, o.n); if (!m || o.gone) return;
+    const it = o.kind === 'item' && itemById(o.item); const m = it && this.artFor(it, o.n); if (!m || o.gone) return;
     this.lift(o);
-    const g = new THREE.Group(); if (!m.userData.flat) { m.rotation.x = Math.PI / 2; m.position.y = 0.05; } g.add(m);
-    g.traverse((q) => { if (q.isMesh) q.castShadow = true; });
+    const { mesh: g, body } = this._look(m);
     g.position.copy(o.mesh.position); g.quaternion.copy(o.mesh.quaternion); g.visible = o.mesh.visible;
     if (o.mesh.parent) { o.mesh.parent.add(g); o.mesh.parent.remove(o.mesh); }
-    o.mesh = g;
+    o.mesh = g; o.body = body;
   }
   add(obj, save = true) {
     obj.mesh.position.set(obj.x, obj.y, obj.z); obj.mesh.rotation.y = obj.a || 0;
@@ -48536,6 +48559,7 @@ class Carry {
       }
       f.mesh.position.set(f.x, f.y, f.z);
     }
+    this._settle();
   }
 }
 
@@ -55121,7 +55145,7 @@ function dressPlainThings(dt) {
   if (!plainThings.size || (plainT -= dt) > 0) return;
   plainT = 0.5; let made = 0;
   for (const id of plainThings) {
-    const list = carry.objs.filter((o) => o.item === id && !o.gone && !o.laid);   // laid: an arrow that sticks in the ground
+    const list = carry.objs.filter((o) => o.item === id && !o.gone && (!o.laid || o.body));   // laid without a body: an arrow that sticks in the ground. (A sack that lies still is laid too, L84)
     for (const o of list) { const was = o.mesh; carry.reshape(o); if (o.mesh === was) break; if (o.glow) o.mesh.add(o.glow); if (o === list.at(-1)) { list.length = 0; made++; } }
     if (!list.length) plainThings.delete(id);
     if (made > 5) return;
@@ -63628,7 +63652,7 @@ function makeThingLib(THREE, kit, shapes) {
   function dressCoins(id, g) {
     if (!COIN[id] || !g) return g;
     const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
-    all.forEach((m, i) => { const [first, ...rest] = coin(id, all.length > 5); m.geometry = first.geometry; m.material = first.material; if (all.length > 1) m.rotateY(i * 2.4); for (const r of rest) m.add(r.clone()); });
+    all.forEach((m, i) => { const [first, ...rest] = coin(id, all.length > 5); m.geometry = first.geometry; m.material = first.material; if (all.length > 1) m.rotateY(i * 2.4); for (const r of rest) { const c = r.clone(); c.position.copy(m.position); c.quaternion.copy(m.quaternion); m.parent.add(c); } });
     return g;
   }
 

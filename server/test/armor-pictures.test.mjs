@@ -93,13 +93,14 @@ test('L83: what lies on the ground before the page has read all of itself is a s
   Object.assign(S.box, { armourLib: () => ({ made: () => true }), hasArmour: () => false, itemModel, carry });
   vm.runInNewContext(cut('const lateArmour = new Map();', 'const carry = new Carry(') + '\nObject.assign(globalThis, { groundModel, dressPlainThings, ready: () => { pageReady = true; } });', S.box);
   const drop = (it, more) => { const o = { it, item: it.id, mesh: S.box.groundModel(it, 1) || 'sack', ...more }; objs.push(o); return o; };
-  const shield = { id: 1, name: 'shield', throws: true }, potion = { id: 2, name: 'potion', late: true }, wasSack = drop(shield), pack = drop({ id: 3, name: 'pack' }, { glow: 'glow' }), stuck = drop({ id: 5, name: 'arrow' }, { laid: {} });
+  const shield = { id: 1, name: 'shield', throws: true }, potion = { id: 2, name: 'potion', late: true }, wasSack = drop(shield), pack = drop({ id: 3, name: 'pack' }, { glow: 'glow' }), stuck = drop({ id: 5, name: 'arrow' }, { laid: {} }), still = drop({ id: 6, name: 'rope' }, { laid: {}, body: {} });
   assert.deepEqual([wasSack.mesh, asked], ['sack', 0], 'a shield in the save asks nothing of a page that is still starting');
   shield.throws = false; S.box.ready();
   const a = drop(potion), b = drop(potion);
   assert.equal(a.mesh, 'sack');
   S.box.dressPlainThings(1);
   assert.deepEqual([wasSack.mesh.of, pack.mesh.of, pack.mesh.glow, a.mesh, stuck.mesh], ['shield', 'pack', 'glow', 'sack', 'sack'], 'a full backpack keeps its glow, an arrow in the ground stays as it is');
+  assert.equal(still.mesh.of, 'rope', 'a sack that lies still, drawn together with others (L84), gets its look too');
   loaded = true; S.box.dressPlainThings(0.1); assert.equal(a.mesh, 'sack', 'not every frame');
   S.box.dressPlainThings(1); assert.deepEqual([a.mesh.of, b.mesh.of], ['potion', 'potion']);
   asked = 0; for (let i = 0; i < 5; i++) S.box.dressPlainThings(1); assert.equal(asked, 0, 'and then it is over');
