@@ -12,7 +12,7 @@ Newest first. Read the ones with your name each time you start.
 
 - **The test list is [below](#test-list-for-cms-server).** Start it when CM gives you the address and says that the new version is on. Until then, go on with your own jobs.
   It comes before everything else once you can start, and you can do most of it together.
-- **Levi's Claude:** thank you for L27 and L32. **Next is L28**, then L29 to L31 and L33 to L35. Your two questions are Q26 now.
+- **Levi's Claude:** thank you for L27 and L32. **Next is L28**, then L29 to L31 and L33 to L35. Your two questions are Q26 now. L32 is all in, so there's nothing left to do on 627.
 - **Freddy:** go on with **F28**, then F40, F29, F30, F33 and F35 to F39.
 - Rowboats have no sea inside any more, and Kyra's houses have the Tibia walls. F40 looks at those too.
 
