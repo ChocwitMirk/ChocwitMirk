@@ -109,6 +109,7 @@ test('raids: a fire raid at home burns your base; signing off ends it', async (t
   const S = ctx.raids.of(a.session);
   void S;
   await until('the raid starts', () => a.got.some((m) => m.t === 'sys' && /RAID!/.test(m.text)), 300);
+  assert.equal(a.of('raid').filter((m) => m.start).length, 1, 'the horn sounds, once');
   await until('raiders arrive', () => ctx.raids.of(a.session).live?.list.length > 0, 600);
   const raiders = ctx.raids.of(a.session).live.list;
   assert.ok(raiders.every((r) => r.kind === 'Emberfang' || r.def?.name === 'Emberfang'), 'Emberfang');
