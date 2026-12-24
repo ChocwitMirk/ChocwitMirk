@@ -48354,6 +48354,7 @@ class Carry {
    *  players 200 arrows lay about, 6 pieces each, and took more drawing than the town round them. Call lift() before it moves. */
   lay(o, m) {
     this.lift(o); if (!this.together) return;
+    if (m !== o.body) o.body = null;      // an arrow in place of the item's own model: whoever put it there says when it moves
     o.mesh.updateMatrix(); m.updateMatrix();
     const as = new THREE.Group(); as.matrix.multiplyMatrices(o.mesh.matrix, m.matrix).decompose(as.position, as.quaternion, as.scale);
     as.add(...m.children);

@@ -161,6 +161,10 @@ test('things that lie still are drawn together, and by themselves as soon as the
   while (all[0].mesh.children.length) all[0].mesh.remove(all[0].mesh.children[0]);
   all[0].mesh.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), red)); frame(); frame();
   assert.equal(all[0].laid, null); assert.equal(places().length, 4);
-  for (const o of all) carry.remove(o);
+  // an arrow is laid by whoever shot it, and stays laid
+  const arrow = carry.addItem(id, 1, 5, 5, { save: false, y: 0 }), stick = new THREE.Group(); stick.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.6), red));
+  arrow.mesh.remove(arrow.mesh.children[0]); arrow.mesh.add(stick); carry.lay(arrow, stick); frame(); frame();
+  assert.equal(arrow.laid?.m, stick); assert.equal(places().length, 5);
+  for (const o of [...all, arrow]) carry.remove(o);
   assert.equal(shown(), 0);
 });
