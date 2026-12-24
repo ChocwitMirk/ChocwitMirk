@@ -243,6 +243,24 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A 50 gold pick earns about 14,000 gold a minute** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: used a plain pick on a rock wall in the dwarven city for 58 seconds, online, and sold what it found to Pickle. Then a plain pan in shallow water for 49 seconds
+  - What happened: the pick found 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The pan found things worth 4,550. The wall never runs out, it is in a safe zone, and any level can do it
+  - What I expected: about what hunting pays, which was 100 to 400 gold an hour at level 10. As it is, every price in the game is a few minutes of digging
+  - Class, level and place: Druid, level 40, the dwarven city on Lootalulu and the shore by its harbour. The level makes no difference
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140. Suggestions are in `server/handoff/F34.md`
+- **Pirates, mummies, scarabs and wyrms carry only worms** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: went through the loot of every creature on the maps players can reach
+  - What happened: a Wyrm (1,825 health), an Ancient Scarab, a Mummy, all four kinds of pirates and a Kongra can only drop worms, and a Scorpion drops nothing
+  - What I expected: some gold and something to sell, as from other creatures that strong
+  - Class, level and place: Kyra and Lootalulu. Read from the game's loot lists, not from bodies
+  - Browser and device: game v0.7.444
+- **Feels: nobody buys rings, amulets and creature parts** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: compared what creatures drop with what every shop buys
+  - What happened: no shop buys gold rings, life rings, silver or platinum amulets, troll hair, minotaur horns, orc teeth, bones or spider silk. The whole list is in `server/handoff/F34.md`
+  - What I expected: that Pickle takes the rings and amulets, and somebody the rest
+  - Class, level and place: any
+  - Browser and device: game v0.7.444
 - **A Ranger can hardly shoot while a Knight hits him** · for Levi's Claude (L32) · Freddy (played by Claude), 2026-12-23
   - What I did: a level 40 Ranger with a bow, aim held, shot at a level 40 Knight right next to him for 10 seconds, four times. Then the same with the Knight standing still
   - What happened: 1 or 2 arrows hit while the Knight was swinging, both for quick shots and for drawn ones. With the Knight standing still it was 10. A Sorcerer in the same place still landed 11 to 13 of 16. My guess is that the Knight's hard blows stagger the Ranger and break off the draw each time
