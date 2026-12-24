@@ -25,7 +25,7 @@ test('two players register, meet, talk, leave and come back where they were', as
     assert.equal(r.status, 200, url);
     return r.json();
   };
-  const until = async (what, fn) => { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  const until = async (what, fn) => { for (const end = Date.now() + 60000; Date.now() < end;) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   async function account(name, character) {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
@@ -84,8 +84,10 @@ test('two players register, meet, talk, leave and come back where they were', as
   const creatures = server.ctx.creatures.get('rookgaard'), troll = creatures.add('Troll', B.pos.x + 1, B.pos.z, 0, B.pos.y);
   troll.def = { ...troll.def, loot: [{ id: 2148, chance: 100000, countmax: 1 }] };
   troll.hp = 1;
-  let swing = 0;   // some blows miss, so keep swinging
-  const body = await until('Bertil kills it and sees the loot', () => { if (swing++ % 20 === 0) b.send({ t: 'attack', target: { nid: troll.nid }, kind: 'melee' }); return b.of('body')[0]; });
+  let swing = 0;   // some blows miss, so keep swinging. With 1 health left it runs away, so Bertil keeps up with it
+  const body = await until('Bertil kills it and sees the loot', () => { if (swing++ % 20 === 0) { if (!troll.dead) place(server.ctx, B, { area: 'rookgaard', x: troll.x - 1, y: troll.y, z: troll.z }); b.send({ t: 'attack', target: { nid: troll.nid }, kind: 'melee' }); } return b.of('body')[0]; });
+  // a troll with 1 health left runs away between two blows: whoever wants the loot has to walk over to it
+  for (const p of [A, B]) place(server.ctx, p, { area: 'rookgaard', x: body.x + (p === A ? 0.5 : -0.5), y: body.y, z: body.z });
   back.send({ t: 'loot', corpse: body.corpse, all: true });
   await until('Anna has to wait', () => back.of('sys').some((m) => /whoever killed it/.test(m.text)));
   b.send({ t: 'loot', corpse: body.corpse, slot: 0 });

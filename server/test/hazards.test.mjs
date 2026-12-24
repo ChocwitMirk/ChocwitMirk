@@ -37,7 +37,7 @@ test('lava kills, swamp water doesn\'t', async (t) => {
   const { hazardAt } = await import('../src/hazards.mjs'), sys = (re) => p.of('sys').some((m) => re.test(m.text));
   const { place } = await import('../src/players.mjs');
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
-  assert.ok(page.includes("hurt(Math.ceil(health.max * 0.34), null, { noShield: true });") && page.includes('hazards.lavaAt = t + 0.25;'), 'the game burns as fast');
+  assert.ok(page.includes("hurt(Math.ceil(health.max * 0.34), null, { noShield: true, what: 'lava' });") && page.includes('hazards.lavaAt = t + 0.25;'), 'the game burns as fast');
   const a = ctx.world.areas.get('newisland'), H = a.meta.hazards, lava = H.find((h) => h.kind === 'lava' && !h.path && !h.poly);
   const ground = (x, z) => a.world.terrainHeight(x, z);
   assert.equal(hazardAt(H, { x: lava.x, y: lava.level, z: lava.z }, ground), lava);

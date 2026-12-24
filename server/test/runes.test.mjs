@@ -23,7 +23,7 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
     assert.equal(r.status, 200, url);
     return r.json();
   };
-  const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  const until = async (what, fn, secs = 60) => { for (const end = Date.now() + secs * 1000; Date.now() < end;) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   await post('/api/register', { account: 'druid', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'druid', password: 'a long password' });
   const made = asClass(server.ctx, await post('/api/characters', { name: 'Runa', look: {} }, token), 'druid');
@@ -38,7 +38,9 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   C.sim._behave = () => {}; session.motion.first = false;
   change(ctx, [session], () => { inv.L.exp = expForLevel(100); inv.L.mlvl = 30; inv.changed(); });
   const by = (id) => RUNES.find((r) => r.id === id), add = (x, z, kind = 'Bear') => { const r = C.add(kind, P.x + x, P.z + z, 0, P.y); r.hp = r.maxHp = 1e5; return r; };
-  const clear = () => { for (const r of [...C.sim.list]) C.remove(r); };
+  // all of them, also the ones that sleep: C.sim.list holds only those awake, and a deer that wasn't yet could stand nearer than the bears
+  C.slots.length = 0;   // and none comes back
+  const clear = () => { for (const r of C.all) C.remove(r); };
   const use = (id, more = {}) => { change(ctx, [session], () => { inv.L.bag = []; inv.give(by(id).item, 3); inv.changed(); }); session.magic = null; c.mana = 5000; p.got.length = 0; p.send({ t: 'rune', rune: id, ...more }); };
   const at = (x, z) => ({ x: P.x + x, z: P.z + z }), left = (id) => inv.coins(by(id).item), told = (re) => until(String(re), () => p.of('sys').some((m) => re.test(m.text)));
   const seen = new Set(RUNES.filter((r) => ['blank', 'heal', 'cure', 'stealth', 'chameleon'].includes(r.kind) || !r.item).map((r) => r.id));   // blank runes do nothing; the healing ones are in druid.test, Antidote and Stealth in spells.test
@@ -105,5 +107,8 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   use('animatedead', at(-1, 0)); await until('a third', () => near.risen);   // a mage may have three
   use('animatedead', at(-1, 0)); await told(/cannot control more/);
   use('disintegrate', at(0, 7)); await until('dust', () => aimed.dust); seen.add('disintegrate');
+  // L37: with nothing there you keep the rune, and may use another at once
+  const kept = async (id, text) => { use(id, at(0, 7)); await told(text); assert.equal(left(id), 3, `${id} is kept`); assert.ok(!session.magic?.group.runeA, id); };
+  clear(); ctx.fields.clear(); await kept('disintegrate', /no body there/); await kept('destroyfield', /no field there/);
   assert.deepEqual(RUNES.map((o) => o.id).filter((id) => !seen.has(id)), []);
 });

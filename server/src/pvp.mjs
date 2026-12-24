@@ -19,7 +19,7 @@ import { die, raised } from './combat.mjs';
 import { tell } from './chat.mjs';
 import { change, inventoryOf, sendStats } from './inventory.mjs';
 import { cardCount } from './quests.mjs';
-import { nearby, place } from './players.mjs';
+import { nearby, place, safe as gettingUp } from './players.mjs';
 import { buffOf } from './spells.mjs';
 
 const FAR = 60;                    // metres: nothing in the game reaches further
@@ -39,8 +39,9 @@ export function spared(ctx, a, b) {
   const safe = (s) => !!ctx.world.inSafeZone(s.area, s.pos.x, s.pos.z);
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
   if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
+  if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
-    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party.';
+    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party. The leader can type /party ff on.';
     return zones(ctx).inSafeZone(a.area, a.pos.x, a.pos.z) || zones(ctx).inSafeZone(b.area, b.pos.x, b.pos.z) ? "You can't fight in a protection zone." : null;
   }
   if (a.area !== PVP_AREA) return 'This is a no-PvP area: nobody can attack another player here.';
@@ -55,16 +56,36 @@ const alive = (s) => !s.dead && s.character.hp > 0;
 /** what the fighting code works with in place of a creature. `rewarded`: a player is worth no experience and has no loot roll. */
 const standIn = (s) => ({ player: s, trail: s.trail, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
 
+/** What a break in the connection held up counts all at once (late.mjs), but not against a player: someone could hold it back on
+ *  purpose and land seconds of blows in one moment. So many of one player's blows, shots and spells may reach others at a time. */
+const AT_ONCE = 3, A_SECOND = 8;   // fists are the fastest, at 5 a second; spells and runes come between them
+const paces = new WeakMap();       // session -> { left, at, act, ok }
+function paced(ctx, session) {
+  const now = Date.now(), act = `${session.heardN} ${ctx.tick.n}`, p = paces.get(session) || { left: AT_ONCE, at: now };
+  paces.set(session, p);
+  if (p.act === act) return p.ok;   // the same blow asks more than once
+  p.left = Math.min(AT_ONCE, p.left + Math.max(0, now - p.at) / 1000 * A_SECOND);
+  Object.assign(p, { at: now, act, ok: p.left >= 1 });
+  if (p.ok) p.left--;
+  return p.ok;
+}
+
+/** whoever goes for another player can be hurt again too, even if they have only just got up */
+const unsafe = (session) => { session.safeUntil = 0; session.wakes = false; };
+
 function foe(ctx, session, id) {
   const other = ctx.players.get(id);
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
-  const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way.' : null);
-  if (!why) return standIn(other);
+  const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way. Move until nothing is between you.' : null);
+  if (!why) return paced(ctx, session) ? (unsafe(session), standIn(other)) : null;
   const now = ctx.tick.now / 1000;
   if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
   return null;
 }
-const foes = (ctx, session) => (alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)).map(standIn) : []);
+function foes(ctx, session) {
+  const F = alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)) : [];
+  return F.length && paced(ctx, session) ? (unsafe(session), F.map(standIn)) : [];
+}
 
 // ---------- hits and kills
 
@@ -135,7 +156,7 @@ function killed(ctx, { victim, killer }) {
     else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);
     else tell(killer, `${names.victim} is dead (justified).`);
   }
-  die(ctx, victim, killer.character.name);
+  die(ctx, victim, killer.character.name, { player: true });
   show(ctx, killer); show(ctx, victim);
 }
 function settle(ctx) {
@@ -188,7 +209,7 @@ function putOut(ctx, session) {
   const at = Z.outsideZone(ctx.world.get(area).world, area, pos.x, pos.z);
   if (!at) return;
   place(ctx, session, { x: at.x, y: at.y, z: at.z });
-  tell(session, session.eyes === 'red' ? 'This is a protection zone: WANTED murderers may not enter.' : "This is a protection zone: you can't enter while your eyes glow from attacking a player.", 'warn');
+  tell(session, session.eyes === 'red' ? 'This is a protection zone: WANTED murderers may not enter.' : "This is a protection zone: you can't enter while your eyes glow from attacking a player. Wait until they stop.", 'warn');
 }
 
 // ---------- the piece

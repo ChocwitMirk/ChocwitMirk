@@ -8,12 +8,13 @@
 const LULL = 0.25, LULL_MAX = 5, LASTS = 1;   // seconds: shorter is no break; the longest that counts; how long the rest may take to arrive
 const EARLY = 0.6;                            // how early a blow, spell or potion may come after the one before it, on any connection
 const PINGS = 5, FAST = 0.06, SLOW = 0.6;     // pings remembered; no waiting for a shield below this; and never longer than this
+const RTT_MAX = 1;                            // seconds
 const TRAIL = 1.2;                            // seconds
 
 /** a message came in: how long was it quiet before it? */
 export function heard(session, now = Date.now()) {
   const gap = (now - (session.heardAt ?? now)) / 1000;
-  session.heardAt = now;
+  session.heardAt = now; session.heardN = (session.heardN || 0) + 1;
   if (gap > LULL) session.lull = { secs: Math.min(LULL_MAX, gap), until: now + LASTS * 1000 };
   return gap;
 }
@@ -25,10 +26,11 @@ export const early = (session) => EARLY + lull(session);
  *  Later than now means too soon. Its own waiting time counts from there. All in seconds. */
 export const begun = (session, now, ready = 0) => Math.max(ready, now - early(session));
 
-/** the browser answered a ping after so many seconds */
+/** The browser answered a ping after so many seconds. More than RTT_MAX is no slow connection: someone may be holding the answer
+ *  back, since a slow one is given more time (players.mjs) */
 export function answered(session, secs) {
   const L = session.pings ||= [];
-  L.push(secs); if (L.length > PINGS) L.shift();
+  L.push(Math.min(RTT_MAX, secs)); if (L.length > PINGS) L.shift();
   const S = [...L].sort((a, b) => a - b);
   session.rtt = S[S.length >> 1];
   session.jitter = Math.min(0.1, (S[S.length - 1] - S[0]) / 2);
@@ -40,8 +42,11 @@ export function waitFor(session, ready) {
   const s = (session.rtt || 0) + (session.jitter || 0);
   return ready || s < FAST ? 0 : Math.min(SLOW, s);
 }
-/** how much longer than usual a shield counts as raised just in time */
-export const shaky = (session) => ((session.rtt || 0) < FAST ? 0 : 2 * (session.jitter || 0));
+/** how much longer than usual a shield counts as raised just in time. Only against a blow held back for this player: one that wasn't
+ *  met a shield that had been up for a while already */
+export const shaky = (ctx, session) => (landing.get(ctx)?.who !== session || (session.rtt || 0) < FAST ? 0 : 2 * (session.jitter || 0));
+/** the moment a blow lands, in seconds: for one held back when it was due, however late a busy computer gets round to it */
+export const lands = (ctx) => (landing.get(ctx)?.at ?? ctx.tick.now) / 1000;
 
 /** remember where a creature or player is. `now` in seconds */
 export function trail(o, now, { x, y, z }) {
@@ -63,17 +68,21 @@ export function seen(session, r, now) {
   return best;
 }
 
-const waiting = new WeakMap();   // ctx -> [{ at, go }]
-/** do this after so many seconds */
-export function soon(ctx, secs, go) {
+const waiting = new WeakMap();   // ctx -> [{ at, go, who }]
+const landing = new WeakMap();   // ctx -> the one of them being done now
+/** do this after so many seconds; `who`: the player it's held back for */
+export function soon(ctx, secs, go, who = null) {
   if (!waiting.has(ctx)) waiting.set(ctx, []);
-  waiting.get(ctx).push({ at: ctx.tick.now + secs * 1000, go });
+  waiting.get(ctx).push({ at: ctx.tick.now + secs * 1000, go, who });
 }
 export function tick(ctx) {
   const W = waiting.get(ctx);
   if (!W?.length) return;
-  const due = W.filter((w) => w.at <= ctx.tick.now);
+  const due = W.filter((w) => w.at <= ctx.tick.now).sort((a, b) => a.at - b.at);   // several at once after a slow tick: in their own order
   if (!due.length) return;
   waiting.set(ctx, W.filter((w) => w.at > ctx.tick.now));
-  for (const w of due) try { w.go(); } catch (e) { ctx.log.error('Something held back for a slow connection failed', e); }
+  for (const w of due) {
+    landing.set(ctx, w);
+    try { w.go(); } catch (e) { ctx.log.error('Something held back for a slow connection failed', e); } finally { landing.delete(ctx); }
+  }
 }

@@ -6,7 +6,7 @@
 import { giveMoves, moveOn } from './creature-moves.mjs';
 import { guardWait } from './combat.mjs';
 import { soon, trail } from './late.mjs';
-import { nearby } from './players.mjs';
+import { nearby, safe } from './players.mjs';
 import { veinsIn } from './tools.mjs';
 
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
@@ -218,7 +218,7 @@ export function createAreaCreatures(ctx, areaKey) {
       targets.set(session, o);
     }
     const P = session.pos;
-    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
+    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !safe(session) && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
     o.sneak = !!session.sneak;
     o.hover = !!session.levitate && session.levitate.until > Date.now();   // too high above it to bite
     return o;
@@ -248,9 +248,10 @@ export function createAreaCreatures(ctx, areaKey) {
     if (!(dmg > 0)) return;
     const wait = thrown || kind === 'melee' || kind === 'special' ? guardWait(ctx, session) : 0;
     if (!wait) return strike(r, session, dmg, kind, spell, thrown, flew);
-    soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); });
+    soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); }, session);
   }
   function strike(r, session, dmg, kind, spell, thrown, flew) {
+    if (safe(session)) return;   // they are only just getting up again (L48)
     ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }), ...(flew && { flew }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
@@ -271,12 +272,12 @@ export function createAreaCreatures(ctx, areaKey) {
       return s && !s.fallback && !near.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 12) ? { x: s.x, z: s.z, y: null } : null;
     }
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
-    for (let i = 0; i < SPOT_TRIES; i++) {
+    for (let i = 0; i < (slot.from.feet ? 4 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
       const s = slot.inCave
         ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
         : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
-      if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s)) continue;   // not on an ore vein, a crate or a rock
+      if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s, slot.from)) continue;   // not on an ore vein, a crate or a rock
       if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
       if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
     }
@@ -394,6 +395,8 @@ export function createAreaCreatures(ctx, areaKey) {
     get count() { let n = 0; for (const r of all) if (!r.dead) n++; return n; },
     get all() { return [...all]; },
     byNid: (n) => { for (const r of all) if (r.nid === n) return r; return null; },
+    /** a player as the creatures see them, once they are in this area */
+    targetOf: (session) => targets.get(session),
     /** add a creature (a test, an admin command, a raid): it lives and respawns nowhere */
     add(kind, x, z, facing = 0, y = null) { const r = sim.spawnData(kind, x, z, facing, y); r.nid = nid++; all.add(r); return r; },
     /** a wild creature becomes `owner`'s pet: its spawn point makes a new one after a while */

@@ -48,7 +48,7 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
   const faces = (p, q) => { p.me.pos.yaw = Math.atan2(q.me.pos.x - p.me.pos.x, q.me.pos.z - p.me.pos.z); };
   const heavy = Object.values(ctx.game['app/data/attacks.js'].MOVES).find((m) => Array.isArray(m.dmg) && m.power >= 0.7 && !m.shot && !m.spell && !m.tool).id;
   const light = Object.values(ctx.game['app/data/attacks.js'].MOVES).find((m) => Array.isArray(m.dmg) && m.power < 0.5 && !m.shot && !m.spell && !m.tool).id;
-  const blow = async (move = light) => { b.me.character.hp = 150; b.got.length = 0; a.hit(b, 'melee', move); return until('a blow', () => b.got.find((m) => m.t === 'hit' && m.to.player === b.id)); };
+  const blow = async (move = light) => { await sleep(150); b.me.character.hp = 150; b.got.length = 0; a.hit(b, 'melee', move); return until('a blow', () => b.got.find((m) => m.t === 'hit' && m.to.player === b.id)); };
   change(ctx, [b.me], () => { b.inv.give(WOODEN_SHIELD, 1); b.inv.L.equip.shield = WOODEN_SHIELD; b.inv.changed(); });
 
   // a raised shield stops most of a blow from the front, none from behind; raised just in time it parries

@@ -61,6 +61,7 @@ test('gathering by hand: plants, stones and blueberries, gone for everyone until
   assert.ok(inv.L.bag.includes(stone.give[0][0]), 'a stone');
   const shroom = G.find((q) => q.id === 'mushroom');
   assert.ok(shroom, 'wild mushrooms grow here');
+  for (const { a: [x, z, , way] } of ctx.world.get('island').world.home.meta.caveWays) assert.ok(!G.some((g) => (g.id === 'mushroom' || way === 430) && Math.hypot(g.x - x, g.z - z) < 2), `a mushroom, or anything at the sewer grate, gets in the way at ${x}, ${z}`);
   await pluckAt(shroom);
   assert.ok(inv.L.bag.includes(shroom.give[0][0]), 'a mushroom');
   // the stash chest by the Home Island's campfire

@@ -42,6 +42,15 @@ export function pruneBackups(file, keep) {
   });
 }
 
+/** Half copies, left by a server that was cut off while it made one. Nothing else ever takes them away. Only while no copy is being made. */
+export function sweepParts(file) {
+  const { backups, base } = placesFor(file);
+  if (!fs.existsSync(backups)) return;
+  for (const name of fs.readdirSync(backups)) {
+    if (name.startsWith(base + '-') && /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z\.db\.part(-journal|-wal|-shm)?$/.test(name.slice(base.length + 1))) fs.rmSync(path.join(backups, name), { force: true });
+  }
+}
+
 /** What's wrong with an open database, or null when it's sound */
 export function damage(sql) {
   const r = sql.prepare('PRAGMA quick_check(1)').get();
