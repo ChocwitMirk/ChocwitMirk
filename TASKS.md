@@ -9,6 +9,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:00 AM Eastern · for everyone** · Game v0.7.476, server 0.0.173. Start from the latest `main`. **v0.7.475 was broken:** shops that buy and sell didn't open. A name was used where it doesn't exist, and no test sees that. There is a tool for it now, see step 4 for people who write code.
+
+- **Levi's Claude:** L66 is yours, a whole evening on a phone. Before it, two small ones from the quests report (F53) in the bug list: Harbourmaster Tobias and Captain Seahorse. Your pets work (745) is in too.
+- **Freddy:** F53 is merged, thank you. The Quest Log on Settler's Isle counts only your own house and crops now, and from your second death in one raid you wake up at the beach. Go on with the rest of F52, then F28.
+
 **2026-12-24, 4:51 AM Eastern · for everyone** · Game v0.7.475, server 0.0.172. Start from the latest `main`.
 
 - **Freddy:** your swords, knives, axes and clubs are in the game, all 258 of them, and they look great. Go on with the rest of F52: bows, crossbows, spears and other things to throw, wands, rods and shields. The raids report (F46) is merged too. Its bugs are being fixed for you.
@@ -148,11 +153,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:51 AM Eastern.
+As of 2026-12-24, 5:00 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.475, server 0.0.172 |
+| `main` | game v0.7.476, server 0.0.173 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.169, not installed yet |
 
@@ -171,7 +176,9 @@ fits you.
 3. Run your own test server, so you don't need CM's: in `server/`, run `npm ci`, `npm test`, then `node src/main.mjs`, and open the
    address it prints in a browser. Online play is what you see there. The game itself is
    `games/looting-legends-playtest/index.html`.
-4. **Hand back:** a pull request for each fix that says what was wrong, what you changed, how you tested it, and what you didn't check.
+4. If you changed the page, run `server/tools/unknown-names.mjs` too (the top of the file says how, it takes 5 seconds). It finds names that don't exist where you
+   used them, which no other test sees.
+5. **Hand back:** a pull request for each fix that says what was wrong, what you changed, how you tested it, and what you didn't check.
    If the job asks for numbers or an opinion instead, write them in a short note in `server/handoff/`, such as `T2.md`, with a pull request.
 
 **If you only play and test (no code, no GitHub needed)**
@@ -241,7 +248,6 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
 | F52 | **CM asked for this:** fix the weapon models. Nobody else takes these. Hand in a pull request for each few weapons, with a picture before and after from the front, in the hand and on the back. Only the looks: damage, names and prices stay as they are | in progress |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next, after F52 |
-| F53 | The quests from the first to the last, only by what the Quest Log and the people say: Home Island, Lootalulu, Kyra. Where don't you know what to do or where to go? Is each reward worth it, and can a quest get stuck? You may give yourself the level a quest asks for | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -336,6 +342,30 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **If you lose the MIRN ring, you can never get another, and the Quest Log says you still have it** · for CM: is that meant? · Freddy (played by Claude), 2026-12-24
+  - What I did: finished Professor Nullius's quest, then took the ring away from my character on the server, as if it had been lost. Asked him about it
+  - What happened: "You've got your MIRN ring already. Lost it? Well, I only had the one." The Quest Log goes on saying "MIRN ring: about 48 minutes of wear left"
+  - What I expected: a way to earn a new one, or a log that says it's gone. The answer reads as if it's meant, so this may be a question for CM
+  - Class, level and place: Knight, level 25, dwarven city
+  - Browser and device: as above
+- **Harbourmaster Tobias doesn't know the ship to Kyra** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: Registrar Quill sent me to Tobias to sail to Kyra. I said "sail", "yes" and "kyra"
+  - What happened: "Need a boat? Ask me to sail", then "Settler's Isle? Nobody can find it", then "Yes to what?". He doesn't answer "kyra". The ship at the end of the pier works, but he doesn't say so
+  - What I expected: to be told that the big ship at the end of the pier goes to Kyra
+  - Class, level and place: Knight, level 10, Lootalulu's harbour
+  - Browser and device: as above
+- **Nobody says where Grizzly Adams' creatures live** · feels wrong · Freddy (played by Claude), 2026-12-24
+  - What I did: took his missions on Kyra and asked him "rats", "spiders", "orcs" and "where"
+  - What happened: no answer, and the Quest Log only counts. Orcs (missions 3 and 4) and the demon (mission 6) live only on Lootalulu, and so do nearly all rats and spiders. The Oracle's outfit hunt for 10 orcs has the same gap
+  - What I expected: a hint in the log or from him, such as "orcs camp in the west of the Mainland"
+  - Class, level and place: Knight, level 15 and 25, Rolling Hills on Kyra
+  - Browser and device: as above
+- **Captain Seahorse says "Say yes when you want to sail", but yes doesn't work** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: brought the 3 rats and 5 meat, asked "supplies", then typed "yes"
+  - What happened: "Yes to what? Ask me about something first." Greeting him again, or saying "hunting island", works
+  - What I expected: to sail
+  - Class, level and place: human, level 1, Home Island
+  - Browser and device: as above
 - **Zombies hurt you through closed stone walls** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
   - What I did: stayed in a closed stone house during a zombie raid
   - What happened: their life drain reaches 7 metres and goes through the walls: about 10 health every few seconds. I died twice in five and a half minutes, with the house undamaged
@@ -347,12 +377,6 @@ the rest to Claude in CM's project.
   - What happened: 28 seconds after they came one stood inside, and the door was whole and closed. I saw it once on v0.7.461, and not in two more raids on v0.7.471
   - What I expected: that it stays outside
   - Class, level and place: Knight, level 30, Home Island at (-10, -316)
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
-- **Feels: dying in your own bed over and over during a zombie raid** · asked CM · Freddy (played by Claude), 2026-12-24
-  - What I did: stayed in my wooden house with a bed as home, in good gear
-  - What happened: 25 deaths in 7 minutes on v0.7.461, level 30 down to 13. The safe seconds end while five zombies stand round the bed
-  - What I expected: to wake up somewhere else after the second death in one raid, the beach for example
-  - Class, level and place: Knight, level 30, Home Island ([F46](server/handoff/F46.md))
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
 - **Feels: nothing keeps goblins from your chest** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
   - What I did: fought a goblin raid in good gear and won in a minute
@@ -492,6 +516,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · shops that buy and sell open again ([752](https://github.com/ChocwitMirk/ChocwitMirk/pull/752)); awake at the beach from the second death in one raid; pets come from another area when you call ([751](https://github.com/ChocwitMirk/ChocwitMirk/pull/751), [745](https://github.com/ChocwitMirk/ChocwitMirk/pull/745))
+- 2026-12-24 · Freddy · F53: all the quests from first to last ([753](https://github.com/ChocwitMirk/ChocwitMirk/pull/753))
 - 2026-12-24 · Freddy · F52, first part: every sword, knife, axe and club has a model of its own ([742](https://github.com/ChocwitMirk/ChocwitMirk/pull/742))
 - 2026-12-24 · Levi's Claude · L59: windows, shops, settings and the crafting bench fit a phone ([747](https://github.com/ChocwitMirk/ChocwitMirk/pull/747)), and walls round a stairwell stand as high as the rest ([746](https://github.com/ChocwitMirk/ChocwitMirk/pull/746))
 - 2026-12-24 · Freddy · F46: home raids as a player ([744](https://github.com/ChocwitMirk/ChocwitMirk/pull/744))

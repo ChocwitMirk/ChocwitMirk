@@ -1,6 +1,7 @@
 // S37: catching, taming, orders, fighting, soul shards and riding, over real connections with a second player watching.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { loadGameModules } from '../shared/game-modules.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,6 +27,15 @@ test("the numbers are the game's", () => {
 });
 
 const NET = 13173, TRAINING_NET = 40062, SHARD = 5944, DEAD = 40140, RAT_SHARD = 40120, MEAT = 2666;
+
+test("the page takes a dead pet's body away when it's gone, and no other", () => {
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'], poofs = [];
+  const body = { x: 1, y: 2, z: 3, root: {} }, net = Object.assign(Object.create(ServerNet.prototype), { wild: new Map(), bodies: new Map([[7, body]]), ctx: { creatures: {}, soulTaken: (r) => poofs.push(r) } });
+  net._soul({ nid: 8, secs: 0, taken: true }); net._cgone({ nid: 7, dead: true });
+  assert.ok(!body.removeMe);
+  net._soul({ nid: 7, secs: 0, taken: true });
+  assert.ok(body.removeMe && !net.bodies.size && poofs.length === 1);
+});
 
 test('the training net works on the Home Island, and not on the Hunting Island or anywhere else', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
@@ -169,6 +179,45 @@ test('pets and mounts on a server', async (t) => {
     assert.equal(pets()[0].id, id);
     assert.equal(anna.inv().bagIndex(DEAD), -1);
     await until('it stands there again', () => mine(id));
+  });
+
+  await t.test("whom it fights and where it waits is told, a sealed soul's body goes, and Recall all fetches it from another area", async () => {
+    const id = pets()[0].id, rat = mine(id), foe = near('Rat', 3), line = () => anna.of('pet').filter((m) => m.nid === rat.nid).at(-1);
+    foe.maxHp = foe.hp = 5000;
+    rat.petTarget = foe;                    // by itself: nobody ordered it
+    await until('foe', () => line()?.foe === foe.nid && ben.of('pet').some((m) => m.foe === foe.nid));
+    anna.pet({ op: 'order', order: 'return', nids: [rat.nid] });
+    await until('no foe', () => line().foe === undefined);
+    C.remove(foe);
+    anna.got.length = 0;
+    anna.pet({ op: 'order', order: 'goto', nids: [rat.nid], x: rat.x, y: rat.y, z: rat.z });
+    await until('its owner hears that it waits', () => anna.of('invset').some((m) => m.slots.mine?.pets?.[0]?.cmd.move === 'stay'), 500);
+    // away to another area without it, and Recall all
+    const home = { area: 'rookgaard', ...P() };
+    place(ctx, anna.s, { area: 'island', ...ctx.world.spawnPoint('island') }); anna.s.motion.first = false;
+    const there = ctx.creatures.get('island').sim;
+    await wait(1200);
+    assert.ok(!there.petsHere.length && pets()[0].cmd.move === 'stay', 'it waits');
+    anna.pet({ op: 'order', order: 'recall', val: 'guards' });
+    await wait(200);
+    assert.ok(!there.petsHere.length, 'another group was called');
+    anna.pet({ op: 'order', order: 'recall' });
+    await until('it came', () => there.petsHere.some((r) => r.petRec.id === id));
+    assert.equal(pets()[0].cmd.move, 'follow');
+    place(ctx, anna.s, home); anna.s.motion.first = false;
+    await until('back again', () => mine(id));
+    // its body, on both screens
+    const rec = { id: 'px', kind: 'Rat', exp: 0, skill: 10, tries: 0 };
+    change(ctx, [anna.s], () => { pets().push(rec); anna.inv().changed(); });
+    const second = await until('a second rat', () => mine('px'));
+    await until('both see it', () => [anna, ben].every((p) => p.of('cspawn').some((m) => m.nid === second.nid)));
+    C.sim.hit(second, 9999, second.x, second.z, { blockArmor: false });
+    await until('dead', () => ben.of('cgone').some((m) => m.nid === second.nid && m.dead));
+    Object.assign(second, { x: P().x, z: P().z });
+    anna.give(SHARD); await wait(300);
+    anna.send({ t: 'inv', op: 'use', from: `bag:${anna.inv().bagIndex(SHARD)}`, item: SHARD });
+    await until('the body went', () => [anna, ben].every((p) => p.of('soul').some((m) => m.nid === second.nid && !m.secs)));
+    change(ctx, [anna.s], () => { anna.inv().L.deadShards = []; anna.inv().L.bag.splice(anna.inv().bagIndex(DEAD), 1); anna.inv().changed(); });
   });
 
   let wolf;

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.475 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.476 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -16161,6 +16161,7 @@ const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
 const { cleanFx } = __M["app/net/effects.js"];   // L65
+const { padLayout } = __M["app/input/input.js"];
 const { Hair, HAIR_STYLES, BEARD_STYLES } = __M["app/view/hair.js"];
 const { Combat } = __M["app/view/combat.js"];   // other players' swings, shots, casts and guard   // 2026-12-08 (Atlas): other players' hair
 
@@ -17519,7 +17520,7 @@ class ServerNet extends Net {
   /** this creature is someone's pet (and whether they ride it) */
   _pet(m) {
     const w = this.wild.get(m.nid); if (!w) return;
-    w.pet = { owner: m.owner, id: m.id, name: m.name, level: m.level, ride: !!m.ride, summon: +m.summon || 0 };
+    w.pet = { owner: m.owner, id: m.id, name: m.name, level: m.level, ride: !!m.ride, foe: +m.foe || 0, summon: +m.summon || 0 };
     if (w.r) { this.ctx.petLook(w); this._wildNow(w); }
   }
   /** the body of a dead pet (L63): of our own, as long as a soul shard can take its soul (`secs`), also when we come back to it; 0: it's gone */
@@ -17584,6 +17585,7 @@ class ServerNet extends Net {
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
       if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
       if (w.pet) this.ctx.petLook(w);
+      for (const p of this.wild.values()) if (p.r && p.pet && p.pet.foe === w.nid) this.ctx.petLook(p);      // L63: a pet was fighting it already
       if (w.stun) this._stunned(w);
       const chicken = (w.polyUntil || 0) - performance.now() / 1000; if (chicken > 0) C.polymorph(r, chicken);
       this._wildNow(w);
@@ -42101,7 +42103,7 @@ class Npcs {
           <span class="sellbtns"><button data-sl="${i}"${have ? '' : ' disabled'}>Sell 1</button><button data-sa="${i}"${have > 1 ? '' : ' disabled'}>All</button></span></div>`;
     }).join('');
     this.el.innerHTML = `
-      <header><b>${esc(n.name)}${both && touchUi() ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
+      <header><b>${esc(n.name)}${both && this.el.ownerDocument.body.classList.contains('touch') ? '' : ` · ${selling ? 'Sell' : 'Shop'}`}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       ${tabs}
       <div class="npc-shop">${selling ? sellHtml() || `<p>${esc(n.def.sellNone || '')}</p>` : rows.map((r, i) => {
         const name = this.itemName ? this.itemName(r.item) : r.what;
@@ -45191,7 +45193,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.475';   // v0.7.475: a model for every sword, knife, axe and club (F52), windows that fit a phone (L59), walls round a stairwell
+const VERSION = '0.7.476';   // v0.7.476: shops that buy and sell open again, chat with a controller online, pets come when called
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -55096,6 +55098,7 @@ function petAttack() {
   petOrder(G, 'attack', t, true);
   return true;
 }
+function recallFar() { setTimeout(() => spawnPets(), 200); }   // pets waiting in another area come (online the server brings them)
 function refreshPets() { for (const c of creatures.pets) creatures.despawn(c); if (catchNet.out) putNetAway(); setTimeout(() => spawnPets(), 300); }
 async function spawnPets() {
   if (petsSpawning || !hud.started || areaKey === 'underwater' || areaKey === 'arena') return;
@@ -55345,7 +55348,7 @@ function feedContext(P, tired) {
     if (d < bd) { bd = d; best = c; }
   }
   if (!best) return null;
-  const M = mountDef(best), T = best.tame, n = ONLINE ? best.fed || 0 : T ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
+  const M = mountDef(best), T = best.tame, n = T && !(ONLINE && creatures.clock - T.t > MOUNT.forget) ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
   if (tired && (!food || followerFull())) return null;
   if (bd > MOUNT.reach) {   // on the way to it: the button waits, instead of picking up an arrow
     const o = carry.nearest(P, ctrl.facing);
@@ -55371,6 +55374,7 @@ function mountFeed(c) {
   if (T.n < M.feeds) { hud.toast(`The ${lowName(c)} eats the ${itemById(food.id).name} (${T.n}/${M.feeds}).`, 1.6); return; }
   mountTame(c);
 }
+function talkKeyName() { return input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]); }
 function mountTame(c) {
   const kind = c.def.name, M = mountDef(c);
   for (const s of mapSpawns) { const k = s.alive.indexOf(c); if (k >= 0) { s.alive.splice(k, 1); s.dueAt.push(performance.now() / 1000 + (s.respawn || 60)); } }
@@ -55384,7 +55388,7 @@ function mountTame(c) {
   creatures.poof(c.x, y, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
   sfx.play('skill_up', { vol: 0.7, exact: true });
-  const btn = input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  const btn = talkKeyName();
   hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
 }
 // v0.7.356 (CM: "there also needs to be an option to give mounts under the developer menu"): the dev menu's Lab tools ›
@@ -55623,7 +55627,7 @@ const petUi = {
         // pets waiting in another area come too
         let away = 0;
         for (const rec of petList()) { const C = petCmd(rec); if (!C.ignore && (!this.filter || C.group === this.filter) && !petHere(rec)) { C.move = 'follow'; C.go = null; away++; } }
-        if (away) setTimeout(() => spawnPets(), 200);
+        if (away) recallFar(this.filter);
         const n = petOrder(petsForGroup(), 'return', null, true);
         if (!n && away) hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
       }
@@ -56640,8 +56644,8 @@ function otherDoes(rp, what, id) {
 function hqTaskCounts() {
   const s = hqState(), out = s.tasks || (s.tasks = {});
   if (areaKey === 'homestead') {
-    for (const [id, , , test] of HQ_TASKS) if (test) out[id] = build.pieces.filter((q) => test(q.kind)).length;
-    try { out.crops = crops.world.list('homestead', Date.now()).filter((q) => q.crop).length; } catch (_) { /* no farm yet */ }
+    for (const [id, , , test] of HQ_TASKS) if (test) out[id] = build.pieces.filter((q) => test(q.kind) && (!ONLINE || q.owner === build.owner)).length;   // online others build here too (F53)
+    try { out.crops = crops.world.list('homestead', Date.now()).filter((q) => q.crop && (!ONLINE || q.owner)).length; } catch (_) { /* no farm yet */ }
   }
   return out;
 }
@@ -60223,6 +60227,7 @@ if (ONLINE) {
   {
     const ask = (op, c, more) => net.request({ t: 'pet', op, ...(c ? { nid: c.mirror } : {}), ...more });
     const climb = mountStart, stepDown = mountEnd, order = petOrder;
+    const over = (c, up, text, color, more) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + up, z: c.z }, text, ['#ffffff', color], more);
     let offAt = 0;
     net.ctx.saddle = (r) => mountSaddle(r).lift;
     net.ctx.petLook = (w) => {
@@ -60240,6 +60245,7 @@ if (ONLINE) {
       }
       if (!mine || w.pet.summon) return;
       petTick();
+      { const f = w.pet.foe && net.wild.get(w.pet.foe); r.petTarget = f && f.r && !f.r.dead ? f.r : null; }   // L63: whom it fights, for its card and for calling it back
       if (w.pet.ride && !mount && performance.now() - offAt > 1500) { climb(r); if (!mount) ask('off'); }
       else if (!w.pet.ride && mount && mount.c === r) stepDown(false);
     };
@@ -60248,40 +60254,42 @@ if (ONLINE) {
       for (const c of creatures.pets) {
         const rec = c.serverPet && petList().find((q) => q.id === c.serverPet);
         if (!rec || rec === c.petRec) continue;
-        const old = c.petRec, over = (h, ...text) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + h, z: c.z }, ...text);
-        if (old && (rec.exp || 0) > (old.exp || 0)) over(0.5, rec.exp - (old.exp || 0) + ' exp', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
-        if (old && petLevel(rec) > petLevel(old)) {
-          over(0.8, 'Level ' + petLevel(rec) + '!', ['#ffffff', '#ffcf4a'], { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
+        // L63: what it learned, over its head as in single player
+        if (c.petRec && (rec.exp || 0) > (c.petRec.exp || 0)) over(c, 0.5, (rec.exp || 0) - (c.petRec.exp || 0) + ' exp', '#ffd98a', { h: 0.17, life: 1.6, rise: 0.5 });
+        if (c.petRec && petLevel(rec) > petLevel(c.petRec)) {
+          over(c, 0.8, 'Level ' + petLevel(rec) + '!', '#ffcf4a', { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
           sfx.play('skill_up', { vol: 0.6, exact: true });
         }
         const f = c.hp / (c.maxHp || 1); applyPetStats(c, rec, false); c.hp = Math.max(1, Math.round(c.maxHp * f));
       }
     };
     checkPets = refreshPets = petExp = petTry = () => {}; spawnPets = async () => {};
+    recallFar = (group) => net.request({ t: 'pet', op: 'order', order: 'recall', ...(group ? { val: group } : {}) });
     devGiveMount = async () => { hud.toast('Giving mounts isn\'t on this server yet.', 2.4); };
     mountTick = () => { if (mount) mountCheck(); };
     mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) { offAt = 0; ask('ride', c); } };   // (offAt: a `pet` from before you got off doesn't put you back on; straight back on does)
     mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
     const won = () => sfx.play('skill_up', { vol: 0.7, exact: true });
-    const word = (c, h, ...text) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + h, z: c.z }, ...text);
     mountFeed = (c) => net.ask({ t: 'pet', op: 'feed', nid: c.mirror }, (text) => {
       const ate = / eats the .*\((\d+)\//.exec(text), tamed = /^You tamed /.test(text);
-      if (ate) c.fed = +ate[1];
-      if (ate || tamed) word(c, 0.3, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
+      if (ate) c.tame = { n: +ate[1], t: creatures.clock };      // for "Feed the wolf meat (1/3)"
+      if (ate || tamed) spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.3, z: c.z }, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
       if (!tamed) return;
-      won(); word(c, 0.4, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
-      if (!seenTip('ride-pet')) hud.toast(`Look at it and press ${npcs.talkKey() || 'the button'} to ride it.`, 3);
+      won(); over(c, 0.4, 'Tamed!', '#ffd94a', { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+      if (!seenTip('ride-pet')) hud.toast(`Look at it and press ${talkKeyName()} to ride it.`, 3);
     });
     caught = (c) => net.ask({ t: 'pet', op: 'catch', nid: c.mirror, item: catchNet.item }, (text) => {
       if (/^Gotcha!/.test(text)) {
-        won(); word(c, 0.4, 'Gotcha!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+        won(); over(c, 0.4, 'Gotcha!', '#ffd94a', { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
         creatures.poof(c.x, c.y + (c.height || 0.3) * 0.5, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
         if (/soul shard/.test(text)) spellFx.heal(chestPos(0), { color: 0x6ad8ff });
       }
       if (/ breaks!| tears apart!/.test(text)) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }), 150);
     });
     net.ctx.soulTaken = (r) => { spellFx.heal({ x: r.x, y: r.y, z: r.z }, { color: 0x9a7cff }); creatures.poof(r.x, r.y + 0.2, r.z, 0.7); };
-    petIntoShard = (c) => ask('shard', c);
+    petIntoShard = (c) => net.ask({ t: 'pet', op: 'shard', nid: c.mirror }, (text) => {
+      if (/ goes into the soul shard\.$/.test(text)) { spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0x6ad8ff }); creatures.poof(c.x, c.y + 0.2, c.z, 0.7); }
+    });
     useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
     petOrder = (list, what, val, group) => {
       list = list.filter((c) => c && c.serverPet && c.petRec && !c.dead);

@@ -133,7 +133,7 @@ const pinKind = oneOf('enemy', 'loot', 'place', 'player', 'danger');   // what a
 const plotId = str(3, 12, /^-?\d{1,4}_-?\d{1,4}$/);   // a farm plot: the metre it's on, 'x_z'
 
 const petId = str(1, 40, /^[a-z0-9]+$/i);
-export const PET_ORDERS = Object.freeze(['follow', 'stay', 'wander', 'return', 'goto', 'attack', 'combat', 'dist', 'wanderSize', 'group', 'ignore', 'name']);
+export const PET_ORDERS = Object.freeze(['follow', 'stay', 'wander', 'return', 'goto', 'attack', 'combat', 'dist', 'wanderSize', 'group', 'ignore', 'name', 'recall']);
 
 const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw, eyes: opt(oneOf('white', 'red')) };
 const playerLook = shape(LOOK_FIELDS);
@@ -202,7 +202,7 @@ const CLIENT_ALSO = {
   chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
   cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
   pet: (m) => {
-    if (m.op === 'order') { if (!m.order || !m.nids?.length) bad('an order needs order and nids'); } else if (m.op !== 'off' && m.nid === undefined) bad('nid: which creature?');
+    if (m.op === 'order') { if (!m.order || (m.order !== 'recall' && !m.nids?.length)) bad('an order needs order and nids'); } else if (m.op !== 'off' && m.nid === undefined) bad('nid: which creature?');
     if (m.op === 'catch' && m.item === undefined) bad('item: which net?');
     if (m.order === 'attack' && m.foe === undefined) bad('foe: attack what?');
     if (m.order === 'goto' && (m.x === undefined || m.y === undefined || m.z === undefined)) bad('goto needs x, y and z');
@@ -235,7 +235,7 @@ const SERVER = {
   cdoes: { nid: id, say: opt(str(1, 100)), heal: opt(num(0, 1e6)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
   soul: { nid: id, id: opt(petId), kind: opt(word), x: opt(coord), y: opt(height), z: opt(coord), secs: int(0, 3600), taken: opt(bool) },
-  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, summon: opt(int(1, 3600)) },
+  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, foe: opt(id), summon: opt(int(1, 3600)) },
   hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')), hard: opt(bool), fx: opt(oneOf('poisoned', 'burning', 'slowed', 'stunned')), stuck: opt(id), soak: opt(num(0, 1e9)) },
   thrown: { from: id, to: id, look: oneOf('stone', 'spear', 'arrow', 'eye', 'fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical', 'lifedrain', 'manadrain'), secs: num(0, 60), big: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
