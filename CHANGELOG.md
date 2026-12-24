@@ -6,6 +6,7 @@
 - You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
 - The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
 - Files: `games/gca-v1/index.html`.
+- Rollback revision: `8e0a0bdb`
 
 ## 2026-12-24 01:05 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.458: playing together
 - In a crowded fight a living creature could vanish from the screen and go on biting. The page keeps 40 creatures, and now empty bodies go first, then the creature farthest away, and one that was put away comes back. (from F29, PR 680)
