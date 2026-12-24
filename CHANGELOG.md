@@ -7,6 +7,14 @@
 - Server 0.0.182. Update the page and the server together.
 - Rollback revision: `b3ac36c`
 
+## 2026-12-24 14:30 ET · Claude · Plushie Punch-Out: recorded fight sounds and a round bell
+3 sent the sound files and approved putting them on the website.
+- Punches, kicks, swings, blocks, falls, fabric rips and parries in `games/plushie-punch-out/` use recorded sounds, and a bell starts and ends rounds. The files are listed in the game's `CREDITS.txt`.
+- The game's scripts carry a version in their address, so a browser never mixes old and new files.
+- Checked headless in Chrome: every sound decodes and plays in computer fights, and three browsers played one online match. Not listened to by Claude, and not played on a real phone.
+- Files: `games/plushie-punch-out/**`, `CHANGELOG.md`
+- Rollback revision: `c2802c7`
+
 ## 2026-12-24 08:52 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.484: new armor looks
 - Every helmet, armor, legs and boots has a look of its own in the inventory, in shops and on the ground. Stats, names and prices are the same, and your outfit still decides how you look. (PR 774)
 - A page that stayed open while the server was updated says that it must be reloaded, with a button for it. (L67, PR 776)
