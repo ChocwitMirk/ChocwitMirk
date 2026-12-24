@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
 const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -11,6 +12,12 @@ test('the browser tab and the title screen show the same version and date', () =
   const [, version, m, d, y] = page.match(/<title>Looting Legends Movement Lab — v([\d.]+) — (\d+)\/(\d+)\/\d\d(\d\d)<\/title>/);
   assert.equal(page.match(/const VERSION = '([\d.]+)'/)[1], version);
   assert.equal(page.match(/const BUILD_DATE = '([\d/]+)'/)[1], `${m}/${d}/${y}`);
+});
+
+test('the page has no mistake that keeps it from starting, such as one name declared twice', () => {
+  const from = page.indexOf('<script type="module">') + 22, code = page.slice(from, page.indexOf('</script>', from));
+  const { status, stderr } = spawnSync(process.execPath, ['--check', '--input-type=module', '-'], { input: code, encoding: 'utf8' });
+  assert.equal(status, 0, stderr.slice(0, 600));
 });
 
 test('online, this browser keeps settings, spell choices and the uncovered map, and nothing of the character', () => {
