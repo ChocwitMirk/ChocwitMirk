@@ -12791,21 +12791,23 @@ function rodOf(el = 'earth', power = 1) {
 // out from the back of the hand, so the light sits in an inner group moved back to the grip, held like a sword.
 // The flame always burns upward whatever the hand does; lit = false shows it out (under the sea).
 const _q = new THREE.Quaternion(), _up = new THREE.Quaternion();
-function flame(size) {
+function flame(size, own) {   // own: flames of its own (the torch's), under a soft glow
   const mat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
   const core = new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
   const g = new THREE.Group();
   const outer = new THREE.Mesh(new THREE.ConeGeometry(size * 0.55, size * 1.6, 10), mat); outer.position.y = size * 0.7;
   const inner = new THREE.Mesh(new THREE.ConeGeometry(size * 0.3, size * 1.0, 8), core); inner.position.y = size * 0.45;
-  g.add(outer, inner);
-  outer.onBeforeRender = () => {
+  if (own) { outer.scale.setScalar(1.25); outer.position.y *= 1.1; g.add(own, outer); } else g.add(outer, inner);
+  const tick = () => {
     const t = performance.now() / 1000;
     // always upright: undo the hand's turn
     if (g.parent) { g.parent.getWorldQuaternion(_q); g.quaternion.copy(_up.identity()).premultiply(_q.invert()); }
     const f = 1 + Math.sin(t * 17) * 0.08 + Math.sin(t * 29 + 1.3) * 0.06;
     g.scale.set(1 / f ** 0.5, f, 1 / f ** 0.5);
-    mat.opacity = 0.75 + Math.sin(t * 23) * 0.12;
+    mat.opacity = (own ? 0.3 : 0.75) + Math.sin(t * 23) * 0.12;
+    if (own) g.updateMatrixWorld(true);
   };
+  outer.onBeforeRender = tick; if (own) own.traverse((o) => { if (o.isMesh) { o.onBeforeRender = tick; o.castShadow = false; } });
   return g;
 }
 function heldLight(kind = 'torch', lit = true) {
@@ -12815,7 +12817,9 @@ function heldLight(kind = 'torch', lit = true) {
   inner.scale.setScalar(1.45);
   g.add(grip); grip.add(inner);
   let top = 0.4, fs = 0.07;
-  if (kind === 'torch') {
+  const own = kind === 'torch' && heldLight.torch ? heldLight.torch(lit) : null;   // F65: the torch from the backpack: { stick, flames }
+  if (own) { own.stick.scale.setScalar(1.12); own.stick.position.z = 0.13; inner.add(own.stick); top = 0.35; fs = 0.1; }
+  else if (kind === 'torch') {
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.48, 8), M(0x6b4424, 0.9)); stick.rotation.x = Math.PI / 2; stick.position.z = 0.12;
     const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.1, 8), M(0x3a2a1a, 0.95)); wrap.rotation.x = Math.PI / 2; wrap.position.z = 0.38;
     const ember = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), new THREE.MeshBasicMaterial({ color: lit ? 0xff6a1a : 0x2a1a10 })); ember.position.z = 0.43;
@@ -12833,7 +12837,7 @@ function heldLight(kind = 'torch', lit = true) {
     inner.add(dish, wax); top = 0.14; fs = 0.025;
   }
   shadowed(g);
-  if (lit) { const f = flame(fs); f.position.z = top; inner.add(f); }   // after: a flame casts no shadow
+  if (lit) { const f = flame(fs, own && own.flames); f.position.z = top; inner.add(f); }   // after: a flame casts no shadow
   g.userData.light = kind;
   return g;
 }
@@ -16195,7 +16199,7 @@ const CLEAN = {
   draw: (a) => [num(a[0], 0, 20, 0), num(a[1], -2, 2, 0)],
   smoke: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0, 1, 0)],
   sound: (a) => word(a[0]) && at([a[1], 0, a[2]]) && [word(a[0]), a[1], a[2], num(a[3], 0, 1.5, 1), num(a[4], 0.25, 4, 1), num(a[5], 0, 5, 0)],
-  eat: thing, drink: thing, tool: thing,
+  eat: thing, drink: thing, tool: (a) => thing(a) && (int(a[1], 0, 4, 0) ? [a[0], int(a[1], 0, 4, 0)] : [a[0]]),
 };
 /** the effect `n` with `a` as the game itself could have made it, or null when it makes no sense */
 function cleanFx(n, a) { return (Object.hasOwn(CLEAN, n) && Array.isArray(a) && CLEAN[n](a)) || null; }
@@ -16270,7 +16274,7 @@ function peerOptions() {
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const r2 = (v) => Math.round(v * 100) / 100;
 const SHOWN = ['castFlash', 'strikeHit'];   // the flash at the hand or the tip of a wand, and where an elemental strike lands: shown as they are
-const DOES = ['eat', 'drink', 'tool'];   // L45: a bite, a bottle, a tool from the bag: `a` is [the item's id]
+const DOES = ['eat', 'drink', 'tool'];   // L45: a bite, a bottle, a tool from the bag: `a` is [the item's id, a tool's tier]
 const MOVE_CLIPS = ['Sneaky_Walk_inplace', 'CrouchLookAroundBow', 'Cautious_Crouch_Walk_Forward_inplace', 'Swim Forward', 'Swim Idle'];
 const STRIKES = ['brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast'];   // v0.7.434: the looks of strikes that others see too
 
@@ -16928,7 +16932,7 @@ class Net {
   /** main.js: our fist or foot lands: a small puff */
   smokes(x, y, z, dir, power) { if (!this.replaying) this._show('smoke', [x, y, z].map(r2), r2(dir), r2(power)); }
   /** main.js: we eat, drink or use a tool from the bag (DOES) */
-  does(what, id) { if (!this.replaying) this._show(what, id); }
+  does(what, id, tier) { if (!this.replaying) this._show(what, id, ...(tier ? [tier] : [])); }
   /** main.js: we start to draw a bow that takes `secs` to draw fully, or let it down (0) */
   draws(secs, pitch) { this._show('draw', r2(secs), r2(pitch)); }
   /** main.js: our arrow, spear or stone leaves the hand: it flies on everyone else's screen too (only for show) */
@@ -16948,7 +16952,7 @@ class Net {
       else if (STRIKES.includes(m.n)) S[m.n](V(a[0]), a[1]);
       else if (SHOWN.includes(m.n)) S[m.n](V(a[0]), a[1], a[2]);
       else if (m.n === 'sound') this.ctx.sound(String(a[0]), +a[1], +a[2], +a[3], +a[4], +a[5]);
-      else if (DOES.includes(m.n)) { const rp = this.remotes.get(m.from ?? m.id); if (rp && rp.view.root.visible && !rp.dead && this.ctx.otherDoes) this.ctx.otherDoes(rp, m.n, +a[0]); }
+      else if (DOES.includes(m.n)) { const rp = this.remotes.get(m.from ?? m.id); if (rp && rp.view.root.visible && !rp.dead && this.ctx.otherDoes) this.ctx.otherDoes(rp, m.n, +a[0], a[1]); }
       else if (m.n === 'smoke') this.ctx.smoke({ x: +a[0][0], y: 0, z: +a[0][2], hitH: +a[0][1] }, +a[1], Math.min(1, +a[2] || 0));
       else if (m.n === 'swing' || m.n === 'draw') {
         const rp = this.remotes.get(m.from ?? m.id), pitch = +a[1] || 0;
@@ -39597,7 +39601,10 @@ class Fishing {
   takeOut() {
     if (!this.group) return;
     this.mode = true; this.state = 'ready'; this.rodDef = this.rodDef || {};
-    if (!this.rod) { this.rod = makeRod(); this.rod.userData.sharedMapItem = true; }
+    if (!this.rod || this.rod.userData.kind !== this.rodName) {   // F65: each rod has its own look (main.js gives it)
+      if (this.rod) this.rod.removeFromParent();
+      this.rod = (this.lookOf && this.lookOf(this.rodName)) || makeRod(); this.rod.userData.kind = this.rodName; this.rod.userData.sharedMapItem = true;
+    }
     this.group.add(this.rod);
     this._show();
   }
@@ -39758,10 +39765,12 @@ class Fishing {
       this.rod.position.copy(h);
       this.rod.rotation.set(lean, facing, 0, 'YXZ');
       this.rod.updateMatrixWorld(true);
-      tip = new THREE.Vector3(0, this.rod.userData.tipY, 0).applyMatrix4(this.rod.matrixWorld);
+      tip = (this.seenTip && this.seenTip()) || new THREE.Vector3(0, this.rod.userData.tipY, 0).applyMatrix4(this.rod.matrixWorld);
     }
     if (L) this._updateLine(dt, you, tip || L.from);
   }
+  // the line starts there: the rod's tip has moved with your view since update()
+  moveTip(t) { const p = this.line && this.line.thread.geometry.attributes.position; if (p) { p.setXYZ(0, t.x, t.y, t.z); p.needsUpdate = true; } }
   _updateLine(dt, you, tip) {
     const L = this.line;
     L.t += dt;
@@ -52869,8 +52878,8 @@ function aheadProbe(dist = 0.8) {
 function swingTool(it) {
   // show the tool in hand for the swing, then put the weapon back
   if (!hero.rig) return;
-  const m = toolArt(it);
-  if (m) { hero.rig.clear(); hero.rig.attach('main_hand', m); if (net) net.does('tool', it.id); }
+  const m = toolArt(it, toolTier(it));
+  if (m) { hero.rig.clear(); hero.rig.attach('main_hand', m); if (net) net.does('tool', it.id, toolTier(it)); }
   combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] });
   clearTimeout(swingTool.t); swingTool.t = setTimeout(() => updateGear(), 750);
 }
@@ -54501,7 +54510,7 @@ invUI.iconFor = (it, n = 1) => {
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
   if (hasMelee(it)) return modelIcon('melee-' + it.id, () => { const m = meleeLib().model(it.name); m.userData.iconPose = m.userData.headY ? 'axehead' : 'blade'; return m; });   // its own model
   { const k = rangedKind(it); if (k) return modelIcon((k === 'book' ? 'shield-book-' : 'ranged-') + it.id, () => { const m = rangedLib().model(it.name); if (k !== 'book') m.userData.iconPose = 'blade'; return m; }); }   // its own model
-  if (hasThing(it)) return modelIcon('thing-' + it.id, () => thingLib().icon(it.id));   // its own model
+  if (hasThing(it)) { const t = toolTier(it); return modelIcon('thing-' + it.id + (t ? '-' + t : ''), () => thingLib().icon(it.id, t)); }   // its own model
   if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().make(it.name); m.userData.iconPose = 'worn'; m.userData.once = true; return m; });   // its own model
   requestBundledItem(it.id);
   const model = it.art || it.model || (it.slot === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
@@ -57148,10 +57157,10 @@ function showFishing(rp, A, act, st, dt) {
   P.needsUpdate = true;
 }
 /** another player eats, drinks or swings a tool from the bag, as it looks when you do */
-function otherDoes(rp, what, id) {
+function otherDoes(rp, what, id, tier) {
   const it = itemById(id), root = rp.view.root; if (!it) return;
   if (what === 'tool') {
-    const m = rp.view.rig && it.kind === 'tool' && toolArt(it); if (!m) return;
+    const m = rp.view.rig && it.kind === 'tool' && toolArt(it, tier); if (!m) return;
     rp.view.rig.clear(); rp.view.rig.attach('main_hand', m);
     clearTimeout(rp.toolT); rp.toolT = setTimeout(() => { if (rp.view.rig) dressGear(rp.view.rig, (rp.info && rp.info.gear) || {}, rp.fight); }, 750);
     return;
@@ -60965,7 +60974,7 @@ if (ONLINE) {
     const change = inv.onChange, dress = updateGear;
     let quiet = false, worn = '';
     updateGear = () => {
-      const e = inv.L.equip, now = [inv.current, e.head, e.weapon, e.shield, e.pack, !!(catchNet && catchNet.out), heldTool.it ? heldTool.it.id : 0].join(',');
+      const e = inv.L.equip, now = [inv.current, e.head, e.weapon, e.shield, e.pack, !!(catchNet && catchNet.out), heldTool.it ? heldTool.it.id + '.' + toolTier(heldTool.it) : 0].join(',');
       if (quiet && now === worn) { syncRod(); return; }
       worn = now; dress();
     };
@@ -61324,7 +61333,13 @@ function setLoadout(i) {
 }
 // what you wear shows on the body: weapon in hand, shield, backpack on the back
 // v0.7.247: the rod is out while it's in your hand slot (and no net or farm tool is out, and you aren't under the sea)
+// F65: a rod's own model, its butt at the bottom and its tip up, as view/fishing.js wants it
+function rodLook(it) {
+  if (!hasThing(it)) return makeRod();
+  const g = new THREE.Group(), m = thingLib().model(it.id); m.rotation.x = -Math.PI / 2; g.add(m); g.userData.tipY = thingLib().tip(it.id); return g;
+}
 function syncRod() {
+  if (!fishing.lookOf) fishing.lookOf = () => rodLook(inv.equipped('weapon'));
   try {
     const w = inv.equipped('weapon'), rod = w && w.use === 'fish' && !(catchNet && catchNet.out) && !(heldTool && heldTool.it) && areaKey !== 'underwater' && !health.dead ? w : null;
     if (!rod) { if (fishing.mode) fishing.putAway(); } else if (!fishing.mode || fishing.rodDef !== rod.rod) fishing.toggle(rod.rod, rod.name);
@@ -61450,7 +61465,7 @@ const _fpo = new THREE.Vector3(), _fpq = new THREE.Quaternion(), _fpe = new THRE
 function updateFpView(dt) {
   combat.trailNear = rig.blend;
   if (!fpView) return;
-  const on = rig.blend > 0.5 && !!combat.bowObj && !health.dead && !window.__homeOpen;
+  const on = rig.blend > 0.5 && !!combat.bowObj && !health.dead && !window.__homeOpen && !(FP_HANDS && carry.held);
   fpView.obj.visible = on;
   if (combat.bowObj) { if (on) { combat.bowObj.visible = false; fpView.hidHand = true; } else if (fpView.hidHand) { combat.bowObj.visible = true; fpView.hidHand = false; } }
   if (!on) return;
@@ -61465,8 +61480,9 @@ function updateFpView(dt) {
   _fpo.z += 0.06 * k + (fpView.xb ? 0 : -0.02 * draw);
   camera.updateMatrixWorld();
   const cq = camera.getWorldQuaternion(_fpq);
+  fpView.at = _fpo.clone(); fpView.turn = new THREE.Quaternion().setFromEuler(_fpe.set(0.12 * k, 0, 0)); fpView.nock = null;   // for the hands (fpBowHands)
   fpView.obj.position.copy(camera.getWorldPosition(new THREE.Vector3())).add(_fpo.applyQuaternion(cq));
-  fpView.obj.quaternion.copy(cq).multiply(new THREE.Quaternion().setFromEuler(_fpe.set(0.12 * k, 0, 0)));   // the nose kicks up on a shot
+  fpView.obj.quaternion.copy(cq).multiply(fpView.turn);   // the nose kicks up on a shot
   if (fpView.xb) return;
   // the bow: the string back to the nock and an arrow on it while you draw
   const ud = fpView.hb.userData, on2 = draw > 0.02;
@@ -61474,7 +61490,8 @@ function updateFpView(dt) {
   if (ud.line) ud.line.visible = on2;
   if (ud.stringMesh) ud.stringMesh.visible = !on2;
   if (!on2) return;
-  const dk = Math.min(1, draw), nx = ud.stringX - C.pull / (C.scale * BOW_SCALE) * dk * dk * (3 - 2 * dk);   // the nock, in the bow's own units
+  const dk = Math.min(1, draw), nx = ud.stringX - (FP_HANDS ? FPH.bow.pull : C.pull) / (C.scale * BOW_SCALE) * dk * dk * (3 - 2 * dk);   // the nock, in the bow's own units
+  fpView.nock = nx;
   if (ud.arrow) { ud.arrow.quaternion.setFromUnitVectors(_fpz, _fpx); ud.arrow.position.set(nx + (ud.arrowHalf || 0.3), 0, 0); }
   if (ud.line) {
     const P = ud.line.geometry.attributes.position.array, sx = ud.stringX, zt = ud.tipZ;
@@ -61500,13 +61517,14 @@ function fpLight() {
 function drawFpView() {
   if (!(fpView && fpView.obj.visible) && !fpArms.on) return;
   fpLight(); const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth();
-  renderer.render(fpScene, camera);
+  fpCarryIn(() => renderer.render(fpScene, camera));
   renderer.autoClear = ac;
 }
 // F63 (CM: the sword and shield look fine in front of you; the hands are the character's own since v0.7.488): in first person your sword, axe, club, spear,
 // star, wand, rod, tool, shield, spellbook or torch is held up in front of you as well, the way the bow above is: a second copy drawn after
 // the world, the weapon low on the right, the other hand low on the left. The crosshair stays free while you stand. Only what you
 // see: blows, reach and timing come from the same moves as ever (combat.cur), and this follows their clock.
+// F65: the net, the fishing rod and what you carry as well, and the hands on a bow or crossbow.
 const FP_HANDS = true;   // false: back to what first person showed up to v0.7.486 (only the bow and crossbow in front of you)
 // Poses: [where the fist is, which way the weapon points, which way its edge (an axe's head) looks], camera space (x right, y up,
 // -z ahead), metres, for a normal window and a field of view of 78.
@@ -61524,6 +61542,13 @@ const FPH = {
   wand: [[[0.25, -0.24, -0.46], [0.15, 0.95, 0.2], [-1, 0, 0]], [[0.15, -0.23, -0.62], [-0.12, 0.45, -1], [-1, 0, 0]], [[0.14, -0.25, -0.64], [-0.12, 0.3, -1], [-1, 0, 0]]],
   rod: [[[0.32, -0.24, -0.46], [0.6, 0.8, 0.2], [-1, 0, 0]], [[0.15, -0.24, -0.62], [-0.12, 0.5, -1], [-1, 0, 0]], [[0.08, -0.27, -0.62], [-0.4, 0.3, -1], [-1, 0, 0]]],
   guard: [[0.3, -0.25, -0.52], [-1, 0.3, -0.12], [0, 1, 0]],   // a two-hander held across to block
+  net: [[0.3, -0.37, -0.55], [-0.12, 0.8, -0.6], [-1, 0, 0.35]],
+  // the rod: held ready, leaned back while you wind up, whipped forward by the cast, and while you wait or reel
+  fish: { elbow: [0.62, -0.62, -0.3], ready: [[0.25, -0.29, -0.55], [-0.12, 0.62, -0.75], [-1, 0, 0]], charge: [[0.3, -0.2, -0.42], [0.12, 0.95, 0.5], [-1, 0, 0]], cast: [[0.2, -0.26, -0.6], [-0.1, 0.12, -1], [-1, 0, 0]], wait: [[0.25, -0.29, -0.56], [-0.14, 0.42, -0.9], [-1, 0, 0]], reel: [[0.24, -0.27, -0.55], [-0.12, 0.72, -0.7], [-1, 0, 0]] },
+  carry: { top: -0.13, near: -0.56, most: 0.42, turn: 0.42, across: 1.2, tip: 0.2, hand: 0.55, palm: [-0.05, 0.08, 0] },   // what you carry: its top edge, how far off its near side is, the largest it is shown, how it is turned to you (a long one lies across) and tipped, the hands' size and where the palm is
+  // a bow and a crossbow, in the weapon's own frame (a bow: +x to the target, +z up its limbs; a crossbow: +z to the target, +y up): where the hands are and what they close round. On a bow both are a little under the arrow, so you see it
+  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0] },
+  xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15] },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
   elbow: { R: [0.4, -0.8, -0.3], L: [-0.44, -0.8, -0.3] },
 };
@@ -61605,24 +61630,25 @@ function fpDress() {
 }
 // ---- what's in the hands: a copy of whatever the character holds there, so every kind of thing is covered
 function fpSide(side) {
-  const sock = hero.rig && hero.rig.sockets[side === 'R' ? 'main_hand' : 'off_hand'], src = sock && sock.obj.children.find((c) => c !== sock.axes);
+  const sock = hero.rig && hero.rig.sockets[side === 'R' ? 'main_hand' : 'off_hand'], fish = side === 'R' && fishing.mode ? fishing.rod : null, src = fish || (sock && sock.obj.children.find((c) => c !== sock.axes));
   let S = fpArms[side]; if (S && S.src === src) return S;
   if (S) { fpArms.root.remove(S.g); S = fpArms[side] = null; }
   if (!src) return null;
-  const w = inv.equipped('weapon'), lit = side === 'L' && src.userData.light, tool = side === 'R' && (heldTool.it || (combat.cur && combat.cur.move.tool));
+  const w = inv.equipped('weapon'), lit = side === 'L' && src.userData.light, caught = !!src && src === catchNet.model, tool = side === 'R' && !fish && !caught && (heldTool.it || (combat.cur && combat.cur.move.tool));
   // a flame or a burning blade moves by itself, so it's made anew; the rest shares its shapes with the one in the hand
-  const obj = lit ? GEAR.heldLight(lit, !!LIT_LIGHTS[inv.L.equip.shield]) : side === 'R' && !tool && w && FLAMING.test(w.name) && hasMelee(w) ? fireBlade(meleeLib().model(w.name)) : src.clone(true);
-  if (src === combat.castObj) { obj.quaternion.identity(); obj.position.set(0, 0, 0); }
+  const obj = lit ? GEAR.heldLight(lit, !!LIT_LIGHTS[inv.L.equip.shield]) : side === 'R' && !tool && w && !fish && !caught && FLAMING.test(w.name) && hasMelee(w) ? fireBlade(meleeLib().model(w.name)) : src.clone(true);
+  if (src === combat.castObj || caught) { obj.quaternion.identity(); obj.position.set(0, 0, 0); }
+  if (fish) { obj.position.set(0, 0, 0.09); obj.rotation.set(Math.PI / 2, 0, 0); }
   if (lit && obj.children[0]) { const at = (lit === 'torch' ? 0 : lit === 'lamp' ? -0.13 : 0.05) * 1.45; obj.children[0].position.set(Math.cos(0.85) * at, -Math.sin(0.85) * at, 0); }   // the fist on its handle: a lamp hangs from it, a candle stands on it
   obj.visible = true; obj.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = false; });
   const g = new THREE.Group(), item = new THREE.Group(); item.add(obj); g.add(item); g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(item), size = box.getSize(new THREE.Vector3());
   S = { src, g, item, obj, lit, up: tool ? 1 : 0, move: null };
   if (side === 'R') {
-    const two = !tool && /2$/.test(fighter.meleeKind()), t = tool ? 'axe' : w && w.weaponType, far = Math.max(0.1, box.max.z);
+    const own = fish ? 'fish' : caught ? 'net' : '', two = !tool && !own && /2$/.test(fighter.meleeKind()), t = own ? own : tool ? 'axe' : w && w.weaponType, far = Math.max(0.1, box.max.z);
     S.head = !!tool || t === 'axe' || !!src.userData.headY; S.two = two;
-    S.kind = tool ? 'head' : t === 'wand' ? 'wand' : t === 'distance' ? (/star|knife|stone|snowball/.test(w.name) ? 'star' : 'spear') : two ? (t === 'sword' ? 'two' : 'pole') : S.head || t === 'club' ? 'head' : far < 0.62 ? 'knife' : 'blade';
-    S.scale = S.kind === 'star' ? 1 : S.kind === 'wand' ? Math.min(0.72, 0.62 / far) : S.kind === 'spear' ? 0.7 : Math.min(1, Math.max(0.55, 0.7 / far));
+    S.kind = own || (tool ? 'head' : t === 'wand' ? 'wand' : t === 'distance' ? (/star|knife|stone|snowball/.test(w.name) ? 'star' : 'spear') : two ? (t === 'sword' ? 'two' : 'pole') : S.head || t === 'club' ? 'head' : far < 0.62 ? 'knife' : 'blade');
+    S.scale = own ? (fish ? 0.8 : 0.58) : S.kind === 'star' ? 1 : S.kind === 'wand' ? Math.min(0.72, 0.62 / far) : S.kind === 'spear' ? 0.7 : Math.min(1, Math.max(0.55, 0.7 / far));
     if (two) S.grip2 = t === 'sword' ? -0.16 : 0.26;
   } else S.scale = lit ? 0.62 : Math.min(1, 0.72 / Math.max(size.x, size.y, 0.1));
   fpArms.root.add(g); return (fpArms[side] = S);
@@ -61630,6 +61656,7 @@ function fpSide(side) {
 // the way a blow goes, from the numbers of the move (a clip move's are its base's)
 const fpWays = new Map();
 function fpWay(m) {
+  if (/^net /.test(m.name || '')) return m.name === 'net slam' ? 'over' : m.name === 'net left' ? 'right' : 'left';   // the way it sweeps, not the hand's
   if (m.shot === 'throw') return 'throw';
   if (m.shot === 'wand') return combat.castKind === 'rod' ? 'rod' : 'wand';
   if (/thrust/.test(m.name || '') || (m.limb && !m.blade)) return 'thrust';   // a weapon your class can't use: you punch with the hand that holds it
@@ -61640,14 +61667,16 @@ function fpWay(m) {
 }
 const fpEase = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 function fpBusy() {   // both hands have something else to do: they are the character's own then, as they were
-  return health.dead || !!window.__homeOpen || !!combat.bowObj || catchNet.out || !!fishing.mode || !!carry.held || !!corpses.dragging || !!cartRide || !!tride || !!seat || !!ctrl.glide || (!!ctrl.swimming && !state.flying && !lev);
+  return health.dead || !!window.__homeOpen || (!!combat.bowObj && !carry.held && !(fpView && fpView.obj.visible)) || !!corpses.dragging || !!cartRide || !!tride || !!seat || !!ctrl.glide || (!!ctrl.swimming && !state.flying && !lev);
 }
 function updateFpHands(dt) {
   const A = fpArms, on = FP_HANDS && rig.blend > 0.5 && hero.loaded && !fpBusy();
   if (!on) { if (A.root) A.root.visible = false; A.on = false; A.low = 1; return; }
   if (!A.root) { A.root = new THREE.Group(); fpScene.add(A.root); }
-  const R = fpSide('R'), L = fpSide('L'); A.on = !!(R || L); A.root.visible = A.on; if (!A.on) return;
-  fpDress(); if (A.armR) A.armR.visible = !!R; if (A.armL) A.armL.visible = !!L || !!(R && R.two);
+  const C = fpCarry(), B = (A.bow = !C && combat.bowObj && fpView && fpView.obj.visible ? fpView : null), R = C || B ? null : fpSide('R'), L = C || B ? null : fpSide('L');
+  A.on = !!(R || L || C || B); A.root.visible = A.on; if (!A.on) return;
+  for (const S of [A.R, A.L]) if (S) S.g.visible = !C && !B;
+  fpDress(); if (A.armR) A.armR.visible = !!(R || C || B); if (A.armL) A.armL.visible = !!(L || C || B || (R && R.two));
   const c = combat.cur, m = c && c.move, hit = m && !/foot\./.test(m.limb || ''), ease = (r) => 1 - Math.exp(-r * dt);
   // the window: held a little closer together in an upright one, a little further out in a wide one, and the same place at any field of view
   const asp = camera.aspect, k = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((39 * Math.PI) / 180), nx = Math.min(1, 0.12 + asp / 1.55), wx = Math.max(1, Math.min(1.35, asp / 1.78)), small = asp < 1 ? 0.8 : 1;
@@ -61661,10 +61690,10 @@ function updateFpHands(dt) {
   let out = 0;   // how far into a blow, for the other hand to give way
   if (R) {
     R.up += (1 - R.up) * ease(11);
-    const rest = fpPose(FPH.rest[R.kind], R.head); let P = rest, gone = false;
-    if (R.kind === 'pole' || R.two) { if (guard > 0.01) P = fpBetween(rest, fpPose(FPH.guard, R.head), guard); }
+    const rest = R.kind === 'fish' ? fpFish(R, dt) : fpPose(R.kind === 'net' ? FPH.net : FPH.rest[R.kind], R.head); let P = rest, gone = false;
+    if (R.kind === 'fish') { /* no guard with a rod */ } else if (R.kind === 'pole' || R.two) { if (guard > 0.01) P = fpBetween(rest, fpPose(FPH.guard, R.head), guard); }
     else if (guard > 0.01) P.p.add(new THREE.Vector3(0.05, -0.04, 0).multiplyScalar(guard));
-    if (chargeShot && chargeShot.kind !== 'bow' && !c) P = fpBetween(rest, fpPose(FPH.throw[0], R.head), fpEase(chargePower() * 1.4));
+    if (chargeShot && chargeShot.kind !== 'bow' && !c && R.kind !== 'fish' && R.kind !== 'net') P = fpBetween(rest, fpPose(FPH.throw[0], R.head), fpEase(chargePower() * 1.4));
     if (hit && m.spell) { const w = c.w || 0; P.p.add(new THREE.Vector3(-0.03, 0.07, -0.08).multiplyScalar(w)); out = w * 0.4; }
     else if (hit) {
       const [TW, TS, TR] = m.t || [0.1, 0.14, 0.25], K = FPH[fpWay(m)].map((q) => fpPose(q, R.head));
@@ -61678,8 +61707,8 @@ function updateFpHands(dt) {
     R.now = P; const p = place(P.p.clone(), 1 - out).add(A.bob); p.y -= gone ? 0 : (1 - R.up) * 0.35;
     const s = R.scale * small; R.item.visible = !gone;
     R.item.position.copy(p); R.item.quaternion.copy(P.q); R.item.scale.setScalar(s);
-    const Z = new THREE.Vector3(0, 0, 1).applyQuaternion(P.q), er = place(new THREE.Vector3(...FPH.elbow.R), 1);
-    fpPlaceArm(A.armR, p, fpHold(Z, p.clone().sub(er)), SOCK_R, er, s * 0.85);
+    const Z = new THREE.Vector3(0, 0, 1).applyQuaternion(P.q), er = place(new THREE.Vector3(...(R.kind === 'fish' ? FPH.fish.elbow : FPH.elbow.R)), 1);
+    fpPlaceArm(A.armR, p, fpHold(Z, p.clone().sub(er)), SOCK_R, er, s * (R.kind === 'fish' ? 0.62 : 0.85));
     if (R.two) { const g2 = p.clone().addScaledVector(Z, R.grip2 * s), el = place(new THREE.Vector3(...FPH.elbow.L), 1); fpPlaceArm(A.armL, g2, fpHold(Z, g2.clone().sub(el)), SOCK_R, el, s * 0.85); }
   }
   if (L) {
@@ -61695,7 +61724,69 @@ function updateFpHands(dt) {
     const el = place(new THREE.Vector3(...FPH.elbow.L), 1), away = p.clone().sub(el);
     if (L.lit) fpPlaceArm(A.armL, p, fpHold(_fy, away), SOCK_R, el, s * small * 0.85); else fpPlaceArm(A.armL, p, fpBehind(new THREE.Vector3(0, 0, 1).applyQuaternion(P.q), away), SOCK_L, el, s * small * 0.7);
   }
+  if (C) {
+    C.up += (1 - C.up) * ease(11);
+    const K = FPH.carry, s = C.scale * small, w = (C.size.x * s) / 2, h = C.size.y * s, d = C.size.z * s, p = new THREE.Vector3(0, K.top - h / 2, K.near - d / 2);
+    p.y *= k; p.add(A.bob); p.y -= (1 - C.up) * 0.35;
+    C.item.position.copy(p); C.item.scale.setScalar(s);
+    // a hand on each side, a little below the middle: the palm against it, the thumb up
+    const hy = p.y - Math.min(h * 0.15, 0.05), hz = p.z + Math.max(0, d / 2 - 0.12);
+    for (const [arm, q] of [[A.armR, 1], [A.armL, -1]]) {
+      const at = new THREE.Vector3(p.x + q * w, hy, hz), el = place(new THREE.Vector3(...FPH.elbow[q > 0 ? 'R' : 'L']), 1);
+      fpPlaceArm(arm, at, fpHold(new THREE.Vector3(-q * 0.25, 1, 0.1), new THREE.Vector3(-q * 0.1, 0.25, -1)), [q * K.palm[0], K.palm[1], K.palm[2]], el, K.hand * small);
+    }
+  }
+  if (B) fpBowHands(A, B, place, dt);
   fpFollow(A);
+  if (R && R.kind === 'fish') { A.root.updateMatrixWorld(true); fishing.moveTip(R.obj.localToWorld(new THREE.Vector3(0, R.src.userData.tipY, 0))); }
+}
+// ---- the hands on a bow (one holds it, the other pulls the string back) or on a crossbow (one at the trigger, one under its front)
+function fpBowHands(A, B, place, dt) {
+  const K = B.xb ? FPH.xbow : FPH.bow, turn = B.turn, at = (x, y, z) => new THREE.Vector3(x, y, z).multiply(B.hb.scale).applyQuaternion(B.hb.quaternion).add(B.hb.position).applyQuaternion(turn).add(B.at);
+  const way = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(B.hb.quaternion).applyQuaternion(turn), elbow = (q) => place(new THREE.Vector3(...q), 1);
+  const put = (arm, p, z, el, off = SOCK_R, size = K.hand) => fpPlaceArm(arm, p, fpHold(z, p.clone().sub(el)), off, el, size);
+  if (B.xb) {
+    put(A.armR, at(...K.R), way(...K.Rz), elbow(K.elbowR)); put(A.armL, at(...K.L), way(...K.Lz), elbow(K.elbowL)); return;
+  }
+  put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL));
+  // the other hand waits low, goes to the string as you begin to draw, and falls back when the arrow is off
+  const want = B.nock == null ? 0 : 1; A.draw = (A.draw || 0) + (want - (A.draw || 0)) * (1 - Math.exp(-(want ? 26 : 12) * dt));
+  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), hold = at(B.nock == null ? B.hb.userData.stringX : B.nock, 0, K.under), e = fpEase(A.draw), er = elbow(K.elbowR);
+  put(A.armR, rest.lerp(hold, e), new THREE.Vector3(...K.restZ).lerp(way(0, 0, 1), e), er, K.fingers, K.handR);
+}
+// ---- the rod: it goes from one way of holding it to the next
+function fpFish(S, dt) {
+  const st = fishing.state, F = FPH.fish, p = Math.min(1, fishing.power || 0);
+  const to = st === 'charge' ? fpBetween(fpPose(F.ready), fpPose(F.charge), 0.25 + 0.75 * p) : fpPose(F[st === 'cast' ? 'cast' : st === 'reel' ? 'reel' : st === 'wait' || st === 'bite' ? 'wait' : 'ready']);
+  if (st === 'reel') to.p.y += Math.sin(fpArms.t * 18) * 0.004;
+  if (st === 'bite') to.p.y -= Math.max(0, Math.sin(fpArms.t * 16)) * 0.012;
+  return (S.rod = S.rod ? fpBetween(S.rod, to, 1 - Math.exp(-(st === 'cast' ? 22 : 9) * dt)) : to);
+}
+// the end of the rod in front of you: null when it isn't
+fishing.seenTip = () => { const S = fpArms.on && !carry.held && fpArms.R; return S && S.kind === 'fish' && S.src === fishing.rod ? S.obj.localToWorld(new THREE.Vector3(0, S.src.userData.tipY, 0)) : null; };
+// ---- what you carry: the thing itself, put in front of you only while that is drawn (fpCarryIn), so an animal goes on moving
+function fpCarry() {
+  const o = carry.held, A = fpArms; if (!o || !o.mesh) { if (A.C) { A.root.remove(A.C.g); A.C = null; } return null; }
+  if (A.C && A.C.src === o.mesh) return A.C;
+  if (A.C) A.root.remove(A.C.g);
+  const g = new THREE.Group(), item = new THREE.Group(), m = o.mesh, was = [m.position.clone(), m.quaternion.clone()];
+  m.position.set(0, 0, 0); m.quaternion.identity(); m.updateWorldMatrix(true, true);
+  const K = FPH.carry, box = new THREE.Box3().setFromObject(m), at = m.getWorldPosition(new THREE.Vector3()); box.translate(at.negate());
+  const long = box.getSize(new THREE.Vector3()), turn = long.z > long.x * 1.25 ? K.across : K.turn;   // an animal lies across your arms
+  item.rotation.set(K.tip, turn, 0); m.quaternion.set(0, Math.sin(Math.PI / 2 + turn / 2), 0, Math.cos(Math.PI / 2 + turn / 2)); m.updateWorldMatrix(true, true);
+  const size = new THREE.Box3().setFromObject(m, true).getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); m.position.copy(was[0]); m.quaternion.copy(was[1]);   // as it is turned to you
+  g.add(item); A.root.add(g);
+  return (A.C = { src: m, g, item, size, mid, scale: Math.min(1, K.most / Math.max(size.x, size.y, size.z * 0.7, 0.01)), up: 0 });
+}
+function fpCarryIn(draw) {
+  const C = fpArms.on && carry.held && fpArms.C, m = C && C.src; if (!m) { draw(); return; }
+  const home = m.parent, at = home ? home.children.indexOf(m) : -1, was = [m.position.clone(), m.quaternion.clone(), m.visible], cull = [];
+  m.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
+  m.position.set(C.mid.x, -C.mid.y, C.mid.z); m.quaternion.set(0, 1, 0, 0); C.item.add(m);   // turned round: it looks the way you look
+  try { draw(); } finally {
+    C.item.remove(m); if (home) { m.parent = home; home.children.splice(at, 0, m); }
+    m.position.copy(was[0]); m.quaternion.copy(was[1]); m.visible = was[2]; for (const o of cull) o.frustumCulled = true; m.updateMatrixWorld(true);
+  }
 }
 function fpFollow(A) { camera.updateMatrixWorld(); camera.getWorldPosition(A.root.position); camera.getWorldQuaternion(A.root.quaternion); }
 const SOCK_R = [-0.01, 0.115, 0], SOCK_L = [-0.14, 0.07, 0];   // view/rig.js SOCKETS main_hand and off_hand
@@ -61713,7 +61804,8 @@ function fpHideOwn(hide) {
   const H = fpArms.hid;
   if (!hide) { for (const [o, k, v] of H) { if (k === 'visible') o.visible = v; else { o.scale.copy(v); o.updateWorldMatrix(false, true); } } H.length = 0; return; }
   if (!fpArms.on) return;
-  for (const [S, sock, bone] of [[fpArms.R, 'main_hand', 'upper_arm.R'], [fpArms.L || (fpArms.R && fpArms.R.two ? fpArms.R : null), 'off_hand', 'upper_arm.L']]) {
+  const put = (o) => { if (o) { H.push([o, 'visible', o.visible]); o.visible = false; } }, C = fpArms.C; if (C) put(C.src); else if (!fpArms.bow && fpArms.R && fpArms.R.kind === 'fish') put(fpArms.R.src);
+  for (const [S, sock, bone] of [[C || fpArms.bow || fpArms.R, 'main_hand', 'upper_arm.R'], [C || fpArms.bow || fpArms.L || (fpArms.R && fpArms.R.two ? fpArms.R : null), 'off_hand', 'upper_arm.L']]) {
     if (!S) continue; const s = hero.rig.sockets[sock], b = hero.rig.bone(bone);
     if (s) { H.push([s.obj, 'visible', s.obj.visible]); s.obj.visible = false; }
     if (b) { H.push([b, 'scale', b.scale.clone()]); b.scale.setScalar(0.001); }
@@ -63578,8 +63670,11 @@ function makeThingLib(THREE, kit, shapes) {
     b.rod(Array.from({ length: n * 6 + 1 }, (_, i) => { const t = i / (n * 6), a = t * n * TAU, q = r * (0.68 + 0.34 * sin(min(1, t * 1.25) * PI * 0.72)); return [cos(a) * q, sin(a) * q, z0 + L * (0.05 + t * 0.9)]; }), L / n * 0.5, wd(c), { n: n * 6, s: 3, flat: 0.5 }); };
   const torch = (b) => { shaft(b, -0.24, 0.16, 0.021, 0x8a5a30); for (const z of [-0.13, -0.09]) b.lathe([[0.022, z], [0.0265, z + 0.008], [0.0265, z + 0.02], [0.022, z + 0.028]], wd(0x4e2f1c), { hard: true, s: 9 }); b.lathe([[0.02, 0.085], [0.036, 0.1], [0.036, 0.125], [0.026, 0.13]], IRON, { hard: true, s: 10 }); };
   T[2050] = { pose: 'blade', b: (b) => { torch(b); rag(b, 0.12, 0.27, 0.05, 0xd8c49a); b.ball([0, 0, 0.272], 0.026, wd(0x3a2a20), [1, 1, 0.5], 8); } };
-  T[2051] = { pose: 'blade', stand: true, b: (b) => { torch(b); rag(b, 0.12, 0.24, 0.046, 0x5a3a22); const F = [[0, 0, 0.06, 0.24, 0xf4601a], [0.03, 0.012, 0.034, 0.16, 0xff8a20], [-0.028, -0.014, 0.034, 0.15, 0xff8a20], [0.004, -0.03, 0.03, 0.13, 0xffb42e], [-0.004, 0.032, 0.03, 0.14, 0xffb42e]];
-    for (const [x, y, r, l, c] of F) b.at([x, y, 0.2], [x * 2, y * 2, 1], () => b.lathe([[r * 0.5, 0], [r, l * 0.24], [r * 0.62, l * 0.56], [0, l]], gl(c), { s: 7, hard: true })); } };
+  const FLAMES = [[0, 0, 0.06, 0.24, 0xf4601a], [0.03, 0.012, 0.034, 0.16, 0xff8a20], [-0.028, -0.014, 0.034, 0.15, 0xff8a20], [0.004, -0.03, 0.03, 0.13, 0xffb42e], [-0.004, 0.032, 0.03, 0.14, 0xffb42e]];
+  const flames = (b, z) => { for (const [x, y, r, l, c] of FLAMES) b.at([x, y, z], [x * 2, y * 2, 1], () => b.lathe([[r * 0.5, 0], [r, l * 0.24], [r * 0.62, l * 0.56], [0, l]], gl(c), { s: 7, hard: true })); };
+  const lit = (b) => { torch(b); rag(b, 0.12, 0.24, 0.046, 0x5a3a22); };
+  T[2051] = { pose: 'blade', stand: true, b: (b) => { lit(b); flames(b, 0.2); } };
+  T['2051 stick'] = { b: lit }; T['2051 flames'] = { b: (b) => flames(b, 0) };   // F65: for the hand, where the flames move and burn upward
   T[2056] = { pose: 'blade', b: (b) => { shaft(b, -0.2, 0.06, 0.021, 0x6e4a2c); b.lathe([[0.021, 0.0], [0.024, 0.03], [0.022, 0.1], [0.012, 0.13], [0, 0.13]], wd(0x241c18), { hard: true, s: 8 });
     for (const [x, y, z, l] of [[0.012, 0.004, 0.11, 0.075], [-0.011, 0.006, 0.11, 0.05], [0, -0.012, 0.11, 0.06]]) b.spike([x, y, z], [x * 6, y * 6, 1], 0.012, l, wd(0x1c1613), 5);
     b.lathe([[0.02, 0.05], [0.034, 0.062], [0.034, 0.08], [0.024, 0.085]], st(0x5c4a40), { hard: true, s: 9 }); b.rod([[0.026, 0, 0.09], [0.04, 0.012, 0.06], [0.036, 0.016, 0.02], [0.046, 0.012, -0.01]], 0.009, wd(0x4a4038), { s: 5, n: 6, flat: 0.4 });
@@ -63625,9 +63720,12 @@ function makeThingLib(THREE, kit, shapes) {
   const pole = (b, z0, z1, r, c, o = {}) => { const p = wd(c), m = (z0 + z1) / 2; b.lathe([[0, z0 - 0.012], [r * 1.25, z0], [r * 1.3, z0 + 0.03], [r, z0 + 0.07], [r * 0.92, m], [r * 1.05, z1], [0, z1]], p, { hard: true, s: 8 }); if (o.wrap) for (const z of [-0.05, -0.015, 0.02, 0.055]) b.lathe([[r * 0.95, z - 0.02], [r * 1.35, z - 0.008], [r * 1.35, z + 0.008], [r * 0.95, z + 0.02]], wd(o.wrap), { hard: true, s: 8 }); };
   const collar = (b, z, h, r, p) => b.lathe([[r * 0.8, z], [r, z + h * 0.15], [r, z + h * 0.85], [r * 0.8, z + h]], p, { hard: true, s: 8 });
   const WOODY = 0x8a5a30, HIDE = 0x4e2f1c;
+  // F65: a farm tool's metal follows its upgrade (data/farm_tools.js TIERS): copper, steel, gold, iridium. hd: the head, ed: its bright edge
+  let tier = 0; const TIER_METAL = [null, [0xd67a44, 0xf8bc8e], [0x86aede, 0xeef7ff], [0xe6aa1e, 0xffe88c], [0x6c3fd0, 0xcdaaff]];
+  const hd = (c) => st(tier ? TIER_METAL[tier][0] : c), ed = (c) => st(tier ? TIER_METAL[tier][1] : c), fit = () => (tier ? deep(hd(0), 0.25) : IRON);
   const pickHead = (b, z, p, tip, r = 0.034) => { const f = (t) => { const k = abs(2 * t - 1); return 1 - 0.86 * k * k; }, P = (x) => [x, 0, z - x * x * 1.7];
     b.rod([-0.25, -0.17, -0.085, 0, 0.085, 0.17, 0.25].map(P), r, p, { n: 12, s: 6, f, flat: 0.8 }); both((s) => b.spike(P(s * 0.236), [s, 0, -0.85], r * 0.3, 0.05, tip, 5)); b.box([0, 0, z - 0.005], [0.085, 0.07, 0.075], deep(p, 0.25), 0.01); };
-  T[2553] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.26, 0.5, 0.021, WOODY, { wrap: HIDE }); pickHead(b, 0.46, st(0x98a2b0), st(0xe2e8f0)); b.box([0, 0, 0.508], [0.03, 0.03, 0.022], wd(0xb98a52), 0.004); }) };
+  T[2553] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.26, 0.5, 0.021, WOODY, { wrap: HIDE }); pickHead(b, 0.46, hd(0x98a2b0), ed(0xe2e8f0)); b.box([0, 0, 0.508], [0.03, 0.03, 0.022], wd(0xb98a52), 0.004); }) };
   T[40017] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.26, 0.5, 0.02, 0xb98a58, { wrap: 0x3e6a34 }); pickHead(b, 0.46, wd(0x6e4226), wd(0x9a6238), 0.036); both((s) => { for (const x of [0.07, 0.125]) b.at([s * x, 0, 0.46 - x * x * 1.7], [s, 0, -x * 3.4], () => collar(b, -0.008, 0.016, 0.034 - x * 0.04, wd(0xd6b27a))); }); }) };
   const shovel = (b, c, metal, wrap, light) => { pole(b, -0.24, 0.42, 0.018, c, { wrap }); collar(b, 0.34, 0.1, 0.027, deep(metal, 0.3));
     b.blade({ z0: 0.41, L: light ? 0.24 : 0.27, r: light ? [[0.05, 0], [0.075, 0.12], [0.078, 0.55], [0.05, 0.85], [0, 1]] : [[0.06, 0], [0.095, 0.06], [0.095, 0.6], [0.07, 0.88], [0, 1]], T: 0.02, cut: 'dia', sharp: true, p: metal, e: lite(metal, 0.45) });
@@ -63635,12 +63733,37 @@ function makeThingLib(THREE, kit, shapes) {
     else { b.rod([[0, 0, -0.24], [0.05, 0, -0.275], [0.05, 0, -0.33], [-0.05, 0, -0.33], [-0.05, 0, -0.275], [0, 0, -0.24]], 0.01, deep(metal, 0.3), { n: 12, s: 5 }); b.rod([[-0.045, 0, -0.33], [0.045, 0, -0.33]], 0.015, wd(c), { n: 2, s: 6 }); } };
   T[2554] = { pose: 'blade', b: (b) => shovel(b, WOODY, st(0x8790a0), HIDE, false) };
   T[5710] = { pose: 'blade', b: (b) => shovel(b, 0xc79a62, st(0xc4d0de), 0x3a6ea0, true) };
-  T[2552] = { pose: 'blade', b: (b) => b.axe(() => { pole(b, -0.3, 0.52, 0.019, WOODY, { wrap: HIDE }); collar(b, 0.44, 0.09, 0.028, IRON); b.rod([[0.015, 0, 0.5], [0.07, 0, 0.515], [0.115, 0, 0.485]], 0.012, IRON, { n: 5, s: 5 });
-    b.put(new THREE.Matrix4().compose(V(0.12, 0, 0.42), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.12), V(1, 1, 1)), () => { b.at([0, 0, 0], [1, 0, 0], () => { const q = [[-0.07, 0.05], [-0.085, -0.075], [0.085, -0.075], [0.07, 0.05]]; const g = (pts, th, p) => { const e = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([y, z]) => new THREE.Vector2(-z, y))), { depth: th, bevelEnabled: false }); e.translate(0, 0, -th / 2); b.geo(e, p); }; g(q, 0.014, st(0x98a2b0)); g([[-0.085, -0.075], [-0.088, -0.1], [0.088, -0.1], [0.085, -0.075]], 0.007, st(0xe2e8f0)); }); }); }) };
-  T[40200] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.24, 0.5, 0.021, WOODY, { wrap: 0x7a2e24 }); cut(b, [0, 0, 0], [0, 1, 0], [[-0.05, 0.39], [-0.05, 0.47], [0.04, 0.475], [0.125, 0.52], [0.125, 0.33], [0.04, 0.385]].map(([x, z]) => [x, -z]), 0.052, st(0x7e8896), 0.007); plate(b, [[0.12, 0.522], [0.165, 0.54], [0.18, 0.43], [0.165, 0.31], [0.12, 0.328]], 0.016, st(0xe2e8f0)); b.box([0, 0, 0.505], [0.028, 0.026, 0.022], wd(0xb98a52), 0.004); }) };
-  T[40201] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.36, 0.56, 0.018, WOODY, { wrap: HIDE }); b.rod([[0, 0, -0.2], [0.05, 0, -0.2], [0.085, 0, -0.19]], 0.013, wd(0x6e4524), { n: 3, s: 6 }); collar(b, 0.49, 0.07, 0.027, IRON);
+  T[2552] = { pose: 'blade', b: (b) => b.axe(() => { pole(b, -0.3, 0.52, 0.019, WOODY, { wrap: HIDE }); collar(b, 0.44, 0.09, 0.028, fit()); b.rod([[0.015, 0, 0.5], [0.07, 0, 0.515], [0.115, 0, 0.485]], 0.012, fit(), { n: 5, s: 5 });
+    b.put(new THREE.Matrix4().compose(V(0.12, 0, 0.42), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.12), V(1, 1, 1)), () => { b.at([0, 0, 0], [1, 0, 0], () => { const q = [[-0.07, 0.05], [-0.085, -0.075], [0.085, -0.075], [0.07, 0.05]]; const g = (pts, th, p) => { const e = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([y, z]) => new THREE.Vector2(-z, y))), { depth: th, bevelEnabled: false }); e.translate(0, 0, -th / 2); b.geo(e, p); }; g(q, 0.014, hd(0x98a2b0)); g([[-0.085, -0.075], [-0.088, -0.1], [0.088, -0.1], [0.085, -0.075]], 0.007, ed(0xe2e8f0)); }); }); }) };
+  T[40200] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.24, 0.5, 0.021, WOODY, { wrap: 0x7a2e24 }); cut(b, [0, 0, 0], [0, 1, 0], [[-0.05, 0.39], [-0.05, 0.47], [0.04, 0.475], [0.125, 0.52], [0.125, 0.33], [0.04, 0.385]].map(([x, z]) => [x, -z]), 0.052, hd(0x7e8896), 0.007); plate(b, [[0.12, 0.522], [0.165, 0.54], [0.18, 0.43], [0.165, 0.31], [0.12, 0.328]], 0.016, ed(0xe2e8f0)); b.box([0, 0, 0.505], [0.028, 0.026, 0.022], wd(0xb98a52), 0.004); }) };
+  T[40201] = { pose: 'axehead', b: (b) => b.axe(() => { pole(b, -0.36, 0.56, 0.018, WOODY, { wrap: HIDE }); b.rod([[0, 0, -0.2], [0.05, 0, -0.2], [0.085, 0, -0.19]], 0.013, wd(0x6e4524), { n: 3, s: 6 }); collar(b, 0.49, 0.07, 0.027, fit());
     const E = 9, o = [], n = []; for (let i = 0; i <= E; i++) { const t = i / E, x = 0.01 + 0.4 * t, z = 0.545 + 0.05 * sin(t * PI * 0.8) - 0.2 * t * t; o.push([x, z]); n.push([x - 0.012 * t, z - 0.062 * (1 - t ** 3) - 0.004]); } const m = o.map((q, i) => [n[i][0] + (q[0] - n[i][0]) * 0.42, n[i][1] + (q[1] - n[i][1]) * 0.42]);
-    plate(b, [...o, ...m.slice().reverse()], 0.016, st(0x8f99a8)); plate(b, [...m, ...n.slice().reverse()], 0.008, st(0xe8edf4)); }) };
+    plate(b, [...o, ...m.slice().reverse()], 0.016, hd(0x8f99a8)); plate(b, [...m, ...n.slice().reverse()], 0.008, ed(0xe8edf4)); }) };
+  // F65: the watering can (the fist on its handle, the spout ahead) and the pan
+  T[7734] = { pose: 'thing', stand: true, b: (b) => b.axe(() => { const M = hd(0x8fa0ae), E = ed(0xc4d0da), D = deep(M, 0.3);
+    b.put(new THREE.Matrix4().makeTranslation(0.19, 0, 0), () => { b.lathe([[0, -0.15], [0.094, -0.15], [0.102, -0.142], [0.1, -0.125], [0.092, -0.12], [0.084, 0.07], [0.078, 0.075]], M, { hard: true, s: 16 }); for (const z of [-0.13, 0.066]) b.lathe([[0.084, z - 0.004], [0.104 - (z > 0 ? 0.012 : 0), z + 0.003], [0.104 - (z > 0 ? 0.012 : 0), z + 0.013], [0.08, z + 0.02]], E, { hard: true, s: 16 });
+      b.lathe([[0.078, 0.02], [0, 0.02]], st(0x3a78b8), { hard: true, s: 16 }); b.lathe([[0.08, 0.08], [0.07, 0.076], [0.068, 0.02]], D, { hard: true, s: 16 }); });
+    b.rod([[0.12, 0, 0.055], [0.05, 0, 0.09], [0.005, 0, 0.055], [0, 0, 0], [0.005, 0, -0.055], [0.04, 0, -0.095], [0.1, 0, -0.09]], 0.013, wd(WOODY), { n: 16, s: 7 }); b.rod([[0.13, 0, 0.07], [0.16, 0, 0.145], [0.22, 0, 0.145], [0.255, 0, 0.07]], 0.009, D, { n: 10, s: 6 });
+    b.rod([[0.27, 0, -0.1], [0.34, 0, -0.06], [0.4, 0, 0.03], [0.45, 0, 0.1]], 0.024, M, { n: 10, s: 8, f: (t) => 1 - 0.45 * t }); b.at([0.445, 0, 0.093], [0.65, 0, 0.75], () => { b.lathe([[0.013, 0], [0.018, 0.012], [0.046, 0.045], [0.046, 0.055], [0, 0.066]], E, { hard: true, s: 12 }); for (let i = 0; i < 6; i++) b.at([cos(i * 1.047) * 0.024, sin(i * 1.047) * 0.024, 0.06], [0, 0, 1], () => dot(b, 0.006, wd(0x2a3138))); }); }) };
+  T[40202] = { pose: 'lying', b: (b) => b.axe(() => { const M = hd(0x8a94a2), E = ed(0xd0d8e2); pole(b, -0.15, 0.17, 0.018, WOODY, { wrap: HIDE }); collar(b, 0.15, 0.06, 0.024, deep(M, 0.3));
+    b.at([-0.02, 0, 0.36], [1, 0, 0], () => { b.lathe([[0, 0], [0.105, 0], [0.13, 0.018], [0.152, 0.052], [0.16, 0.055]], M, { hard: true, s: 20 }); b.lathe([[0.16, 0.052], [0.163, 0.058], [0.158, 0.064], [0.146, 0.06]], E, { hard: true, s: 20 }); b.lathe([[0.15, 0.06], [0.124, 0.026], [0.1, 0.01], [0, 0.01]], deep(M, 0.18), { hard: true, s: 20 }); for (const z of [0.026, 0.038]) b.lathe([[0.121 + (z - 0.022) * 0.75, z], [0.116 + (z - 0.022) * 0.75, z + 0.004], [0.126 + (z - 0.022) * 0.75, z + 0.006]], E, { hard: true, s: 20 });
+      const r = rnd(8); for (let i = 0; i < 7; i++) { const a = r() * TAU, q = 0.02 + r() * 0.06; b.stone([cos(a) * q, sin(a) * q, 0.014], 0.007 + r() * 0.006, i % 3 ? wd(0x9c8a6a) : gl(0xffc93a)); } }); }) };
+  // F65: the four fishing rods: the fist on the grip, the tip far ahead, the reel underneath. In a picture they are short and thick, or nobody would see more than a line
+  const ROD_TIP = 1.46;
+  const fishRod = (o) => ({ pose: 'blade', shot: true, tip: ROD_TIP, b: (b, pic) => (pic ? b.put(new THREE.Matrix4().makeRotationZ(-PI / 2), () => o.draw(b, pic)) : o.draw(b)), ...((o.draw = (b, pic) => { const L = pic ? 0.62 : ROD_TIP, k = pic ? 1.35 : 1, bend = (t) => (pic ? -0.13 * t * t : 0), P = (t) => [0, bend(t), 0.1 + (L - 0.1) * t];
+    b.lathe([[0, -0.2], [0.019 * k, -0.198], [0.021 * k, -0.18], [0.017 * k, -0.165], [0.0165 * k, 0.03], [0.02 * k, 0.045], [0.018 * k, 0.1], [0.011 * k, 0.12]], wd(o.grip), { hard: true, s: 10 }); for (const z of [-0.168, 0.036, 0.1]) collar(b, z, 0.014, 0.0225 * k, o.metal);
+    b.rod([0, 0.25, 0.5, 0.75, 1].map(P), 0.0125 * k, o.pole, { n: 14, s: 7, f: (t) => 1 - 0.72 * t });
+    for (const t of o.bands) { const q = P(t); b.at(q, [0, bend(t + 0.05) - bend(t), 1], () => b.lathe([[0.004, -0.012], [0.0145 * k * (1 - 0.7 * t) + 0.002, -0.008], [0.0145 * k * (1 - 0.7 * t) + 0.002, 0.008], [0.004, 0.012]], o.band, { hard: true, s: 7 })); }
+    for (const t of [0.3, 0.55, 0.78, 1]) { const q = P(t), R = (0.017 - 0.008 * t) * k; b.rod(Array.from({ length: 7 }, (_, i) => [cos(i / 7 * TAU) * R, q[1] - R - 0.004 + sin(i / 7 * TAU) * R, q[2]]), 0.0022 * k, o.metal, { closed: true, n: 9, s: 3 }); }
+    if (o.reel) { const y = -0.052 * k; b.box([0, y / 2, 0.075], [0.012 * k, 0.05 * k, 0.03 * k], o.metal, 0.003); b.at([-0.026 * k, y, 0.075], [1, 0, 0], () => { b.lathe([[0, 0], [0.036 * k, 0], [0.036 * k, 0.009 * k], [0.022 * k, 0.011 * k], [0.022 * k, 0.041 * k], [0.036 * k, 0.043 * k], [0.036 * k, 0.052 * k], [0, 0.052 * k]], o.reel, { hard: true, s: 14 }); b.lathe([[0.02 * k, 0.012 * k], [0.028 * k, 0.014 * k], [0.028 * k, 0.038 * k], [0.02 * k, 0.04 * k]], wd(0xe8e4d8), { hard: true, s: 12 }); });
+      b.rod([[0.026 * k, y, 0.075], [0.038 * k, y, 0.075], [0.04 * k, y - 0.03 * k, 0.09]], 0.004 * k, o.metal, { n: 4, s: 5 }); b.ball([0.05 * k, y - 0.03 * k, 0.09], 0.009 * k, wd(o.knob), [1.3, 1, 1], 7);
+      if (o.gears) for (const [yy, z, R] of [[y, 0.075, 0.03], [y + 0.006, 0.128, 0.02]]) b.put(new THREE.Matrix4().makeRotationZ(-PI / 2).setPosition(-0.031 * k, yy, z), () => { const n = 20, teeth = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, rr = (i % 4 < 2 ? R * 1.22 : R * 0.95) * k; return [cos(a) * rr, sin(a) * rr]; }); plate(b, teeth, 0.008, st(0xd89a3a)); }); }
+    if (pic) { const q = P(1); b.rod([q, [0, q[1] - 0.06, q[2] + 0.004], [0, q[1] - 0.17, q[2] - 0.02]], 0.0035, wd(0xf2efe6), { n: 5, s: 4 }); b.ball([0, q[1] - 0.09, q[2]], 0.026, wd(0xe0372a), [1, 1, 1], 8); } }) && {}) });
+  T[2580] = fishRod({ grip: 0x5a3620, pole: wd(0x9a6232), band: wd(0xb23a2c), metal: st(0xa9b1bb), reel: st(0x8d959f), knob: 0x3a2416, bands: [0.12, 0.3, 0.55, 0.78] });
+  T[10223] = fishRod({ grip: 0x2a2d33, pole: st(0x98a3b0), band: st(0xd89a3a), metal: st(0xd89a3a), reel: st(0x6d7784), knob: 0xb23a2c, gears: true, bands: [0.1, 0.16, 0.3, 0.55, 0.78] });
+  T[40060] = fishRod({ grip: 0x7a5a34, pole: wd(0xdcc07c), band: wd(0xa8863c), metal: st(0xb0a890), bands: [0.08, 0.22, 0.36, 0.5, 0.64, 0.78, 0.9], knob: 0 });
+  T[40061] = fishRod({ grip: 0x24282e, pole: wd(0x2f8fd0), band: wd(0xf4f6f8), metal: st(0xd4dbe4), reel: wd(0xf08a24), knob: 0x24282e, bands: [0.06, 0.1, 0.3, 0.55, 0.78] });
+
   // the three gadgets of the goblins' workshop: a geared hub on a handle, each with its own working end and its own colours
   const gadget = (b, c, metal, wheel) => { b.lathe([[0, -0.17], [0.026, -0.165], [0.031, -0.1], [0.024, -0.02], [0.03, 0.07], [0.024, 0.1]], wd(c), { hard: true, s: 8 }); for (const z of [-0.11, -0.06, -0.01, 0.04]) b.lathe([[0.024, z], [0.0335, z + 0.008], [0.0335, z + 0.018], [0.024, z + 0.026]], wd(mix(c, 0, 0.35)), { hard: true, s: 8 }); collar(b, 0.095, 0.03, 0.036, metal);
     const teeth = Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * TAU, r = i % 4 < 2 ? 0.062 : 0.047; return [cos(a) * r, sin(a) * r + 0.165]; }); plate(b, teeth, 0.03, wheel); b.at([0, 0, 0.165], [0, 1, 0], () => { b.lathe([[0, -0.024], [0.022, -0.024], [0.022, 0.024], [0, 0.024]], metal, { hard: true, s: 8 }); }); };
@@ -63810,18 +63933,24 @@ function makeThingLib(THREE, kit, shapes) {
 
   const cache = new Map();
   /** a new Group with the thing's own model (its shapes and materials shared with every other one of its kind) */
-  function model(id) { if (!T[id]) return null; if (!cache.has(id)) { const b = bench(); T[id].b(b); const g = b.done(); delete g.userData.headY; cache.set(id, g); } return cache.get(id).clone(); }
+  function model(id, t = 0) { if (!T[id]) return null; const key = t ? id + '|' + t : id; if (!cache.has(key)) { const b = bench(); tier = t; try { T[id].b(b); } finally { tier = 0; } const g = b.done(); delete g.userData.headY; cache.set(key, g); } return cache.get(key).clone(); }
   /** the same for its picture: posed */
-  function icon(id) { let m = null; if (T[id] && T[id].shot) { const b = bench(); T[id].b(b, true); m = b.done(); } else m = model(id); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
+  function icon(id, t = 0) { let m = null; if (T[id] && T[id].shot) { const b = bench(); T[id].b(b, true); m = b.done(); } else m = model(id, t); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
   /** lying on the ground (or standing on it) */
   function ground(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); if (T[id].stand) m.rotation.x = -PI / 2; if (T[id].pose === 'axehead' && id !== 40062) m.rotation.z = PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.005; return g; }
-  return { model, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number) };
+  return { model, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number).filter(Boolean), tip: (id) => (T[id] && T[id].tip) || 0 };
 }
 var thingLibNow = null;
 function thingLib() { return thingLibNow || (thingLibNow = makeThingLib(THREE, meleeLib().kit, armourLib().kit)); }
 // does this thing have a model of its own there? (one picked in the shared item database still wins)
 // what a tool looks like in the hand
-function toolArt(it) { return (hasThing(it) && thingLib().model(it.id)) || (it.art && makeArt(it.art)) || madeModel(it); }
+// F65: the tier (data/farm_tools.js TIERS) of your own farm tool, whose metal it is shown in
+function toolTier(it) { const k = it && inv.L && FT.KIND_OF_ITEM[it.id]; return k ? FT.toolState(inv.L, k).t : 0; }
+GEAR.heldLight.torch = (lit) => {
+  const L = thingLib(); if (!lit) return { stick: L.model(2050) };
+  const f = new THREE.Group(), m = L.model('2051 flames'); m.rotation.x = -Math.PI / 2; f.add(m); return { stick: L.model('2051 stick'), flames: f };
+};
+function toolArt(it, tier = 0) { return (hasThing(it) && thingLib().model(it.id, tier)) || (it.art && makeArt(it.art)) || madeModel(it); }
 function hasThing(it) { return !!it && !/^file:/.test(it.model || '') && thingLib().has(it.id); }
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
@@ -63830,8 +63959,8 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
   // plain grey hammer, or nothing, until you opened your inventory (and stayed one on other players)
   for (const it of [w, sh, g.tool && itemById(g.tool)]) if (it && !hasMelee(it) && !rangedKind(it)) requestBundledItem(it.id);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
-  else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = toolArt(ti); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
-  else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = makeRod(); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
+  else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = toolArt(ti, rig === hero.rig ? toolTier(ti) : 0); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
+  else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = rodLook(w); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
   else if (w) {
     const t = w.weaponType;
     const el = weaponElement(w);
@@ -67219,8 +67348,8 @@ function renderFrame(dt) {
   try { gfx.tick(performance.now()); } catch (_) { /* counter */ }
   try { updatePlotMarks(); } catch (e) { /* v0.7.141: the hoe's gold squares */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
-  try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
+  try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
   M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { renderer.render(scene, camera); } finally { fpHideOwn(false); } drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
