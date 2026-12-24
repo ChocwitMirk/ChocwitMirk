@@ -43,7 +43,7 @@ function bagOf(ctx, session) {
     b.inv.onChange = () => { b.dirty = true; };
     b.inv.canEquip = (it) => classOnly(c.vocation, it) || noGood(session.area, b.inv, it);
     b.inv.onOverflow = (v) => session.send({ t: 'sys', kind: 'note', text: `Your backpack is full: ${v.toLocaleString('en-US')} gold in coins went to your chest.` });
-    b.inv.onEquip = (slot) => { const lit = lightUp(ctx, session.area, b.inv, slot); if (lit) session.send({ t: 'sys', kind: 'note', text: `You light the ${lit.name}.` }); };
+    b.inv.onEquip = (slot) => { const lit = lightUp(ctx, session.area, b.inv, slot); if (lit) session.send({ t: 'sys', kind: 'note', text: `You light the ${lit.name.replace(/^lit /, '')}.` }); };
     bags.set(session, b);
   }
   return b;
