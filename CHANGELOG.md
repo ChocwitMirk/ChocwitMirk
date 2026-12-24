@@ -1,3 +1,12 @@
+## GCA V1 v1.0.127: no more freezing
+
+- The big freeze: near a shop, gas station or bank, the game checks where the building's walls are. In v1.0.126 that check crashed on every frame, so each frame stopped halfway. The game then drew the picture again with all its lights switched on, which made the graphics card rebuild every shader on screen. In a test that froze the game for 6 seconds, and it could happen again and again. The check works now. It's also spread out (one ray a frame) and only looks at nearby walls.
+- Every picture of the town now uses the fixed set of light slots from v1.0.83, including the phone camera and the recovery after an error. A change in the number of lights is what makes everything rebuild.
+- Planting the island's trees, bushes and rocks at the start no longer stalls for over a second (same trees in the same places). The Foster Park check for highways is faster too.
+- Tested headless: free roam (80 s walk) and a Battle Royale against bots. Not tested on a real graphics card or a phone.
+
+Rollback revision: `76e72b9`
+
 ## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
 CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
