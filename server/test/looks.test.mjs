@@ -76,3 +76,22 @@ test('walls on a slope reach the ground all along (M3, M4, M6; broken ruins may 
     assert.deepEqual(hang, [], key);
   }
 });
+
+test('towers reach the ground all round (M6)', () => {
+  // half as wide as this, and their foot this far under where they are placed (castleTower and squareTower in the game page); a roof on another tower is left out
+  const HALF = { 'kit.castle.tower': 2.5, 'kit.castle.tower_roof': 2.5, 'kit.castle.tower_square': 2.2 }, FOOT = 0.17 * 3.5;
+  for (const key of ['newisland', 'homestead', 'lootalulu']) {
+    const area = W.get(key), hang = [];
+    for (const o of area.meta.editorObjects) {
+      const r = HALF[o.assetId]; if (!r || o.name === 'Lighthouse Roof') continue;
+      const [x, y, z] = o.position, [sx, sy] = o.scale || [1, 1, 1], turn = (o.rotation || [0, 0, 0])[1];
+      let lo = Infinity;
+      for (let i = 0; i < 24; i++) {
+        const a = i * Math.PI / 12, d = r * sx / (o.assetId === 'kit.castle.tower_square' ? Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) : 1);   // out to the corners of a square one
+        lo = Math.min(lo, area.world._hf(x + Math.cos(a - turn) * d, z + Math.sin(a - turn) * d));
+      }
+      if (y - FOOT * sy - lo > 0.3) hang.push(`${o.name} at ${x}, ${y}, ${z} hangs ${(y - FOOT * sy - lo).toFixed(2)} m over the ground on one side`);
+    }
+    assert.deepEqual(hang, [], key);
+  }
+});
