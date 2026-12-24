@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.175 (2026-12-24)
+
+- Creatures don't bite or cast through walls and closed doors, and closed doors keep them out. Friends' raid warnings say what the raiders want. (F46, PR 757)
+
 ## 0.0.174 (2026-12-24)
 
 - The game page on a phone (L59, second half), and more tests. The server itself hasn't changed.

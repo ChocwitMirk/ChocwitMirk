@@ -75,7 +75,7 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   assert.equal(ctx.raids.start(anna.s, 'goblin'), null);
   await until('warned', () => cleo.raid('warn').length && bertil.raid('warn').length);
   assert.deepEqual([cleo, bertil].map((p) => [p.raid('warn')[0].whose, p.raid('warn')[0].warn.type, p.raid('warn')[0].warn.away]), [['Anna', 'goblin', false], ['Anna', 'goblin', true]]);
-  assert.ok(cleo.said(/^Goblin raiding party will reach Anna's farm in 25 seconds\.$/) && bertil.said(/Part of that house is yours/));
+  assert.ok(cleo.said(/^Goblin raiding party will reach Anna's farm in 25 seconds\. They.re after Anna.s chest\.$/) && bertil.said(/Part of that house is yours/));
   await sleep(1200);
   assert.equal(cleo.raid('warn').length, 1, 'once');
   ctx.raids.of(anna.s).pending.at = 0;
@@ -146,7 +146,7 @@ test('friends: a warning is called off when the owner leaves; a raid while the o
   await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4);
   anna.at('rookgaard', ctx.world.spawnPoint('rookgaard').x, ctx.world.spawnPoint('rookgaard').z);
   ctx.raids.start(anna.s, 'cyclops', { away: true });
-  await until('15 minutes', () => cleo.said(/Cyclops.* will reach Anna's farm in 15 minutes\.$/i));
+  await until('15 minutes', () => cleo.said(/Cyclops.* will reach Anna's farm in 15 minutes\. They want to smash Anna.s house\.$/i));
   ctx.raids.of(anna.s).pending.at = 0;
   const m = await until('the report', () => cleo.raid('report')[0]);
   assert.deepEqual([m.whose, m.live], ['Anna', false]);

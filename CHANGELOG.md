@@ -1,3 +1,11 @@
+## 2026-12-24 05:16 ET · Claude · Looting Legends v0.7.478: stone houses keep raiders out
+- Creatures no longer bite or cast through walls, closed doors or cave rock. Fences, trees and open windows don't stop them. (F46, PR 757)
+- Zombies can't slip past a closed door through the crack beside it, or be pushed through it.
+- A raid warning says what they want: your chest, your animals, your house or you.
+- When time runs out no new wave comes, and the report says "They gave up".
+- Server 0.0.175: the same warning for friends. Update the page and the server together.
+- Rollback revision: `cbbebfd`
+
 ## 2026-12-24 05:09 ET · Levi's Claude · Looting Legends v0.7.477: building and dying on a phone
 - On a phone, building says "tap Repair" and "Remove" and no longer names keys, messages don't cover the talk window, and nothing stands over "You died". (L59, PR 754)
 - "Aim at one of your pieces" shows long enough to read, on every device.
