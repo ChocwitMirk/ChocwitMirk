@@ -57551,14 +57551,17 @@ if (ONLINE) {
     const v = net.vitals; if (!v || health.dead) return;
     health.max = v.maxHp; health.hp = Math.min(v.hp, v.maxHp); magic.max = v.maxMana; magic.mana = Math.min(v.mana, v.maxMana);
   }; }
+  // an ability point for every tenth level: the server has given it, and the game says so (Inventory.tenPoints)
+  const tens = (from, to, what) => { const n = Math.floor(to / 10) - Math.floor(from / 10); if (n > 0) inv.onSkillPoint(n, what + ' ' + Math.floor(to / 10) * 10); };
   net.ctx.stats = (v, was) => {
     inv.L.exp = v.xp; inv.changed();
     if (!was) return;
     if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
     if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(chestPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
-    if (v.level > was.level) inv.onLevelUp(v.level, was.level);
+    if (v.level > was.level) { inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
   };
   net.ctx.skillUp = (skill, level) => {
+    tens(level - 1, level, skill === 'magic' ? 'magic level' : SKILL_NAME[skill] || skill);
     if (skill === 'magic') { skillAdvanced(`You advanced to magic level ${level}.`, 2.2, 'magic_up'); return; }
     if (inv.L.skills && SKILL_NAME[skill]) inv.L.skills[skill] = level;
     skillAdvanced(`You advanced in ${SKILL_NAME[skill] || skill} (${level}).`, 2);
