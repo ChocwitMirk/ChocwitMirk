@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.155 (2026-12-24)
+
+- Others see how you move and what you do: three new effects, `eat`, `drink` and `tool` (L45). Living creatures no longer vanish from a crowded screen (F29).
+
 ## 0.0.154 (2026-12-24)
 
 - The game page v0.7.457: playing with a controller (L41), the crafting bench and the Decor bar (L44). The server itself is as before.
