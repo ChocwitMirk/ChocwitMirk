@@ -117,6 +117,7 @@ test('the others read who died, and see it in the list until they get up', (t) =
   assert.equal(health(a)[1], 0); s.step(3000); assert.equal(s.ctx.party.same(a.id, b.id), true);
   a.got.length = 0; s.step(2000); assert.ok(health(a)[1] > 0, 'up again');
   dies(b, 'lava'); assert.deepEqual(lines(a), ['Bertil was killed by lava.']);
+  dies(b, 'a fire field'); assert.deepEqual(lines(a), ['Bertil was killed by a fire field.']);
   dies(b, 'David'); assert.deepEqual(lines(a), ['Bertil was killed by David.']);
   dies(b, 'Anna'); assert.deepEqual([lines(a), lines(c)], [[], ['Bertil was killed by Anna.']], 'the one who did it is told by pvp.mjs');
   dies(d, 'Rat'); assert.deepEqual([a, b, c].map(lines), [[], [], []], 'not in the party');

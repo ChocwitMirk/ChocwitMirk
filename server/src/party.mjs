@@ -17,8 +17,8 @@
 
 import { maxHp } from './characters.mjs';
 import { tell } from './chat.mjs';
+import { DEATH_MS } from './players.mjs';
 
-const DOWN_MS = 4500;              // so long you lie there when you die (the page's death screen)
 const BACK_MS = 120000;            // someone whose connection drops keeps their place this long
 const BURST = 6, EVERY_MS = 700;   // party actions a player can do
 const PINS = 4, PIN_MS = 700, PIN_FAR = 250;   // marks a player can set, and how far off (the game's aim reaches 160 m)
@@ -118,9 +118,10 @@ const row = (ctx, s) => {
 /** somebody died: the rest of the party reads who and by what, as the page says it to the one who died, and sees it in the list */
 function fell(ctx, session, by) {
   const { P } = states.get(ctx), p = P.mine(idOf(session)), killer = String(by).slice(0, 80);
-  down.set(session, Date.now() + DOWN_MS);
+  down.set(session, Date.now() + DEATH_MS);
   if (!p) return;
-  const known = killer === 'lava' || [...ctx.players.values()].some((s) => s.character.name === killer);
+  // as it is: a player's name, lava, and what says "a" itself ("a fire field")
+  const known = session.fell?.player || killer === 'lava' || /^(an?|the) /i.test(killer) || [...ctx.players.values()].some((s) => s.character.name === killer);
   const text = `${session.character.name} was killed by ${known ? killer : (/^[aeiou]/i.test(killer) ? 'an ' : 'a ') + killer.toLowerCase()}.`;
   for (const s of p.members.map((m) => ctx.players.get(m))) if (s && s !== session && s.character.name !== killer) tell(s, text);   // pvp.mjs tells the one who did it
   update(ctx);
