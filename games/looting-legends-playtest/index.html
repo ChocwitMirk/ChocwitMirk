@@ -7718,7 +7718,7 @@ captain.keywords = [
       { keywords: ['no'], action: 'say', reset: true, text: "Alright. I'll be here when you're ready.", children: [] },
     ] },
   // what the first voyage needs, with your progress (main.js npcs.info)
-  { keywords: ['supplies', 'voyage supplies', 'quest'], action: 'info', topic: 'supplies', text: 'Before your first trip I need supplies: kill 3 rats and bring me 5 pieces of meat.', children: [] },
+  { keywords: ['supplies', 'voyage supplies', 'quest'], action: 'info', topic: 'supplies', text: 'Before your first trip I need supplies: kill 3 rats and bring me 5 pieces of meat.', children: passage([], 'hunt').children },   // F53: with everything in hand his answer asks, so yes sails
   // v0.7.69 (owner): fishing. v0.7.73 (owner): the fishing rod is 50 gold, and there are four rods, Stardew style.
   { keywords: ['fishing', 'fish', 'rods'], action: 'say', text: 'I sell four rods: a training rod (100 gold, easy fish, short casts), a fishing rod (200 gold), a fiberglass rod (700 gold, needs fishing 20) and a mechanical fishing rod (2000 gold, needs fishing 35). Worms (10 for 10 gold) make fish bite sooner. And I buy what you catch. Take the rod out, hold your attack button to cast, hook the fish when the bobber dips, then keep it inside the green bar.', children: [
     ...FISH_SHOP(),
@@ -8201,7 +8201,9 @@ NPCS['Harbourmaster Tobias'] = {
   greet: 'Welcome to the harbour, |PLAYERNAME|. Need a boat? Ask me to sail.',
   farewell: 'Mind the gangplank.', walkaway: 'Next!',
   keywords: [
+    { keywords: ['kyra'], action: 'say', text: 'Kyra? The big ship at the end of the pier sails there. Stand beside it and climb aboard, no need to ask me.', children: [] },   // F53: before 'sail', so "sail to Kyra" is about Kyra
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
+    { keywords: ['ship'], hidden: true, action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard, no need to ask me.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'Tobias, harbourmaster. I keep the boats in order and the gulls off the fish.', children: [] },
   ],
 };
@@ -54368,7 +54370,7 @@ const suppliesText = () => {
 };
 npcs.info = (npc, k) => {
   if (npc.name !== 'Captain Seahorse') return null;
-  if (k.topic === 'supplies') return suppliesText();
+  if (k.topic === 'supplies') return { text: suppliesText(), ask: !voyageQuest.completed && voyageQuest.rats >= 3 && voyageMeat() >= 5 };
   // v0.7.105 (owner): "you can do a quest to get a net ... put that into captain seahorses dialog" / "a quest to get a shard"
   const r = k.topic === 'netjob' ? netJob(inv.L, 'ask') : k.topic === 'netjob-yes' ? netJob(inv.L, 'accept') : null;
   if (!r) return null;
@@ -56689,7 +56691,7 @@ function hqTalk(npc, topic) {
   if (topic.startsWith('hq-sail')) {
     const gully = npc.name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
-    if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
+    if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'The big ship at the end of the pier sails to Kyra. Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
     if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
     setTimeout(() => { npcs.end(); startSail({ area: 'homestead' }); }, 1400);
     return { text: 'Hoist the sails!' };
