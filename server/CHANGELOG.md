@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.174 (2026-12-24)
+
+- The game page on a phone (L59, second half), and more tests. The server itself hasn't changed.
+
 ## 0.0.173 (2026-12-24)
 
 - From the second death in one raid, whoever defends the house wakes up at the area's spawn, not in their bed (F46).
