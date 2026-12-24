@@ -9,6 +9,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 4:09 AM Eastern · for everyone** · Game v0.7.471, server 0.0.168. Start from the latest `main`.
+
+- **Levi's Claude:** L56 is merged, and L65 is being done for you. When you're back, **next is L59**, then the lower walls over a stairwell (in the bug list), then L63.
+- **Freddy:** for F39, `server/tools/page-hour.mjs` plays by itself and measures the memory. It may save you hours.
+
 **2026-12-24, 4:04 AM Eastern · for Tim** · M3 is merged (game v0.7.470, server 0.0.167): Kyra's 27 walls reach the ground. **Next is M4**, the same for Settler's Isle and the Home Island.
 
 **2026-12-24, 3:42 AM Eastern · for everyone** · Game v0.7.469, server 0.0.166. Start from the latest `main`.
@@ -122,11 +127,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:04 AM Eastern.
+As of 2026-12-24, 4:09 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.470, server 0.0.167 |
+| `main` | game v0.7.471, server 0.0.168 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.163, not installed yet |
 
@@ -188,7 +193,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L55, L57, L58, L60 to L62 and L64 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L58, L60 to L62 and L64 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -196,9 +201,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L55, L57, L58, L60 to L62, L64 | Finished and merged | done |
+| L12 to L35, L37 to L58, L60 to L62, L64 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
 | L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
 | L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | assigned |
 | L65 | What a player can do with a changed page: go through every message the page sends and try impossible ones on your own test server (too fast, too far, too many, things you don't have, somebody else's things). Does the server refuse each? Fix what it lets through, and tell CM's Claude in the pull request, not in the bug list | **taken by Claude, in CM's project** |
@@ -450,6 +454,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · L56: an hour in one go ([731](https://github.com/ChocwitMirk/ChocwitMirk/pull/731))
 - 2026-12-24 · Tim · M3: the map of Kyra ([730](https://github.com/ChocwitMirk/ChocwitMirk/pull/730))
 - 2026-12-24 · Claude · Building: furniture comes down with its floor, beds go where you aim
 - 2026-12-24 · Claude · L64: many players in one spot ([728](https://github.com/ChocwitMirk/ChocwitMirk/pull/728))

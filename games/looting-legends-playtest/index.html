@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.470 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.471 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -13123,6 +13123,13 @@ class CharacterView {
     this.placeholder();
   }
 
+  /** L56: another player left. Three.js keeps every shape it has drawn until it's told to let go, 8 MB for each player who had been
+   *  here. Only what is this character's own: hair and what they hold is shared with others. */
+  gone() {
+    this.root.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.dispose(); o.geometry.dispose(); } });
+    for (const t of this.maps || []) t.dispose();
+  }
+
   // Swap the standing idle (keeps the same weight slot, so blending is unchanged).
   setIdle(name) {
     this.idleName = name;
@@ -13213,6 +13220,8 @@ class CharacterView {
       }
     });
     this.model = model;
+    this.maps = new Set();                       // this copy's own pictures (gone)
+    model.traverse((o) => { for (const m of [o.material].flat()) for (const v of Object.values(m || {})) if (v && v.isTexture) this.maps.add(v); });
     this.clips = {};
     for (const c of gltf.animations) this.clips[c.name] = c;
 
@@ -16378,8 +16387,8 @@ class Net {
     if (!rp) return;
     if (rp.acts && this.ctx.showAct) this.ctx.showAct(rp, 0, null, 0);
     this.ctx.scene.remove(rp.view.root); rp.fight.gone();
-    rp.view.root.traverse((o) => o.skeleton && o.skeleton.dispose());
-    rp.view.root.traverse((o) => { if (o.isMesh && o.material && o.material.map && o.isSprite) o.material.map.dispose(); });
+    rp.view.gone();
+    if (rp.tag) { rp.tag.material.map.dispose(); rp.tag.material.dispose(); }
     this.remotes.delete(id);
   }
   _shareClip(rp, name) { const v = rp.view, h = this.ctx.hero; if (v.clips && !v.clips[name] && h.clips && h.clips[name]) v.clips[name] = h.clips[name]; }
@@ -16450,7 +16459,7 @@ class Net {
         try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
-      else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
+      else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag.material.map.dispose(); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
       rp.tag.userData.n = rp.name;
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
@@ -21516,7 +21525,7 @@ class OutfitManager {
       if (this.pending !== key) return this.current;     // a newer choice won
     }
     // take off the old one
-    for (const m of this.meshes || []) { m.parent && m.parent.remove(m); if (m.skeleton !== body.skeleton) m.skeleton.dispose(); }   // (a hood has its own)
+    for (const m of this.meshes || []) { m.parent && m.parent.remove(m); m.geometry.dispose(); if (m.skeleton !== body.skeleton) m.skeleton.dispose(); }   // (a hood has its own; L56: and each outfit put on is its own copy of the shape)
     this.meshes = []; this.mesh = null; this.hero.capeLegs = 0;
     body.geometry.setIndex(body.userData.fullIndex.clone());
     // arms and legs under cloth are pulled in slightly instead of being cut away
@@ -22977,7 +22986,7 @@ async function makeModelFromType(T) {
       // the bone's own scale (the model's file units) would shrink or grow the gear: undo it so gear is hero-sized before the creature's scale
       const ws = new THREE.Vector3(); b.updateWorldMatrix(true, false); b.getWorldScale(ws); const is = new THREE.Vector3(); inner.updateWorldMatrix(true, false); inner.getWorldScale(is);
       g.scale.setScalar(is.x / ws.x * (T.gearScale || 1.35));
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.made = true; } });   // L56: made for this one creature, and let go with it
       b.add(g);
     }
   }
@@ -22990,7 +22999,7 @@ async function makeModelFromType(T) {
       if (i < 0 || !make) continue;
       const g = make(arg), M = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(1, 1, 1));
       g.matrixAutoUpdate = false; g.matrix.copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix).multiply(M);
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.made = true; } });
       sk.skeleton.bones[i].add(g);
     }
   }
@@ -25107,11 +25116,12 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   despawn(r) { const i = this.list.indexOf(r); if (i >= 0) { this.list.splice(i, 1); this._remove(r); } }
   _remove(r) {
     if (r.noodle && r.noodle.geo) r.noodle.geo.dispose();   // v0.7.237: a dead snake's own copy of the model
+    this._dropBar(r); if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }   // L56: taken away while hurt or talking
     this.scene.remove(r.root);
     if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared && !o.userData.holiday) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling; v0.7.436: nor a holiday hat's materials, which every hat shares
     else if (!r.compiling) r.mat?.dispose();
     if (r.bones) r.bones.mixer && r.bones.mixer.stopAllAction();
-    r.root.traverse((o) => o.skeleton && o.skeleton.dispose());   // the picture its bones are sent to the graphics card in
+    r.root.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.userData.made) o.geometry.dispose(); });   // the picture its bones are sent to the graphics card in; L56: its bow, quiver, shield...
   }
   clear() {
     for (const p of this.puffs) { this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); }
@@ -25382,7 +25392,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         r.mixer.update(dt);
         if (r.procDie) bodyFall(r,dt);
       } else if (r.procDie) bodyFall(r,dt);
-      if (r.say) { r.root.remove(r.say.sprite); r.say = null; }
+      if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }
       this._settleBody(r, dt);
       r.root.position.set(r.x, r.y, r.z);
       if (r.procDie && r.deadT < 2.5) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
@@ -25432,7 +25442,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         r.mat.userData.diss.value = u * 1.02;
       }
     }
-    if (r.say) { r.root.remove(r.say.sprite); r.say = null; }
+    if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }
     if (r.type.slither) { r.air = null; noodleStep(r, dt, (x, z, y) => this.ground(x, z, y)); }   // v0.7.237
     else if (!r.air) this._settleBody(r, dt);
     if (r.deadT > T_POOF) {
@@ -45017,7 +45027,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.470';   // v0.7.470: Kyra's walls reach the ground (M3)
+const VERSION = '0.7.471';   // v0.7.471: lets go of players who left, old outfits and gear (L56)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -53171,7 +53181,7 @@ async function switchArea(key, at = null, again = false) {
   const was = areaKey;
   areaKey = key;
   scene.remove(areaGroup);
-  areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own
+  areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts || o._holeGeometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own; L56: and so is a hole shaped to its ground
   // L24: what still pointed at the old area kept all of it in memory, one more copy for every trip
   if (world.tibia && world.tibia.layer.off) world.tibia.layer.off();
   training.yards = []; training.on = null; questChests = [];
