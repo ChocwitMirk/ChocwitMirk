@@ -4,7 +4,7 @@
 - The carts now wait until the buildings are in, and a spot is only used if nothing is overhead: no roof, wall, awning or tree over the cart or over where you stand to buy.
 - Replaces PR 319 (built as v1.0.102 on an older main). Files: `games/gca-v1/index.html` (module `gcaFood`).
 - Tested headless in Chrome on v1.0.116: the check finds every shop it was tried on, open road passes, both carts (Safe House, bank) stand on open pavement after a rebuild. Not played by hand.
-- Rollback revision: `34d5453` (main before this release).
+- Rollback revision: `1dbbae7` (main before this release).
 
 ## 2026-12-24 01:10 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.459: big houses, settings and keys
 - The game runs smoothly beside big houses and farms, and build mode no longer stutters there. Pieces that look the same are drawn together: at 2,000 pieces a frame takes 13 ms of the computer's work instead of 76. (L46, PR 688)
