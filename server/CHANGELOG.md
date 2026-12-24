@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.165 (2026-12-24)
+
+- `ctx.db.flush()` sends what was saved to the disk every second. `ctx.stopping` keeps a raid's stolen things for the next start. Where you dived is kept in `data.dived` (L62).
+
 ## 0.0.164 (2026-12-24)
 
 - `decor` rows say whether a decoration burns and is charred (L60). Texts name the shops that sell arrows (H4).

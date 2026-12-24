@@ -1,3 +1,12 @@
+## 2026-12-24 03:32 ET · Claude · Looting Legends v0.7.468: quicker arrivals, a safer stop, a guide in the game
+- Arriving on Lootalulu or Kyra stops the picture for less than half as long. The caves are made during the boat trip, and only once. They look exactly the same. (L58)
+- Stopping the server in the middle of a raid no longer loses what the raiders carry, you come up where you dived, and a power cut takes about the last second instead of up to a minute. (L62, PR 723)
+- How building works is now under Settings, Controls. The start page's Info names the first steps, and the notice at level 9 says what is true about fighting players and the Mainland. (H7, PR 724)
+- Lootalulu's graveyard warns before you are in it: its Necromancer stands above ground, not in the crypt.
+- A report on building and furnishing a house of 310 pieces. (M1, PR 725)
+- Server 0.0.165.
+- Rollback revision: `f2f4607`
+
 ## 2026-12-24 02:42 ET · Claude · Looting Legends v0.7.467: clearer words and wheel, battered trophies
 - Out of arrows, the game names the two shops that sell them. "Armor", "backpack", "Home Island" and "log out" are called the same everywhere. (H4, PR 718)
 - The spell wheel's words are free: a short arrow points at the slot, and the health bar no longer covers the row of keys. (L61, PR 720)
