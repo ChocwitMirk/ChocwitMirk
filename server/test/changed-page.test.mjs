@@ -107,7 +107,7 @@ test('on a server: impossible messages of every kind', { timeout: 240000 }, asyn
     gather: [{ yaw: 0, axe: true }], douse: [{}],
     farm: [{ op: 'till', yaw: 0 }, { op: 'water', yaw: 0 }, { op: 'reap', yaw: 0 }, { op: 'mine', yaw: 0 }, { op: 'pan', yaw: 0 }, { op: 'grave', yaw: 0 }, { op: 'milk' }, { op: 'plant', id: '1_1', item: 2684 }, { op: 'harvest', id: '1_1' }, { op: 'clear', id: '1_1' }],
     loot: [{ corpse: pet.nid, all: true }, { corpse: 999999, slot: 0 }],
-    pet: [{ op: 'ride', nid: pet.nid }, { op: 'feed', nid: pet.nid }, { op: 'catch', nid: pet.nid, item: 2552 }, { op: 'shard', nid: pet.nid }, { op: 'off' }, { op: 'order', order: 'name', nids: [pet.nid], val: 'Stolen' }, { op: 'order', order: 'attack', nids: [pet.nid], foe: pet.nid }],
+    pet: [{ op: 'ride', nid: pet.nid }, { op: 'feed', nid: pet.nid }, { op: 'catch', nid: pet.nid, item: 2552 }, { op: 'shard', nid: pet.nid }, { op: 'off' }, { op: 'order', order: 'name', nids: [pet.nid], val: 'Stolen' }, { op: 'order', order: 'attack', nids: [pet.nid], foe: pet.nid }, { op: 'order', order: 'recall' }],
     npc: [{ npc: 'Durgan Ironbeard', buy: { item: 2400, n: 1000000 } }, { npc: 'The Oracle', say: 'hi' }, { npc: 'constructor', say: 'hi' }, { npc: 'Cipfried', sell: { item: 2400, all: true } }],
     party: [{ op: 'accept', id: owner.id }, { op: 'kick', id: owner.id }, { op: 'ff', on: true }, { op: 'invite', id: cheat.id }], pin: [{ x: 0, y: 0, z: 0, kind: 'enemy' }],
     chat: [{ ch: 'say', text: '/give me 2400' }, { ch: 'say', text: '/kick Owner' }, { ch: 'party', text: 'hello' }, { ch: 'pm', to: 999999, text: 'hello' }], emote: [{ id: '__proto__' }],

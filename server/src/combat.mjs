@@ -172,8 +172,8 @@ export function die(ctx, session, by, { player = false } = {}) {
   try { ({ washed = false, ...rest } = restsAt(ctx, area, at)); } catch (e) { ctx.log.warn(`what ${c.name} lost stays where they died: ${e.message}`); }
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
-  // your bed (S32) if you have one in this area, else the area's spawn
-  const bed = ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(area, c.id) : null, sp = bed || ctx.world.spawnPoint(area);
+  // your bed (S32) if you have one in this area, else the area's spawn: there too from your second death in one raid on (F46)
+  const again = !!ctx.raids?.diedAgain?.(session), bed = !again && ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(area, c.id) : null, sp = bed || ctx.world.spawnPoint(area);
   let lost = { exp: 0, items: [], blessings: 0 }, show = null;
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
@@ -193,6 +193,7 @@ export function die(ctx, session, by, { player = false } = {}) {
   try { place(ctx, session, sp); } catch (e) { ctx.log.warn(`${c.name} died but couldn't be moved to the spawn: ${e.message}`); }
   // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
   if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });
+  if (again) session.send({ t: 'sys', kind: 'note', text: 'The raiders are still at the house, so you wake up away from it.' });
   session.dead = false;
   // nothing can hurt them until their screen has cleared and a moment after (L48): the count starts again when their game first moves
   session.wakes = true;

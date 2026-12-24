@@ -113,6 +113,18 @@ function greetLate(ctx, session, S) {
     say(s, `RAID! ${L.T.name} attack ${session.character.name}'s farm!${alive ? ` Wave ${L.wave} of ${L.waves}, ${alive} raider${alive === 1 ? '' : 's'} left.` : ''}`);
   }
 }
+/** someone dies while raiders are at a house they defend: have they died in this raid before? Then they don't wake up in the bed the raiders stand round (F46) */
+function diedAgain(ctx, session) {
+  if (session.area !== HOME) return false;
+  const id = session.character.id;
+  let again = false;
+  for (const owner of ctx.players.values()) {
+    const S = states.get(owner);
+    if (!S?.raid.live || (owner !== session && !friends(ctx, owner, S).includes(session))) continue;
+    if (S.fallen.has(id)) again = true; else S.fallen.add(id);
+  }
+  return again;
+}
 /** the warning is over, or the raid itself: the owner is gone */
 function callOff(ctx, session, S) {
   const whose = session.character.name, live = !!S.raid.live;
@@ -163,7 +175,7 @@ function stateOf(ctx, session) {
   raid.s = { lastRaidPlay: -1e9, play: 0, pending: null, reports: [], done: [], ...structuredClone(inv.data.raids || {}) };
   const left = raid.s.held; delete raid.s.held;
   raid.s.pending = null;                       // a warning from an earlier visit doesn't carry over a sign-off (CM's rule)
-  S = { raid, awaySince: null, dirty: true, held: new Map(), house: null, told: new Set(), heard: new Set(), here: new Set(), goods: [] };   // told: sessions that were warned; heard: ids of friends who know of this raid; here: sessions that heard the horn; goods: what raiders of the last raid took: { r, id, n, by, said, owner: the owner took it back }
+  S = { raid, awaySince: null, dirty: true, held: new Map(), house: null, told: new Set(), heard: new Set(), here: new Set(), fallen: new Set(), goods: [] };   // fallen: ids of who has died in this raid; told: sessions that were warned; heard: ids of friends who know of this raid; here: sessions that heard the horn; goods: what raiders of the last raid took: { r, id, n, by, said, owner: the owner took it back }
   raid.save = () => { S.dirty = true; };
   raid.ctx = {
     get inv() { return inventoryOf(ctx, session); },
@@ -303,7 +315,7 @@ function start(ctx, session, type, { away = false } = {}) {
   if (away) R.warnAway(type); else R.warnHome(type);
   session.send({ t: 'raid', warn: { type, secs: Math.round((R.s.pending.at - Date.now()) / 1000), away } });
   R.s.lastRaidPlay = R.s.play;
-  S.house = houseOf(ctx, session); S.told.clear(); S.heard.clear();
+  S.house = houseOf(ctx, session); S.told.clear(); S.heard.clear(); S.fallen.clear();
   warnFriends(ctx, session, S);
   return null;
 }
@@ -372,6 +384,7 @@ export function tick(ctx) {
 const startPiece = (ctx) => {
   ctx.raids = {
     start: (session, type, opts) => start(ctx, session, type, opts),
+    diedAgain: (session) => diedAgain(ctx, session),
     of: (session) => { const S = stateOf(ctx, session); return { ...S.raid.s, live: S.raid.live }; },
   };
   // what a raider stole is on its body (the game's r.loot)

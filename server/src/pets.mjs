@@ -88,7 +88,9 @@ function applyStats(ctx, r, rec, heal = false) {
 /** what players near it are told about it: a `pet` line whenever this changes (src/creatures.mjs sends it) */
 function retag(r) {
   const { session, ride } = r.owner, rec = r.petRec;
-  r.tag = { t: 'pet', nid: r.nid, owner: session.character.id, id: rec.id, name: title(rec), level: r.petLevel, ride: ride?.r === r };
+  const foe = r.petTarget;
+  r.foe = foe && !foe.dead && !foe.gone ? foe.nid : 0;
+  r.tag = { t: 'pet', nid: r.nid, owner: session.character.id, id: rec.id, name: title(rec), level: r.petLevel, ride: ride?.r === r, ...(r.foe && { foe: r.foe }) };
 }
 
 // ---------- pets as creatures in the area
@@ -291,8 +293,23 @@ function checkRide(ctx, o) {
 
 // ---------- orders
 
+/** "Recall all" also reaches the pets that wait in another area: they follow you again, and stand beside you at once */
+function recall(ctx, session, group) {
+  const inv = inventoryOf(ctx, session);
+  let n = 0;
+  for (const rec of petsOf(inv)) {
+    const K = orders(rec);
+    if (K.ignore || (group && K.group !== group) || isHere(rec, session.area)) continue;
+    Object.assign(K, { move: 'follow', go: null, stay: null });
+    n++;
+  }
+  if (!n) return;
+  inv.changed();
+  gather(ctx, ownerOf(session));
+}
 function command(ctx, session, msg) {
   const o = ownerOf(session), C = area(ctx, session), { val, order: what } = msg;
+  if (what === 'recall') return recall(ctx, session, val);
   const mine = [...new Set(msg.nids)].map((nid) => myPet(o, nid)).filter((r) => r && away(session, r) < HEAR && !r.ridden);
   if (!mine.length) throw new Refuse('No pets of yours near enough to hear you.');
   const wrong = () => { throw new Refuse("A pet doesn't understand that."); };
@@ -438,6 +455,7 @@ function watch(ctx, key, C) {
     p.lowWarnT = sim.clock + 8;
     say(p.owner.session, `Your ${low(p.petRec.kind)} is badly hurt!`, 'warn');
   };
+  sim.onPetArrived = (r) => { if (r.owner) r.owner.news = true; };   // it was sent somewhere, and waits there now: its owner's game shows that
   sim.onFriendGone = (r) => { if (r.owner && !r.pet) say(r.owner.session, `Your ${low(r.def.name)} is gone.`); };   // a summon whose time is up
   sim.onFriendHit = (r, tgt, lost) => {
     if (!r.owner) return;
@@ -563,6 +581,7 @@ export function tick(ctx) {
     o.was = P;
     for (const [r, t] of o.hits) if (r.dead || r.gone || C.sim.clock - t > 8) o.hits.delete(r);
     checkRide(ctx, o);
+    for (const r of o.here.values()) if (!r.dead && r.foe !== (r.petTarget && !r.petTarget.dead && !r.petTarget.gone ? r.petTarget.nid : 0)) retag(r);   // whom it fights
     if (now < o.checkAt) continue;
     o.checkAt = now + 1000;
     gather(ctx, o);

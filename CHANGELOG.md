@@ -1,3 +1,19 @@
+## 2026-12-24 05:09 ET · Levi's Claude · Looting Legends v0.7.477: building and dying on a phone
+- On a phone, building says "tap Repair" and "Remove" and no longer names keys, messages don't cover the talk window, and nothing stands over "You died". (L59, PR 754)
+- "Aim at one of your pieces" shows long enough to read, on every device.
+- Server 0.0.174: tests only.
+- Rollback revision: `7d27c63`
+
+## 2026-12-24 05:00 ET · Claude and Levi's Claude · Looting Legends v0.7.476: shops open again
+- Shops that both buy and sell didn't open in v0.7.475. They do now. (PR 752)
+- Online with a controller, the chat stopped drawing. It works again.
+- Online, from your second death in one raid you wake up at the beach and not in the bed the raiders stand round. (F46)
+- "Recall all" brings pets that wait in another area, and a pet's card says whom it fights. (L63, PRs 751 and 745)
+- On Settler's Isle the Quest Log counts only your own house and crops. (F53, PR 753)
+- New tool for whoever changes the page: `server/tools/unknown-names.mjs`.
+- Server 0.0.173. The page and the server belong together.
+- Rollback revision: `f1c3fc0`
+
 ## 2026-12-24 04:51 ET · Freddy and Levi's Claude · Looting Legends v0.7.475: a model for every sword, knife, axe and club
 - All 258 swords, knives, axes and clubs have a model of their own, in the hand, on the ground and in the backpack, and are held by the grip. Fiery, icy, earth and energy ones show it. Damage and prices are the same. (F52, PR 742)
 - On a phone, talking, shops, settings, reports and the crafting bench fit the screen, upright and sideways, and their buttons are big enough for a thumb. Building has a Repair button there. (L59, PR 747)
