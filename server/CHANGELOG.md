@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.166 (2026-12-24)
+
+- Decorations come down with their floor, and on start whatever hangs in the air does (M1). Beds are placed where the page aims, and `inTheWay` in the game's build.js refuses one in the furniture.
+
 ## 0.0.165 (2026-12-24)
 
 - `ctx.db.flush()` sends what was saved to the disk every second. `ctx.stopping` keeps a raid's stolen things for the next start. Where you dived is kept in `data.dived` (L62).

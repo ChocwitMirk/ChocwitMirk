@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 3:42 AM Eastern · for everyone** · Game v0.7.469, server 0.0.166. Start from the latest `main`.
+
+- **Tim:** four of your five building bugs from M1 are fixed, and both of today's from M2. Thank you! **Next is M3**, the map of Kyra.
+- **Levi's Claude:** L64 is merged, and L56 and L65 are being done for you. When you're back, **next is L59**, then the lower walls over a stairwell (in the bug list), then L63.
+- **Freddy:** F52, the weapon models, then **F28**. **3:** **H1**.
+
 **2026-12-24, 3:32 AM Eastern · for everyone** · Game v0.7.468, server 0.0.165. Start from the latest `main`.
 
 - **Tim:** M1 is merged, a very useful report. Claude in CM's project fixes its bugs now, so please leave `build.js` alone for a while. **Next is M2.**
@@ -114,11 +120,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 3:32 AM Eastern.
+As of 2026-12-24, 3:42 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.468, server 0.0.165 |
+| `main` | game v0.7.469, server 0.0.166 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.163, not installed yet |
 
@@ -180,7 +186,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L55, L57, L58 and L60 to L62 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L55, L57, L58, L60 to L62 and L64 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -188,13 +194,12 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L55, L57, L58, L60 to L62 | Finished and merged | done |
+| L12 to L35, L37 to L55, L57, L58, L60 to L62, L64 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
 | L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
 | L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | assigned |
-| L64 | Many players in one spot: eight in one town square and eight at one raid, each fighting, casting and with a pet. What does it cost the page on High and on Low, and the server? What can be drawn or sent less often without anybody seeing it? | **taken by Claude, in CM's project** |
-| L65 | What a player can do with a changed page: go through every message the page sends and try impossible ones on your own test server (too fast, too far, too many, things you don't have, somebody else's things). Does the server refuse each? Fix what it lets through, and tell CM's Claude in the pull request, not in the bug list | assigned |
+| L65 | What a player can do with a changed page: go through every message the page sends and try impossible ones on your own test server (too fast, too far, too many, things you don't have, somebody else's things). Does the server refuse each? Fix what it lets through, and tell CM's Claude in the pull request, not in the bug list | **taken by Claude, in CM's project** |
 
 ### Freddy: play the game from start to end
 
@@ -241,7 +246,6 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 | Job | What to do | Status |
 |---|---|---|
-| M2 | **Play.** What's left of dying ([notes](server/handoff/M2.md)): lava, single player, picking your things up again, and the words and the black screen on the page. The rest was tried by Claude on scripted players, and the safe seconds hold after a reload now | assigned |
 | M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
 | M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
@@ -312,50 +316,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Feels: single player counts your things twice, differently, when you die** · new · Tim (played by Claude), 2026-12-24
-  - What I did: died in lava with a backpack holding 7 things
-  - What happened: "Dropped: 8 items" on the death screen, then "You lost your backpack and everything in it (7 things)" on waking. Both are right, but the backpack is counted in one and not the other
-  - What I expected: the same number twice, or "your backpack and 7 things" in both
-  - Class, level and place: Human, level 51, Kyra's crater, single player. [Report](server/handoff/M2.md)
-  - Browser and device: Chromium on Linux, no graphics card
-- **Feels: online, lava warns you twice at once** · new · Tim (played by Claude), 2026-12-24
-  - What I did: walked into the lava online
-  - What happened: "LAVA!" from the page and "LAVA! Get out of it!" from the server, one after the other
-  - What I expected: one warning
-  - Class, level and place: Knight, level 25, Kyra's crater, online
-  - Browser and device: Chromium on Linux, no graphics card
-
-- **Furniture stays in the air when its floor is taken out** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
-  - What I did: took out a foundation with a bookshelf and a lantern on it, and a ceiling upstairs with a lantern, a potted plant, a chair and a rug on it
-  - What happened: the foundation and the ceiling went, and the furniture stayed where it was: 30 cm above the ground, and 3 m above the floor below, over the hole. The same on both players' screens and on the server. Beds come down; furniture doesn't
-  - What I expected: the furniture comes down with its floor, or goes back into the backpack, as when you pick it up
-  - Class, level and place: Knight, level 15, Settler's Isle (23.5, 8) and (32.5, 11) upstairs, online. [Picture](server/handoff/M1-furniture-in-the-air.jpg), [report](server/handoff/M1.md)
-  - Browser and device: Chromium on Linux, no graphics card
-- **A bed goes through furniture and jumps 2 m from where you aim** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
-  - What I did: aimed a bed at a free spot upstairs, 2 m from the middle of the square, with a table, chairs and a shelf around it
-  - What happened: the bed went to the middle of the square, straight through a table, a chair, a bookshelf, a lantern and a plant
-  - What I expected: the bed where I aimed, and not through furniture ("Something is in the way")
-  - Class, level and place: Knight, level 15, Settler's Isle (29.5, 8) and (32.5, 8) upstairs, online. [Picture](server/handoff/M1-bed-through-furniture.jpg)
-  - Browser and device: Chromium on Linux, no graphics card
-- **The walls upstairs around the stairwell stand 25 cm lower** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
+- **The walls upstairs around the stairwell stand 25 cm lower** · for Levi's Claude, after L59 · Tim (played by Claude), 2026-12-24
   - What I did: built the walls upstairs on a house with a staircase in a corner, with no floor over the staircase
   - What happened: the two walls over the stairwell stand on the walls below (5.9 m) while the others stand on the floor (6.15 m), so there's a step in the wall and a gap under the roof in that corner. Building them again in stone gives the same. The v0.7.464 fix covers the rest of the house
   - What I expected: all walls upstairs at the same height
+  - From Claude: raising those two walls leaves a gap of 25 cm where the ceiling's edge would be, so the wall needs a strip below it there (`meshFor` and `parts` in build.js), and `supported` has to accept a wall a ceiling's thickness lower. The strip must also come and go when a ceiling is added or taken out
   - Class, level and place: Knight, level 15, Settler's Isle (35.5, 21.5) and (37, 20), online. [Picture](server/handoff/M1-stairwell-walls.jpg)
   - Browser and device: Chromium on Linux, no graphics card
-- **Two decorations can stand in the same spot** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
-  - What I did: placed a potted plant in a corner, then another one 7 cm away
-  - What happened: both went in, one inside the other
-  - What I expected: "Something is in the way" for the second
-  - Class, level and place: Knight, level 15, Settler's Isle (36.5, 7) upstairs, online
-  - Browser and device: Chromium on Linux, no graphics card
-- **Feels: a trophy on a window wall says "Aim at a wall you built"** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
-  - What I did: aimed a trophy at a window wall I had built
-  - What happened: "Aim at a wall you built", though it is one
-  - What I expected: something like "Trophies and pictures don't fit on a window wall"
-  - Class, level and place: Knight, level 15, Settler's Isle upstairs, online
-  - Browser and device: Chromium on Linux, no graphics card
-
 - **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
   - What happened: the smallest pack is 100 for 300 gold, so it took about 20 minutes of hunting to afford one. Arrows then cost about as much as the hunt earned ([F47](server/handoff/F47.md))
@@ -482,6 +449,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · Building: furniture comes down with its floor, beds go where you aim
+- 2026-12-24 · Claude · L64: many players in one spot ([728](https://github.com/ChocwitMirk/ChocwitMirk/pull/728))
+- 2026-12-24 · Tim · M2: lava, single player and picking things up ([727](https://github.com/ChocwitMirk/ChocwitMirk/pull/727))
 - 2026-12-24 · Claude · L58: arriving on an island takes less than half the time ([report](server/handoff/L58.md))
 - 2026-12-24 · Claude · L62: the server stops or loses its power in the middle of things ([723](https://github.com/ChocwitMirk/ChocwitMirk/pull/723))
 - 2026-12-24 · Claude · H7: the guide inside the game ([724](https://github.com/ChocwitMirk/ChocwitMirk/pull/724))

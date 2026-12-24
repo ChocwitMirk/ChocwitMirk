@@ -191,7 +191,7 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   // (and put back there every two seconds: now and then it went for someone instead)
   let placed = 0;
   await until('it stole', () => {
-    if (!one.carrying && Date.now() - placed > 2000) { placed = Date.now(); Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 }); }
+    if (!one.carrying && Date.now() - placed > 2000) { placed = Date.now(); Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0, aggro: false }); }
     return one.carrying;
   });
   // (held back until Anna has it, or the raid is over the moment its last raider dies)
