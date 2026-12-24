@@ -24,7 +24,7 @@ export function weaponKind(game, vocation, w) {
   if (!w || w.use === 'fish' || classOnly(vocation, w)) return k;
   if (w.weaponType === 'wand') k = 'wand';
   else if (HANDS.has(w.id)) return 'stone';
-  else if (w.weaponType === 'distance') k = /bow/.test(w.name) ? 'bow' : 'spear';
+  else if (w.weaponType === 'distance') k = game['app/data/ammo.js'].ammoKindOf(w) ? 'bow' : 'spear';
   else if (['sword', 'axe', 'club'].includes(w.weaponType)) k = w.weaponType + (w.slotType === 'two-handed' ? '2' : '');
   return P[k] ? k : 'fist';
 }

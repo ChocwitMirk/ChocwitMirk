@@ -6158,13 +6158,13 @@ const AMMO_GOODS = AMMO.map((a) => ({ id: a.id, name: a.name, kind: 'ammo', icon
 function ammoKindOf(w) {
   if (!w || w.weaponType !== 'distance') return '';
   const n = w.name || '';
-  if (/crossbow|bolter|arbalest|devileye|ironworker/i.test(n)) return 'bolt';
+  if (/crossbow|bolter|arbalest|devileye|ironworker|thorn spitter/i.test(n)) return 'bolt';
   if (/bow/i.test(n)) return 'arrow';
   return '';
 }
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
-const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2 };
-const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105 };
+const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
+const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
 
 // The reference's hit chance (weapons.cpp WeaponDistance::useWeapon) for a distance in tiles (a tile is about a metre
 // here) and a distance skill. max 90: two-handed (bows, crossbows); 75: thrown (spears, stars, knives); 100: hawkeye.
@@ -6790,7 +6790,7 @@ function iconOf(it) {
   if (w === 'sword') return '🗡️';
   if (w === 'axe') return '🪓';
   if (w === 'club') return '🔨';
-  if (w === 'distance') return /bow|crossbow/.test(n) ? '🏹' : '🔱';
+  if (w === 'distance') return /bow|bolter|arbalest|devileye|ironworker|thorn spitter/.test(n) ? '🏹' : '🔱';
   if (w === 'wand') return /rod/.test(n) ? '🌿' : '🪄';
   if (w === 'shield') return /spellbook/.test(n) ? '📕' : '🛡️';
   return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || '📦';
@@ -26663,6 +26663,7 @@ __M["app/game/combat-controller.js"] = (() => {
 // It owns no animation (view/combat.js does) and no damage (main.js resolves
 // hits), so the same controller works for any class or weapon set.
 const { MOVES, ATTACK_PROFILES, COMBO_GAP } = __M["app/data/attacks.js"];
+const { ammoKindOf } = __M["app/data/ammo.js"];
 const STONE_THROW = { L: 'stoneThrow', H: 'stoneThrow' };   // v0.7.145
 
 class CombatController {
@@ -26681,7 +26682,7 @@ class CombatController {
     if (!w) return 'fist';
     if (w.weaponType === 'wand') return 'wand';
     if (w.id === 1294 || w.id === 2111) return 'stone';   // v0.7.145: small stones: every class can throw them (the fists of distance fighting); v0.7.315: snowballs
-    if (w.weaponType === 'distance') return /bow/.test(w.name) ? 'bow' : 'spear';
+    if (w.weaponType === 'distance') return ammoKindOf(w) ? 'bow' : 'spear';   // v0.7.483: the arbalest, the chain bolter... shoot too, though no "bow" is in their name
     // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
     return ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType + (w.slotType === 'two-handed' ? '2' : '') : 'fist';
   }
@@ -50559,7 +50560,7 @@ function hasSword() {
   const w = inv.equipped('weapon');
   return !!(w && (['sword', 'axe', 'club'].includes(w.weaponType) || (w.weaponType === 'distance' && !isBow(w))));
 }
-const isBow = (w) => !!(w && w.weaponType === 'distance' && /bow/.test(w.name));
+const isBow = (w) => !!ammoKindOf(w), isCrossbow = (w) => ammoKindOf(w) === 'bolt';
 function hasBow() { return isBow(inv.equipped('weapon')); }
 // the element a wand or rod channels, from its name (wand of vortex: energy, snakebite rod: earth...)
 function weaponElement(w) {
@@ -60995,7 +60996,7 @@ function setFpWeapon(w) {
   if (fpView && fpView.id === id) return;
   if (fpView) { fpScene.remove(fpView.obj); fpView = null; }
   if (!id) return;
-  const xb = /crossbow/.test(w.name), m = (rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
+  const xb = isCrossbow(w), m = (rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
   if (!m) return;
   const hb = heldBow(m, xb), C = xb ? FPV.xbow : FPV.bow;
   if (xb) hb.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // its front (+z) away from you (-z)
@@ -62443,18 +62444,17 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
     const t = w.weaponType;
     const el = weaponElement(w);
     const make = t === 'sword' ? GEAR.sword : t === 'axe' ? GEAR.axe : t === 'club' ? GEAR.club
-      : t === 'distance' ? (/crossbow/.test(w.name) ? GEAR.crossbow : /bow/.test(w.name) ? GEAR.bow : GEAR.spear)
+      : t === 'distance' ? (isCrossbow(w) ? GEAR.crossbow : isBow(w) ? GEAR.bow : GEAR.spear)
       : /rod/.test(w.name) ? () => GEAR.rod(el) : () => GEAR.wand(el);
     // the uploaded weapon models when they're loaded (orc blades, tools pack bow, spears, knives); else the built-in ones
     const m = w.id === SMALL_STONE ? handStone() : w.id === SNOWBALL ? handStone(true) : hasMelee(w) ? meleeLib().model(w.name) : rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w)) || make();   // v0.7.145: a small stone in the hand (v0.7.315: or a snowball)
     // v0.7.182 (distance): a bow goes in the left hand, sized to you, and the combat view holds and draws it
     if (fight && isBow(w)) {
-      const xb = /crossbow/.test(w.name), hb = heldBow(m, xb);
+      const xb = isCrossbow(w), hb = heldBow(m, xb);
       rig.attach(xb ? 'main_hand' : 'off_hand', hb);
       fight.bowObj = hb;
       if (fight === combat) try { setFpWeapon(w); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
-    } else if (rangedKind(w) === 'xbow') rig.attach('main_hand', heldBow(m, true));   // the arbalest and others without "bow" in their name: held like a crossbow
-    else rig.attach('main_hand', m && FLAMING.test(w.name) ? fireBlade(m) : m);
+    } else rig.attach('main_hand', m && FLAMING.test(w.name) ? fireBlade(m) : m);
     // Fred's Claude (M121): a wand or rod: the combat view casts with it (its own pose, the charge at its tip)
     if (fight && t === 'wand') { fight.castObj = m; fight.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; fight.castEl = el; }
   }
@@ -63629,7 +63629,7 @@ function shotRange(move) {
 // v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
 const BOW_REACH = 3;
 function shotCooldown(move) {
-  const w = inv.equipped('weapon'), xb = !!(w && /crossbow/.test(w.name));
+  const w = inv.equipped('weapon'), xb = isCrossbow(w);
   if (move.shot === 'bow') return move.heavy ? SHOTS.bow.heavyCd : xb ? SHOTS.bow.xbowCd : SHOTS.bow.cd;
   if (move.shot === 'wand') return move.heavy ? SHOTS.wand.heavyCd : SHOTS.wand.cd;
   return move.stone ? SHOTS.stone.cd : SHOTS.throw.cd;
