@@ -42212,9 +42212,9 @@ return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUI
 
 // ===== app/game/lava-edge.js
 __M["app/game/lava-edge.js"] = (() => {
-// L48: whoever dies in lava leaves their things at its edge, where they can be reached. The page and the server
+// L48: whoever dies in lava leaves their things at its edge, where they can be reached. L55: over deep water, on the shore. The page and the server
 // (server/src/hazards.mjs) both use this.
-const { findStandSpot } = __M["app/game/zones.js"];
+const { findStandSpot } = __M["app/game/zones.js"], { MOVE } = __M["app/sim/config.js"];
 
 const FAR = 60, ROOM = 0.6;   // metres: how far to look, and how far from the lava you can stand to pick things up
 
@@ -42233,7 +42233,54 @@ function lavaEdge(world, area, at, inLava) {
   return null;
 }
 
-return { get lavaEdge() { return lavaEdge; } };
+// L55: the same for the sea, where nobody can swim: things lost there wash up at the nearest shore
+const SEA = 1500, STEP = 2, TIDE = 1.2;   // metres: how far to look, how closely, and how much higher than the sea they may lie
+const LAND = 3000, BODY = 0.26;           // a beach leads somewhere when you can walk over so many square metres from it
+/** the nearest shore you can stand on from the deep water at `at`, or null when they can be reached where they are: on land, on
+ *  a dock or a boat, in shallow water, or in a place where you may swim */
+function shore(world, area, at) {
+  const off = (x, z, y) => world.isDeepWater(x, z, y) && !(world.inSwimZone && world.inSwimZone(x, z));
+  if (!world.isDeepWater || !off(at.x, at.z, at.y) || (world.isUnder && world.isUnder(at.x, at.z, at.y + 0.5))) return null;
+  const T = world.terrain, on = (x, z) => !T.n || (x > T.x0 && z > T.z0 && x < T.x0 + (T.n - 1) * T.cs && z < T.z0 + (T.n - 1) * T.cs);
+  const stand = (x, z) => {
+    if (!on(x, z)) return null;
+    const g = world.terrainHeight(x, z), sea = world.waterAt(x, z);
+    if (world.isDeepWater(x, z) || !(g > sea - 0.3 && g < sea + TIDE)) return null;
+    const s = findStandSpot(world, x, z, { y: g, area, allowRoof: true, maxR: 0.01 });
+    return s.fallback || Math.abs(s.y - g) > 0.3 ? null : { x: s.x, y: s.y, z: s.z };
+  };
+  const free = (x, z, y) => ![...world.nearRect(x - BODY, z - BODY, x + BODY, z + BODY)].some((b) => b.max[1] > y + 0.55 && b.min[1] < y + 1.8
+    && b.max[0] > x - BODY && b.min[0] < x + BODY && b.max[2] > z - BODY && b.min[2] < z + BODY);
+  // not a strip of sand between cliffs and rocks, or a rock in the sea
+  const cut = new Set(), leads = ({ x, z }) => {
+    const i0 = Math.round(x), j0 = Math.round(z), key = (i, j) => i * 100003 + j, seen = new Set([key(i0, j0)]), todo = [[i0, j0, world.terrainHeight(i0, j0)]], steep = MOVE.maxSlopeDeg * Math.PI / 180;
+    if (cut.has(key(i0, j0))) return false;
+    while (todo.length && seen.size < LAND) {
+      const [i, j, h] = todo.pop();
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = key(i + a, j + b);
+        if (seen.has(k) || !on(i + a, j + b)) continue;
+        const g = world.surfaceAt(i + a, j + b, h + 0.6);
+        if (g.slope <= steep && Math.abs(g.h - h) < 0.9 && !world.isDeepWater(i + a, j + b) && free(i + a, j + b, g.h)) { seen.add(k); todo.push([i + a, j + b, g.h]); }
+      }
+    }
+    if (seen.size >= LAND) return true;
+    for (const k of seen) cut.add(k);
+    return false;
+  };
+  let any = null;
+  for (let r = STEP; r <= SEA; r += STEP) {
+    const n = Math.max(8, Math.round(r * Math.PI * 2 / STEP));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, s = stand(at.x + Math.cos(a) * r, at.z + Math.sin(a) * r);
+      if (s && leads(s)) return s;
+      any ||= s;
+    }
+  }
+  return any;
+}
+
+return { get lavaEdge() { return lavaEdge; }, get shore() { return shore; } };
 })();
 
 // ===== app/game/map-spawns.js
@@ -49819,7 +49866,7 @@ const { convertCmworld } = __M["app/sim/cmworld.js"];
 const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
-const { lavaEdge } = __M["app/game/lava-edge.js"];
+const { lavaEdge, shore } = __M["app/game/lava-edge.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
 const { floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
@@ -57540,7 +57587,7 @@ function attachWorldSystems(key) {
     const d = inv.L && inv.L.bodyDue;
     if (d && !health.dead) {
       delete inv.L.bodyDue; inv.save();
-      const tell = () => (hud.started ? hud.toast(`Just before you left you were killed by ${d.killer.name}.${d.exp ? ` You lost ${d.exp} experience.` : ''} ${wakeUpLosses(d.pack, d.equip, key, d.area)}`, 10) : setTimeout(tell, 1500));
+      const tell = () => (hud.started ? hud.toast(`Just before you left you were killed by ${d.killer.name}.${d.exp ? ` You lost ${d.exp} experience.` : ''} ${wakeUpLosses(d.pack, d.equip, key, d.area, d.washed)}`, 10) : setTimeout(tell, 1500));
       if (d.equip) setTimeout(tell, 1500);   // L48: nobody has told you yet
       return makePlayerCorpse(d.area, d.x, d.y, d.z, d.facing, d.killer, d.lost);
     }
@@ -57746,8 +57793,9 @@ function onPlayerDeath(by, what) {
     if (bless) L.bless = [];
     inv.changed(); updateGear();
   }
-  // L48: out of lava your body ends up at the edge, where you can reach it
-  const {x,y,z} = lavaEdge(world, areaKey, ctrl.pos, (P) => hazardAt(P)?.kind === 'lava') || ctrl.pos, facing=ctrl.facing, area=areaKey;
+  // L48: out of lava your body ends up at the edge, where you can reach it. L55: and out of deep water on the nearest shore
+  const beach = lost.length ? shore(world, areaKey, ctrl.pos) : null, washed = !!beach;
+  const {x,y,z} = beach || lavaEdge(world, areaKey, ctrl.pos, (P) => hazardAt(P)?.kind === 'lava') || ctrl.pos, facing=ctrl.facing, area=areaKey;
   const lines = [`You were killed by ${killer.name}.${pvpLine}`];
   if (pen.protectedLevel) lines.push(`Below level ${PROTECT_LEVEL} you lose nothing.`);
   else {
@@ -57757,7 +57805,7 @@ function onPlayerDeath(by, what) {
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
   // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
-  inv.L.bodyDue = { area, x, y, z, facing, killer, lost, exp: pen.protectedLevel ? 0 : pen.exp, pack: lostPack, equip: lostEquip };
+  inv.L.bodyDue = { area, x, y, z, facing, killer, lost, exp: pen.protectedLevel ? 0 : pen.exp, pack: lostPack, equip: lostEquip, washed };
   if (inv.data.lastSpot) inv.data.lastSpot = { area: inv.data.lastSpot.area };   // and you get up at the start of the area, not where you fell
   inv.save();
   const due = inv.L;
@@ -57771,13 +57819,13 @@ function onPlayerDeath(by, what) {
     ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
     getUp();
     health.safeUntil = performance.now() / 1000 + CLEAR_SECS + SAFE_SECS;
-    if (!pen.protectedLevel) setTimeout(() => hud.toast(wakeUpLosses(lostPack, lostEquip, areaKey, area), 10), 1200);
+    if (!pen.protectedLevel) setTimeout(() => hud.toast(wakeUpLosses(lostPack, lostEquip, areaKey, area, washed), 10), 1200);
   }, DEATH_SECS * 1000);
 }
 // v0.7.293 (Tim, L: "when you die, it needs to tell you what you lost when you spawn back in/ wake up in the temple. it doesnt say
 // every time in your bag/backpack it just says you lost your backpack. if you lost an armor piece or anything else on your
 // equipment list it will tell you and say to hurry back to your body to retrieve your stuff"): said when you get up
-function wakeUpLosses(pack, equip, area, fell = area) {
+function wakeUpLosses(pack, equip, area, fell = area, washed = false) {
   const where = area === 'rookgaard' || area === 'mainland' ? 'You wake up in the temple.' : 'You wake up.';
   const things = [];
   if (pack) {
@@ -57787,8 +57835,10 @@ function wakeUpLosses(pack, equip, area, fell = area) {
   for (const id of equip) { const it = itemById(id); things.push(it ? (/^(a|an|the) /i.test(it.name) ? it.name : `your ${it.name}`) : 'a piece of your equipment'); }
   if (!things.length) return `${where} You kept all your things.`;
   const list = things.length === 1 ? things[0] : things.slice(0, -1).join(', ') + ' and ' + things[things.length - 1];
+  const many = things.length > 1 || pack;
+  if (ONLINE && washed) return `${where} You lost ${list}. ${many ? 'They' : 'It'} washed up on the shore nearest to where you fell, and anyone can take ${many ? 'them' : 'it'}.`;   // L55
   if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell: ${things.length > 1 || pack ? 'they lie' : 'it lies'} on the ground, and anyone can take ${things.length > 1 || pack ? 'them' : 'it'}.`;
-  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`} to get ${things.length > 1 || pack ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
+  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`}${washed ? ' (it washed up on the shore nearest to where you fell)' : ''} to get ${things.length > 1 || pack ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
@@ -59580,7 +59630,7 @@ if (ONLINE) {
     if (!lost.protectedLevel) {
       const items = Array.isArray(lost.items) ? lost.items : [], worn = items.filter((it) => it.worn), bag = items.filter((it) => !it.worn && !it.pack), area = areaKey;
       const pack = lost.backpack ? { things: bag.length, gold: 0, pack: (items.find((it) => it.pack) || {}).id || null } : null;
-      setTimeout(() => hud.toast(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), area), 10), 1200);
+      setTimeout(() => hud.toast(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), area, area, lost.washed === true), 10), 1200);
     }
   };
   // melee: the nearest creature or player in the swing (players only where fights are allowed); the server checks the reach and rolls the damage

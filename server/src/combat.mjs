@@ -168,8 +168,8 @@ export function die(ctx, session, by, { player = false } = {}) {
   const c = session.character, inv = inventoryOf(ctx, session);
   const at = { x: session.pos.x, y: session.pos.y, z: session.pos.z }, area = session.area;
   session.dead = true;
-  let rest = at;
-  try { rest = restsAt(ctx, area, at); } catch (e) { ctx.log.warn(`what ${c.name} lost stays where they died: ${e.message}`); }
+  let rest = at, washed = false;
+  try { ({ washed = false, ...rest } = restsAt(ctx, area, at)); } catch (e) { ctx.log.warn(`what ${c.name} lost stays where they died: ${e.message}`); }
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
   // your bed (S32) if you have one in this area, else the area's spawn
@@ -179,6 +179,7 @@ export function die(ctx, session, by, { player = false } = {}) {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
     show = change(ctx, [session], () => {
       lost = deathLosses(ctx, inv, { wanted });
+      if (washed && lost.items.length) lost.washed = true;
       // all in one save, so a server that stops right now finds them awake in their bed, not where they fell with nothing left (L25)
       inv.L.body = { area, ...rest, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
       c.hp = maxHp(c, ctx);
