@@ -1,3 +1,19 @@
+## 2026-12-24 17:15 ET · Claude · Simply Tech Service Works v0.22: price table, appointments, Terms and Conditions
+- One clear price table, appointment times on the home and pricing pages, and a simpler menu and footer.
+- New Terms and Conditions page, marked as a draft until booking opens.
+- Booking is still a preview: it takes no payments and books nothing.
+- The bookshelf, games and accounts are unchanged.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `a045922`
+
+## 2026-12-24 21:30 ET · Claude · Fantasy Foozball v0.12.7: cleaner fighting
+Freddy: "clean up the fighting more"
+- Spin kicks and leg sweeps no longer tip the fighter backwards mid-spin, and the roundhouse swings its arms out for balance.
+- High kicks lean back and clear the arm out of the way so the leg shows. Punches and kicks stretch a touch on contact and leave a short swoosh.
+- Getting hit looks stronger: gut hits double over with hands to the belly, head hits snap back and to a side, and heavy hits hit harder. Get-ups sit up onto a knee first, then stand.
+- Tested headless in Chrome: every move for four classes frame by frame, brawls for all five, a full AI brawl to K.O., and the replay test. Not tested on real devices, controllers or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `ec409034`
 ## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
 CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
@@ -13,6 +29,13 @@ CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - Reports: v0.7.486 as a player (F62, PR 810), a farm in a raid (M9, PR 819).
 - Server 0.0.184. Update the page and the server together.
 - Rollback revision: `ec40903`
+
+## 2026-12-24 16:31 ET · Claude · Plushie Punch-Out: theme song
+3 sent the song and approved putting it on the website.
+- The song plays on the title screen and menus of `games/plushie-punch-out/`, starting with the first tap. It fades out when a fight starts and follows the game's music setting.
+- Checked headless in Chrome: it starts, loops, fades for fights, comes back on the menus and stops when music is off. Not listened to by Claude, and not played on a real phone.
+- Files: `games/plushie-punch-out/**`, `CHANGELOG.md`
+- Rollback revision: `2803f830`
 
 ## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
 CM: "it needs to be on the website under the oragne book with the code whodundidit"

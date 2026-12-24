@@ -1,3 +1,10 @@
+# v0.22 — 2026-12-24
+- One price table, appointment times on the home and pricing pages, simpler menu and footer, clearer help answers.
+- New Terms and Conditions page (`terms.html`; `policies.html` forwards to it). Owner decisions: no liability for damage, and no return, redo or warranty visits. Marked as a draft until booking opens and a lawyer has reviewed it.
+- Sample reviews, concept gallery, demo account, sample business plans and learning center are no longer linked. The files are kept.
+- Booking is still a preview: no payments, no real appointments.
+- Rollback: a045922.
+
 # v0.21 — 2026-12-24
 - Added `office.html`, a doorway to the owner's password-protected print room on the booking server. It holds nothing private.
 - Owner decisions: regular visits Sunday and Monday only, 9 AM to 6 PM; emergency evenings Tuesday-Friday after 6 PM for $100 extra, not guaranteed; $99 is non-refundable once we have gone to the location and the job is rescheduled or canceled; call before leaving, call again at the door, leave a slip, photograph it.
