@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.180 (2026-12-24)
+
+- A normal server stop leaves nobody lying outside, as after a crash. Whoever signs off outside themselves still leaves a body. (Q42, PR 771)
+- The arbalest, chain bolter, devileye, ironworker and thorn spitter shoot bolts.
+
 ## 0.0.179 (2026-12-24)
 
 - The game page on a phone (L66), and more tests. The server itself hasn't changed.
