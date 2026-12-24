@@ -37863,9 +37863,8 @@ const MOUTH_STONES = [
   [4.3, 0, -0.5, 0.85], [-4.2, 0, -0.3, 0.95], [3.3, 0, 0.15, 0.6], [-3.2, 0, 0.2, 0.5],
 ];
 const MOUTH_BACK = [[2.1, 0.75, -3.8, 1.85], [-2.1, 0.75, -3.8, 1.9], [0, 1.55, -4, 2.05], [0, 0.3, -5.3, 1.9], [3.2, 0, -3.4, 1.4], [-3.2, 0, -3.4, 1.4]];   // on open ground: a mound behind it
-function caveMouth(o, world) {
-  const { stoneGeometry, stoneMaterial, tunnelGeometry, tunnelMaterial, groundTint } = __M["app/view/weathered-stone.js"];
-  const g = new THREE.Group(); g.name = o.assetId || 'cave mouth';
+/** Where a cave mouth stands and looks: { X, Y, Z, yaw, k its size, steep, lean, fwd, face: how far before 0, 0, 0 the opening is } */
+function mouthFrame(o, world) {
   const ground = (x, z) => { const h = world.terrainHeight ? world.terrainHeight(x, z) : NaN; return Number.isFinite(h) ? h : o.position[1]; };
   const Y = o.position[1], k = o.scale[0] || 1;
   let X = o.position[0], Z = o.position[2];
@@ -37877,12 +37876,29 @@ function caveMouth(o, world) {
   const up = rise(-4) - rise(0), steep = up > 2.5, lean = steep ? Math.min(0.65, 4 / up) : 0, fwd = steep ? 1 : 0;
   // placed inside the cliff (the dwarven mines): out to its face, or only a few stones would show
   if (steep) { let d = 0; while (d < 5 && rise(d) > Y + 0.6) d += 0.25; if (d) d += 0.7; X += Math.sin(yaw) * d; Z += Math.cos(yaw) * d; }
+  return { X, Y, Z, yaw, k, steep, lean, fwd, face: steep ? 0.24 : -1.3 };
+}
+/** The cave mouth whose opening is right by x, z (stairs down stand there: main.js), or null. */
+function mouthAt(world, x, z) {
+  const map = world && (world.rook || world.home);
+  for (const o of (map && map.meta && map.meta.libraryObjects) || []) {
+    if (!CAVE_MOUTH.test(o.part >= 0 ? o.lib + '#' + o.part : o.lib) || Math.hypot(o.position[0] - x, o.position[2] - z) > 4) continue;
+    const f = mouthFrame(o, world), d = f.face * f.k;
+    if (Math.hypot(f.X + Math.sin(f.yaw) * d - x, f.Z + Math.cos(f.yaw) * d - z) < 2.4) return f;
+  }
+  return null;
+}
+function caveMouth(o, world) {
+  const { stoneGeometry, stoneMaterial, tunnelGeometry, tunnelMaterial, groundTint } = __M["app/view/weathered-stone.js"];
+  const g = new THREE.Group(); g.name = o.assetId || 'cave mouth';
+  const ground = (x, z) => { const h = world.terrainHeight ? world.terrainHeight(x, z) : NaN; return Number.isFinite(h) ? h : o.position[1]; };
+  const { X, Y, Z, yaw, k, steep, lean, fwd, face } = mouthFrame(o, world);
   const frame = new THREE.Matrix4().compose(new THREE.Vector3(X, Y, Z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(k, k, k));
   // the opening: a tunnel going in, in the shape of the arch. On open ground it stands between the stones, on a cliff just before its face
   const mix = __M["app/view/ground-tex.js"].groundMixAt(X, Z), soil = groundTint(mix, NaN, 0, new THREE.Color());
   const hole = new THREE.Mesh(tunnelGeometry(steep ? 3 : 3.3, soil), tunnelMaterial());
   hole.matrixAutoUpdate = false;   // it leans: more than a position, a turn and a size can say
-  hole.matrix.multiplyMatrices(frame, new THREE.Matrix4().makeShear(0, 0, 0, -lean, 0, 0).setPosition(0, 0, steep ? 0.24 : -1.3));
+  hole.matrix.multiplyMatrices(frame, new THREE.Matrix4().makeShear(0, 0, 0, -lean, 0, 0).setPosition(0, 0, face));
   hole.receiveShadow = true; g.add(hole);
   // the stones, one mesh for each shape
   const snow = /\bice\b/i.test(o.name || ''), kinds = [[], [], [], [], []], tint = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -37961,7 +37977,7 @@ async function attachLibraryObjects(world, group) {
   return result;
 }
 
-return { get PACK_BASES() { return PACK_BASES; }, get libraryInfo() { return libraryInfo; }, get attachLibraryObjects() { return attachLibraryObjects; } };
+return { get PACK_BASES() { return PACK_BASES; }, get libraryInfo() { return libraryInfo; }, get attachLibraryObjects() { return attachLibraryObjects; }, get mouthAt() { return mouthAt; } };
 })();
 
 // ===== app/view/fishing.js
@@ -48461,7 +48477,7 @@ const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["ap
 const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
 const { attachEditorObjects, hasEditorAsset } = __M["app/view/editor-objects.js"];
-const { attachLibraryObjects } = __M["app/view/library-objects.js"];
+const { attachLibraryObjects, mouthAt } = __M["app/view/library-objects.js"];
 const { Fishing, makeRod } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones, scatterSmallStones, smallStoneMesh, SMALL_STONE } = __M["app/view/pebbles.js"];
@@ -56399,11 +56415,13 @@ function placeCaveWays() {
     if (CAVE_WAYS[id]?.role === 'in' && !list.some(w => w.a?.[0] === x && w.a?.[1] === z)) list.push({a:[x,z,y,id,yaw]});
   }
   const put = (q, top) => {
-    const [x, z, y, id, yaw] = q, m = makeLandmark(id);
+    // CM about the stairs in a cave mouth: "glitched into the rock". They were a stairwell's wooden frame lying on the slope. The
+    // tunnel is drawn in the mouth itself now (weathered-stone.js), and you walk into that
+    const [x, z, y, id, yaw0] = q, mouth = top && id === 410 ? mouthAt(world, x, z) : null, yaw = mouth ? mouth.yaw : yaw0, m = mouth ? new THREE.Group() : makeLandmark(id);
     m.position.set(x, y, z); m.rotation.y = yaw || 0; m.userData.keep = true; m.userData.surface = top; areaGroup.add(m);   // the ones up top hide underground
     if (top && CAVE_WAYS[id]?.way === 'drop') fitWay(m,yaw || 0,y);
     if (!top && CAVE_WAYS[id]?.rope) fitFloor(m, yaw || 0, y);   // v0.7.125: the rope spot lies on the cave floor like a blanket
-    return { x, z, y:m.position.y, id, yaw: yaw || 0, model: m, top };
+    return { x, z, y:m.position.y, id, yaw: yaw || 0, model: m, top, mouth };
   };
   for (const w of list) {
     if (!Array.isArray(w?.a) || CAVE_WAYS[w.a[3]]?.role !== 'in') continue;
@@ -56470,10 +56488,11 @@ function travelWay(w, down, say) {
   if (down) spot = w.b.id === 384 ? waySpot(w.b, 0) : w.b.id === 1385 ? waySpot(w.b, 1.8) : waySpot(w.b, 0.9);
   else spot = w.def.way === 'walk' ? waySpot(w.a, 2.0, true) : waySpot(w.a, 1.5, true);   // in front of the stairs first
   for (const q of caveWays) q.cool = now + 1500;                  // no falling straight back in
+  if (!down) w.left = false;
   const face = down ? (w.b.id === 384 ? ctrl.facing : w.b.yaw) : (w.def.way === 'walk' ? w.a.yaw : ctrl.facing);
   ctrl.reset(spot, face); prev = ctrl.snapshot(); rig.pivotInit = false;
   runeFx.puff(spot.x, spot.y + 0.2, spot.z, [0x8a6a44, 0x6a4a2a, 0x4a3420], 0, 0.5, 0.8);
-  const how = down ? ({ drop: 'You fall down the hole.', use: w.a.id === 430 ? 'You climb down through the sewer grate.' : 'You climb down the ladder.', walk: 'You go down the stairs.' })[w.def.way]
+  const how = down ? ({ drop: 'You fall down the hole.', use: w.a.id === 430 ? 'You climb down through the sewer grate.' : 'You climb down the ladder.', walk: w.a.mouth ? 'You go down into the cave.' : 'You go down the stairs.' })[w.def.way]
     : w.b.id === 384 ? 'You climb up with your rope.' : w.b.id === 1386 ? 'You climb up the ladder.' : 'You go up the stairs.';
   hud.toast(say || how, 1.4);
 }
@@ -56558,7 +56577,7 @@ function caveWayContext(P) {
     return { label: w.b.id === 1385 ? 'Go up the stairs' : 'Climb up the ladder', run: () => travelWay(w, false) };
   }
   if (def.way === 'use') return { label: w.a.id === 430 ? 'Climb down the sewer grate' : 'Climb down the ladder', run: () => travelWay(w, true) };
-  if (def.way === 'walk') return { label: 'Go down the stairs', run: () => travelWay(w, true) };
+  if (def.way === 'walk') return { label: w.a.mouth ? 'Go down into the cave' : 'Go down the stairs', run: () => travelWay(w, true) };
   if (wayOpen(w) && !w.b) return null;
   if (def.tool === 'dig' && !wayOpen(w) && !shovel) return null;
   if (wayOpen(w)) return null;
@@ -56582,7 +56601,12 @@ function updateCaveWays() {
     if (!w.b || now < w.cool) continue;
     const dA = Math.hypot(P.x - w.a.x, P.z - w.a.z), dyA = P.y - w.a.y;
     if (w.def.way === 'drop' && wayOpen(w) && dA < 0.45 && dyA > -0.6 && dyA < 0.9) { travelWay(w, true); return; }
-    if (w.def.walkIn) {                                           // v0.7.115: step into the ladder hole or the stairwell and down you go
+    if (w.a.mouth) {                                              // into a cave mouth, anywhere across its opening
+      const f = w.a.mouth, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = (P.x - f.X) * c - (P.z - f.Z) * s, lz = (P.x - f.X) * s + (P.z - f.Z) * c - f.face * f.k;
+      const inside = Math.abs(lx) < 2 * f.k && lz < 0.5 && lz > -1.6 * f.k && Math.abs(dyA) < 1.8 && dA < 2.8;   // 2.8: the server lets you go down from 3 m
+      if (!inside) w.left = true;                                 // coming out, you have to be out before you can go in again
+      else if (w.left !== false) { travelWay(w, true); return; }
+    } else if (w.def.walkIn) {                                           // v0.7.115: step into the ladder hole or the stairwell and down you go
       const [hw, z0, z1] = w.def.walkIn, c = Math.cos(w.a.yaw), s = Math.sin(w.a.yaw), lx = (P.x - w.a.x) * c - (P.z - w.a.z) * s, lz = (P.x - w.a.x) * s + (P.z - w.a.z) * c;
       if (Math.abs(lx) < hw && lz > z0 && lz < z1 && Math.abs(dyA) < 1) { travelWay(w, true); return; }
     }
