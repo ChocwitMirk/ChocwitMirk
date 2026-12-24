@@ -94,13 +94,14 @@ const there = (ctx, session, S) => friends(ctx, session, S).filter((s) => s.area
 
 /** warn the friends who weren't warned yet, also those who come while it counts down */
 function warnFriends(ctx, session, S) {
-  const { type, at } = S.raid.s.pending, T = ctx.game['app/game/raids.js'].RAID_TYPES[type], whose = session.character.name;
+  const { RAID_TYPES, raidAim } = ctx.game['app/game/raids.js'], { type, at, away } = S.raid.s.pending, T = RAID_TYPES[type], whose = session.character.name;
+  const aim = raidAim(type, whose, away);
   const secs = Math.max(0, Math.round((at - Date.now()) / 1000));
   for (const s of friends(ctx, session, S)) {
     if (S.told.has(s)) continue;
     S.told.add(s); S.heard.add(s.character.id);
     s.send({ t: 'raid', warn: { type, secs, away: s.area !== HOME }, whose });
-    say(s, `${T.name} will reach ${whose}'s farm in ${secs > 90 ? `${Math.round(secs / 60)} minutes` : `${secs} seconds`}.${S.house?.owners.has(s.character.id) ? ' Part of that house is yours.' : ''}`);
+    say(s, `${T.name} will reach ${whose}'s farm in ${secs > 90 ? `${Math.round(secs / 60)} minutes` : `${secs} seconds`}.${aim && ' ' + aim}${S.house?.owners.has(s.character.id) ? ' Part of that house is yours.' : ''}`);
   }
 }
 /** friends who come while the raiders are here (signed in just now, came home, walked up): the horn, and how far it is (L57) */

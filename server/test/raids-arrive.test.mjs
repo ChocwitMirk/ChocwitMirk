@@ -106,3 +106,63 @@ test('raiders: when they can’t see you they still come to the house', () => {
   const M = map(), R = raid(M, 'zombie', [[30, 5]]);
   assert.ok(run(M, you({ alive: false }), 40, () => Math.hypot(R.live.list[0].x, R.live.list[0].z) < 6));
 });
+
+test('creatures: neither bite nor cast through a closed wall, only past a fence or through the open door', () => {
+  const play = (M, kind, spot, p, secs = 60) => {
+    const got = { bites: 0, spells: 0 };
+    p.onHit = () => { got.bites++; }; p.onSpellHit = () => { got.spells++; };
+    const r = M.C.spawnData(kind, ...spot); r.provoked = r.aggro = true;
+    run(M, p, secs, () => false);
+    return got;
+  };
+  for (const kind of ['Zombie', 'Dragon', 'Goblin', 'Skeleton']) for (const z of [0, 1.1]) assert.deepEqual(play(map({ tier: 'stone' }), kind, [0, 3], you({ z })), { bites: 0, spells: 0 }, `${kind}, you at ${z}`);
+  const open = map({ tier: 'stone' }); open.w.boxes.splice(open.w.boxes.indexOf(open.build.pieces[0].box), 1);
+  const a = play(open, 'Zombie', [0, 4], you());
+  assert.ok(a.bites && a.spells, 'through the open door');
+  const fence = map({ tier: 'stone' }); fence.build.pieces[0].box.max[1] = 1;
+  assert.ok(play(fence, 'Zombie', [0, 4], you()).spells, 'a spell goes over a fence');
+});
+
+test('creatures: a blow or a crowd doesn’t push one through a closed door', () => {
+  const inside = (r) => Math.abs(r.x) < HALF && Math.abs(r.z) < HALF;
+  for (let k = 0; k < 40; k++) {
+    const M = map({ tier: 'stone' }), z = HALF + 0.12 + (k % 7) * 0.05, x = (k % 10 - 5) * 0.2;
+    const r = M.C.spawnData('Zombie', x, z), q = M.C.spawnData('Zombie', x, z + 0.02);
+    if (k % 2) M.C.hit(r, 30, x, z + 1, { special: true });
+    run(M, nobody(), 1.5, () => { assert.ok(!inside(r) && !inside(q), `number ${k}`); return false; });
+  }
+});
+
+test('raids: the report says who won, and that they gave up when their time is up', () => {
+  const over = (L) => {
+    const M = map(), R = raid(M, 'zombie', []), said = [];
+    Object.assign(R, { s: { reports: [], done: [] }, save() {}, spawnWave() { this.live.wave++; } });
+    Object.assign(R.ctx, { area: () => 'island', report: (rep) => said.push(rep.outcome) });
+    Object.assign(R.live, { killed: 0, nextWave: 0, ...L(M) });
+    for (let t = 0; t < 40 && R.live; t++) { R.updateLive(1); for (const r of R.live?.list || []) if (r.carrying) r.dead = r.escaped = true; }
+    return said;
+  };
+  const zombie = (M, o) => Object.assign(M.C.spawnData('Zombie', 20, 0), o);
+  assert.deepEqual(over((M) => ({ list: [zombie(M, { dead: true })] })), ['won'], 'the last one fell');
+  assert.deepEqual(over((M) => ({ list: [zombie(M)], t: 420 })), ['timeout'], 'time is up');
+  assert.deepEqual(over((M) => ({ list: [zombie(M)], t: 420, waves: 3 })), ['timeout'], 'and no more of them come');
+});
+
+test('raids: the warning says what they want', () => {
+  const { raidAim } = modules['app/game/raids.js'];
+  assert.equal(raidAim('goblin'), 'They\'re after your chest.');
+  assert.equal(raidAim('zombie', 'Anna'), 'They\'re after Anna.');
+  for (const type of Object.keys(RAID_TYPES)) assert.match(raidAim(type), /^They .*your?\b.*\.$|^They're .*you.*\.$/);
+});
+
+test('creatures: none slips through the crack between a door and its frame', () => {
+  const inside = (r) => Math.abs(r.x) < HALF && Math.abs(r.z) < HALF - 0.05;
+  const M = map({ tier: 'stone' }), door = M.build.pieces[0].box, frame = (x0, x1) => M.w.boxes.push({ min: [x0, 0, HALF - 0.125], max: [x1, 3, HALF + 0.125] });
+  Object.assign(door, { min: [-0.54, 0, HALF - 0.05], max: [0.54, 3, HALF + 0.05] }); frame(-HALF, -0.55); frame(0.55, HALF);
+  const p = you({ x: -0.5 });
+  for (let k = 0; k < 60; k++) {   // aimed at the crack from a bit of everywhere
+    const r = M.C.spawnData('Zombie', -0.545 + (k % 11 - 5) * 0.004, HALF + 0.14 + (k % 5) * 0.1, Math.PI); r.aggro = r.provoked = true;
+    run(M, p, 4, () => { assert.ok(!inside(r), `number ${k}`); return false; }, 0.02 + (k % 4) * 0.02);
+    M.C.list.length = 0;
+  }
+});
