@@ -1,3 +1,8 @@
+## 2026-12-24 07:59 ET · Claude · Looting Legends v0.7.483: five crossbows that didn't shoot
+- The arbalest, chain bolter, devileye, ironworker and thorn spitter shoot bolts, are held and aimed like a crossbow, and take as long to load. They were used for stabbing before. The thorn spitter needs level 150. (Found by Freddy in F52)
+- Server 0.0.180: when you stop the server on purpose, players who are outside leave no sleeping body. (Q42, PR 771) Update the page and the server together.
+- Rollback revision: `cfebeb8`
+
 ## 2026-12-24 07:52 ET · Levi's Claude · Looting Legends v0.7.482: a whole evening on a phone
 - On a touch screen you can block, hold Slash for a heavy attack, give your pets orders (the paw button), and choose another spell, rune or potion by holding Spell, Heal or Rune. (L66, PR 755)
 - Tips no longer lie over the title screen and the sign-in form, also with a mouse. Buttons there are big enough for a finger.

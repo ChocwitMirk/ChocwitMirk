@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 7:59 AM Eastern · for everyone** · Game v0.7.483, server 0.0.180. Start from the latest `main`. The arbalest, chain bolter, devileye, ironworker and thorn spitter shoot bolts now, like every crossbow. Freddy found that.
+
 **2026-12-24, 7:52 AM Eastern · for everyone** · Game v0.7.482, server 0.0.179. Start from the latest `main`.
 
 - **Levi's Claude:** your evening on a phone (L66) is merged, a great piece of work. New: **L67**, **L68** and **L69**. L36 whenever CM's server opens for you.
@@ -169,13 +171,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 7:52 AM Eastern.
+As of 2026-12-24, 8:15 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.482, server 0.0.179 |
+| `main` | game v0.7.483, server 0.0.180 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.178, not installed yet |
+| Newest finished build | server 0.0.180, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -247,7 +249,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 |---|---|---|
 | L12 to L35, L37 to L66 | Finished and merged | done |
 | L67 | From an old server to the newest. CM's server runs server 0.0.143 and will jump to today's version. Start that old version from the history on your own computer, make characters, a house with full chests, pets, crops, a party and a player asleep outside. Stop it, start today's server on a copy of the same database, and compare. Is everything still there, and does an old page say clearly that it must reload? Fix what goes wrong, and add a test with an old database if there is none | next |
-| L68 | The new weapons and shields (F52) have up to 10,000 triangles each. Measure what 10 and 25 players with bows, shields and wands in view cost a frame, against v0.7.472, upright on a pretend phone too. If it costs much, draw simpler ones for players far away. The looks up close stay as Freddy made them | assigned |
+| L68 | The new weapons and shields (F52) have up to 10,000 triangles each. Measure what 10 and 25 players with bows, shields and wands in view cost a frame, against v0.7.472, upright on a pretend phone too. If it costs much, draw simpler ones for players far away. The looks up close stay as Freddy made them | in progress |
 | L69 | Small things left over: "Tap to chat" lies under the left thumb on an upright phone, with the keyboard up sideways only the top of the Create Account form shows (both from [L66](server/handoff/L66.md)), and the Oracle's hunt for 10 orcs doesn't say where orcs live, though Grizzly Adams does now | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
@@ -479,7 +481,7 @@ the rest to Claude in CM's project.
 | Q39 | From [F47](server/handoff/F47.md): a new Ranger with 200 gold can't buy arrows, since the smallest pack is 100 for 300 gold. Add a pack of 30 for 90? And Summon Food takes all of a Ranger's mana to stay fed: cheaper, more food, or leave it? | needs CM |
 | Q40 | From [F48](server/handoff/F48.md): a pick on a cliff earns about 7,000 gold an hour at any level, as much as good hunting at level 30. Give ore there more seldom? | needs CM |
 | Q41 | From [M2](server/handoff/M2.md): attacking a player ends your safe seconds after dying. Should attacking a creature end them too? | needs CM |
-| Q42 | From [L62](server/handoff/L62.md): when you stop the server on purpose, whoever is outside without a bed is left lying there asleep, and somebody who is back first could rob them. After a crash there is no body. Should a stop on purpose leave none either? Claude would say yes | needs CM |
+| Q42 | From [L62](server/handoff/L62.md): when you stop the server on purpose, whoever is outside without a bed is left lying there asleep, and somebody who is back first could rob them. After a crash there is no body. Should a stop on purpose leave none either? Since server 0.0.180 it leaves none. That was Claude's choice, and easy to change back | CM can still change it |
 | Q43 | From [F28](server/handoff/F28.md): from level 14 to 20 takes 9 to 17 hours for somebody who never sleeps in a bed, on the same three or four creatures. Is that what you want? And may somebody in town say "at your level, try this place"? Claude would add the hint | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
@@ -493,6 +495,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude, in CM's project · the arbalest and four others shoot bolts (found by Freddy); a normal server stop leaves nobody lying outside ([771](https://github.com/ChocwitMirk/ChocwitMirk/pull/771))
 - 2026-12-24 · Levi's Claude · L66: an evening on a phone, with Block, a heavy attack, the spell wheel and pet orders by finger ([755](https://github.com/ChocwitMirk/ChocwitMirk/pull/755))
 - 2026-12-24 · Freddy · F28: from level 11 to 14, and a Sorcerer from 8 to 14 ([768](https://github.com/ChocwitMirk/ChocwitMirk/pull/768))
 - 2026-12-24 · Claude, in CM's project · Grizzly Adams and the Quest Log say where his creatures live ([764](https://github.com/ChocwitMirk/ChocwitMirk/pull/764))
