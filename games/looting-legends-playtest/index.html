@@ -20399,6 +20399,73 @@ function joinWorn(root, named = false) {
   return root;
 }
 
+/** L68: what another player holds, in one piece for the whole thing: a weapon was up to 4 pieces and a shield up to 12, each drawn
+ *  again for its shadow. How rough, how much like metal and how bright each part is goes into the shape, so it looks as it did.
+ *  Glass and ice, pictures, and what has a name, userData or is hidden (a bow's string, a nocked arrow) stay as they are.
+ *  Changes `root` and returns it. */
+let oneMat = null;
+const ONE = new Map(), OWN = new Set(['ownWeapon', 'headY', 'glow']), usual = new THREE.MeshStandardMaterial();
+const SAME = ['side', 'opacity', 'alphaTest', 'transparent', 'depthWrite', 'depthTest', 'fog', 'visible', 'toneMapped', 'colorWrite', 'polygonOffset', 'wireframe', 'envMapIntensity', 'premultipliedAlpha', 'blending'];
+const plainLook = (m) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k])
+  && !Object.keys(m).some((k) => m[k] && m[k].isTexture) && Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity <= 1;
+function oneMaterial() {
+  if (oneMat) return oneMat;
+  const m = oneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'attribute vec2 aLook;\nattribute vec3 aGlow;\nvarying vec2 vLook;\nvarying vec3 vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLook = aLook; vGlow = aGlow;');
+    s.fragmentShader = 'varying vec2 vLook;\nvarying vec3 vGlow;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLook.x;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLook.y;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vGlow;');
+  };
+  m.customProgramCacheKey = () => 'one piece';
+  return m;
+}
+function onePiece(root) {
+  const sets = new Map(), idle = THREE.Object3D.prototype.onBeforeRender;
+  (function walk(o, rel) {      // rel: its place in `root`, not worked out from the world, so it's the same for everyone who holds one
+    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k))))) return;
+    const g = o.geometry, a = g && g.attributes;
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material)
+      && a.position && a.normal && !Object.keys(g.morphAttributes).length && g.drawRange.count === Infinity && (!o.material.vertexColors || (a.color && a.color.itemSize === 3))) {
+      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
+      if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push([o, rel]); }
+    }
+    for (const c of o.children) { c.updateMatrix(); walk(c, new THREE.Matrix4().multiplyMatrices(rel, c.matrix)); }
+  })(root, new THREE.Matrix4());
+  for (const list of sets.values()) {
+    if (list.length < 2) continue;
+    const id = list.map(([o, rel]) => { const m = o.material; return [shapeOf(o.geometry), m.color.getHex(), m.roughness, m.metalness, m.emissive.getHex(), m.emissiveIntensity, m.userData.glow || 0, m.flatShading, m.vertexColors, rel.elements.map((q) => q.toFixed(5))].join(); }).join(' ');
+    let geo = ONE.get(id);
+    if (!geo) { if (ONE.size > 60) ONE.clear(); ONE.set(id, geo = joinLooks(list)); }
+    const m = new THREE.Mesh(geo, oneMaterial()), f = list[0][0];
+    m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
+    for (const [o] of list) o.removeFromParent();
+    root.add(m);
+  }
+  return root;
+}
+function joinLooks(list) {
+  let n = 0; for (const [{ geometry: g }] of list) n += g.index ? g.index.count : g.attributes.position.count;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), L = new Uint8Array(n * 4), G = new Uint8Array(n * 4);
+  const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), nm = new THREE.Matrix3(); let i = 0;
+  for (const [{ geometry: g, material: m }, rel] of list) {
+    const at = g.attributes, I = g.index, c = I ? I.count : at.position.count, from = i, k = m.userData.glow || 0, e = m.emissiveIntensity; nm.getNormalMatrix(rel);
+    for (let j = 0; j < c; j++, i++) {
+      const q = I ? I.getX(j) : j;
+      v.fromBufferAttribute(at.position, q).applyMatrix4(rel).toArray(P, i * 3); v.fromBufferAttribute(at.normal, q).applyNormalMatrix(nm).toArray(N, i * 3);
+      const r = m.color.r * (m.vertexColors ? at.color.getX(q) : 1), s = m.color.g * (m.vertexColors ? at.color.getY(q) : 1), t = m.color.b * (m.vertexColors ? at.color.getZ(q) : 1);
+      C[i * 3] = r; C[i * 3 + 1] = s; C[i * 3 + 2] = t; L[i * 4] = Math.round(m.roughness * 255); L[i * 4 + 1] = Math.round(m.metalness * 255);
+      [m.emissive.r * e + r * k, m.emissive.g * e + s * k, m.emissive.b * e + t * k].forEach((w, h) => { G[i * 4 + h] = Math.min(255, Math.round(w * 255)); });
+    }
+    if (m.flatShading) for (let j = from; j < i; j += 3) {      // each triangle faces its own way
+      v.fromArray(P, j * 3); a.fromArray(P, j * 3 + 3).sub(v); b.fromArray(P, j * 3 + 6).sub(v); a.cross(b).normalize(); for (let q = 0; q < 3; q++) a.toArray(N, (j + q) * 3);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  g.setAttribute('aLook', new THREE.BufferAttribute(L, 4, true)); g.setAttribute('aGlow', new THREE.BufferAttribute(G, 4, true));
+  return g;
+}
+
 /** A big mesh of the map (the land, the caves) as squares of `size` metres that share its corners, so only those in view are drawn. Returns the pieces, or [mesh] when it's small. */
 function splitMesh(mesh, size = 64) {
   const g = mesh.geometry, I = g.index, P = g.attributes.position; if (!I || I.count < 150000) return [mesh];
@@ -20612,7 +20679,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
+return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWorn; }, get onePiece() { return onePiece; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
 })();
 
 // ===== app/view/scene.js
@@ -50277,7 +50344,7 @@ const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { ServerItems } = __M["app/net/server-items.js"];
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
-const { ViewCull, joinWorn } = __M["app/view/cull.js"];
+const { ViewCull, joinWorn, onePiece } = __M["app/view/cull.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
@@ -61842,7 +61909,7 @@ function makeMeleeLib(THREE) {
   const STEEL = st(0xcfd6e0), PALE = st(0xe6eaf0), DARK = st(0x59606b), IRON = st(0x8d95a1), GOLD = st(0xe6ab35), BRASS = st(0xc08a3c), BONE = wd(0xeae0c8);
   const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
   const lite = (p, t = 0.6) => ({ ...p, c: mix(p.c, 0xffffff, t) }), deep = (p, t = 0.35) => ({ ...p, c: mix(p.c, 0x10141c, t) });
-  const glowing = (m, k) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * ' + k.toFixed(2) + ';'); }; m.customProgramCacheKey = () => 'melee' + k; return m; };
+  const glowing = (m, k) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * ' + k.toFixed(2) + ';'); }; m.customProgramCacheKey = () => 'melee' + k; m.userData.glow = k; return m; };
   const MAT = {
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.3 }),
     plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }),
@@ -62468,6 +62535,7 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
   else if (sh && cleanShieldShape(sh)) rig.attach('off_hand', worn1('shield' + sh.id, () => heldCleanShield(sh)));   // v0.7.283: the clean, rounded shields
   else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
   if (pk) rig.attach('back', worn1('pack' + pk.id, () => wornPack(pk.id)));   // v0.7.155: no belt pouch on the hip with a backpack
+  if (rig !== hero.rig) for (const k of ['main_hand', 'off_hand', 'back']) if (rig.sockets[k]) for (const o of rig.sockets[k].obj.children) if (o !== rig.sockets[k].axes) onePiece(o);   // L68: 25 players hold 300 pieces, and as many shadows
 }
 function trainState() {
   const t = inv.data.train || (inv.data.train = { bank: 0, bonus: 0, q: 'new', yards: {} });
