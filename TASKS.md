@@ -289,6 +289,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A placed sleeping bag doesn't say that E makes it your home** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: placed a sleeping bag online, stood next to it, and pressed E
+  - What happened: E makes it my home, but the prompt only says "Hold to demolish sleeping bag"
+  - What I expected: a prompt for E too, such as "Make this your home", with the demolish line below it
+  - Class, level and place: Druid, level 60
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142
+- **Text: "You light the lit torch."** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: used a torch from the backpack
+  - What happened: it lights, and the message says "You light the lit torch."
+  - What I expected: "You light the torch."
+  - Class, level and place: Druid, level 60
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.446, server 0.0.142
 - **Feels: scarabs and wyrms give far more experience than anything else** · Q28, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: a script hunted every kind of creature on Lootalulu and Kyra for 90 seconds, as a Knight and as a Sorcerer, at level 20, 30 and 40. Levels, skills, gear and healing were given
   - What happened: Kyra's 42 scarabs gave 67,000 to 184,000 experience an hour at level 20 and 30, and wyrms 310,000 to 496,000 at level 40. The usual creature at level 20 gives 10,000 to 50,000. Both carry only worms
