@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { loadGameModules } from '../shared/game-modules.mjs';
 
 const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
 
@@ -9,4 +11,78 @@ test('the browser tab and the title screen show the same version and date', () =
   const [, version, m, d, y] = page.match(/<title>Looting Legends Movement Lab — v([\d.]+) — (\d+)\/(\d+)\/\d\d(\d\d)<\/title>/);
   assert.equal(page.match(/const VERSION = '([\d.]+)'/)[1], version);
   assert.equal(page.match(/const BUILD_DATE = '([\d/]+)'/)[1], `${m}/${d}/${y}`);
+});
+
+test('online, this browser keeps settings, spell choices and the uncovered map, and nothing of the character', () => {
+  const code = page.slice(page.indexOf('(function () {\n  var meta'), page.indexOf('})();\n</script>') + 5), kept = new Map([['ll-kitno-v1', '{"m":3}'], ['ll-automap-v1:island', 'single player'], ['ll-wheel-v1', '{"knight":["a"]}']]);
+  const real = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+  const visit = () => { const window = { localStorage: real }; vm.runInNewContext(code, { window, document: { querySelector: () => ({ content: 'here' }) }, location: { search: '' }, URLSearchParams, alert() {}, JSON, Array, Map, String, Object }); return window.localStorage; };
+  const first = visit();
+  assert.notEqual(first, real);
+  assert.equal(first.getItem('ll-kitno-v1'), null, 'the server says how the missions stand');
+  assert.equal(first.getItem('ll-wheel-v1'), '{"knight":["a"]}', 'your spell choices come along');
+  assert.equal(first.getItem('ll-automap-v1:island'), null, 'the single-player map does not');
+  for (const [k, v] of [['ll-kitno-v1', '1'], ['ll-automap-v1:island', 'seen online'], ['ll-support-v1', '2']]) first.setItem(k, v);
+  const again = visit();
+  assert.deepEqual(['ll-kitno-v1', 'll-automap-v1:island', 'll-support-v1'].map((k) => again.getItem(k)), [null, 'seen online', '2']);
+  assert.equal(kept.get('ll-automap-v1:island'), 'single player');
+  assert.equal(kept.get('ll-kitno-v1'), '{"m":3}');
+});
+
+test('a picture time from the past or a step without a height cannot leave you without a height for good', () => {
+  assert.match(page, /let real = Math\.max\(0, Math\.min\(0\.1, \(now - last\) \/ 1000\)\)/);
+  assert.match(page, /if \(!\(Math\.abs\(stepOffset\) >= 1e-4\)\) stepOffset = 0;/);
+});
+
+test('on a touch screen the Slash button and the prompts are held keys, and a finger sliding on them looks round', () => {
+  const from = page.indexOf('class TouchControls {'), code = page.slice(from, page.indexOf('return {', page.indexOf('\nclass ', from) > 0 ? page.indexOf('updateStick() {', from) : from));
+  const el = () => { const on = new Map(), cls = new Set(); return { style: {}, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), toggle() {}, contains: (c) => cls.has(c) }, addEventListener: (t, f) => on.set(t, [...(on.get(t) || []), f]), setPointerCapture() {}, fire: (t, e = {}) => (on.get(t) || []).forEach((f) => f({ preventDefault() {}, stopPropagation() {}, ...e })) }; };
+  const parts = new Map(), part = (id) => parts.get(id) || parts.set(id, el()).get(id), window = Object.assign(el(), { innerWidth: 390 }), input = { latched: {}, device: 'mouse' };
+  const Touch = vm.runInNewContext(`${code}\nTouchControls`, { window, document: { activeElement: null, querySelector: () => null }, Math, Set });
+  const touch = new Touch({ querySelector: part }, input), slash = part('#t-attack');
+  slash.fire('pointerdown', { pointerId: 1, clientX: 300, clientY: 500 });
+  assert.equal(input.device, 'touch'); assert.equal(input.latched.attack, true);
+  assert.equal(touch.hold.has('attack'), true, 'held, so a bow draws and a combo goes on');
+  window.fire('pointermove', { pointerId: 1, clientX: 320, clientY: 490 }); window.fire('pointermove', { pointerId: 2, clientX: 0, clientY: 0 });
+  assert.deepEqual([touch.state.lookX, touch.state.lookY], [20, -10]);
+  window.fire('pointerup', { pointerId: 2 }); assert.equal(touch.hold.has('attack'), true, 'another finger lets nothing go');
+  window.fire('pointerup', { pointerId: 1 }); assert.equal(touch.hold.size, 0);
+  assert.match(page, /\[npcs\.prompt, lootPrompt, build\.prompt\]\) input\.touch\.press\(el, 'talk'\)/, 'the three prompts are buttons');
+});
+
+test('online: a question is answered by its own answer, not by whatever the server says next (L26)', () => {
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'], done = [], shown = [];
+  const net = Object.assign(Object.create(ServerNet.prototype), { asked: new Map(), tagged: false, arrived: true, mode: 'online', _out: () => true, _chatLine() {}, ctx: { toast: (x) => shown.push(x), looted: (x, g) => shown.push(x + '|' + g) } });
+  const sys = (text, more) => net._message({ t: 'sys', kind: 'info', text, ...more });
+  // a server from before `re`: the next line is the answer
+  net.ask({ t: 'bridge', i: 0 }, () => done.push('old')); sys('You pay 5 gold.'); assert.deepEqual(done, ['old']);
+  net.ask({ t: 'bridge', i: 0 }, () => done.push('bridge')); sys('x', { re: 'point' });
+  sys('bertil joined the game.'); assert.deepEqual(done, ['old']);
+  net.ask({ t: 'chest' }, () => done.push('chest'));
+  sys('You pay 5 gold.', { re: 'bridge' }); sys('The chest is empty.', { re: 'chest', kind: 'warn' });
+  assert.deepEqual(done, ['old', 'bridge'], 'a refusal is shown, and nothing else happens');
+  sys('You loot 3 gold coins.', { kind: 'loot', gold: 3 });
+  assert.deepEqual(shown, ['You pay 5 gold.', 'You pay 5 gold.', 'The chest is empty.', 'You loot 3 gold coins.|3']);
+});
+
+test('online everyone has the same time of day and the same rain; single player has its own (L26)', () => {
+  const { clock } = loadGameModules().modules['app/game/clock.js'];
+  clock.play = 100; assert.equal(clock.day(), 100); assert.equal(clock.day(50), 150);
+  clock.world = () => 7; assert.equal(clock.day(50), 7); assert.equal(clock.now(), 100); clock.world = null;
+  assert.match(page, /if \(w\.time > 0\)[^\n]*clock\.world = /);
+  assert.doesNotMatch(page, /clock\.now\(\) \+ \((settings\.data|S)\.dayOffset \|\| 0\)(?!, dayStart)/, 'the sky, the rain and dropped backpacks all go by clock.day');
+});
+
+test('letting go of the string while a blow has you reeling keeps the draw until you stand again (L32)', () => {
+  const from = page.indexOf('    if (!chargeShot && (pressed || f.attackHeld)'), code = page.slice(from, page.indexOf('\n  } else if (carry.held || corpses.dragging) {', from));
+  const shots = [], g = { chargeShot: null, nextShotPower: null, health: { dead: false, stunUntil: 0 }, clock: 0, f: { attackHeld: false }, combat: { cur: null }, fighter: { shotReady: 0, weaponKind: () => 'bow' },
+    lockTarget: () => null, spellTarget: () => null, shotRange: () => 20, chargeMeter() {}, rig: { kick() {} }, chargePower: () => Math.min(1, g.chargeShot.t), Math,
+    attackPress: () => { if (!g.health.dead && g.clock >= g.health.stunUntil) shots.push([+g.clock.toFixed(1), g.nextShotPower]); } };
+  vm.createContext(g);
+  const run = (secs, held) => { for (let i = 0; i < secs * 10; i++) { g.f.attackHeld = held; vm.runInContext(`{ const pressed = false, now = clock, real = 0.1;\n${code}\n}`, g); g.clock += 0.1; } };
+  run(1.2, true); g.health.stunUntil = g.clock + 0.6; run(0.5, false);
+  assert.equal(shots.length, 0); assert.ok(g.chargeShot, 'still drawn');
+  run(0.5, false); assert.equal(shots.length, 1); assert.equal(shots[0][1], 1, 'at full strength'); assert.equal(g.chargeShot, null);
+  run(1.2, true); g.health.dead = true; g.health.stunUntil = 1e9; run(0.2, false);
+  assert.equal(shots.length, 1); assert.equal(g.chargeShot, null, 'the dead let go');
 });

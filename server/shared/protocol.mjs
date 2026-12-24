@@ -47,9 +47,10 @@ const list = (rule, max) => (v) => {
   if (v.length > max) bad('too many entries');
   return v.map(rule);
 };
+/** a row of values; opt() ones at its end may be missing */
 const row = (...rules) => (v) => {
-  if (!Array.isArray(v) || v.length !== rules.length) bad('not a row of ' + rules.length);
-  return rules.map((r, i) => r(v[i]));
+  if (!Array.isArray(v) || v.length > rules.length || v.length < rules.filter((r) => !r.optional).length) bad('not a row of ' + rules.length);
+  return v.map((x, i) => rules[i](x));
 };
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const opt = (rule) => { const r = (v) => rule(v); r.optional = true; return r; };
@@ -99,6 +100,7 @@ const yaw = (v) => {                      // any angle, brought back to -pi..pi
 };
 const id = int(1, Number.MAX_SAFE_INTEGER);
 const seq = int(0, Number.MAX_SAFE_INTEGER);
+const clock = int(0, 99999);                      // a player's own clock in ms, starting over
 const areaKey = str(1, 32, /^[A-Za-z0-9_-]+$/);
 const anim = str(0, 120, /^[\x20-\x7e]*$/);
 const word = str(1, 40, /^[^\u0000-\u001f\u007f]+$/);
@@ -127,6 +129,7 @@ const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone')
 const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
 const spots = list(row(exact, exact), 5000);
 
+const pinKind = oneOf('enemy', 'loot', 'place', 'player', 'danger');   // what a mark for the party is on (PING_KIND in the game's main script)
 const plotId = str(3, 12, /^-?\d{1,4}_-?\d{1,4}$/);   // a farm plot: the metre it's on, 'x_z'
 
 const petId = str(1, 40, /^[a-z0-9]+$/i);
@@ -138,19 +141,22 @@ const pos = shape({ x: coord, y: height, z: coord, yaw });
 
 // ---------- client to server
 
-const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast'];
+const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast', 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke'];
 
 const CLIENT = {
   enter: { token: str(1, 200, /^[A-Za-z0-9_-]+$/), characterId: id, protocol: int(0, 1000), gameVersion: str(1, 32, /^[\x20-\x7e]+$/) },
   ping: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
   pong: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
   bye: {},
-  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey },
+  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey, at: opt(clock) },
   look: { look },
   travel: { to: areaKey },
-  attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
-  shoot: { move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
+  attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), aimed: opt(bool) },
+  shoot: { move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), x: opt(coord), z: opt(coord) },
+  chop: { x: coord, z: coord, move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   star: { id: word },
+  point: {},
+  card: { d: str(1, 20, /^[a-z]+$/) },
   falcon: {},
   hq: { act: oneOf('chart', 'light', 'cave') },
   chest: {},
@@ -168,14 +174,15 @@ const CLIENT = {
   inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
   build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
-  piece: { op: oneOf('remove', 'repair', 'open', 'close'), id },
+  piece: { op: oneOf('remove', 'repair', 'open', 'close', 'sleep'), id },
   gather: { yaw, axe: opt(bool) },
   douse: {},
-  farm: { op: oneOf('till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear', 'milk', 'grave'), yaw: opt(yaw), id: opt(plotId), item: opt(id) },
+  farm: { op: oneOf('till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear', 'milk', 'grave'), yaw: opt(yaw), id: opt(plotId), item: opt(id), swing: opt(bool) },
   loot: { corpse: id, slot: opt(int(0, 999)), all: opt(bool) },
   pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
-  npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
+  npc: { npc: word, say: opt(speech(255)), open: opt(bool), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
   party: { op: oneOf('invite', 'accept', 'decline', 'leave', 'kick', 'ff'), id: opt(id), on: opt(bool) },
+  pin: { x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
   emote: { id: word },
   fx: { ar: areaKey, o: oneOf('s', 'r'), n: oneOf(...FX), a: (v) => (Array.isArray(v) ? json({ depth: 4, entries: 600, text: 40 })(v) : bad('not a list')) },
@@ -218,25 +225,32 @@ const SERVER = {
   area: { area: areaKey, pos, players: list(playerLook, 1000) },
   stay: { to: areaKey, message: line },
   falcon: { to: line },
-  st: { p: list(row(id, coord, height, coord, yaw, anim), 1000) },
+  st: { p: list(row(id, coord, height, coord, yaw, anim, opt(clock)), 1000) },
   join: LOOK_FIELDS,
-  leave: { id },
+  leave: { id, puff: opt(bool) },
+  cpoly: { nid: id, secs: num(0, 3600) },
+  cstun: { nid: id, secs: num(0, 3600), worn: opt(bool) },
   cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
+  cdoes: { nid: id, say: opt(str(1, 100)), heal: opt(num(0, 1e6)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
-  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool },
-  hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')) },
+  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, summon: opt(int(1, 3600)) },
+  hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')), hard: opt(bool), fx: opt(oneOf('poisoned', 'burning', 'slowed', 'stunned')), stuck: opt(id), soak: opt(num(0, 1e9)) },
+  thrown: { from: id, to: id, look: oneOf('stone', 'spear', 'arrow', 'eye', 'fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical', 'lifedrain', 'manadrain'), secs: num(0, 60), big: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
   wall: { look: oneOf('magic', 'plant'), x: coord, y: height, z: coord, secs: num(0, 1e6) },
   field: { kind: word, x: coord, y: height, z: coord, secs: num(0, 1e6) },
   buff: { kind: word, secs: num(0, 1e6), mul: opt(num(0, 100)), name: opt(word) },
+  battle: { secs: int(0, 60), stay: opt(bool) },
   marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
+  fell: { id, x: coord, y: height, z: coord, yaw: num(-10, 10) },
+  class: { vocation: str(1, 24), legend: json({ depth: 8, entries: 4000, text: 1000 }), look, fresh: bool },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
-  items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)) },
+  items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)), leans: opt(list(row(id, num(-10, 10), num(-10, 10)), 1000)) },
   body: { corpse: id, x: coord, y: height, z: coord, items: list(row(int(0, 999), id, int(1, 1e9)), 200) },
-  pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool, bool, bool), 1000), gone: list(id, 1000) },
+  pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool, bool, bool), 1000), gone: list(id, 1000), hits: opt(list(row(id, int(0, 1e6)), 60)) },
   bridge: { i: int(0, 1000), down: bool },
   dis: { id, d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })), l: int(0, 1e6) },
   airdrops: { add: list(row(str(1, 80, /^[A-Za-z0-9_:-]+$/), oneOf('phoenix', 'supply'), int(0, 5), coord, height, coord, yaw, num(0, Number.MAX_SAFE_INTEGER, 0)), 40), gone: list(str(1, 80), 200), now: num(0, Number.MAX_SAFE_INTEGER, 0) },
@@ -249,8 +263,9 @@ const SERVER = {
   npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), sail: opt(oneOf('hunt', 'home', 'mainland')), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   party: { leader: int(0, Number.MAX_SAFE_INTEGER), ff: bool, members: list(shape({ id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), hpPct: int(0, 100), area: areaKey, x: coord, z: coord, online: bool }), 20) },
   pinv: { from: id, name: str(1, 40) },
+  pin: { from: id, name: str(1, 40), x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
-  sys: { text: line, kind: oneOf('info', 'warn', 'loot') },
+  sys: { text: line, kind: oneOf('info', 'warn', 'loot', 'note'), re: opt(word), gold: opt(int(0, 1e9)) },
   emote: { from: id, id: word },
   fx: { from: id, ...CLIENT.fx },
 };

@@ -13,6 +13,7 @@ import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
+import { asClass } from './as-class.mjs';
 
 const FOR_MS = Number(process.env.FUZZ_MS) || 7000;   // long enough for every kind of message to get past the checks a few times
 const seed = Number(process.env.FUZZ_SEED) || Date.now() % 1e9;
@@ -31,6 +32,7 @@ function message(ctx, me) {
     move: () => ({ seq: me.seq + int(-1, 3), x: P.x + near(), y: P.y + near() / 4, z: P.z + near(), yaw, vx: 0, vz: 0, anim: word(), area: one([me.area, 'island', 'nowhere']) }),
     look: () => ({ look: { outfit: word(), hair: { style: word(), color: word() }, worn: one([null, {}, { shirt: word() }]), height: one([1, -5, word()]) } }),
     shoot: () => ({ ...(rnd() < 0.5 && { move: word() }) }),
+    chop: () => { const w = one([...(ctx.walls?.get(me.area) || []), { x: P.x + near(), z: P.z + near() }]); return { x: w.x, z: w.z, ...(rnd() < 0.5 && { move: word() }) }; },
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
     decor: () => ({ d: one(['w_bench', 't_rat', 'stand', 'f_table', 'nope']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: rnd() * 6, ...(rnd() < 0.3 && { it: item }) }),
     craft: () => (rnd() < 0.5 ? { id: one([40310, 40301, 1, item]) } : { slot: one(['weapon', 'shield', 'head']) }),
@@ -42,7 +44,9 @@ function message(ctx, me) {
     train: () => ({ station: one(['melee', 'archery', 'spar', 'magic']), on: rnd() < 0.6 }),
     hq: () => ({ act: one(['chart', 'light', 'cave']) }),
     fish: () => ({ caught: rnd() < 0.5, ...(rnd() < 0.7 && { kind: one([2667, 2669, 2670, 1, item]) }), x: P.x + near(), z: P.z + near(), ...(rnd() < 0.5 && { bait: true }) }),
+    card: () => ({ d: one(['hunter', 'driftwood', word()]) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
+    point: () => ({}),
     falcon: () => ({}),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),
     cast: () => ({ spell: word() }),
@@ -51,16 +55,17 @@ function message(ctx, me) {
     pickup: () => ({ gid: one(objects) }),
     loot: () => ({ corpse: one(nids), ...(rnd() < 0.5 ? { all: true } : { slot: int(0, 5) }) }),
     pet: () => { const op = one(['catch', 'feed', 'ride', 'off', 'shard', 'order', 'order']); return { op, ...(op === 'order' ? { order: one(PET_ORDERS), nids: [one(nids)], val: one([word().slice(0, 40), 2, true]), foe: one(nids), x: P.x + near(), y: P.y, z: P.z } : { nid: one(nids), item: one([13173, 40062, 1]) }) }; },
-    npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: one(['hi', 'trade', 'deposit all', 'upgrade', 'enchant', 'salvage', 'hoe', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
+    npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: 'hi', open: true }, { say: one(['hi', 'trade', 'deposit all', 'upgrade', 'enchant', 'salvage', 'hoe', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
-    piece: () => ({ op: one(['remove', 'repair', 'open', 'close']), id: one(objects) }),
+    piece: () => ({ op: one(['remove', 'repair', 'open', 'close', 'sleep']), id: one(objects) }),
     gather: () => ({ yaw, ...(rnd() < 0.5 && { axe: true }) }),
     douse: () => ({}),
     farm: () => { const op = one(['till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear', 'grave']), cell = () => Math.floor(P.x + int(-2, 2)) + '_' + Math.floor(P.z + int(-2, 2)); return { op, ...(['till', 'water', 'reap', 'mine', 'pan', 'grave'].includes(op) ? { yaw } : { id: one([cell(), cell(), '0_0']) }), ...(op === 'plant' && { item: one([2684, item]) }) }; },
     party: () => { const op = one(['invite', 'accept', 'decline', 'leave', 'kick', 'ff']); return { op, id: one(ids), ...(op === 'ff' && { on: true }) }; },
     chat: () => ({ ch: one(['say', 'yell', 'party']), text: one([word(), '/party', '/party invite ' + word(), '/kick Honest', '/shutdown', '/ban Honest', '/goto island']) }),
     emote: () => ({ id: word() }),
-    fx: () => ({ ar: me.area, o: 's', n: one(['missile', 'burst']), a: [word(), [1, 2, { x: null }]] }),
+    pin: () => ({ x: P.x + int(-5, 5), y: P.y, z: P.z + int(-300, 5), kind: one(['enemy', 'place']), label: word() }),
+    fx: () => ({ ar: me.area, o: 's', n: one(['missile', 'burst', 'shot', 'whirlwind']), a: [word(), [1, 2, { x: null }]] }),
     travel: () => ({ to: one(['island', 'underwater', 'constructor']) }),
     ping: () => ({ n: 1 }), pong: () => ({ n: 1 }),
   };
@@ -82,7 +87,7 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   async function join(name) {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const { character } = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const { character } = asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const p = { ws: new WebSocket(url.replace('http', 'ws') + '/ws'), got: [], closed: false };
     p.ws.on('error', () => {}); p.ws.on('close', () => { p.closed = true; }); p.ws.on('message', (d) => { if (p.keep) p.got.push(JSON.parse(d)); });
     await new Promise((r) => p.ws.on('open', r));

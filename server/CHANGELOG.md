@@ -3,6 +3,217 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.144 (2026-12-23)
+
+- **L29** `/help` lists the chat commands, only for the one who asks. A full bag points to Captain Seahorse, and he says where the rats are. ([PR 634](https://github.com/ChocwitMirk/ChocwitMirk/pull/634))
+- **L28** 28 trees, stones and obelisks moved on Lootalulu and Kyra, so the server needs the new maps. `test/looks.test.mjs` finds plants that hang in the air. ([PR 631](https://github.com/ChocwitMirk/ChocwitMirk/pull/631))
+
+## 0.0.143 (2026-12-23)
+
+- **L27** Registrar Quill says that you can ask for the way, and the page counts more jobs. Tests check every distance he gives. ([PR 629](https://github.com/ChocwitMirk/ChocwitMirk/pull/629))
+- Kyra's town houses have new walls to walk into, the same as on the page. ([PR 615](https://github.com/ChocwitMirk/ChocwitMirk/pull/615))
+
+## 0.0.142 (2026-12-23)
+
+- **L26** New: `point` (spend a level point), `piece` op `sleep` (make a bed your home), `farm` `swing`, and `re` and `gold` on `sys`. Torches and lamps light in the hand and go out under the sea (`src/lights.mjs`), rain waters plots by the server's clock, and farming says what it did. ([PR 625](https://github.com/ChocwitMirk/ChocwitMirk/pull/625))
+- The page's rocks have a slightly different shape to walk into, so the page and the server must have the same version. ([PR 616](https://github.com/ChocwitMirk/ChocwitMirk/pull/616))
+
+## 0.0.141 (2026-12-23)
+
+- **L25** A server stopped by force loses and doubles nothing: a death, a shot and what raiders carry are each one save, and place, health and mana are saved every 5 seconds while they change. `test/crash.test.mjs` kills a real server to check. ([PR 620](https://github.com/ChocwitMirk/ChocwitMirk/pull/620))
+- Kyra's lava rocks have a new shape to walk into, the same as on the page. ([PR 612](https://github.com/ChocwitMirk/ChocwitMirk/pull/612))
+
+## 0.0.140 (2026-12-23)
+
+- `CLASS_ROLE` in `app/sim/combat-rules.js`: what a class takes and blocks, how wands grow with magic level and bows with level. Blows between players do half (`PVP_SHARE`).
+- No home raids once a player has sailed for the Mainland (`Raids.over()`). One on its way, or going on, ends without taking anything more.
+
+## 0.0.139 (2026-12-23)
+
+Update the page and the server together: the page needs the new `note` messages.
+
+- Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city (`src/npcs.mjs`), and enchanting works there (`src/tools.mjs`).
+- **L21** New `note` kind of the `sys` message: a line for the chat and the screen. ([PR 604](https://github.com/ChocwitMirk/ChocwitMirk/pull/604))
+- **L22** Raiders follow only the raid's rules at your walls, pieces land where the outline shows, and `pieces` says what was hit (`hits`). ([PR 606](https://github.com/ChocwitMirk/ChocwitMirk/pull/606))
+- **L23** Both map files: a path to the dragon lair, steps and bridges. `test/reach.test.mjs` walks all six maps at the hero's 50 degrees. ([PR 608](https://github.com/ChocwitMirk/ChocwitMirk/pull/608))
+
+## 0.0.138 (2026-12-23)
+
+- Damage follows the game's new rules (`pointPower` in `app/sim/combat-rules.js`, `SHOTS.bow.mul` and `soft`): skills count for more, level points for less.
+- **L19** The first arrows and bolts come with the first shot, lines starting with `/` are never said out loud, and `cstun` tells who is stunned
+  or worn out. ([PR 592](https://github.com/ChocwitMirk/ChocwitMirk/pull/592))
+
+## 0.0.137 (2026-12-23)
+
+- **L12** Both map files: blocked doors, stairs, piers and houses opened. `test/reach.test.mjs` checks that every place can be reached. ([PR 577](https://github.com/ChocwitMirk/ChocwitMirk/pull/577))
+- **L13** Missions, the calling card (new message `card`) and the uncovered map are kept online. ([PR 579](https://github.com/ChocwitMirk/ChocwitMirk/pull/579))
+- **L14** Bad connections (`src/late.mjs`): breaks are no flood, you hit things where you saw them, and blows can be parried. Creatures'
+  bites land when they do in single player (`src/creature-moves.mjs`). `tools/lag.mjs` makes a bad connection to test with. ([PR 583](https://github.com/ChocwitMirk/ChocwitMirk/pull/583))
+- **L15** Many players arriving at once: creatures wake and are told of a few at a time, the nearest first. ([PR 585](https://github.com/ChocwitMirk/ChocwitMirk/pull/585))
+- **L16** `fell`, and more shared effects in `fx`: swings, bow draws, cast flashes and strikes. ([PR 586](https://github.com/ChocwitMirk/ChocwitMirk/pull/586))
+- **L17** Creatures use their real height and animation times (`shared/creature-bodies.json`), and say what they do (`cdoes`). ([PR 587](https://github.com/ChocwitMirk/ChocwitMirk/pull/587))
+- **L18** Caves cost about half as much, and `npm test` runs in under two minutes (`startServer({ areas })`). ([PR 588](https://github.com/ChocwitMirk/ChocwitMirk/pull/588))
+
+## 0.0.136 (2026-12-23)
+
+- Mass Healing heals the caster's party members within 4 m, and the others see it (`fx`, sent by the server).
+- Lootalulu's dwarven city is a safe zone: the maps' `safeAreas` now hold it, so creatures keep out and players can sign off there.
+- The sea chart can be taken with the giant spider alive. Its nest is 28 m from the chest, and it no longer wakes hunting.
+
+## 0.0.135 (2026-12-23)
+
+- **L11b** The page shares arrows, bolts, spears, stones and strike effects (`fx`, only for show), and `cpoly` tells everyone near which
+  creature looks like a chicken and when that ends. ([PR 564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
+
+## 0.0.134 (2026-12-23)
+
+- **L11** Cheating in combat: the server follows the game's combos, swing times and class weapons (`src/swings.mjs`), so honest quick
+  combos all land and a changed game gains nothing. Parries, mounts and arriving are checked too. ([PR 561](https://github.com/ChocwitMirk/ChocwitMirk/pull/561))
+
+## 0.0.133 (2026-12-23)
+
+- **L10** Many players: `npm run bots -- --hunt` lets bots of every class hunt. 50 of them keep a tick under 50 ms. Creatures are only
+  sent when they move or change, and far ones half as often, so players download about 40 to 50% less. ([PR 559](https://github.com/ChocwitMirk/ChocwitMirk/pull/559))
+
+## 0.0.132 (2026-12-23)
+
+- **L9** Players together, compared with single player: a raised shield blocks other players' blows, hard blows stagger, the party
+  sees your pings (`pin`), and spells, runes and shared kills use up stamina. ([PR 556](https://github.com/ChocwitMirk/ChocwitMirk/pull/556))
+
+## 0.0.131 (2026-12-23)
+
+- **L8** Pets and mounts, compared with single player: creatures you convinced or raised are told as yours (`pet` with `summon`) and go
+  when you leave, and you're warned when a pet is badly hurt. ([PR 554](https://github.com/ChocwitMirk/ChocwitMirk/pull/554))
+
+## 0.0.130 (2026-12-23)
+
+- **L7** All the runes, compared with single player: Paralyze on players, wild growth can be cut (`chop`), fields and walls are told to
+  whoever comes later, bombs hurt once at a time, and aiming in first person counts. ([PR 553](https://github.com/ChocwitMirk/ChocwitMirk/pull/553))
+
+## 0.0.129 (2026-12-23)
+
+- **L6** A Druid online, compared with single player: every spell, rod and poison already matched. A healing rune now heals the creature
+  you aim at. ([PR 551](https://github.com/ChocwitMirk/ChocwitMirk/pull/551))
+
+## 0.0.128 (2026-12-23)
+
+- **L5** A Sorcerer fights online as in single player: Magic Shield and Protector work against players (`hit` says what the shield took,
+  `soak`), and a wand fired at nothing uses its mana. ([PR 549](https://github.com/ChocwitMirk/ChocwitMirk/pull/549))
+
+## 0.0.127 (2026-12-23)
+
+- **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
+  is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. ([PR 547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
+
+## 0.0.126 (2026-12-23)
+
+- **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
+  stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+
+## 0.0.125 (2026-12-23)
+
+- Going back to a backup: type `backups`, then `restore <number>`, in the server window. If the database is damaged and the server cannot start, it says which file to copy where. The old database is always kept.
+- Every backup is checked, and a damaged database can no longer push the good copies out. The database is checked at each start.
+- The server also backs up when it starts, and keeps the last copy of each day for 14 days. ([PR 566](https://github.com/ChocwitMirk/ChocwitMirk/pull/566))
+
+## 0.0.124 (2026-12-23)
+
+- A body behind a wall, a shut door or cave rock can't be looted: walk around to it (CM's rule). Over a fence and through a window still works. ([PR 565](https://github.com/ChocwitMirk/ChocwitMirk/pull/565))
+
+## 0.0.123 (2026-12-23)
+
+- **CM's answer to Q6** No home raids below level 20, zombie raids from level 30, fire raids from level 40 (game v0.7.425)
+
+## 0.0.122 (2026-12-23)
+
+- Players can change their own password: **Change Password** at your characters, or `POST /api/password`. Every other login of the account ends, and whoever is playing on it is signed out. The `account` command of the server window signs them out too.
+- Opened supply drops stay opened after a restart. ([PR 562](https://github.com/ChocwitMirk/ChocwitMirk/pull/562))
+
+## 0.0.121 (2026-12-23)
+
+- Two archery and equipment shops, in the dwarven city and in Kyra's coastal city. They sell bows, ammunition and plain gear and buy
+  found gear (CM's request; game v0.7.423). ([PR 548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548))
+
+## 0.0.120 (2026-12-23)
+
+- The raid report counts only what raiders and their fires did to a building, not normal wear (Freddy, F8; game v0.7.422).
+  ([PR 546](https://github.com/ChocwitMirk/ChocwitMirk/pull/546))
+
+## 0.0.119 (2026-12-23)
+
+- The Captain's training net works on the Home Island; the check looked at the wrong island (Freddy, F2)
+
+## 0.0.118 (2026-12-23)
+
+- **L2** Spears can be thrown online: they stick in what they hit, fall beside the body, lie where they land, break after 3 to 10 throws and
+  can be taken again (`spears.mjs`, game v0.7.421). ([PR 541](https://github.com/ChocwitMirk/ChocwitMirk/pull/541))
+
+## 0.0.117 (2026-12-23)
+
+- **L1** Special arrows and bolts do online what they do in single player: venom poisons, blast hurts everything around, ember burns, rime
+  slows and storm jumps to a second creature. A storm arrow no longer uses up two. (game v0.7.420) ([PR 539](https://github.com/ChocwitMirk/ChocwitMirk/pull/539))
+
+## 0.0.116 (2026-12-23)
+
+- **T7** Deer and nomads spread out over their whole island, as in single player, instead of standing bunched up. The page and the
+  server share the rule now (`spreadSpot` in `app/game/map-spawns.js`). ([PR 531](https://github.com/ChocwitMirk/ChocwitMirk/pull/531))
+
+## 0.0.115 (2026-12-22)
+
+- **S73** No signing off and no sleeping in a bed within 60 seconds of a battle, with a creature or a player (CM). The server refuses a
+  `bye` and says how long is left (new message `battle`). Closing the game cannot be refused, so then a bed only starts to protect you once
+  the 60 seconds are over, and coming back does not end the battle. The same wait is in single player and rooms (game v0.7.418). ([PR 542](https://github.com/ChocwitMirk/ChocwitMirk/pull/542))
+
+## 0.0.114 (2026-12-22)
+
+- **S43, third security review**, of everything added since 0.0.58. Levitating respects walls, floors and drawbridges; starting training again
+  and again gains nothing; the Oracle changes no class in a fight between players or with marked eyes; only the look you were
+  given is passed on when you shapeshift; dead players open no drops, and a failed save no longer uses one up; asking for taken
+  account names runs out after 40 in an hour. The server window says so when an account becomes an admin. ([PR 533](https://github.com/ChocwitMirk/ChocwitMirk/pull/533))
+
+## 0.0.113 (2026-12-23)
+
+- **CM's answer to Q4** A class you've never played starts with a first weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a
+  snakebite rod. `giveFirstWeapon` in the page's `app/data/oracle.js`, used by `becomeClass` (game v0.7.416). A class you already had gets nothing new.
+
+## 0.0.112 (2026-12-23)
+
+- **T8** Test only: the burning test's player pings, as the game does. Before, the server could sign them off after 30 silent
+  seconds on a busy computer, and the test failed. ([PR 529](https://github.com/ChocwitMirk/ChocwitMirk/pull/529))
+
+## 0.0.111 (2026-12-23)
+
+- **Freddy's reports.** Loot messages say "2 gold coins", a full backpack points new players to Captain Seahorse's bag, and potion refusals say
+  Rangers instead of paladins. The rest is in the game page (v0.7.415), such as the question before you log out where your body can be
+  killed. ([PR 527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527))
+
+## 0.0.110 (2026-12-23)
+
+- **S72** Signing off somewhere safe without a bed (you vanish in a puff) now gives no rest while you're away, as CM said:
+  no bed recovery. It used to give a quarter. You're told so when you come back. ([PR 525](https://github.com/ChocwitMirk/ChocwitMirk/pull/525))
+
+## 0.0.109 (2026-12-23)
+
+- **S71** Signing off by CM's rules. In a bed, your body lies there and nobody can hurt it, and you get the bed's full
+  rest. Somewhere safe without a bed, you vanish in a puff of smoke that those nearby see (`leave` has `puff`). Anywhere
+  else the body stays and can be killed, as before. Bodies already lying somewhere safe go, with nothing lost. The online
+  page's corner label counts a bed as safe (game v0.7.414). ([PR 523](https://github.com/ChocwitMirk/ChocwitMirk/pull/523))
+
+## 0.0.108 (2026-12-23)
+
+- **C31** New characters start as a level 1 human (`POST /api/characters` takes no class any more), and the Oracle gives and changes classes
+  from level 8, each with its own level, skills and things, as in single player. New `class` message in PROTOCOL.md. Characters made
+  before keep everything. Needs game v0.7.413. Nobody gets god mode online any more. ([PR 519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
+
+## 0.0.107 (2026-12-23)
+
+- **T1** Tests only: the goblin raid test no longer fails now and then. A third goblin could take one of the chest's two things, and a goblin that had
+  walked into the base went back to break its wall before it stole. The game was right both times.
+
+## 0.0.106 (2026-12-23)
+
+- **T1** Online, an outfit add-on you took off stays off when you log in again; it used to come back on (game v0.7.412). New test. ([PR 512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
+
 ## 0.0.105 (2026-12-22)
 
 **S41** `HOSTING.md` has plain steps for a friend joining from another PC, at home or from another home, with what's safe to open and what isn't. The firewall command now opens the port on private networks only. Tried under a plain network address in the browser: logging in, chat and walking work.

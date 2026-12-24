@@ -13,6 +13,7 @@ import { inventoryOf, change } from '../src/inventory.mjs';
 import { TRAIN_CAP, TRAIN_PER_KILL, TRAIN_BONUS, TRAIN_RATE, TRAIN_KINDS, yards, trainState } from '../src/training.mjs';
 import { place } from '../src/players.mjs';
 import { npcsIn } from '../src/npcs.mjs';
+import { asClass } from './as-class.mjs';
 
 test('the game has the same training numbers', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
@@ -37,7 +38,7 @@ test('training time, a station, and the trial', async (t) => {
   const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   await post('/api/register', { account: 'trainee', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'trainee', password: 'a long password' });
-  const made = await post('/api/characters', { name: 'Brokkson', vocation: 'knight', look: {} }, token);
+  const made = asClass(server.ctx, await post('/api/characters', { name: 'Brokkson', look: {} }, token), 'knight');
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
   ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
@@ -85,5 +86,14 @@ test('training time, a station, and the trial', async (t) => {
   assert.equal(T().q, 'done');
   assert.equal(T().bonus, TRAIN_BONUS);
   assert.match(ask(yard.name, 'train-time').text ?? ask(yard.name, 'train-time'), /2 hours/);
+  // S43: starting again and again is no faster, and the time is still paid for
+  stand();
+  let swings = 0; const { addSkillTry } = inv; inv.addSkillTry = function (...a) { swings++; return addSkillTry.apply(this, a); };
+  const again = async (every, ms) => { for (const end = Date.now() + ms; Date.now() < end;) { p.send({ t: 'train', station: 'melee', on: true }); await new Promise((r) => setTimeout(r, every)); } };
+  await again(600, 4000);
+  assert.ok(swings >= 1 && swings <= 4, `${swings} swings in 4 seconds, one takes ${TRAIN_KINDS.melee.every}`);
+  const left = T().bonus;
+  await again(100, 2500);
+  assert.ok(left - T().bonus >= 1, 'pressing the button fast still uses up training time');
   ws.close();
 });

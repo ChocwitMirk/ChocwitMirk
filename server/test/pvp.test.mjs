@@ -14,6 +14,7 @@ import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { checkMove, place } from '../src/players.mjs';
 import { spared } from '../src/pvp.mjs';
+import { asClass } from './as-class.mjs';
 
 const GOLD = 2148, HELMET = 2461, STONE = 1294, WILD = [-120, -160];
 
@@ -28,14 +29,14 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-pvp-')), errors = [];
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, log: { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) } }), { ctx } = server;
+  const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) } }), { ctx } = server;
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
   const post = async (where, body, token) => (await fetch(`http://localhost:${server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
   const until = async (what, fn) => { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   async function person(name, ip, vocation = 'knight') {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const { character: { id } } = await post('/api/characters', { name, vocation, look: {} }, token);
+    const { character: { id } } = asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), vocation);
     const c = ctx.db.characters.byId(id); c.data.inv.legends[vocation].exp = 20000; assert.ok(ctx.db.characters.save(c));
     return { id, saved: () => ctx.db.characters.byId(id), async join() {
       const p = { id, got: [], closed: false }, ws = new WebSocket(`ws://localhost:${server.port}/ws`);
@@ -46,9 +47,10 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
       p.said = (re) => p.got.find((m) => m.t === 'sys' && re.test(m.text));
       p.me = await until(name + ' enters', () => ctx.players.get(id));
       p.me.ip = ip; p.inv = inventoryOf(ctx, p.me);
-      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z) }); p.me.motion.first = false; };
+      // everyone faces away from Cecilia, so a sweep meant for one doesn't hit her too
+      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z), yaw: Math.PI }); p.me.motion.first = false; };
       p.hit = (other, kind = 'melee', move) => { p.me.lastBlow = p.me.lastShot = 0; p.send({ t: 'attack', target: { player: other.id }, kind, ...(move && { move }) }); };
-      p.bye = async () => { p.send({ t: 'bye' }); await until(name + ' leaves', () => p.closed && !ctx.players.has(id)); };
+      p.bye = async () => { p.me.battleAt = 0; p.send({ t: 'bye' }); await until(name + ' leaves', () => p.closed && !ctx.players.has(id)); };
       return p;
     } };
   }
@@ -90,6 +92,12 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   c.me.character.mana = 500; was = hp(a); c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
   await until('the spell hits', () => hp(a) < was);
   assert.equal(c.me.eyes, undefined, 'marked players are fair game');
+  // the magic shield takes it out of the mana, and they hear how much
+  a.me.buffs = { manaShield: { until: 1e12 } }; a.me.character.mana = 400; was = hp(a); a.got.length = 0; c.me.magic = null; c.me.character.mana = 500;
+  c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
+  const soaked = await until('the shield takes it', () => a.got.find((m) => m.t === 'hit' && m.to.player === a.id && m.soak));   // a stone thrown before may still be on its way
+  assert.ok(soaked.soak > 0); assert.equal(soaked.dmg, 0); assert.ok(hp(a) >= was); assert.ok(a.me.character.mana < 400);
+  a.me.buffs = {};
 
   // marked eyes stay out of town and off the ship
   place(ctx, a.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', 10, 5) });
@@ -99,8 +107,11 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   a.to(...WILD);
 
   // murder: red eyes, wanted, a bounty
+  await until('Anna sees Bertil', () => a.me.sees?.has(b.me));
   b.me.character.hp = 1; a.hit(b);
   await until('Bertil dies', () => b.got.some((m) => m.t === 'died' && m.by === 'Anna'));
+  const fell = await until('Anna sees it', () => a.got.find((m) => m.t === 'fell'));
+  assert.ok(fell && fell.id === b.me.character.id && Math.hypot(fell.x - WILD[0] - 1, fell.z - WILD[1]) < 3, 'Anna sees him fall where he stood, not in his bed');
   assert.equal((await until('red eyes', () => a.got.find((m) => m.t === 'marks' && m.eyes === 'red'))).bounty, 500);
   await until('Bertil is alive again, in town', () => !b.me.dead && hp(b) > 100 && ctx.world.inSafeZone(b.me.area, b.me.pos.x, b.me.pos.z));
   const again = async () => { b.to(WILD[0] + 1, WILD[1]); b.me.character.hp = 1; b.got.length = 0; a.hit(b); await until('Bertil dies again', () => b.got.some((m) => m.t === 'died')); };
@@ -159,6 +170,19 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   c.send({ t: 'rune', rune: 'magicprison', x: 0, z: 46 });
   await until('not in a town', () => c.said(/can't do that in a protection zone/));
   c.to(WILD[0] + 1, WILD[1]);
+
+  // Paralyze (L7): Bertil crawls, his healing ends it, and it's an attack like any other
+  b.to(WILD[0], WILD[1] + 1); b.me.character.hp = 100; c.me.eyes = undefined; c.me.magic = null; b.got.length = 0;
+  change(ctx, [c.me, b.me], () => { c.inv.give(2278, 2); c.inv.L.mlvl = 30; b.inv.give(2265, 1); b.inv.L.mlvl = 5; b.inv.L.exp = 2e5; b.inv.changed(); });
+  c.me.magic = null; b.me.foughtAt = 0;
+  c.send({ t: 'rune', rune: 'paralyze', target: { player: b.id } });
+  const lame = await until('paralysed', () => b.got.find((m) => m.t === 'buff' && m.kind === 'paralyze'));
+  assert.deepEqual([lame.secs, lame.name], [20, 'Cecilia']); assert.ok(b.me.foughtAt > 0); assert.equal(hp(b), 100);
+  const run = () => { const P = b.me.pos, now = Date.now(); Object.assign(b.me.motion, { at: now - 1000, budget: 0 }); return checkMove(ctx, b.me, { area: 'rookgaard', x: P.x + 3, y: P.y, z: P.z, yaw: 0 }, now); };
+  b.me.buffs.paralyze.from -= 2; assert.equal(run(), 'speed');
+  b.send({ t: 'rune', rune: 'ih' }); await until('cured', () => b.got.find((m) => m.t === 'buff' && m.kind === 'paralyze' && m.secs === 0));
+  assert.notEqual(run(), 'speed');
+  b.to(WILD[0], WILD[1] + 1);
 
   // in a party only with friendly fire on, and without marks; pulling the plug doesn't save anyone
   const say = (p, text) => p.send({ t: 'chat', ch: 'say', text });

@@ -1,8 +1,13 @@
 // Sleeping bodies and hunting stamina (S33), as the game has them since v0.7.333 and v0.7.336.
 //
-// Logging out is falling asleep where you stand. In a town, a safe zone, on your own islands or below level 10 your body
-// vanishes. Anywhere else it stays, and a player of level 10 or more can kill it: everything you carried falls to the
-// ground there (the safe pockets keep theirs), and you find out when you come back.
+// Logging out is falling asleep where you stand. CM's rules (2026-12-23, S71):
+//   - in a bed (or sleeping bag), wherever it is: your body lies in it and nobody can hurt it, and you get the bed's full rest;
+//   - in a town, a safe zone, on your own islands or below level 10: you vanish in a puff of smoke that those nearby see
+//     (`leave` with `puff`), and get no rest while you're away (S72: CM said they don't get the beds' recovery);
+//   - nobody signs off or sleeps within 60 seconds of a battle, with a creature or a player (S73): `bye` is refused (players.mjs).
+//     Closing the game can't be stopped, so then a bed only protects once those seconds are over;
+//   - anywhere else your body stays, and a player of level 10 or more can kill it: everything you carried falls to the
+//     ground there (the safe pockets keep theirs), and you find out when you come back.
 // The things never leave the character while it sleeps. They move in one save when the body is killed, so a crash can't
 // copy or lose them. The body in the world is a creature of the game's own kind for this, so every way to hit works on it.
 //
@@ -19,11 +24,12 @@ const HOME = new Set(['island', 'homestead', 'course', 'arena']);
 const VOC = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'];
 const SAFE_POCKETS = new Set(['safe', 'safe2']);
 const GOLD = 2148;
+const BATTLE_MS = 60000;           // CM (S73): this long after a blow, given or taken, you can't sign off or sleep
 const KEEP_MS = 30 * 86400000;     // a body nobody woke or found for this long vanishes, with nothing lost
 const STATS_S = 20;                // seconds between telling a hunter their stamina
 
 const states = new WeakMap();      // ctx -> { bodies: Map character id -> { creature, area }, killed: [{ id, body, show }] }
-const hunting = new WeakMap();     // session -> { bitten (s), told (s) }
+const hunting = new WeakMap();     // session -> { bitten (s), struck (s), told (s) }
 
 // ---------- stamina
 
@@ -41,11 +47,11 @@ function staminaOf(session) {
   if (!d.stamina || !(d.stamina.m >= 0)) d.stamina = { m: STAM.max };
   return d.stamina;
 }
-const huntOf = (session) => hunting.get(session) ?? hunting.set(session, { bitten: -1e9, told: 0 }).get(session);
+const huntOf = (session) => hunting.get(session) ?? hunting.set(session, { bitten: -1e9, struck: -1e9, told: 0 }).get(session);
 
 function drain(ctx, session, seconds) {
   const now = ctx.tick.now / 1000, h = huntOf(session), S = staminaOf(session);
-  const last = Math.max(h.bitten, session.lastBlow ?? -1e9, session.lastShot ?? -1e9);
+  const last = Math.max(h.bitten, h.struck);
   if (session.training) {   // training at a yard rests you instead, at the bed speed (main.js v0.7.336)
     if (S.m < STAM.max) S.m = Math.min(STAM.max, S.m + (seconds / 60) * (S.m < STAM.green ? STAM.rate : STAM.greenRate));
     if (now - h.told >= STATS_S) { h.told = now; sendStats(ctx, session); }
@@ -59,6 +65,18 @@ function drain(ctx, session, seconds) {
   if (is !== was || now - h.told >= STATS_S) { h.told = now; sendStats(ctx, session); }
 }
 const words = (min) => { const m = Math.round(min), h = Math.floor(m / 60), r = m % 60; return [h ? `${h} h` : '', r || !h ? `${r} min` : ''].filter(Boolean).join(' '); };
+
+// ---------- battles (S73)
+
+const inBattle = (session) => { session.battleAt = Date.now(); };
+/** whole seconds until this player may sign off or sleep: 0 when no battle was close enough */
+export const battleLeft = (session) => (session.dead ? 0 : Math.max(0, Math.ceil(((session.battleAt ?? 0) + BATTLE_MS - Date.now()) / 1000)));
+/** once a second: their game hears of the last blow, for its Log out button and beds */
+function tellBattle(session) {
+  if (!session.battleAt || session.battleTold === session.battleAt) return;
+  session.battleTold = session.battleAt;
+  session.send({ t: 'battle', secs: battleLeft(session) });
+}
 
 // ---------- where a body stays
 
@@ -88,7 +106,7 @@ function lieDown(ctx, row, c) {
   wake(ctx, c.id);
   const r = C.add(`Sleeping ${VOC.includes(c.vocation) ? c.vocation : 'knight'}`, row.x, row.z, c.yaw, row.y);
   r.y = row.y;
-  r.asleep = { id: c.id, name: c.name };
+  r.asleep = { id: c.id, name: c.name, bed: !!c.data.sleep?.bed, until: c.data.sleep?.battle ?? 0 };   // in a bed: nobody can hurt it (CM, S71), once a battle is over
   r.hp = r.maxHp = 185 + 5 * Math.max(8, c.level);
   states.get(ctx).bodies.set(c.id, { creature: r, area: row.area });
 }
@@ -115,11 +133,15 @@ function guard(ctx, C) {
   const { hit } = C.sim;
   C.sim.hit = function (r, dmg, x, z, opts = {}) {
     if (r.asleep) {
-      const by = opts.by, why = by?.character ? spared(ctx, by, r) : 'Only players can.';
+      const by = opts.by, why = r.asleep.bed && Date.now() >= r.asleep.until ? `${r.asleep.name} is asleep in a bed, where nobody can hurt them.` : by?.character ? spared(ctx, by, r) : 'Only players can.';
       if (why) {
         if (by?.character && ctx.tick.now - (huntOf(by).warned ?? 0) > 3000) { huntOf(by).warned = ctx.tick.now; tell(by, why, 'warn'); }
         return 0;
       }
+    }
+    if (opts.by?.character && !r.dead && !r.friend) {   // a blow its armour stopped is a battle too
+      inBattle(opts.by);
+      if (!r.asleep && r.def?.experience > 0) huntOf(opts.by).struck = ctx.tick.now / 1000;   // hunting, with whatever you hit it (L9: spells and runes too), but not a player
     }
     return hit.call(this, r, dmg, x, z, opts);
   };
@@ -168,22 +190,30 @@ function settle(ctx) {
 function fallAsleep(ctx, session) {
   const c = session.character, { area } = session, bed = ctx.buildings?.bedNear?.(area, session.pos) ?? null;
   const at = bed ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
-  const row = c.hp > 0 && !session.dead && !safeToSleep(ctx, area, session.pos, c.level) ? { characterId: c.id, area, ...at } : null;
-  c.data.sleep = { at: Date.now(), bed: !!bed };
+  // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
+  const row = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level)) ? { characterId: c.id, area, ...at } : null;
+  const left = battleLeft(session);   // they closed the game in a battle
+  c.data.sleep = { at: Date.now(), bed: !!bed, ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!row && { gone: true }) };
+  session.puff = !row && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
 }
 
 function wakeUp(ctx, session) {
-  const c = session.character, S = staminaOf(session), { sleep } = c.data, before = S.m, slept = ctx.db.sleepers.get(c.id);
+  const c = session.character, S = staminaOf(session), { sleep } = c.data;
+  if (sleep?.battle > Date.now() && !sleep.fate) session.battleAt = sleep.battle - BATTLE_MS;   // closing the game and coming back doesn't end a battle
+  const before = S.m, slept = ctx.db.sleepers.get(c.id);
   const from = sleep?.at ?? c.lastSeen, away = from ? Math.max(0, Date.now() - from) / 60000 : 0;   // without `sleep` the server stopped before it could write it
   try {
-    change(ctx, [session], () => { staminaOf(session).m = rested(before, away, !!sleep?.bed); delete c.data.sleep; inventoryOf(ctx, session).changed(); }, () => ctx.db.sleepers.remove(c.id));
+    // vanished (no body, no bed): no rest at all (CM, S72). A body in a bed rests fully, one in the wild a quarter.
+    change(ctx, [session], () => { if (!sleep?.gone) staminaOf(session).m = rested(before, away, !!sleep?.bed); delete c.data.sleep; inventoryOf(ctx, session).changed(); }, () => ctx.db.sleepers.remove(c.id));
   } catch (e) { c.data.sleep = sleep; ctx.log.error(`${c.name} could not wake up properly`, e); return; }
   wake(ctx, c.id);
   const now = staminaOf(session).m, got = now - before, f = sleep?.fate;
   if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out somewhere safe.`, 'warn');
+  else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept) tell(session, 'You wake up where you fell asleep. Nobody found you.');
+  if (sleep?.gone && away >= STAM.delay) tell(session, 'You signed off without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);
 }
@@ -206,14 +236,23 @@ export function start(ctx) {
   states.set(ctx, { bodies: new Map(), killed: [], second: 0 });
   for (const [area, C] of ctx.creatures ?? []) {
     guard(ctx, C);
-    for (const row of ctx.db.sleepers.forArea(area)) lieDown(ctx, row, ctx.db.characters.byId(row.characterId));
+    for (const row of ctx.db.sleepers.forArea(area)) {
+      const c = ctx.db.characters.byId(row.characterId);
+      // S71: a body from before CM's rules that lies somewhere safe, not in a bed, goes. Its things never left the character.
+      if (c && !c.data.sleep?.bed && safeToSleep(ctx, area, row, c.level)) { ctx.db.sleepers.remove(c.id); continue; }
+      lieDown(ctx, row, c);
+    }
   }
   const { size } = states.get(ctx).bodies;
   if (size) ctx.log.info(`sleeping players: ${size}`);
 
   const share = ctx.xpShares ?? ((killer, xp) => [[killer, xp]]);   // parties share first, then everyone's own stamina counts
   ctx.xpShares = (...args) => (share(...args) ?? []).map(([s, n]) => [s, Math.round(n * staminaMul(staminaOf(s).m))]);
-  ctx.on('creature:hit', ({ session }) => { huntOf(session).bitten = ctx.tick.now / 1000; });
+  ctx.battleLeft = battleLeft;
+  ctx.on('creature:hit', ({ session }) => { huntOf(session).bitten = ctx.tick.now / 1000; inBattle(session); });
+  ctx.on('player:fight', (by, victim) => { inBattle(by); inBattle(victim); });
+  ctx.on('party:share', (session) => { huntOf(session).struck = ctx.tick.now / 1000; });   // sharing a party's hunt is hunting, as in the game
+  ctx.on('player:died', (session) => { session.battleAt = 0; });
   ctx.on('creature:death', (r, killer) => { if (r.asleep) killed(ctx, r, killer); });
   ctx.on('player:leave', (session) => { settle(ctx); fallAsleep(ctx, session); });
   ctx.on('player:enter', (session) => { settle(ctx); wakeUp(ctx, session); });
@@ -223,6 +262,6 @@ export function tick(ctx) {
   const st = states.get(ctx);
   if (st.killed.length) settle(ctx);
   st.second += ctx.tick.dt;
-  if (st.second >= 1) { for (const session of ctx.players.values()) drain(ctx, session, st.second); st.second = 0; }
+  if (st.second >= 1) { for (const session of ctx.players.values()) { drain(ctx, session, st.second); tellBattle(session); } st.second = 0; }
   if (ctx.tick.n % 1200 === 0) clearOld(ctx);   // once a minute
 }

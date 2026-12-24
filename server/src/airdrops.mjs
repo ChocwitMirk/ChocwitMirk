@@ -15,8 +15,7 @@
 //          each one's moment (t, in ms of the real time) until it's opened or replaced
 //   client `airdrop {}`   open the landed chest or crate you stand at; answered in `sys`, the loot in `invset`
 //
-// Which drops were opened is kept in memory, so a restart can bring back a chest nobody had opened by then... and one
-// that someone had (a known gap).
+// Which drops were opened is saved with the loot, so a restart brings back only what nobody had opened.
 
 import { change, inventoryOf, giveOrChest } from './inventory.mjs';
 import { CROSSING_Z } from './world/ways.mjs';
@@ -136,8 +135,9 @@ function supplySpot(ctx, area, s, k) {
 }
 
 // ---------- the drops of an area now
+const OPENED = 'airdrops-opened', KEEP = 400;   // server_kv: the ids of the last drops that were opened, so a restart doesn't bring them back
 const state = new WeakMap();   // ctx -> { spots: Map(id -> drop or null), opened: Set(id) }
-const stateOf = (ctx) => { let S = state.get(ctx); if (!S) state.set(ctx, S = { spots: new Map(), opened: new Set() }); return S; };
+const stateOf = (ctx) => { let S = state.get(ctx); if (!S) state.set(ctx, S = { spots: new Map(), opened: new Set(ctx.db.kv.get(OPENED, [])) }); return S; };
 function remember(S, id, make) {
   if (!S.spots.has(id)) {
     S.spots.set(id, make());
@@ -184,7 +184,7 @@ function show(ctx, session, now = Date.now()) {
 
 function airdrop(session, msg, ctx) {
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text }), now = Date.now(), Q = session.pos;
-  if (!Q) return;
+  if (!Q || session.dead || !(session.character.hp > 0)) return;
   const fall = (d) => (d.kind === 'phoenix' ? P(ctx).PHOENIX.fall : SUPPLY.fall) * 1000;
   const reach = (d) => (d.kind === 'phoenix' ? PHOENIX_REACH : SUPPLY.reach) + 0.4;   // a little slack for the connection
   const d = dropsIn(ctx, session.area, now, 0).filter((d) => now >= d.t + fall(d))
@@ -199,7 +199,6 @@ function airdrop(session, msg, ctx) {
     if (session.character.level < T.level) return say(`This ${T.name.toLowerCase()} supply drop needs level ${T.level} to open. You're level ${session.character.level}.`, 'warn');
     loot = supplyLoot(ctx, d.tier, supplyRandom(ctx, session.area, d.s, d.k, 'loot'));
   }
-  S.opened.add(d.id);
   const got = [];
   let chested = 0;
   change(ctx, [session], () => {
@@ -209,7 +208,9 @@ function airdrop(session, msg, ctx) {
       if (!giveOrChest(ctx, inv, e.id, e.n)) chested++;
     }
     inv.changed();
-  });
+  }, () => ctx.db.kv.set(OPENED, [...S.opened, d.id].slice(-KEEP)));
+  S.opened.add(d.id);   // only once it's saved
+  if (S.opened.size > KEEP) S.opened.delete(S.opened.values().next().value);
   const full = chested ? ` Your backpack is full: ${chested === 1 ? 'one thing went' : chested + ' things went'} to your depot chest.` : '';
   say((T ? `${T.name} supply drop: ` : 'The phoenix chest bursts into flame as you open it: ') + got.join(', ') + '.' + full);
   for (const s of ctx.players.values()) if (s.area === session.area) show(ctx, s, now);   // gone for everyone

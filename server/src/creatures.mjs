@@ -3,15 +3,30 @@
 // cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
 // See server/WIRING.md.
 
+import { giveMoves, moveOn } from './creature-moves.mjs';
+import { guardWait } from './combat.mjs';
+import { soon, trail } from './late.mjs';
+import { nearby } from './players.mjs';
+import { veinsIn } from './tools.mjs';
+
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
 export const SEE = 90, UNSEE = 100; // metres, as for players
+const NEAR = 45;                    // metres: nearer creatures are told of twice as often
 const RESPAWN_CLEAR = 20;           // a dead creature only comes back when no player is this close to its spawn (Tibia)
 const DEFAULT_RESPAWN = 90;         // seconds
 const SPOT_TRIES = 6;               // tries to find a creature a free spot before it waits for its next turn
 // The game thinks for at most 40 creatures at a time, all near you, and some of its checks compare every creature with every
 // other. The server keeps the whole map's creatures, so only those near a player think (the rest would stand still anyway:
-// the game pauses creatures over 120 m from everyone). Who is awake is worked out again every AWAKE_EVERY seconds.
-export const AWAKE = 140, AWAKE_EVERY = 1;
+// the game pauses creatures over 120 m from everyone). Here they pause at CALM: nobody is told of a creature that far off (UNSEE),
+// and with 50 players spread over a map it's a third fewer to think for (L10). Who is awake is worked out again every AWAKE_EVERY seconds.
+const CALM = 100;
+const KNOWN = 4096, NOTHING = -1e9;   // spots whose ground is remembered (a power of 2), and no ground at all
+export const AWAKE = 115, AWAKE_EVERY = 1;
+// Many players arriving in one instant (L15): a player hears of so many new creatures at a time, the nearest first, and so many wake up in
+// one tick. The nearest are there at once, all of it within about a second.
+const NEWS = 16, WAKE = 150;
+const HEARD = 25, HEALS = NEAR;       // metres: from how far you hear it talk, and see it heal
+const THROWN = { smallstone: 'stone', largerock: 'stone', spear: 'spear', arrow: 'arrow', bolt: 'arrow' };   // a monster attack's shootEffect (main.js creatures.onSpell)
 
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
 export const creatureKind = (game, name) => game['app/game/map-spawns.js'].mapCreatureType(name);
@@ -23,7 +38,7 @@ export function spawnPlan(game, area) {
     if (!s.type) { unknown.set(s.creature, (unknown.get(s.creature) || 0) + 1); continue; }
     const [x, y, z] = s.pos;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    plan.push({ kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
+    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
   }
   return { plan, unknown };
 }
@@ -58,6 +73,26 @@ export function fastSim(CreatureSim) {
         this.owner = this.ownerHurt = null;
       }
     }
+    // its moves: a bite lands part of the way through the attack (creature-moves.mjs)
+    _initRecord(r, ...a) { const y = super._initRecord(r, ...a); giveMoves(r); return y; }
+    _play(r, name, fade, once, dur) { return (r.model && !r.actions[name]) ? false : super._play(r, name, fade, once, dur || (name === 'flyup' ? r.flyS : 0)); }
+    _viewAnimate(r, dt) { moveOn(r, dt); }
+    // A blow's push slows down a little every step. The game takes 60 steps a second and the server 20, which would carry it 14% further
+    hit(r, ...a) {
+      const lost = super.hit(r, ...a), dt = this.step || 0.05, k = (1 - Math.exp(-8 * dt)) / dt / ((1 - Math.exp(-8 / 60)) * 60);
+      r.kx *= k; r.kz *= k;
+      return lost;
+    }
+    /** the same spot asked for again within half a second has the same ground: most creatures stand still, and moving ones ask
+     *  for the same spot two or three times a tick (L10) */
+    known = new Float64Array(KNOWN * 5).fill(NaN);
+    ground(x, z, y) {
+      const K = this.known, i = (((x * 7919 + z * 104729 + y * 1299) | 0) & (KNOWN - 1)) * 5;
+      if (K[i] === x && K[i + 1] === z && K[i + 2] === y && this.clock < K[i + 4]) return K[i + 3] === NOTHING ? null : K[i + 3];
+      const h = super.ground(x, z, y);
+      K[i] = x; K[i + 1] = z; K[i + 2] = y; K[i + 3] = h ?? NOTHING; K[i + 4] = this.clock + 0.5;
+      return h;
+    }
     _grid() {
       const L = this.list;
       let rmax = 0.25;
@@ -78,8 +113,9 @@ export function fastSim(CreatureSim) {
     _separate(player) {
       const L = this.list;
       if (L.length < 60) return super._separate(player);
-      for (let it = 0; it < 3; it++) {
-        const G = this._grid();
+      let G = null, moved = true;
+      for (let it = 0; it < 3 && moved; it++) {   // once nobody stands in anybody, the next rounds have nothing to do
+        G = this._grid(); moved = false;
         for (let i = 0; i < L.length; i++) {
           const a = L[i];
           if (a.dead || a.carried || a.ridden) continue;
@@ -91,6 +127,7 @@ export function fastSim(CreatureSim) {
             if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
             const d = Math.hypot(dx, dz);
             if (d >= min) continue;
+            moved = true;
             let nx, nz;
             if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { const ang = (i * 2.4 + j) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); }
             const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
@@ -102,11 +139,11 @@ export function fastSim(CreatureSim) {
           }
           if (player && player.alive && it === 0) {
             const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
-            if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d));
+            if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) { moved = true; this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d)); }
           }
         }
       }
-      this._avoidGrid = this._grid();
+      this._avoidGrid = moved ? this._grid() : G;
     }
     _avoid(r, nx, nz) {
       const G = this._avoidGrid;
@@ -150,6 +187,9 @@ export function createAreaCreatures(ctx, areaKey) {
   const A = ctx.world.get(areaKey);
   const sim = new (fastSim(CreatureSim))();
   sim.world = A.world;
+  sim.cullDist = CALM;
+  sim.playerRunSpeed = ctx.game['app/sim/config.js'].MOVE.runSpeed;   // as in the game: how fast they run goes by it
+  sim.underwater = () => areaKey === 'underwater';                     // fire is weak there
   // a town's protection zone: wild creatures don't come in or chase you there (the game sets this per map as keepOut)
   if (ctx.world.inSafeZone) sim.keepOut = (x, z) => middleOf(ctx.world.inSafeZone(areaKey, x, z));
 
@@ -162,13 +202,25 @@ export function createAreaCreatures(ctx, areaKey) {
       o = {
         session, alive: true,
         onHit: (r, dmg, special) => hitPlayer(r, session, dmg, special ? 'special' : 'melee'),
-        onSpellHit: (r, a, dmg, el) => hitPlayer(r, session, dmg, el || 'spell', a && a.name),
+        onSpellHit: (r, a, dmg, el) => {
+          const look = THROWN[a && a.shootEffect], d = Math.hypot(session.pos.x - r.x, session.pos.z - r.z);
+          if (el === 'fire' && areaKey === 'underwater') dmg = Math.round(dmg * 0.5);
+          if (!(dmg > 0)) return;
+          // a stone, spear, arrow, bolt or spell really flies, as in the game (main.js creatures.onSpell), so a shield can go up in time. A
+          // spell can't be blocked; a Bonelord's all look like one
+          const eye = r.kind === 'Bonelord' || r.kind === 'Beholder', far = a && (a.range || 1) > 1;
+          const secs = far ? Math.round(d / (look ? (look === 'stone' ? 11 : 18) : eye ? 15 : 13) * 100) / 100 : 0;
+          if (secs) { const m = { t: 'thrown', from: r.nid, to: session.character.id, look: look || (eye ? 'eye' : el || 'physical'), secs, ...(a.shootEffect === 'largerock' && { big: true }) }; session.send(m); for (const s of nearby(ctx, session, 30)) s.send(m); }
+          else if (!look) return hitPlayer(r, session, dmg, el || 'spell', a && a.name);
+          flying.push({ at: ctx.tick.now + secs * 1000, land: () => { if (session.character && !session.dead && session.area === areaKey && ctx.players.get(session.character.id) === session) hitPlayer(r, session, dmg, el || 'spell', a.name, !!look, secs > 0); } });
+        },
       };
       targets.set(session, o);
     }
     const P = session.pos;
     o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
     o.sneak = !!session.sneak;
+    o.hover = !!session.levitate && session.levitate.until > Date.now();   // too high above it to bite
     return o;
   };
   sim.net = {
@@ -177,7 +229,7 @@ export function createAreaCreatures(ctx, areaKey) {
       let best = null, bd = Infinity;
       for (const o of sim.others || []) {
         if (!o.alive) continue;
-        const d = Math.hypot(o.x - r.x, o.z - r.z) + (Math.abs(o.y - r.y) > 12 ? 1000 : 0);      // someone on its own cave floor first
+        const dx = o.x - r.x, dz = o.z - r.z, d = Math.sqrt(dx * dx + dz * dz) + (Math.abs(o.y - r.y) > 12 ? 1000 : 0);      // someone on its own cave floor first
         if (d < bd) { bd = d; best = o; }
       }
       return best;
@@ -186,37 +238,54 @@ export function createAreaCreatures(ctx, areaKey) {
   // a bite or spell with no target object (the single player path): nobody to hurt on the server
   sim.onBite = () => {};
   sim.onSpell = () => {};
+  // what it says, and healing itself: for whoever is near enough
+  const does = (r, m, metres) => { if (r.nid) for (const [s, known] of seen) if (known.has(r) && Math.hypot(s.pos.x - r.x, s.pos.z - r.z) < metres) s.send({ t: 'cdoes', nid: r.nid, ...m }); };
+  sim.say = (r, text) => does(r, { say: String(text).slice(0, 100) }, HEARD);
+  sim.onCreatureHeal = (r, heal) => { if (heal > 0) does(r, { heal }, HEALS); };
 
-  function hitPlayer(r, session, dmg, kind, spell) {
+  /** someone who could raise a shield against it gets the moment their connection takes (late.mjs) */
+  function hitPlayer(r, session, dmg, kind, spell, thrown = false, flew = false) {
     if (!(dmg > 0)) return;
-    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey });
+    const wait = thrown || kind === 'melee' || kind === 'special' ? guardWait(ctx, session) : 0;
+    if (!wait) return strike(r, session, dmg, kind, spell, thrown, flew);
+    soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); });
+  }
+  function strike(r, session, dmg, kind, spell, thrown, flew) {
+    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }), ...(flew && { flew }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
   }
 
   const { plan, unknown } = spawnPlan(ctx.game, ctx.world.get(areaKey));
+  const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
-  const slots = plan.map((s) => ({ ...s, alive: [], due: [] }));
-  const { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const { spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
-  function spotIn(slot) {
+  function spotIn(slot, near) {
+    if (slot.spread) {   // deer and nomads: anywhere on their island, away from their own kind and from players
+      const built = (x, z) => !!ctx.buildings?.onFloor?.(areaKey, x, z), wet = (x, z) => sim._wet(x, z);
+      const s = spreadSpot(slot.from, { areaKey, world, stand: findStandSpot, others: [...all], near, wet, built });
+      return s && !s.fallback && !near.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 12) ? { x: s.x, z: s.z, y: null } : null;
+    }
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
     for (let i = 0; i < SPOT_TRIES; i++) {
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
       const s = slot.inCave
         ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
         : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
+      if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s)) continue;   // not on an ore vein, a crate or a rock
       if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
       if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
     }
     return null;
   }
   /** one more creature for this spawn point; false if a rare one doesn't show up this time, or there's no room */
-  function spawnOne(slot) {
+  function spawnOne(slot, near = []) {
     if (slot.chance != null && Math.random() * 100 >= slot.chance) return false;
-    const at = spotIn(slot);
+    const at = spotIn(slot, near);
     if (!at) return false;
     const r = sim.spawnData(slot.kind, at.x, at.z, Math.random() * Math.PI * 2, at.y);
     r.nid = nid++; r.slot = slot;
@@ -237,36 +306,70 @@ export function createAreaCreatures(ctx, areaKey) {
       }
       for (let i = s.due.length - 1; i >= 0; i--) {
         if (tried || s.due[i] > now) continue;
-        if (sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
+        if (!s.spread && sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
         tried = true;
-        if (spawnOne(s)) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
+        if (spawnOne(s, sessions.map((p) => p.pos))) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }
     }
   }
 
   const r2 = (v) => Math.round(v * 100) / 100;
   const hpPct = (r) => (r.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((r.hp / r.maxHp) * 100))) : 0);
-  const seen = new Map();   // session -> Map creature it has been told about -> the `pet` line it got about it
-  function send(sessions) {
+  const seen = new Map();   // session -> Map creature it has been told about -> { tag: the `pet` line it got about it, at: the turn of its last row, again }
+  let turn = 0;                // half of the players hear on one tick and half on the next, so no tick is twice as long (L10)
+  const rows = new WeakMap();  // creature -> { row: its row in `cs`, turn: when that was worked out, since: when it last changed }
+  const rowOf = (r) => {
+    let o = rows.get(r);
+    if (o && o.turn === turn) return o;
+    const row = [r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)];
+    if (!o) rows.set(r, (o = {}));
+    if (!o.row || row.some((v, i) => v !== o.row[i])) { o.row = row; o.since = turn; trail(r, ctx.tick.now / 1000, r); }
+    o.turn = turn;
+    return o;
+  };
+  // stunned (stars round its head), or worn out so it can be fed. secs 0: over before its time
+  const stunOf = (r) => ({ t: 'cstun', nid: r.nid, secs: r2(Math.max(0, r.stunUntil - sim.clock)), ...(r.tame?.calm && { worn: true }) });
+  function send(sessions, dt) {
+    turn++;
+    const parts = dt * SEND_HZ > 0.9 ? 1 : 2;   // 20 ticks a second make 10 sends
     for (const session of sessions) {
+      if ((session.character.id + turn) % parts) continue;
       let known = seen.get(session);
       if (!known) seen.set(session, (known = new Map()));
-      const P = session.pos, rows = [];
+      const P = session.pos, seenRows = [], news = [];
       for (const r of sim.list) {   // the awake ones: everything within SEE of a player is awake
         if (!r.nid || r.dead) continue;
-        const d = Math.hypot(r.x - P.x, r.z - P.z);
-        if (!known.has(r)) {
-          if (d > SEE) continue;
-          known.set(r, undefined);
-          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
-        } else if (d > UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
-        if (r.tag !== known.get(r)) { known.set(r, r.tag); session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
-        rows.push([r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)]);
+        const dx = r.x - P.x, dz = r.z - P.z, d2 = dx * dx + dz * dz;
+        let k = known.get(r);
+        if (!k) {
+          if (d2 <= SEE * SEE) news.push([d2, r]);
+          continue;
+        } else if (d2 > UNSEE * UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
+        if (r.tag !== k.tag) { k.tag = r.tag; session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
+        // Turned into a chicken: everyone near sees it, and so does whoever comes near later
+        if (r.poly && r.polyUntil !== k.poly && r.polyUntil > sim.clock) { k.poly = r.polyUntil; session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) }); }
+        else if (k.poly && !r.poly) { k.poly = 0; session.send({ t: 'cpoly', nid: r.nid, secs: 0 }); }
+        if ((r.stunUntil || 0) !== k.stun) { if (r.stunUntil > sim.clock || k.stun > sim.clock) session.send(stunOf(r)); k.stun = r.stunUntil || 0; }
+        // Creatures are nearly all a player downloads, so (L10): the far ones 5 times a second, and only what changed, and once more
+        // after that, so their game sees it stand still.
+        if (d2 > NEAR * NEAR && k.at >= 0 && ((turn >> 1) + r.nid) % 2) continue;
+        const o = rowOf(r), moved = o.since > k.at;
+        if (moved || k.again) { seenRows.push(o.row); k.at = turn; k.again = moved; }
+      }
+      if (news.length > NEWS) news.sort((a, b) => a[0] - b[0]);
+      for (const [, r] of news.slice(0, NEWS)) {
+        const o = rowOf(r);
+        known.set(r, { tag: r.tag, poly: r.poly ? r.polyUntil : 0, stun: r.stunUntil || 0, at: turn, again: true });
+        session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
+        if (r.tag) session.send(r.tag);
+        if (r.poly && r.polyUntil > sim.clock) session.send({ t: 'cpoly', nid: r.nid, secs: r2(r.polyUntil - sim.clock) });
+        if (r.stunUntil > sim.clock) session.send(stunOf(r));
+        seenRows.push(o.row);
       }
       for (const r of known.keys()) {
         if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead && !r.removeMe }); }   // removeMe: a raider that got away
       }
-      if (rows.length) session.send({ t: 'cs', c: rows });
+      if (seenRows.length) session.send({ t: 'cs', c: seenRows });
     }
     for (const s of seen.keys()) if (!sessions.includes(s)) { seen.delete(s); targets.delete(s); }
   }
@@ -274,7 +377,11 @@ export function createAreaCreatures(ctx, areaKey) {
   // wake the creatures near players, let the others sleep; the dead stay in the list until their bodies are gone
   let wakeIn = 0;
   function wake(sessions) {
-    sim.list = [...all].filter((r) => r.dead || r.pet || r.friend || r.raid || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
+    const list = [...all].filter((r) => r.dead || r.pet || r.friend || r.raid || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
+    const was = new Set(sim.list);
+    let n = 0;
+    sim.list = list.filter((r) => was.has(r) || ++n <= WAKE);
+    if (n > WAKE) wakeIn = 0;   // the rest with the next tick
   }
   function gone(before) {
     if (sim.list.length === before.length) return;
@@ -282,7 +389,6 @@ export function createAreaCreatures(ctx, areaKey) {
     for (const r of before) if (!now.has(r)) { r.gone = true; all.delete(r); }
   }
 
-  let sendIn = 0;
   return {
     key: areaKey, sim, slots, unknown,
     get count() { let n = 0; for (const r of all) if (!r.dead) n++; return n; },
@@ -304,16 +410,16 @@ export function createAreaCreatures(ctx, areaKey) {
     /** one world tick: think and move, bring back the dead, tell nearby players */
     tick(dt, now, sessions) {
       const tg = sessions.map(targetFor);
-      sim.others = tg;
+      sim.others = tg; sim.step = dt;
       wakeIn -= dt;
       if (wakeIn <= 0) { wakeIn = AWAKE_EVERY; wake(sessions); }
       const before = sim.list.slice();
       // the update loop's own `player`: the first player here (summons follow it; pets have their own owner), or nobody
+      for (const f of flying.splice(0)) if (f.at <= ctx.tick.now) f.land(); else flying.push(f);
       sim.update(dt, tg[0] || { x: 1e6, y: 0, z: 1e6, alive: false });
       gone(before);
       respawn(now, sessions);
-      sendIn -= dt;
-      if (sendIn <= 0.001) { sendIn = Math.max(0, sendIn + 1 / SEND_HZ); send(sessions); }
+      send(sessions, dt);
     },
   };
 }

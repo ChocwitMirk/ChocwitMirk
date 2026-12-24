@@ -32,8 +32,29 @@ function online(ctx) {
   return `Online now (${names.length}): ${names.slice(0, ONLINE_SHOWN).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }
 
+/** what to say about a line that starts with / and is none of the commands. It is never said out loud: it may be meant for one player. */
+function mistyped(text) {
+  const word = /^\/\s*(\S*)/.exec(text)[1].toLowerCase();
+  if (/^(w|pm|msg|tell|whisper)$/.test(word)) return 'Nobody read that. Write it as /w Name: message';
+  if (/^(y|yell)$/.test(word)) return 'Write it as /y message';
+  if (word === 'p') return 'Write it as /p message';
+  return `There is no command "/${word.slice(0, 20)}". You can use /w Name: message, /y message, /p message, /party, /online and /help.`;
+}
+
+/** what you can type, one line each: only the one who asks sees it */
+const HELP = [
+  'What you can type here:',
+  'message: everyone near you reads it',
+  '/y message: everyone far around reads it',
+  '/w Name: message: only that player reads it',
+  '/p message: only your party reads it',
+  '/party: how your party stands, and how to invite, join and leave',
+  '/online: who is in the world',
+];
+
 function chat(session, msg, ctx) {
   if (!allowed(session, 'chat')) return tell(session, "You're talking too fast. Wait a moment.", 'warn');
+  if (msg.ch !== 'pm' && /^\/(help|\?)$/i.test(msg.text)) for (const line of HELP) tell(session, line);   // an admin gets the admin's list after it
   if (msg.ch !== 'pm' && ctx.admin?.chat(session, msg.text)) return;   // an admin's /command (admin.mjs)
   if (msg.ch !== 'pm' && ctx.party?.command(session, msg.text)) return;   // /party (party.mjs)
   const { id, name } = session.character, out = { t: 'chat', ch: msg.ch, from: id, name, text: msg.text };
@@ -45,7 +66,9 @@ function chat(session, msg, ctx) {
     return tell(session, `Message sent to ${to.character.name}.`);
   }
   if (msg.ch === 'party') return ctx.party?.say(session, out) || tell(session, "You're not in a party.", 'warn');
+  if (/^\/(help|\?)$/i.test(msg.text)) return;
   if (/^\/online$/i.test(msg.text)) return tell(session, online(ctx));
+  if (msg.text.startsWith('/')) return tell(session, mistyped(msg.text), 'warn');
   if (msg.ch === 'yell' && !allowed(session, 'yell')) return tell(session, "You can't yell again so soon.", 'warn');
   session.send(out);
   for (const s of nearby(ctx, session, msg.ch === 'yell' ? YELL : SAY)) s.send(out);

@@ -70,6 +70,11 @@ test('the people of the dwarven halls stand on their floor, and the shops by the
   }
   assert.equal(HALLS.lootalulu.length, /const KAZ_NPCS = \[\n([^;]+)\];/.exec(page)[1].trim().split('\n').length, 'someone new in the halls');
   for (const name of ['Pickle', 'Fickle']) assert.ok(all.get(name).y > 0, name);
+  for (const [name, x, z] of STANDING.lootalulu.filter(([n]) => ['Farmer John', 'Cipfried', 'Professor Nullius'].includes(n))) {
+    assert.ok(page.includes(`['${name}', ${x}, ${z}, `), `the game moved ${name}: update STANDING in src/npcs.mjs`);
+    const at = all.get(name);
+    assert.ok(Math.hypot(at.x - x, at.z - z) < 1 && Math.abs(at.y - 6) < 1 && world.inSafeZone('lootalulu', at.x, at.z), `${name} ${JSON.stringify(at)}`);
+  }
 });
 
 test('the Oracle and the catalog on the starter island answer, and every statue is one of the game\'s', () => {
@@ -81,19 +86,30 @@ test('the Oracle and the catalog on the starter island answer, and every statue 
 test('talking: hi first, only close by, bye ends it, and walking away too', (t) => {
   const { ctx, player } = server(t), a = player('Anna');
   assert.match(a.to('Nobody', 'hi'), /Go closer/);
-  a.goTo('Cipfried', 4);
-  assert.match(a.to('Cipfried', 'hi'), /Go closer/);
-  a.goTo('Cipfried');
-  assert.equal(a.to('Cipfried', 'job'), undefined, 'no answer before hi');
-  assert.match(a.to('Cipfried', 'hi'), /Anna/);
+  a.goTo('Xodet', 4);
+  assert.match(a.to('Xodet', 'hi'), /Go closer/);
+  a.goTo('Xodet');
+  assert.equal(a.to('Xodet', 'job'), undefined, 'no answer before hi');
+  assert.match(a.to('Xodet', 'hi'), /Anna/);
   assert.ok(a.last.choices.includes('bye'));
-  assert.match(a.to('Cipfried', 'hello'), /already talking/);
-  a.to('Cipfried', 'bye');
+  assert.match(a.to('Xodet', 'hello'), /already talking/);
+  a.to('Xodet', 'bye');
   assert.equal(a.last.end, true);
-  a.to('Cipfried', 'hi');
-  a.goTo('Cipfried', 7);
+  a.to('Xodet', 'hi');
+  a.goTo('Xodet', 7);
   a.got.length = 0; ctx.tick.n = 5; tick(ctx);
   assert.equal(a.got[0].end, true);
+});
+
+test('a talk you closed and open again starts over, with its first question', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('Captain Seahorse');
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  change(ctx, [a], () => { a.inv.data.voyageQuest = { rats: 3, completed: false }; a.inv.give(2666, 5); });
+  a.to('Captain Seahorse', 'hi');
+  assert.match(a.to('Captain Seahorse', 'hi'), /already talking to you/, 'typed again');
+  assert.match(a.to('Captain Seahorse', { say: 'hi', open: true }), /Want to sail to the Hunting Island/);
+  a.to('Captain Seahorse', 'yes');
+  assert.equal(a.last.sail, 'hunt', 'his yes counts');
 });
 
 test('two players talk to the same NPC without mixing up', (t) => {
@@ -277,4 +293,132 @@ test('the Oracle\'s outfit hunts: she asks, kills count, and she hands the add-o
   ctx.tick.n = 5; sendItems(ctx);
   assert.deepEqual(a.got.find((m) => m.t === 'invset').slots.mine.quests.addons.done, [':helmet'], 'their game hears about it');
   assert.match(a.to('The Oracle', 'add-ons'), /Shoulder plates and cape/, 'then the next one');
+});
+
+test('the Oracle: no class before level 8, then every class is a character of its own, and a failed save changes nothing', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle'), c = a.character, { expForLevel } = game['app/game/inventory.js'];
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  // back to how a new character starts
+  c.data.inv = {}; c.vocation = 'none'; const inv = a.inv; inv.data = c.data.inv; Object.assign(inv.data, { legends: {}, chest: [], constellation: [] }); inv.setLegend('none');
+  c.look = { outfit: 'none', dress: { style: '', hat: 'santa', addons: [], colors: {} } };
+  inv.L.exp = expForLevel(7); inv.give(2376, 1);
+  change(ctx, [a], () => {});
+  sendItems({ ...ctx, tick: { n: 0, now: 0 } });
+  assert.match(a.to('The Oracle', 'hi'), /not ready yet, Anna/);
+  assert.ok(!a.last.choices.includes('knight'), String(a.last.choices));
+  assert.doesNotMatch(a.to('The Oracle', 'knight') ?? '', /wish to become/);
+  assert.equal(c.vocation, 'none');
+  a.to('The Oracle', 'bye');
+
+  change(ctx, [a], () => { inv.L.exp = expForLevel(9); inv.changed(); });
+  assert.match(a.to('The Oracle', 'hi'), /Who will you be/);
+  for (const k of ['knight', 'ranger', 'sorcerer', 'druid']) assert.ok(a.last.choices.includes(k), k);
+  for (const k of ['monk', 'necromancer']) assert.ok(!a.last.choices.includes(k), k);
+  assert.match(a.to('The Oracle', 'knight'), /wish to become a Knight/);
+  // the save fails: still the human, in the game and in the database
+  const { saveMany } = ctx.db.characters;
+  ctx.db.characters.saveMany = () => { throw new Error('disk full'); };
+  const was = ctx.log.error; ctx.log.error = () => {};
+  a.to('The Oracle', 'yes');
+  ctx.db.characters.saveMany = saveMany; ctx.log.error = was;
+  assert.deepEqual([c.vocation, inv.current, Object.keys(c.data.inv.legends), c.look.outfit, c.data.dresses, c.level], ['none', 'none', ['none'], 'none', undefined, 9]);
+  assert.ok(!a.got.some((m) => m.t === 'class'));
+
+  a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
+  // S43: not as a way out of a fight between players, or of being wanted
+  a.foughtAt = Date.now(); a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
+  a.foughtAt = 0; a.eyes = 'red'; a.to('The Oracle', 'yes'); assert.equal(c.vocation, 'none');
+  a.eyes = undefined; a.to('The Oracle', 'bye'); a.to('The Oracle', 'hi'); a.to('The Oracle', 'knight');
+  assert.match(a.to('The Oracle', 'yes'), /From now on you are a Knight/);
+  const told = a.got.map((m) => m.t);
+  assert.ok(told.indexOf('class') >= 0 && told.indexOf('class') < told.indexOf('stats'), String(told));
+  const m = a.got.find((x) => x.t === 'class');
+  assert.deepEqual([m.vocation, m.fresh, m.legend.exp, m.legend.bag, m.legend.equip, m.look.outfit, m.look.dress.hat], ['knight', true, expForLevel(8), [40300], { weapon: 2380 }, 'knight', 'santa']);
+  assert.deepEqual([c.vocation, c.level, c.hp, inv.level], ['knight', 8, 135, 8]);
+  // the knight trains; then a sorcerer starts from nothing, and the knight is as they were left
+  change(ctx, [a], () => { inv.L.exp = expForLevel(20); inv.L.skills.sword = 40; inv.L.mlvl = 3; inv.give(2376, 1); inv.changed(); });
+  c.look.dress = { ...c.look.dress, style: 'evil' };
+  a.to('The Oracle', 'sorcerer'); a.to('The Oracle', 'yes');
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style], ['sorcerer', 8, 10, 0, [40300], '']);
+  assert.ok(c.hp <= 135);
+  assert.equal(inv.L.equip.weapon, 2190, 'a wand');
+  a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
+  assert.deepEqual([c.vocation, c.level, inv.L.skills.sword, inv.L.mlvl, inv.L.bag, c.look.dress.style, a.got.find((x) => x.t === 'class').fresh], ['knight', 20, 40, 3, [40300, 2376], 'evil', false]);
+  // a class you go back to gets nothing new, and every other new class gets a weapon it can use
+  delete inv.L.equip.weapon;
+  for (const [say, key, name] of [['ranger', 'paladin', 'bow'], ['druid', 'druid', 'snakebite rod']]) {
+    a.to('The Oracle', say); a.to('The Oracle', 'yes');
+    assert.deepEqual([c.vocation, inv.equipped('weapon').name], [key, name]);
+  }
+  a.to('The Oracle', 'knight'); a.to('The Oracle', 'yes');
+  assert.equal(inv.L.equip.weapon, undefined);
+  const saved = ctx.db.characters.byId(c.id);
+  assert.deepEqual([saved.vocation, saved.level, Object.keys(saved.data.inv.legends).sort()], ['knight', 20, ['druid', 'knight', 'none', 'paladin', 'sorcerer']]);
+});
+
+test('the Oracle\'s outfit hunts: every class has its own, and changing class keeps the count', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle');
+  startQuests(ctx);
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  const kill = (name, n) => { for (let i = 0; i < n; i++) ctx.emit('creature:death', { def: { name } }, a); }, book = (key) => a.saved().legends[key].quests?.addons;
+  const become = (key) => { a.to('The Oracle', key); assert.match(a.to('The Oracle', 'yes'), /From now on you are/); };
+  const [first] = game['app/data/addon-hunts.js'].addonHunts('knight'), [magic] = game['app/data/addon-hunts.js'].addonHunts('sorcerer');
+  a.to('The Oracle', 'hi'); a.to('The Oracle', 'add-ons'); a.to('The Oracle', 'yes');
+  kill(first.kind, 3);
+  assert.deepEqual([book('knight').on, book('knight').n], [first.tag, 3]);
+  become('sorcerer');
+  kill(first.kind, 2);
+  assert.equal(book('sorcerer')?.on || '', '', 'a new class has no hunt yet');
+  a.to('The Oracle', 'add-ons'); a.to('The Oracle', 'yes');
+  kill(magic.kind, magic.n);
+  assert.match(a.to('The Oracle', 'add-ons'), /./);
+  assert.deepEqual(book('sorcerer').done, [magic.tag]);
+  assert.deepEqual([book('knight').on, book('knight').n, book('knight').done], [first.tag, 3, []], 'the knight\'s hunt waits');
+  become('knight');
+  kill(first.kind, first.n - 3);
+  a.to('The Oracle', 'add-ons');
+  assert.deepEqual(book('knight').done, [first.tag]);
+});
+
+test('the gear shops: both keepers stand in their towns, sell bows and gear, and buy found gear cheaply', async (t) => {
+  const { GEAR_SHOPS } = game['app/data/npcs.js'], { GEAR_MOST } = game['app/data/gear-shop.js'];
+  const kyra = await createWorld({ game, keys: ['newisland'] });
+  for (const [area, name, [x, z]] of GEAR_SHOPS) {
+    const at = npcsIn({ world: area === 'lootalulu' ? world : kyra, game }, area).get(name);
+    assert.ok(at && Math.hypot(at.x - x, at.z - z) <= 4.5 && at.y > 0, `${name} ${JSON.stringify(at)}`);
+  }
+  const { ctx, player } = server(t), a = player('Anna', 10000), all = npcsIn(ctx, 'rookgaard'), name = GEAR_SHOPS[0][1];
+  all.set(name, all.get('Xodet'));
+  t.after(() => all.delete(name));
+  a.goTo(name); a.to(name, 'hi'); a.to(name, 'shop');
+  assert.ok(a.last.trade.buy.every((r) => r.price > 0 && itemById(r.item)) && a.last.trade.sell.every((r) => r.price > 0 && r.price <= GEAR_MOST && itemById(r.item)));
+  a.to(name, { buy: { item: 2456 } });
+  assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2456)], [9700, true], 'a bow is 300 gold');
+  a.to(name, 'hi');
+  a.to(name, { buy: { item: 2389, n: 5 } });
+  assert.deepEqual([a.inv.gold, a.inv.count(2389)], [9650, 5], 'five spears are 50 gold');
+  assert.match(a.to(name, { sell: { item: 2456 } }), /doesn't trade that/);
+  a.inv.give(2465); a.inv.give(2465);
+  a.to(name, 'hi');
+  a.to(name, { sell: { item: 2465, all: true } });
+  assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2465)], [9810, false], 'brass armour is worth 80 each');
+  a.inv.L.equip.body = 2472;
+  assert.match(a.to(name, { sell: { item: 2472 } }), /don't have any/, 'what you wear is safe');
+});
+
+test('nobody pays as much for a thing as another shop asks, and the free first weapons are worth nothing at the gear shops', () => {
+  const paid = new Map();
+  const asks = (n) => {   // every price an NPC asks, from the shop page and from the talk
+    const rows = [...(n.shopList || [])], walk = (ks) => { for (const k of ks || []) { if (k.action === 'buy') rows.push(k); walk(k.children); } };
+    walk(n.keywords);
+    return rows;
+  };
+  for (const n of Object.values(NPCS)) for (const { item, price } of n.sellList || []) if (price > (paid.get(item)?.price || 0)) paid.set(item, { price, by: n.name });
+  for (const n of Object.values(NPCS)) for (const r of asks(n)) {
+    const p = paid.get(r.item);
+    assert.ok(!p || p.price < r.price / (r.n || 1), `${itemById(r.item)?.name}: ${n.name} asks ${r.price} for ${r.n || 1}, ${p?.by} pays ${p?.price}`);
+  }
+  const buys = new Set(game['app/data/gear-shop.js'].GEAR_BUYS.map((r) => r.item));
+  for (const id of Object.values(game['app/data/oracle.js'].FIRST_WEAPON)) assert.ok(!buys.has(id), itemById(id).name);
+  for (const id of game['app/data/ammo.js'].AMMO_BY_ID.keys()) assert.ok(!buys.has(id), itemById(id).name);
 });

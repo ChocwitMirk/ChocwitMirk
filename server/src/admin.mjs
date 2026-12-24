@@ -5,7 +5,7 @@
 
 import readline from 'node:readline';
 import { place } from './players.mjs';
-import { ACCOUNT_NAME, banMessage, hashPassword, isPassword } from './accounts.mjs';
+import { ACCOUNT_NAME, banMessage, hashPassword, isPassword, signOut } from './accounts.mjs';
 
 const FOREVER_MS = 100 * 365 * 86_400_000;
 const UNIT = { m: 60_000, h: 3600_000, d: 86_400_000 };
@@ -15,6 +15,7 @@ const WORDS = { m: 'minute', h: 'hour', d: 'day' };
 class Oops extends Error {}
 const need = (ok, message) => { if (!ok) throw new Oops(message); return ok; };
 
+const when = (ms) => new Date(ms).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });   // this computer's time
 const players = (ctx) => [...ctx.players.values()];
 
 function kick(session, message) {
@@ -107,6 +108,7 @@ const COMMANDS = {
       }
       ctx.db.accounts.setPassHash(old.id, passHash);
       ctx.db.sessions.removeForAccount(old.id);   // whoever was logged in with the old one has to log in again
+      signOut(old.id, ctx);
       return `The account ${old.name} has a new password.`;
     },
   },
@@ -133,6 +135,34 @@ const COMMANDS = {
     },
   },
   save: { use: 'save', does: 'save everyone now', run: async (words, ctx) => { await ctx.emit('save'); return `Saved ${ctx.players.size} player${ctx.players.size === 1 ? '' : 's'}.`; } },
+  backup: {
+    use: 'backup', does: 'copy the database now (it also happens by itself)', windowOnly: true,
+    async run(words, ctx) { await ctx.emit('save'); const to = await ctx.db.backup(); return to ? `The database is copied to ${to}` : 'This server keeps nothing on disk.'; },
+  },
+  backups: {
+    use: 'backups', does: 'list the copies of the database, newest first', windowOnly: true,
+    run(words, ctx) {
+      const list = ctx.db.backups();
+      return list.length ? `${list.map((b, i) => `${i + 1}: ${when(b.at)} (${(b.size / 1048576).toFixed(1)} MB)`).join('\n')}\nTo go back to one: restore <number>` : 'There are no copies yet. Type "backup" to make one.';
+    },
+  },
+  restore: {
+    use: 'restore <number>', does: 'go back to a copy of the database (see "backups")', windowOnly: true,
+    run(words, ctx) {
+      const s = states.get(ctx), [n, name] = words, list = ctx.db.backups();
+      need(/^\d{1,4}$/.test(n || ''), 'Which one? Type "backups" to see them, then: restore <number>');
+      if (name !== 'yes') {
+        const b = need(list[n - 1], `There is no copy ${n}. Type "backups" to see them.`);
+        s.restore = { n, file: b.file };   // the numbers move when a new copy is made
+        return `This takes everyone and everything back to ${when(b.at)}: what was earned, built or registered since then is gone, and so are bans and new passwords since then. The database of today is kept in the data folder. To do it, type: restore ${n} yes`;
+      }
+      const b = need(s.restore?.n === n && list.find((x) => x.file === s.restore.file), `First type: restore ${n}`);
+      try { ctx.db.restoreNext(b); } catch (e) { throw new Oops(`That copy can't be used: ${e.message}`); }
+      s.restore = null;
+      COMMANDS.shutdown.run([], ctx);
+      return `Shutting down. Start the server again, and it's back at ${when(b.at)}.`;
+    },
+  },
   shutdown: {
     use: 'shutdown [minutes, or "cancel"]', does: 'save everything and stop, now or after a countdown',
     run(words, ctx) {
@@ -201,7 +231,13 @@ function setAdmins(ctx) {
     if (a) want.add(a.id); else missing.push(name);
   }
   for (const a of ctx.db.accounts.admins()) if (!want.has(a.id)) ctx.db.accounts.setAdmin(a.id, false);
-  for (const id of want) ctx.db.accounts.setAdmin(id, true);
+  for (const id of want) {
+    const a = ctx.db.accounts.byId(id);
+    if (a.isAdmin) continue;
+    ctx.db.accounts.setAdmin(id, true);
+    // someone may have taken that name before server.ini named it
+    ctx.log.warn(`The account "${a.name}" is an admin from now on. If it isn't yours, take it over by typing here: account ${a.name} <password>`);
+  }
   return missing;
 }
 

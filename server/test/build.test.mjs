@@ -287,3 +287,82 @@ test('fire burns thatch down and chars wood, however short the frames are', (t) 
     assert.ok(wood.p.burnt && !wood.gone.length); assert.ok(Math.abs(wood.p.hp - 400) <= 9, `wood has ${wood.p.hp} left at ${dt}`);
   }
 });
+
+test('what build mode shows is what the server builds: every piece, every way it snaps', async (t) => {
+  const KINDS = ['foundation', 'tri', 'wall', 'doorframe', 'door', 'window', 'ceiling', 'triceil', 'pillar', 'stairs', 'roof', 'fence', 'gate', 'sleepbag', 'bed'], TIERS = ['thatch', 'wood', 'stone'];
+  const s = await server(t), a = s.player('Anna'), world = s.world.get('rookgaard').world, built = {};
+  a.give({ wood: 60000, thatch: 60000, fiber: 60000, stone: 60000 });
+  let seed = 4; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const page = Object.assign(Object.create(Build.prototype), { world, key: 'rookgaard', nodes: [], free: true, inv: a.inv });      // build mode, as the page has it
+  for (let n = 0; n < 700; n++) {
+    page.pieces = s.ctx.buildings.pieces('rookgaard');
+    page.sel = n < 6 ? [0, 0, 1, 2, 3, 0][n] : Math.floor(rnd() * KINDS.length); page.rot = Math.floor(rnd() * 4); page.tier = Math.floor(rnd() * 3);
+    let aim = { x: PLOT.x + (rnd() - 0.5) * 24, z: PLOT.z + (rnd() - 0.5) * 24 }; aim.y = world.terrainHeight(aim.x, aim.z);
+    if (page.pieces.length && rnd() < 0.8) {
+      const q = page.pieces[Math.floor(rnd() * page.pieces.length)];
+      aim = { x: q.x + (rnd() - 0.5) * 4, y: q.y + (rnd() - 0.1) * 3.4, z: q.z + (rnd() - 0.5) * 4 };
+      if (rnd() < 0.4) aim.y = Math.max(world.terrainHeight(aim.x, aim.z), ...page.pieces.filter((c) => page.isCell(c) && Math.hypot(c.x - aim.x, c.z - aim.z) < 0.9).map((c) => page.top(c)));
+    }
+    a.pos = { x: aim.x + (rnd() - 0.5) * 14, z: aim.z + (rnd() - 0.5) * 14, yaw: 0 }; a.pos.y = world.terrainHeight(a.pos.x, a.pos.z);
+    const pos = { ...a.pos }, p = Object.assign(page.plan_(aim), { tier: TIERS[page.tier] });
+    if (page.check(p, pos)) continue;
+    const no = a.build(p.kind, p.x, p.y, p.z, Math.atan2(Math.sin(p.a), Math.cos(p.a)), p.tier), at = `${p.kind} ${JSON.stringify(aim)}`;
+    assert.equal(no, undefined, at);
+    const made = s.last();
+    assert.deepEqual([made.kind, made.tier], [p.kind, p.tier]);
+    assert.ok(Math.hypot(made.x - p.x, made.y - p.y, made.z - p.z) < 0.01 && Math.abs(Math.sin((made.a - p.a) / 2)) < 0.005, `${at} is somewhere else`);
+    built[p.kind] = (built[p.kind] || 0) + 1;
+  }
+  assert.deepEqual(Object.keys(built).sort(), [...KINDS].sort(), 'each kind was built');
+});
+
+test('repairing says so and takes the soot off; blows are shown; a raider keeps to its own way of breaking in', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS);
+  const h = hut(s, a); s.look();
+  const wall = s.ctx.buildings.near('rookgaard', { x: h.x, y: h.top, z: h.z + 1.5 }, 0.5), note = () => a.got.find((m) => m.t === 'sys')?.text;
+  a.piece('repair', wall); assert.equal(note(), 'Wall is in good repair.');
+  wall.burnt = true; b.got.length = 0;
+  assert.equal(s.ctx.buildings.damage('rookgaard', wall.id, 300, {}), 300); s.look(1);
+  assert.deepEqual(b.got.find((m) => m.hits)?.hits, [[wall.id, 300]], 'everyone near sees the blow');
+  a.piece('repair', wall); assert.equal(note(), 'Repaired wall: 4 wood, 1 thatch, 1 fiber.');
+  assert.equal(wall.burnt, false); assert.equal(s.rows().find((r) => r.id === wall.id).data.burnt, undefined);
+  const raider = (raidOwner) => ({ x: h.x, y: h.top, z: h.z, bumped: { x: h.x, z: h.z }, aggro: true, raid: {}, raidOwner, def: { attacks: [] }, type: { smasher: 3 } });
+  const mine = raider(a.character.id), theirs = raider(b.character.id);
+  s.ctx.creatures = new Map([['rookgaard', { sim: { list: [mine] } }]]);
+  const f = s.ctx.buildings.near('rookgaard', h.f), was = f.hp; s.look(1);
+  assert.equal(f.hp, was); assert.ok(mine.bumped, 'left for the raid');
+  s.ctx.creatures.get('rookgaard').sim.list = [theirs]; s.look(1);
+  assert.ok(f.hp < was, 'somebody else\'s wall in its way'); assert.equal(theirs.bumped, null);
+  s.ctx.creatures = null; b.got.length = 0;
+  s.ctx.buildings.damage('rookgaard', wall.id, 1e6, { smasher: 3 }); s.look(1);
+  assert.ok(b.got.some((m) => m.hits?.some(([id, d]) => id === wall.id && d === 0)), 'and that it broke');
+  assert.equal(a.build('sleepbag', h.x, h.top, h.z), undefined); assert.match(note(), /^Your new sleeping bag is home now/);
+});
+
+test('two friends on one base: each builds, opens and keeps their own, and hears when it falls', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS); b.give(LOTS);
+  s.ctx.party = { same: () => true };
+  const x = PLOT.x, z = PLOT.z + 5; b.pos = { ...b.pos, x: b.pos.x + 4 };
+  assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const f = s.last();
+  assert.equal(b.build('wall', x, f.y, z + 1.5), undefined); const wall = s.last();
+  assert.match(a.build('wall', x, f.y, z + 1.5), /already built/, 'the slower one of two at the same spot');
+  assert.equal(b.build('ceiling', x, f.y + 3, z), undefined); assert.equal(a.build('wall', x, f.y, z - 1.5), undefined);
+  assert.match(a.piece('remove', wall), /someone else/); assert.match(b.piece('repair', f), /someone else/);
+  const wood = b.have('wood');
+  s.clock.now += 60000; b.got.length = 0;
+  assert.match(a.piece('remove', f) ?? '', /^$/);
+  assert.equal(s.rows().length, 0, 'nothing hangs in the air');
+  assert.equal(b.have('wood'), wood); assert.equal(b.got.find((m) => m.t === 'sys').text, '2 of your building pieces fell: what held them up is gone.');
+});
+
+test('the bed you slept in last is home, until you build a newer one (L26)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'), home = () => s.ctx.buildings.bed(a.area, a.character.id).id; a.give(LOTS);
+  const bag = (dx) => { assert.equal(a.build('sleepbag', PLOT.x + dx, a.pos.y, PLOT.z + 1.5, 0, 'thatch'), undefined); return s.last(); };
+  const one = bag(-1.5), two = bag(1.5);
+  assert.equal(home(), two.id);
+  assert.equal(a.piece('sleep', one), undefined); assert.match(a.got.find((m) => m.t === 'sys').text, /is home now/); assert.equal(home(), one.id);
+  assert.ok(s.rows().find((r) => r.id === one.id).data.home > two.home, 'saved');
+  assert.equal(b.piece('sleep', two), undefined); assert.match(b.got.find((m) => m.t === 'sys').text, /someone else's/); assert.equal(home(), one.id);
+  a.pos = { ...a.pos, x: a.pos.x + 12 }; assert.match(a.piece('sleep', two), /Go closer/); a.pos = { ...a.pos, x: a.pos.x - 12 };
+  const three = bag(4); assert.equal(home(), three.id);
+});

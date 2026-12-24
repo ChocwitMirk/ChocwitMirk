@@ -10,6 +10,7 @@ import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { bite } from '../src/poison.mjs';
 import { loadGameModules } from '../shared/game-modules.mjs';
+import { asClass } from './as-class.mjs';
 
 test('poison: the game\'s sums', () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -25,7 +26,7 @@ test('poison: an earth spell poisons, it bites every 2 s, never kills, and the A
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0;
   config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  const server = await startServer({ config, areas: ['island'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
   const random = Math.random;
   t.after(async () => { Math.random = random; await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const post = async (url, body, token) => {
@@ -36,7 +37,7 @@ test('poison: an earth spell poisons, it bites every 2 s, never kills, and the A
   const until = async (what, fn, n = 1000) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   await post('/api/register', { account: 'spider', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'spider', password: 'a long password' });
-  const made = await post('/api/characters', { name: 'Venna', vocation: 'knight', look: {} }, token);
+  const made = asClass(server.ctx, await post('/api/characters', { name: 'Venna', look: {} }, token), 'knight');
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
   ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));

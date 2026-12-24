@@ -10,13 +10,14 @@ import { loadGameModules } from '../shared/game-modules.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
+import { asClass } from './as-class.mjs';
 
 async function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-raids-'));
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0;
   config.database.file = path.join(dir, 'world.db');
-  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const post = async (url, body, token) => {
     const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
@@ -27,7 +28,7 @@ async function setup(t) {
   const join = async (name, again) => {
     if (!again) await post('/api/register', { account: name.toLowerCase(), password: 'a long password' });
     const { token } = await post('/api/login', { account: name.toLowerCase(), password: 'a long password' });
-    const made = again ? { character: { id: again } } : await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const made = again ? { character: { id: again } } : asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { ws, got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
     ws.on('message', (d) => p.got.push(JSON.parse(d)));
     ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
@@ -60,8 +61,25 @@ async function base(ctx, p, until) {
 
 test('raids: the game\'s rules are the ones the server runs', () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
-  assert.ok(page.includes("fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 10, weight: 1.5 },"));
-  assert.ok(page.includes('raids.update = adventurers.update = () => {};'), 'the page turns its own raids off online');
+  assert.ok(page.includes("fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 40, weight: 1.5 },"));
+  assert.match(page, /\n  raids\.update = \(\) => \{\n    if \(raidWarn/, 'the page turns its own raids off online');
+});
+
+test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => {
+  const { Raids, RAID_CONFIG } = loadGameModules().modules['app/game/raids.js'], R = Object.create(Raids.prototype);
+  assert.equal(RAID_CONFIG.minLevel, 20);
+  const P = { chest: [1], animals: [1], pieces: [{ kind: 'wall', tier: 'wood' }] }, at = (lvl) => R.eligibleTypes(P, lvl).map(([k]) => k).sort();
+  assert.deepEqual(at(20), ['cyclops', 'goblin', 'troll', 'wolf']);
+  assert.deepEqual(at(29), at(20));
+  assert.deepEqual(at(30), ['cyclops', 'giant', 'goblin', 'troll', 'wolf', 'zombie']);
+  assert.deepEqual(at(39), at(30));
+  assert.ok(at(40).includes('fire'));
+  // the game page's own clock: level 19 never gets one, level 20 does
+  const tries = (lvl, sailed = false) => { let n = 0; const random = Math.random; Math.random = () => 0; try {
+    Object.assign(R, { ctx: { inv: { data: { leftTutorial: sailed } }, level: () => lvl, maxLevel: () => 99, area: () => 'island' }, s: { lastRaidPlay: -1e9, pending: null }, live: null, _t: 5, save() {}, property: () => ({ ...P, pieces: [1, 2, 3] }), pick: () => 'goblin', warnHome() { n++; } });
+    R.update(1); } finally { Math.random = random; } return n; };
+  assert.equal(tries(19), 0); assert.equal(tries(20), 1);
+  assert.equal(tries(20, true), 0, 'none once you sailed for the Mainland');
 });
 
 test('raids: coins taken from the chest leave the slots of what is left', () => {
@@ -138,14 +156,17 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
   const at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one, two] = all;
   place(ctx, s, { area: 'island', ...ctx.world.standSpot('island', at.x + 8, at.z), yaw: 0 });
-  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z });
+  // a raid can bring a third goblin, which would take one of the two things first
+  for (const r of live.list) if (r !== one && r !== two) C.remove(r);
+  // and one that had walked into the base goes back to break its wall before it steals, so both forget that
+  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null });
   await until('both have something', () => one.carrying && two.carrying);
   assert.equal(chest().length, 0, 'gone from the chest');
   await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));
   // the first is killed: what it took is on its body
   const loot = [];
   ctx.emit('creature:loot', one, s, loot);
-  assert.deepEqual(loot, [{ id: one.carrying.id, n: 1 }]);
+  assert.deepEqual(loot.map(({ id, n }) => ({ id, n })), [{ id: one.carrying.id, n: 1 }]);
   one.dead = true;
   // the second gets home with it
   Object.assign(two, two.exit);
@@ -198,4 +219,24 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   assert.deepEqual(m.report.stolen, [{ id: one.carrying.id, n: 1 }]);
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
+});
+
+test('raids: none once you sailed for the Mainland, and one on its way is called off (CM)', async (t) => {
+  const { ctx, until, join } = await setup(t);
+  const a = await join('Dagny');
+  await base(ctx, a, until);
+  const inv = inventoryOf(ctx, a.session);
+  assert.equal(ctx.raids.start(a.session, 'goblin', { away: true }), null);
+  assert.ok(ctx.raids.of(a.session).pending);
+  change(ctx, [a.session], () => { inv.data.leftTutorial = true; inv.changed(); });
+  await until('called off', () => !ctx.raids.of(a.session).pending);
+  // and one already going on ends without taking anything more
+  change(ctx, [a.session], () => { inv.data.leftTutorial = false; inv.changed(); });
+  assert.equal(ctx.raids.start(a.session, 'goblin'), null);
+  ctx.raids.of(a.session).pending.at = Date.now();
+  await until('raiders', () => ctx.raids.of(a.session).live);
+  const chest = JSON.stringify(inv.data.chest);
+  change(ctx, [a.session], () => { inv.data.leftTutorial = true; inv.changed(); });
+  await until('over', () => !ctx.raids.of(a.session).live);
+  assert.equal(JSON.stringify(inv.data.chest), chest);
 });

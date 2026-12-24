@@ -23,34 +23,42 @@ export function weights(r, g, b, y, water) {
 }
 
 const CELL = 2;   // groundMixAt's grid: 2 m
+const KINDS = 6;  // numbers in a cell: grass, dirt, sand, stone, snow and how many points it has
 
-/** the 2 m cells of one area's terrain, as groundMixAt builds them from the drawn mesh (realisticGround's footstep weights) */
+/** the 2 m cells of one area's terrain, as groundMixAt builds them from the drawn mesh (realisticGround's footstep weights):
+ *  { x, z (the first cell), w, h, sums } with KINDS numbers for each cell */
 export function groundGrid(world) {
   const map = world.rook || world.home, t = world.terrain;
   if (!map || !map.colors || !t || !t.heights) return null;
-  const n = t.n, water = map.meta && Number.isFinite(map.meta.water) ? map.meta.water : -1000, C = map.colors, cells = new Map();
-  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    const x = t.x0 + i * t.cs, z = t.z0 + j * t.cs, y = t.heights[k];
-    const r = C[k * 3], g = C[k * 3 + 1], b = C[k * 3 + 2];
-    const floor = (r & 7) === 3 && (g & 7) === 3 && (b & 7) === 3;   // a painted floor: stone underfoot
-    const w = floor ? [0, 0, 0, 1] : weights(r, g, b, y, water);
-    const key = Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
-    let c = cells.get(key); if (!c) cells.set(key, (c = [0, 0, 0, 0, 0, 0]));
-    const mx = Math.max(r, g, b), sat = mx - Math.min(r, g, b), snow = sat < 28 && mx > 220 ? 1 : 0;
-    c[0] += w[0] * (1 - snow); c[1] += w[1] * (1 - snow); c[2] += w[2] * (1 - snow); c[3] += w[3] * (1 - snow); c[4] += snow; c[5]++;
+  const n = t.n, water = map.meta && Number.isFinite(map.meta.water) ? map.meta.water : -1000, C = map.colors, cell = (v) => Math.floor(v / CELL);
+  const G = { x: cell(t.x0), z: cell(t.z0), w: cell(t.x0 + (n - 1) * t.cs) - cell(t.x0) + 1, h: cell(t.z0 + (n - 1) * t.cs) - cell(t.z0) + 1, sums: null }, S = G.sums = new Float64Array(G.w * G.h * KINDS);
+  for (let j = 0, k = 0; j < n; j++) {
+    const row = (cell(t.z0 + j * t.cs) - G.z) * G.w;
+    for (let i = 0; i < n; i++, k++) {
+      const r = C[k * 3], g = C[k * 3 + 1], b = C[k * 3 + 2], c = (row + cell(t.x0 + i * t.cs) - G.x) * KINDS;
+      S[c + 5]++;
+      const max = Math.max(r, g, b);
+      if (max > 220 && max - Math.min(r, g, b) < 28) { S[c + 4]++; continue; }   // snow
+      const floor = (r & 7) === 3 && (g & 7) === 3 && (b & 7) === 3;   // a painted floor: stone underfoot
+      if (floor) { S[c + 3]++; continue; }
+      const w = weights(r, g, b, t.heights[k], water);
+      S[c] += w[0]; S[c + 1] += w[1]; S[c + 2] += w[2]; S[c + 3] += w[3];
+    }
   }
-  return cells;
+  return G;
 }
 
 /** groundMixAt: the four cells around the point, weighted by closeness */
-export function mixFrom(cells, x, z) {
-  if (!cells) return null;
+export function mixFrom(G, x, z) {
+  if (!G) return null;
   const fx = x / CELL - 0.5, fz = z / CELL - 0.5, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
   const out = [0, 0, 0, 0, 0]; let tw = 0;
-  for (const [dx, dz, w] of [[0, 0, (1 - tx) * (1 - tz)], [1, 0, tx * (1 - tz)], [0, 1, (1 - tx) * tz], [1, 1, tx * tz]]) {
-    const c = cells.get((ix + dx) + ',' + (iz + dz));
-    if (!c || !c[5] || w <= 0) continue;
-    for (let j = 0; j < 5; j++) out[j] += (c[j] / c[5]) * w;
+  for (let q = 0; q < 4; q++) {
+    const dx = q & 1, dz = q >> 1, cx = ix + dx - G.x, cz = iz + dz - G.z, w = (dx ? tx : 1 - tx) * (dz ? tz : 1 - tz);
+    if (!(cx >= 0 && cz >= 0 && cx < G.w && cz < G.h) || w <= 0) continue;
+    const c = (cz * G.w + cx) * KINDS, points = G.sums[c + 5];
+    if (!points) continue;
+    for (let j = 0; j < 5; j++) out[j] += (G.sums[c + j] / points) * w;
     tw += w;
   }
   if (tw <= 0) return null;

@@ -121,3 +121,95 @@ test('start opens the file from the settings, backups work while running and old
   await copy.close();
   await stop(ctx);
 });
+
+const quiet = { info() {}, warn() {}, error() {} };
+test('going back to a copy: the old database is kept, and old logins stop working', async (t) => {
+  const dir = tmp(t), file = path.join(dir, 'world.db');
+  let db = openDb(file);
+  const bob = db.accounts.create({ name: 'Bob', passHash: 'x' });
+  db.sessions.create({ token: 'old', accountId: bob.id, expiresAt: Date.now() + 1e6 });
+  await db.backup();
+  db.accounts.create({ name: 'Later', passHash: 'x' });
+  const [copy] = db.backups();
+  assert.ok(Math.abs(copy.at - Date.now()) < 5000 && copy.size > 1000);
+  db.restoreNext(copy);
+  assert.ok(db.accounts.byName('Later'), 'nothing changes until the next start');
+  await db.close();
+  const said = [];
+  db = openDb(file, { log: { ...quiet, warn: (m) => said.push(m) } });
+  assert.deepEqual([!!db.accounts.byName('Bob'), db.accounts.byName('Later'), db.sessions.get('old')], [true, null, null]);
+  await db.close();
+  assert.match(said[0], /world-replaced-/);
+  const kept = fs.readdirSync(dir).filter((f) => /^world-replaced-.*\.db$/.test(f));
+  assert.equal(kept.length, 1); assert.ok(!fs.existsSync(path.join(dir, 'restore.db')));
+  db = openDb(path.join(dir, kept[0])); assert.ok(db.accounts.byName('Later')); await db.close();
+  db = openDb(file); assert.ok(db.accounts.byName('Bob'), 'only once'); await db.close();
+});
+
+test('a server that crashed: its newest changes go aside with it, not into the copy', async (t) => {
+  const dir = tmp(t), file = path.join(dir, 'world.db'), live = path.join(dir, 'live'); fs.mkdirSync(live);
+  const db = openDb(file); db.accounts.create({ name: 'Bob', passHash: 'x' }); await db.backup();
+  db.accounts.create({ name: 'Later', passHash: 'x' });
+  for (const f of ['world.db', 'world.db-wal']) fs.copyFileSync(path.join(dir, f), path.join(live, f));   // as after pulling the plug
+  fs.copyFileSync(db.backups()[0].file, path.join(live, 'restore.db')); await db.close();
+  const again = openDb(path.join(live, 'world.db'));
+  assert.deepEqual([!!again.accounts.byName('Bob'), again.accounts.byName('Later')], [true, null]); await again.close();
+  const old = openDb(path.join(live, fs.readdirSync(live).find((f) => /^world-replaced-.*\.db$/.test(f))));
+  assert.ok(old.accounts.byName('Later')); await old.close();
+});
+
+test('damage: the server says what to do, a bad restore.db changes nothing, and bad copies push no good ones out', async (t) => {
+  const dir = tmp(t), file = path.join(dir, 'world.db'), restore = path.join(dir, 'restore.db');
+  let db = openDb(file);
+  for (let i = 0; i < 300; i++) db.accounts.create({ name: 'Bob' + i, passHash: 'x'.repeat(200) });
+  const good = await db.backup(); await db.close();
+  const spoil = (f) => { const b = fs.readFileSync(f); for (let at = 4096; at < b.length; at += 4096) b.fill(0xa5, at, at + 200); fs.writeFileSync(f, b); };
+  spoil(file);
+  assert.throws(() => openDb(file), /is damaged\. .*restore\.db/s);
+  fs.writeFileSync(restore, 'not a database at all, just some words');
+  const before = fs.readFileSync(file);
+  assert.throws(() => openDb(file), /Nothing was changed/); assert.deepEqual(fs.readFileSync(file), before);
+  fs.copyFileSync(good, restore); spoil(restore); assert.throws(() => openDb(file), /Nothing was changed/);
+  new DatabaseSync(path.join(dir, 'other.db')).exec('CREATE TABLE a (b)'); fs.copyFileSync(path.join(dir, 'other.db'), restore);
+  assert.throws(() => openDb(file), /not a database of this server/);
+  fs.copyFileSync(good, restore); db = openDb(file, { backupsToKeep: 1 }); assert.equal(db.accounts.count(), 300);
+  // it goes bad while it's running
+  const raw = new DatabaseSync(file); raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); raw.close(); spoil(file);
+  await assert.rejects(db.backup()); assert.deepEqual(db.backups().map((b) => b.file), [good]);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'backups')), [path.basename(good)], 'nothing half done is left');
+  await db.close();
+});
+
+test('the last copy of each day stays for two weeks', async (t) => {
+  const dir = tmp(t), db = openDb(path.join(dir, 'world.db')), folder = path.join(dir, 'backups'); fs.mkdirSync(folder);
+  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  for (let d = 1; d <= 20; d++) for (const h of [0, 3]) { const at = new Date(+noon - d * 86400e3 + h * 3600e3); fs.writeFileSync(path.join(folder, `world-${at.toISOString().replace(/[:.]/g, '-')}.db`), ''); }
+  fs.writeFileSync(path.join(folder, 'mine.db'), '');
+  await db.backup(); await db.close();
+  const left = openDb(path.join(dir, 'world.db'), { backupsToKeep: 1 }); await left.backup();
+  const days = left.backups().map((b) => new Date(b.at).toDateString());
+  assert.equal(new Set(days).size, 14); assert.equal(days.length, 14);
+  assert.ok(left.backups().slice(1).every((b) => new Date(b.at).getHours() >= 14), 'the last of the day');
+  assert.ok(fs.existsSync(path.join(folder, 'mine.db')), 'only our own are deleted'); await left.close();
+});
+
+test('a start makes a copy when the last one is old', async (t) => {
+  const dir = tmp(t), ctx = () => ({ log: quiet, config: { dir, database: { file: 'world.db' } } }), folder = path.join(dir, 'backups');
+  let c = ctx(); await start(c); await stop(c); assert.equal(fs.readdirSync(folder).length, 1);
+  c = ctx(); await start(c); await stop(c); assert.equal(fs.readdirSync(folder).length, 1, 'that one is new enough');
+  const [name] = fs.readdirSync(folder); fs.renameSync(path.join(folder, name), path.join(folder, 'world-2026-01-02T03-04-05-678Z.db'));
+  c = ctx(); await start(c); await stop(c); assert.equal(fs.readdirSync(folder).length, 2);
+});
+
+test('a transaction inside another: when only the inner one fails, only that is undone', () => {
+  const db = openDb(':memory:');
+  db.transaction(() => {
+    db.kv.set('outer', 1);
+    assert.throws(() => db.transaction(() => { db.kv.set('inner', 1); throw new Error('no'); }), /no/);
+    db.transaction(() => db.kv.set('second', 1));
+  });
+  assert.deepEqual(['outer', 'inner', 'second'].map((k) => db.kv.get(k)), [1, null, 1]);
+  assert.throws(() => db.transaction(() => { db.transaction(() => db.kv.set('third', 1)); throw new Error('no'); }), /no/);
+  assert.equal(db.kv.get('third'), null);
+  return db.close();
+});

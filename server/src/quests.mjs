@@ -22,6 +22,8 @@
 import { change, inventoryOf, Refuse } from './inventory.mjs';
 import { CROSSING_Z, mayLeave } from './world/ways.mjs';
 
+/** the highest level of all their classes (maxLevel() in the game's main script) */
+export const bestLevel = (ctx, inv) => Math.max(inv.level, ...Object.values(inv.data.legends || {}).map((L) => ctx.game['app/game/inventory.js'].levelFor(L?.exp || 0)));
 /** the game's KillingInTheNameOf for this player, its state in their progress. Change it only inside change(). */
 export function kitnoOf(ctx, session) {
   const { KillingInTheNameOf } = ctx.game['app/game/kitno.js'], inv = inventoryOf(ctx, session);
@@ -41,7 +43,7 @@ export function missionReward(ctx, session, r) {
   const inv = inventoryOf(ctx, session);
   if (r.gold) inv.addGold(r.gold);
   const lv = inv.addExp(r.exp || 0);
-  session.send({ t: 'sys', kind: 'info', text: `Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point${lv ? `. You advanced to level ${lv}!` : ''}` });
+  session.send({ t: 'sys', kind: 'note', text: `Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point${lv ? `. You advanced to level ${lv}!` : ''}` });
 }
 
 function star(session, msg, ctx) {
@@ -59,6 +61,15 @@ function star(session, msg, ctx) {
   }
   const node = ctx.game['app/data/constellation.js'].STAR_BY_ID[msg.id];
   session.send({ t: 'sys', kind: 'info', text: `You learned ${node ? node.name : msg.id}.` });
+}
+
+/** a level point for the attack skill, as the inventory's "Spend a level point" */
+function point(session, msg, ctx) {
+  if (!session.character || session.dead) return;
+  const inv = inventoryOf(ctx, session);
+  if (!(inv.L.points > 0)) { session.send({ t: 'sys', kind: 'warn', text: 'No skill points. Kill creatures to level up.' }); return; }
+  change(ctx, [session], () => { inv.spendPoint(); });
+  session.send({ t: 'sys', kind: 'info', text: `Attack skill ${inv.L.attackSkill}` });
 }
 
 // ---------- Professor Nullius and the MIRN ring
@@ -101,12 +112,13 @@ export const voyageOf = (inv) => (inv.data.voyageQuest ||= { rats: 0, completed:
 const meatOf = (inv) => (inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT));
 const onStarterShore = (session) => session.area === 'island' && session.pos.z < CROSSING_Z;
 const ratHere = (creature, killer) => killer?.character && creature.def?.name === 'Rat' && !creature.friend && onStarterShore(killer);
+const hintOf = (ctx) => ctx.game['app/sim/island.js'].RAT_HINT;
 /** Captain Seahorse's 'supplies' answer (main.js suppliesText) */
-export function suppliesText(inv) {
+export function suppliesText(inv, hint) {
   const v = voyageOf(inv), rats = Math.min(3, v.rats), meat = Math.min(5, meatOf(inv));
   if (v.completed) return 'Your supplies are paid. You can sail with me any time.';
   if (rats >= 3 && meat >= 5) return 'You have everything: 3 rats slain and 5 pieces of meat. Say yes when you want to sail.';
-  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.`;
+  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.${rats < 3 ? ` ${hint}` : ''}`;
 }
 /** may the captain's boat take this player ('hunt': to the Hunting Island, 'home': back)? Takes the supplies on the first trip. */
 export function boatTrip(ctx, session, boat) {
@@ -119,7 +131,7 @@ export function boatTrip(ctx, session, boat) {
   if (ctx.pvp?.marked?.(session)) return no('First get rid of those blood stains! You are not going to ruin my vehicle!');
   if (inv.data.leftTutorial) return no('You left for the Mainland. There is no way back.');
   if (boat !== 'hunt' || v.completed) return true;
-  if (v.rats < 3 || meatOf(inv) < 5) return no(suppliesText(inv));
+  if (v.rats < 3 || meatOf(inv) < 5) return no(suppliesText(inv, hintOf(ctx)));
   change(ctx, [session], () => {
     const L = inv.L, left = meatOf(inv) - 5;
     if (left) L.stack[MEAT] = left;
@@ -127,7 +139,7 @@ export function boatTrip(ctx, session, boat) {
     v.completed = true;
     inv.changed();
   });
-  session.send({ t: 'sys', kind: 'info', text: 'Voyage Supplies complete. You earned 1 ability point.' });
+  session.send({ t: 'sys', kind: 'note', text: 'Voyage Supplies complete. You earned 1 ability point.' });
   return true;
 }
 
@@ -152,14 +164,14 @@ export function captainTalk(ctx, session) {
   return {
     greeting(npc) {
       const inv = inventoryOf(ctx, session), gift = captainBag(inv), hello = `Ahoy, |PLAYERNAME|! ${gift && gift + ' '}`;
-      if (outbound() && missing(inv)) return { text: hello + suppliesText(inv), children: [] };
+      if (outbound() && missing(inv)) return { text: hello + suppliesText(inv, hintOf(ctx)), children: [] };
       const trip = npc.def.keywords.find((k) => k.route === (outbound() ? 'hunt' : 'home'));
       return { text: hello + (outbound() ? 'Want to sail to the Hunting Island?' : 'Want to sail back to the Home Island?'), children: trip.children };
     },
     topicVisible(npc, k) {
       if (k.route === 'hunt') return outbound();
       if (k.route === 'home') return !outbound();
-      if (k.route === 'mainland') return outbound() && mayLeave(session.character);
+      if (k.route === 'mainland') return outbound() && mayLeave(ctx.game, session.character);
       return k.topic !== 'supplies' || (outbound() && !voyageOf(inventoryOf(ctx, session)).completed);
     },
     travelBlock({ route }) {
@@ -169,14 +181,26 @@ export function captainTalk(ctx, session) {
       if (route !== 'mainland' && inv.data.leftTutorial) return 'You left for the Mainland. There is no way back.';
       if (route === 'home') return outbound() ? 'You are already on the starter island.' : null;
       if (!outbound()) return route === 'hunt' ? 'Take the boat from the starter island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
-      if (route === 'hunt') return missing(inv) ? suppliesText(inv) : null;
-      if (!mayLeave(session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
+      if (route === 'hunt') return missing(inv) ? suppliesText(inv, hintOf(ctx)) : null;
+      if (!mayLeave(ctx.game, session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
       return ctx.world.has('lootalulu') ? null : "This server doesn't have that area yet.";
     },
   };
 }
 
-export const messages = { star };
+/** the calling card: the game counts creatures and players killed on it (cardCount in the game's main script) and you pick its design */
+export const cardOf = (inv) => (inv.data.card ||= { k: 0, p: 0, d: 'driftwood' });
+export function cardCount(ctx, session, key) {
+  const inv = inventoryOf(ctx, session);
+  change(ctx, [session], () => { const c = cardOf(inv); c[key] = (c[key] || 0) + 1; inv.changed(); });
+}
+function card(session, { d }, ctx) {
+  if (!session.character) return;
+  const inv = inventoryOf(ctx, session);
+  change(ctx, [session], () => { cardOf(inv).d = d; inv.changed(); });
+}
+
+export const messages = { star, point, card };
 
 export function tick(ctx) {   // the ring's charge runs down while it's worn (saved with the character's next save)
   const M = ctx.game['app/game/mirn.js'], dt = ctx.tick.dt;
@@ -185,7 +209,10 @@ export function tick(ctx) {   // the ring's charge runs down while it's worn (sa
     const L = inventoryOf(ctx, s).L;
     if (L.equip && L.equip.ring === M.MIRN && L.mirn && L.mirn.left > 0) {
       L.mirn.left = Math.max(0, L.mirn.left - dt);
-      if (L.mirn.left === 0) s.send({ t: 'sys', kind: 'warn', text: 'Your MIRN ring has run out. Professor Nullius can recharge it.' });
+      const left = L.mirn.left, low = !L.mirn.warned && left < 600;
+      if (low) L.mirn.warned = true;
+      if (!left) s.send({ t: 'sys', kind: 'warn', text: 'Your MIRN ring is drained. Professor Nullius on the Mainland can recharge it.' });
+      else if (low) s.send({ t: 'sys', kind: 'warn', text: 'Your MIRN ring is running low: about 10 minutes left.' });
     }
   }
 }
@@ -193,7 +220,7 @@ export function tick(ctx) {   // the ring's charge runs down while it's worn (sa
 export function start(ctx) {
   const before = ctx.npcInfo;   // pets.mjs starts first and puts Captain Seahorse's and Necromancer Mortis' answers there
   ctx.npcInfo = (session, name, topic) => (name === 'Professor Nullius' ? mirnInfo(ctx, session, topic) : null)
-    ?? (name === 'Captain Seahorse' && topic === 'supplies' ? suppliesText(inventoryOf(ctx, session)) : null)
+    ?? (name === 'Captain Seahorse' && topic === 'supplies' ? suppliesText(inventoryOf(ctx, session), hintOf(ctx)) : null)
     ?? before?.(session, name, topic) ?? null;
   ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
   // sailing to the Mainland ends the starter islands (switchArea in the main script): `leftTutorial` starts the home island quest
@@ -220,8 +247,12 @@ export function start(ctx) {
   ctx.on('creature:death', (creature, killer) => {
     if (!killer || !creature.def || creature.friend || !killer.character) return;
     let said = null;
-    try { change(ctx, [killer], () => { said = kitnoOf(ctx, killer).onKill(creature.def.name); }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
-    if (said) killer.send({ t: 'sys', kind: 'info', text: `Mission: ${said}` });
+    try { change(ctx, [killer], () => { said = kitnoOf(ctx, killer).onKill(creature.def.name);
+      if (creature.byPet) return;
+      const inv = inventoryOf(ctx, killer), c = cardOf(inv);
+      c.k = (c.k || 0) + 1; inv.changed();
+    }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
+    if (said) killer.send({ t: 'sys', kind: 'note', text: `Mission: ${said}` });
   });
   // the Oracle's outfit hunts (npcs.mjs): the count is in the class's own record, legends[class].quests.addons
   ctx.on('creature:death', (creature, killer) => {
@@ -230,6 +261,6 @@ export function start(ctx) {
     if (!inv.L.quests?.addons || !huntBook(inv.L).on) return;
     let said = null;
     change(ctx, [killer], () => { said = huntKill(inv.L, killer.character.vocation, creature.def.name); if (said) inv.changed(); });
-    if (said) killer.send({ t: 'sys', kind: 'info', text: said });
+    if (said) killer.send({ t: 'sys', kind: 'note', text: said });
   });
 }

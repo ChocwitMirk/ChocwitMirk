@@ -101,14 +101,8 @@ export function playerLook(session) {
 }
 
 // ---------- a new character
-// Item names from the game's catalogue. What each class wears on its first day.
-const FIRST_GEAR = {
-  knight: ['sword', 'wooden shield', 'backpack', 'leather helmet', 'leather legs', 'leather boots'],
-  paladin: ['bow', 'backpack', 'leather helmet', 'leather legs', 'leather boots'],
-  sorcerer: ['wand of vortex', 'backpack', 'leather boots'],
-  druid: ['snakebite rod', 'backpack', 'leather boots'],
-};
-const ARROW = 2544;
+// As in single player: a level 1 human ('none') with nothing but themselves. At level 8 the Oracle gives them a class
+// (becomeClass in inventory.mjs), and every class has a record of its own in data.inv.legends.
 /** The game's own Inventory working on `data` (a character's data.inv), without the browser storage it normally uses. */
 export function openInventory(ctx, data, vocation) {
   const inv = new (ctx.game['app/game/inventory.js'].Inventory)();
@@ -119,17 +113,6 @@ export function openInventory(ctx, data, vocation) {
   inv.perks = ctx.game['app/data/constellation.js'].constellationBonuses(data.constellation);
   inv.setLegend(vocation);
   return inv;
-}
-function newProgress(vocation, ctx) {
-  const { expForLevel, findItem } = ctx.game['app/game/inventory.js'], { CLASS_START_LEVEL } = ctx.game['app/data/vocations.js'];
-  const inv = openInventory(ctx, {}, vocation);
-  inv.L.exp = expForLevel(CLASS_START_LEVEL);
-  for (const name of FIRST_GEAR[vocation] || []) {
-    const it = findItem(name);
-    if (it && !inv.L.equip[it.slot]) inv.L.equip[it.slot] = it.id; else ctx.log.warn(`first gear: no place for "${name}"`);
-  }
-  if (vocation === 'paladin') inv.give(ARROW, 100);
-  return structuredClone(inv.data);
 }
 function readProgress(c, ctx) {
   const L = c.data.inv?.legends?.[c.vocation];
@@ -150,12 +133,10 @@ function list(req, body, ctx) {
 
 function create(req, body, ctx) {
   const account = requireAccount(req, ctx);
-  if (!isObject(body)) throw badRequest('Send a name, a class and a look.');
-  const name = cleanName(body.name, ctx), { vocation } = body;
-  const { LEGENDS } = ctx.game['app/game/inventory.js'], { canUseClass } = ctx.game['app/data/class-access.js'];
-  if (!LEGENDS.some((l) => l.key === vocation) || !canUseClass(vocation, false)) throw badRequest('Pick one of the open classes.');
+  if (!isObject(body)) throw badRequest('Send a name and a look.');
+  const name = cleanName(body.name, ctx), vocation = 'none';
   if (ctx.db.characters.countForAccount(account.id) >= MAX_CHARACTERS) throw fail(409, 'full', `An account can have ${MAX_CHARACTERS} characters.`);
-  const c = { accountId: account.id, name, vocation, data: { inv: newProgress(vocation, ctx) }, area: ctx.config.world.start_area };
+  const c = { accountId: account.id, name, vocation, data: { inv: structuredClone(openInventory(ctx, {}, vocation).data) }, area: ctx.config.world.start_area };
   readProgress(c, ctx);
   c.look = cleanLook(body.look, c, ctx);
   c.hp = maxHp(c, ctx); c.mana = maxMana(c, ctx);
@@ -241,3 +222,19 @@ export function start(ctx) {
   ctx.on('save', () => saveAll(ctx));   // main.mjs sends it every minute and when the server stops
 }
 export function stop(ctx) { saveAll(ctx); }
+
+// What someone earns, spends, finds or loses is saved at once (inventory.mjs change()). Where they stand and their health and
+// mana are saved here: every SAVE_MS while they change, a few players a tick, so a server that is stopped by force puts
+// everyone back within a few steps of where they were (L25).
+export const SAVE_MS = 5000;
+const A_TICK = 3, last = new WeakMap();   // session -> what was saved
+const where = ({ character: c, area, pos: p }) => `${area} ${p.x} ${p.y} ${p.z} ${c.hp} ${c.mana}`;
+export function tick(ctx) {
+  let n = 0;
+  for (const s of ctx.players.values()) {
+    if (!s.character || !s.pos || ctx.tick.now - s.character.lastSeen < SAVE_MS || last.get(s) === where(s)) continue;
+    last.set(s, where(s));
+    saveSession(s, ctx);
+    if (++n >= A_TICK) return;
+  }
+}
