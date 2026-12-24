@@ -179,8 +179,9 @@ const cm = (v) => Math.round(v * 100) / 100, lying = (item, n, { x, y, z }, more
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
 export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
   const data = lying(item, n, { x, y, z }, more), g = groundOf(ctx, area);
-  // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else
-  const full = (gid) => (g.get(gid).inside ? 2 : g.get(gid).shot ? 0 : 1), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
+  // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else.
+  // Whoever drops things in a full area loses their own first (`who`, L65)
+  const full = (gid) => { const it = g.get(gid); return it.inside ? 3 : it.shot ? 0 : more.who && it.who === more.who ? 1 : 2; }, old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
@@ -345,7 +346,7 @@ function act(session, msg, ctx) {
   if (what === 'drop:bag') {
     const at = inFront(ctx, session);
     if (!at) throw new Refuse('There is no room in front of you to drop this. Turn to a free spot.');
-    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at))();
+    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at, { who: session.character.id }))();
     return;
   }
   if (what === 'drop:slot' && rest === 'pack') { dropPack(ctx, session, inv, id); return; }

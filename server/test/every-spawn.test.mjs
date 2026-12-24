@@ -25,6 +25,13 @@ test('the pirates stand on their ship, and only they are taken for a crew', () =
   for (const [area, C] of ctx.creatures) if (area !== 'newisland') assert.equal(C.slots.filter((s) => s.deck).length, 0, area);
 });
 
+test('a place in the sea beside the ship is never taken', () => {
+  const { overboard, floorSpot } = game['app/game/map-spawns.js'], { findStandSpot } = game['app/game/zones.js'], slot = crew()[0].slot, { x, z } = { x: 345.78, z: 137.35 };   // just off the rail: the sea floor is found there
+  const low = findStandSpot(land, x, z, { area: 'newisland', ...floorSpot(slot.from), maxR: 0 });
+  assert.equal(overboard(land, slot, { x, y: -4.7, z }), true); assert.equal(overboard(land, slot, { x: 349.6, y: 2.6, z: 131.5 }), false);
+  assert.ok(low.y < 0); assert.equal(overboard(land, { deck: false }, low), false, 'other creatures keep their own rules');
+});
+
 test('they walk about on deck, come for a visitor there, and never end up in the sea', () => {
   const at = crew().map((r) => [r, r.x, r.z]), visitor = { id: 1, area: 'newisland', pos: { x: 349.6, y: 2.4, z: 131.5, yaw: 0 }, character: { id: 1 }, hits: 0, send(m) { if (m.t === 'hit' && m.to?.player === 1) this.hits++; } };
   const dry = () => { for (const r of crew()) if (!r.dead) assert.ok(r.y > 0.3, `${r.kind} at ${r.x.toFixed(1)}, ${r.y.toFixed(1)}, ${r.z.toFixed(1)}`); };

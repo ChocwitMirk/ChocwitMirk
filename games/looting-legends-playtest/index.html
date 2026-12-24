@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.471 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.473 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -16028,6 +16028,55 @@ function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG)
 return { SLASHES: SLASHES, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
 })();
 
+// ===== app/net/effects.js
+__M["app/net/effects.js"] = (() => {
+// What another player's game may tell ours to draw or play (`fx`, L65). Everything in it was chosen by their page, so it is brought back
+// to what the game itself does: how many sparks, how big, how long, how loud. The server does this as well before it passes one on.
+const num = (v, min, max, normal) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : normal);
+const int = (v, min, max, normal) => { const n = num(v, min, max, normal); return n === undefined ? n : Math.round(n); };
+const word = (v) => (typeof v !== 'string' ? undefined : v in {} ? '' : v.slice(0, 40));   // '': a name every object has (`constructor`) isn't one of ours
+const color = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : undefined);
+const FAR = 10000;
+const at = (v) => (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Math.abs(n) <= FAR) ? [v[0], v[1], v[2]] : null);
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+/** only the fields that are there, so that the drawing code's own defaults count */
+const only = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+const strike = (a) => at(a[0]) && [at(a[0]), typeof a[1] === 'number' ? num(a[1], -1000, 1000, 0) : !!a[1]];
+const thing = (a) => (Number.isInteger(a[0]) && a[0] > 0 ? [a[0]] : null);
+const CLEAN = {
+  missile(a) {
+    const from = at(a[0]), to = at(a[1]), o = obj(a[4]); if (!from || !to) return null;
+    const yes = (v) => (typeof v === 'boolean' ? v : undefined);
+    return [from, to, word(a[2]), num(a[3], 3, 2000, 16), only({ style: word(o.style), look: word(o.look), arc: num(o.arc, -5, 20), spin: num(o.spin, -50, 50), trail: yes(o.trail), burst: yes(o.burst), align: yes(o.align), heavy: yes(o.heavy) })];
+  },
+  burst: (a) => at(a[0]) && [at(a[0]), word(a[1]), int(a[2], 0, 60), num(a[3], 0, 3), word(a[4])],
+  darkPuff: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 60), num(a[2], 0, 3)],
+  zaps: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 40), num(a[2], 0, 3), Array.isArray(a[3]) && a[3].length >= 2 && a[3].slice(0, 2).every((c) => color(c) !== undefined) ? a[3].slice(0, 2) : undefined],
+  wave: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0.5, 20, 4), word(a[3])],
+  heal: (a) => { const o = obj(a[1]); return at(a[0]) && [at(a[0]), only({ area: num(o.area, 0, 10), color: color(o.color) })]; },
+  castFlash: (a) => at(a[0]) && [at(a[0]), word(a[1]), !!a[2]],
+  strikeHit: (a) => at(a[0]) && [at(a[0]), word(a[1]), word(a[2])],
+  brutalStrike: strike, physicalStrike: strike, spiritHit: strike, whirlwind: strike, divineBlast: strike,
+  blast(a) {
+    if (!Array.isArray(a[0]) || !a[0].length || a[0].length > 200) return null;
+    const tiles = a[0].map((t) => (Array.isArray(t) && at([t[0], 0, t[1]]) ? [t[0], t[1], num(t[2], 0, 20, 0)] : null));
+    return tiles.includes(null) ? null : [tiles, word(a[1])];
+  },
+  shot(a) {
+    const from = at(a[1]), v = at(a[2]); if (!word(a[0]) || !from || !v || Math.hypot(...v) > 200) return null;
+    return [word(a[0]), from, v, num(a[3], 0, 60, 10)];
+  },
+  swing: (a) => word(a[0]) && [word(a[0]), num(a[1], -2, 2, 0)],
+  draw: (a) => [num(a[0], 0, 20, 0), num(a[1], -2, 2, 0)],
+  smoke: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0, 1, 0)],
+  sound: (a) => word(a[0]) && at([a[1], 0, a[2]]) && [word(a[0]), a[1], a[2], num(a[3], 0, 1.5, 1), num(a[4], 0.25, 4, 1), num(a[5], 0, 5, 0)],
+  eat: thing, drink: thing, tool: thing,
+};
+/** the effect `n` with `a` as the game itself could have made it, or null when it makes no sense */
+function cleanFx(n, a) { return (Object.hasOwn(CLEAN, n) && Array.isArray(a) && CLEAN[n](a)) || null; }
+return { get cleanFx() { return cleanFx; } };
+})();
+
 // ===== app/net/p2p.js
 __M["app/net/p2p.js"] = (() => {
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?" → share "Everything"):
@@ -16049,6 +16098,7 @@ const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
+const { cleanFx } = __M["app/net/effects.js"];   // L65
 const { Hair, HAIR_STYLES, BEARD_STYLES } = __M["app/view/hair.js"];
 const { Combat } = __M["app/view/combat.js"];   // other players' swings, shots, casts and guard   // 2026-12-08 (Atlas): other players' hair
 
@@ -16761,7 +16811,8 @@ class Net {
   }
   _replayFx(m) {
     if (!this.fxObj || m.ar !== this.ctx.areaKey()) return;
-    const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), S = this.fxObj.s, R = this.fxObj.r, a = m.a;
+    const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), S = this.fxObj.s, R = this.fxObj.r, a = cleanFx(m.n, m.a);
+    if (!a) return;
     this.replaying = true;
     try {
       if (m.n === 'missile') {
@@ -17184,7 +17235,7 @@ class ServerNet extends Net {
   _closed(ws) {
     if (this.ws !== ws) return;
     if (this.trip) this.trip.end('The connection to the server was lost.');
-    const was = this.arrived;
+    const was = this.welcomed;             // been in the world: also while a map loads or the death screen is up (F39)
     this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI);
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     this._forgetWild();
@@ -42552,6 +42603,8 @@ function onDeck(world, s) {
   const [x, y, z] = s.pos, sea = world.waterAt?.(x, z), h = world.surfaceAt(x, z, y + 0.5).h;
   return sea !== undefined && world.terrainHeight(x, z) < sea - 0.5 && h > sea + 0.5 && Math.abs(h - y) < 1;
 }
+/** a place found for a creature of a ship's crew that is in the sea beside the ship, not on it */
+const overboard = (world, s, spot) => !!s.deck && spot.y < world.waterAt(spot.x, spot.z) + 0.5;
 /** how a creature of a spawn in a cave or on a deck finds its place: on that floor, not on the ground above or below */
 const floorSpot = (s) => (s.inCave || s.deck ? { maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: !!s.inCave } : { maxR: 6, allowRoof: false });
 /** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
@@ -42645,7 +42698,7 @@ const DEADLY = [{ area: 'lootalulu', x: 432, z: 300, under: 50, top: [432, 300, 
 const deadlyAhead = (area, P, level) => DEADLY.find((d) => d.area === area && level < d.level
   && (P.y < 0 ? Math.hypot(P.x - d.x, P.z - d.z) < d.under : Math.hypot(P.x - d.top[0], P.z - d.top[1]) < d.top[2])) || null;
 
-return { deadlyAhead, get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get floorSpot() { return floorSpot; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
+return { deadlyAhead, get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get floorSpot() { return floorSpot; }, get overboard() { return overboard; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
 })();
 
 // ===== app/game/build.js
@@ -45055,7 +45108,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.471';   // v0.7.471: lets go of players who left, old outfits and gear (L56)
+const VERSION = '0.7.473';   // v0.7.473: online the world goes on behind the Quest Log and the menu, and a drop while a map loads connects again (F39)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -50083,7 +50136,7 @@ const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { lavaEdge, shore } = __M["app/game/lava-edge.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
-const { deadlyAhead, floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
+const { deadlyAhead, floorSpot: spawnFloor, mapSpawnList, caveSpawnBlocked, overboard, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -54568,6 +54621,7 @@ function updateMapSpawns(dt) {
     const spot = !s.inCave && spreads(s.creature) ? spreadSpot(s, P)
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, ...spawnFloor(s) });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
+    if (overboard(world, s, spot)) continue;
     if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     if (!s.inCave && !s.deck && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
@@ -63587,17 +63641,19 @@ function frameBody(now) {
     else if (wheel.isOpen && paged && paged.mode === 'dpad' && net && net.on && input.takeUiEdge('pad:Y')) { input.takeEdges(); closeWheel(false); wheelHold = -2; net.padChat(); }
   }
   if (sleepState.on) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep)
+  const paused = ONLINE || (net && net.on) ? dt : 0;   // F39: behind the Quest Log and the menu only a game of your own stands still
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
     input.takeEdges();
-    renderFrame(0);
+    if (paused) acc = 0;
+    renderFrame(paused);
     return;
   }
   if (menuPressed) menu.show(!menu.open);
   if (menu.open || invUI.open || npcs.talking || !reportEl.hidden) { if (wheel.isOpen) closeWheel(false); wheelHold = -1; }
   if (diving.trip) { diving.frame(scene, areaGroup, sky); input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }   // v0.7.87
   if (voyage && !menu.open) updateVoyage();
-  if (menu.open) { if (voyage) updateVoyage(); input.takeEdges(); renderFrame(0); return; }
+  if (menu.open) { if (voyage) updateVoyage(); input.takeEdges(); if (paused) acc = 0; renderFrame(voyage ? 0 : paused); return; }
   if (voyage) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }
   if (craftUI.open) { craftFrame(); acc = 0; renderFrame(dt); return; }   // v0.7.363: at the crafting bench
 // talking to an NPC: the controller picks keywords; the game waits
@@ -64707,7 +64763,7 @@ function renderFrame(dt) {
   // talking to an NPC: stand still in the idle pose (no running in place)
   // v0.7.149 (owner: "anytime a menu is brought up or the inventory is brought up the character run/walk animation needs to stop"):
   // the same with the menu or the inventory open (the world doesn't move then, but the legs kept running)
-  const chatting = !!npcs.talking || menu.open || invUI.open;
+  const chatting = !!npcs.talking || menu.open || invUI.open || (!reportEl.hidden && reportEl.dataset.kind === 'quest');
   const speed = chatting || cartRide || seat || tride || mount || ctrl.glide ? 0 : ctrl.horizSpeed;   // (v0.7.363: hanging under the glider)   // (v0.7.344: sitting on a mount)
   //   // (v0.7.304: on a turtle's back)   // (v0.7.299: lying in a beach chair)   // (v0.7.295: sitting still in a mine cart)
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on || !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);   // v0.7.179 (v0.7.182: and while drawing a bow): the legs step sideways / back while blocking, as the body already did
