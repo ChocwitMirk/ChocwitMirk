@@ -87,10 +87,14 @@ function emote(session, msg, ctx) {
   for (const s of nearby(ctx, session, FX)) if (s.sees.has(session)) s.send({ t: 'emote', from: session.character.id, id: msg.id });
 }
 
-// Only for show: passed on as it is, and nothing on the server reads it.
+// Only for show: nothing on the server reads it. The numbers in it were chosen by the player's page, so they are brought back to what
+// the game itself draws and plays (app/net/effects.js) before they reach anybody else's (L65).
 function fx(session, msg, ctx) {
   if (msg.ar !== session.area || !allowed(session, 'fx')) return;
-  for (const s of nearby(ctx, session, FX)) if (s.sees.has(session)) s.send({ ...msg, from: session.character.id });
+  const a = ctx.game['app/net/effects.js'].cleanFx(msg.n, msg.a);
+  if (!a) return;
+  const m = { t: 'fx', ar: msg.ar, o: msg.o, n: msg.n, a, from: session.character.id };
+  for (const s of nearby(ctx, session, FX)) if (s.sees.has(session)) s.send(m);
 }
 
 export const messages = { chat, emote, fx };

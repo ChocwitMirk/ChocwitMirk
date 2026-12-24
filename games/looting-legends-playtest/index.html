@@ -16028,6 +16028,55 @@ function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG)
 return { SLASHES: SLASHES, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
 })();
 
+// ===== app/net/effects.js
+__M["app/net/effects.js"] = (() => {
+// What another player's game may tell ours to draw or play (`fx`, L65). Everything in it was chosen by their page, so it is brought back
+// to what the game itself does: how many sparks, how big, how long, how loud. The server does this as well before it passes one on.
+const num = (v, min, max, normal) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : normal);
+const int = (v, min, max, normal) => { const n = num(v, min, max, normal); return n === undefined ? n : Math.round(n); };
+const word = (v) => (typeof v !== 'string' ? undefined : v in {} ? '' : v.slice(0, 40));   // '': a name every object has (`constructor`) isn't one of ours
+const color = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : undefined);
+const FAR = 10000;
+const at = (v) => (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Math.abs(n) <= FAR) ? [v[0], v[1], v[2]] : null);
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+/** only the fields that are there, so that the drawing code's own defaults count */
+const only = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+const strike = (a) => at(a[0]) && [at(a[0]), typeof a[1] === 'number' ? num(a[1], -1000, 1000, 0) : !!a[1]];
+const thing = (a) => (Number.isInteger(a[0]) && a[0] > 0 ? [a[0]] : null);
+const CLEAN = {
+  missile(a) {
+    const from = at(a[0]), to = at(a[1]), o = obj(a[4]); if (!from || !to) return null;
+    const yes = (v) => (typeof v === 'boolean' ? v : undefined);
+    return [from, to, word(a[2]), num(a[3], 3, 2000, 16), only({ style: word(o.style), look: word(o.look), arc: num(o.arc, -5, 20), spin: num(o.spin, -50, 50), trail: yes(o.trail), burst: yes(o.burst), align: yes(o.align), heavy: yes(o.heavy) })];
+  },
+  burst: (a) => at(a[0]) && [at(a[0]), word(a[1]), int(a[2], 0, 60), num(a[3], 0, 3), word(a[4])],
+  darkPuff: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 60), num(a[2], 0, 3)],
+  zaps: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 40), num(a[2], 0, 3), Array.isArray(a[3]) && a[3].length >= 2 && a[3].slice(0, 2).every((c) => color(c) !== undefined) ? a[3].slice(0, 2) : undefined],
+  wave: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0.5, 20, 4), word(a[3])],
+  heal: (a) => { const o = obj(a[1]); return at(a[0]) && [at(a[0]), only({ area: num(o.area, 0, 10), color: color(o.color) })]; },
+  castFlash: (a) => at(a[0]) && [at(a[0]), word(a[1]), !!a[2]],
+  strikeHit: (a) => at(a[0]) && [at(a[0]), word(a[1]), word(a[2])],
+  brutalStrike: strike, physicalStrike: strike, spiritHit: strike, whirlwind: strike, divineBlast: strike,
+  blast(a) {
+    if (!Array.isArray(a[0]) || !a[0].length || a[0].length > 200) return null;
+    const tiles = a[0].map((t) => (Array.isArray(t) && at([t[0], 0, t[1]]) ? [t[0], t[1], num(t[2], 0, 20, 0)] : null));
+    return tiles.includes(null) ? null : [tiles, word(a[1])];
+  },
+  shot(a) {
+    const from = at(a[1]), v = at(a[2]); if (!word(a[0]) || !from || !v || Math.hypot(...v) > 200) return null;
+    return [word(a[0]), from, v, num(a[3], 0, 60, 10)];
+  },
+  swing: (a) => word(a[0]) && [word(a[0]), num(a[1], -2, 2, 0)],
+  draw: (a) => [num(a[0], 0, 20, 0), num(a[1], -2, 2, 0)],
+  smoke: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0, 1, 0)],
+  sound: (a) => word(a[0]) && at([a[1], 0, a[2]]) && [word(a[0]), a[1], a[2], num(a[3], 0, 1.5, 1), num(a[4], 0.25, 4, 1), num(a[5], 0, 5, 0)],
+  eat: thing, drink: thing, tool: thing,
+};
+/** the effect `n` with `a` as the game itself could have made it, or null when it makes no sense */
+function cleanFx(n, a) { return (Object.hasOwn(CLEAN, n) && Array.isArray(a) && CLEAN[n](a)) || null; }
+return { get cleanFx() { return cleanFx; } };
+})();
+
 // ===== app/net/p2p.js
 __M["app/net/p2p.js"] = (() => {
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?" → share "Everything"):
@@ -16049,6 +16098,7 @@ const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
+const { cleanFx } = __M["app/net/effects.js"];   // L65
 const { Hair, HAIR_STYLES, BEARD_STYLES } = __M["app/view/hair.js"];
 const { Combat } = __M["app/view/combat.js"];   // other players' swings, shots, casts and guard   // 2026-12-08 (Atlas): other players' hair
 
@@ -16761,7 +16811,8 @@ class Net {
   }
   _replayFx(m) {
     if (!this.fxObj || m.ar !== this.ctx.areaKey()) return;
-    const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), S = this.fxObj.s, R = this.fxObj.r, a = m.a;
+    const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), S = this.fxObj.s, R = this.fxObj.r, a = cleanFx(m.n, m.a);
+    if (!a) return;
     this.replaying = true;
     try {
       if (m.n === 'missile') {

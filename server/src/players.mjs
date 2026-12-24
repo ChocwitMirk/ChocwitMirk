@@ -58,7 +58,13 @@ function crawl(ctx, session) {
 /** nothing can hurt them: they have just died, and their screen hasn't cleared yet or did a moment ago (combat.mjs die) */
 export const safe = (session) => Date.now() < (session.safeUntil || 0);
 
-const startMoving = (session, now) => { session.motion = { at: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
+const startMoving = (session, now) => { session.motion = { at: now, since: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
+
+const ARRIVE_MS = 120000;                // a page that hasn't moved so long after arriving isn't loading its map any more (L65)
+/** What only somebody who is there can ask for: whoever does one of these has arrived (L65) */
+const THERE = new Set(['shoot', 'chop', 'cast', 'rune', 'hq', 'chest', 'bridge', 'airdrop', 'pluck', 'decor', 'craft', 'train', 'fish', 'pickup', 'build', 'piece', 'gather', 'douse', 'farm', 'loot', 'npc']);
+/** main.mjs puts this round every message's function */
+export const present = (t, fn) => (!THERE.has(t) ? fn : (session, msg, ctx) => { if (session.motion) session.motion.first = false; return fn(session, msg, ctx); });
 
 /** climbing out of the water onto a steep bank (CLIMB_OUT in app/sim/controller.js): is there land that high close by? */
 function bankAbove(w, x, y, z) {
@@ -343,6 +349,7 @@ export function tick(ctx) {
   sendIn = Math.max(0, sendIn + 1 / SEND_HZ);
   for (const session of ctx.players.values()) {
     if (session.nextLook) changeLook(session, { look: session.nextLook }, ctx);
+    if (session.motion.first && Date.now() - session.motion.since > ARRIVE_MS) session.motion.first = false;
     trail(session, ctx.tick.now / 1000, session.pos);
     session.row = row(session);            // made once, for everyone who sees them
   }
