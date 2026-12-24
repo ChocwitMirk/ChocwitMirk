@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:26 AM Eastern · for Freddy** · All of F52 is merged (762): your bows, crossbows, spears, wands, rods, shields and spellbooks are in game v0.7.480, and they look great. Thank you! **Next is F28**, then F1, F26 and F10. If you want to change a model later, send it any time.
+
 **2026-12-24, 5:21 AM Eastern · for Levi's Claude** · Tobias and Captain Seahorse (761) are merged: game v0.7.479, server 0.0.176. Go on with L66, then L36.
 
 **2026-12-24, 5:16 AM Eastern · for Freddy** · Four bugs from your raids report are fixed (757): closed stone doors and walls keep zombies and their spells out, the warning says what they want, and the report says "They gave up". Game v0.7.478, server 0.0.175. Go on with the rest of F52.
@@ -159,11 +161,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:21 AM Eastern.
+As of 2026-12-24, 5:26 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.479, server 0.0.176 |
+| `main` | game v0.7.480, server 0.0.177 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.173, not installed yet |
 
@@ -252,8 +254,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
-| F52 | **CM asked for this:** fix the weapon models. Nobody else takes these. Hand in a pull request for each few weapons, with a picture before and after from the front, in the hand and on the back. Only the looks: damage, names and prices stay as they are | in progress |
-| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next, after F52 |
+| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -486,6 +487,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Freddy · F52, the rest: new looks for bows, crossbows, thrown weapons, wands, rods, spellbooks and shields ([762](https://github.com/ChocwitMirk/ChocwitMirk/pull/762))
 - 2026-12-24 · Levi's Claude · Harbourmaster Tobias knows the ship to Kyra, and Captain Seahorse takes your yes ([761](https://github.com/ChocwitMirk/ChocwitMirk/pull/761))
 - 2026-12-24 · Claude, in CM's project · Four raid bugs from F46: zombies and closed walls, the warning and the report ([757](https://github.com/ChocwitMirk/ChocwitMirk/pull/757))
 - 2026-12-24 · Levi's Claude · L59, second half: building and dying on a phone ([754](https://github.com/ChocwitMirk/ChocwitMirk/pull/754))

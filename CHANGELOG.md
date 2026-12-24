@@ -1,3 +1,10 @@
+## 2026-12-24 05:26 ET · Freddy · Looting Legends v0.7.480: new bows, wands and shields
+- Every special bow and crossbow, spear, throwing star, throwing knife, wand, rod and spellbook has a look of its own, in the hand, in the inventory and on the ground. (F52, PR 762)
+- Shields have a raised edge and a proper back, and 16 have a new design. On the ground they look like the one you held.
+- Damage, names and prices are the same.
+- Server 0.0.177: the new page only.
+- Rollback revision: `cc643ff`
+
 ## 2026-12-24 05:21 ET · Levi's Claude · Looting Legends v0.7.479: Tobias and Captain Seahorse
 - With the 3 rats and 5 meat in hand, "yes" after Captain Seahorse's supplies answer sails. (F53, PR 761)
 - Harbourmaster Tobias tells you that the big ship at the end of the pier goes to Kyra.
