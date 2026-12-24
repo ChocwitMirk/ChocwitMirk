@@ -45399,7 +45399,7 @@ const TOUCH_HELP = [
   ['Block', 'hold it to block; it shows when you carry a shield or a two-handed weapon'],
   ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
   ['Hold Spell, Heal or Rune', 'choose another spell or rune, a potion or a callout'],
-  ['🐾', 'orders for your pets, or for the one you look at; it shows while a pet is with you'],
+  ['🐾', 'orders for your pets, or for the one you look at; it shows while you have a pet that can hear you, or one that waits in another area'],
   ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
 ];
 const { padKeys, isText } = __M["app/ui/pad-ui.js"];   // L41
@@ -50779,9 +50779,9 @@ const blockBtn = document.getElementById('t-block'), petBtn = document.getElemen
 function updateBlock(f) {
   const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
-  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while a pet is with you
+  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while you have pets to call
     if (blockBtn.hidden !== !kind) blockBtn.hidden = !kind;
-    const none = !myPets().length; if (petBtn.hidden !== none) petBtn.hidden = none;
+    const none = !petsToCall(); if (petBtn.hidden !== none) petBtn.hidden = none;
   }
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
@@ -55425,6 +55425,8 @@ function petTitle(c) { const rec = c.petRec || c; return rec.name || cap1((rec.k
 function petSpot(rec) { const C = petCmd(rec); return C.move === 'goto' ? C.go : (C.move === 'stay' || C.move === 'wander') ? C.stay : null; }
 function petHere(rec) { const sp = petSpot(rec); return !sp || !sp.area || sp.area === areaKey; }
 const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && (!c.mirror || c.serverPet) && !c.ridden);   // v0.7.344: not the mount you sit on
+// L72: is there a pet an order can reach? One out here, or one that waits in another area ("Recall all" brings it)
+const petsToCall = () => myPets().length > 0 || (areaKey !== 'underwater' && areaKey !== 'arena' && petList().some((r) => !petHere(r)));
 // ---- what you look at: a pet of yours under the crosshair (or just in front of you), within reach
 const _pv1 = new THREE.Vector3(), _pv2 = new THREE.Vector3();
 function lookedPet(far = PETCMD.range, loose = false) {
@@ -55809,18 +55811,18 @@ function petMenuEntries(menuId, c) {
   const back = E('@main', '↩', 'Back', '', 'Back to the first page');
   if (menuId === 'group') {
     const one = petUi.st && petUi.st.pet, oneName = one ? petTitle(one) : 'no pet in sight';
-    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets';
+    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets', none = { lock: !G, block: 'No pets in range' };
     return [
       E('g:follow1', '🐾', 'Follow one', oneName, 'The pet you look at follows you.', { lock: !one, block: 'Look toward a pet' }),
-      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', { lock: !G, block: 'No pets in range' }),
+      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', none),
       E('g:stay1', '✋', 'Stay one', oneName, 'The pet you look at stays where it is.', { lock: !one, block: 'Look toward a pet' }),
-      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', { lock: !G, block: 'No pets in range' }),
-      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.'),
-      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.'),
-      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2]),
-      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2]),
-      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2]),
-      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2]),
+      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', none),
+      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.', none),
+      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.', none),
+      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2], none),
+      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2], none),
+      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2], none),
+      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2], none),
       E('g:recall', '📣', 'Recall all', '', 'Every pet drops what it is doing and comes back to you (pets waiting in other areas too).'),
       E('@gfilter', '⚑', 'Which group ▸', f, 'Group orders go to this group only.'),
     ];
@@ -55883,7 +55885,7 @@ const petUi = {
   // there was mostly no prompt to hold
   tap() {
     if (this.st && this.st.phase === 'aim') { input.latched.talk = true; return; }
-    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !myPets().length) return;
+    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !petsToCall()) return;
     const pet = lookedPet();
     this.st = { phase: 'hold', t: 0, pet: pet || lookedPet(PETCMD.groupRange, true), group: !pet };
     wheel.tap = { choose: () => this.pick(wheel.sel), close: () => this.cancel(), turn() {} };
@@ -55951,7 +55953,7 @@ const petUi = {
     const now = performance.now();
     if (!this.st && (build.active || !hero.loaded || health.dead || carry.held || corpses.dragging)) { this._look(null); return false; }
     // a press of the interact button while you own a pet out here: a tap still does what it always did, a hold opens a wheel
-    if (!this.st && input.peekEdge('talk') && myPets().length) {
+    if (!this.st && input.peekEdge('talk') && petsToCall()) {
       const pet = lookedPet();
       input.swallow('talk');
       this.st = { phase: 'hold', t: 0, pet, act: interaction(), group: !pet };
