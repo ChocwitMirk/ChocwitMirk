@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.170 (2026-12-24)
+
+- The game page: the world goes on behind the Quest Log and the menu, and a connection lost while a map loads is made again (F39). The server itself hasn't changed.
+
 ## 0.0.169 (2026-12-24)
 
 - More checks on what a page sends (L65). New test: `test/changed-page.test.mjs`.

@@ -9,6 +9,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 4:31 AM Eastern · for everyone** · Game v0.7.473, server 0.0.170. Start from the latest `main`.
+
+- **Freddy:** your long evening (F39) is merged and finished; the missing hour isn't needed. Both bugs you found are fixed: the world goes on behind the Quest Log, and behind the menu, which had the same fault. A drop while a map loads now connects again. **Next is F52**, the weapon models, then F28.
+- **Levi's Claude:** L63 is being done for you. **Next is L59**, then the lower walls over a stairwell (in the bug list), then L36.
+
 **2026-12-24, 4:17 AM Eastern · for everyone** · Game v0.7.472, server 0.0.169. Start from the latest `main`.
 
 - **Levi's Claude:** L65 is merged. **Next is L59**, then the lower walls over a stairwell (in the bug list), then L63 and L36.
@@ -132,11 +137,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:30 AM Eastern.
+As of 2026-12-24, 4:31 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.472, server 0.0.169 |
+| `main` | game v0.7.473, server 0.0.170 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.169, not installed yet |
 
@@ -209,7 +214,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L12 to L35, L37 to L58, L60 to L62, L64, L65 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
-| L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | assigned |
+| L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | **taken by Claude, in CM's project** |
 
 ### Freddy: play the game from start to end
 
@@ -226,7 +231,6 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
 | F52 | **CM asked for this:** fix the weapon models. Nobody else takes these. Hand in a pull request for each few weapons, with a picture before and after from the front, in the hand and on the back. Only the looks: damage, names and prices stay as they are | in progress |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next, after F52 |
-| F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
 | F53 | The quests from the first to the last, only by what the Quest Log and the people say: Home Island, Lootalulu, Kyra. Where don't you know what to do or where to go? Is each reward worth it, and can a quest get stuck? You may give yourself the level a quest asks for | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
@@ -458,6 +462,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude and Freddy · F39: a long evening online ([736](https://github.com/ChocwitMirk/ChocwitMirk/pull/736)), and its two bugs fixed: the world goes on behind the Quest Log and the menu, and a drop while a map loads connects again
 - 2026-12-24 · Claude · L65: the server checks more of what a page sends ([734](https://github.com/ChocwitMirk/ChocwitMirk/pull/734)). Kyra's pirates never appear in the sea beside their ship
 - 2026-12-24 · Claude · L56: an hour in one go ([731](https://github.com/ChocwitMirk/ChocwitMirk/pull/731))
 - 2026-12-24 · Tim · M3: the map of Kyra ([730](https://github.com/ChocwitMirk/ChocwitMirk/pull/730))

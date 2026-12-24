@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
 const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -11,6 +12,12 @@ test('the browser tab and the title screen show the same version and date', () =
   const [, version, m, d, y] = page.match(/<title>Looting Legends Movement Lab — v([\d.]+) — (\d+)\/(\d+)\/\d\d(\d\d)<\/title>/);
   assert.equal(page.match(/const VERSION = '([\d.]+)'/)[1], version);
   assert.equal(page.match(/const BUILD_DATE = '([\d/]+)'/)[1], `${m}/${d}/${y}`);
+});
+
+test('the page has no mistake that keeps it from starting, such as one name declared twice', () => {
+  const from = page.indexOf('<script type="module">') + 22, code = page.slice(from, page.indexOf('</script>', from));
+  const { status, stderr } = spawnSync(process.execPath, ['--check', '--input-type=module', '-'], { input: code, encoding: 'utf8' });
+  assert.equal(status, 0, stderr.slice(0, 600));
 });
 
 test('online, this browser keeps settings, spell choices and the uncovered map, and nothing of the character', () => {
@@ -114,4 +121,13 @@ test('played from a server, the models leave a connection free for logging in (L
   await end(1, new Response('', { status: 404 })); assert.equal(asked.length, 9);
   await end(2, new Error('gone')); assert.equal(asked.length, 10, 'one that failed makes room too');
   assert.equal(await (await got[0]).text(), 'model'); assert.equal((await got[1]).status, 404); assert.equal((await got[2]).message, 'gone');
+});
+
+test('a connection that drops is made again, also while a map loads or the death screen is up', () => {
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'], ws = {};
+  const drop = (o) => { let again = 0; const net = Object.assign(Object.create(ServerNet.prototype), { ws, remotes: new Map(), mode: 'online', tries: 0, _forgetWild() {}, _renderUi() {}, _setStatus() {}, _again() { again++; } }, o); net._closed(ws); return [again, net.mode]; };
+  assert.deepEqual(drop({ welcomed: true, arrived: true }), [1, 'online']);
+  assert.deepEqual(drop({ welcomed: true, arrived: false }), [1, 'online'], 'between two maps');
+  assert.deepEqual(drop({ welcomed: false, arrived: false, tries: 2 }), [1, 'online'], 'dropped again while coming back');
+  assert.deepEqual(drop({ welcomed: false, arrived: false }), [0, 'off'], 'the first sign-in says so itself');
 });
