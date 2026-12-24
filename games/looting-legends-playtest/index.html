@@ -22896,7 +22896,7 @@ async function makeModelFromType(T) {
       // the bone's own scale (the model's file units) would shrink or grow the gear: undo it so gear is hero-sized before the creature's scale
       const ws = new THREE.Vector3(); b.updateWorldMatrix(true, false); b.getWorldScale(ws); const is = new THREE.Vector3(); inner.updateWorldMatrix(true, false); inner.getWorldScale(is);
       g.scale.setScalar(is.x / ws.x * (T.gearScale || 1.35));
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.made = true; } });   // L56: made for this one creature, and let go with it
       b.add(g);
     }
   }
@@ -22909,7 +22909,7 @@ async function makeModelFromType(T) {
       if (i < 0 || !make) continue;
       const g = make(arg), M = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(1, 1, 1));
       g.matrixAutoUpdate = false; g.matrix.copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix).multiply(M);
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.made = true; } });
       sk.skeleton.bones[i].add(g);
     }
   }
@@ -25031,7 +25031,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared && !o.userData.holiday) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling; v0.7.436: nor a holiday hat's materials, which every hat shares
     else if (!r.compiling) r.mat?.dispose();
     if (r.bones) r.bones.mixer && r.bones.mixer.stopAllAction();
-    r.root.traverse((o) => o.skeleton && o.skeleton.dispose());   // the picture its bones are sent to the graphics card in
+    r.root.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.userData.made) o.geometry.dispose(); });   // the picture its bones are sent to the graphics card in; L56: its bow, quiver, shield...
   }
   clear() {
     for (const p of this.puffs) { this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); }
@@ -25302,7 +25302,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         r.mixer.update(dt);
         if (r.procDie) bodyFall(r,dt);
       } else if (r.procDie) bodyFall(r,dt);
-      if (r.say) { r.root.remove(r.say.sprite); r.say = null; }
+      if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }
       this._settleBody(r, dt);
       r.root.position.set(r.x, r.y, r.z);
       if (r.procDie && r.deadT < 2.5) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
@@ -25352,7 +25352,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         r.mat.userData.diss.value = u * 1.02;
       }
     }
-    if (r.say) { r.root.remove(r.say.sprite); r.say = null; }
+    if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }
     if (r.type.slither) { r.air = null; noodleStep(r, dt, (x, z, y) => this.ground(x, z, y)); }   // v0.7.237
     else if (!r.air) this._settleBody(r, dt);
     if (r.deadT > T_POOF) {
