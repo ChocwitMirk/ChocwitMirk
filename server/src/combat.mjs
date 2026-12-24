@@ -336,7 +336,7 @@ export function shotRange(game, move, weapon) {
   return move.shot === 'bow' && ammoKindOf(weapon) === 'arrow' ? r * BOW_REACH : r;
 }
 export function shotCooldown(game, move, weapon) {
-  const { SHOTS } = game['app/data/attacks.js'], xb = !!(weapon && /crossbow/.test(weapon.name));
+  const { SHOTS } = game['app/data/attacks.js'], xb = game['app/data/ammo.js'].ammoKindOf(weapon) === 'bolt';
   if (move.shot === 'bow') return move.heavy ? SHOTS.bow.heavyCd : xb ? SHOTS.bow.xbowCd : SHOTS.bow.cd;
   if (move.shot === 'wand') return move.heavy ? SHOTS.wand.heavyCd : SHOTS.wand.cd;
   return move.stone ? SHOTS.stone.cd : SHOTS.throw.cd;

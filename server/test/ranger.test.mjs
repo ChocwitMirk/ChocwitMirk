@@ -11,6 +11,9 @@ import { startServer } from '../src/main.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { ARROW, DRAW, STONES_KEPT, clearShot, drawn } from '../src/arrows.mjs';
 import { asClass } from './as-class.mjs';
+import { loadGameModules } from '../shared/game-modules.mjs';
+import { shotCooldown, shotMove } from '../src/combat.mjs';
+import { weaponKind } from '../src/swings.mjs';
 
 test("arrows: the game's numbers", () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -18,6 +21,18 @@ test("arrows: the game's numbers", () => {
   assert.ok(page.includes(`const CHARGE_T = { stone: ${DRAW.stone}, bow: ${DRAW.bow.toFixed(1)}, `));
   assert.ok(page.includes(`if (Math.random() < ${STONES_KEPT}) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5;`));
   assert.ok(page.includes('SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * COMBAT_RULES.bowPower(classKey(), lvl);'));
+});
+
+test('the arbalest and the others without "bow" in their name shoot bolts, as slowly as a crossbow', () => {
+  const game = loadGameModules().modules, { itemById } = game['app/game/inventory.js'], { ammoKindOf, BOW_LEVEL } = game['app/data/ammo.js'], { CombatController } = game['app/game/combat-controller.js'];
+  const xbow = itemById(2455), move = game['app/data/attacks.js'].MOVES.bowShot;
+  for (const id of [5803, 8850, 8852, 8853, 16111]) {
+    const w = itemById(id);
+    assert.equal(ammoKindOf(w), 'bolt', w.name); assert.ok(BOW_LEVEL[id], w.name);
+    assert.equal(weaponKind(game, 'paladin', w), 'bow', w.name); assert.equal(CombatController.prototype.kindOf(w), 'bow', w.name);
+    assert.equal(shotMove(game, 'spearThrust', w, 'ranged', 'paladin'), move, w.name); assert.equal(shotCooldown(game, move, w), shotCooldown(game, move, xbow), w.name);
+  }
+  for (const id of [2389, 2399, 2410]) assert.equal(weaponKind(game, 'paladin', itemById(id)), 'spear', 'still thrown or stabbed with');
 });
 
 test('drawing: nobody shoots faster than the bow can be drawn', () => {

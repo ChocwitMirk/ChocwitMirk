@@ -7,7 +7,9 @@
 //   - nobody signs off or sleeps within 60 seconds of a battle, with a creature or a player (S73): `bye` is refused (players.mjs).
 //     Closing the game can't be stopped, so then a bed only protects once those seconds are over;
 //   - anywhere else your body stays, and a player of level 10 or more can kill it: everything you carried falls to the
-//     ground there (the safe pockets keep theirs), and you find out when you come back.
+//     ground there (the safe pockets keep theirs), and you find out when you come back;
+//   - when the server itself stops, nobody chose to leave: whoever is outside leaves no body, as after a crash, and comes back where
+//     they stood. In a bed your body lies there as always.
 // The things never leave the character while it sleeps. They move in one save when the body is killed, so a crash can't
 // copy or lose them. The body in the world is a creature of the game's own kind for this, so every way to hit works on it.
 //
@@ -191,11 +193,12 @@ function fallAsleep(ctx, session) {
   const c = session.character, { area } = session, bed = ctx.buildings?.bedNear?.(area, session.pos) ?? null;
   const at = bed ? { x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z } : { x: session.pos.x, y: session.pos.y, z: session.pos.z };
   // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
-  const row = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level)) ? { characterId: c.id, area, ...at } : null;
+  const stays = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level));
+  const row = stays && (bed || !ctx.stopping) ? { characterId: c.id, area, ...at } : null;
   const left = battleLeft(session);   // they closed the game in a battle
   const { fell } = session;   // they closed the game before the page told them what dying cost them (L48)
-  c.data.sleep = { at: Date.now(), bed: !!bed, ...(fell?.until > Date.now() && { fell: { by: fell.by, player: fell.player, lost: fell.lost } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!row && { gone: true }) };
-  session.puff = !row && !session.dead;
+  c.data.sleep = { at: Date.now(), bed: !!bed, ...(fell?.until > Date.now() && { fell: { by: fell.by, player: fell.player, lost: fell.lost } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!stays && { gone: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
+  session.puff = !stays && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
 }
