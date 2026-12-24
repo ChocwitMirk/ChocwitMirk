@@ -1,3 +1,9 @@
+## 2026-12-24 05:21 ET · Levi's Claude · Looting Legends v0.7.479: Tobias and Captain Seahorse
+- With the 3 rats and 5 meat in hand, "yes" after Captain Seahorse's supplies answer sails. (F53, PR 761)
+- Harbourmaster Tobias tells you that the big ship at the end of the pier goes to Kyra.
+- Server 0.0.176: the same answers online.
+- Rollback revision: `369fe4f`
+
 ## 2026-12-24 05:16 ET · Claude · Looting Legends v0.7.478: stone houses keep raiders out
 - Creatures no longer bite or cast through walls, closed doors or cave rock. Fences, trees and open windows don't stop them. (F46, PR 757)
 - Zombies can't slip past a closed door through the crack beside it, or be pushed through it.

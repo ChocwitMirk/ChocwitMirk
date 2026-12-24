@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.478 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.479 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7720,7 +7720,7 @@ captain.keywords = [
       { keywords: ['no'], action: 'say', reset: true, text: "Alright. I'll be here when you're ready.", children: [] },
     ] },
   // what the first voyage needs, with your progress (main.js npcs.info)
-  { keywords: ['supplies', 'voyage supplies', 'quest'], action: 'info', topic: 'supplies', text: 'Before your first trip I need supplies: kill 3 rats and bring me 5 pieces of meat.', children: [] },
+  { keywords: ['supplies', 'voyage supplies', 'quest'], action: 'info', topic: 'supplies', text: 'Before your first trip I need supplies: kill 3 rats and bring me 5 pieces of meat.', children: passage([], 'hunt').children },   // F53: with everything in hand his answer asks, so yes sails
   // v0.7.69 (owner): fishing. v0.7.73 (owner): the fishing rod is 50 gold, and there are four rods, Stardew style.
   { keywords: ['fishing', 'fish', 'rods'], action: 'say', text: 'I sell four rods: a training rod (100 gold, easy fish, short casts), a fishing rod (200 gold), a fiberglass rod (700 gold, needs fishing 20) and a mechanical fishing rod (2000 gold, needs fishing 35). Worms (10 for 10 gold) make fish bite sooner. And I buy what you catch. Take the rod out, hold your attack button to cast, hook the fish when the bobber dips, then keep it inside the green bar.', children: [
     ...FISH_SHOP(),
@@ -8203,7 +8203,9 @@ NPCS['Harbourmaster Tobias'] = {
   greet: 'Welcome to the harbour, |PLAYERNAME|. Need a boat? Ask me to sail.',
   farewell: 'Mind the gangplank.', walkaway: 'Next!',
   keywords: [
+    { keywords: ['kyra'], action: 'say', text: 'Kyra? The big ship at the end of the pier sails there. Stand beside it and climb aboard, no need to ask me.', children: [] },   // F53: before 'sail', so "sail to Kyra" is about Kyra
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
+    { keywords: ['ship'], hidden: true, action: 'say', text: 'The big ship at the end of the pier sails to Kyra. Stand beside it and climb aboard, no need to ask me.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'Tobias, harbourmaster. I keep the boats in order and the gulls off the fish.', children: [] },
   ],
 };
@@ -45223,7 +45225,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.478';   // v0.7.478: stone houses keep raiders out (F46)
+const VERSION = '0.7.479';   // v0.7.479: Tobias and Captain Seahorse (F53)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54406,7 +54408,7 @@ const suppliesText = () => {
 };
 npcs.info = (npc, k) => {
   if (npc.name !== 'Captain Seahorse') return null;
-  if (k.topic === 'supplies') return suppliesText();
+  if (k.topic === 'supplies') return { text: suppliesText(), ask: !voyageQuest.completed && voyageQuest.rats >= 3 && voyageMeat() >= 5 };
   // v0.7.105 (owner): "you can do a quest to get a net ... put that into captain seahorses dialog" / "a quest to get a shard"
   const r = k.topic === 'netjob' ? netJob(inv.L, 'ask') : k.topic === 'netjob-yes' ? netJob(inv.L, 'accept') : null;
   if (!r) return null;
@@ -56727,7 +56729,7 @@ function hqTalk(npc, topic) {
   if (topic.startsWith('hq-sail')) {
     const gully = npc.name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
-    if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
+    if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'The big ship at the end of the pier sails to Kyra. Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
     if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
     setTimeout(() => { npcs.end(); startSail({ area: 'homestead' }); }, 1400);
     return { text: 'Hoist the sails!' };

@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.176 (2026-12-24)
+
+- Captain Seahorse's supplies answer takes a yes, and Harbourmaster Tobias knows the ship to Kyra. (F53, PR 761)
+
 ## 0.0.175 (2026-12-24)
 
 - Creatures don't bite or cast through walls and closed doors, and closed doors keep them out. Friends' raid warnings say what the raiders want. (F46, PR 757)

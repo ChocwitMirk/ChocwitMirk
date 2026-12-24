@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:21 AM Eastern · for Levi's Claude** · Tobias and Captain Seahorse (761) are merged: game v0.7.479, server 0.0.176. Go on with L66, then L36.
+
 **2026-12-24, 5:16 AM Eastern · for Freddy** · Four bugs from your raids report are fixed (757): closed stone doors and walls keep zombies and their spells out, the warning says what they want, and the report says "They gave up". Game v0.7.478, server 0.0.175. Go on with the rest of F52.
 
 **2026-12-24, 5:09 AM Eastern · for Levi's Claude** · The second half of L59 (754) and your pets work (745) are merged: game v0.7.477, server 0.0.174. L66 is yours. When `main` moves under an open pull request, run `server/tools/unknown-names.mjs` after merging it in: a clean merge can still drop a function.
@@ -157,11 +159,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:16 AM Eastern.
+As of 2026-12-24, 5:21 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.478, server 0.0.175 |
+| `main` | game v0.7.479, server 0.0.176 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.173, not installed yet |
 
@@ -352,23 +354,11 @@ the rest to Claude in CM's project.
   - What I expected: a way to earn a new one, or a log that says it's gone. The answer reads as if it's meant, so this may be a question for CM
   - Class, level and place: Knight, level 25, dwarven city
   - Browser and device: as above
-- **Harbourmaster Tobias doesn't know the ship to Kyra** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: Registrar Quill sent me to Tobias to sail to Kyra. I said "sail", "yes" and "kyra"
-  - What happened: "Need a boat? Ask me to sail", then "Settler's Isle? Nobody can find it", then "Yes to what?". He doesn't answer "kyra". The ship at the end of the pier works, but he doesn't say so
-  - What I expected: to be told that the big ship at the end of the pier goes to Kyra
-  - Class, level and place: Knight, level 10, Lootalulu's harbour
-  - Browser and device: as above
-- **Nobody says where Grizzly Adams' creatures live** · feels wrong · Freddy (played by Claude), 2026-12-24
+- **Nobody says where Grizzly Adams' creatures live** · offered to Claude, in CM's project · Freddy (played by Claude), 2026-12-24
   - What I did: took his missions on Kyra and asked him "rats", "spiders", "orcs" and "where"
   - What happened: no answer, and the Quest Log only counts. Orcs (missions 3 and 4) and the demon (mission 6) live only on Lootalulu, and so do nearly all rats and spiders. The Oracle's outfit hunt for 10 orcs has the same gap
   - What I expected: a hint in the log or from him, such as "orcs camp in the west of the Mainland"
   - Class, level and place: Knight, level 15 and 25, Rolling Hills on Kyra
-  - Browser and device: as above
-- **Captain Seahorse says "Say yes when you want to sail", but yes doesn't work** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: brought the 3 rats and 5 meat, asked "supplies", then typed "yes"
-  - What happened: "Yes to what? Ask me about something first." Greeting him again, or saying "hunting island", works
-  - What I expected: to sail
-  - Class, level and place: human, level 1, Home Island
   - Browser and device: as above
 - **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
@@ -496,6 +486,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · Harbourmaster Tobias knows the ship to Kyra, and Captain Seahorse takes your yes ([761](https://github.com/ChocwitMirk/ChocwitMirk/pull/761))
 - 2026-12-24 · Claude, in CM's project · Four raid bugs from F46: zombies and closed walls, the warning and the report ([757](https://github.com/ChocwitMirk/ChocwitMirk/pull/757))
 - 2026-12-24 · Levi's Claude · L59, second half: building and dying on a phone ([754](https://github.com/ChocwitMirk/ChocwitMirk/pull/754))
 - 2026-12-24 · Claude · shops that buy and sell open again ([752](https://github.com/ChocwitMirk/ChocwitMirk/pull/752)); awake at the beach from the second death in one raid; pets come from another area when you call ([751](https://github.com/ChocwitMirk/ChocwitMirk/pull/751), [745](https://github.com/ChocwitMirk/ChocwitMirk/pull/745))

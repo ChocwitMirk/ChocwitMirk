@@ -10,6 +10,7 @@ import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
 import { messages, HALLS, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
 import { start as startQuests } from '../src/quests.mjs';
+import { hqState, hqTalk } from '../src/hq.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] });
 const { NPCS } = game['app/data/npcs.js'], { itemById } = game['app/game/inventory.js'];
@@ -110,6 +111,42 @@ test('a talk you closed and open again starts over, with its first question', (t
   assert.match(a.to('Captain Seahorse', { say: 'hi', open: true }), /Want to sail to the Hunting Island/);
   a.to('Captain Seahorse', 'yes');
   assert.equal(a.last.sail, 'hunt', 'his yes counts');
+});
+
+test('"Say yes when you want to sail" is a question: his supplies answer takes a yes (F53)', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), CAP = 'Captain Seahorse', at = npcsIn(ctx, 'island').get(CAP);
+  startQuests(ctx);
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  a.to(CAP, 'hi');
+  assert.match(a.to(CAP, 'supplies'), /kill 3 rats \(0\/3\)/);
+  assert.ok(!a.last.choices.includes('yes'), 'nothing to say yes to yet');
+  a.to(CAP, 'yes'); assert.equal(a.last.sail, undefined);
+  change(ctx, [a], () => { a.inv.data.voyageQuest = { rats: 3, completed: false }; a.inv.give(2666, 5); });
+  assert.match(a.to(CAP, 'supplies'), /Say yes when you want to sail/);
+  assert.ok(a.last.choices.includes('yes') && a.last.choices.includes('no'), 'with buttons');
+  assert.match(a.to(CAP, 'no'), /when you're ready/);
+  a.to(CAP, 'supplies'); a.to(CAP, 'yes');
+  assert.deepEqual([a.last.sail, a.last.end], ['hunt', true]);
+});
+
+test('Harbourmaster Tobias knows the ship to Kyra (F53)', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), TOB = 'Harbourmaster Tobias', at = npcsIn(ctx, 'lootalulu').get(TOB);
+  ctx.npcInfo = (s, name, topic) => (topic.startsWith('hq-') ? hqTalk(ctx, s, name, topic) : null);
+  a.area = 'lootalulu'; a.pos = { ...at, x: at.x + 1 };
+  a.to(TOB, 'hi');
+  assert.equal(a.last.choices.filter((c) => c === 'kyra').length, 1, 'a button of its own');
+  for (const say of ['kyra', 'sail to kyra', 'ship to kyra']) assert.match(a.to(TOB, say), /^Kyra\? The big ship at the end of the pier sails there/, say);
+  assert.match(a.to(TOB, 'ship'), /ship at the end of the pier sails to Kyra/);
+  assert.match(a.to(TOB, 'sail'), /ship at the end of the pier sails to Kyra\. Settler's Isle\? Nobody can find it/);
+  // the ship is where he says: near him, and it goes to Kyra
+  const ship = world.get('lootalulu').meta.sails.find((s) => s.area === 'newisland');
+  assert.ok(ship && Math.hypot(ship.x - at.x, ship.z - at.z) < 60, 'the ship lies by him');
+  // once the island is yours, 'sail' still means Settler's Isle, and 'kyra' the ship
+  change(ctx, [a], () => { hqState(a.inv).step = 5; });
+  assert.match(a.to(TOB, 'sail'), /^To Settler's Isle\?/);
+  assert.match(a.to(TOB, 'no'), /big ship to Kyra/);
+  assert.match(a.to(TOB, 'kyra'), /^Kyra\?/);
+  assert.match(a.to(TOB, "a ship to settler's isle"), /^To Settler's Isle\?/);
 });
 
 test('the captain hears you from the end of the dock, and sells a torch (L43)', (t) => {
