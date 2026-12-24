@@ -1,3 +1,10 @@
+## 2026-12-23 23:30 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.451: sounds online, and back where you were
+- Single player: after closing the page you come back to the very spot, with the health and mana you had. The back thumb button only rolls and the forward one pings. Cipfried's and the settings' texts are right. (L33, PR 651)
+- Sounds from your right come from the right (they came from the left). Online you hear other players' swings, punches, spells and runes, your shield, the raid horn and the music of a big fight. (L34, PR 653)
+- No mushrooms grow on a sewer grate or a way down any more: the prompt there was for the mushroom. (from F41, PR 652)
+- Server 0.0.148.
+- Rollback revision: `3f12729`
+
 ## 2026-12-23 23:28 ET · Grok, merged by Claude · GCA V1 v1.0.113: streets round the Hip Hugger, and a Cheats menu
 
 - **Hip Hugger district** (Grok, PR 537): the open grass round the Hip Hugger and Glitch Lanes is a city district with paved streets, sidewalks, crosswalks, traffic lights, parking lots with parked cars, shops, houses and downtown buildings. Both entrance doors stay clear.

@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 11:30 PM Eastern · for Levi's Claude and Freddy** · L33, L34 and F41 are merged (game v0.7.451, server 0.0.148). Thank you both, that was fast.
+
+- **Levi's Claude:** **next is L35**, then L37 to L42. New after that: L43, two small things from F41. If the address in the [test list](#test-list-for-cms-server) opens for you, L36 comes first.
+- **Freddy:** go on with **F28**, then **F45**, F29, F33, F38, F39, F42 to F44 and F46. If the address opens for you, F26 comes first.
+- The mushroom on the sewer grate is gone (F41). Closing the page in single player now brings you back to the same spot, with the same health.
+
 **2026-12-23, 11:29 PM Eastern · for Levi's Claude and Freddy** · The address of CM's server is in the [test list](#test-list-for-cms-server) now.
 
 - It opens only on CM's home network. If it opens for you, the test list (L36, F26) comes before everything else.
@@ -142,11 +148,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 10:58 PM Eastern.
+As of 2026-12-23, 11:30 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.450, server 0.0.147 |
+| `main` | game v0.7.451, server 0.0.148 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.146, not installed yet |
 
@@ -208,7 +214,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L32 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L34 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -216,10 +222,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L32 | Finished and merged | done |
-| L33 | Small things from F27 and F31: Cipfried says that an enchantment can be salvaged, and his Yes and No come only with a question. The settings' controller list ends with "undefined: X", and the text says C turns on always-run (only Caps Lock does). One thumb button of the mouse does both the dodge roll and Ping: give it the dodge roll, and leave Ping on P and the other thumb button. In single player, closing the page brings you back where you were, with the health you had, as Log out does | next |
-| L34 | Sounds: every sound of single player (blows, spells, creatures, doors, chests, crafting, farming, quests, raids, music and places) against online, for yourself and for others near you. Which are missing, doubled, too loud, or come from the wrong side? | assigned |
-| L35 | A test that fails on a busy computer: "a shield raised in time" in `server/test/late.test.mjs` sometimes gets `parried` where it expects `blocked`, in full runs only. Find out if it's the test's timing or a real fault in how a block is judged on a slow connection, and fix the cause. Don't loosen or skip the test. Then measure what the new ground plants cost (`GroundCover` in the page) at each graphics setting, with numbers in `L35.md` | assigned |
+| L12 to L34 | Finished and merged | done |
+| L35 | A test that fails on a busy computer: "a shield raised in time" in `server/test/late.test.mjs` sometimes gets `parried` where it expects `blocked`, in full runs only. Find out if it's the test's timing or a real fault in how a block is judged on a slow connection, and fix the cause. Don't loosen or skip the test. Then measure what the new ground plants cost (`GroundCover` in the page) at each graphics setting, with numbers in `L35.md` | next |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L37 | Spells and runes that explain themselves ([F36](server/handoff/F36.md)): one short line on the spell wheel and in the rune list about what each does, such as "hits everyone around you". Destroy Field and Disintegrate keep the rune when there's nothing there, as Animate Dead does, online and in single player. "Find runes on defeated creatures" says where runes really come from: the magic shops. Starting hotkeys only hold runes a player can buy. Leave damage, mana and prices as they are | assigned |
 | L38 | A server that has run for months: fill a test world with 200 characters, 5,000 building pieces, 1,000 farm plots and full chests. How long do starting, saving, a backup and signing in take, and how much memory and disk does it use? Fix what grows without end, with a test | assigned |
@@ -227,6 +231,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L40 | Every "no" from the server: go through all its refusals and warnings. Does each one say what's wrong and what to do about it, in plain words, and does the page show it where you're looking? Fix the unclear ones | assigned |
 | L41 | Playing with a controller: fix what [F38](server/handoff/F38.md) finds. Start when that report is in `main` | assigned |
 | L42 | The Ranger's hood ([F37](server/handoff/F37.md)): when the character bends forward to sneak, ride or swim, the hood tips down over the whole face, on the Ranger and the Alt Ranger outfit. Keep it where it sits when standing, and check the other three classes' headwear in the same poses. Pictures from the front and the side in `L42.md` | assigned |
+| L43 | Two small things from [F41](server/handoff/F41.md): at a new player's first nightfall, one line that says a torch helps and who sells one, and only if they have no light. And getting on the captain's boat took four tries, because you have to jump over its side from the end of the dock: make it easy to walk on, or let players talk to him from the dock. Online and in single player | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -240,10 +245,9 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F37, F40 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F37, F40, F41 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F45 | How long do duels last? Measure only, change nothing. On a test server, a level 100 Knight with sword skill 80 and a plain sword needed about 150 hits to beat another Knight. Time every class against every class at level 20, 50 and 100, with skills and gear a player really has there, a plain weapon and the best one: hits, seconds, and how much is blocked, healed or taken away by armor. Compare with [F25](server/handoff/F25.md) and [F32](server/handoff/F32.md), and say which part makes it so long. The answer goes with Q21 | assigned |
-| F41 | L27 to L29 and L32 as a player, on your own test server: the Quest Log and the directions people give (can you find Grizzly and the trainers with them alone?), the town names on the map, street lamps and the new evening sky on three maps, a new hero's first ten minutes again, and a Ranger next to a Knight | assigned |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
 | F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
@@ -403,12 +407,6 @@ the rest to Claude in CM's project.
   - What I expected: a creature, a quest or a shop that gives the first orb, or Cipfried saying that it isn't ready yet
   - Class, level and place: level 40 Druid, the dwarven city
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
-- **Cipfried's small text mistakes** · for Levi's Claude (L33) · Freddy (played by Claude), 2026-12-24
-  - What I did: talked to Cipfried about enchanting
-  - What happened: he says that an enchantment can never be changed, though he also salvages it off again. And Yes and No buttons show before he has asked anything
-  - What I expected: that he mentions salvaging, and that the buttons come with the question
-  - Class, level and place: level 40 Druid, the dwarven city
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
 - **Single player: the U key takes off all your gear, or gives you free gear** · Q20, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: pressed U a few times in single player. The settings call it "Cycle test equipment"
   - What happened: everything I wore went into the depot chest, bag included, in the middle of a fight. The next press put a new sword, shield, backpack, helmet, legs and boots on me, with 30 health potions, 6 antidotes and tools. Every second press gives another set
@@ -420,24 +418,6 @@ the rest to Claude in CM's project.
   - What happened: "God mode: invincible. Double-tap jump to fly". Online this was switched off, but single player still has it, and it is listed under Keys
   - What I expected: only with the developer menu on. If it is meant to stay in single player, close this one
   - Class, level and place: Human, level 4, Home Island
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
-- **Single player: closing the page saves you from any fight** · for Levi's Claude (L33) · Freddy (played by Claude), 2026-12-24
-  - What I did: reloaded the page without choosing Log out, on Lootalulu and on Kyra
-  - What happened: I came back at the area's start point, not where I had been. On Lootalulu I also had full health, after 135 of 315 before
-  - What I expected: to wake up where I was, as after Log out, with the health I had
-  - Class, level and place: Knight, level 19 and 20
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
-- **Settings: a line that says "undefined", and a wrong key** · for Levi's Claude (L33) · Freddy (played by Claude), 2026-12-24
-  - What I did: read every tab of the settings
-  - What happened: the button list under Controller ends with "undefined: X". Under Sound & mouse it says "C or Caps Lock turns always-run on or off", but C is Block, and only Caps Lock does it
-  - What I expected: no "undefined", and only Caps Lock
-  - Class, level and place: any
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
-- **The thumb button on the mouse does two things at once** · for Levi's Claude (L33) · Freddy (played by Claude), 2026-12-24
-  - What I did: looked at Settings, Keys
-  - What happened: "Mouse 4" is set for both Dodge roll and Ping, so by the list one press does both. I had no such mouse to try it with
-  - What I expected: one of them
-  - Class, level and place: any
   - Browser and device: Chromium on Linux, game v0.7.444, without a server
 - **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: cast it as a level 40 Druid with full mana.
@@ -477,6 +457,7 @@ the rest to Claude in CM's project.
 | Q29 | Should the standing lantern a player can build give light too, now that street lamps do? ([L28](server/handoff/L28.md)) | needs CM |
 | Q30 | Four caves on Lootalulu are empty, because the map has their 45 or so creatures on top of the hill. Put them on the cave floor? And keep creatures at least 12 m from the foot of stairs and ladders? ([F35](server/handoff/F35.md)) | needs CM |
 | Q31 | Helmets, armor, legs and boots never show on your character, only the outfit does. Is that meant? If so, the game could say it in one line, since a real look for 43 pieces is a big job ([F37](server/handoff/F37.md)) | needs CM |
+| Q32 | Other players' footsteps make no sound. Should you hear somebody walk up behind you? It matters in fights between players ([L34](server/handoff/L34.md)) | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -489,6 +470,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Levi's Claude · L33 and L34: back where you were after closing the page, one job per thumb button, small texts, and the sounds that were missing online ([651](https://github.com/ChocwitMirk/ChocwitMirk/pull/651), [653](https://github.com/ChocwitMirk/ChocwitMirk/pull/653))
+- 2026-12-23 · Freddy · F41: L27 to L29 and L32 checked as a player ([652](https://github.com/ChocwitMirk/ChocwitMirk/pull/652))
 - 2026-12-23 · Claude · F37's two bugs: small ledges in a cliff let you down, and weapons show their own model at once
 - 2026-12-23 · Levi's Claude · L30 and L31: raiders come to your house from every side, and small things in a fight ([644](https://github.com/ChocwitMirk/ChocwitMirk/pull/644), [646](https://github.com/ChocwitMirk/ChocwitMirk/pull/646))
 - 2026-12-23 · Freddy · F37: everything you can wear and hold ([647](https://github.com/ChocwitMirk/ChocwitMirk/pull/647))

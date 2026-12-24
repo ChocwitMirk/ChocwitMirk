@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.148 (2026-12-23)
+
+- The sounds a player makes reach the players nearby, and a home raid's horn sounds as the raiders arrive. (L34, [653](https://github.com/ChocwitMirk/ChocwitMirk/pull/653))
+- Cipfried says that an enchantment can be salvaged. (L33, [651](https://github.com/ChocwitMirk/ChocwitMirk/pull/651))
+- No mushrooms grow on a way down into a cave or sewer. (F41)
+
 ## 0.0.147 (2026-12-23)
 
 - Raiders find a way round hills to the owner's house and break its doors, and no creature steps through a closed door. (L30, [644](https://github.com/ChocwitMirk/ChocwitMirk/pull/644))
