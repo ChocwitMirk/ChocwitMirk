@@ -18,11 +18,12 @@
 import { maxHp } from './characters.mjs';
 import { tell } from './chat.mjs';
 
+const DOWN_MS = 4500;              // so long you lie there when you die (the page's death screen)
 const BACK_MS = 120000;            // someone whose connection drops keeps their place this long
 const BURST = 6, EVERY_MS = 700;   // party actions a player can do
 const PINS = 4, PIN_MS = 700, PIN_FAR = 250;   // marks a player can set, and how far off (the game's aim reaches 160 m)
 const states = new WeakMap();      // ctx -> { P: PartyNet, net, seen: Map id -> last known member row, gone: Map id -> until }
-const rates = new WeakMap(), pins = new WeakMap(), sent = new WeakMap();   // session -> { left, at }; session -> the last `party` message as text
+const down = new WeakMap(), rates = new WeakMap(), pins = new WeakMap(), sent = new WeakMap();   // session -> lies dead until; session -> { left, at }; session -> the last `party` message as text
 
 const idOf = (session) => session.character.id;
 
@@ -110,9 +111,20 @@ function update(ctx) {
   }
 }
 const row = (ctx, s) => {
-  const c = s.character;
-  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
+  const c = s.character, lies = Date.now() < (down.get(s) ?? 0);   // they have their health back at once, but still lie there
+  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: lies ? 0 : Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
 };
+
+/** somebody died: the rest of the party reads who and by what, as the page says it to the one who died, and sees it in the list */
+function fell(ctx, session, by) {
+  const { P } = states.get(ctx), p = P.mine(idOf(session)), killer = String(by).slice(0, 80);
+  down.set(session, Date.now() + DOWN_MS);
+  if (!p) return;
+  const known = killer === 'lava' || [...ctx.players.values()].some((s) => s.character.name === killer);
+  const text = `${session.character.name} was killed by ${known ? killer : (/^[aeiou]/i.test(killer) ? 'an ' : 'a ') + killer.toLowerCase()}.`;
+  for (const s of p.members.map((m) => ctx.players.get(m))) if (s && s !== session && s.character.name !== killer) tell(s, text);   // pvp.mjs tells the one who did it
+  update(ctx);
+}
 
 export const messages = { party: (session, msg, ctx) => act(ctx, session, msg), pin };
 
@@ -135,6 +147,7 @@ export function start(ctx) {
     return [killer, ...others].map((s) => [s, each]);
   };
   ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session)); update(ctx); });
+  ctx.on('player:died', (session, by) => fell(ctx, session, by));
   ctx.on('player:leave', (session) => {
     const id = idOf(session);
     P.invites.delete(id);
