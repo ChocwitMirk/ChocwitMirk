@@ -181,6 +181,7 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
 #menu .row select { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; font: 700 13px Georgia, serif; }
 #menu .key { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }
 #menu .key em { color: #8a6a48; }
+#menu .group kbd { background: #f7ecd2; color: #3a2614; border: 1px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }   /* H7: they were dark on dark */
 #menu .key.listening { background: #ffc548; }
 #menu :focus-visible { outline: 3px solid #ffb347; outline-offset: 2px; }
 #menu.devwin .menu-card { box-shadow: inset 0 0 0 2px #e0a63a, inset 0 0 0 5px #23150c, 0 0 0 2px rgba(224, 166, 58, .45), 0 26px 80px rgba(0, 0, 0, .7); }
@@ -43981,7 +43982,7 @@ const touchUi = () => document.body.classList.contains('touch');
 /** how building works, with the keys you chose: k(action) gives one (L47) */
 const buildGuide = (k) => `
 <div class="group build-guide"><h4>How building works</h4>
-<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land except inside the mainland town. Everything you build is saved.</p>
+<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land outside the towns. Everything you build is saved.</p>
 <ol style="margin:6px 0 10px 18px;padding:0;line-height:1.55">
 <li><b>Gather materials.</b> Hit trees for wood and thatch, rocks for stone and bushes for fiber (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 axe hits chop a tree down, leaving a stump that grows back after about an hour of play. A pick in your backpack gets far more stone.</li>
 <li><b>Open build mode</b> with ${k('build')}, or the 🔨 button on a touch screen.</li>
@@ -43992,7 +43993,7 @@ const buildGuide = (k) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and press ${k('talk')} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k('buildDemolish')} (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k('buildDemolish')} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the Home Island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k('talk')} opens and closes doors.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k('buildDemolish')} (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k('buildDemolish')} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k('talk')} opens and closes doors.</p>
 </div>`;
 
 
@@ -45402,6 +45403,8 @@ class Menu {
           <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, which group hears you).<br>
           <b>Tap ${tb}</b> still talks, loots and opens doors. ${dev === 'gamepad' && !padLayout().dpadSocial ? 'To send your pets at a creature, choose Attack target in the group wheel.' : `Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyOf(S.bindings, 'ping')} to send your pets at it; tap it with no lock-on and they come back.`}<br>
           Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
+        // H7: how building works, which only the developer window showed
+        { html: buildGuide((a) => `<kbd>${keyOf(S.bindings, a)}</kbd>`) },
       ];
     }
 
@@ -54245,10 +54248,10 @@ function levelNotices() {
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL);
     showReport(lv >= PROTECT_LEVEL ? `LEVEL ${PROTECT_LEVEL}: THE WORLD GETS DANGEROUS` : `LEVEL ${lv}: ONE MORE LEVEL TO GO`, [
-      ['Player vs player', `From level ${PROTECT_LEVEL} other players can attack you on the Mainland, and you can attack them (never on your island). Attack an innocent player and your eyes glow white; kill one and they turn red: you're wanted, with a bounty on your head.`],
+      ['Player vs player', `While you're awake, other players can't attack you on the islands or the Mainland, except your own party with friendly fire on. Asleep is different: from level ${PROTECT_LEVEL} a player who finds your body in the wild can kill it and take what you carry. So log out in a bed, in a town or on your own island.`],
       ['Dying', `From level ${PROTECT_LEVEL} a death costs experience and can cost your backpack and equipment. Blessings protect you, but a wanted player loses everything.`],
-      ['Boats', `Clear Captain Seahorse's voyage quest to reach the Hunting Island.`],
-      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, wolves after your animals, and worse later. Build walls and pens. They stop when you sail for the Mainland.`],
+      ['Boats', `Captain Seahorse's voyage quest opens the Hunting Island. From level 10 he can also sail you to the Mainland, but there is no way back.`],
+      ['Home raids', `From level ${RAID_CONFIG.minLevel} creatures may raid your farm on the Home Island: goblins after your stash, trolls after your supplies, and worse later. Build strong walls. They stop when you sail for the Mainland.`],
     ], lv >= PROTECT_LEVEL ? 'You are past the protection now.' : `Until level ${PROTECT_LEVEL} you're protected from all of this.`);
   }
   if (lv >= PROTECT_LEVEL && !seen('pvpOn' + PROTECT_LEVEL)) mark('pvpOn' + PROTECT_LEVEL);
@@ -63101,6 +63104,9 @@ const homeUi = (() => {
         <p class="motto">Fight. Loot. Build. Farm. Grow.</p>
         <p>You awaken on the shores of a small island with nothing, not even your memories. Rediscover who you are, then choose a
         class at level 8: Knight, Ranger, Sorcerer or Druid.</p>
+        <p><b>First steps:</b> talk to Captain Seahorse by his boat, he has a bag for you. Hunt the rats in the sewer on the island. At level 8, visit
+        the Oracle on her hill. From level 10 a ship sails to the Mainland, but it never brings you back.</p>
+        <p>In the game, open the menu (Esc) and pick <b>Controls</b>: every key, pets and how building works.</p>
         <p class="who">Version <b>v${esc(VERSION)}</b> · ${esc(BUILD_DATE)}</p>`,
       [{ label: 'Back', act: closeDlg }]),
     exit: () => {
