@@ -15536,6 +15536,9 @@ class Combat {
     if (!(dt > 0)) return;            // paused: the pose is held as it was
     this.clock += dt;
     const hero = this.hero;
+    // L85: a spear or stone you throw is gone from the hand until the arm is back; it was drawn there and in the air at once
+    const gone = !!(this.cur && this.cur.hit && this.cur.move.shot === 'throw');
+    if (gone !== !!this._gone) { this._gone = gone; const h = hero.rig && hero.rig.sockets.main_hand; if (h) h.obj.visible = !gone; }
     if (this._held && !(this.cur && this.cur.move.clip && this.cur.move.hold)) this._unholdWeapon();   // v0.7.283
     this.fadeTrail(dt);
     // v0.7.177: raising and lowering the shield (or a two-hander held across) eases in and out
@@ -16097,8 +16100,9 @@ class Combat {
   // another player's (net/p2p.js): the same poses and swipes on their character, for moves the network tells of
   // (share: puts a clip our own character has on theirs.) Returns the clip that plays now
   sees(id, pitch, share) {
-    const m = MOVES[id]; if (!m || !this.hero.loaded) return '';
+    let m = MOVES[id]; if (!m || !this.hero.loaded) return '';
     if (m.clip) share(m.clip.name);
+    if (this.tool && !m.clip) m = { ...m, trail: false };   // L85: a net or tool leaves no swipe in the air, as on their own screen
     this.bowPitch = this.castPitch = pitch; this.bowDraw = -1; this.start(m);
     return this.cur.move.clip ? this.cur.move.clip.name : '';
   }
@@ -16624,7 +16628,7 @@ class Net {
         rp.applyLook = false;
         try { rp.look.set(rp.info.look || {}, v.model); } catch (e) { console.warn('net look', e); }
         try { rp.clothes.apply(rp.info.worn || {}, rp.info.wear !== false, true); } catch (e) { console.warn('net clothes', e); }
-        try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, rp.info.gear || {}, rp.fight); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
+        try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, { ...rp.info.gear, ...rp.hands }, rp.fight); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
         try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
@@ -54498,7 +54502,7 @@ function requestBundledItem(id) {
       bundledBasicModels.add(id);
       applyCatalogModel(id);
       refreshItemsShown();
-      if (net) for (const rp of net.remotes.values()) { const g = rp.info && rp.info.gear; if (g && (g.w === id || g.s === id)) rp.applyLook = true; }   // v0.7.450: and in the hands of the players around you
+      if (net) for (const rp of net.remotes.values()) { const g = rp.info && rp.info.gear; if ((g && (g.w === id || g.s === id)) || (rp.hands && rp.hands.tool === id)) rp.applyLook = true; }   // v0.7.450: and in the hands of the players around you
     }
   }).catch((error) => console.warn('Map item #' + id, error));
   bundledModelRequests.set(id, request);
@@ -57004,10 +57008,17 @@ function heroAct() {
     const at = FISH_ACTS.indexOf(fishing.state), L = fishing.line; if (at < 0) return 0;
     return L ? ['f', at, L.x, L.state === 'cast' || L.wl == null ? L.land : L.wl, L.z] : ['f', at, at === 1 ? fishing.power : 0];
   }
+  if (catchNet.out) return ['n', 1];                        // L85: the net, hoe or axe you took in hand instead of your weapon
+  if (heldTool.it) return ['h', heldTool.it.id];
   return 0;
 }
+const gearOf = (rp) => ({ ...(rp.info && rp.info.gear), ...rp.hands });
 const spareWings = [];   // gliders put away, for the next one who opens theirs
 function showAct(rp, act, st, dt) {
+  if (st && !rp.dead) {   // L85: (the dead keep what they held)
+    const k = act ? act[0] : '', now = k === 'n' ? 'net' : k === 'h' ? act[1] : '', was = rp.hands ? rp.hands.tool || 'net' : '';
+    if (now !== was) { rp.hands = !now ? null : now === 'net' ? { net: true } : { tool: now }; clearTimeout(rp.toolT); if (rp.view.rig) dressGear(rp.view.rig, gearOf(rp), rp.fight); }
+  }
   const g = st && rp.info && rp.info.gear, rodUp = !!(g && g.w && (itemById(g.w) || {}).use === 'fish');   // a rod in the hand is held up, fishing or not
   const A = rp.acts || (act || rodUp ? (rp.acts = {}) : null); if (!A) return;
   const kind = act ? act[0] : '';
@@ -57065,8 +57076,8 @@ function otherDoes(rp, what, id) {
   const it = itemById(id), root = rp.view.root; if (!it) return;
   if (what === 'tool') {
     const m = rp.view.rig && it.kind === 'tool' && toolArt(it); if (!m) return;
-    rp.view.rig.clear(); rp.view.rig.attach('main_hand', m);
-    clearTimeout(rp.toolT); rp.toolT = setTimeout(() => { if (rp.view.rig) dressGear(rp.view.rig, (rp.info && rp.info.gear) || {}, rp.fight); }, 750);
+    rp.view.rig.clear(); rp.view.rig.attach('main_hand', m); rp.fight.tool = true;
+    clearTimeout(rp.toolT); rp.toolT = setTimeout(() => { if (rp.view.rig) dressGear(rp.view.rig, gearOf(rp), rp.fight); }, 750);
     return;
   }
   if (what === 'drink') bottleUp(it, () => (root.parent && !rp.dead ? { x: root.position.x, y: root.position.y, z: root.position.z, f: root.rotation.y, h: (rp.info && rp.info.look && rp.info.look.height) || 1 } : null));
@@ -61341,7 +61352,7 @@ const _fpo = new THREE.Vector3(), _fpq = new THREE.Quaternion(), _fpe = new THRE
 function updateFpView(dt) {
   combat.trailNear = rig.blend;
   if (!fpView) return;
-  const on = rig.blend > 0.5 && !!combat.bowObj && !health.dead && !window.__homeOpen;
+  const on = rig.blend > FP_NEAR && !!combat.bowObj && !health.dead && !window.__homeOpen;
   fpView.obj.visible = on;
   if (combat.bowObj) { if (on) { combat.bowObj.visible = false; fpView.hidHand = true; } else if (fpView.hidHand) { combat.bowObj.visible = true; fpView.hidHand = false; } }
   if (!on) return;
@@ -61386,6 +61397,7 @@ function drawFpView() {
 // star, wand, rod, tool, shield, spellbook or torch is held up in front of you as well, the way the bow above is: a second copy drawn after
 // the world, the weapon low on the right, the other hand low on the left. The crosshair stays free while you stand. Only what you
 // see: blows, reach and timing come from the same moves as ever (combat.cur), and this follows their clock.
+const FP_NEAR = 0.8;   // L85: how far the camera is on its way into your eyes (1: there) when they show. From half way they hung in the air behind you
 const FP_HANDS = true;   // false: back to what first person showed up to v0.7.486 (only the bow and crossbow in front of you)
 // Poses: [where the fist is, which way the weapon points, which way its edge (an axe's head) looks], camera space (x right, y up,
 // -z ahead), metres, for a normal window and a field of view of 78.
@@ -61515,7 +61527,7 @@ function fpBusy() {   // both hands have something else to do: they are the char
   return health.dead || !!window.__homeOpen || !!combat.bowObj || catchNet.out || !!fishing.mode || !!carry.held || !!corpses.dragging || !!cartRide || !!tride || !!seat || !!ctrl.glide || (!!ctrl.swimming && !state.flying && !lev);
 }
 function updateFpHands(dt) {
-  const A = fpArms, on = FP_HANDS && rig.blend > 0.5 && hero.loaded && !fpBusy();
+  const A = fpArms, on = FP_HANDS && rig.blend > FP_NEAR && hero.loaded && !fpBusy();
   if (!on) { if (A.root) A.root.visible = false; A.on = false; A.low = 1; return; }
   if (!A.root) { A.root = new THREE.Group(); fpScene.add(A.root); }
   const R = fpSide('R'), L = fpSide('L'); A.on = !!(R || L); A.root.visible = A.on; if (!A.on) return;
@@ -63640,7 +63652,7 @@ function thingLib() { return thingLibNow || (thingLibNow = makeThingLib(THREE, m
 function toolArt(it) { return (hasThing(it) && thingLib().model(it.id)) || (it.art && makeArt(it.art)) || madeModel(it); }
 function hasThing(it) { return !!it && !/^file:/.test(it.model || '') && thingLib().has(it.id); }
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
-  rig.clear();
+  rig.clear(); if (fight) fight.tool = !!(g.net || g.tool);
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
   // v0.7.450 (found by Freddy): ask for the models of what's in the hands. Only the inventory's pictures did, so a mace was a
   // plain grey hammer, or nothing, until you opened your inventory (and stayed one on other players)
