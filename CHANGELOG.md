@@ -1,3 +1,9 @@
+## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
+- Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.
+- Nothing else changed.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `13a3cb28`
+
 ## 2026-12-24 · Claude · Plushie Punch-Out: recorded animal voices
 - All 14 fighters use recorded voices cut from the sound files 3 supplied, in place of the computer-made ones. Toy squeaks, a gallop and an alien song are in too.
 - Checked headless: every voice plays, fights and online play run. Not listened to, and not tested on a real phone.

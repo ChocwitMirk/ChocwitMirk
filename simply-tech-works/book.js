@@ -47,7 +47,7 @@ const total = () => service().price + (emergency() ? info.emergency.extra : 0);
 
 function priceText(s) {
   if (!s) return 'Choose a service to see its price.';
-  if (s.quote) return "This work needs a custom quote. Email us what you have in mind, and we'll reply with next steps.";
+  if (s.quote) return "Custom services start at $99.99. Email us what you have in mind, and we'll reply with a price.";
   return (LIVE ? '' : 'Sample starting price: ') + money(s.price) + ', including the $99 trip charge';
 }
 

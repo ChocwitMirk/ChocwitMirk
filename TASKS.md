@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:48 PM Eastern · for Freddy** · **F56, F65 and F66 are in, thank you**, and they're being checked now. You have **15 new jobs, F67 to F81, in three sets of five.** Take a whole set at once: jobs in one set don't touch the same part of the page and don't wait for each other. When a set is done, start the next one without asking. One branch and one pull request for each job.
+
 **2026-12-24, 5:06 PM Eastern · for everyone** · Game v0.7.489, server 0.0.185. Start from the latest `main`.
 
 - **New: walls stop wands, rods, attack spells and runes**, as they stop arrows. Claude's choice, CM can change it (Q54). If you test with a mage, look at whether it ever stops a shot that you can plainly see is free.
@@ -210,13 +212,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:06 PM Eastern.
+As of 2026-12-24, 5:48 PM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.489, server 0.0.185 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.184, not installed yet |
+| Newest finished build | server 0.0.185, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -306,9 +308,24 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F64 | Finished and merged | done |
-| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | assigned |
-| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, always in the character's own hands (`fpPlaceArm`), and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. And in first person a bow or crossbow still floats without a hand on it: give it the character's own hands, one that holds it and one that pulls the string. Show CM a picture beside the character | next |
-| F66 | The newest changes as a player, v0.7.487 in the [changelog](CHANGELOG.md): an hour in first person with four classes (can you see what hits you, does anything cover too much, do the heavier blows look right?), a bow above your level, things laid out in a house and still there the next day, shots at a creature that runs behind a tree, fishing in shallow water, and buying ten things in a row | assigned |
+| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | in review |
+| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, always in the character's own hands (`fpPlaceArm`), and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. And in first person a bow or crossbow still floats without a hand on it: give it the character's own hands, one that holds it and one that pulls the string. Show CM a picture beside the character | in review |
+| F66 | The newest changes as a player, v0.7.487 in the [changelog](CHANGELOG.md): an hour in first person with four classes (can you see what hits you, does anything cover too much, do the heavier blows look right?), a bow above your level, things laid out in a house and still there the next day, shots at a creature that runs behind a tree, fishing in shallow water, and buying ten things in a row | in review |
+| F67 | **Set 1. Code.** Your own find in F66: a spear thrown from close up stands in your face. In first person, shorten or hide what sticks out of a creature toward your eyes, spears and arrows alike. From behind, and for other players, everything stays as it is. *Part of the page: what sticks in a creature* | next |
+| F68 | **Set 1. Models.** The 39 necklaces and amulets from [F59](server/handoff/F59.md), which share one chain. Each gets its own pendant, chain and color, so you can tell them apart in the backpack. A sheet before and after. *Part of the page: `makeThingLib`* | next |
+| F69 | **Set 1. Play.** Single player from the first minute to level 20, with today's version. The last time was [F31](server/handoff/F31.md), and today a shield on the ground kept single player from starting without anybody noticing. Build a house, drop things of every kind, close the page in the middle of everything and come back, sail, die, have a raid. Fix small things yourself, and write the rest down | next |
+| F70 | **Set 1. Play.** Where to hunt from level 40 to 60, for all five classes, with the same kind of table as F54 and F56. [F30](server/handoff/F30.md) stopped at 40. Is there a place for everybody at 40, 50 and 60, and what kills you there? Change no numbers | next |
+| F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
+| F72 | **Set 2. Models.** The 35 rings from F59, which share one ring: each its own band, stone and color. Same way as F68, so start it when F68 is done. *Part of the page: `makeThingLib`* | assigned |
+| F73 | **Set 2. Code.** Every outfit with every addon, in first person with sword and shield, bow, and bare hands, and from outside with a weapon, a shield and a backpack. Where does skin come through a sleeve, or a cape through a shield? One sheet with all of them, and mend what you can. The hands stay the character's own. *Part of the page: outfits and `fpCutArm`* | assigned |
+| F74 | **Set 2. Play.** The newest version as a player: carry a real animal from a farm, buy a better tool from Farmer John and see its metal, fish and use the net for half an hour in first person, all 27 arrows and bolts, walls that stop spells, and a floor taken away under your things. Then the same with a controller, and in an upright window as on a phone | assigned |
+| F75 | **Set 2. Report.** What spells and runes look like. One picture of each of them at its best moment, on one sheet, as you did in F59. Mark which ones look alike, which don't look like what they do, and which hide the fight in first person. Suggest three sets to improve, for CM to pick from. Change nothing yet | assigned |
+| F76 | **Set 2. Code.** Your note in [F64](server/handoff/F64.md): from outside, the hand and sleeve hide nearly all of the arrow on a drawn bow. Turn the wrist and arm so that you see the arrow, the bent bow and the string at the cheek, for you and for others. Looks only: speed, aim and damage stay. Show CM a picture before and after. *Part of the page: the bow pose in `combat.js`* | assigned |
+| F77 | **Set 3. Models.** What is left of F59 after necklaces and rings: the 13 filled soul shards, trophies and statues, the glider and golden falcon if they still have none, the round bags, and whatever still looks like something else. First make F59's sheet again, to see what is left. *Part of the page: `makeThingLib`* | assigned |
+| F78 | **Set 3. Report.** The same sheet for creatures: every creature in the game, standing and striking, beside a player for its size. Which share a body, which look rough or are the wrong size, which have no strike of their own? Suggest what to do first, for CM to pick from. Change nothing yet | assigned |
+| F79 | **Set 3. Play.** Four players against the hardest places: the dwarf mine, the scarab cave, the kongras, and the strongest creature on each map. Knight, Ranger, Druid and Sorcerer, first at level 25, then at 50. Can they do it, does everybody have something to do, who gets the loot, and does the page stay clear with four people casting? | assigned |
+| F80 | **Set 3. Code.** How the game looks on its lowest, middle and highest graphics setting: the same twelve spots on four islands, by day, at night, in rain and in a cave. Is anything missing, black or unreadable on the lowest one? Mend what costs nothing. The numbers on the screen, the crosshair and what lies on the ground must be clear on all three. *Part of the page: `graphics.js` and the sky* | assigned |
+| F81 | **Set 3. Play.** Everything under the sea, at level 30 and 50: how you find out how to get there, the helmet, the light, what lives there, what you can earn, first person with each weapon, two players together, and the way back when something goes wrong. Fix small things yourself, and write the rest down | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
