@@ -356,6 +356,24 @@ the rest to Claude in CM's project.
   - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
   - Class, level and place: Human, level 1, Home Island
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
+- **The health bar covers the spell wheel's keys when the Training bar shows** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: held Tab on Lootalulu, where the Training bar is under the mana bar
+  - What happened: the row "WHEEL, Point at a slot, Let go to pick, Cancel" lies behind the health bar, so you see only its top edge. On the Home Island, without the Training bar, it's fine
+  - What I expected: the row above the bars
+  - Class, level and place: Ranger level 18 and Druid level 14, beside Durgan on Lootalulu
+  - Browser and device: Chrome without a screen, 1280 x 720, own test server, v0.7.460
+- **Feels: 200 gold buys a Ranger no arrows** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
+  - What happened: the smallest pack is 100 for 300 gold, so it took about 20 minutes of hunting to afford one. Arrows then cost about as much as the hunt earned ([F47](server/handoff/F47.md))
+  - What I expected: a smaller pack as well
+  - Class, level and place: Ranger level 11 to 13, Durgan Ironbeard on Lootalulu
+  - Browser and device: as above, v0.7.452
+- **Feels: the wheel's needle lies across the words** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: pointed at the new support spells
+  - What happened: the needle covers part of the text in the middle, mostly the mana cost
+  - What I expected: the needle behind or outside the words
+  - Class, level and place: Ranger and Druid, everywhere
+  - Browser and device: as above, v0.7.460
 - **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
