@@ -1,3 +1,12 @@
+## 2026-12-24 21:30 ET · Claude · Fantasy Foozball v0.12.7: cleaner fighting
+Freddy: "clean up the fighting more"
+- Spin kicks and leg sweeps no longer tip the fighter backwards mid-spin, and the roundhouse swings its arms out for balance.
+- High kicks lean back and clear the arm out of the way so the leg shows. Punches and kicks stretch a touch on contact and leave a short swoosh.
+- Getting hit looks stronger: gut hits double over with hands to the belly, head hits snap back and to a side, and heavy hits hit harder. Get-ups sit up onto a knee first, then stand.
+- Tested headless in Chrome: every move for four classes frame by frame, brawls for all five, a full AI brawl to K.O., and the replay test. Not tested on real devices, controllers or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `ec409034`
+
 ## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
 CM: "it needs to be on the website under the oragne book with the code whodundidit"
 - New game WhoDunDidIt? at `games/whodundidit/`: a 3D murder mystery where rival detectives race to solve the case. Orange book code: `whodundidit`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.

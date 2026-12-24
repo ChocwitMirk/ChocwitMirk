@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-24 — v0.12.7 fight cleanup, second pass (GAME_VER 2026.12.24)
+- Contributor: Claude.
+- Starting point: main at `ec40903` (v0.12.6); work on `claude/fantasy-foozball-fight-polish-2`.
+- Files changed: `games/fantasy-foozball/index.html` (4,177,027 bytes; SHA-256 `32136d07d73dbb78b09c70fb1eaf9d070fd30efd1ee9674d2d3a824d3b3d87c4`), this changelog.
+- Changes: spinning moves (roundhouse, leg sweep) no longer tip the fighter backwards halfway round; the body's turn is now applied outside its lean during brawls (rig Euler order YXZ, reset to XYZ when the brawl ends). Roundhouse arms swing out for balance instead of wrapping the chest. High kick leans back further and swings the near arm out of the way, so the leg reads. Punches and kicks stretch the hitting limb a little on contact and leave a short swoosh trail (one small mesh per fighter, removed at the end of the brawl). Hit reactions snap in on impact and scale with the hit: gut hits double over with hands to the belly, head hits snap the head back and to a random side. Get-ups go in two beats, sitting up onto a knee and then standing, in the same 0.32 s.
+- Tests and results: headless Chrome with three.js r128: frame-by-frame renders of every move for the knight, troll, orc and skeleton, brawls for all five classes, a whole AI brawl to K.O. (trails show, then are removed; limb scale and rig order reset), title demo and replay test with no page errors. Not tested on real devices, controllers or online.
+
 ## 2026-12-15 — v0.12.6 model shapes (GAME_VER 2026.12.15k)
 - Contributor: Claude.
 - Starting point: v0.12.5 on the same branch `claude/fantasy-foozball-character-rework` (PR #258).
