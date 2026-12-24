@@ -55019,10 +55019,29 @@ function itemModel(it, n = 1) {
 const lateArmour = new Map(); let armourAt = -1e9;
 function nextArmour() {
   const [id, it] = lateArmour.entries().next().value; lateArmour.delete(id);
-  try { armourLib().model(it.name); for (const o of [...carry.objs]) if (o.item === id) carry.reshape(o); } catch (e) { console.warn('armor', it.name, e); }
+  try { armourLib().model(it.name); for (const o of [...carry.objs]) if (o.item === id) carry.reshape(o); plainThings.delete(id); } catch (e) { console.warn('armor', it.name, e); }
   armourAt = performance.now(); if (lateArmour.size) requestAnimationFrame(nextArmour);
 }
+// L83: what lies there as a plain sack, because its model is still loading or the page is, gets its own look as soon as there is one. Things
+// from your save lay there before the page had read all of itself: a shield then stopped the game from starting, and others stayed sacks.
+const plainThings = new Set(); let plainT = 0; var pageReady;   // var: asked before the page gets to it
 function groundModel(it, n) {
+  const m = pageReady ? modelNow(it, n) : null;
+  if (!m) plainThings.add(it.id);
+  return m;
+}
+/** twice a second, a few kinds at a time */
+function dressPlainThings(dt) {
+  if (!plainThings.size || (plainT -= dt) > 0) return;
+  plainT = 0.5; let made = 0;
+  for (const id of plainThings) {
+    const list = carry.objs.filter((o) => o.item === id && !o.gone && !o.laid);   // laid: an arrow that sticks in the ground
+    for (const o of list) { const was = o.mesh; carry.reshape(o); if (o.mesh === was) break; if (o.glow) o.mesh.add(o.glow); if (o === list.at(-1)) { list.length = 0; made++; } }
+    if (!list.length) plainThings.delete(id);
+    if (made > 5) return;
+  }
+}
+function modelNow(it, n) {
   if (!hasArmour(it) || armourLib().made(it.name)) return itemModel(it, n);
   if (!lateArmour.size && performance.now() - armourAt > 100) { const m = itemModel(it, n); armourAt = performance.now(); return m; }
   if (!lateArmour.size) requestAnimationFrame(nextArmour);
@@ -67042,7 +67061,7 @@ function renderFrame(dt) {
   updateMirn(dt);   // v0.7.152
   hair.sync(); beard.sync(); headPieces();   // v0.7.164
   try { updateCallouts(dt); updatePings(); } catch (e) { if (!updatePings.warned) { updatePings.warned = true; console.warn('v0.7.158 social', e); } }
-  M('loot-hunt'); try { updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
+  M('loot-hunt'); try { dressPlainThings(dt); updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
   M('supply-drops'); try { updateSupply(dt); } catch (e) { if (!updateSupply.warned) { updateSupply.warned = true; console.warn('v0.7.352 supply drops', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
   M('waterfx');
@@ -67112,6 +67131,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
+pageReady = true;
 window.__lab = { viewCull, raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },

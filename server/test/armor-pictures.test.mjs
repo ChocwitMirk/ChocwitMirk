@@ -56,7 +56,7 @@ test('50 pieces of armor landing at once lie there as sacks and get their looks 
   const S = stage(), made = new Set(), objs = [];
   const lib = { made: (n) => made.has(n), model: (n) => { if (!made.has(n)) { made.add(n); S.work(n, 14); } return n; } };
   Object.assign(S.box, { armourLib: () => lib, hasArmour: (it) => it.armour, itemModel: (it) => (it.armour ? lib.model(it.name) : it.name), carry: { objs, reshape: (o) => { o.mesh = S.box.groundModel(o.it); } } });
-  vm.runInNewContext(cut('const lateArmour = new Map();', 'const carry = new Carry(') + '\nglobalThis.groundModel = groundModel;', S.box);
+  vm.runInNewContext(cut('const lateArmour = new Map();', 'const carry = new Carry(') + '\npageReady = true; globalThis.groundModel = groundModel;', S.box);
   const drop = (it) => { const o = { it, item: it.id }; o.mesh = S.box.groundModel(it, 1); objs.push(o); return o; };
   const armour = (i) => ({ id: i, name: 'piece ' + i, armour: true });
   assert.equal(drop(armour(0)).mesh, 'piece 0', 'one piece is there at once');
@@ -84,4 +84,28 @@ test('pictures that arrive go into the open shop without drawing its list again'
   assert.match(rows[0].pic.innerHTML, /🧥/);
   assert.equal(el.innerHTML, 'the list');
   P.shopping = false; P.talking = null; P.showPics();      // closed
+});
+
+test('L83: what lies on the ground before the page has read all of itself is a sack, and gets its look afterwards', () => {
+  const S = stage(), objs = []; let loaded = false, asked = 0;
+  const itemModel = (it) => { asked++; if (it.throws) throw new Error("Cannot access 'DEMON_SHIELD' before initialization"); return it.late && !loaded ? null : { of: it.name }; };
+  const carry = { objs, reshape: (o) => { const m = S.box.groundModel(o.it, 1); if (m) o.mesh = { ...m, add: (g) => { o.mesh.glow = g; } }; } };
+  Object.assign(S.box, { armourLib: () => ({ made: () => true }), hasArmour: () => false, itemModel, carry });
+  vm.runInNewContext(cut('const lateArmour = new Map();', 'const carry = new Carry(') + '\nObject.assign(globalThis, { groundModel, dressPlainThings, ready: () => { pageReady = true; } });', S.box);
+  const drop = (it, more) => { const o = { it, item: it.id, mesh: S.box.groundModel(it, 1) || 'sack', ...more }; objs.push(o); return o; };
+  const shield = { id: 1, name: 'shield', throws: true }, potion = { id: 2, name: 'potion', late: true }, wasSack = drop(shield), pack = drop({ id: 3, name: 'pack' }, { glow: 'glow' }), stuck = drop({ id: 5, name: 'arrow' }, { laid: {} });
+  assert.deepEqual([wasSack.mesh, asked], ['sack', 0], 'a shield in the save asks nothing of a page that is still starting');
+  shield.throws = false; S.box.ready();
+  const a = drop(potion), b = drop(potion);
+  assert.equal(a.mesh, 'sack');
+  S.box.dressPlainThings(1);
+  assert.deepEqual([wasSack.mesh.of, pack.mesh.of, pack.mesh.glow, a.mesh, stuck.mesh], ['shield', 'pack', 'glow', 'sack', 'sack'], 'a full backpack keeps its glow, an arrow in the ground stays as it is');
+  loaded = true; S.box.dressPlainThings(0.1); assert.equal(a.mesh, 'sack', 'not every frame');
+  S.box.dressPlainThings(1); assert.deepEqual([a.mesh.of, b.mesh.of], ['potion', 'potion']);
+  asked = 0; for (let i = 0; i < 5; i++) S.box.dressPlainThings(1); assert.equal(asked, 0, 'and then it is over');
+});
+
+test('L83: the page only says it is ready once everything is declared', () => {
+  const at = page.indexOf('\npageReady = true;'); assert.ok(at > 0);
+  for (const name of ['DEMON_SHIELD', 'SHIELD_FLIP']) assert.ok(page.indexOf(`const ${name} = `) < at, name);
 });
