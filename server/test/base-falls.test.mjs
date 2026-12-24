@@ -57,3 +57,13 @@ test('a battered lantern stays a lantern with its light, a burnt bed keeps its b
   p.burnt = true; b.restyle(p); assert.ok(look()[1].color.r < l.color.r);
   p.burnt = false; p.hp = 100; b.restyle(p); assert.equal(look()[0], iron); assert.equal(look()[1], lamp);
 });
+
+test('a head that loads after the battered trophy it is on looks as battered; one for a trophy that is gone is left alone (L60)', () => {
+  const b = Object.create(Build.prototype), wood = new THREE.MeshStandardMaterial({ color: 0x7a4e2a }), fur = new THREE.MeshStandardMaterial({ color: 0xc09060 });
+  const part = (m) => new THREE.Mesh(new THREE.BoxGeometry(), m), mesh = new THREE.Group(), head = part(fur); mesh.add(part(wood));
+  const p = { kind: 'decor', tier: 'wood', hp: 40, maxHp: 100, mesh }; b.restyle(p); const plaque = mesh.children[0].material;
+  mesh.add(head); b.late(p, mesh);
+  assert.ok(head.material !== fur && head.material.color.r < fur.color.r); assert.equal(mesh.children[0].material, plaque, 'the plaque not darker again');
+  p.hp = 100; b.restyle(p); assert.equal(head.material, fur);
+  const old = new THREE.Group(), other = part(fur); old.add(other); p.hp = 40; b.late(p, old); assert.equal(other.material, fur);
+});
