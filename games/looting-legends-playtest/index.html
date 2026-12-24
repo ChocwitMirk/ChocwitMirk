@@ -61375,10 +61375,22 @@ function updateFpView(dt) {
   }
 }
 const _fpz = new THREE.Vector3(0, 0, 1), _fpx = new THREE.Vector3(1, 0, 0);
+// lit like the world you stand in: the same sun, sky and reflections, so your hands have the colour they have in third person. A light
+// you carry shows them in the dark
+const fpLights = fpScene.children.filter((o) => o.isLight);
+function fpLight() {
+  const [hemi, d] = fpLights;
+  if (fpLight.of !== sun) { fpLight.of = sun; fpLight.sky = null; if (sun && sun.parent) { let top = sun; while (top.parent && top.parent !== scene) top = top.parent; top.traverse((o) => { if (o.isHemisphereLight) fpLight.sky = o; }); } }
+  const sky = fpLight.sky, least = carriedLight() ? 0.9 : 0.12;
+  if (sky) { hemi.color.copy(sky.color); hemi.groundColor.copy(sky.groundColor); hemi.intensity = sky.intensity; }
+  if (hemi.intensity < least) { if (least > 0.5) hemi.color.set(0xffdcb0); hemi.intensity = least; }
+  if (sun && sun.parent) { d.color.copy(sun.color); d.intensity = sun.intensity; if (sun.target) d.position.copy(sun.position).sub(sun.target.position).normalize(); }
+  fpScene.environment = scene.environment;
+}
 // drawn over the world, after it (its own depth), so it never pokes into a wall you stand against
 function drawFpView() {
   if (!(fpView && fpView.obj.visible) && !fpArms.on) return;
-  const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth();
+  fpLight(); const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth();
   renderer.render(fpScene, camera);
   renderer.autoClear = ac;
 }
@@ -61404,75 +61416,83 @@ const FPH = {
   rod: [[[0.32, -0.24, -0.46], [0.6, 0.8, 0.2], [-1, 0, 0]], [[0.15, -0.24, -0.62], [-0.12, 0.5, -1], [-1, 0, 0]], [[0.08, -0.27, -0.62], [-0.4, 0.3, -1], [-1, 0, 0]]],
   guard: [[0.3, -0.25, -0.52], [-1, 0.3, -0.12], [0, 1, 0]],   // a two-hander held across to block
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
-  elbow: { R: [0.4, -0.72, -0.12], L: [-0.44, -0.72, -0.12] },
+  elbow: { R: [0.4, -0.8, -0.3], L: [-0.44, -0.8, -0.3] },
 };
-const fpArms = { root: null, R: null, L: null, bob: new THREE.Vector3(), low: 1, jolt: 0, yaw: 0, sway: 0, paint: '', hid: [] };
+const fpArms = { root: null, R: null, L: null, armR: null, armL: null, bob: new THREE.Vector3(), low: 1, jolt: 0, yaw: 0, sway: 0, paint: '', hid: [] };
 const fpPose = ([p, d, e], head) => {   // e: a blade's edge (+X of the model) or, for an axe or pick, its head (+Y)
   const Z = new THREE.Vector3(...d).normalize(), E = new THREE.Vector3(...e); E.addScaledVector(Z, -E.dot(Z)).normalize();
   const m = head ? new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(E, Z), E, Z) : new THREE.Matrix4().makeBasis(E, new THREE.Vector3().crossVectors(Z, E), Z);
   return { p: new THREE.Vector3(...p), q: new THREE.Quaternion().setFromRotationMatrix(m) };
 };
 const fpBetween = (a, b, k) => ({ p: a.p.clone().lerp(b.p, k), q: a.q.clone().slerp(b.q, k) });
-// ---- the arm: a fist closed round the handle (its +Z), the wrist and the sleeve
-const FP_SKIN = new THREE.MeshStandardMaterial({ roughness: 0.75 }), FP_GLOVE = new THREE.MeshStandardMaterial({ roughness: 0.75 }), FP_CUFF = new THREE.MeshStandardMaterial({ roughness: 0.85 }), FP_SLEEVE = new THREE.MeshStandardMaterial({ roughness: 0.85 });
-function fpArm() {
-  const g = new THREE.Group(), fist = new THREE.Group(), fore = new THREE.Group(), add = (to, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.frustumCulled = false; to.add(m); return m; };
-  // the palm lies on the arm's side (+X) of the handle; four fingers go round it and the thumb over them
-  const palm = add(fist, new THREE.SphereGeometry(0.04, 14, 10), FP_GLOVE, 0.026, 0, 0); palm.scale.set(0.75, 0.85, 1.08);
-  for (let i = 0; i < 4; i++) { const f = add(fist, new THREE.TorusGeometry(0.03, 0.0125, 7, 12, 4.3), FP_GLOVE, 0, 0, (i - 1.5) * 0.0215); f.rotation.z = 0.5; f.scale.setScalar(i === 0 || i === 3 ? 0.94 : 1); }
-  const core = add(fist, new THREE.CylinderGeometry(0.031, 0.031, 0.084, 14), FP_GLOVE); core.rotation.x = Math.PI / 2;   // fills the fist where there's no handle to see
-  const thumb = add(fist, new THREE.CapsuleGeometry(0.0125, 0.034, 4, 8), FP_GLOVE, 0.004, -0.036, 0.034); thumb.rotation.set(0.35, 0, 1.25);
-  add(fore, new THREE.CylinderGeometry(0.031, 0.029, 0.13, 14), FP_SKIN, 0, 0.065, 0);
-  const cuff = add(fore, new THREE.CylinderGeometry(0.043, 0.04, 0.035, 16), FP_CUFF, 0, 0.062, 0);
-  const sleeve = add(fore, new THREE.CylinderGeometry(0.062, 0.041, 1, 16), FP_SLEEVE, 0, 0, 0);
-  g.add(fist, fore); g.userData = { fist, fore, cuff, sleeve }; return g;
-}
-const _fy = new THREE.Vector3(0, 1, 0);
-function fpPlaceArm(arm, p, q, elbow) {   // p: the fist, q: the weapon's turn, elbow: where the arm comes from
-  const { fist, fore, sleeve } = arm.userData, d = elbow.clone().sub(p), L = d.length(), Z = new THREE.Vector3(0, 0, 1).applyQuaternion(q); d.divideScalar(L || 1);
-  const X = d.clone().addScaledVector(Z, -d.dot(Z)); if (X.lengthSq() < 1e-4) X.set(1, 0, 0).applyQuaternion(q); X.normalize();
-  fist.position.copy(p); fist.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z));
-  fore.position.copy(p).addScaledVector(X, 0.02); fore.quaternion.setFromUnitVectors(_fy, d);
-  const at = arm.userData.cuff.visible ? 0.07 : 0.11, l = Math.max(0.05, L - at); const thin = arm.userData.cuff.visible ? 1 : 0.76; sleeve.scale.set(thin, l, thin); sleeve.position.y = at + l / 2;
-}
-// ---- the outfit's own colours: what it shows on the forearm, the cuff and the hand, recoloured the way its shader does (view/outfits.js
-// TINT_CODE); bare skin where it has nothing there
-function fpOutfitTone(from, to) {
-  const seen = [];
-  for (const sm of outfits.meshes || []) {
-    const P = sm.visible && !(sm.userData.piece === 'arrows') && sm.geometry.attributes.position; if (!P) continue;
-    const UV = sm.geometry.attributes.uv, mat = Array.isArray(sm.material) ? sm.material[0] : sm.material, img = mat.map && mat.map.image, at = [];
-    for (let i = 0; i < P.count; i++) { const x = Math.abs(P.getX(i)), y = P.getY(i); if (x > from && x < to && y > 0.8 && y < 1.1) at.push(i); }
-    if (at.length < 6) continue;
-    const step = Math.max(1, Math.floor(at.length / 60)), u = mat.userData.llTint, R = sm.geometry.attributes.llRegion; let cx = null, W = 0, H = 0;
-    if (UV && img && img.width) { const cv = document.createElement('canvas'); W = cv.width = Math.min(256, img.width); H = cv.height = Math.min(256, img.height); cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, W, H); cx = cx.getImageData(0, 0, W, H).data; }
-    for (let j = 0; j < at.length; j += step) {
-      const i = at[j]; let c = [1, 1, 1];
-      if (cx) { let s = UV.getX(i), t = UV.getY(i); s -= Math.floor(s); t -= Math.floor(t); if (mat.map.flipY) t = 1 - t; const o = (Math.min(H - 1, Math.floor(t * H)) * W + Math.min(W - 1, Math.floor(s * W))) * 4; c = [cx[o] / 255, cx[o + 1] / 255, cx[o + 2] / 255]; }
-      if (u && R) {
-        const reg = u.llCut.value.z > 0.5 ? 1 : Math.round(R.array[i]), hsv = fpHsv(c), a = hsv[0] * 6.2831853, k = Math.min(1, Math.max(0, (hsv[2] - 0.04) / 0.11)), sat = hsv[1] * k * k * (3 - 2 * k), f = [Math.cos(a) * sat, Math.sin(a) * sat, hsv[2] * 0.9];
-        let best = 0, bd = 9; for (let q = 0; q < 7; q++) { const V = u.llP.value[reg * 7 + q]; if (!V || V.w < -0.5) break; const e = (f[0] - V.x) ** 2 + (f[1] - V.y) ** 2 + (f[2] - V.z) ** 2; if (e < bd) { bd = e; best = Math.round(V.w); } }
-        const D = best && u.llDst.value[reg * 3 + best - 1], B = best && u.llSrc.value[reg * 3 + best - 1];
-        if (D && D.w > 0.5) c = fpRgb(D.x, Math.min(1, D.y * (B.x > 0.3 ? hsv[1] / Math.max(B.x, 0.05) : 1)), Math.min(1, B.y * Math.min(10, Math.max(0.1, 1 + (D.z / Math.max(B.y, 0.04) - 1) * 0.85)) * Math.pow(hsv[2] / Math.max(B.y, 0.04), B.y > 0.26 ? 1 : 0.6)));
-      }
-      seen.push(c);
+// ---- the arm: the character's own (CM: "those hand models dont look like the characters hands"). The arm of every skinned mesh the
+// character wears (body, clothes, outfit) is drawn a second time with its own bones, so skin, build, sleeves, gloves and colours are the
+// very same as in third person. Only its triangles are picked out; shapes, textures and materials are shared.
+const FP_BONES = { R: ['upper_armR', 'forearmR', 'handR', 'Bone_020', 'Bone_019', 'Bone_030'], L: ['upper_armL', 'forearmL', 'handL', 'Bone_025', 'Bone_024', 'Bone_029'] };
+function fpWorn() { const L = []; if (hero.model) hero.model.traverse((o) => { if (o.isSkinnedMesh && o.visible && o.geometry.index && o.geometry.attributes.skinIndex) L.push(o); }); return L; }
+const fpWornKey = (L) => L.map((m) => { const x = m.geometry.index; return m.uuid + ':' + (x.fpId || (x.fpId = ++fpWornKey.n)) + ':' + x.version + ':' + x.count; }).join(); fpWornKey.n = 0;
+// the arm of one side as meshes, with where its joints are in the rest pose (arms straight out)
+function fpCutArm(worn, side) {
+  // (all of the skin: in third person what the sleeve covers isn't drawn, but here you look into the sleeve. That part is made thinner, so it stays inside)
+  const names = FP_BONES[side], g = new THREE.Group(), sets = [];
+  let rest = null;
+  for (const m of worn) {
+    const at = names.map((n) => m.skeleton.bones.findIndex((b) => b.name === n)); if (at.slice(0, 3).some((i) => i < 0)) continue;
+    if (!rest) { const J = (i) => m.skeleton.boneInverses[at[i]].clone().invert(); rest = { hand: J(2), shoulder: new THREE.Vector3().setFromMatrixPosition(J(0)), elbow: new THREE.Vector3().setFromMatrixPosition(J(1)), wrist: new THREE.Vector3().setFromMatrixPosition(J(2)) }; }
+    const G = m.geometry, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, all = m.userData.fullIndex || G.index, I = all.array, mine = new Uint8Array(SI.count), set = new Set(at.filter((i) => i >= 0));
+    for (let v = 0; v < SI.count; v++) { let w = 0; for (let k = 0; k < 4; k++) if (set.has(SI.getComponent(v, k))) w += SW.getComponent(v, k); mine[v] = w > 0.5 ? 1 : 0; }
+    const keep = []; for (let t = 0; t < all.count; t += 3) if (mine[I[t]] && mine[I[t + 1]] && mine[I[t + 2]]) keep.push(I[t], I[t + 1], I[t + 2]);
+    if (!keep.length) continue;
+    const geo = new THREE.BufferGeometry(); for (const k in G.attributes) geo.setAttribute(k, G.attributes[k]); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(keep), 1));
+    if (all !== G.index && all.count !== G.index.count) {
+      const shown = new Uint8Array(SI.count), X = G.index.array, P = G.attributes.position.clone(); for (let t = 0; t < G.index.count; t++) shown[X[t]] = 1;
+      // where a bare hand goes into a sleeve the skin stays as it is and only gets thinner further in. A gloved hand is thin all over
+      const used = [...new Set(keep)], far = (v) => Math.abs(P.getX(v)), bare = used.filter((v) => shown[v]).map(far).sort((q, w) => q - w), c = rest.elbow;
+      const cuff = bare.length > used.length * 0.2 ? bare[Math.floor(bare.length * 0.02)] : 9;
+      for (const v of used) if (!shown[v]) { const k = 1 - 0.4 * THREE.MathUtils.smoothstep(cuff - far(v), 0.01, 0.1); P.setXYZ(v, P.getX(v), c.y + (P.getY(v) - c.y) * k, c.z + (P.getZ(v) - c.z) * k); }
+      geo.setAttribute('position', P);
     }
+    // bones that aren't in the world: fpPlaceArm says where they are, in front of the camera
+    const bones = m.skeleton.bones.map((b) => { const q = new THREE.Bone(); q.name = b.name; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; return q; });
+    const sk = new THREE.Skeleton(bones, m.skeleton.boneInverses.map((q) => q.clone())), mesh = new THREE.SkinnedMesh(geo, m.material);
+    mesh.bindMode = THREE.DetachedBindMode || 'detached'; mesh.bind(sk, m.bindMatrix); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; g.add(mesh);
+    const role = new Map(at.map((i, k) => [i, k])), binds = sk.boneInverses.map((q) => q.clone().invert());
+    sets.push({ sk, role, binds });
   }
-  if (seen.length < 6) return null;
-  // the colour most of it has (a mean of gold and steel would be mud)
-  const near = (a) => seen.filter((q) => Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]) + Math.abs(q[2] - a[2]) < 0.35);
-  let top = []; for (const a of seen) { const q = near(a); if (q.length > top.length) top = q; }
-  const mean = (i) => top.reduce((t, q) => t + q[i], 0) / top.length;
-  return new THREE.Color().setRGB(mean(0), mean(1), mean(2), THREE.SRGBColorSpace);
+  g.userData = { rest, sets, side }; return rest ? g : null;
 }
-const fpHsv = ([r, g, b]) => { const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); return [(!d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, mx ? d / mx : 0, mx]; };
-const fpRgb = (h, s, v) => [5, 3, 1].map((n) => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); });
-function fpPaint() {   // only when something about your look changed
-  const key = [state.outfit, look.values.skin, settings.data.outfitHat, JSON.stringify(settings.data.outfitColors || 0), JSON.stringify(settings.data.outfitStyles || 0), JSON.stringify(settings.data.addons || 0), (outfits.meshes || []).map((m) => m.uuid + m.visible).join()].join('|');
-  if (key === fpArms.paint) return; fpArms.paint = key;
-  const skin = new THREE.Color(look.values.skin || '#ffcc99'), sleeve = fpOutfitTone(0.42, 0.52), cuff = sleeve && fpOutfitTone(0.52, 0.58);
-  FP_SKIN.color.copy(skin); FP_GLOVE.color.copy(fpOutfitTone(0.62, 0.75) || skin); FP_SLEEVE.color.copy(sleeve || skin); FP_CUFF.color.copy(cuff || sleeve || skin);
-  for (const S of [fpArms.R, fpArms.L]) if (S) for (const a of [S.arm, S.arm2]) if (a) a.userData.cuff.visible = !!sleeve;
+const _fy = new THREE.Vector3(0, 1, 0), _fone = new THREE.Vector3(1, 1, 1);
+/** grip: where the handle (or the shield) is, hq: how the hand is turned, off: the thing's place in the hand (view/rig.js SOCKETS), elbow:
+ *  where the arm comes from, s: size. The hand is stiff, the wrist bends the shortest way, and the upper arm runs on out of the picture. */
+function fpPlaceArm(arm, grip, hq, off, elbow, s) {
+  if (!arm) return; const { rest, sets } = arm.userData, H = new THREE.Matrix4();
+  const wrist = grip.clone().sub(new THREE.Vector3(...off).multiplyScalar(s).applyQuaternion(hq));
+  H.compose(wrist, hq, _fone.clone().multiplyScalar(s)).multiply(rest.hand.clone().invert());   // the rest pose to the picture, for the hand
+  const Q = new THREE.Quaternion().setFromRotationMatrix(H), a0 = rest.wrist.clone().sub(rest.elbow), fl = a0.length(); a0.normalize();
+  const d = wrist.clone().sub(elbow), far = d.length(); d.normalize();
+  const qf = new THREE.Quaternion().setFromUnitVectors(a0.clone().applyQuaternion(Q), d).multiply(Q);
+  const about = (from, to, stretch) => { const M = new THREE.Matrix4().makeRotationFromQuaternion(qf), S = new THREE.Matrix4(), e = [a0.x, a0.y, a0.z], k = (r, c) => s * ((r === c ? 1 : 0) + (stretch - 1) * e[r] * e[c]);
+    S.set(k(0, 0), k(0, 1), k(0, 2), 0, k(1, 0), k(1, 1), k(1, 2), 0, k(2, 0), k(2, 1), k(2, 2), 0, 0, 0, 0, 1);
+    return new THREE.Matrix4().makeTranslation(to.x, to.y, to.z).multiply(M).multiply(S).multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z)); };
+  const F = about(rest.wrist, wrist, 1), at = wrist.clone().addScaledVector(d, -fl * s), ul = rest.elbow.distanceTo(rest.shoulder);
+  const U = about(rest.elbow, at, Math.max(1, (far - fl * s) / (ul * s)));
+  for (const { sk, role, binds } of sets) sk.bones.forEach((b, i) => { const k = role.get(i); b.matrixWorld.multiplyMatrices(k === 0 || k === undefined ? U : k === 1 ? F : H, binds[i]); });
+}
+// how a hand is turned that holds something: `z` runs from the little finger to the thumb (a handle), the fingers point away from the elbow
+function fpHold(z, away) {
+  const Z = z.clone().normalize(), Y = away.clone().addScaledVector(Z, -away.dot(Z)); if (Y.lengthSq() < 1e-5) Y.set(0, 1, 0).addScaledVector(Z, -Z.y); Y.normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z));
+}
+// a hand behind a shield: the shield's face looks along `n`, off the back of the hand
+function fpBehind(n, away) {
+  const X = n.clone().normalize().negate(), Y = away.clone().addScaledVector(X, -away.dot(X)).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)));
+}
+// new arms when something the character wears changed
+function fpDress() {
+  const worn = fpWorn(), key = fpWornKey(worn); if (key === fpArms.paint) return; fpArms.paint = key;
+  for (const a of [fpArms.armR, fpArms.armL]) if (a) { fpArms.root.remove(a); a.children.forEach((m) => { m.skeleton.dispose(); m.geometry.setIndex(m.geometry.index.clone()); }); }
+  for (const side of ['R', 'L']) { const a = (fpArms['arm' + side] = fpCutArm(worn, side)); if (a) fpArms.root.add(a); }
 }
 // ---- what's in the hands: a copy of whatever the character holds there, so every kind of thing is covered
 function fpSide(side) {
@@ -61486,18 +61506,17 @@ function fpSide(side) {
   if (src === combat.castObj) { obj.quaternion.identity(); obj.position.set(0, 0, 0); }
   if (lit && obj.children[0]) { const at = (lit === 'torch' ? 0 : lit === 'lamp' ? -0.13 : 0.05) * 1.45; obj.children[0].position.set(Math.cos(0.85) * at, -Math.sin(0.85) * at, 0); }   // the fist on its handle: a lamp hangs from it, a candle stands on it
   obj.visible = true; obj.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = false; });
-  const g = new THREE.Group(), item = new THREE.Group(), arm = fpArm(); item.add(obj); g.add(item, arm); g.updateMatrixWorld(true);
+  const g = new THREE.Group(), item = new THREE.Group(); item.add(obj); g.add(item); g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(item), size = box.getSize(new THREE.Vector3());
-  S = { src, g, item, arm, obj, lit, up: tool ? 1 : 0, move: null };
+  S = { src, g, item, obj, lit, up: tool ? 1 : 0, move: null };
   if (side === 'R') {
     const two = !tool && /2$/.test(fighter.meleeKind()), t = tool ? 'axe' : w && w.weaponType, far = Math.max(0.1, box.max.z);
     S.head = !!tool || t === 'axe' || !!src.userData.headY; S.two = two;
     S.kind = tool ? 'head' : t === 'wand' ? 'wand' : t === 'distance' ? (/star|knife|stone|snowball/.test(w.name) ? 'star' : 'spear') : two ? (t === 'sword' ? 'two' : 'pole') : S.head || t === 'club' ? 'head' : far < 0.62 ? 'knife' : 'blade';
     S.scale = S.kind === 'star' ? 1 : S.kind === 'wand' ? Math.min(0.72, 0.62 / far) : S.kind === 'spear' ? 0.7 : Math.min(1, Math.max(0.55, 0.7 / far));
-    if (two) { S.arm2 = fpArm(); g.add(S.arm2); S.grip2 = t === 'sword' ? -0.12 : 0.24; }
+    if (two) S.grip2 = t === 'sword' ? -0.16 : 0.26;
   } else S.scale = lit ? 0.62 : Math.min(1, 0.72 / Math.max(size.x, size.y, 0.1));
-  if (tool) arm.userData.fist.scale.set(1.45, 1.45, 1.15);   // their handles are thick
-  fpArms.root.add(g); fpArms.paint = ''; return (fpArms[side] = S);
+  fpArms.root.add(g); return (fpArms[side] = S);
 }
 // the way a blow goes, from the numbers of the move (a clip move's are its base's)
 const fpWays = new Map();
@@ -61519,7 +61538,7 @@ function updateFpHands(dt) {
   if (!on) { if (A.root) A.root.visible = false; A.on = false; A.low = 1; return; }
   if (!A.root) { A.root = new THREE.Group(); fpScene.add(A.root); }
   const R = fpSide('R'), L = fpSide('L'); A.on = !!(R || L); A.root.visible = A.on; if (!A.on) return;
-  fpPaint();
+  fpDress(); if (A.armR) A.armR.visible = !!R; if (A.armL) A.armL.visible = !!L || !!(R && R.two);
   const c = combat.cur, m = c && c.move, hit = m && !/foot\./.test(m.limb || ''), ease = (r) => 1 - Math.exp(-r * dt);
   // the window: held a little closer together in an upright one, a little further out in a wide one, and the same place at any field of view
   const asp = camera.aspect, k = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((39 * Math.PI) / 180), nx = Math.min(1, 0.12 + asp / 1.55), wx = Math.max(1, Math.min(1.35, asp / 1.78)), small = asp < 1 ? 0.8 : 1;
@@ -61550,8 +61569,9 @@ function updateFpHands(dt) {
     R.now = P; const p = place(P.p.clone(), 1 - out).add(A.bob); p.y -= gone ? 0 : (1 - R.up) * 0.35;
     const s = R.scale * small; R.item.visible = !gone;
     R.item.position.copy(p); R.item.quaternion.copy(P.q); R.item.scale.setScalar(s);
-    fpPlaceArm(R.arm, p, P.q, place(new THREE.Vector3(...FPH.elbow.R), 1));
-    if (R.arm2) fpPlaceArm(R.arm2, p.clone().add(new THREE.Vector3(0, 0, R.grip2 * s).applyQuaternion(P.q)), P.q, place(new THREE.Vector3(...FPH.elbow.L), 1));
+    const Z = new THREE.Vector3(0, 0, 1).applyQuaternion(P.q), er = place(new THREE.Vector3(...FPH.elbow.R), 1);
+    fpPlaceArm(A.armR, p, fpHold(Z, p.clone().sub(er)), SOCK_R, er, s * 0.85);
+    if (R.two) { const g2 = p.clone().addScaledVector(Z, R.grip2 * s), el = place(new THREE.Vector3(...FPH.elbow.L), 1); fpPlaceArm(A.armL, g2, fpHold(Z, g2.clone().sub(el)), SOCK_R, el, s * 0.85); }
   }
   if (L) {
     L.g.visible = !(R && R.two); L.up += (1 - L.up) * ease(11);
@@ -61561,14 +61581,17 @@ function updateFpHands(dt) {
     P.p.x -= 0.05 * out * (1 - guard); P.p.y -= 0.07 * out * (1 - guard);
     const p = place(P.p, 1 - guard).add(A.bob); p.y -= (1 - L.up) * 0.35;
     L.item.position.copy(p); L.item.quaternion.copy(P.q); L.item.scale.setScalar(s * small);
-    // the fist lies across the back of a shield, upright round a torch
-    fpPlaceArm(L.arm, p.clone().add(L.lit ? new THREE.Vector3() : new THREE.Vector3(0, -0.01, 0.045)), L.lit ? _fpUp : _fpAcross, place(new THREE.Vector3(...FPH.elbow.L), 1));
+    if (R && R.two) return void fpFollow(A);
+    // a light's stem stands in the hand; a shield sits on the back of it
+    const el = place(new THREE.Vector3(...FPH.elbow.L), 1), away = p.clone().sub(el);
+    if (L.lit) fpPlaceArm(A.armL, p, fpHold(_fy, away), SOCK_R, el, s * small * 0.85); else fpPlaceArm(A.armL, p, fpBehind(new THREE.Vector3(0, 0, 1).applyQuaternion(P.q), away), SOCK_L, el, s * small * 0.7);
   }
-  camera.updateMatrixWorld(); camera.getWorldPosition(A.root.position); camera.getWorldQuaternion(A.root.quaternion);
+  fpFollow(A);
 }
+function fpFollow(A) { camera.updateMatrixWorld(); camera.getWorldPosition(A.root.position); camera.getWorldQuaternion(A.root.quaternion); }
+const SOCK_R = [-0.01, 0.115, 0], SOCK_L = [-0.14, 0.07, 0];   // view/rig.js SOCKETS main_hand and off_hand
 // a light's stem leans out of the fist in the hand (GEAR.heldLight): here it stands nearly straight up
 const _fpLight = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(Math.cos(0.85), -Math.sin(0.85), 0), new THREE.Vector3(0.12, 0.96, -0.25).normalize());
-const _fpUp = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _fpAcross = new THREE.Quaternion().setFromAxisAngle(_fy, Math.PI / 2);
 const fpFace = (p, d) => { const Z = new THREE.Vector3(...d).normalize(), Y = new THREE.Vector3(0, -1, 0).addScaledVector(Z, Z.y).normalize(); return { p: new THREE.Vector3(...p), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z)) }; };
 // where the held-up wand's or rod's tip is (world), so its charge and its bolt start there. null: not held up
 function fpWandTip() {
