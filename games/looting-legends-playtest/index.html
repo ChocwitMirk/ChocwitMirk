@@ -17457,7 +17457,7 @@ class ServerNet extends Net {
   /** this creature is someone's pet (and whether they ride it) */
   _pet(m) {
     const w = this.wild.get(m.nid); if (!w) return;
-    w.pet = { owner: m.owner, id: m.id, name: m.name, level: m.level, ride: !!m.ride, summon: +m.summon || 0 };
+    w.pet = { owner: m.owner, id: m.id, name: m.name, level: m.level, ride: !!m.ride, foe: +m.foe || 0, summon: +m.summon || 0 };
     if (w.r) { this.ctx.petLook(w); this._wildNow(w); }
   }
   /** the body of a dead pet (L63): of our own, as long as a soul shard can take its soul (`secs`), also when we come back to it; 0: it's gone */
@@ -17522,6 +17522,7 @@ class ServerNet extends Net {
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
       if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
       if (w.pet) this.ctx.petLook(w);
+      for (const p of this.wild.values()) if (p.r && p.pet && p.pet.foe === w.nid) this.ctx.petLook(p);      // L63: a pet was fighting it already
       if (w.stun) this._stunned(w);
       const chicken = (w.polyUntil || 0) - performance.now() / 1000; if (chicken > 0) C.polymorph(r, chicken);
       this._wildNow(w);
@@ -54980,6 +54981,7 @@ function petAttack() {
   petOrder(G, 'attack', t, true);
   return true;
 }
+function recallFar() { setTimeout(() => spawnPets(), 200); }   // pets waiting in another area come (online the server brings them)
 function refreshPets() { for (const c of creatures.pets) creatures.despawn(c); if (catchNet.out) putNetAway(); setTimeout(() => spawnPets(), 300); }
 async function spawnPets() {
   if (petsSpawning || !hud.started || areaKey === 'underwater' || areaKey === 'arena') return;
@@ -55229,7 +55231,7 @@ function feedContext(P, tired) {
     if (d < bd) { bd = d; best = c; }
   }
   if (!best) return null;
-  const M = mountDef(best), T = best.tame, n = ONLINE ? best.fed || 0 : T ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
+  const M = mountDef(best), T = best.tame, n = T && !(ONLINE && creatures.clock - T.t > MOUNT.forget) ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
   if (tired && (!food || followerFull())) return null;
   if (bd > MOUNT.reach) {   // on the way to it: the button waits, instead of picking up an arrow
     const o = carry.nearest(P, ctrl.facing);
@@ -55255,6 +55257,7 @@ function mountFeed(c) {
   if (T.n < M.feeds) { hud.toast(`The ${lowName(c)} eats the ${itemById(food.id).name} (${T.n}/${M.feeds}).`, 1.6); return; }
   mountTame(c);
 }
+function talkKeyName() { return input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]); }
 function mountTame(c) {
   const kind = c.def.name, M = mountDef(c);
   for (const s of mapSpawns) { const k = s.alive.indexOf(c); if (k >= 0) { s.alive.splice(k, 1); s.dueAt.push(performance.now() / 1000 + (s.respawn || 60)); } }
@@ -55268,7 +55271,7 @@ function mountTame(c) {
   creatures.poof(c.x, y, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
   sfx.play('skill_up', { vol: 0.7, exact: true });
-  const btn = input.device === 'touch' ? 'the button' : input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  const btn = talkKeyName();
   hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
 }
 // v0.7.356 (CM: "there also needs to be an option to give mounts under the developer menu"): the dev menu's Lab tools ›
@@ -55507,7 +55510,7 @@ const petUi = {
         // pets waiting in another area come too
         let away = 0;
         for (const rec of petList()) { const C = petCmd(rec); if (!C.ignore && (!this.filter || C.group === this.filter) && !petHere(rec)) { C.move = 'follow'; C.go = null; away++; } }
-        if (away) setTimeout(() => spawnPets(), 200);
+        if (away) recallFar(this.filter);
         const n = petOrder(petsForGroup(), 'return', null, true);
         if (!n && away) hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
       }
@@ -60108,6 +60111,7 @@ if (ONLINE) {
   {
     const ask = (op, c, more) => net.request({ t: 'pet', op, ...(c ? { nid: c.mirror } : {}), ...more });
     const climb = mountStart, stepDown = mountEnd, order = petOrder;
+    const over = (c, up, text, color, more) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + up, z: c.z }, text, ['#ffffff', color], more);
     let offAt = 0;
     net.ctx.saddle = (r) => mountSaddle(r).lift;
     net.ctx.petLook = (w) => {
@@ -60125,6 +60129,7 @@ if (ONLINE) {
       }
       if (!mine || w.pet.summon) return;
       petTick();
+      { const f = w.pet.foe && net.wild.get(w.pet.foe); r.petTarget = f && f.r && !f.r.dead ? f.r : null; }   // L63: whom it fights, for its card and for calling it back
       if (w.pet.ride && !mount && performance.now() - offAt > 1500) { climb(r); if (!mount) ask('off'); }
       else if (!w.pet.ride && mount && mount.c === r) stepDown(false);
     };
@@ -60133,40 +60138,42 @@ if (ONLINE) {
       for (const c of creatures.pets) {
         const rec = c.serverPet && petList().find((q) => q.id === c.serverPet);
         if (!rec || rec === c.petRec) continue;
-        const old = c.petRec, over = (h, ...text) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + h, z: c.z }, ...text);
-        if (old && (rec.exp || 0) > (old.exp || 0)) over(0.5, rec.exp - (old.exp || 0) + ' exp', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
-        if (old && petLevel(rec) > petLevel(old)) {
-          over(0.8, 'Level ' + petLevel(rec) + '!', ['#ffffff', '#ffcf4a'], { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
+        // L63: what it learned, over its head as in single player
+        if (c.petRec && (rec.exp || 0) > (c.petRec.exp || 0)) over(c, 0.5, (rec.exp || 0) - (c.petRec.exp || 0) + ' exp', '#ffd98a', { h: 0.17, life: 1.6, rise: 0.5 });
+        if (c.petRec && petLevel(rec) > petLevel(c.petRec)) {
+          over(c, 0.8, 'Level ' + petLevel(rec) + '!', '#ffcf4a', { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
           sfx.play('skill_up', { vol: 0.6, exact: true });
         }
         const f = c.hp / (c.maxHp || 1); applyPetStats(c, rec, false); c.hp = Math.max(1, Math.round(c.maxHp * f));
       }
     };
     checkPets = refreshPets = petExp = petTry = () => {}; spawnPets = async () => {};
+    recallFar = (group) => net.request({ t: 'pet', op: 'order', order: 'recall', ...(group ? { val: group } : {}) });
     devGiveMount = async () => { hud.toast('Giving mounts isn\'t on this server yet.', 2.4); };
     mountTick = () => { if (mount) mountCheck(); };
     mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) { offAt = 0; ask('ride', c); } };   // (offAt: a `pet` from before you got off doesn't put you back on; straight back on does)
     mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
     const won = () => sfx.play('skill_up', { vol: 0.7, exact: true });
-    const word = (c, h, ...text) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + h, z: c.z }, ...text);
     mountFeed = (c) => net.ask({ t: 'pet', op: 'feed', nid: c.mirror }, (text) => {
       const ate = / eats the .*\((\d+)\//.exec(text), tamed = /^You tamed /.test(text);
-      if (ate) c.fed = +ate[1];
-      if (ate || tamed) word(c, 0.3, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
+      if (ate) c.tame = { n: +ate[1], t: creatures.clock };      // for "Feed the wolf meat (1/3)"
+      if (ate || tamed) spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.3, z: c.z }, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
       if (!tamed) return;
-      won(); word(c, 0.4, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
-      if (!seenTip('ride-pet')) hud.toast(`Look at it and press ${npcs.talkKey() || 'the button'} to ride it.`, 3);
+      won(); over(c, 0.4, 'Tamed!', '#ffd94a', { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+      if (!seenTip('ride-pet')) hud.toast(`Look at it and press ${talkKeyName()} to ride it.`, 3);
     });
     caught = (c) => net.ask({ t: 'pet', op: 'catch', nid: c.mirror, item: catchNet.item }, (text) => {
       if (/^Gotcha!/.test(text)) {
-        won(); word(c, 0.4, 'Gotcha!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+        won(); over(c, 0.4, 'Gotcha!', '#ffd94a', { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
         creatures.poof(c.x, c.y + (c.height || 0.3) * 0.5, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
         if (/soul shard/.test(text)) spellFx.heal(chestPos(0), { color: 0x6ad8ff });
       }
       if (/ breaks!| tears apart!/.test(text)) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }), 150);
     });
     net.ctx.soulTaken = (r) => { spellFx.heal({ x: r.x, y: r.y, z: r.z }, { color: 0x9a7cff }); creatures.poof(r.x, r.y + 0.2, r.z, 0.7); };
-    petIntoShard = (c) => ask('shard', c);
+    petIntoShard = (c) => net.ask({ t: 'pet', op: 'shard', nid: c.mirror }, (text) => {
+      if (/ goes into the soul shard\.$/.test(text)) { spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0x6ad8ff }); creatures.poof(c.x, c.y + 0.2, c.z, 0.7); }
+    });
     useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
     petOrder = (list, what, val, group) => {
       list = list.filter((c) => c && c.serverPet && c.petRec && !c.dead);
