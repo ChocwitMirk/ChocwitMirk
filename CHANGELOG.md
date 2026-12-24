@@ -1,3 +1,11 @@
+## 2026-12-24 17:15 ET · Claude · Simply Tech Service Works v0.22: price table, appointments, Terms and Conditions
+- One clear price table, appointment times on the home and pricing pages, and a simpler menu and footer.
+- New Terms and Conditions page, marked as a draft until booking opens.
+- Booking is still a preview: it takes no payments and books nothing.
+- The bookshelf, games and accounts are unchanged.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `a045922`
+
 ## 2026-12-24 21:30 ET · Claude · Fantasy Foozball v0.12.7: cleaner fighting
 Freddy: "clean up the fighting more"
 - Spin kicks and leg sweeps no longer tip the fighter backwards mid-spin, and the roundhouse swings its arms out for balance.
