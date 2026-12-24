@@ -323,6 +323,27 @@ the rest to Claude in CM's project.
   - Class, level and place: Sorcerer, level 21, Home Island
   - Browser and device: Chromium on Linux, 1280 by 720, with a made-up controller, on our own test server, game v0.7.459, server 0.0.156
 
+- **Furniture in the corner of a room falls through the floor** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: put a potted plant in the corner of a room upstairs. The ghost was allowed there
+  - What happened: it landed on the ground under the house, 3.5 m lower, for both players and on the server. On the ground floor it sinks 30 cm into the foundation. This goes for about the last 50 cm of every corner of a square floor, 40 of 729 spots I tried on one cell
+  - What I expected: that it stands on the floor I aim at
+  - Where to look: `planDecor` in `game/build.js` and in the server's `build.mjs` finds the floor with a circle round the middle of a square cell, and the corners are outside it
+  - Class, level and place: Knight, level 26, Settler's Isle
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.459, server 0.0.156. The code is the same in v0.7.462
+- **A roof picks a spot that's already taken, though a free one is right beside it** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: put a second row of sloped roof behind the first one on a small hut, and a roof on the ceiling above an outer wall
+  - What happened: "Something is already built there". For the second row you have to hit the top few centimetres of the first row: from inside the hut 6 of 14,940 directions at best, from most places none. On a ceiling above an outer wall the roof wants the spot 25 cm lower, where the ceiling is, and I found no direction that works
+  - What I expected: that spots that are taken are left out when a free one is near
+  - Where to look: `plan_` in `game/build.js` takes the nearest snap spot without asking `slotTaken`
+  - Class, level and place: as above
+  - Browser and device: as above
+- **Walls upstairs stand at two heights** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: built the walls of a second floor, some above the walls downstairs and some in the middle of the room
+  - What happened: a wall above another wall snaps to that wall's top and stands 25 cm deep in the floor. One in the middle stands on the floor. So their tops are 25 cm apart, and the inner walls stick out through the ceiling above. No direction I tried gave the higher spot above a wall
+  - What I expected: that all walls on one floor end at the same height
+  - Where to look: `sockets` in `game/build.js` offers both spots, and the lower one is always nearer to where you aim
+  - Class, level and place: as above
+  - Browser and device: as above
 - **Feels: you can't see how your party is doing** · for Levi's Claude (L52) · Freddy (played by Claude), 2026-12-24
   - What I did: hunted for an hour as a party of four, with a Druid who should heal
   - What happened: the page never shows a friend's health, though the server sends it (`hpPct`). Nobody gets a line when a member dies, or when the lead passes to somebody else
