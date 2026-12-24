@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.181 (2026-12-24)
+
+- A page of another version than the one this server hands out is told to reload. A page from another address still gets in and reads both versions in the chat. (L67, PR 776)
+- A test starts a world saved by server 0.0.143 and checks that everything is still there.
+- The Oracle says where the creatures of a hunt live. (L69, PR 773) Fickle sells fishing rods and buys fish.
+
 ## 0.0.180 (2026-12-24)
 
 - A normal server stop leaves nobody lying outside, as after a crash. Whoever signs off outside themselves still leaves a body. (Q42, PR 771)

@@ -227,6 +227,12 @@ test('buying: pay the price once, and nothing when poor, full or not on offer', 
   assert.ok(other <= a.inv.L.bag.length);
 });
 
+test('Fickle sells rods and buys fish on the Mainland, for what the captain asks and pays (M7)', () => {
+  const { Fickle, 'Captain Seahorse': captain } = NPCS;
+  for (const item of [2580, 40061, 10223]) assert.deepEqual(Fickle.shopList.find((r) => r.item === item), captain.shopList.find((r) => r.item === item), itemById(item).name);
+  for (const { item, price } of captain.sellList) assert.equal(Fickle.sellList.find((r) => r.item === item)?.price, price, itemById(item).name);
+});
+
 test('selling: tools and stacks are really gone afterwards', (t) => {
   const { ctx, player } = server(t), a = player('Anna');
   const all = npcsIn(ctx, 'rookgaard'), at = all.get('Xodet');

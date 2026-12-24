@@ -1,3 +1,12 @@
+## 2026-12-24 08:52 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.484: new armor looks
+- Every helmet, armor, legs and boots has a look of its own in the inventory, in shops and on the ground. Stats, names and prices are the same, and your outfit still decides how you look. (PR 774)
+- A page that stayed open while the server was updated says that it must be reloaded, with a button for it. (L67, PR 776)
+- The Oracle and the Quest Log say where the creatures of your outfit hunt live. On an upright phone "Tap to chat" no longer lies under your thumb, and the sign-in buttons stay above the keyboard. (L69, PR 773)
+- What other players hold is drawn in one piece, so crowds run a little smoother. (L68, PR 770)
+- Fickle in the dwarven city sells fishing rods and buys fish, at Captain Seahorse's prices. (From M7, PR 777)
+- Server 0.0.181. Update the page and the server together.
+- Rollback revision: `20bd148`
+
 ## 2026-12-24 07:59 ET · Claude · Looting Legends v0.7.483: five crossbows that didn't shoot
 - The arbalest, chain bolter, devileye, ironworker and thorn spitter shoot bolts, are held and aimed like a crossbow, and take as long to load. They were used for stabbing before. The thorn spitter needs level 150. (Found by Freddy in F52)
 - Server 0.0.180: when you stop the server on purpose, players who are outside leave no sleeping body. (Q42, PR 771) Update the page and the server together.
