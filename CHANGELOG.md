@@ -6,6 +6,13 @@
 - Tested headless: free roam (80 s walk) and a Battle Royale against bots. Not tested on a real graphics card or a phone.
 
 Rollback revision: `76e72b9`
+## 2026-12-24 17:00 ET · Claude · Looting Legends v0.7.488: your character's own hands in first person
+CM: "the sword and shield look find infront of you like that but those hand models dont look like the characters hands"
+- In first person the hands, arms, sleeves and gloves are the character's own: the same model, skin colour, build and outfit as in third person. The made-up hands with fingers are gone. Weapon and shield stay where they were.
+- What is held up in front of you gets the light of the place you are in: darker at night and in caves, lit by a light you carry.
+- Checked in the real page with seven looks (no outfit, Knight, Ranger, Sorcerer, Druid, Monk, Necromancer), swings, Block, a torch and an upright phone window. All 685 server tests pass. Not tested on a real graphics card or phone.
+- Only the page changed. The server stays 0.0.184.
+- Rollback revision: `76e72b9`
 
 ## 2026-12-24 17:15 ET · Claude · Simply Tech Service Works v0.22: price table, appointments, Terms and Conditions
 - One clear price table, appointment times on the home and pricing pages, and a simpler menu and footer.
