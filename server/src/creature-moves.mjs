@@ -10,6 +10,8 @@ const known = new Map();
 // the less a blow moves it. For a new kind or model, in the browser's console with the game open:
 //   const c = await __lab.creatures._build('Dragon'); [c.height, c.actions.flyup?.getClip().duration]
 const BODIES = JSON.parse(readFileSync(new URL('../shared/creature-bodies.json', import.meta.url), 'utf8'));
+/** a kind of creature this knows (the game says so itself when it knows none by that name) */
+export const hasBody = (kind) => Object.hasOwn(BODIES, kind);
 
 /** { attack: 1, ... } for this kind (CREATURE_TYPES), or null for one without a model (the rats), whose bites land at once */
 export function movesOf(kind, T) {
