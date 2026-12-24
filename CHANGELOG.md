@@ -1,3 +1,13 @@
+## 2026-12-24 15:20 ET · Claude · GCA V1 v1.0.125: the darkness, and driving in Battle Royale
+3: "the storm area on the battle royale should just be called the darkness and it should just be a giant black wall that slowly caves in on the map, if you get stuck inside it everything goes black and you cant see at all, it still slowly kills you ... you need to be able to drive the cars still in the battle royale mode"
+- **The darkness.** The storm is now a solid black wall round the map. It closes in at a jog or slower. Inside it the screen goes black, and the radar, the map and the inventory are off. It takes 3 health a second at first and 7 late in the match (it was 6 a second and rising), and walking back out brings your sight back.
+- **Bots** can't see into or out of it, and it hurts them the same. The kill feed says "The darkness took" someone. The match option is now called "Darkness speed".
+- **Cars.** In Battle Royale you can get in and drive any car, truck or bike, and running people over hurts or kills them. Tank shells and exploding cars reach the other players too. You leave the car when you die or the match ends. The other modes stay on foot.
+- Online, the wall glides between the host's updates.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: the wall, blackout, damage, death and escape, a match with 15 bots, getting in, driving, running over bots, dying and restarting in a car, a sideways phone screen, and a joining player's screen with made-up host messages. Not tested: a real online match, a real phone or a controller.
+- Rollback revision: `c5e5d14`
+
 ## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
 CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
 - **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
