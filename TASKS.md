@@ -163,7 +163,7 @@ As of 2026-12-24, 5:16 AM Eastern.
 |---|---|
 | `main` | game v0.7.478, server 0.0.175 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.169, not installed yet |
+| Newest finished build | server 0.0.173, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
