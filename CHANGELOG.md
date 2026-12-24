@@ -1,3 +1,11 @@
+## 2026-12-24 · Claude · GCA V1 v1.0.119: hot dog carts no longer stand inside buildings
+
+- Fixed (owner: "the hotdog stand is glitched inside of a building"): a Glitch Dogs cart could be put inside a building. The carts picked their spots as soon as you landed in town, sometimes before the city's buildings had finished loading, and the buildings are hollow at street level, so the cart's "is anything solid here?" check couldn't see them.
+- The carts now wait until the buildings are in, and a spot is only used if nothing is overhead: no roof, wall, awning or tree over the cart or over where you stand to buy.
+- Replaces PR 319 (built as v1.0.102 on an older main). Files: `games/gca-v1/index.html` (module `gcaFood`).
+- Tested headless in Chrome on v1.0.116: the check finds every shop it was tried on, open road passes, both carts (Safe House, bank) stand on open pavement after a rebuild. Not played by hand.
+- Rollback revision: `34d5453` (main before this release).
+
 ## 2026-12-24 00:36 ET · Claude · GCA V1 v1.0.116: shooting that feels like Apex and GTA V
 
 - **First person is Apex / Call of Duty.** With a gun out you jog by default (5.1 m/s) and sprint at 8.2, with a slide to match. Firing or aiming drops you out of the sprint, and a sprinting gun is up and firing in under a tenth of a second.
