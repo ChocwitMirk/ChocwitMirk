@@ -28,7 +28,7 @@ out from what stands there, so nothing new is saved or sent.
 | Online on a test server, built through the game's own build mode: two squares, one ceiling, four walls upstairs; then a ceiling added and taken out | The page and the server have the same pieces, heights and strips after each step |
 | A base of 1,315 pieces put down at once in single player | 91 ms, was 81 |
 | New tests in `server/test/build.test.mjs` | Pass |
-| The whole suite | 613 of 613 pass. In an earlier run beside other work one raid test (`raids-friends`) failed once; it passed 3 of 3 alone and in the full run after that |
+| The whole suite | 619 of 619 pass on v0.7.473. In an earlier run beside other work one raid test (`raids-friends`) failed once; it passed 3 of 3 alone and in the full run after that |
 
 ## Good to know
 
