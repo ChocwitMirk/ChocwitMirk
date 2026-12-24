@@ -37371,6 +37371,57 @@ function groundTint(mix, groundY, y, out) {
   const off = Number.isFinite(groundY) ? Math.round((Math.max(-4, Math.min(12, groundY - y)) + 4) * 32) : 0;
   return out.setRGB(off + c[0], c[1], c[2]);
 }
+// CM about the cave mouths: "the black circle looks terrible". The land isn't cut open behind a cave mouth, so there was only a
+// flat black shape. This draws a rough tunnel into that shape instead: for each dot it follows your line of sight past the
+// surface until it meets the tunnel's floor or wall, so it moves as you walk by like a real one, and it goes dark further in.
+// The mesh is flat, its own x and y across the mouth (0, 0 is where you walk in) and -z into the hill; its vertex colour is the ground's.
+let tunnel = null;
+function tunnelMaterial() {
+  if (tunnel) return tunnel;
+  const m = tunnel = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    loadStone(); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vTunP; varying vec3 vTunD;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vTunP = position; vTunD = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`);
+    sh.fragmentShader = `uniform sampler2D uStone; uniform float uStoneOn; uniform mat4 modelMatrix; uniform mat3 normalMatrix; varying vec3 vTunP; varying vec3 vTunD;
+      float tunLump(vec3 p) { return sin(p.x * 1.9 + p.z * 1.3 + 1.0) * sin(p.y * 2.3 - p.z * 1.7) * 0.6 + sin(p.x * 4.3 - p.y * 3.1 + p.z * 2.9) * 0.28 + sin(p.y * 6.7 + p.z * 5.3 + p.x * 3.7) * 0.12; }
+      float tunFloor(vec3 p) { return p.y - 0.04 - 0.07 * tunLump(p * 0.8 + 3.0) - 0.012 * p.x * p.x; }
+      // how far it is to the floor or the wall: an arch that gets a little narrower and bends to one side
+      float tunMap(vec3 p) {
+        vec3 q = p; q.x -= 0.035 * p.z * p.z;
+        return min(tunFloor(q), 2.62 + 0.05 * p.z - length(vec2(q.x, max(q.y, 0.0) * 1.02)) - 0.3 * tunLump(p));
+      }
+      vec3 tunN;
+      ` + sh.fragmentShader.replace('#include <color_fragment>', `
+      { vec3 d = normalize(vTunD), p = vTunP; float t = 0.0, h = 0.0;
+        if (gl_FrontFacing) for (int i = 0; i < 40; i++) { p = vTunP + d * t; h = tunMap(p); if (h < 0.015 || p.z < -11.0) break; t += h * 0.75; }
+        vec2 e = vec2(0.04, 0.0);
+        tunN = normalize(vec3(tunMap(p + e.xyy) - tunMap(p - e.xyy), tunMap(p + e.yxy) - tunMap(p - e.yxy), tunMap(p + e.yyx) - tunMap(p - e.yyx)));
+        float rim = 1.0 - smoothstep(0.0, 0.5, t);
+        tunN = normalize(tunN + vec3(0.0, 0.0, rim * 1.4)); if (!gl_FrontFacing) tunN = vec3(0.0, 0.0, -1.0);
+        vec3 w = pow(abs(tunN), vec3(4.0)); w /= w.x + w.y + w.z;
+        vec3 sP = (modelMatrix * vec4(p, 1.0)).xyz * 0.27;   // the same stone as on the hill
+        vec3 sT = mix(vec3(0.19, 0.16, 0.13), texture2D(uStone, sP.zy).rgb * w.x + texture2D(uStone, sP.xz).rgb * w.y + texture2D(uStone, sP.xy).rgb * w.z, uStoneOn);
+        float deep = max(0.0, -p.z), sK = dot(sT, vec3(0.333)) / 0.158;
+        float flr = (1.0 - smoothstep(0.03, 0.3, tunFloor(p))) * exp(-deep * 0.3);
+        vec3 c = mix(sT * (0.8 + 0.35 * clamp(tunLump(p * 1.7), -1.0, 1.0)), vColor * (0.55 + 0.45 * sK), flr);
+        // daylight reaches in from the mouth, further along the floor than up under the roof
+        float light = exp(-deep * (0.3 + 0.1 * max(0.0, p.y))) * mix(0.72, 1.0, rim);
+        diffuseColor.rgb = c * light; }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n      normal = normalize(normalMatrix * tunN); nonPerturbedNormal = normal;');
+  };
+  m.customProgramCacheKey = () => 'll-tunnel';
+  return m;
+}
+/** The flat shape a tunnel is drawn in, r wide to each side, on ground of the given colour. */
+function tunnelGeometry(r, ground) {
+  const g = new THREE.CircleGeometry(r, 40, 0, Math.PI), low = new THREE.PlaneGeometry(r * 2, 1.2).translate(0, -0.6, 0);
+  const P = [], N = [], C = [];
+  for (const q of [g, low]) { const n = q.toNonIndexed(), a = n.attributes.position; for (let i = 0; i < a.count; i++) { P.push(a.getX(i), a.getY(i), 0); N.push(0, 0, 1); C.push(ground.r, ground.g, ground.b); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  return out;
+}
 const grounded = new Map();
 /** The editor library's rock material, with the cliffs' stone and a foot in the colour of the ground. */
 function placedRockMaterial(m) {
@@ -37378,7 +37429,7 @@ function placedRockMaterial(m) {
   return grounded.get(m);
 }
 
-return { get stoneGeometry() { return stoneGeometry; }, get stoneMaterial() { return stoneMaterial; }, get placedRockMaterial() { return placedRockMaterial; }, get groundTint() { return groundTint; } };
+return { get stoneGeometry() { return stoneGeometry; }, get stoneMaterial() { return stoneMaterial; }, get placedRockMaterial() { return placedRockMaterial; }, get tunnelMaterial() { return tunnelMaterial; }, get tunnelGeometry() { return tunnelGeometry; }, get groundTint() { return groundTint; } };
 })();
 
 // ===== app/view/library-objects.js
@@ -37555,8 +37606,8 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 function objectMatrix(o) { _p.fromArray(o.position); _e.set(o.rotation[0] || 0, o.rotation[1] || 0, o.rotation[2] || 0); _q.setFromEuler(_e); _s.fromArray(o.scale); return new THREE.Matrix4().compose(_p, _q, _s); }
 
 // The maps' cave mouths were an arch of flat, twelve-sided blocks that hung in the air, and two of them (Dragon Mountain's
-// lair and the east shore) faced into the mountain. Each one is built where it stands now: the black opening
-// from the map's own model, weathered stones round and behind it, and more stones under them down to the ground.
+// lair and the east shore) faced into the mountain. Each one is built where it stands now: a tunnel going in,
+// weathered stones round and behind it, and more stones under them down to the ground.
 const CAVE_MOUTH = /_cave_mouth$/;
 // [x, y, z, size] with the ground at 0, the way in at 0, 0, 0 and the opening looking toward +z
 const MOUTH_STONES = [
@@ -37565,8 +37616,8 @@ const MOUTH_STONES = [
   [4.3, 0, -0.5, 0.85], [-4.2, 0, -0.3, 0.95], [3.3, 0, 0.15, 0.6], [-3.2, 0, 0.2, 0.5],
 ];
 const MOUTH_BACK = [[2.1, 0.75, -3.8, 1.85], [-2.1, 0.75, -3.8, 1.9], [0, 1.55, -4, 2.05], [0, 0.3, -5.3, 1.9], [3.2, 0, -3.4, 1.4], [-3.2, 0, -3.4, 1.4]];   // on open ground: a mound behind it
-function caveMouth(o, scene, world) {
-  const { stoneGeometry, stoneMaterial } = __M["app/view/weathered-stone.js"];
+function caveMouth(o, world) {
+  const { stoneGeometry, stoneMaterial, tunnelGeometry, tunnelMaterial, groundTint } = __M["app/view/weathered-stone.js"];
   const g = new THREE.Group(); g.name = o.assetId || 'cave mouth';
   const ground = (x, z) => { const h = world.terrainHeight ? world.terrainHeight(x, z) : NaN; return Number.isFinite(h) ? h : o.position[1]; };
   const Y = o.position[1], k = o.scale[0] || 1;
@@ -37580,14 +37631,12 @@ function caveMouth(o, scene, world) {
   // placed inside the cliff (the dwarven mines): out to its face, or only a few stones would show
   if (steep) { let d = 0; while (d < 5 && rise(d) > Y + 0.6) d += 0.25; if (d) d += 0.7; X += Math.sin(yaw) * d; Z += Math.cos(yaw) * d; }
   const frame = new THREE.Matrix4().compose(new THREE.Vector3(X, Y, Z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(k, k, k));
-  // the opening: the black half circle of the model, a little into the ground
-  scene.updateMatrixWorld(true);
-  const back = new THREE.Matrix4().makeShear(0, 0, 0, -lean, 0, 0).setPosition(0, -0.25, fwd - 0.76).scale(new THREE.Vector3(1.12, 1.12, 0.56));
-  scene.traverse((n) => {
-    if (!n.isMesh || !n.material.color || n.material.color.r > 0.002) return;
-    const m = new THREE.Mesh(n.geometry, n.material); m.userData.sharedMapItem = true;
-    m.applyMatrix4(new THREE.Matrix4().multiplyMatrices(frame, back).multiply(n.matrixWorld)); g.add(m);
-  });
+  // the opening: a tunnel going in, in the shape of the arch. On open ground it stands between the stones, on a cliff just before its face
+  const mix = __M["app/view/ground-tex.js"].groundMixAt(X, Z), soil = groundTint(mix, NaN, 0, new THREE.Color());
+  const hole = new THREE.Mesh(tunnelGeometry(steep ? 3 : 3.3, soil), tunnelMaterial());
+  hole.matrixAutoUpdate = false;   // it leans: more than a position, a turn and a size can say
+  hole.matrix.multiplyMatrices(frame, new THREE.Matrix4().makeShear(0, 0, 0, -lean, 0, 0).setPosition(0, 0, steep ? 0.24 : -1.3));
+  hole.receiveShadow = true; g.add(hole);
   // the stones, one mesh for each shape
   const snow = /\bice\b/i.test(o.name || ''), kinds = [[], [], [], [], []], tint = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const put = (x, y, z, r, i) => { q.setFromEuler(e.set(0, i * 2.4, 0)); kinds[i % 5].push([new THREE.Matrix4().compose(p.set(x, y, z), q, new THREE.Vector3(r, r, r)), [0xa49d91, 0xb3ac9f, 0x99928a][i % 3]]); };
@@ -37638,7 +37687,7 @@ async function attachLibraryObjects(world, group) {
         result.missing[id] = (result.missing[id] || 0) + os.length;
         const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
       }
-      if (CAVE_MOUTH.test(id)) { for (const o of os) holder.add(caveMouth(o, info.scene, world)); result.drawn += os.length; continue; }
+      if (CAVE_MOUTH.test(id)) { for (const o of os) holder.add(caveMouth(o, world)); result.drawn += os.length; continue; }
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
       tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
       const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
