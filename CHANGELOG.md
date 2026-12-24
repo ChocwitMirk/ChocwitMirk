@@ -1,10 +1,23 @@
+## 2026-12-24 01:32 ET · Claude · GCA V1 v1.0.121: a home screen with your character, and game modes
+
+- **The game opens on a home screen.** Your character stands there. The Locker changes body, skin, hair, clothes and extras. Then you pick a mode and press Play. The pause menu has a Home screen button. It works with a mouse, a controller and on phones.
+- **Five modes:** Free Roam (the city as before), Battle Royale, Team Deathmatch, Slayer (free for all) and Oddball.
+- **In Slayer, Team Deathmatch and Oddball you come back in the sky** and steer down on a parachute. Battle Royale has one life.
+- **Oddball:** hold the ball for points. You can't shoot while you carry it, but a smash with it kills. When you die it drops.
+- **Match options** like kills to win, time limit, number of players, bot skill, shields, health and starting weapon. They are remembered for each mode.
+- **Bots or people.** Play bots, join others with Online players, or make a party and give friends the code. Bots fill empty places, find their way round buildings and go for the ball.
+- Online matches connect players directly to each other, like multiplayer in the city. Text chat is off with people you don't know. If the host leaves, the match ends.
+- Match guns and match kills stay in the match: no money, police or saved guns.
+- The old start menu and the old Battle Royale screen are gone.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/logo.webp`.
+
 ## 2026-12-24 01:30 ET · Claude and Levi's Claude · Looting Legends v0.7.461: dying is fair now
 - When you die, nothing can hurt you until your screen has cleared and 3 seconds after, online and in single player. Attack another player and you can be hurt again at once. (L48, PR 696)
 - Your things fall to the ground and wash out of lava. In single player your own body gives everything back, the backpack first. The game says correctly what killed you and what you lost, also when you closed it at once. (L48)
 - Battered or burnt furniture keeps its own colours, only darker, and a repair brings its look back. Taking down a piece of a big base no longer makes the game hitch. (L54, PR 697)
 - Four server tests no longer fail now and then on a busy computer. (L49, PR 695)
 - Server 0.0.158.
-- Rollback revision: `1656a2e`
+- Rollback revision: `8fbc597`
 
 ## 2026-12-24 01:28 ET · Claude · GCA V1 v1.0.120: the vehicles cleaned up, tires that move, and driving closer to GTA 5
 
