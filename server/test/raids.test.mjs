@@ -240,3 +240,21 @@ test('raids: none once you sailed for the Mainland, and one on its way is called
   await until('over', () => !ctx.raids.of(a.session).live);
   assert.equal(JSON.stringify(inv.data.chest), chest);
 });
+
+test('raids: raiders come for the one whose house it is, not for whoever is on the island first', async (t) => {
+  const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
+  const first = await join('Dora'), a = await join('Edda'), s = a.session;
+  const { spot } = await base(ctx, a, until);
+  place(ctx, first.session, { area: 'island', ...ctx.world.standSpot('island', spot.x + 60, spot.z + 60), yaw: 0 });
+  for (const p of [first.session, s]) p.motion.first = false;
+  assert.equal(ctx.raids.start(s, 'zombie'), null);
+  ctx.raids.of(s).pending.at = 0;
+  const live = await until('zombies', () => { const L = ctx.raids.of(s).live; return L?.list.length && L; });
+  const C = ctx.creatures.get('island'), z = live.list[0];
+  Object.assign(z, { x: s.pos.x + 12, z: s.pos.z, y: ctx.world.heightAt('island', s.pos.x + 12, s.pos.z), carrying: null });
+  for (const r of live.list) if (r !== z) C.remove(r);
+  await until('it heads for Edda', () => Math.hypot(z.huntX - s.pos.x, z.huntZ - s.pos.z) < 14);
+  // whoever stands right in front of it is fair game too
+  place(ctx, first.session, { area: 'island', x: z.x + 0.8, y: z.y, z: z.z, yaw: 0 }); first.session.motion.first = false;
+  await until('it turns on Dora', () => Math.hypot(z.huntX - first.session.pos.x, z.huntZ - first.session.pos.z) < 0.5 || first.got.some((m) => m.t === 'hit'));
+});

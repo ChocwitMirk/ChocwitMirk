@@ -27,7 +27,7 @@ const live = (R, type = 'goblin') => { R.live = { id: 'r1', type, T: RAID_TYPES[
 
 test('raids: the page has the fixes', () => {
   assert.ok(Number(/const VERSION = '0\.7\.(\d+)';/.exec(page)?.[1]) >= 404);
-  assert.ok(page.includes('if (!raidWet(w, s.x, s.z)) break;'), 'spawn spots are tried until dry');
+  assert.ok(page.includes('const how = raidWet(w, s.x, s.z) ? 0 : 1 + this.canCome(s);'), 'spawn spots are tried until dry');
 });
 
 test('raids: a raider stuck short of its exit gets away instead of holding up the next wave', () => {

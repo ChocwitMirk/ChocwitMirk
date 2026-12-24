@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.449 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.450 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8710,9 +8710,37 @@ class Controller {
     if (w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return;
     const bad = (x, z) => this.cliffToWater(x, z) && this.onLand(x, z);
     if (!bad(this.pos.x, this.pos.z) || bad(px, pz)) return;     // fine there, or you were already on it (let you off)
+    if (this.smallLedge(px, pz, bad)) return;   // v0.7.450: caught on a ledge in the cliff: let you down
     if (!bad(this.pos.x, pz)) { this.pos.z = pz; this.vel.z = 0; return; }
     if (!bad(px, this.pos.z)) { this.pos.x = px; this.vel.x = 0; return; }
     this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
+  }
+
+  // v0.7.450 (found by Freddy): is (x, z) a ledge in the middle of a cliff, with the guarded slope all round it? The guard is
+  // for the top of a cliff; on such a ledge it was a cage you could never leave. True if you can't walk 3 m away from it over
+  // land that isn't guarded (going up a slope too steep to stand on doesn't count). Kept per half-metre square for each map.
+  smallLedge(x, z, bad) {
+    const w = this.world, S = 0.4, FAR = 3, maxS = Math.tan((this.t.maxSlopeDeg * Math.PI) / 180);
+    const C = w._ledges || (w._ledges = new Map());
+    const key = Math.round(x * 2) * 100003 + Math.round(z * 2), got = C.get(key);
+    if (got !== undefined) return got;
+    if (C.size > 100000) C.clear();
+    const seen = new Set(['0,0']), todo = [[0, 0, w.terrainHeight(x, z)]];
+    let res = true;
+    while (todo.length && res) {
+      const [i, j, h] = todo.pop();
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        const k = a + ',' + b;
+        if (seen.has(k)) continue;
+        const nx = x + a * S, nz = z + b * S, nh = w.terrainHeight(nx, nz);
+        if (!Number.isFinite(nh) || (nh > h && Math.tan(w._tSlope || 0) > maxS) || bad(nx, nz)) continue;
+        seen.add(k);
+        if (Math.hypot(a, b) * S >= FAR) { res = false; break; }
+        todo.push([a, b, nh]);
+      }
+    }
+    C.set(key, res);
+    return res;
   }
 
   // v0.7.361: would you be standing on the open land at (x, z) (not on a bridge, a floor or stairs above it)?
@@ -22406,8 +22434,8 @@ __M["app/sim/combat-rules.js"] = (() => {
 // unchanged out of app/main.js so the dedicated server uses the very same numbers. No THREE, no document, no window.
 
 const BLADES = ['sword', 'axe', 'club'];
-/** the skill a melee blow uses and trains: the weapon's (sword, axe, club) or fist */
-function meleeSkill(weapon, fist) { return fist ? 'fist' : (weapon && BLADES.includes(weapon.weaponType) ? weapon.weaponType : 'fist'); }
+/** the skill a melee blow uses and trains: the weapon's (sword, axe, club; distance for thrusting a spear) or fist */
+function meleeSkill(weapon, fist) { return !fist && weapon && (BLADES.includes(weapon.weaponType) || weapon.weaponType === 'distance') ? weapon.weaponType : 'fist'; }
 /**
  * how hard a melee blow lands, as a multiplier of the move's damage. The weapon's attack and your attack skill scale every
  * blow (a plain sword, attack 14, is the baseline); fists use the class's own number (a monk hits harder bare-handed than a
@@ -22418,7 +22446,9 @@ function meleeSkill(weapon, fist) { return fist ? 'fist' : (weapon && BLADES.inc
 // v0.7.441 (CM: skills "should be what increases the damage of the characters"): every skill level over 10 adds 6% (was 3%), and a level
 // point only 2% (was 5%), for blows, spears, arrows and bolts alike
 // v0.7.444: 4% and 1.5%, so a trained Knight stays behind a Sorcerer and a Ranger (see CLASS_ROLE)
-const SKILL_GAIN = 0.04, POINT_GAIN = 0.015;
+// SPEAR_GAIN: thrusting a spear. A thrust is quick and lands harder than a sword cut from the start, so it grows more slowly: at skill 60
+// it stays just behind a Knight's sword with the same attack
+const SKILL_GAIN = 0.04, SPEAR_GAIN = 0.015, POINT_GAIN = 0.015;
 const pointPower = (attackSkill) => 1 + POINT_GAIN * (attackSkill || 0);
 /**
  * v0.7.444 (CM): what each class is for. "The knights should be the strongest class as far as taking hits ... Sorcerers should be
@@ -22449,8 +22479,8 @@ const PVP_SHARE = 0.5;   // v0.7.444 (CM): blows between players do half, so a d
 function meleePower({ weapon, fist, fists, skills, attackSkill, mage, mul = 1 }) {
   const w = weapon;
   const atk = !fist && w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType) ? (w.attack || 10) : (fists ? 18 : 14);
-  const skillLv = (skills && skills[meleeSkill(w, fist)]) || 10;
-  return atk / 14 * pointPower(attackSkill) * (1 + SKILL_GAIN * (skillLv - 10)) * mul
+  const skill = meleeSkill(w, fist), skillLv = (skills && skills[skill]) || 10;
+  return atk / 14 * pointPower(attackSkill) * (1 + (skill === 'distance' ? SPEAR_GAIN : SKILL_GAIN) * (skillLv - 10)) * mul
     * (!fist && mage ? 0.5 : 1);   // v0.7.289 (L): Sorcerers and Druids are very weak with blades and clubs
 }
 /** one blow's damage: a roll in the move's range (app/data/attacks.js MOVES), times meleePower */
@@ -22486,6 +22516,7 @@ const { MONSTERS } = __M["app/data/monsters.js"];
 const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
 // how long a body lies (seconds): flesh dissolves until T_DISSOLVE, bones until T_BONES, then it goes poof at T_POOF
 const T_DISSOLVE = 18, T_BONES = 27, T_POOF = 30;
+const HOUSE_STEP = 0.45;                          // raiders step up onto a house's floor (it lies 0.4 above the ground) once the door is down
 const MAX_GRADE = 0.84;                           // ~40°: steeper ground is a cliff to animals (v0.7.37)
 const FLIERS = new Set(['wasp', 'hornwing']);         // model files of creatures that fly over water and slopes
 const TILE = 1.0;            // one Tibia square ~ one metre here
@@ -22587,7 +22618,7 @@ class CreatureSim {
     for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r) return true;
     if (this.extraBlock && this.extraBlock(x, z, y)) return true;      // e.g. the zombie arena's barricades
     const h = this.ground(x, z, y);
-    if (h == null || Math.abs(h - y) > 0.3) return true;          // a step, a drop or nothing there
+    if (h == null || Math.abs(h - y) > (r && r.raid ? HOUSE_STEP : 0.3)) return true;          // a step, a drop or nothing there
     if (this.solidAt(x, z, h)) return true;                        // a wall, a fence, a closed door
     // v0.7.107: cave rock at body height (a wall that leans in, a low roof)
     const C = this.world.caves;
@@ -22675,10 +22706,87 @@ class CreatureSim {
       if (h == null || this.solidAt(px, pz, h)) return false;
       if (this._deep(px, pz, h)) return false;
       if (!wetStart && this._wet(px, pz, h)) return false;
-      if (Math.abs(h - hp) / st > MAX_GRADE && !(wetStart && h > hp && (h - hp) / st < 1.3)) return false;
+      if (Math.abs(h - hp) / st > MAX_GRADE && !(r.raid && Math.abs(h - hp) <= HOUSE_STEP) && !(wetStart && h > hp && (h - hp) / st < 1.3)) return false;
       hp = h;
     }
     return true;
+  }
+
+  /** a way on foot from r to (x, z), round walls, steep hills and water: [{ x, z }...] about a metre apart. When there is none, the
+   *  way to the nearest place it can get to; empty when it is there already. For raiders (raids.js), which come from far off. */
+  wayTo(r, x, z) {
+    const end = (w) => { const e = w.at(-1) || r; return Math.hypot(e.x - x, e.z - z); };
+    const way = this._wayTo(r, x, z, 1, 4000);
+    if (end(way) < 5) return way;
+    const fine = this._wayTo(r, x, z, 0.6, 9000);     // a narrow way down a hill can fall between steps of a metre
+    return end(fine) < end(way) ? fine : way;
+  }
+  /** nothing solid (a wall, a closed door, however thin) on the straight line from a to b */
+  clearTo(a, b) {
+    const w = this.world; if (!w || !w.near) return true;
+    const dx = b.x - a.x, dz = b.z - a.z, dy = (b.y ?? a.y) - a.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dz)));
+    let last = null;
+    for (let i = 0; i <= n; i++) {
+      const boxes = w.near(a.x + dx * i / n, a.z + dz * i / n);
+      if (boxes === last) continue;
+      last = boxes;
+      for (const q of boxes) {
+        // the part of the line (from t0 to t1) that is over this box
+        let t0 = 0, t1 = 1;
+        for (const [p, d, lo, hi] of [[a.x, dx, q.min[0], q.max[0]], [a.z, dz, q.min[2], q.max[2]]]) {
+          if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) t1 = -1; } else { const u = (lo - p) / d, v = (hi - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+        }
+        if (t0 > t1) continue;
+        const y = a.y + dy * (t0 + t1) / 2;
+        if (q.min[1] < y + 1.2 && q.max[1] > y + 0.35) return false;
+      }
+    }
+    return true;
+  }
+  /** a step this long goes through nothing: a door or a fence can be thinner than one stride. (One that stands in something may walk out) */
+  _through(r, x, z) { return !!this.solidAt(r.x, r.z, r.y) || this.clearTo(r, { x, z }); }
+  _wayTo(r, x, z, step, cap) {
+    const at = (i, j) => i * 100003 + j, far = (n) => Math.hypot(n.x - x, n.z - z);
+    const start = { i: 0, j: 0, x: r.x, z: r.z, y: this.ground(r.x, r.z, r.y) ?? r.y, g: 0, from: null, type: r.type, height: r.height, raid: r.raid };
+    const seen = new Map([[at(0, 0), start]]), open = [start];
+    start.f = far(start);
+    let best = start, since = 0;
+    const up = (n) => { let k = open.push(n) - 1; while (k) { const q = (k - 1) >> 1; if (open[q].f <= n.f) break; open[k] = open[q]; k = q; } open[k] = n; };
+    const pop = () => {
+      const top = open[0], n = open.pop();
+      if (open.length) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= open.length) break; if (q + 1 < open.length && open[q + 1].f < open[q].f) q++; if (open[q].f >= n.f) break; open[k] = open[q]; k = q; } open[k] = n; }
+      return top;
+    };
+    while (open.length && cap-- > 0) {
+      const n = pop();
+      if (n.done) continue;
+      n.done = true;
+      if (far(n) < far(best)) { best = n; since = 0; }
+      if (far(n) < 1 || (++since > 600 && far(best) < 5)) break;      // there, or right outside a house with no way in
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        if (!a && !b) continue;
+        const key = at(n.i + a, n.j + b), old = seen.get(key), g0 = n.g + Math.hypot(a, b) * step;
+        if (old && (old.done || old.g <= g0)) continue;
+        const nx = r.x + (n.i + a) * step, nz = r.z + (n.j + b) * step;
+        if (!this._walkable(n, nx, nz)) continue;
+        const y = this.ground(nx, nz, n.y + 0.6);
+        if (this.blocked(nx, nz, y, null) || Math.abs(y - n.y) > step * 1.2 || this.badFooting(n, nx, nz, y)) continue;
+        if (!this.clearTo(n, { x: nx, y, z: nz })) continue;
+        // the gentle way rather than along the edge of a cliff; and away from the wall it stands against first, not scraping along it
+        let g = g0 + Math.abs(y - n.y) * 2;
+        if (n === start) for (const k of [0.2, 0.5, 1]) {
+          const px = n.x + (nx - n.x) * k, pz = n.z + (nz - n.z) * k, ox = b * 0.2, oz = -a * 0.2;
+          if (!this.clearTo({ x: px - ox, y: n.y, z: pz - oz }, { x: px + ox, z: pz + oz })) g += 2;
+        }
+        if (old && old.g <= g) continue;
+        const m = { i: n.i + a, j: n.j + b, x: nx, z: nz, y, g, from: n, type: r.type, height: r.height, raid: r.raid };
+        m.f = g + far(m) * 1.2;
+        seen.set(key, m); up(m);
+      }
+    }
+    const way = [];
+    for (let n = best; n.from; n = n.from) way.push({ x: n.x, z: n.z });
+    return way.reverse();
   }
 
   // v0.7.37 (owner): land animals stay out of the water and off very steep hills. A creature that is already
@@ -23322,7 +23430,7 @@ class CreatureSim {
       const sh0 = !hunting && !r.friend && this._wet(nx, nz, r.y) && !this._wet(r.x, r.z, r.y) ? this._shore(r) : null;   // v0.7.194: not when already in it
       const g0 = sh0 && this._inland(r, sh0, 3 + Math.random() * 3);
       if (g0) { r.goal = g0; r.run = true; r.detour = null; r.slideSide = 0; r.speed *= 0.6; r.stuckT = 0; }   // v0.7.135: bumped the water: turn and run inland
-      else if (this.blocked(nx, nz, r.y, r)) {
+      else if (this.blocked(nx, nz, r.y, r) || !this._through(r, nx, nz)) {
         // v0.7.116 (owner: "If they get stuck in a corner or near the water they shouldn't shake back and forth like they do
         // currently"). They used to stop dead and (when not hunting) spin round at random at every bump, then turn back to
         // their goal and bump again, many times a second. Now they slide along the wall or shore, always to the same side,
@@ -23333,7 +23441,7 @@ class CreatureSim {
         if (!r.slideSide || this.clock - (r.slideT || 0) > 1.5) r.slideSide = this._freeSide(r, step);
         for (const off of [0.7, 1.25, 1.75]) {
           const a = r.yaw + off * r.slideSide, sx = r.x + Math.sin(a) * step * 0.85, sz = r.z + Math.cos(a) * step * 0.85;
-          if (!this.blocked(sx, sz, r.y, r)) { r.x = sx; r.z = sz; slid = true; break; }
+          if (!this.blocked(sx, sz, r.y, r) && this._through(r, sx, sz)) { r.x = sx; r.z = sz; slid = true; break; }
         }
         r.slideT = this.clock;
         // stuck: not moving at all, or sliding without getting any closer to where it wants to go
@@ -23368,6 +23476,7 @@ class CreatureSim {
       const a = want + (k / 12) * Math.PI * 2, d = 1.6 + Math.max(0, r.radius || 0.3);
       let ok = true;
       for (const f of [0.35, 0.7, 1]) if (this.blocked(r.x + Math.sin(a) * d * f, r.z + Math.cos(a) * d * f, r.y, r)) { ok = false; break; }
+      if (ok && !this._through(r, r.x + Math.sin(a) * d, r.z + Math.cos(a) * d)) ok = false;
       if (!ok) continue;
       const score = Math.cos(a - want) + (r.lastDetour != null ? 0.4 * Math.cos(a - r.lastDetour) : 0);   // keep going round the same way
       if (score > bs) { bs = score; best = { a, d }; }
@@ -25636,6 +25745,7 @@ __M["app/data/hotkeys.js"] = (() => {
 // hold any D-pad direction to open the full wheel. Keys 1–8 match slots 1–8.
 // Players change slots in Menu → Hotkeys; these are the starting sets.
 
+const { SPELLS, CLASS_WHEEL } = __M["app/data/spells.js"];
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const DIR_LABEL = ['Up', 'Up-right', 'Right', 'Down-right', 'Down', 'Down-left', 'Left', 'Up-left'];
 const DPAD_SLOT = { up: 0, right: 2, down: 4, left: 6 };
@@ -25653,7 +25763,25 @@ const DEFAULT_HOTKEYS = {
   necromancer: [s('deathStrike'), s('terraStrike'), s('energyBeam'), s('terraWave'), r('sd'), s('magicShield'), r('poisonbomb'), s('haste')],
 };
 
-return { get DIRS() { return DIRS; }, get DIR_LABEL() { return DIR_LABEL; }, get DPAD_SLOT() { return DPAD_SLOT; }, get DEFAULT_HOTKEYS() { return DEFAULT_HOTKEYS; } };
+/**
+ * What the 8 slots hold right now. A new class's spells are mostly still locked, so two of those slots lend their place: to Practice
+ * Healing until the class has a healing spell it can cast, and to Practice Light until all its own spells are open. Only slots that
+ * still hold the starting set's spell are lent, the one that opens last first; the player's own choices stay.
+ */
+function lendSlots(slots, cls, level) {
+  const first = DEFAULT_HOTKEYS[cls];
+  if (!first || cls === 'none') return slots;
+  const own = (id) => (CLASS_WHEEL[cls] || []).includes(id) || (SPELLS[id].vocs || []).includes(cls);
+  const heals = Object.keys(SPELLS).some((id) => SPELLS[id].group === 'healing' && !SPELLS[id].anyone && own(id) && SPELLS[id].lvl <= level);
+  const has = (id) => slots.some((h) => h && h.k === 'spell' && h.id === id);
+  const locked = slots.map((h, i) => (h && h.k === 'spell' && first[i] && first[i].id === h.id && SPELLS[h.id] && SPELLS[h.id].lvl > level ? i : -1))
+    .filter((i) => i >= 0).sort((a, b) => SPELLS[slots[b].id].lvl - SPELLS[slots[a].id].lvl);
+  const out = [...slots];
+  for (const id of [!heals && 'practiseHealing', 'practiseLight']) if (id && !has(id) && locked.length) out[locked.shift()] = s(id);
+  return out;
+}
+
+return { lendSlots, get DIRS() { return DIRS; }, get DIR_LABEL() { return DIR_LABEL; }, get DPAD_SLOT() { return DPAD_SLOT; }, get DEFAULT_HOTKEYS() { return DEFAULT_HOTKEYS; } };
 })();
 
 // ===== app/game/combat-controller.js
@@ -42813,6 +42941,11 @@ class Build {
     this.save(); this.renderCost();
     this.toast('Repaired ' + BY_K[q.kind].name.toLowerCase() + (this.free ? '' : ': ' + Object.entries(c).map(([m, n]) => n + ' ' + m).join(', ')));
   }
+  /** can a creature of this strength (`smasher`, 0 to 3) break this piece at all? */
+  static breakable(p, smasher = 0) {
+    const S = SMASH[Math.max(0, Math.min(3, smasher))];
+    return S[p.tier] > 0 && (!S.weakOnly || WEAK.has(p.kind) || p.tier === 'thatch');
+  }
   damage(p, dmg, how = {}) {
     if (!p || !this.pieces.includes(p)) return 0;
     let k = 1;
@@ -43904,7 +44037,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.449';   // v0.7.449: clearer texts at a bed online and for torches (F40)
+const VERSION = '0.7.450';   // v0.7.450: raids that arrive (L30), small things in a fight (L31), ledges and weapon models (F37)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -47758,6 +47891,7 @@ const { clock } = __M["app/game/clock.js"];
 const { findStandSpot } = __M["app/game/zones.js"];
 const { itemById, isHundreds, syncCoinSlots } = __M["app/game/inventory.js"];
 const { Build, WALLISH } = __M["app/game/build.js"];
+const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
 
 const RAID_CONFIG = {
   home: 'island',
@@ -47916,15 +48050,16 @@ class Raids {
     for (let i = 0; i < n; i++) {
       // v0.7.404: on dry land only. A raider that starts in the sea never arrives, and the next wave waits for it, so try
       // further round the base and closer in until the spot is dry (as the creature code's own _wet test)
-      let a = a0 + (i - n / 2) * 0.18, spot = null;
+      const a = a0 + (i - n / 2) * 0.18; let spot = null, dir = a, good = -1;
       for (let k = 0; k < 16; k++) {
         const ak = a + (k ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4 : 0), d = Math.max(14, 30 + Math.random() * 8 - Math.floor(k / 4) * 5);
         const s = findStandSpot(w, L.centre.x + Math.cos(ak) * d, L.centre.z + Math.sin(ak) * d, { area: c.area(), maxR: 20 });
-        if (!spot || !raidWet(w, s.x, s.z)) { spot = s; a = ak; }
-        if (!raidWet(w, s.x, s.z)) break;
+        const how = raidWet(w, s.x, s.z) ? 0 : 1 + this.canCome(s);     // the best of: dry, one it can walk from, not a long way round
+        if (how > good) { spot = s; dir = ak; good = how; }
+        if (how === 3) break;
       }
       try {
-        const r = await c.creatures.spawn(L.T.creature, spot.x, spot.z, a + Math.PI);
+        const r = await c.creatures.spawn(L.T.creature, spot.x, spot.z, dir + Math.PI);
         r.raid = L; r.provoked = true; r.aggro = true; r.home = { x: r.x, z: r.z }; r.exit = { x: spot.x, z: spot.z };
         r.objective = (rr, player, dt) => this.objective(rr, player, dt);
         L.list.push(r);
@@ -47932,12 +48067,58 @@ class Raids {
     }
     c.toast(L.waves > 1 ? `Wave ${L.wave} of ${L.waves}: ${n} ${raiderName(L.T.creature, n)}` : `${n} raiders`, 2.2);
   }
+  /** can something on foot get from here to the base, or to the chest? 2 yes, 1 only a long way round (from the top of the
+   *  Oracle's hill), 0 no (from a ledge on it) */
+  canCome(s) {
+    const L = this.live, c = this.ctx, sim = c.creatures.sim || c.creatures;
+    if (!sim.wayTo || L.looked > 7) return 2;                 // enough looking: a base nobody can walk to gets raiders as near as they can come
+    const goal = (c.build.pieces.length ? c.build.nearestPiece(s.x, s.z, 200) : c.stash && c.stash()) || L.centre;
+    const way = sim.wayTo({ x: s.x, y: s.y, z: s.z, type: CREATURE_TYPES[L.T.creature], height: 1, raid: L }, goal.x, goal.z), end = way.at(-1) || s;
+    let far = 0; way.reduce((a, b) => { far += Math.hypot(b.x - a.x, b.z - a.z); return b; }, s);
+    const how = Math.hypot(end.x - goal.x, end.z - goal.z) > 4 ? 0 : far > Math.hypot(goal.x - s.x, goal.z - s.z) * 1.4 + 6 ? 1 : 2;
+    if (how < 2) L.looked = (L.looked || 0) + 1;
+    return how;
+  }
   // what one raider is after right now: returns a target the creature AI chases and hits
   objective(r, player, dt) {
-    const c = this.ctx, L = this.live;
+    if (this.ctx.foe) player = this.ctx.foe(r);     // online: whose house it is, not whoever came to the island first
+    const T = this.after(r, player, dt);
+    return this.live && !r.dead ? this.route(r, T, player) : T;
+  }
+  /** Creatures walk straight at what they want. A raider comes from far off, with hills, rocks and fences in between, so it works
+   *  out a way round first (and again when it gets stuck) and walks that, a stretch at a time */
+  route(r, T, player) {
+    const sim = this.ctx.creatures.sim || this.ctx.creatures;
+    if (!T || !sim.wayTo) { r.way = null; return T; }
+    if (r.facing) { r.way = null; return T; }                // you're right in front of it
+    r.wayT = Math.max(0, (r.wayT || 0) - (this.dt || 0.05));
+    const L = this.live, off = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    const need = r.way ? off(T, r.wayTo) > 3 : r.stuckN || r.giveUp || !r.wayTo || r.again;      // (what it wants has moved: a new way)
+    if (need && r.wayT <= 0 && !(sim.clock < L.wayAt)) {
+      const way = sim.wayTo(r, T.x, T.z), left = off(way.at(-1) || r, T);
+      L.wayAt = sim.clock + 0.1;                               // one raider at a time, and less often for one that finds no way
+      r.noWay = left > 5 ? (r.noWay || 0) + 1 : 0;
+      r.wayT = left > 1.2 ? 5 * Math.min(8, 1 + r.noWay) : 1.5;
+      r.wayTo = { x: T.x, z: T.z }; r.again = false; r.shut = left > 1.2 && off(T, r) < 8;
+      r.way = way.length > 1 ? way : null;
+      if (r.way) { r.detour = r.giveUp = null; r.stuckN = 0; }
+    }
+    if (!r.way) return T;
+    // on to the next stretch once it's there, or near enough to cut the corner (not over the edge of something)
+    for (let d; r.way.length && ((d = Math.hypot(r.way[0].x - r.x, r.way[0].z - r.z)) < 0.4 || (d < 1.6 && r.way[1] && sim._walkable(r, r.way[1].x, r.way[1].z) && sim.clearTo(r, r.way[1])));) r.way.shift();
+    if (!r.way.length) { r.way = null; return T; }
+    if (r.stuckN > 1) { r.way = null; r.wayT = 0; r.again = true; return T; }   // caught on something: a new way at once
+    // a little past it, or it would stop short of it to take a swing
+    const { x, z } = r.way[0], d = Math.hypot(x - r.x, z - r.z) || 1, k = 1 + (1.5 + (r.radius || 0)) / d;
+    return { x: r.x + (x - r.x) * k, z: r.z + (z - r.z) * k, alive: true, always: true, onHit: () => {} };
+  }
+  after(r, player, dt) {
+    const c = this.ctx, L = this.live, sim = c.creatures.sim || c.creatures;
+    this.dt = dt;
     if (!L || r.dead) return player;
     r.origin = { x: r.x, z: r.z };              // never "strays" from its spawn: it came here on purpose
-    const me = player && player.alive && Math.hypot(player.x - r.x, player.z - r.z) < 3.2 ? player : null;
+    const me = player && player.alive && Math.hypot(player.x - r.x, player.z - r.z) < 3.2 && (!sim.clearTo || sim.clearTo(r, player)) ? player : null;   // (not through a wall)
+    r.facing = !!me;
     // running home with the loot
     if (r.carrying) {
       // v0.7.404: one caught on rocks or a wall short of its exit gets away all the same: no closer for 4 s near the exit
@@ -47948,10 +48129,15 @@ class Raids {
       r.flee = 0; return { x: r.exit.x, z: r.exit.z, alive: true, always: true, onHit: () => {} };
     }
     // blocked by a wall on the way: break through it if it can, else look for another way
-    if (r.bumped && c.build.pieces.length && performance.now() / 1000 - (r.bumpT || 0) > 0.5) {
+    if (r.bumped && c.build.pieces.length && sim.clock - (r.bumpT || -1) > 0.5) {
       const p = c.build.nearestPiece(r.bumped.x, r.bumped.z, 1.6);
-      r.bumped = null; r.bumpT = performance.now() / 1000;
-      if (p && c.build.damage(p, 1, { smasher: L.T.smasher || 0 }) !== 0) r.breach = p;
+      r.bumped = null; r.bumpT = sim.clock;
+      if (p && Build.breakable(p, L.T.smasher || 0)) r.breach = p;
+    }
+    // nothing but solid walls round what it wants: the nearest part it can break (a door, a window, thatch)
+    if (r.shut && !r.breach) {
+      r.shut = false;
+      r.breach = c.build.nearestPiece(r.x, r.z, 14, (p) => (WALLISH.has(p.kind) || p.kind === 'door') && Build.breakable(p, L.T.smasher || 0));
     }
     if (r.breach && !c.build.pieces.includes(r.breach)) r.breach = null;
     if (me && L.T.wants !== 'livestock') return me;             // you're in its face: it fights you
@@ -47973,7 +48159,10 @@ class Raids {
       const prey = c.farm.preyFor(r, 30);
       if (prey && (!player || !player.alive || Math.hypot(prey.r.x - r.x, prey.r.z - r.z) < Math.hypot(player.x - r.x, player.z - r.z))) return this.preyTarget(prey);
     }
-    return player && player.alive ? { ...player, always: true, onHit: player.onHit } : null;
+    if (player && player.alive) return { ...player, always: true, onHit: player.onHit };
+    // nobody to see (dead, invisible, or still loading the map): it comes to the house all the same
+    const { x, z } = L.centre;
+    return Math.hypot(x - r.x, z - r.z) > 5 ? { x, z, alive: true, always: true, onHit: () => {} } : null;
   }
   // the near face of a building piece, so a raider can reach it from outside
   pieceTarget(r, p, burn) {
@@ -49057,7 +49246,7 @@ function intendedYaw() {
     const fx = Math.sin(rig.yaw), fz = Math.cos(rig.yaw), rx = -Math.cos(rig.yaw), rz = Math.sin(rig.yaw);
     return Math.atan2(fx * f.moveY + rx * f.moveX, fz * f.moveY + rz * f.moveX);
   }
-  return rig.mode === 'first' ? rig.yaw : (combat.busy ? combatYaw : rig.yaw);
+  return rig.mode === 'first' ? rig.yaw : (combat.busy ? swingYaw : rig.yaw);
 }
 // a gentle lock: the closest creature near the direction you chose, within reach
 function softTarget(yaw, range = 2.6, cone = 0.9) {
@@ -49073,6 +49262,7 @@ function softTarget(yaw, range = 2.6, cone = 0.9) {
   return best;
 }
 let combatYaw = 0, combatTarget = null, wasBusy = false;
+let swingYaw = 0;   // where the swing goes when you don't steer: where the camera looked at its start, then toward its target (combatYaw is how far you've turned)
 // the class's basic attacks: light / heavy presses → moves from app/data/attacks.js
 const fighter = new CombatController(combat, {
   cls: () => (state.outfit && CLASS_KIT[state.outfit] ? state.outfit : 'none'),
@@ -49132,7 +49322,7 @@ function attackPress(key) {
   if (!mv && key === 'H' && !combat.cur && performance.now() / 1000 >= fighter.shotReady && !fighter.table().H) hud.toast('No heavy attack with this weapon.', 1);
 }
 combat.onSwing = (move) => {
-  if (!wasBusy) combatYaw = ctrl.facing;
+  if (!wasBusy) { combatYaw = ctrl.facing; swingYaw = move.spell ? ctrl.facing : rig.yaw; }   // standing still, the first swing goes where the camera looks
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
   const want = intendedYaw();
   // shots look for a target at range; blows only close by
@@ -49613,7 +49803,7 @@ function castableDefault(group, dflt) {
   if (!SPELLS[dflt] || (SPELLS[dflt].lvl || 0) <= lvl) return dflt;
   let best = null;
   for (const id of CLASS_WHEEL[k] || []) { const sp = SPELLS[id]; if (sp && sp.group === group && (sp.lvl || 0) <= lvl && (!best || sp.lvl > SPELLS[best].lvl)) best = id; }
-  return best || dflt;
+  return best || (group === 'healing' ? 'practiseHealing' : dflt);   // a new class with every healing spell still locked
 }
 function equippedSpell() {
   if (classKey() === 'none') return currentKit().attack;
@@ -49965,6 +50155,8 @@ function hotkeys() {
   if (k === 'none') hotkeyStore[k] = hotkeyStore[k].map((h) => (h && h.k === 'spell' && !/^practise/.test(h.id) && !(SPELLS[h.id] && SPELLS[h.id].anyone) ? null : h));   // v0.7.156: spells for everyone stay
   return hotkeyStore[k];
 }
+/** what the wheel and the number keys use: the hotkeys, with the practice spells in slots you can't use yet */
+function wheelSlots() { return lendSlots(hotkeys(), classKey(), syncKit().level); }
 function saveHotkeys() { try { localStorage.setItem(HOTKEY_KEY, JSON.stringify(hotkeyStore)); } catch (_) {} }
 function setHotkey(i, v) {
   if (v && classKey() === 'none' && /^spell:/.test(v) && !/^spell:practise/.test(v) && !(SPELLS[v.slice(6)] && SPELLS[v.slice(6)].anyone)) { hud.toast('A Human can only hotkey Practice Light and Practice Healing.', 1.8); return; }
@@ -49996,7 +50188,7 @@ function useHotItem(it) {
   if (msg) hud.toast(msg, 1.6);
 }
 function equipHotkey(i) {
-  const h = hotkeys()[i];
+  const h = wheelSlots()[i];
   if (!h) { hud.toast(`Hotkey ${i + 1} is empty (Menu → Hotkeys)`, 1.3); return; }
   const pad = input.device === 'gamepad';
   if (h.k === 'spell' && SPELLS[h.id]) {
@@ -50025,7 +50217,7 @@ const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 function wheelEntries() {
   const kit = syncKit(), st = spellState(), now = st.now, eqS = equippedSpell(), eqH = supportSpell(), eqR = RUNES[runes.sel] && RUNES[runes.sel].id;
-  return hotkeys().map((h) => {
+  return wheelSlots().map((h) => {
     if (!h) return null;
     if (h.k === 'spell') {
       const sp = SPELLS[h.id]; if (!sp) return null;
@@ -50076,7 +50268,7 @@ let wheelHold = -1, wheelSrc = '', wheelDir = '';
 function openWheel(start) {
   if (wheel.isOpen || !hero.loaded || health.dead) return;
   const pad = input.device === 'gamepad';
-  if (start == null) { start = hotkeys().findIndex((h) => h && h.k === 'spell' && h.id === equippedSpell()); }
+  if (start == null) { start = wheelSlots().findIndex((h) => h && h.k === 'spell' && h.id === equippedSpell()); }
   wheel.open(wheelEntries(), start < 0 ? 0 : start, pad ? 'Stick or D-pad to pick · let go to equip (attack spells → RB, heals → Y, runes → X) · B cancels' : 'Move the mouse to pick · let go of Tab to equip');
 }
 function closeWheel(equip = true) {
@@ -52617,6 +52809,7 @@ function requestBundledItem(id) {
       bundledBasicModels.add(id);
       applyCatalogModel(id);
       refreshItemsShown();
+      if (net) for (const rp of net.remotes.values()) { const g = rp.info && rp.info.gear; if (g && (g.w === id || g.s === id)) rp.applyLook = true; }   // v0.7.450: and in the hands of the players around you
     }
   }).catch((error) => console.warn('Map item #' + id, error));
   bundledModelRequests.set(id, request);
@@ -52891,7 +53084,7 @@ const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.k
 npcs.needOf = (id) => {
   const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
   if (rn) return [rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
-  if (it && it.kind !== 'potion') return fighter.canUse(it) && !mageOnlyGear(it) ? '' : 'not for your class';   // v0.7.438 (Freddy): a Knight bought a rod
+  if (it && it.kind !== 'potion') return [it.slot === 'weapon' && it.slotType === 'two-handed' && 'two-handed', !(fighter.canUse(it) && !mageOnlyGear(it)) && 'not for your class'].filter(Boolean).join(' · ');   // v0.7.438 (Freddy): a Knight bought a rod
   if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
 };
@@ -56168,7 +56361,9 @@ function openPaged(mode) {
   if (wheel.isOpen || !hero.loaded || health.dead) return;
   const pages = buildPages(mode); if (!pages.length) return;
   // open on the page of what's equipped (spells: the attack spell's page)
-  let page = 0;
+  // a new class, with every attack spell still locked: the first page with a spell it can cast (Practice Healing)
+  const open = (p) => p.items.some((x) => x.act.k === 'spell' && !isLock(spellBlock(x.act.id, syncKit(), spellState())));
+  let page = pages[0].items.length && pages[0].items.every((x) => x.act.k === 'spell') && !open(pages[0]) ? Math.max(0, pages.findIndex(open)) : 0;
   if (mode === 'rb' || mode === 'lb' || mode === 'x') {
     const s = bumper(mode), cur = s ? s : mode === 'rb' ? { k: 'spell', id: equippedSpell() } : mode === 'x' ? { k: 'spell', id: supportSpell() } : { k: 'rune', r: RUNES[runes.sel] };
     const i = pages.findIndex((p) => p.items.some((x) => (cur.k === 'spell' && x.act.k === 'spell' && x.act.id === cur.id) || (cur.k === 'rune' && x.act.k === 'rune' && x.act.r === cur.r) || (cur.k === 'item' && x.act.k === 'item' && x.act.it === cur.it)));
@@ -59861,6 +60056,9 @@ function fireBlade(model) {
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
+  // v0.7.450 (found by Freddy): ask for the models of what's in the hands. Only the inventory's pictures did, so a mace was a
+  // plain grey hammer, or nothing, until you opened your inventory (and stayed one on other players)
+  for (const it of [w, sh, g.tool && itemById(g.tool)]) if (it) requestBundledItem(it.id);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
   else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = (ti.art && makeArt(ti.art)) || madeModel(ti); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
   else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = makeRod(); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
@@ -62255,7 +62453,7 @@ function frameBody(now) {
     const ct = drawingBow ? bowTarget() : combatTarget;
     const t = ct && !ct.dead && Math.hypot(ct.x - ctrl.pos.x, ct.z - ctrl.pos.z) < far ? ct : null;
     const want = t ? Math.atan2(t.x - ctrl.pos.x, t.z - ctrl.pos.z) : intendedYaw();
-    combat.facing = want;
+    combat.facing = swingYaw = want;
     combatYaw += wrapAngle(want - combatYaw) * (1 - Math.exp(-16 * real));
     // holding attack keeps the combo going
     if (combat.busy) { M('fighter.hold'); fighter.hold(f.attackHeld && !wheel.isOpen && !(input.device === 'gamepad' && padLayout().holdHeavy)); }
