@@ -61917,6 +61917,32 @@ function fpHideOwn(hide) {
     if (b) { H.push([b, 'scale', b.scale.clone()]); b.scale.setScalar(0.001); }
   }
 }
+// F67 (Freddy: a spear thrown from close up stands in your face): in first person a spear, arrow or bolt in a creature that points at
+// your eyes is drawn shorter, so it ends FP_STUCK.near from them. What points past you stays whole. Like fpHideOwn only for the drawing:
+// from behind, for other players and for the spear you get back nothing changes
+const FP_STUCK = { near: 1.6, stub: 0.18, hid: [] }, _ke = new THREE.Vector3(), _kt = new THREE.Vector3(), _kp = new THREE.Vector3(), _kd = new THREE.Vector3();
+function fpShortStuck(on) {
+  const H = FP_STUCK.hid;
+  if (!on) { for (const [m, p, z] of H) { m.position.copy(p); m.scale.z = z; m.updateWorldMatrix(false, true); } H.length = 0; return; }
+  if (!(rig.blend > 0.5)) return;
+  const turn = Math.min(1, (rig.blend - 0.5) * 2); camera.getWorldPosition(_ke);
+  for (const c of creatures.list) {
+    if (!(c.spears || c.arrows) || !c.root || Math.hypot(c.x - _ke.x, c.z - _ke.z) > (c.radius || 0.4) + 5) continue;
+    for (const [list, deep] of [[c.spears, SPEAR_IN], [c.arrows, 0.06]]) for (const { mesh: m } of list || []) {
+      const at = m.userData.half - deep, full = m.userData.half + at;   // where it goes in, and how much of it is outside
+      m.updateWorldMatrix(true, false); m.localToWorld(_kp.set(0, 0, at)); m.localToWorld(_kt.set(0, 0, -m.userData.half));
+      _kd.copy(_kt).sub(_kp).normalize(); _kt.copy(_ke).sub(_kp);
+      // along it the eyes are `b` away and beside it `side`: it may go on until it is `near`
+      const d = _kt.length(), b = _kt.dot(_kd), side = d * d - b * b, near = FP_STUCK.near ** 2;
+      if (side >= near) continue;
+      const to = THREE.MathUtils.smoothstep(b / (d || 1), 0.35, 0.65) * (1 - THREE.MathUtils.smoothstep(side / near, 0.6, 1));   // little by little as you step in front of it
+      const free = Math.max(FP_STUCK.stub, d * d <= near ? 0 : b - Math.sqrt(near - side)); if (!to || free >= full) continue;
+      const k = 1 - (1 - free / full) * to * turn;
+      H.push([m, m.position.clone(), m.scale.z]);
+      m.position.add(_kd.set(0, 0, at * (1 - k) * m.scale.z).applyQuaternion(m.quaternion)); m.scale.z *= k; m.updateWorldMatrix(false, true);
+    }
+  }
+}
 /** weapon, shield / light and pack on a character's sockets (yours, or another player's: g = { w, s, p, net } item ids) */
 
 // v0.7.271 (Freddy: the red dragon model is the dragon shield's; "the demon shield looks like this", with Tibia's picture: a red
@@ -65870,7 +65896,7 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
+window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
@@ -67609,7 +67635,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { renderer.render(scene, camera); } finally { fpHideOwn(false); } drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
 
