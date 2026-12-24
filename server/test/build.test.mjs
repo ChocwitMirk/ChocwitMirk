@@ -453,3 +453,59 @@ test('furniture stands on the floor into the corners of a room, on the page and 
     assert.equal(Math.abs(p.y - page.top(q)) < 0.01, on, `${q.kind}, ${k} of the way to a corner`);
   }
 });
+
+test('furniture comes down with its floor: to the floor below, or the ground (M1)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS);
+  const h = hut(s, a), bench = (x, y, z) => { assert.equal(a.say({ t: 'decor', d: 'w_bench', x, y, z, yaw: 0 }), undefined); return s.last(); }, yOf = (p) => s.rows().find((r) => r.id === p.id)?.data.y;
+  const ground = +s.world.get('rookgaard').world.terrainHeight(h.x + 0.3, h.z + 0.4).toFixed(3);
+  a.pos = { ...a.pos, y: h.top }; const up = bench(h.x + 0.3, h.top + 3.25, h.z + 0.4);
+  assert.ok(Math.abs(up.y - h.top - 3.25) < 0.01, 'on the ceiling');
+  s.look(); b.got.length = 0;
+  assert.equal(a.piece('remove', h.ceiling), undefined); s.look();
+  assert.equal(yOf(up), +h.top.toFixed(3), 'on the floor below');
+  const m = b.got.find((q) => q.t === 'pieces' && q.gone.includes(up.id)); assert.ok(m, 'everyone is told');
+  assert.equal(b.got.filter((q) => q.t === 'decor').at(-1).add.find((r) => r[0] === up.id)[3], +h.top.toFixed(3));
+  s.ctx.buildings.damage('rookgaard', h.f.id, 1e6, {});
+  assert.equal(yOf(up), ground, 'and then on the ground'); assert.ok(s.world.blocked('rookgaard', h.x + 0.3, ground + 0.5, h.z + 0.4), 'where it is solid');
+  // one that was left hanging before this was fixed
+  s.db.worldObjects.update(up.id, { ...s.rows()[0].data, y: ground + 3 });
+  const again = await server(t, s.db, s.clock); again.look();
+  assert.equal(again.rows()[0].data.y, ground);
+});
+
+test('a bed goes where you aim, square with the floor, and not through furniture or a wall (M1)', async (t) => {
+  const { s, page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 3, 0, 0], ['wall', 0, 0, 1.5], ['wall', 3, 0, 1.5]]);
+  assert.deepEqual([plan('bed', 1.2, 0, -0.3).at, plan('bed', 1.2, 0, -0.3).why], [[1.2, 0, -0.3], null], 'also across two squares');
+  const near = plan('bed', 0.2, 0, 1.3); assert.equal(near.why, null); assert.ok(near.at[2] < 0.5 && near.at[2] > 0, `beside the wall, not in it: ${near.at}`);
+  const edge = plan('bed', -1.4, 0, -1.4); assert.equal(edge.why, null); assert.ok(edge.at[0] > -1.1 && edge.at[2] > -0.6, `with all its feet on the floor: ${edge.at}`);
+  // a table where you aim: beside it on the way to the middle, and with no room there, a word about it
+  const table = { kind: 'decor', d: 'f_table', tier: 'wood', x: PLOT.x + 3, y: 20, z: PLOT.z - 0.3, a: 0 };
+  page.pieces.push(table);
+  assert.equal(plan('bed', 3, 0, -0.3).why, 'Something is in the way'); assert.equal(plan('sleepbag', 3, 0, -0.3).why, 'Something is in the way');
+  page.pieces.push({ ...plan('bed', 0, 0, 0).p, tier: 'wood' });
+  assert.ok(plan('bed', 0.3, 0, 0).why, 'nor through another bed');
+  // the server puts it where the page showed it, and refuses one in the furniture
+  const a = s.player('Anna'); a.give(LOTS); const h = hut(s, a);
+  assert.equal(a.say({ t: 'decor', d: 'w_bench', x: h.x - 0.4, y: h.top, z: h.z + 1, yaw: 0 }), undefined);
+  assert.match(a.build('bed', h.x, h.top, h.z), /in the way/);
+  assert.equal(a.build('bed', h.x + 0.2, h.top, h.z - 0.75, Math.PI / 2), undefined);
+  const made = s.last(); assert.deepEqual([made.kind, made.x, made.z], ['bed', +(h.x + 0.2).toFixed(3), +(h.z - 0.75).toFixed(3)]);
+});
+
+test('two decorations don\'t stand in one spot, but a chair goes under a table and a rug under both (M1)', async (t) => {
+  const { page } = await floorAbove(t, [['foundation', 0, 0, 0], ['wall', 0, 0, 1.5]]), put = (d, x, z, y = 0) => ({ kind: 'decor', d, tier: 'wood', x: PLOT.x + x, y: 20 + y, z: PLOT.z + z, a: 0 }), way = (...p) => page.inTheWay(put(...p));
+  page.pieces.push(put('f_plant', -1, -1), put('f_table', 0.4, 0));
+  assert.equal(way('f_plant', -0.93, -1), true); assert.equal(way('f_plant', -0.4, -1), false);
+  assert.equal(way('f_chair', 0.4, 0.55), false, 'pushed under the table'); assert.equal(way('f_chair', 0.4, 0.1), true, 'in the middle of it');
+  assert.equal(way('f_rug', 0.4, 0), false); page.pieces.push(put('f_rug', 0.4, 0)); assert.equal(way('f_rug', 0.5, 0), true); assert.equal(way('f_plant', 0.4, -0.8), false, 'on the rug');
+  assert.equal(way('f_plant', -1, -1, 3.25), false, 'a floor higher');
+  page.pieces.push(put('t_rat', 0, 1.37, 1.5)); assert.equal(way('t_orc', 0.1, 1.37, 1.5), true); assert.equal(way('t_orc', 0.9, 1.37, 1.5), false);
+  assert.equal(page.checkDecor(put('f_plant', -1, -1)), 'Something is in the way');
+});
+
+test('a trophy aimed through a window says why it doesn\'t go there (M1)', async (t) => {
+  const { page } = await floorAbove(t, [['foundation', 0, 0, 0], ['window', 0, 0, 1.5], ['wall', 1.5, 0, 0, Math.PI / 2]]), from = { x: PLOT.x, y: 21.6, z: PLOT.z - 1 };
+  Object.assign(page, { decorSel: () => ({ id: 't_rat', wall: true, h: 0.9 }), drot: 0, camera: { getWorldPosition: (v) => v.set(from.x, from.y, from.z) } });
+  const why = (x, up, z) => page.planDecor({ x: PLOT.x + x, y: 20 + up, z: PLOT.z + z }).needSnap;
+  assert.match(why(0, 1.2, 5), /beside the opening/); assert.equal(why(-4, 0, -1), 'Aim at a wall you built'); assert.equal(why(1.45, 1.5, 0), undefined);
+});

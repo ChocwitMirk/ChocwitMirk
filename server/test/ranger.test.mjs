@@ -80,7 +80,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   change(ctx, [session], () => { inv.L.bag = bag; inv.changed(); });
   await shots(BOW, ARROWS, at(first)); await shots(XBOW, BOLTS, { t: 'shoot', move: 'bowShot', x: P.x + 5, z: P.z });
   change(ctx, [session], () => { none(); inv.L.equip = { weapon: BOW }; inv.changed(); });
-  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Grizzly/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
+  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Durgan/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
   first.stuck = []; C.remove(first);
   change(ctx, [session], () => { inv.give(ARROWS, 100); inv.changed(); });
 

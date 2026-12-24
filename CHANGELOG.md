@@ -1,3 +1,27 @@
+## 2026-12-24 03:42 ET · Claude · Looting Legends v0.7.469: furniture falls with its floor, beds where you aim, lighter crowds
+- Furniture comes down with its floor, to the floor below or the ground. What was left hanging comes down too. (M1)
+- A bed goes where you aim and square with the floor, no longer to the middle of the square through whatever stood there. Two decorations don't fit in one spot, but a chair still goes under a table. A trophy aimed through a window says why it doesn't go there. (M1)
+- Eight fighting players in one square take less than half as many draw calls on High: backpacks, shields and arrows lying about are drawn in fewer pieces and look the same. (L64, PR 728)
+- Dying counts your things the same way twice, and lava warns once. (M2, PR 727)
+- Server 0.0.166.
+- Rollback revision: `566e4e1`
+
+## 2026-12-24 03:32 ET · Claude · Looting Legends v0.7.468: quicker arrivals, a safer stop, a guide in the game
+- Arriving on Lootalulu or Kyra stops the picture for less than half as long. The caves are made during the boat trip, and only once. They look exactly the same. (L58)
+- Stopping the server in the middle of a raid no longer loses what the raiders carry, you come up where you dived, and a power cut takes about the last second instead of up to a minute. (L62, PR 723)
+- How building works is now under Settings, Controls. The start page's Info names the first steps, and the notice at level 9 says what is true about fighting players and the Mainland. (H7, PR 724)
+- Lootalulu's graveyard warns before you are in it: its Necromancer stands above ground, not in the crypt.
+- A report on building and furnishing a house of 310 pieces. (M1, PR 725)
+- Server 0.0.165.
+- Rollback revision: `f2f4607`
+
+## 2026-12-24 02:42 ET · Claude · Looting Legends v0.7.467: clearer words and wheel, battered trophies
+- Out of arrows, the game names the two shops that sell them. "Armor", "backpack", "Home Island" and "log out" are called the same everywhere. (H4, PR 718)
+- The spell wheel's words are free: a short arrow points at the slot, and the health bar no longer covers the row of keys. (L61, PR 720)
+- A trophy's head and the item on a stand look as battered or burnt as the rest, also when they load late. Online everyone sees furniture burn, and a stand no longer stays empty on a slow line. (L60, PR 720)
+- Server 0.0.164.
+- Rollback revision: `99c34ed`
+
 ## 2026-12-24 02:32 ET · Claude · Looting Legends v0.7.466: a warning before the crypt
 - Below level 40 the game warns you before you walk into Lootalulu's crypt, at the graveyard stairs and in the tunnel from the desert hole. The fight is the same. (from F48)
 - Whoever reloads or loses the connection just after dying keeps the safe seconds. (M2, PR 715)

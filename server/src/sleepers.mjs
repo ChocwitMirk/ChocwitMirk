@@ -225,7 +225,7 @@ function wakeUp(ctx, session) {
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept) tell(session, 'You wake up where you fell asleep. Nobody found you.');
-  if (sleep?.gone && away >= STAM.delay) tell(session, 'You signed off without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
+  if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);
 }

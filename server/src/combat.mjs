@@ -353,11 +353,11 @@ function loadedAmmo(ctx, inv, weapon) {
 function ammoOrGift(ctx, session, inv, weapon) {
   const ammo = loadedAmmo(ctx, inv, weapon), kind = ammo?.gift, L = inv.L;
   if (!kind) return ammo;
-  if (L.ammoGift?.[kind]) { warn(session, `You have no ${kind}s. Grizzly Adams sells them.`); return null; }
+  if (L.ammoGift?.[kind]) { warn(session, `You have no ${kind}s. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them.`); return null; }
   let got = false;
   change(ctx, [session], () => { got = inv.give(ammo.id, 100); if (got) { L.ammoGift = { ...L.ammoGift, [kind]: 1 }; inv.changed(); } });
   if (!got) { warn(session, `Make room in your backpack for your first ${kind}s.`); return null; }
-  session.send({ t: 'sys', kind: 'note', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.` });
+  session.send({ t: 'sys', kind: 'note', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell more.` });
   return ctx.game['app/data/ammo.js'].AMMO_BY_ID.get(ammo.id);
 }
 

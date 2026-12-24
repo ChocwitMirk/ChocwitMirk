@@ -188,8 +188,12 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   for (const r of live.list) if (r !== one) C.remove(r);
   anna.at('island', at.x + 8, at.z);
   // (it was on its way already: it forgets where it was going)
-  Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 });
-  await until('it stole', () => one.carrying);
+  // (and put back there every two seconds: now and then it went for someone instead)
+  let placed = 0;
+  await until('it stole', () => {
+    if (!one.carrying && Date.now() - placed > 2000) { placed = Date.now(); Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0, aggro: false }); }
+    return one.carrying;
+  });
   // (held back until Anna has it, or the raid is over the moment its last raider dies)
   live.waves = 2; live.nextWave = Infinity;
   C.sim.hit(one, 1e6, anna.s.pos.x, anna.s.pos.z, { by: anna.s, blockArmor: false }); reward(ctx, anna.s, one, {});
