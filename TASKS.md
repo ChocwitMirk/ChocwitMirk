@@ -305,6 +305,30 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **You can get trapped for good on the side of the Oracle's mountain** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: walked my new character uphill from the place where you wake up after dying, on Home Island
+  - What happened: it ended up on a small ledge at (25, -337) and could never leave. Walking and jumping in eight directions, with the controller and the keyboard, moved it 1 m at most. The invisible wall above steep slopes that end in the sea (`guardCliff`, v0.7.361) stops every step, because the way down is that kind of slope and the way up is too steep
+  - What I expected: to slide or fall down, or at least to be able to jump off. If you can't stand anywhere else, the wall should let you go
+  - Class, level and place: human, level 4, Home Island (25, -337). I freed it with an admin teleport. A second character walking up from below was stopped at (24.4, -338.4) and could turn back
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
+- **Some weapons look like a plain grey hammer in your hand until you open the inventory** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: signed in with a dragon hammer in my hand, and waited five minutes without opening anything
+  - What happened: I held a small grey hammer. After opening the inventory once, it turned into the red dragon hammer. The model is only fetched when the item's picture is drawn (`requestBundledItem`). In the same way, dagger, knife and combat knife showed nothing at all at first, and the battle hammer, clerical mace, clubs, staffs, wands and rods all had a stand-in
+  - What I expected: the right look at once
+  - Class, level and place: Druid, level 57, anywhere. Other players' weapons probably have the same trouble, but I didn't check that
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
+- **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
+  - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
+  - What I expected: to see the face, as with the other three classes' headwear
+  - Class, level and place: Ranger outfits, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
+- **Feels: helmets, armor, legs and boots never show on your body** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: put on all 16 helmets, 16 armors, 7 legs and 4 boots, one at a time
+  - What happened: the character looks the same every time. Only the weapon, the shield and the backpack show. If that's meant, because outfits decide the look, nothing in the game says so
+  - What I expected: to see a new helmet, or a line that tells me outfits decide how I look
+  - Class, level and place: Druid with admin gear, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Four caves on Lootalulu are empty because their creatures are placed on top of the hill** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: looked into the ice cave, both bear caves, and the desert hole with the graveyard crypt, and asked the server 40 times for a place at each spawn that never fills
   - What happened: nothing lives there. Their 17 spawns, about 45 creatures, have the height of the ground above the cave, and all 40 tries fail. On the cave floor below, nearly all 40 work
