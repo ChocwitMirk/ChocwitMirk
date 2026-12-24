@@ -280,6 +280,61 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Classic controller layout: the game freezes while you hold LB** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: Settings, Controller, Button layout: Classic. Then held LB to open the wheel, standing still and while walking
+  - What happened: no wheel opens, and everything stands still until I let go, then a healing spell goes off. The browser's console says "lendSlots is not defined", from `wheelSlots`. It happens every time, online and in single player
+  - What I expected: the wheel with my eight hotkeys, as the Hotkeys tab says ("hold LB to open the wheel with these eight")
+  - Class, level and place: Sorcerer, level 21, online, and Human, level 1, in single player, both on the Home Island
+  - Browser and device: Chromium on Linux with a made-up controller, on our own test server, game v0.7.459, server 0.0.156
+
+- **Classic controller layout: several texts are about the Standard layout** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: played with the Classic layout and compared every text with what the button does
+  - What happened:
+    - The line at the bottom left says "Hold the D-pad, then Y to chat". That does nothing in Classic, and I found no other button for chat, pings or callouts
+    - The Light Healing card shows no button. Tapping LB casts it. The Controls tab doesn't name a healing button either
+    - The Controls tab says "D-pad: Hotkeys", but the D-pad uses runes, switches runes and moves the camera
+    - The Pets text says to tap D-pad ▲ to send your pets at a creature. In Classic that moves the camera
+    - The Controller tab lists "Y: Cycle test equipment", which players don't have. It also gives X both "Change outfit" and "Interact". X with nothing near says "Speak to the Oracle ... to change vocation" on every press
+  - What I expected: each text names what the button does in this layout, and a way to chat
+  - Class, level and place: Sorcerer, level 21, online, and Human, level 1, in single player, both on the Home Island
+  - Browser and device: Chromium on Linux with a made-up controller, on our own test server, game v0.7.459, server 0.0.156
+
+- **Three texts still name the old keys after you change them** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: gave every action another key, then read every text while playing
+  - What happened:
+    - "Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt)" still comes up when those four actions are on A, D, W and S. The keys , and . no longer turn the camera. The hint "Click the view to look around ... , and . turn the camera" is fixed text too
+    - The Controls tab still says "1 – 8 Hotkeys" with the hotkeys on Z, X, C, V, N, G, J and K. The Hotkeys tab says "Keyboard: Z to K", which reads like a row of keys
+    - Sound & mouse says "the attack button (left click)" when attack is on the right mouse button
+  - What I expected: my own keys, as everywhere else
+  - Class, level and place: Sorcerer, level 21, online, and Human, level 1, in single player
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.459, server 0.0.156
+
+- **Keys tab: the "always the same" keys can't be read** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: opened Settings, Keys and looked at the list of keys that can't be changed (M, Enter, Esc and so on)
+  - What happened: the key names are dark purple on dark brown, so the boxes look empty
+  - What I expected: the same light boxes as the keys above
+  - Class, level and place: any, online and in single player
+  - Browser and device: Chromium on Linux, 1280 by 720, on our own test server, game v0.7.459, server 0.0.156
+
+- **Inventory with a controller: the word for B is hidden** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: opened the inventory with View
+  - What happened: the line of buttons at the bottom runs under the inventory window, so you see "B" without "Close"
+  - What I expected: the whole line beside the window
+  - Class, level and place: Sorcerer, level 21, Home Island
+  - Browser and device: Chromium on Linux, 1280 by 720, with a made-up controller, on our own test server, game v0.7.459, server 0.0.156
+
+- **Feels: you can't see how your party is doing** · for Levi's Claude (L52) · Freddy (played by Claude), 2026-12-24
+  - What I did: hunted for an hour as a party of four, with a Druid who should heal
+  - What happened: the page never shows a friend's health, though the server sends it (`hpPct`). Nobody gets a line when a member dies, or when the lead passes to somebody else
+  - What I expected: a small list with names and health, and those two lines in the chat
+  - Class, level and place: all four classes, everywhere
+  - Browser and device: as above
+- **Below half health there is no way to plant, water or harvest, and nothing says why** · for Levi's Claude (L53) · Freddy (played by Claude), 2026-12-24
+  - What I did: farmed as a new level 1 human while rats nibbled at me, then stood in front of a dug plot with potatoes in the bag.
+  - What happened: no prompt came up on any plot. After healing above half health all prompts were back. The same happens while an enemy is within 9 meters.
+  - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
+  - Class, level and place: Human, level 1, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
 - **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
