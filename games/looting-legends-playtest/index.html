@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.453 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.454 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -25738,15 +25738,43 @@ const SPELLS = {
     name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
   },
-  // (Freddy: "there should be a summon arrow and summon bolt spell for rangers"): the server's Conjure Arrow (exevo con: level 13,
-  // 100 mana, 10 arrows) and Conjure Bolt (exevo con mort: level 17, 140 mana, 5 bolts), levels scaled as above. count: a pile of
-  // them, and only while the backpack has room (no mana spent otherwise)
+  // The Ranger's ammunition (Freddy: "there should be a summon arrow and summon bolt spell for rangers"; CM: "based off the tibia paladin
+  // spells as far as how much mana per spell etc"): the server's Conjure spells with its own mana, amounts and levels, not scaled like
+  // the rest. Only Power Bolt's level 59 is 50 here, as every spell is learned by then. No soul points: the game has none.
+  // count: a pile of them, and only while the backpack has room (no mana spent otherwise)
   summonArrows: {
-    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 11, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
+    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 13, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
+    sound: 'utility',
+  },
+  summonVenomArrows: {
+    name: 'Summon Venom Arrows', words: 'exevo con pox', group: 'support', lvl: 16, mana: 130, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2545, count: 7,
     sound: 'utility',
   },
   summonBolts: {
-    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 13, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
+    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 17, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
+    sound: 'utility',
+  },
+  summonHawkeyeArrows: {
+    name: 'Summon Hawkeye Arrows', words: 'exevo con hur', group: 'support', lvl: 24, mana: 160, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7364, count: 5,
+    sound: 'utility',
+  },
+  summonBlastArrows: {
+    name: 'Summon Blast Arrows', words: 'exevo con flam', group: 'support', lvl: 25, mana: 290, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2546, count: 8,
+    sound: 'utility',
+  },
+  summonBodkinBolts: {
+    name: 'Summon Bodkin Bolts', words: 'exevo con grav', group: 'support', lvl: 33, mana: 180, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7363, count: 5,
+    sound: 'utility',
+  },
+  summonHeavyBolts: {
+    name: 'Summon Heavy Bolts', words: 'exevo con vis', group: 'support', lvl: 50, mana: 700, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2547, count: 10,
+    sound: 'utility',
+  },
+  // CM: "a summon food spell like tibias that druids and rangers can use": the server's Food (exevo pan): one thing to eat, or half the
+  // time two, each any of these (its seventh, the roll, isn't in this game)
+  summonFood: {
+    name: 'Summon Food', words: 'exevo pan', group: 'support', lvl: 14, mana: 120, cooldown: 2, utility: 'conjure', vocs: ['druid', 'paladin'],
+    foods: [2666, 2671, 2681, 2674, 2689, 2696],   // meat, ham, grapes, red apple, bread, cheese
     sound: 'utility',
   },
   practiseHealing: {
@@ -25775,7 +25803,9 @@ const TELL = {
   practiseLight: (b) => `Lights up the dark around you for ${b.duration / 60} minutes`, magicRope: 'Pulls you up at a rope spot', beacon: 'A beam of light from the sky shows where your dead body lies',
   huntersEye: 'Shows creatures through walls, and you walk faster', levitate: 'Takes you up or down one floor at a ledge, or lets you float for a moment',
   shapeshift: 'You look like the creature you aim at for a while', makeChameleon: 'Makes a Chameleon rune: use it to look like something else',
-  summonArrows: 'Makes 10 arrows, if your backpack has room', summonBolts: 'Makes 5 bolts, if your backpack has room',
+  summonArrows: 'Makes 10 arrows', summonVenomArrows: 'Makes 7 arrows that poison what they hit', summonHawkeyeArrows: 'Makes 5 arrows that hit more often from far away',
+  summonBlastArrows: 'Makes 8 arrows that hurt everything around the target', summonBolts: 'Makes 5 bolts', summonBodkinBolts: 'Makes 5 bolts that slip through armour',
+  summonHeavyBolts: 'Makes 10 bolts that knock the target back', summonFood: 'Makes one or two things to eat',
 };
 for (const [id, t] of Object.entries(TELL)) SPELLS[id].tell = typeof t === 'function' ? t(SPELLS[id].buff) : t;
 
@@ -25845,7 +25875,19 @@ const ELEMENT_COLORS = {
   physical: 0xd8d0c0, fire: 0xff7a1a, ice: 0x8fe0ff, death: 0x6a2a8a, energy: 0xb67bff, earth: 0x6fcf3a, holy: 0xfff2a0, lifedrain: 0xd0204a, manadrain: 0x4060ff,
 };
 
-return { get SPELLS() { return SPELLS; }, get CLASS_KIT() { return CLASS_KIT; }, get CLASS_WHEEL() { return CLASS_WHEEL; }, get spellBlock() { return spellBlock; }, get isLock() { return isLock; }, get GROUP_CD() { return GROUP_CD; }, get rollSpell() { return rollSpell; }, get SPELL_ICON() { return SPELL_ICON; }, get ELEMENT_COLORS() { return ELEMENT_COLORS; } };
+/** what a conjuring spell makes this time: [[item, how many], ...] */
+function conjured(sp, rnd = Math.random) {
+  if (!sp.foods) return [[sp.makes, sp.count || 1]];
+  const one = () => [sp.foods[Math.floor(rnd() * sp.foods.length)], 1];
+  return rnd() < 0.5 ? [one(), one()] : [one()];
+}
+/** does the backpack have room for it, whatever it turns out to be? (Rune spells don't ask: a rune goes to the chest then) */
+function conjureFits(sp, inv) {
+  if (sp.foods) return sp.foods.every((a) => sp.foods.every((b) => inv.roomFor([[a, 1], [b, 1]])));
+  return !sp.count || inv.roomFor([[sp.makes, sp.count]]);
+}
+
+return { get conjured() { return conjured; }, get conjureFits() { return conjureFits; }, get SPELLS() { return SPELLS; }, get CLASS_KIT() { return CLASS_KIT; }, get CLASS_WHEEL() { return CLASS_WHEEL; }, get spellBlock() { return spellBlock; }, get isLock() { return isLock; }, get GROUP_CD() { return GROUP_CD; }, get rollSpell() { return rollSpell; }, get SPELL_ICON() { return SPELL_ICON; }, get ELEMENT_COLORS() { return ELEMENT_COLORS; } };
 })();
 
 // ===== app/data/hotkeys.js
@@ -44161,7 +44203,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.453';   // v0.7.453: warnings that say what to do, over every window (L40), the frame counter (F44)
+const VERSION = '0.7.454';   // v0.7.454: the Ranger's ammunition spells with Tibia's numbers, Summon Food (CM)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -49086,7 +49128,7 @@ const { SPAWN_LIST, CREATURE_TYPES } = __M["app/view/creature-models.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
 const { Combat, slashTargets } = __M["app/view/combat.js"];
 const { Hud, keyName, glyphFor } = __M["app/ui/hud.js"];
-const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
+const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
 const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL } = __M["app/data/hotkeys.js"];
 const { SHOTS, MOVES } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
@@ -50075,7 +50117,7 @@ function castSpell(slot) {
   // v0.7.243: Levitate from firm ground
   if (sp.utility === 'huntEye' && (inv.perks.huntEye || 0) < 3) { hud.toast('Learn Hunter’s Eye rank 3 in the Ability Tree first.', 1.8); return; }   // v0.7.284
   if (sp.utility === 'levitate' && (lev || !ctrl.grounded || ctrl.sliding || state.flying || corpses.dragging)) { hud.toast(lev ? 'You are already levitating.' : 'Sorry, not possible. Stand on firm ground.', 1.6); return; }
-  if (sp.count && !inv.roomFor([[sp.makes, sp.count]])) { hud.toast('Your backpack is full.', 1.6); return; }   // Summon Arrows / Bolts
+  if (sp.utility === 'conjure' && !conjureFits(sp, inv)) { hud.toast(inv.fullText(), 2.4); return; }   // the Ranger's ammunition, food
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -50096,6 +50138,10 @@ function castSpell(slot) {
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
+  if (sp.foods) {   // online the server picks, and says what it is
+    if (!ONLINE) { const got = conjured(sp); for (const [f] of got) inv.give(f, 1); hud.toast(`You summoned ${got.map(([f]) => itemById(f).name).join(' and ')}.`, 2); }
+    spellFx.heal(chestPos(0), { color: 0x8cff6a }); return;
+  }
   if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
