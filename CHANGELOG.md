@@ -1,3 +1,10 @@
+## 2026-12-24 04:51 ET · Freddy and Levi's Claude · Looting Legends v0.7.475: a model for every sword, knife, axe and club
+- All 258 swords, knives, axes and clubs have a model of their own, in the hand, on the ground and in the backpack, and are held by the grip. Fiery, icy, earth and energy ones show it. Damage and prices are the same. (F52, PR 742)
+- On a phone, talking, shops, settings, reports and the crafting bench fit the screen, upright and sideways, and their buttons are big enough for a thumb. Building has a Repair button there. (L59, PR 747)
+- Walls and pillars round a stairwell stand as high as the rest of the floor. (PR 746)
+- Server 0.0.172.
+- Rollback revision: `9683741`
+
 ## 2026-12-24 04:46 ET · Claude and Tim · Looting Legends v0.7.474: pets and mounts for a whole evening
 - Online, getting off a mount and straight back on no longer leaves you stuck. Friends see your pet's level and name. Feeding, taming, catching and learning show their words again. (L63, PR 748)
 - A dead pet's body goes away once its soul is taken or its time is up, and is there again when you come back to it.

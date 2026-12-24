@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.172 (2026-12-24)
+
+- Walls and pillars over a stairwell stand as high as the rest of the floor.
+- The game page: a model for every sword, knife, axe and club (F52), windows that fit a phone (L59).
+
 ## 0.0.171 (2026-12-24)
 
 - Pets and mounts (L63): on and off a mount at once, a dead pet's body, an empty shard takes the nearest pet that fits. New message `soul`.

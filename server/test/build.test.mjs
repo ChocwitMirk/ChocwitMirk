@@ -426,7 +426,35 @@ test('upstairs every wall stands on the floor, also where there is a wall below'
   page.pieces.push({ kind: 'wall', tier: 'wood', x: PLOT.x, y: 23, z: PLOT.z + 1.5, a: 0 });
   assert.equal(page.slotTaken({ kind: 'wall', x: PLOT.x, y: 20 + floor, z: PLOT.z + 1.5, a: 0 }), true);
   page.pieces = page.pieces.filter((q) => q.kind !== 'ceiling' && q.y < 21);
-  assert.deepEqual(plan('wall', 0, 4, 1.4).at, [0, 3, 1.5], 'without a floor above it a wall goes on the wall');
+  assert.deepEqual(plan('wall', 0, 4, 1.4).at, [0, 3.25, 1.5], 'just as high without a floor there, over a stairwell');
+});
+
+test('the walls and pillars round a stairwell are as high as the rest, with a strip where the ceiling would be', async (t) => {
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS); a.give(LOTS);
+  const x = PLOT.x, z = PLOT.z + 5, all = () => s.ctx.buildings.pieces('rookgaard'), at = (kind, dx, up, dz) => all().find((q) => q.kind === kind && Math.hypot(q.x - x - dx, q.y - top - up, q.z - z - dz) < 0.05);
+  const put = (...k) => assert.equal(a.build(...k), undefined, k.join());
+  put('foundation', x, a.pos.y, z); const top = s.last().y; put('foundation', x + 3, top, z);
+  // two squares: a floor upstairs on the right, a stairwell on the left
+  put('wall', x, top, z + 1.5); put('wall', x + 3, top, z + 1.5); put('pillar', x - 1.5, top, z - 1.5); put('ceiling', x + 3, top + 3, z);
+  a.pos.y = top + 3.25;
+  for (const [kind, dx, dz] of [['window', 0, 1.5], ['wall', 3, 1.5], ['pillar', -1.5, -1.5]]) { put(kind, x + dx, top + 3.25, z + dz); assert.ok(at(kind, dx, 3.25, dz), kind + ' upstairs'); }
+  const well = at('window', 0, 3.25, 1.5), post = at('pillar', -1.5, 3.25, -1.5), foot = (q) => +(Math.min(...q.boxes.map((b) => b.min[1])) - top).toFixed(2);
+  assert.deepEqual([well, post, at('wall', 3, 3.25, 1.5)].map(foot), [3, 3, 3.25], 'only over the stairwell is there a gap to fill');
+  assert.match(a.build('window', x, top + 3.25, z + 1.5), /already built/);
+  put('ceiling', x, top + 6.25, z); assert.deepEqual([well, post].map(foot), [3, 3], 'a roof over them changes nothing');
+  // the stairwell is closed: the strips go. It's opened again: they're back, and nothing falls
+  put('ceiling', x, top + 3, z); assert.deepEqual([well, post].map(foot), [3.25, 3.25]);
+  a.piece('remove', at('ceiling', 0, 3, 0)); assert.deepEqual([well, post].map(foot), [3, 3]); assert.ok(!well.gone && !post.gone);
+  assert.ok(!('sill' in s.rows().find((r) => r.id === well.id).data), 'worked out, not saved');
+  // the wall below goes: the one over the stairwell comes down
+  a.piece('remove', at('wall', 0, 0, 1.5)); assert.ok(well.gone && !post.gone);
+});
+
+test('walls built before straight on the wall below stay where they are; a fence still goes right on a wall', async (t) => {
+  const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['wall', 0, 0, 1.5], ['wall', 0, 3, 1.5], ['wall', 0, 0, -1.5], ['pillar', -1.5, 0, -1.5], ['pillar', -1.5, 3, -1.5]]);
+  for (const q of page.pieces) { assert.ok(page.supported(q)); assert.equal(page.sill(q), false); }
+  assert.equal(plan('pillar', -1.5, 4, -1.5).why, 'Something is already built there');
+  assert.deepEqual(plan('fence', 0, 3.1, -1.5).at, [0, 3, -1.5]);
 });
 
 test('a piece takes the nearest free spot; with none it says the spot is taken', async (t) => {
