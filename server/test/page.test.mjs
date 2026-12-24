@@ -72,3 +72,17 @@ test('online everyone has the same time of day and the same rain; single player 
   assert.match(page, /if \(w\.time > 0\)[^\n]*clock\.world = /);
   assert.doesNotMatch(page, /clock\.now\(\) \+ \((settings\.data|S)\.dayOffset \|\| 0\)(?!, dayStart)/, 'the sky, the rain and dropped backpacks all go by clock.day');
 });
+
+test('letting go of the string while a blow has you reeling keeps the draw until you stand again (L32)', () => {
+  const from = page.indexOf('    if (!chargeShot && (pressed || f.attackHeld)'), code = page.slice(from, page.indexOf('\n  } else if (carry.held || corpses.dragging) {', from));
+  const shots = [], g = { chargeShot: null, nextShotPower: null, health: { dead: false, stunUntil: 0 }, clock: 0, f: { attackHeld: false }, combat: { cur: null }, fighter: { shotReady: 0, weaponKind: () => 'bow' },
+    lockTarget: () => null, spellTarget: () => null, shotRange: () => 20, chargeMeter() {}, rig: { kick() {} }, chargePower: () => Math.min(1, g.chargeShot.t), Math,
+    attackPress: () => { if (!g.health.dead && g.clock >= g.health.stunUntil) shots.push([+g.clock.toFixed(1), g.nextShotPower]); } };
+  vm.createContext(g);
+  const run = (secs, held) => { for (let i = 0; i < secs * 10; i++) { g.f.attackHeld = held; vm.runInContext(`{ const pressed = false, now = clock, real = 0.1;\n${code}\n}`, g); g.clock += 0.1; } };
+  run(1.2, true); g.health.stunUntil = g.clock + 0.6; run(0.5, false);
+  assert.equal(shots.length, 0); assert.ok(g.chargeShot, 'still drawn');
+  run(0.5, false); assert.equal(shots.length, 1); assert.equal(shots[0][1], 1, 'at full strength'); assert.equal(g.chargeShot, null);
+  run(1.2, true); g.health.dead = true; g.health.stunUntil = 1e9; run(0.2, false);
+  assert.equal(shots.length, 1); assert.equal(g.chargeShot, null, 'the dead let go');
+});

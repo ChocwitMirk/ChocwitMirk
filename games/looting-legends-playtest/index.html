@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.446 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.447 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7962,6 +7962,12 @@ const TRAINERS = [
 // v0.7.326 (Freddy: "the trainers trial should be a quest consisting of a few different things to do. (you must visit each
 // training yard in each town, completing a full round of training at each one"): a round is TRAIN_ROUND actions at every station
 const TRAIN_ROUND = 5;
+// L27: names on the map (game/automap.js), so you can find the towns people speak of: [area, name, middle (x, z)]
+const MAP_PLACES = [
+  ['lootalulu', 'Dwarven city', [27, -68]], ['lootalulu', 'Carlin', [-84, -221]], ['lootalulu', 'Svargrond', [-278, -184]], ['lootalulu', 'Venore', [-334, 2]], ['lootalulu', 'Darashia', [425, 97]],
+  ['lootalulu', 'Harbour', [-88, 276]],
+  ['newisland', 'Coastal city', [32, 178]], ['newisland', 'Pyramid bazaar', [-244, -17]], ['newisland', 'Rolling Hills', [5, -165]], ['newisland', 'Harbour', [71, 250]],
+];
 function trainerDef(name, town, colors) {
   return {
     name, town, outfit: 'knight', colors, noHolidayHat: true, muteSpeech: true,
@@ -7993,6 +7999,11 @@ NPCS['Registrar Quill'] = {
   greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
   farewell: 'Mind the paperwork, |PLAYERNAME|.', walkaway: 'Nobody ever reads the forms.',
   keywords: [
+    // L27: where the things are that he sends you to (from his desk: +x is east, +z is south)
+    { keywords: ['kyra', 'ship', 'harbour', 'harbor'], action: 'say', text: 'Kyra is the big island across the water. Its ship lies in our harbour, some 350 metres south of here and a little to the west. Look for Harbourmaster Tobias at the pier.', children: [] },
+    { keywords: ['grizzly', 'grizzly adams', 'adams', 'missions', 'mission', 'rolling hills'], action: 'say', text: 'Grizzly Adams, the hunter? He lives on top of the Rolling Hills on Kyra, about 400 metres north of its harbour. Ask him for a mission.', children: [] },
+    { keywords: ['trial', 'trainers', 'trainer', 'training', 'yards', 'yard'], action: 'say', text: 'Any trainer can set you the trial. Seven towns have a training yard. Brokk Ironfist\'s is here in the dwarven city. Carlin lies 200 metres north-west, Svargrond 350 west and a bit north, Venore 350 due west, and Darashia 400 east and a bit south, in the desert. The other two are on Kyra: the coastal city by the harbour, and the pyramid bazaar, 400 metres north-west of it. Your map has their names.', children: [] },
+    { keywords: ['gully', 'first mate'], action: 'say', text: 'Gully was first mate to Captain Seahorse. These days he drinks by the pier in Kyra\'s harbour.', children: [] },
     hqAsk('hq-reg', ['island', 'land', 'deed', 'settler', 'home', 'quest', 'house'], 'As you wish. The island will wait. Land is patient.'),
     { keywords: ['job', 'name'], action: 'say', text: 'I keep the land rolls of the crown: who owns what, and who may build where. Dull work, until someone wants an island.', children: [] },
   ],
@@ -8005,6 +8016,7 @@ NPCS['First Mate Gully'] = {
     hqAsk('hq-gully', ['chart', 'sea chart', 'map', 'quest', 'island', 'settler', 'deed', 'mission'], 'Then I\'ll keep my rum and my secrets.'),
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'trip'], 'Suit yourself. The sea\'s not going anywhere.'),
     { keywords: ['seahorse', 'captain'], action: 'say', text: 'The captain and I sailed every sea there is. He went back to ferrying young ones from the islands. I stayed here with my rum.', children: [] },
+    { keywords: ['grizzly', 'grizzly adams', 'adams', 'rolling hills'], action: 'say', text: 'Grizzly Adams? Up on top of the Rolling Hills, about 400 metres north of here. The caves are in the same hills.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'First mate, retired. I know a way through the reefs to an island nobody else can find without my old chart.', children: [] },
   ],
 };
@@ -8030,7 +8042,7 @@ NPCS['Harbourmaster Tobias'] = {
   ],
 };
 
-return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; } };
+return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get GEAR_SHOPS() { return GEAR_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; }, get MAP_PLACES() { return MAP_PLACES; } };
 })();
 
 // ===== app/sim/config.js
@@ -36882,7 +36894,7 @@ const ENTERABLE = new Set([
   'lootalulu_dara_house', 'lootalulu_dara_dome',
   'lootalulu_svarg_hut', 'lootalulu_svarg_longhouse',
 ]);
-const isEnterable = (id) => ENTERABLE.has(String(id || '').replace(/#\d+$/, ''));
+const isEnterable = (id) => ENTERABLE.has(String(id || '').replace(/#[\w-]+$/, ''));
 
 const T = 0.22;          // wall thickness
 const DOOR_H = 2.1;      // doorway height at least (the hero is 1.7 m)
@@ -37087,7 +37099,7 @@ function build(key, parts) {
       }
       continue;   // something else in the doorway: left out
     }
-    kept.push(it.p); collide.push(it.p);
+    kept.push(it.p); if (!it.p.deco) collide.push(it.p);   // deco: window frames and beams, nothing to bump into
   }
 
   // steps up to the doorway when its sill is higher than one stride above the ground the house stands on
@@ -37141,7 +37153,9 @@ function build(key, parts) {
   walls.push(slab(1, hi[1] - T, hi[1]));                       // ceiling
   walls.push(slab(1, lo[1], lo[1] + 0.04));                   // floor
   const fits = uvFits(body.p);
-  kept.push({ geo: boxesGeometry(walls, fits), mat: body.p.mat, rel: new THREE.Matrix4(), cast: true, house: true });
+  const shell = boxesGeometry(walls, fits);
+  if (body.p.cover) body.p.cover(shell);   // the Tibia wall texture, planks on the floor and the ceiling
+  kept.push({ geo: shell, mat: body.p.mat, rel: new THREE.Matrix4(), cast: true, house: true });
   for (const w of walls) collide.push({ geo: boxesGeometry([w], null), rel: new THREE.Matrix4() });
 
   // inside: the floor is the highest thin slab near the bottom, the ceiling the lowest one above head height
@@ -37217,6 +37231,190 @@ function furnish(key, R, collide) {
 return { get ENTERABLE() { return ENTERABLE; }, get isEnterable() { return isEnterable; }, get openHouse() { return openHouse; }, get houses() { return cache; } };
 })();
 
+// ===== app/view/tibia-houses.js
+__M["app/view/tibia-houses.js"] = (() => {
+// 2026-12-23 (CM: "Im also seeing houses that dont loook like they belong on the kyra island. Please make sure all the houses are
+// using the textures we build from the tibia game"): the 19 "Town House" models in Kyra's coastal city were plain white boxes
+// with a bright blue roof. They are drawn here with the wall textures made after Tibia's (CM.WallTex, the ones on the houses
+// next to them): a ground floor of stone, brick, sandstone or limestone, a storey of framework or the same stone on top,
+// timber beams, barred windows and a shingle roof. Same place, same size, same doorway, so the map file doesn't change.
+// The flat roofs of the other houses were one 2 m floor tile stretched over the whole house; they get the texture at its real size.
+
+const LAYERS = ['stone', 'brick', 'ruin', 'wood', 'logs', 'frame', 'sandstone', 'limestone'];   // the order of CM.WallTex.ids
+const FLAT = { stone: 0x6b6968, brick: 0x6e3f36, wood: 0x7a4a12, frame: 0xe4d2b0, sandstone: 0xc0a35c, limestone: 0x9a8058 };   // until the textures are ready
+const LOOKS = {
+  stone:     { low: 'stone', high: 'frame', roof: 0x8f3a2c },
+  brick:     { low: 'brick', high: 'frame', roof: 0x4a5360 },
+  sandstone: { low: 'sandstone', high: 'sandstone', roof: 0x8f3a2c },
+  limestone: { low: 'limestone', high: 'frame', roof: 0x6b4228 },
+  redbrick:  { low: 'brick', high: 'brick', roof: 0x6b4228 },
+};
+const NAMES = Object.keys(LOOKS);
+const TOWN = 'struct.house_city', TOWN_SCALE = 1.2;   // the size it's placed at, so a block is as big as on the houses beside it
+
+/** Which look a placed object gets, or '' to be drawn as it is. all: the objects placed around it. */
+function houseSkin(o, all) {
+  if (o.assetId === TOWN) return NAMES[(((Math.round(o.position[0] / 19) + 2 * Math.round(o.position[2] / 19)) % 5) + 5) % 5];
+  if (o.assetId === 'kit.floor.stone' && /House Roof$|^Safehouse Roof$/.test(o.name || '')) {
+    let best = 12, mat = 'stone';
+    for (const w of all) {
+      const m = /^kit\.wall\.(\w+)$/.exec(w.assetId);
+      if (!m) continue;
+      const d = Math.hypot(w.position[0] - o.position[0], w.position[2] - o.position[2]);
+      if (d < best) { best = d; mat = m[1]; }
+    }
+    return ['roof', mat === 'sandstone' || mat === 'limestone' ? 'limestone' : 'stone', Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
+  }
+  return '';
+}
+
+/** Collects faces: positions, normals, colours and wall texture coordinates (u, v, layer + 1, shade; one texture is 2 m). */
+class Faces {
+  constructor(k = 1) { this.k = k / 2; this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; }
+  /** a, b, c, d go round the face; out: any vector on the side it is seen from. d may be left out (a triangle). */
+  face(pts, out, hex, layer, shade = 1) {
+    const [a, b, c] = pts.map((q) => new THREE.Vector3(...q)), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    if (n.dot(new THREE.Vector3(...out)) < 0) { pts = pts.slice().reverse(); n.negate(); }
+    const base = this.p.length / 3, col = new THREE.Color(hex), L = layer ? LAYERS.indexOf(layer) + 1 : 0;
+    for (const [x, y, z] of pts) {
+      this.p.push(x, y, z); this.n.push(n.x, n.y, n.z); this.c.push(col.r * shade, col.g * shade, col.b * shade);
+      const [u, v] = Math.abs(n.y) > 0.7 ? [x, z] : Math.abs(n.x) > 0.7 ? [z, y] : [x, y];
+      this.t.push(u * this.k, v * this.k, L, 1);
+    }
+    this.i.push(base, base + 1, base + 2); if (pts.length > 3) this.i.push(base, base + 2, base + 3);
+  }
+  box(x0, y0, z0, x1, y1, z1, hex, layer) {
+    const P = (x, y, z) => [x ? x1 : x0, y ? y1 : y0, z ? z1 : z0];
+    for (const [q, o] of [
+      [[P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], [0, 0, 1]], [[P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], [0, 0, -1]],
+      [[P(1, 0, 0), P(1, 0, 1), P(1, 1, 1), P(1, 1, 0)], [1, 0, 0]], [[P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)], [-1, 0, 0]],
+      [[P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], [0, 1, 0]], [[P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)], [0, -1, 0]],
+    ]) this.face(q, o, hex, layer);
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('cmWall', new THREE.Float32BufferAttribute(this.t, 4));
+    g.setIndex(this.i);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    return g;
+  }
+}
+
+/** Put a wall texture on the shell that openHouse makes (four walls, a floor and a ceiling). */
+function coverShell(geo, layer) {
+  const n = geo.attributes.normal, p = geo.attributes.position, T = [], C = [], k = TOWN_SCALE / 2;
+  for (let i = 0; i < p.count; i++) {
+    const flat = Math.abs(n.getY(i)) > 0.7, mat = flat ? 'wood' : layer, c = new THREE.Color(FLAT[mat]);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    T.push((Math.abs(n.getX(i)) > 0.7 ? z : x) * k, (flat ? z : y) * k, LAYERS.indexOf(mat) + 1, 1);
+    C.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('cmWall', new THREE.Float32BufferAttribute(T, 4));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+}
+
+const BEAM = 0x5e3820, BEAM_D = 0x4a2b17, GLASS = 0x2c4458, SILL = 0x77736e;
+const HX = 3, HZ = 2.5, H1 = 2.6, H2 = 5, J = 0.12;   // half sizes, the two storeys' tops, how far the upper storey stands out
+
+/** A window on a wall: side 'z' or 'x', sign +1/-1, face: how far out the wall is, t: along the wall, y: its sill. */
+function windowOn(F, side, sign, face, t, y, w = 0.8, h = 0.9) {
+  const put = (t0, y0, t1, y1, out, hex) => {
+    const a = sign * (face - 0.02), b = sign * (face + out), lo = Math.min(a, b), hi = Math.max(a, b);
+    if (side === 'z') F.box(t0, y0, lo, t1, y1, hi, hex); else F.box(lo, y0, t0, hi, y1, t1, hex);
+  };
+  const l = t - w / 2, r = t + w / 2, e = 0.07;
+  put(l, y, r, y + h, 0.015, GLASS);
+  put(l - e, y, l, y + h, 0.06, BEAM_D); put(r, y, r + e, y + h, 0.06, BEAM_D); put(l - e, y + h, r + e, y + h + e, 0.06, BEAM_D);
+  put(t - 0.025, y, t + 0.025, y + h, 0.04, BEAM_D); put(l, y + h / 2 - 0.025, r, y + h / 2 + 0.025, 0.04, BEAM_D);
+  put(l - 0.12, y - 0.08, r + 0.12, y, 0.12, SILL);
+}
+
+function townHouse(look, mat) {
+  const L = LOOKS[look], part = (F, more) => ({ geo: F.geometry(), mat, rel: new THREE.Matrix4(), glow: false, cast: true, ...more });
+  const parts = [];
+  // the ground floor's block: openHouse makes walls of it and cuts the doorway
+  const body = new Faces(TOWN_SCALE); body.box(-HX, 0, -HZ, HX, H1, HZ, FLAT[L.low], L.low);
+  parts.push(part(body, { cover: (g) => coverShell(g, L.low) }));
+  const door = new Faces(); door.box(-0.55, 0, HZ - 0.03, 0.55, 2.1, HZ + 0.06, 0x7a4a24);
+  for (const x of [-0.28, 0, 0.28]) door.box(x - 0.012, 0.02, HZ - 0.035, x + 0.012, 2.08, HZ + 0.065, BEAM_D);
+  for (const y of [0.35, 1.65]) door.box(-0.5, y, HZ - 0.04, 0.5, y + 0.09, HZ + 0.075, 0x3a3a40);
+  door.box(0.4, 1.0, HZ - 0.08, 0.47, 1.07, HZ + 0.11, 0xc9a43a);
+  parts.push(part(door));
+  // ground floor details, left and right of the door (nothing in front of the doorway)
+  for (const s of [-1, 1]) {
+    const F = new Faces();
+    windowOn(F, 'z', 1, HZ, s * 1.8, 1.05); windowOn(F, 'z', -1, HZ, s * 1.5, 1.05); windowOn(F, 'x', s, HX, 0, 1.05);
+    F.box(...(s < 0 ? [-0.67, 0, HZ - 0.02, -0.55] : [0.55, 0, HZ - 0.02, 0.67]), 2.1, HZ + 0.07, BEAM_D);
+    parts.push(part(F, { deco: true }));
+  }
+  const lintel = new Faces(); lintel.box(-0.75, 2.1, HZ - 0.02, 0.75, 2.26, HZ + 0.1, BEAM_D);
+  parts.push(part(lintel, { deco: true }));
+  // the upper storey, its beams and windows, the gables, the roof and the chimney
+  const U = new Faces(TOWN_SCALE), X = HX + J, Z = HZ + J, framed = L.high === 'frame';
+  U.box(-X, H1, -Z, X, H2, Z, FLAT[L.high], L.high);
+  const beam = (x0, y0, z0, x1, y1, z1) => U.box(x0, y0, z0, x1, y1, z1, BEAM);
+  const o = 0.035, b = 0.16;
+  beam(-X - o, H1, -Z - o, X + o, H1 + b, Z + o); beam(-X - o, H2 - b, -Z - o, X + o, H2, Z + o);
+  if (framed) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (X - b / 2), z = sz * (Z - b / 2); beam(x - b / 2 - o, H1, z - b / 2 - o, x + b / 2 + o, H2, z + b / 2 + o); }
+    for (const x of [-0.75, 0.75]) beam(x - 0.07, H1, -Z - o, x + 0.07, H2, Z + o);
+    for (const z of [-0.95, 0.95]) beam(-X - o, H1, z - 0.07, X + o, H2, z + 0.07);
+  }
+  for (const s of [-1, 1]) { windowOn(U, 'z', s, Z, -1.8, 3.35); windowOn(U, 'z', s, Z, 1.8, 3.35); windowOn(U, 'x', s, X, 0, 3.35); }
+  const EX = X + 0.35, EZ = Z + 0.4, RIDGE = 6.95, slope = (RIDGE - H2) / Z, eave = H2 - 0.4 * slope;   // the roof meets the top of the wall
+  for (const s of [-1, 1]) {
+    U.face([[s * X, H2, -Z], [s * X, H2, Z], [s * X, RIDGE, 0]], [s, 0, 0], FLAT[L.high], L.high);
+    if (framed) beam(s * X - 0.04, H2, -0.08, s * X + 0.04, RIDGE - 0.1, 0.08);
+    // shingles in overlapping rows
+    const rows = 11, cols = 18, at = (r) => [s * EZ * (1 - r / rows), eave + (RIDGE - eave) * (r / rows)];
+    for (let r = 0; r < rows; r++) {
+      const [z0, y0] = at(r), [z1, y1] = at(r + 1), up = 0.075;
+      for (let c = 0; c < cols; c++) {
+        const w = 2 * EX / cols, off = r % 2 ? w / 2 : 0, x0 = Math.max(-EX, -EX + c * w - off), x1 = c === cols - 1 ? EX : -EX + (c + 1) * w - off;
+        const h = Math.sin((c + 1) * 12.99 + r * 78.23 + s * 3.7) * 43758.5453, shade = 0.72 + 0.42 * (h - Math.floor(h));
+        U.face([[x0, y0 + up, z0], [x1 - 0.012, y0 + up, z0], [x1 - 0.012, y1 + 0.02, z1], [x0, y1 + 0.02, z1]], [0, 1, s * 0.5], L.roof, null, shade);
+        U.face([[x0, y0 - 0.02, z0], [x1, y0 - 0.02, z0], [x1, y0 + up, z0], [x0, y0 + up, z0]], [0, 0, s], L.roof, null, 0.38);
+      }
+    }
+    // boards along the gables' edges
+    for (const x of [-EX, EX]) {
+      const g = Math.sign(x), y = (z) => RIDGE - Math.abs(z) * (RIDGE - eave) / EZ;
+      U.face([[x, y(EZ) - 0.16, s * EZ], [x, y(0) - 0.16, 0], [x, y(0) + 0.08, 0], [x, y(EZ) + 0.08, s * EZ]], [g, 0, 0], BEAM_D);
+    }
+  }
+  U.box(-EX, RIDGE - 0.02, -0.1, EX, RIDGE + 0.1, 0.1, L.roof);
+  U.box(1.5, 5.6, -1.5, 2.2, 7.3, -0.9, FLAT[L.low], L.low); U.box(1.42, 7.3, -1.58, 2.28, 7.42, -0.82, SILL);
+  parts.push(part(U));
+  return parts;
+}
+
+/** A flat roof of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
+function flatRoof(layer, sx, sz, mat) {
+  const F = new Faces(); F.box(-1, 0, -1, 1, 0.04, 1, FLAT[layer], layer);
+  const g = F.geometry(), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.cmWall;
+  for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > 0.7) t.setXY(i, p.getX(i) * sx / 2, p.getZ(i) * sz / 2); else t.setZ(i, 0);
+  return [{ geo: g, mat, rel: new THREE.Matrix4(), glow: false, cast: true }];
+}
+
+const made = new Map();
+/** The parts of a model in the look houseSkin chose, or null (then it's drawn as before). */
+function skinParts(lib, id, skin) {
+  const key = id + '#' + skin;
+  if (made.has(key)) return made.get(key);
+  let mat = null, out = null;
+  const kit = lib.assets.template('kit.wall.stone');   // the building kit's material: it carries the wall textures
+  if (kit) kit.traverse((n) => { if (n.isMesh && !mat) mat = n.material; });
+  if (mat) { const r = skin.split('-'); out = r[0] === 'roof' ? flatRoof(r[1], r[2] / 100, r[3] / 100, mat) : townHouse(skin, mat); }
+  made.set(key, out);
+  return out;
+}
+
+return { get houseSkin() { return houseSkin; }, get skinParts() { return skinParts; } };
+})();
+
 // ===== app/view/editor-objects.js
 __M["app/view/editor-objects.js"] = (() => {
 // Objects placed in the World Editor (trees, rocks, cliffs, plants, castle and bridge kit, waterfalls...), drawn with
@@ -37228,6 +37426,7 @@ __M["app/view/editor-objects.js"] = (() => {
 const { installEditorLibrary, EDITOR_LIBRARY_VERSION } = __M["app/view/editor-library.js"];
 const { mergeParts } = __M["app/view/cull.js"];
 const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354: town houses you can go inside
+const { houseSkin, skinParts } = __M["app/view/tibia-houses.js"];   // Kyra's houses in the Tibia wall textures
 
 let CM = null;
 const failed = [];
@@ -37408,8 +37607,9 @@ function attachEditorObjects(world, group) {
   if (part === down) holder.userData.keep = true; else holder.userData.surface = true;
   group.add(holder);
   const byAsset = new Map();
-  for (const o of part) { if (!byAsset.has(o.assetId)) byAsset.set(o.assetId, []); byAsset.get(o.assetId).push(o); }
-  for (const [id, objs] of byAsset) {
+  for (const o of part) { const skin = houseSkin(o, part), k = skin ? o.assetId + '#' + skin : o.assetId; if (!byAsset.has(k)) byAsset.set(k, []); byAsset.get(k).push(o); }
+  for (const [key, objs] of byAsset) {
+    const [id, skin] = key.split('#');
     const def = lib.assets.get(id);
     try {
       // v0.7.279: rivers from the editor's River brush are drawn like waterfalls (shape in their metadata)
@@ -37440,7 +37640,8 @@ function attachEditorObjects(world, group) {
         if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true;
         else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), glow: !!(n.material && n.material.userData && n.material.userData.noShadow), cast: n.castShadow !== false });
       });
-      const house = !odd && parts.length ? openHouse(id, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
+      if (skin) parts = skinParts(lib, id, skin) || parts;   // see view/tibia-houses.js
+      const house = !odd && parts.length ? openHouse(key, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
       if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
       if (ROCKS.test(id) && !odd && parts.length) settleRocks(world, objs, mats, parts);   // v0.7.365
@@ -37938,6 +38139,20 @@ function caveMouth(o, world) {
   return g;
 }
 
+// 2026-12-23 (CM: "some of the boats look like they have water inside of them"): a rowboat is an open shell that floats with its
+// floor under the sea's surface, and the sea is one flat sheet, so the sheet showed inside the boat. An unseen lid lies across
+// the rim. It is drawn after everything solid (what's in the boat shows as before) and before the sea, and only fills the
+// depth buffer, so the sea isn't drawn where you look into the boat. Model space: { y: the rim's height, rx, rz: its half sizes }.
+const OPEN_BOATS = { lootalulu_rowboat: { y: 0.42, rx: 0.72, rz: 1.75 }, newisland_rowboat: { y: 0.42, rx: 0.72, rz: 1.75 } };
+const LID_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+function boatLids(lib, mats) {
+  const b = OPEN_BOATS[lib]; if (!b) return null;
+  const im = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(b.rx, 1, b.rz).translate(0, b.y, 0), LID_MAT, mats.length);
+  mats.forEach((m, i) => im.setMatrixAt(i, m));
+  im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.renderOrder = 1; im.raycast = () => {}; im.name = lib + ' lid';
+  return im;
+}
+
 /** Draw meta.libraryObjects of the current area (async: packs load in the background). Resolves to { drawn, missing }. */
 async function attachLibraryObjects(world, group) {
   const map = world && (world.rook || world.home), M = map && map.meta;
@@ -37979,6 +38194,7 @@ async function attachLibraryObjects(world, group) {
           holder.add(im);
         }
       }
+      const lids = boatLids(lib, mats); if (lids) holder.add(lids);   // the sea stays out of rowboats
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
       // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
       const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
@@ -41044,7 +41260,7 @@ class KillingInTheNameOf {
       if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
       const b = both(m);
       if (!this.s.active) return { text: `I have a mission for you to kill ${b.text}, do you accept?`, voice: ['grizzly_mission_kill', ...b.voice, 'grizzly_accept'], ask: true };
-      return { text: `Did you kill ${b.text}?`, voice: ['grizzly_did_you_kill', ...b.voice], ask: true };
+      return { text: `Did you kill ${b.text}?`, voice: ['grizzly_did_you_kill', ...b.voice], ask: true, note: this.progress() };
     }
     if (step === 'no') return { text: 'Ok then.', voice: ['grizzly_ok_then'] };
     if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
@@ -43622,7 +43838,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.446';   // v0.7.446: weathered rocks, ground plants and walk-in cave mouths, more of single player online (L26), and less memory
+const VERSION = '0.7.447';   // v0.7.447: Kyra's houses in the Tibia textures, dry rowboats, quests that tell you more (L27), a Ranger keeps his shot (L32)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -44970,6 +45186,14 @@ class Automap {
       if (si < 0 || sj < 0 || si >= Lv.w || sj >= Lv.h || !Lv.seen[sj * Lv.w + si]) continue;
       const qx = Math.round((m.x - cx) * scale + W / 2), qz = Math.round((m.z - cz) * scale + Hh / 2), r = Math.max(2, Math.round(scale * 0.9));
       ctx.fillStyle = m.color; ctx.fillRect(qx - r, qz - r, r * 2, r * 2);
+    }
+    // L27: the names of towns and harbours, also where you haven't been yet (paler), so you can find what people speak of
+    if (!cave) for (const p of this.places || []) {
+      const qx = Math.round((p.x - cx) * scale + W / 2), qz = Math.round((p.z - cz) * scale + Hh / 2);
+      if (qx < -60 || qz < -10 || qx > W + 60 || qz > Hh + 10) continue;
+      const si = Math.floor((p.x - A.map.x0) / SEEN_CELL), sj = Math.floor((p.z - A.map.z0) / SEEN_CELL), been = !!A.surf.seen[sj * A.surf.w + si];
+      ctx.font = '700 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000'; ctx.strokeText(p.name, qx, qz); ctx.fillStyle = been ? '#ffe9b0' : '#a89a78'; ctx.fillText(p.name, qx, qz);
     }
     // v0.7.156: pins that always show (your body: a skull and crossbones until it rots away); off the edge they sit at the edge
     for (const pin of (typeof this.pins === 'function' ? this.pins() : []) || []) {
@@ -48422,7 +48646,7 @@ return { get OnlineLogin() { return OnlineLogin; } };
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
+const { NPCS, TOWN_SHOPS, GEAR_SHOPS, TRAINERS, TRAIN_ROUND, MAP_PLACES } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
 // ---------------------------------------------------------------- training yards
 // v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
 // how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
@@ -48552,7 +48776,7 @@ const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/g
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
 const { underground } = __M["app/sim/levels.js"];
-const { NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill } = __M["app/data/capture.js"];
+const { NET, TRAINING_NET, SOUL_SHARD, DEAD_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill, NET_JOB_RATS } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
 const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
 const { BankTalk, BANKERS } = __M["app/game/bank.js"];
@@ -52364,6 +52588,19 @@ const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE
 const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
 const readyToLeave = () => LEAVE_CLASSES.some((k) => inv.hasLegend(k) && levelFor(inv.data.legends[k].exp || 0) >= LEAVE_LEVEL);
 const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
+// L27: the jobs you said yes to that count something: the Captain's rats, Grizzly's missions and the trainers' trial
+function jobRows() {
+  const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
+  if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
+  if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}.`]);
+  if (t.q === 'active') {
+    const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
+    const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
+    rows.push([`The trainers' trial: ${all.length - left.length} of ${all.length} yards`, left.length ? `Each station ${TRAIN_ROUND} times. Yards left: ${left.map(yard).join(', ')}.` : 'All yards done. Go to any trainer for your two hours of training.']);
+  }
+  return rows;
+}
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5${voyageQuest.rats < 3 ? '. ' + RAT_HINT : ''}`;
   return [
@@ -52372,6 +52609,7 @@ function questRows() {
       ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the starter island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
     ]),
     ...hqRows(),
+    ...jobRows(),
     // v0.7.417: once you have a class, it says who can change it
     classKey() !== 'none' ? ['Your class', `You are a ${(LEGENDS.find((l) => l.key === classKey()) || { name: 'Human' }).name}. The Oracle can change your class: she stands on your Home Island and in every town.`]
       : ['Choose a class', classOpen() ? 'Unlocked. Talk to the Oracle on your Home Island or in any town.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
@@ -54789,7 +55027,7 @@ function hqTalk(npc, topic) {
       if (!yes) return { ask: true, text: 'Land, you say? Every hill here has an owner. But there is one island west of here, uncharted, that the crown will deed to a settler who proves themselves. Will you hear what it takes?' };
       s.step = 1; done();
       spellFx.text(chestPos(2.1), '+1 quest point', '#ffe27a', { h: 0.18 });
-      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. (Quest point earned.)` };
+      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. Ask me about Kyra, Grizzly Adams or the trial if you don't know the way. (Quest point earned.)` };
     }
     if (s.step === 1) {
       const need = [];
@@ -56059,6 +56297,7 @@ function attachWorldSystems(key) {
   grinder.attach(world, areaGroup, key, null);
   stash = null;                                                   // a storage chest you build will become the stash
   oracle = null;
+  automap.places = MAP_PLACES.filter(([area]) => area === key).map(([, name, [x, z]]) => ({ name, x, z }));   // L27
   caveWays = []; automap.marks = [];                             // v0.7.113: the cave entrances of the area before
   placeCaveWays();
   try { placeDoorways(); placeKazChests(); } catch (e) { console.warn('doorways and chests', e); }   // v0.7.369
@@ -61853,8 +62092,10 @@ function frameBody(now) {
       if (chargeShot.kind === 'bow') chargeShot.target = lockTarget() || spellTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
     }
     if (chargeShot) {
-      if (f.attackHeld) {
-        chargeShot.t += real; const pw = chargePower();
+      // L32: let go while a hard blow has you reeling, and the string stays back until you stand again. It used to throw the draw away:
+      // a Knight's combo ends in a hard blow every 0.8 s, so a Ranger next to him hardly got an arrow off
+      if (f.attackHeld || (!health.dead && now < health.stunUntil)) {
+        if (f.attackHeld) chargeShot.t += real; const pw = chargePower();
         chargeMeter(pw);
         if (pw >= 1) rig.kick(0.4 + Math.random() * 0.12);   // fully wound up: a little tremble (about 1 cm; a hard landing is 1.0)
       } else if (chargeShot.kind === 'spear') {
