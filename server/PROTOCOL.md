@@ -99,6 +99,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 |---|---|---|---|
 | client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
 | server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `summon?` | This creature is that player's pet, and whether they're riding it. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
+| server → client | `soul` | `nid`, `id?`, `kind?`, `x?`, `y?`, `z?`, `secs`, `taken?` | The body of your dead pet lies there for `secs` more seconds: sent when you come back to the area. `secs: 0`, to everyone in the area: it is gone (`taken`: a soul shard took its soul) |
 
 - `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
   and that it is a small creature in red health.

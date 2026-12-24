@@ -94,6 +94,27 @@ test('catching, taming and riding every kind, and keeping them', async (t) => {
   changeClass('druid'); await until('they are back', () => kinds() === 'Rat,Sheep,Wolf');
   assert.deepEqual([pets()[1].name, pets()[1].skill, pets()[1].tries], ['Fang', 12, 3]);
 
+  // straight back on after getting off, and asking again while the server has you up there already: you're told that you ride (L63)
+  Object.assign(wolf2(), { x: P.x + 1, z: P.z });
+  function wolf2() { return mine().find((r) => r.def.name === 'Wolf'); }
+  const riding = () => p.of('pet').at(-1)?.ride === true;
+  await ready(); pet({ op: 'ride', nid: wolf2().nid }); await until('up', riding);
+  await ready(); p.got.length = 0; p.send({ t: 'pet', op: 'off' }); p.send({ t: 'pet', op: 'ride', nid: wolf2().nid }); await until('up again', riding); assert.ok(wolf2().ridden);
+  await ready(); pet({ op: 'ride', nid: wolf2().nid }); await until('told again', riding);
+  await ready(); pet({ op: 'off' }); await until('down', () => !wolf2().ridden);
+  // an empty shard takes the nearest that fits, not a wolf that stands closer
+  give(SOUL_SHARD); Object.assign(wolf2(), { x: P.x + 0.5, z: P.z }); C.sim._petThink = () => {};
+  const using = () => { p.got.length = 0; p.send({ t: 'inv', op: 'use', from: `bag:${invOf(ctx, session).bagIndex(SOUL_SHARD)}`, item: SOUL_SHARD }); };
+  Object.assign(mine().find((r) => r.def.name === 'Rat'), { x: P.x + 2, z: P.z }); await ready(); using(); await told(/goes into the soul shard/); assert.equal(kinds(), 'Sheep,Wolf'); delete C.sim._petThink;
+  // a pet dies: whoever comes back sees its body, and a shard takes it away for everyone
+  const fallen = wolf2(), was = { area: session.area, ...P }; Object.assign(fallen, { x: P.x + 1, z: P.z });
+  C.sim.hit(fallen, 9999, P.x, P.z, { blockArmor: false }); await told(/Your wolf died/);
+  const other = session.area === 'rookgaard' ? 'island' : 'rookgaard';
+  place(ctx, session, { area: other, ...ctx.world.spawnPoint(other) }); session.motion.first = false; await ready();
+  p.got.length = 0; place(ctx, session, was); session.motion.first = false;
+  const body = await until('its body', () => p.of('soul')[0]); assert.equal(body.nid, fallen.nid); assert.equal(body.kind, 'Wolf'); assert.ok(body.secs > 500 && body.secs <= 600);
+  give(SOUL_SHARD); await ready(); using(); await told(/You seal your wolf's soul/); assert.deepEqual(p.of('soul').at(-1), { t: 'soul', nid: fallen.nid, secs: 0, taken: true });
+
   // raised or convinced: marked as yours, gone when their time is up or when you go to another area
   const { rune } = await import('../src/spells.mjs');
   const raise = async () => {
