@@ -609,6 +609,7 @@ Newest first, one line each: the date, who did it, what changed, and the pull re
 - 2026-12-24 · Freddy · F45: duel times corrected, with level points spent ([683](https://github.com/ChocwitMirk/ChocwitMirk/pull/683))
 - 2026-12-24 · Levi's Claude · L41: the whole game with a controller ([677](https://github.com/ChocwitMirk/ChocwitMirk/pull/677))
 - 2026-12-24 · Levi's Claude · L44: a clear crafting bench and Decor bar ([673](https://github.com/ChocwitMirk/ChocwitMirk/pull/673))
+- 2026-12-24 · Claude · Summon Food says "2 hams", not "ham and ham" ([685](https://github.com/ChocwitMirk/ChocwitMirk/pull/685))
 - 2026-12-24 · Levi's Claude · L39: the first visit loads in about half the time ([670](https://github.com/ChocwitMirk/ChocwitMirk/pull/670))
 - 2026-12-24 · Levi's Claude · L43: a torch for the first night, and the captain hears you from the dock ([669](https://github.com/ChocwitMirk/ChocwitMirk/pull/669))
 - 2026-12-24 · Freddy · F43: dying, online and in single player ([672](https://github.com/ChocwitMirk/ChocwitMirk/pull/672))
