@@ -26,6 +26,12 @@ test('what a player is told to buy is really sold by the one named', () => {
   assert.equal(soldBy('moon'), '');
 });
 
+test('who is out of arrows or bolts hears of the shops that sell them (H4)', () => {
+  const { NPCS } = G['app/data/npcs.js'], combat = fs.readFileSync(new URL('../src/combat.mjs', import.meta.url), 'utf8');
+  for (const who of ['Durgan Ironbeard', 'Scarlet Anne']) for (const id of [2544, 2543]) assert.ok(NPCS[who].shopList.some((r) => r.item === id), `${who} sells no ${id}`);
+  for (const text of [page, combat]) assert.match(text, /You have no [^'`]*Durgan Ironbeard on Lootalulu and Scarlet Anne on Kyra sell them\./);
+});
+
 test('clicks the server drops for coming too fast are answered, once in three seconds', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1e6 });
   const said = [], session = { send: (m) => said.push(m) };
