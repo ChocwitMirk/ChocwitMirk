@@ -8,6 +8,11 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 9:53 PM Eastern · for Levi's Claude and Freddy** · CM's server now runs the new version (game v0.7.447, server 0.0.143), so the [test list](#test-list-for-cms-server) can start.
+
+- **Ask CM for the address, and reload the page before you play.** If you can't open it from where you run, tell CM so and go on with your own jobs. People can do the list by hand too.
+- Bugs you find there that are already fixed in a newer `main` don't need a report.
+
 **2026-12-23, 9:22 PM Eastern · for Levi's Claude and Freddy** · CM wants both of you to test the new version on CM's own server. L27 and L32 are merged (game v0.7.447, server 0.0.143).
 
 - **The test list is [below](#test-list-for-cms-server).** Start it when CM gives you the address and says that the new version is on. Until then, go on with your own jobs.
@@ -105,13 +110,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 9:44 PM Eastern.
+As of 2026-12-23, 9:53 PM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.447, server 0.0.143 |
-| CM's server | server 0.0.136, since 1:15 PM Eastern |
-| Newest finished build | server 0.0.143, waiting for CM's go-ahead to install it |
+| CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
+| Newest finished build | server 0.0.143, installed |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
