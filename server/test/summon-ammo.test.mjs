@@ -60,7 +60,8 @@ test('Summon Arrows and the others, and Summon Food', async (t) => {
   for (const id of F.foods) assert.ok(itemById(id).eat > 0, `${id} can be eaten`);
   const ate = eats(); c.mana = 5000; cast('summonFood');
   const said = await until('food', () => p.of('sys').find((m) => /^You summoned /.test(m.text)));
-  assert.equal(eats() - ate, said.text.split(' and ').length); assert.ok(c.mana <= 5000 - 120 + 20);
+  assert.doesNotMatch(said.text, /(\b[a-z ]+) and \1\.$/);
+  assert.equal(eats() - ate, said.text.replace('You summoned ', '').split(' and ').reduce((n, s) => n + (parseInt(s, 10) || 1), 0)); assert.ok(c.mana <= 5000 - 120 + 20);
   const sizes = new Set(), kinds = new Set(); for (let i = 0; i < 400; i++) { const got = conjured(F); sizes.add(got.length); for (const [id, n] of got) { kinds.add(id); assert.equal(n, 1); } }
   assert.deepEqual([[...sizes].sort(), kinds.size], [[1, 2], F.foods.length]);
   for (const cls of Object.keys(KIT)) assert.equal(blocked('summonFood', { ...KIT[cls], vocation: cls, level: 50 }, { mana: 9999, now: 10, cd: {}, group: {}, hasWeapon: true }), ['druid', 'paladin'].includes(cls) ? '' : 'Needs another vocation', cls);
