@@ -1,10 +1,12 @@
 // Runs a whole server on a free port, with small stand-in pieces and a stand-in game folder.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { parseConfig } from '../src/config.mjs';
@@ -119,6 +121,35 @@ test('the game page says it came from a server, zipped or not', withServer({}, a
     assert.match(await r.text(), /<head><meta name="ll-server" content="here"><title>/);
     assert.equal((await fetch(s.url, { headers: { 'If-None-Match': r.headers.get('etag') } })).status, 304);
   }
+}));
+
+test('models go zipped, and an update that leaves a file as it was does not make anyone load it again (L39)', withServer({}, async (s) => {
+  const model = Buffer.from('glTF' + 'the same points again and again '.repeat(500)), packed = zlib.gzipSync(crypto.randomBytes(5000)), file = path.join(gameDir, 'm.glb');
+  fs.writeFileSync(file, model); fs.writeFileSync(path.join(gameDir, 'packed.bin'), packed);
+  const get = (name, h = {}) => fetch(`${s.url}/${name}`, { headers: { 'Accept-Encoding': 'gzip', ...h } });
+  const r = await get('m.glb');
+  assert.equal(r.headers.get('content-encoding'), 'gzip');
+  assert.ok(+r.headers.get('content-length') < model.length / 5);
+  assert.match(r.headers.get('vary'), /accept-encoding/i);
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()), model);
+  const plain = await get('m.glb', { 'Accept-Encoding': 'identity' });
+  assert.equal(plain.headers.get('content-encoding'), null);
+  assert.deepEqual(Buffer.from(await plain.arrayBuffer()), model);
+  assert.notEqual(plain.headers.get('etag'), r.headers.get('etag'), 'other bytes, another name');
+  const done = await get('packed.bin');
+  assert.equal(done.headers.get('content-encoding'), null, 'zipping it twice saves nothing');
+  assert.deepEqual(Buffer.from(await done.arrayBuffer()), packed);
+  const part = await get('m.glb', { Range: 'bytes=0-3' });
+  assert.deepEqual([part.status, part.headers.get('content-encoding'), await part.text()], [206, null, 'glTF']);
+  const other = await get('m.glb', { Range: 'bytes=0-3', 'If-Range': '"an older one"' });
+  assert.equal(other.status, 200); assert.equal((await other.arrayBuffer()).byteLength, model.length);
+
+  const again = () => get('m.glb', { 'If-None-Match': r.headers.get('etag') });
+  fs.utimesSync(file, new Date(1e12), new Date(1e12)); // a new build: the same model with a new date
+  assert.equal((await again()).status, 304);
+  fs.writeFileSync(file, Buffer.concat([model, Buffer.from('!')]));
+  const changed = await again();
+  assert.equal(changed.status, 200); assert.equal((await changed.arrayBuffer()).byteLength, model.length + 1);
 }));
 
 test('part of a file', withServer({}, async (s) => {
