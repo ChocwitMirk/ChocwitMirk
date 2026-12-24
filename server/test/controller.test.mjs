@@ -1,0 +1,60 @@
+// L41: playing with a controller: moving over buttons and boxes, the letter board, and buttons that do two things.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+
+const { modules } = loadGameModules(), page = fs.readFileSync(GAME_PAGE, 'utf8');
+const { nextBox, PadPresses, boardStep, boardKey } = modules['app/ui/pad-ui.js'], { Input, PAD } = modules['app/input/input.js'];
+
+const pad = (names = [], axes = [0, 0, 0, 0]) => ({ connected: true, mapping: 'standard', id: 'pretend', axes, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: names.some((n) => PAD[n] === i), value: 0 })) });
+
+test('the ring goes from box to box as they lie on the screen', () => {
+  //  name / password / three buttons in a row, as in the login
+  const B = [{ x: 0, y: 0, w: 300, h: 30 }, { x: 0, y: 50, w: 300, h: 30 }, { x: 0, y: 100, w: 90, h: 30 }, { x: 100, y: 100, w: 90, h: 30 }, { x: 200, y: 100, w: 90, h: 30 }];
+  assert.equal(nextBox(B, 0, 0, 1), 1); assert.equal(nextBox(B, 1, 0, 1), 3, 'the button right below'); assert.equal(nextBox(B, 3, 1, 0), 4);
+  assert.equal(nextBox(B, 2, -1, 0), 2, 'nothing to the left: it stays'); assert.equal(nextBox(B, 4, 0, -1), 1); assert.equal(nextBox(B, 0, 1, 0), 0);
+  for (let i = 0; i < 5; i++) {   // every box can be reached from every other
+    const seen = new Set([i]); for (const k of seen) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) seen.add(nextBox(B, k, x, y));
+    assert.equal(seen.size, 5, 'from ' + i);
+  }
+});
+
+test('a press counts once, a held direction repeats, and what was held before the menu came up does not count', () => {
+  const p = new PadPresses();
+  assert.equal(p.read(pad(['A']), 0).a, false, 'the A that opened the menu');
+  p.read(pad(), 10); assert.equal(p.read(pad(['A']), 20).a, true); assert.equal(p.read(pad(['A']), 30).a, false);
+  const steps = (ms, x) => { let n = 0; for (let t = 1000; t < 1000 + ms; t += 16) if (p.read(x, t).step) n++; return n; };
+  assert.equal(steps(300, pad(['DOWN'])), 1); p.read(pad(), 1500); assert.equal(steps(300, pad([], [0, 1, 0, 0])), 1, 'the stick as well');
+  p.read(pad(), 1500); assert.ok(steps(1000, pad(['DOWN'])) >= 5);
+});
+
+test('the letter board has every sign a password can hold, and a way to each', () => {
+  const all = new Set(); let at = [0, 0]; const seen = new Map([['0,0', at]]);
+  for (const a of seen.values()) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const b = boardStep(a, x, y); if (!seen.has(b.join())) seen.set(b.join(), b); }
+  for (const a of seen.values()) for (const [signs, shift] of [[0, 0], [0, 1], [1, 0]]) all.add(boardKey(a, signs, shift));
+  for (let c = 33; c < 127; c++) assert.ok(all.has(String.fromCharCode(c)), String.fromCharCode(c));
+  for (const k of ['space', 'delete', 'done', 'shift', 'signs']) assert.ok(all.has(k), k);
+});
+
+test('Menu: a tap opens the settings, held it opens the Quest Log; View still does the backpack and building', () => {
+  const real = performance.now, had = globalThis.navigator; let t = 5000, now = pad();
+  const i = Object.create(Input.prototype);
+  Object.assign(i, { settings: { data: { mouseSens: 1, bindings: {}, padDeadInner: 0.15, padDeadOuter: 0.95, padLookCurve: 1.5, padLookSens: 180, padTurnBoost: 0 } }, keys: new Set(), latched: {}, prevPad: [], holdBtn: {}, mouseDX: 0, mouseDY: 0, wheel: 0, lookHold: 0, padAvailable: true });
+  i.readPad = () => now; performance.now = () => t;
+  const hold = (b, ms) => { i.latched = {}; for (const [x, n] of [[pad([b]), ms / 16], [pad(), 2]]) for (let k = 0; k < n; k++) { now = x; t += 16; i.poll(0.016); } return Object.keys(i.latched).filter((k) => i.latched[k] && !k.startsWith('pad')); };
+  try {
+    i.poll(0.016);
+    assert.deepEqual(hold('MENU', 100), ['menu']); assert.deepEqual(hold('MENU', 700), ['questLog']);
+    assert.deepEqual(hold('VIEW', 100), ['inventory']); assert.deepEqual(hold('VIEW', 700), ['buildToggle']);
+    // the settings close on a press of Menu: letting go doesn't open them again
+    i.latched = {}; now = pad(['MENU']); t += 16; i.poll(0.016); i.padUsed(now.buttons.map((b) => b.pressed)); now = pad(); t += 16; i.poll(0.016);
+    assert.equal(!!i.latched.menu, false);
+  } finally { performance.now = real; void had; }
+});
+
+test('the page: menus read the controller through these, and texts name its buttons', () => {
+  assert.doesNotMatch(page, /const now = p\.buttons[^\n]*!prev\[i\];\s*\n\s*prev = now;/, 'the home screen compared every press with itself');
+  assert.match(page, /device === 'gamepad' \? ' \[hold ☰\]' : ' \[M\]'/);
+  assert.match(page, /'Hold the D-pad, then Y to chat'/);
+});

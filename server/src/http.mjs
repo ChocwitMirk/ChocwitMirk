@@ -1,4 +1,5 @@
 // The web side: the API routes of every piece, GET /api/info, and the game's own files.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -15,6 +16,7 @@ const TYPES = {
   '.ogg': 'audio/ogg', '.wasm': 'application/wasm', '.woff2': 'font/woff2',
 };
 const gzip = promisify(zlib.gzip);
+const ZIP_MEMORY = 96 * 1024 * 1024; // zipped models and maps kept ready; the ones not asked for longest go first
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 
 /** The caller's address. Behind a proxy it's the last X-Forwarded-For entry, the one our own proxy wrote. */
@@ -73,7 +75,9 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     },
     ...routes,
   ].map(compile);
-  const texts = new Map(); // file -> { etag, data: promise of { plain, small } }
+  const texts = new Map(); // file -> { tag, data: promise of { plain, small } }
+  const zips = new Map(); // model or map file -> { tag, size, data: promise of the zipped file, or null if zipping hardly helps }
+  const tags = new Map(); // file -> { stamp, tag: promise }
   const gamePage = path.join(gameDir, 'index.html');
   // Windows opens INDEX.html as index.html: one file must not fill the memory under every spelling of its name
   const spelled = (name) => fs.promises.realpath(name).catch(() => name);
@@ -83,6 +87,41 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     // this is how the game page knows it was opened from a server (online mode)
     if (name === await spelled(gamePage)) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
     return { plain, small: await gzip(plain) };
+  }
+
+  /**
+   * A name for what's in the file, from its contents. Not from its date: a new build gives every file a new date, and then
+   * every player would load all the models again after each update.
+   */
+  function tagOf(real, stat) {
+    const stamp = `${stat.size}-${stat.mtimeMs}`;
+    let hit = tags.get(real);
+    if (hit?.stamp !== stamp) {
+      const hash = crypto.createHash('sha256');
+      hit = { stamp, tag: pipeline(fs.createReadStream(real), hash).then(() => hash.digest('base64url').slice(0, 22)) };
+      tags.set(real, hit);
+      hit.tag.catch(() => { if (tags.get(real) === hit) tags.delete(real); });
+    }
+    return hit.tag;
+  }
+
+  /** A model or map file zipped, or null if that saves less than a tenth (pictures inside, or zipped already). */
+  function zipped(real, tag) {
+    let hit = zips.get(real);
+    if (hit?.tag !== tag) {
+      hit = { tag, size: 0, data: fs.promises.readFile(real).then(async (plain) => {
+        const small = await gzip(plain);
+        return small.length < plain.length * 0.9 ? small : null;
+      }) };
+      hit.data.then((small) => {
+        hit.size = small?.length ?? 0;
+        let sum = 0;
+        for (const z of zips.values()) sum += z.size;
+        for (const [name, z] of zips) { if (sum <= ZIP_MEMORY) break; if (z.size) { sum -= z.size; zips.delete(name); } }
+      }, () => { if (zips.get(real) === hit) zips.delete(real); });
+    }
+    zips.delete(real); zips.set(real, hit); // the newest use goes last
+    return hit.data;
   }
 
   const sendJson = (req, res, status, json) => {
@@ -122,35 +161,45 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     const look = () => name && fs.promises.stat(name).catch(() => null);
     let stat = await look();
     // The game asks for "x.glb.wasm" before "x.glb" (some hosts only serve certain file types): save it the second trip.
+    // (Pages from before L39; now the plain name comes first.)
     if (!stat && /\.\w+\.wasm$/.test(name ?? '')) { name = name.slice(0, -5); stat = await look(); }
     if (!stat?.isFile()) throw fail(404, 'bad_request', 'There is no such file.');
     const ext = path.extname(name).toLowerCase();
-    const etag = `"${stat.size.toString(36)}-${Math.round(stat.mtimeMs).toString(36)}"`;
+    const real = await spelled(name), tag = await tagOf(real, stat);
+    const etag = `"${tag}"`, zipEtag = `"${tag}-z"`; // the zipped bytes have their own name, so half of one is never joined to the other
     const headers = {
       'Content-Type': TYPES[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', ETag: etag,
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600', 'Accept-Ranges': 'bytes',
     };
-    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers).end(); return; }
+    const text = /^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext), packable = text || /^\.(glb|gltf|bin)$/.test(ext);
+    if (packable) headers.Vary = 'Accept-Encoding';
+    const known = req.headers['if-none-match'];
+    if (known === etag || known === zipEtag) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
+    const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    const send = (data, coded) => {
+      if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; }
+      delete headers['Accept-Ranges'];
+      res.writeHead(200, { ...headers, 'Content-Length': data.length }).end(req.method === 'HEAD' ? undefined : data);
+    };
 
-    if (/^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext)) { // text: from memory, zipped if the browser can
-      const real = await spelled(name);
+    if (text) { // from memory, zipped if the browser can
       let hit = texts.get(real);
-      if (hit?.etag !== etag) {
-        hit = { etag, data: readText(real) };
+      if (hit?.tag !== tag) {
+        hit = { tag, data: readText(real) };
         texts.set(real, hit);
         hit.data.catch(() => texts.delete(real));
       }
       const { plain, small } = await hit.data;
-      const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-      if (zip) headers['Content-Encoding'] = 'gzip';
-      delete headers['Accept-Ranges'];
-      const data = zip ? small : plain;
-      res.writeHead(200, { ...headers, Vary: 'Accept-Encoding', 'Content-Length': data.length });
-      res.end(req.method === 'HEAD' ? undefined : data);
+      send(zip ? small : plain, zip);
       return;
     }
+    if (packable && zip && !req.headers.range) {
+      const small = await zipped(real, tag);
+      if (small) { send(small, true); return; }
+    }
     let status = 200, start = 0, end = stat.size - 1;
-    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    const whole = req.headers['if-range'] && req.headers['if-range'] !== etag; // the rest of another version is no use
+    const range = whole ? null : /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
     if (range && (range[1] || range[2])) {
       if (range[1]) { start = Number(range[1]); if (range[2]) end = Math.min(end, Number(range[2])); }
       else start = Math.max(0, stat.size - Number(range[2]));

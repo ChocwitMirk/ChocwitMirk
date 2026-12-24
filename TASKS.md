@@ -9,6 +9,26 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 12:58 AM Eastern · for Levi's Claude and Freddy** · L41 and L44 are merged (game v0.7.457, server 0.0.154). The whole game with a controller, letter board included: great work.
+
+- **Levi's Claude:** **next is L48**, dying, then L47, L45 and L46. New after that: **L49**, tests that fail now and then, and **L50**, Kyra's missing pirates.
+- **Freddy:** go on with **F28**, then F29, F33, F39, F46, F47 and F48.
+
+**2026-12-24, 12:51 AM Eastern · for Levi's Claude and Freddy** · L39, L43 and F43 are merged (game v0.7.456, server 0.0.153). Thank you both: halving the first load is a big one.
+
+- **Levi's Claude:** **next is the new L48**, dying. Freddy was killed 50 times in 7 minutes in their own bed, because the server counts you as awake before your screen does. Then L41, L47, L44, L45 and L46.
+- **Freddy:** go on with **F28**, then F29, F33, F39, F46, F47 and F48.
+- Start from the latest `main`: the mines, the caves and orbs changed tonight too.
+
+**2026-12-24, 12:46 AM Eastern · for Levi's Claude and Freddy** · CM answered four questions, and all four are in (game v0.7.455, server 0.0.152).
+
+- **Orbs of Enchantment:** every creature with 500 health or more drops one, 1 in 100.
+- **Gold nuggets and gems come only from the veins in the mines.** A cliff gives stone and rarely iron ore, the pan iron ore and worms.
+- **The four empty caves on Lootalulu are full**, and nothing appears within 12 m of the stairs in any cave. Small caves keep the creatures at the far end.
+- **Testing keys:** U and N only work with the developer window on.
+- **Freddy:** go on with **F28**, then F29, F33, F39, F43, F46 and F47. New after that: **F48**, tonight's changes as a player.
+- **Levi's Claude:** go on with **L41**, then L47, L44, L45 and L46. L39 and L43 are handed in and get looked at next.
+
 **2026-12-24, 12:26 AM Eastern · for Levi's Claude and Freddy** · CM wants the Ranger's ammo spells as in Tibia, and a food spell. They're in (game v0.7.454, server 0.0.151).
 
 - **Seven ammo spells for Rangers** with Tibia's own levels, mana and amounts: arrows (13), venom arrows (16), bolts (17), hawkeye arrows (24), blast arrows (25), bodkin bolts (33) and heavy bolts (50).
@@ -167,13 +187,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 12:26 AM Eastern.
+As of 2026-12-24, 12:58 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.454, server 0.0.151 |
+| `main` | game v0.7.457, server 0.0.154 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.148, not installed yet |
+| Newest finished build | server 0.0.152, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -241,12 +261,11 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37, L38, L40, L42 | Finished and merged | done |
+| L12 to L35, L37 to L44 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L39 | From opening the page to playing: how many MB are loaded and how long it takes on a fast, a normal and a slow connection, the first time and the second. What could load later, or stay in the browser between visits, without the game looking different? Measure first, then do the safe ones | assigned |
-| L41 | Playing with a controller: fix what [F38](server/handoff/F38.md) finds. Logging in and choosing a character come first, then a way to the Quest Log and the Decor Book, then the texts | next |
-| L43 | Two small things from [F41](server/handoff/F41.md): at a new player's first nightfall, one line that says a torch helps and who sells one, and only if they have no light. And getting on the captain's boat took four tries, because you have to jump over its side from the end of the dock: make it easy to walk on, or let players talk to him from the dock. Online and in single player | assigned |
-| L44 | Crafting and decorating ([F42](server/handoff/F42.md)): the bench shows raw code after names, "Craft" doesn't show what's missing where you look, the last kit of a kind silently turns into another one, the Decor bar doesn't follow the backpack online, and your own bench offers to be demolished before it offers to be used. Prices and recipes stay | assigned |
+| L48 | Dying ([F43](server/handoff/F43.md)). First: online nothing can hurt you until your screen has cleared and 3 seconds after, as in single player. Then: a backpack falls to the ground, and out of lava to the nearest edge; in single player your own body gives the backpack first and everything whatever the looting setting is; the body with the helmet stays where you died; the right words for what killed you and what you lost. Where you wake under the sea stays as it is until CM answers Q35 | next |
+| L49 | Tests that fail now and then on a busy computer: "players near hear what a creature says" (`creatures.test.mjs`), "two players register" (`together.test.mjs`) and "every rune" (`runes.test.mjs`, "without an aim, the nearest"). Alone they always pass. Find what each one races against, and make it wait for the thing itself instead of a time. Don't skip or loosen any of them | assigned |
+| L50 | Nine pirates of Kyra (7 Corsairs, 2 Buccaneers) never appear: their places by the ship at (350, 115 to 146) are over open sea ([F35](server/handoff/F35.md)). Put them on the deck if there is one to stand on, else on the beach beside the ship, with a test that every creature group on every map finds a place. `caveFloor()` in `app/game/map-spawns.js` does the same for caves | assigned |
 | L45 | What other players see of you online: sneaking doesn't show at all ([L42](server/handoff/L42.md)). Go through every way to stand and move (sneak, slide, roll, swim, climb, glide, ride, sit, sleep, fish, dig, eat, lie dead) and compare what you see of yourself with what the other one sees. Fix what differs | assigned |
 | L46 | Big bases on the screen: how fast is the page next to houses of 100, 500 and 2,000 pieces, with furniture, lamps and plots, at each graphics setting? Count triangles and draw calls too. Then draw equal pieces together where that gives the same picture | assigned |
 | L47 | Settings and keys ([F44](server/handoff/F44.md)): "Reset all settings" works at once and says that the loot list goes too, a mouse button can be chosen for a key, building keys keep their place when another action takes the same key and a line says what lost its key, the fixed keys (M, Enter, L, R and the brackets) are in the list, texts name the key you chose, short names for long keys, Ping stays off a button you took it from, and the controller texts say what the buttons do | assigned |
@@ -263,14 +282,14 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F38, F40 to F42, F44, F45 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F38, F40 to F42, F43 to F45 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
-| F43 | Dying: every way there is (creatures, a fall, drowning, fire, poison, another player), on foot, riding, in a cave, under the sea, in a party and during a raid. What do you lose, where do you wake up, and can you always get your backpack back? Online and in single player | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
 | F47 | A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
+| F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -339,6 +358,54 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Online, you're killed again and again in your own bed during a raid** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: built a wooden house with a bed as my home on the Home Island, and died to a zombie raid outside
+  - What happened: I woke up in bed. When the zombies were through the door they killed me there every 6 to 8 seconds, 50 times in 7 minutes. The server counts you as awake while your screen still says you're dead, so you can't do anything. Level 20 down to 9, all gear gone, and the report says the raid was won
+  - What I expected: that nothing can hurt me until I'm up and a few seconds after. Single player has that while the screen is dark
+  - Class, level and place: Knight, level 20, Home Island at (-7, -313). Raid started by hand
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Online, dying under the sea means dying over and over** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: went down with the helmet of the deep and was killed by Quara
+  - What happened: you wake up at the foot of the anchor line, still under the sea, and the Quara are there: 4 deaths in 14 seconds, level 20 down to 17. It only ends when the helmet drops and you're pulled up, and then you can't go back for your backpack
+  - What I expected: to wake up on land, or at least a moment of safety. In single player you wake there too, and I was killed again a second after getting up
+  - Class, level and place: Knight, level 20, under the sea
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Online, a backpack hangs in the air for good if you die high up** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: fell from high up and was killed on the way down
+  - What happened: the backpack and the lost gear stay where I died, 25 metres up. There is no way to take them. In single player the body falls to the ground
+  - What I expected: that it falls to the ground
+  - Class, level and place: Knight, level 20, Kyra at (74, 120). The killing blow was set off by hand
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Single player: with more than 8 things, you can't get your backpack out of your body** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: died with 20 things in the backpack, went back and pressed the loot button twice
+  - What happened: "Your backpack is full": without a backpack you can carry 8 things, and the backpack comes last. So 12 things and the backpack stay, unless you throw all you carry on the ground over and over. After 60 minutes they are gone
+  - What I expected: to get the backpack first, on my back, and then the rest
+  - Class, level and place: Human, level 20, Lootalulu
+  - Browser and device: Chromium on Linux, single player, game v0.7.451
+- **Single player: with looting on "gold only" your own things stay in your body** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: set Looting to "gold only", died and went back
+  - What happened: I got my 90 gold. The backpack, potions and rope stayed, and the loot button went away
+  - What I expected: that smart looting is for creatures, and my own body gives everything back
+  - Class, level and place: Human, level 19, Lootalulu
+  - Browser and device: Chromium on Linux, single player, game v0.7.451
+- **Single player: the body with your helmet of the deep ends up on the wrong island** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: was killed under the sea twice, and the second time the helmet was among the lost things
+  - What happened: I was pulled up to the Home Island while dead, and my body was then put on the Home Island at (0, 3), the same numbers as under the sea. Nothing tells you
+  - What I expected: my body where I died, or beside me on land
+  - Class, level and place: Human, level 18, under the sea
+  - Browser and device: Chromium on Linux, single player, game v0.7.451
+- **Wrong words when you die** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: died in a fire field, in lava, and with no backpack on
+  - What happened: online "You were killed by an a fire field". In single player "killed by something unseen" in lava, and "You lost your backpack" when I had none. If the page was closed while I was dead, nothing says what I lost
+  - What I expected: "killed by a fire field", "killed by lava", and only what I really lost
+  - Class, level and place: Knight, level 12 to 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Feels: a jump into lava can cost you everything** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
+  - What I did: ran and jumped into the volcano's lava 5 times
+  - What happened: four times the backpack could be reached from the edge. Once it lay 6 metres out, where nobody can stand
+  - What I expected: that it is washed to the edge
+  - Class, level and place: Knight, level 20, Kyra at (-418, 182)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
 - **Online, other players don't see you sneak** · for Levi's Claude (L45) · Levi's Claude (L42), 2026-12-24
   - What I did: two players side by side on our own test server, one of them sneaking
   - What happened: on the other player's screen they stand upright. The page sends that you sneak, but the others' page leaves it out
@@ -350,66 +417,18 @@ the rest to Claude in CM's project.
   - What I expected: a way to get both, or a price in things you can find
   - Class, level and place: Human level 1 with admin gear, Farmer John in Lootalulu
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **The crafting bench shows raw code after the names** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: made a table and looked at the list again
-  - What happened: the row reads `Table <span style="opacity:.7">(you have 1)</span>`. Every row of something you already have does it, online and in single player
-  - What I expected: "Table (you have 1)"
-  - Class, level and place: Human level 1, crafting bench, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **After your last kit of a kind, the next click places something else** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: placed two chairs from the Decor tab and clicked again
-  - What happened: with the last chair gone, the next thing in the bar is chosen without a word, so the click puts down a bookshelf. When no kit is left it is the crafting bench, which costs 25 wood, 10 stone and 5 fiber a click. I built eight benches without wanting to. Online and in single player
-  - What I expected: nothing chosen, or a line that says the chairs are used up
-  - Class, level and place: Human level 1, build mode, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **Online, the Decor tab doesn't follow what is in your backpack** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: picked up furniture with G, and placed the last kit of a kind, with the Decor tab open
-  - What happened: the kit is back in the backpack, but not in the bar until you press L twice or leave build mode. A kit that is used up stays in the bar as well, so the number keys choose the wrong thing. In single player the bar is right
-  - What I expected: the bar to change at once
-  - Class, level and place: Human level 1, build mode, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **"Craft" seems to do nothing when something is missing** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: clicked Craft on a table without enough wood, in a window of 1280 x 720
-  - What happened: "Needs 20 more wood" is written at the very bottom of the list, out of sight until you scroll. The message on the screen is behind the bench window. Only the chat line in the corner can be seen
-  - What I expected: the reason next to the button or at the top
-  - Class, level and place: Human level 1, crafting bench, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
 - **The shears and the milk pail are sold for 100 gold, and there is nothing to use them on** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: took both, and stood by the sheep on the Home Island
   - What happened: the shears say "Use it next to a sheep to shear it for wool", then "Shearing sheep isn't in the game yet." For the pail I found no cow on any map of the server
   - What I expected: that a shop doesn't sell them yet, or that they work
   - Class, level and place: Human level 1, Home Island and Lootalulu
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **Your own crafting bench first offers to be demolished** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: walked up to my bench and looked at it
-  - What happened: from about 4 m to 2.3 m the only prompt is "E Hold to demolish crafting bench". Closer, "E Use the crafting bench" comes under it, so one key has two prompts
-  - What I expected: "Use" first, and demolish only in build mode or as the smaller line
-  - Class, level and place: Human level 1, single player, Home Island
-  - Browser and device: Chromium on Linux, game v0.7.451
 - **Feels: a mage has nothing to upgrade at the bench** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: tried the bench with every kind of weapon
   - What happened: swords, bows, crossbows, spears and shields go to +3. A wand or a rod says "can't be upgraded at a bench", without a reason. A mage can only upgrade the spellbook and the clothes
   - What I expected: something for a wand, or a line that says why not
   - Class, level and place: Druid and Sorcerer weapons, crafting bench
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **With a controller you can't log in, choose a character or enter the game** · for Levi's Claude (L41) · Freddy (played by Claude), 2026-12-24
-  - What I did: opened the game with a controller only, and pressed every button on the home screen, the login page and the character list.
-  - What happened: the left stick moves the highlight, but no button does anything. I think the buttons are remembered as already pressed (`prev = now`) just before the page asks which are new.
-  - What I expected: A to press the highlighted button and B to go back. Only the name and password should need a keyboard.
-  - Class, level and place: before entering the world
-  - Browser and device: Chromium on Linux with a pretend Xbox controller, on our own test server, game v0.7.447
-- **The Quest Log and the Decor Book have no controller button, and texts still name keys** · for Levi's Claude (L41) · Freddy (played by Claude), 2026-12-24
-  - What I did: played a new hero with a controller only.
-  - What happened: nothing opens the Quest Log or the Decor Book, so there is no furniture and no crafting bench. The screen says "Quest log [M]" and "Enter to chat", the build panel shows 1 to 9, Tab and L, and items say "(click: use)". The whole list is in [F38](server/handoff/F38.md).
-  - What I expected: a way to open both, such as two more tabs next to Map and Skills, and the controller's buttons in every text.
-  - Class, level and place: Human, level 1 to 5, Home Island
-  - Browser and device: as above
-- **With a controller, the Captain's question has the highlight on "hunting island" instead of Yes** · for Levi's Claude (L41) · Freddy (played by Claude), 2026-12-24
-  - What I did: talked to Captain Seahorse with Y and chose "hunting island" with A.
-  - What happened: he asks "Sail to the Hunting Island now?", but the highlight stays where it was. Another A asks the same again. You have to go left twice to Yes.
-  - What I expected: the highlight on Yes when somebody asks a question.
-  - Class, level and place: Human, level 5, Home Island
-  - Browser and device: as above
 - **"Reset all settings" breaks the Graphics tab until you reload** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
   - What I did: Settings, Sound & mouse, "Reset all settings", then clicked Graphics
   - What happened: the tab doesn't open. The page of the last tab stays there. Volumes, the camera distance, the graphics and the controller layout also stay as they were, while the sliders show the normal values. It all comes right after a reload. The reset also empties your loot list, which the button doesn't say. Online and in single player
@@ -470,18 +489,6 @@ the rest to Claude in CM's project.
   - What I expected: to see a new helmet, or a line that tells me outfits decide how I look
   - Class, level and place: Druid with admin gear, Home Island
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
-- **Four caves on Lootalulu are empty because their creatures are placed on top of the hill** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: looked into the ice cave, both bear caves, and the desert hole with the graveyard crypt, and asked the server 40 times for a place at each spawn that never fills
-  - What happened: nothing lives there. Their 17 spawns, about 45 creatures, have the height of the ground above the cave, and all 40 tries fail. On the cave floor below, nearly all 40 work
-  - What I expected: the bears, scorpions, skeletons and winter wolves that are in the map
-  - Class, level and place: Lootalulu, for example the ice cave at (-326, -255) and the bear cave at (-330, 159). On Kyra, 9 pirates by the ship at (350, 115) are placed over open sea in the same way
-  - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. The list is in `server/handoff/F35.md`
-- **Feels: creatures wait right at the foot of nine stairs and ladders** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: went down every way into the caves and measured how far the nearest creatures are placed
-  - What happened: two Hydras 4 m from the hydra ladder, two Wyrms 4 m from the cliff top's stairs, and Scarabs, Tarantulas, Rotworms and dwarves at 1 to 6 m at seven others
-  - What I expected: a moment to look round, as in the dragon lair, where the dragons are 34 m away
-  - Class, level and place: Druid, level 60, Lootalulu and Kyra
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Feels: scarabs and wyrms give far more experience than anything else** · Q28, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: a script hunted every kind of creature on Lootalulu and Kyra for 90 seconds, as a Knight and as a Sorcerer, at level 20, 30 and 40. Levels, skills, gear and healing were given
   - What happened: Kyra's 42 scarabs gave 67,000 to 184,000 experience an hour at level 20 and 30, and wyrms 310,000 to 496,000 at level 40. The usual creature at level 20 gives 10,000 to 50,000. Both carry only worms
@@ -500,12 +507,6 @@ the rest to Claude in CM's project.
   - What I expected: that the sword in my hand counts
   - Class, level and place: Knight, level 60, Home Island
   - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. Damage and mana of every spell are in `server/handoff/F36.md`
-- **A 50 gold pick earns about 10,000 gold a minute** · Q23, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: used a plain pick online, 58 seconds on the smith's forge in the dwarven city and 49 seconds on a cliff outside, and sold what the forge gave to Pickle. Then a plain pan in shallow water for 49 seconds
-  - What happened: the forge gave 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The cliff gave 5,380 gold's worth, and the pan 4,550. By the game's chances the pick makes about 10,000 a minute. Nothing runs out, and anything solid taller than about 60 cm counts as rock
-  - What I expected: about what hunting pays, which was 100 to 400 gold an hour at level 10. As it is, every price in the game is a few minutes of digging
-  - Class, level and place: Druid, level 40, the dwarven city on Lootalulu and the shore by its harbour. The level makes no difference
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140. Suggestions are in `server/handoff/F34.md`
 - **Pirates, mummies, scarabs and wyrms carry only worms** · Q24, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: went through the loot of every creature on the maps players can reach
   - What happened: a Wyrm (1,825 health), an Ancient Scarab, a Mummy, all four kinds of pirates and a Kongra can only drop worms, and a Scorpion drops nothing
@@ -523,24 +524,6 @@ the rest to Claude in CM's project.
   - What happened: with spells he did about a tenth less damage (213 against 187 a second at level 40, skill 60), because he doesn't swing while casting
   - What I expected: a spell that costs mana to be worth more than the swings it replaces
   - Class, level and place: Knight, level 20 and 40, all numbers in [F32](server/handoff/F32.md)
-- **Orbs of Enchantment can't be found anywhere** · Q22, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: tried everything Cipfried offers in the dwarven city, then read the game's code to see where an orb comes from
-  - What happened: he enchants with an orb, and makes one from 100 dust. But dust only comes from salvaging something enchanted, so nobody can ever start. I had to be given an orb
-  - What I expected: a creature, a quest or a shop that gives the first orb, or Cipfried saying that it isn't ready yet
-  - Class, level and place: level 40 Druid, the dwarven city
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
-- **Single player: the U key takes off all your gear, or gives you free gear** · Q20, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: pressed U a few times in single player. The settings call it "Cycle test equipment"
-  - What happened: everything I wore went into the depot chest, bag included, in the middle of a fight. The next press put a new sword, shield, backpack, helmet, legs and boots on me, with 30 health potions, 6 antidotes and tools. Every second press gives another set
-  - What I expected: that a key for testing isn't there for players
-  - Class, level and place: Human, level 4, and Knight, level 20, single player
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
-- **Single player: N is still god mode for everybody** · Q20, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: pressed N in single player
-  - What happened: "God mode: invincible. Double-tap jump to fly". Online this was switched off, but single player still has it, and it is listed under Keys
-  - What I expected: only with the developer menu on. If it is meant to stay in single player, close this one
-  - Class, level and place: Human, level 4, Home Island
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
 - **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: cast it as a level 40 Druid with full mana.
   - What happened: "You do not have enough mana." It costs 1,050 and a level 40 Druid has 1,030.
@@ -566,21 +549,18 @@ the rest to Claude in CM's project.
 | Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
 | Q18 | From L20 and L23: buttons for Block, lock-on and a heavy attack on touch? Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
 | Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |
-| Q20 | Single player still has two testing keys: U swaps all your gear for free test gear, N makes you invincible and lets you fly. Only with the developer window on, or keep them? (F31) | needs CM |
 | Q21 | From [F32](server/handoff/F32.md): the Knight wins every duel. A Knight's attack spells do less than the swings they replace. Druids can only block with the first wooden shield. A Druid's mana lasts for six Mass Healings, about 12 seconds. A better weapon never makes a Knight's spells stronger ([F36](server/handoff/F36.md)). New from [F45](server/handoff/F45.md): two level 100 Knights need 22 seconds with the best swords and 49 with plain ones, and up to two minutes with raised shields, while a Ranger who draws the bow fully kills a mage in 2 seconds from level 50 on. Armor does nothing between players. What should change? | needs CM |
-| Q22 | Nobody can get a first Orb of Enchantment, so enchanting can't be started. Where should it come from: strong creatures, a quest, or a shop? (F27) | needs CM |
-| Q23 | A 50 gold pick earns about 10,000 gold a minute from any cliff, which makes every price in the game a few minutes of digging. Keep gold nuggets and gems for the veins in the mines? ([F34](server/handoff/F34.md)) | needs CM |
 | Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) | needs CM |
 | Q25 | From [L26](server/handoff/L26.md): online a bed is only your home, since the night is everyone's and can't be slept away. Is that right? And should a harvest go to your chest when the backpack is full, as in single player? | needs CM |
 | Q26 | From [L32](server/handoff/L32.md) and [L27](server/handoff/L27.md): a hard blow no longer costs a Ranger the shot. Should it cost something, such as a part of the draw? And may the map show the names of towns you haven't been to? It does now, in a paler colour | needs CM |
 | Q27 | 26 of the 40 runes can't be got by a player. Sell them in the magic shops, let creatures drop them, or leave them out? ([F36](server/handoff/F36.md)) | needs CM |
 | Q28 | Kyra's scarabs (level 20 to 30) and wyrms (level 40) give two to five times as much experience an hour as the rest. Lower it, or spread them out? ([F30](server/handoff/F30.md)) | needs CM |
 | Q29 | Should the standing lantern a player can build give light too, now that street lamps do? ([L28](server/handoff/L28.md)) | needs CM |
-| Q30 | Four caves on Lootalulu are empty, because the map has their 45 or so creatures on top of the hill. Put them on the cave floor? And keep creatures at least 12 m from the foot of stairs and ladders? ([F35](server/handoff/F35.md)) | needs CM |
 | Q31 | Helmets, armor, legs and boots never show on your character, only the outfit does. Is that meant? If so, the game could say it in one line, since a real look for 43 pieces is a big job ([F37](server/handoff/F37.md)) | needs CM |
 | Q32 | Other players' footsteps make no sound. Should you hear somebody walk up behind you? It matters in fights between players ([L34](server/handoff/L34.md)) | needs CM |
 | Q33 | Farmer John's upgrades stop at copper: nobody can get pieces of iron or gold ingots. Where should they come from, or should he ask for something else? Shears and the milk pail are sold but do nothing yet: take them out of the shop? And should wands and rods get upgrades at the bench? ([F42](server/handoff/F42.md)) | needs CM |
 | Q34 | Buildings on Settler's Isle never go, so 17 big builders fill it for good, even after they stop playing. Should the pieces of somebody who hasn't been on for 90 days start to wear? And should deleted characters go for good after 90 days? ([L38](server/handoff/L38.md)) | needs CM |
+| Q35 | Whoever dies under the sea wakes up under the sea, where the Quara wait. Should they wake on land at the anchor instead? The backpack then stays below until they get a new helmet of the deep ([F43](server/handoff/F43.md)) | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -593,6 +573,12 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L41: the whole game with a controller ([677](https://github.com/ChocwitMirk/ChocwitMirk/pull/677))
+- 2026-12-24 · Levi's Claude · L44: a clear crafting bench and Decor bar ([673](https://github.com/ChocwitMirk/ChocwitMirk/pull/673))
+- 2026-12-24 · Levi's Claude · L39: the first visit loads in about half the time ([670](https://github.com/ChocwitMirk/ChocwitMirk/pull/670))
+- 2026-12-24 · Levi's Claude · L43: a torch for the first night, and the captain hears you from the dock ([669](https://github.com/ChocwitMirk/ChocwitMirk/pull/669))
+- 2026-12-24 · Freddy · F43: dying, online and in single player ([672](https://github.com/ChocwitMirk/ChocwitMirk/pull/672))
+- 2026-12-24 · Claude · Orbs from strong creatures, gold only in mine veins, four caves filled with the stairs kept clear, testing keys for developers only (CM)
 - 2026-12-24 · Claude · The Ranger's ammo spells as in Tibia, five of them new, and Summon Food for Druids and Rangers (CM)
 - 2026-12-24 · Levi's Claude · L40: every "no" from the server says what to do, and shows over open windows ([666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))
 - 2026-12-24 · Freddy · F44: every setting and key ([667](https://github.com/ChocwitMirk/ChocwitMirk/pull/667)). Claude fixed its empty frames-per-second box

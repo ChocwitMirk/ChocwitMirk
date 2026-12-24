@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.454 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.457 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -44,6 +44,14 @@
   if (window.localStorage !== store) { window.__LL_ONLINE = null; alert('Online mode does not work in this browser. The single-player game opens instead.'); }
 })();
 </script>
+<!-- L39: the 3D library is fetched while the page itself is still arriving. The import map has to come before these. -->
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&family=JetBrains+Mono:wght@500&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
 <style>
@@ -737,7 +745,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #inv .tree-art .glow-sun { fill:#ffd98a; opacity:.18; }
 #inv .tree-art .moon { fill:#ffe6a8; }
 #inv .tree-star { z-index:1; }
-#inv .tree-star:hover, #inv .tree-star:focus-visible, #inv .tree-star[aria-pressed="true"] { z-index:4; }
+#inv .tree-star:hover, #inv .tree-star:focus-visible, #inv .tree-star.pfocus, #inv .tree-star[aria-pressed="true"] { z-index:4; }
 #inv .tree-star .star-tip { display:none; position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); width:200px; padding:8px 10px; border-radius:8px; background:#0c1330f2; border:1px solid var(--star); box-shadow:0 4px 14px #0009, 0 0 10px #8fb8ff40; color:#eaf1fc; font-size:12.5px; line-height:1.35; text-align:left; white-space:normal; pointer-events:none; }
 #inv .star-tip.below { bottom:auto; top:calc(100% + 8px); }
 #inv .star-tip.from-left { left:-6px; transform:none; }
@@ -748,13 +756,13 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #inv .star-tip em { display:block; margin-top:5px; font-style:normal; font-size:11.5px; color:#f6d39d; }
 #inv .star-tip em.ok { color:#a6eea0; }
 #inv .star-tip em.go { color:#ffda95; }
-#inv .tree-star:hover .star-tip, #inv .tree-star:focus-visible .star-tip { display:block; }
+#inv .tree-star:hover .star-tip, #inv .tree-star:focus-visible .star-tip, #inv .tree-star.pfocus .star-tip { display:block; }
 /* v0.7.284: ranks */
 #inv .tree-star .pips { position:absolute; left:50%; top:calc(100% + 1px); transform:translateX(-50%); font-style:normal; font-size:7px; letter-spacing:1px; color:var(--star); white-space:nowrap; pointer-events:none; text-shadow:0 0 3px #000; }
 #inv .star-tip .rk, #inv .tree-detail .rk { display:block; opacity:.55; }
 #inv .star-tip .rk.have, #inv .tree-detail .rk.have { opacity:1; color:#a6eea0; }
 #inv .star-tip .rk.next, #inv .tree-detail .rk.next { opacity:1; }
-#inv .constellation:not(:hover):not(:focus-within) .tree-detail { visibility:hidden; }
+#inv:not(.with-pad) .constellation:not(:hover):not(:focus-within) .tree-detail { visibility:hidden; }
 #inv .tree-how { display:block; opacity:.7; font-size:11px; margin-top:4px; }
 #inv .tree-detail { padding:10px; min-height:95px; margin:5px 0 8px; background:#1d2844; border:1px solid #526489; border-radius:8px; }
 #inv .tree-detail p { margin:5px 0; font-size:.86rem; }
@@ -1261,7 +1269,6 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   <div class="h-dlg" id="home-dlg" hidden><div></div></div>
 </div>
 
-<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>
 (function () {
   if (location.protocol !== 'file:') return;
@@ -1295,6 +1302,24 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     const b = atob(window.__EMBED[p]), u = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return new Response(u.buffer, { status: 200 });
+  };
+})();
+</script>
+<script>
+/* L39: a browser opens only 6 connections to one server. On a slow line the models took them all, so logging in waited for them until
+   it gave up ("Can't reach the server"). Played from a server, 4 models load at a time. The character and the maps don't wait in line. */
+(function () {
+  if (!document.querySelector('meta[name="ll-server"]')) return;
+  const real = window.fetch.bind(window), line = [];
+  let busy = 0;
+  const done = () => { if (line.length) line.shift()(); else busy--; };   // the next in line takes the place over
+  window.fetch = async (input, init) => {
+    if (typeof input !== 'string' || !/^assets\/(?!areas\/|characters\/leafling\/leafling\.glb)/.test(input)) return real(input, init);
+    if (busy >= 4) await new Promise((go) => line.push(go)); else busy++;
+    try {
+      const r = await real(input, init);
+      return r.ok ? new Response(await r.arrayBuffer(), { status: r.status, headers: r.headers }) : r;   // all of it has to be in before the next one starts
+    } finally { done(); }
   };
 })();
 </script>
@@ -5788,6 +5813,8 @@ __M["app/game/farm-tools.js"] = (() => {
 // v0.7.137, the owner's rules (DESIGN_enchanting.md): orbs are earned over time or bought in game later (not designed yet,
 // so no gold price); creatures never drop orbs or dust; dust comes from quests or breaking down enchanted items; enchanted
 // items come only from boss creatures or quests; enchanting happens only on the Mainland.
+// v0.7.455 (CM: "strong creatures all have a very small chance of dropping enchanted items should be like 1 in every 100 if
+// that"): every creature with ORB_HEALTH health or more drops an Orb of Enchantment, 1 in 100 (data/monsters.js loot lists).
 //
 // Pure data and rules, no three.js and no DOM, so a server can use it later.
 
@@ -5811,15 +5838,22 @@ const KIND_OF_ITEM = Object.fromEntries(Object.entries(FARM_TOOLS).map(([k, v]) 
 const FARM_TOOL_GOODS = [
   { id: 40200, name: 'axe', kind: 'tool', icon: '🪓', use: 'chop', weight: 30, desc: 'Use it facing a tree to chop it. Upgrade it with Farmer John for fewer hits and more wood.' },
   { id: 40201, name: 'scythe', kind: 'tool', icon: '🌾', use: 'reap', weight: 25, desc: 'Use it to harvest every ripe crop in front of you and cut grass and ferns for fiber.' },
-  { id: 40202, name: 'pan', kind: 'tool', icon: '🥘', use: 'pan', weight: 12, desc: 'Use it standing in shallow water to pan for ore, gold nuggets and gems.' },
+  { id: 40202, name: 'pan', kind: 'tool', icon: '🥘', use: 'pan', weight: 12, desc: 'Use it standing in shallow water to pan for iron ore and worms.' },
   { id: 40203, name: 'milk pail', kind: 'tool', icon: '🪣', use: 'milk', weight: 10, desc: 'Use it next to a cow to milk it.' },
   { id: 40204, name: 'shears', kind: 'tool', icon: '✂️', use: 'shear', weight: 6, desc: 'Use it next to a sheep to shear it for wool.' },
   { id: 40205, name: 'milk', kind: 'food', icon: '🥛', eat: 6, weight: 1.0, desc: 'Fresh from the cow.' },
   { id: 40206, name: 'wool', kind: 'material', icon: '🧶', weight: 0.4 },
   { id: 40207, name: 'magical dust', kind: 'material', icon: '✨', weight: 0.01, desc: 'Left over from salvaging an enchantment. Cipfried swaps 100 for an Orb of Enchantment.' },
-  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Earned over time. Cipfried on the Mainland enchants with it.' },
+  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Strong creatures drop one now and then. Cipfried on the Mainland enchants with it.' },
 ];
 const DUST = 40207, ORB = 40208, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
+// v0.7.455 (CM: gold nuggets and gems "only in mine veins"): what any cliff and the shallows give, [chance, item]. A 50 gold pick
+// earned 10,000 gold a minute before. Ore sells for 40, so it is rare here too; the veins in the mines give the real finds.
+const CLIFF_FINDS = (luck) => [[0.05 + luck * 0.05, 5880], [0.4, 90012]];
+const PAN_FINDS = (luck) => [[0.08 + luck * 0.08, 5880], [0.2, 3976]];
+const ORB_HEALTH = 500, ORB_CHANCE = 1000;   // out of 100000, like the loot lists
+for (const m of Object.values(__M["app/data/monsters.js"].MONSTERS))
+  if (m.health >= ORB_HEALTH && m.experience > 0 && !m.loot.some((l) => l.id === ORB)) m.loot.push({ id: ORB, chance: ORB_CHANCE });
 
 // Stardew's upgrade costs; bars → Looting Legends stand-ins (PROVISIONAL)
 const UPGRADE_COST = {
@@ -5911,7 +5945,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -7565,7 +7599,7 @@ const FARM_SHOP = () => [
   // (upgradable, game/farm-tools.js); the hand axe and the old scythe weapon are still for sale for fighting
   shopItem(['axe', 'farm axe'], 'An axe for 40 gold? Use it facing a tree to chop it. I can upgrade it later.', 40200, 1, 40, 'an axe'),
   shopItem(['scythe'], 'A scythe for 50 gold? Use it to harvest every ripe crop in front of you, and cut grass for fiber.', 40201, 1, 50, 'a scythe'),
-  shopItem(['pan', 'copper pan'], 'A copper pan for 100 gold? Stand in shallow water and use it to pan for ore and gems.', 40202, 1, 100, 'a copper pan'),
+  shopItem(['pan', 'copper pan'], 'A copper pan for 100 gold? Stand in shallow water and use it to pan for iron ore and worms.', 40202, 1, 100, 'a copper pan'),
   shopItem(['milk pail', 'pail'], 'A milk pail for 100 gold? Use it next to a cow.', 40203, 1, 100, 'a milk pail'),
   shopItem(['shears'], 'Shears for 100 gold? These are for shearing sheep, but that isn\'t in the game yet.', 40204, 1, 100, 'shears'),
   shopItem(['hand axe'], 'A hand axe for 40 gold? A weapon that also chops wood.', 2380, 1, 40, 'a hand axe'),
@@ -7612,7 +7646,9 @@ captain.keywords = [
 ];
 for (const k of captain.keywords) if (k.shop) k.hidden = true;   // reachable by typing or from "fishing" / "farming"; not extra buttons
 // v0.7.105 (owner): "Captain seahorse should sell a net, worms, and the different fishing poles" in a shop menu (game/npc.js)
+captain.reach = 7;   // L43: metres he can be spoken to from: the end of the dock is 6 from his helm, and walking straight at him from there drops you off its side
 captain.shopList = [
+  { item: 2050, n: 1, price: 2, what: 'a torch' },
   { item: 13173, n: 1, price: 10000, what: 'a net' },
   { item: 3976, n: 10, price: 10, what: 'ten worms' },
   { item: 40060, n: 1, price: 100, what: 'a training rod' },
@@ -7704,7 +7740,7 @@ const DWARF_GEMS = [
 const DWARF_TOOLS = [
   [2120, 15, 50, 'a rope'], [2554, 8, 50, 'a shovel'], [5710, 60, 300, 'a light shovel'], [2553, 15, 50, 'a pick'],
   [40202, 30, 100, 'a copper pan'], [2005, 4, 20, 'a bucket'], [40200, 10, 40, 'an axe'], [40201, 10, 50, 'a scythe'],
-  [2580, 40, 0, 'a fishing rod'], [3976, 0, 1, 'a worm'],
+  [2580, 40, 0, 'a fishing rod'], [3976, 0, 1, 'a worm'], [2050, 0, 2, 'a torch'],
 ];
 const dwarfShop = (rows) => rows.filter((r) => r[2] > 0).map(([item, , price, what]) => ({ item, n: item === 3976 ? 10 : 1, price: item === 3976 ? 10 : price, what: item === 3976 ? 'ten worms' : what }));
 const dwarfBuys = (rows) => rows.filter((r) => r[1] > 0).map(([item, price]) => ({ item, price }));
@@ -9762,7 +9798,7 @@ function buildIsland() {
 let homeCache = null;
 async function fetchBin(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try { const r = await fetch(u); if (r.ok) return await gunzipMaybe(await r.arrayBuffer()); err = new Error(u + ': HTTP ' + r.status); } catch (e) { err = e; }
   }
   throw err || new Error(url + ' not found');
@@ -10494,7 +10530,7 @@ let cached = null;
 
 async function fetchArea(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -10701,7 +10737,7 @@ function mountSkinPalette(el, opts = {}) {
   el.innerHTML = SKIN_SETS.map((s) => `
     <div class="skp-set${U[s.id] ? '' : ' locked'}" data-set="${s.id}">
       <div class="skp-head"><b>${s.name}</b><small>${U[s.id] ? s.axes : '🔒 ' + s.how}</small></div>
-      <div class="skp-pal"><canvas width="240" height="60"></canvas><i class="skp-dot" hidden></i></div>
+      <div class="skp-pal"><canvas width="240" height="60"${U[s.id] ? ' data-pad' : ''}></canvas><i class="skp-dot" hidden></i></div>
     </div>`).join('') + `<div class="skp-now"><i class="skp-sw"></i><small>Your skin colour</small></div>`;
   const sw = el.querySelector('.skp-sw');
   if (opts.current) sw.style.background = opts.current;
@@ -10714,9 +10750,11 @@ function mountSkinPalette(el, opts = {}) {
     }
     g.putImageData(img, 0, 0);
     if (!U[s.id]) continue;
-    let drag = false;
-    const at = (e) => {
-      const r = cv.getBoundingClientRect(), u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), v = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    let drag = false, pu = 0.5, pv = 0.5;
+    const at = (e) => { const r = cv.getBoundingClientRect(); put((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
+    cv.padMove = (dx, dy) => put(pu + dx, pv + dy);   // L41: a controller moves the dot in steps
+    const put = (x, y) => {
+      const u = pu = Math.max(0, Math.min(1, x)), v = pv = Math.max(0, Math.min(1, y));
       el.querySelectorAll('.skp-dot').forEach((d) => { d.hidden = d !== dot; });
       dot.style.left = (u * 100) + '%'; dot.style.top = (v * 100) + '%';
       const c = s.color(u, v); sw.style.background = c; if (opts.onPick) opts.onPick(c);
@@ -10740,6 +10778,171 @@ const SKIN_CSS = `
 `;
 
 return { get SKIN_SETS() { return SKIN_SETS; }, get skinUnlocks() { return skinUnlocks; }, get unlockSkin() { return unlockSkin; }, get mountSkinPalette() { return mountSkinPalette; }, get SKIN_CSS() { return SKIN_CSS; } };
+})();
+
+// ===== app/ui/pad-ui.js
+__M["app/ui/pad-ui.js"] = (() => {
+// L41: menus made of ordinary buttons and boxes (the home screen, the login, the first-time character maker, questions in the
+// middle of the screen) with a controller, and a letter board for everything you'd otherwise type on a keyboard.
+
+/** the box (index) you get to from box i with one press in direction dx, dy (one of them 0). boxes: { x, y, w, h }. i when there's none */
+function nextBox(boxes, i, dx, dy) {
+  const a = boxes[i]; if (!a) return boxes.length ? 0 : -1;
+  const mid = (b) => [b.x + b.w / 2, b.y + b.h / 2], [ax, ay] = mid(a);
+  let best = i, bd = Infinity;
+  boxes.forEach((b, k) => {
+    if (k === i) return;
+    const [bx, by] = mid(b), along = dx ? (bx - ax) * dx : (by - ay) * dy;
+    if (along < (dx ? Math.min(a.w, b.w) : Math.min(a.h, b.h)) / 2) return;   // not that way (the same row or column counts as beside it)
+    const gap = dx ? Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)) : Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w));
+    if (dx && gap > 0) return;                                               // left and right stay in the row
+    const d = along + gap * 3 + Math.abs(dx ? by - ay : bx - ax) * 0.1;
+    if (d < bd) { bd = d; best = k; }
+  });
+  return best;
+}
+
+/** a controller read for menus: every press once, and the left stick steps like the D-pad (again and again while held) */
+class PadPresses {
+  constructor() { this.prev = null; this.held = 0; this.last = 0; this.dir = ''; }
+  read(pad, now = performance.now()) {
+    const down = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5))), was = this.prev || down; this.prev = down;
+    const e = (i) => !!down[i] && !was[i], [sx = 0, sy = 0] = pad.axes || [];
+    const held = down[12] ? 'up' : down[13] ? 'down' : down[14] ? 'left' : down[15] ? 'right'
+      : Math.max(Math.abs(sx), Math.abs(sy)) < 0.6 ? '' : Math.abs(sy) >= Math.abs(sx) ? (sy < 0 ? 'up' : 'down') : sx < 0 ? 'left' : 'right';
+    let step = '';
+    this.held += Math.min(50, now - this.last); this.last = now;                 // on a slow computer one long picture isn't "held"
+    if (held !== this.dir) { this.dir = held; step = held; this.held = -380; } else if (held && this.held >= 0) { step = held; this.held = -110; }
+    const ry = (pad.axes || [])[3] || 0;
+    return { step, dx: step === 'left' ? -1 : step === 'right' ? 1 : 0, dy: step === 'up' ? -1 : step === 'down' ? 1 : 0,
+      a: e(0), b: e(1), x: e(2), y: e(3), lb: e(4), rb: e(5), start: e(9), scroll: Math.abs(ry) > 0.18 ? ry : 0, any: down.some(Boolean) };
+  }
+}
+
+const isText = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|password|search|email|url|number|tel)$/.test(el.type || 'text')));
+const controls = (root) => [...root.querySelectorAll('button, input, select, textarea, .swatch, canvas[data-pad]')]
+  .filter((x) => !x.disabled && !x.hidden && x.offsetParent !== null);
+const CSS = `
+.padfocus{outline:3px solid #ffb347 !important;outline-offset:3px;box-shadow:0 0 14px rgba(255,179,71,.6) !important}
+.padfocus.picking{outline-color:#fff !important}
+#pad-keys{position:fixed;inset:0;z-index:90;display:grid;place-items:end center;padding:0 0 4vh;background:rgba(4,4,10,.45);color:#f1e6cc;font:600 15px var(--f-body,system-ui,sans-serif)}
+#pad-keys[hidden]{display:none}
+#pad-keys .pk{width:min(680px,96vw);box-sizing:border-box;padding:14px;border-radius:10px;background:#22252e;box-shadow:0 0 0 2px #8a6a2f,0 12px 40px #000a}
+#pad-keys .pk-t{display:block;margin:0 0 5px;color:#ffe08a}
+#pad-keys .pk-v{min-height:26px;margin:0 0 10px;padding:7px 11px;border-radius:6px;background:#111319;color:#fff;font-size:20px;line-height:26px;white-space:pre-wrap;overflow-wrap:anywhere}
+#pad-keys .pk-v::after{content:'';display:inline-block;width:2px;height:20px;margin-left:2px;vertical-align:-3px;background:#ffb347}
+#pad-keys .pk-k{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+#pad-keys button{height:40px;padding:0;border:0;border-radius:6px;background:#343946;color:#fff;font:600 18px var(--f-body,system-ui,sans-serif);cursor:pointer}
+#pad-keys button.w{grid-column:span 2;font-size:14px;background:#474034}
+#pad-keys button.on{background:#ffb347;color:#241503}
+#pad-keys .pk-h{margin:9px 0 0;font-size:13px;opacity:.85;text-align:center}`;
+
+// the letter board: four rows of ten and a row of five wide keys
+const LETTERS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm,.?'], SIGNS = ['1234567890', '!@#$%^&*()', '-_=+[]{}\\|', ';:"`~<>/!?'];
+const WIDE = ['shift', 'signs', 'space', 'delete', 'done'];
+/** where a step goes on the board: [row, column]; the wide keys are two columns each */
+function boardStep([r, c], dx, dy) {
+  const R = (r + dy + 5) % 5;
+  if (dx && r === 4) return [4, ((Math.floor(c / 2) + dx + 5) % 5) * 2];
+  return [R, (c + dx + 10) % 10];
+}
+const boardKey = ([r, c], signs, shift) => (r === 4 ? WIDE[Math.floor(c / 2)] : (signs ? SIGNS : LETTERS)[r][c][shift && !signs ? 'toUpperCase' : 'toString']());
+
+const padKeys = {
+  el: null, input: null, after: 0,
+  /** up, or only just gone: the button that closed it is still held, and mustn't press anything behind it */
+  get busy() { return !!this.input || this.after > 0; },
+  /** type into this box. done(ok): ok = Done was picked, not Back. read: () => the controller */
+  open(input, { title = '', read, done } = {}) {
+    if (this.input) return;
+    this.input = input; this.done = done; this.read = read; this.at = [1, 0]; this.signs = this.show = false; this.before = input.value;
+    this.shift = false; this.pad = new PadPresses();
+    if (!this.el) {
+      styles();
+      const el = this.el = document.createElement('div'); el.id = 'pad-keys'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Letters');
+      el.addEventListener('mousedown', (e) => e.preventDefault());         // the box keeps its cursor
+      el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && this.input) { this.at = b.dataset.at.split(',').map(Number); this.press(); } });
+    }
+    (input.closest('dialog') || document.body).append(this.el);
+    this.title = title || (input.labels && input.labels[0] ? input.labels[0].textContent : input.placeholder || 'Write something').trim();
+    this.el.hidden = false; this.draw();
+    const tick = () => { const p = this.read && this.read(); if (this.input) { requestAnimationFrame(tick); if (p) this.pads(this.pad.read(p)); } else if (p && this.pad.read(p).any) requestAnimationFrame(tick); else requestAnimationFrame(() => { this.after = 0; }); };
+    requestAnimationFrame(tick);
+  },
+  close(ok) {
+    if (!this.input) return;
+    const { input, done } = this; this.input = null; this.after = 1; this.el.hidden = true;
+    if (!ok) this.set(input, this.before);
+    if (done) done(ok);
+  },
+  set(input, v) { if (input.value === v) return; input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); },
+  press(key = boardKey(this.at, this.signs, this.shift)) {
+    const i = this.input, max = i.maxLength > 0 ? i.maxLength : 1e4;
+    if (key === 'done') { this.close(true); return; }
+    if (key === 'shift') this.shift = !this.shift;
+    else if (key === 'signs') this.signs = !this.signs;
+    else if (key === 'show') this.show = !this.show;
+    else if (key === 'delete') this.set(i, i.value.slice(0, -1));
+    else if (i.value.length < max) { this.set(i, i.value + (key === 'space' ? ' ' : key)); this.shift = false; }
+    this.draw();
+  },
+  pads(p) {
+    if (p.dx || p.dy) { this.at = boardStep(this.at, p.dx, p.dy); this.draw(); }
+    if (p.b) this.close(false); else if (p.start) this.close(true); else if (p.a) this.press(); else if (p.x) this.press('delete');
+    else if (p.y) this.press('space'); else if (p.lb) this.press('shift'); else if (p.rb) this.press(this.input.type === 'password' ? 'show' : 'signs');
+  },
+  draw() {
+    const secret = this.input.type === 'password', [r, c] = this.at, esc = (s) => s.replace(/[&<>]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]));
+    const label = { shift: 'Capital', signs: this.signs ? 'Letters' : 'Signs', space: 'Space', delete: 'Delete', done: 'Done' };
+    const v = this.input.value, keys = [];
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 10; x += y === 4 ? 2 : 1) {
+      const k = boardKey([y, x], this.signs, this.shift), on = y === r && (y === 4 ? Math.floor(c / 2) * 2 : c) === x;
+      keys.push(`<button type="button" tabindex="-1" data-at="${y},${x}" class="${y === 4 ? 'w' : ''}${on ? ' on' : ''}">${label[k] || esc(k)}</button>`);
+    }
+    this.el.innerHTML = `<div class="pk"><b class="pk-t">${esc(this.title)}</b><div class="pk-v">${esc(secret && !this.show ? '•'.repeat(v.length) : v)}</div><div class="pk-k">${keys.join('')}</div>
+      <p class="pk-h">A types · X deletes · Y space · LB capital · RB ${secret ? (this.show ? 'hides' : 'shows') + ' the password' : 'signs'} · ☰ done · B back</p></div>`;
+  },
+};
+
+let styled = false;
+function styles() { if (styled) return; styled = true; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); }
+
+/** moves a gold ring over the buttons and boxes inside an element, and works the one it's on */
+class PadFocus {
+  constructor(read) { this.read = read; this.cur = null; this.picking = false; }
+  mark(el) {
+    if (this.cur && this.cur !== el) this.cur.classList.remove('padfocus', 'picking');
+    this.cur = el || null; this.picking = false; if (!el) return;
+    styles(); el.classList.add('padfocus'); try { el.focus({ preventScroll: true }); } catch (_) { /* can't have it */ }
+    el.scrollIntoView({ block: 'nearest' });
+  }
+  /** p: PadPresses.read(). first: where the ring starts. Returns true when it used the press */
+  step(root, p, first) {
+    const L = controls(root); if (!L.length) { this.mark(null); return false; }
+    if (!L.includes(this.cur) || !this.cur.classList.contains('padfocus')) this.mark(L.includes(document.activeElement) ? document.activeElement : first && L.includes(first) ? first : L[0]);
+    const el = this.cur;
+    if (this.picking) {                                  // on a colour field: the stick moves the dot
+      if (p.dx || p.dy) el.padMove(p.dx * 0.05, p.dy * 0.2);
+      if (p.a || p.b) { this.picking = false; el.classList.remove('picking'); }
+      return true;
+    }
+    if (p.dx && el.tagName === 'SELECT') { this.turn(el, p.dx); return true; }
+    if (p.dx && el.type === 'range') { if (p.dx > 0) el.stepUp(); else el.stepDown(); el.dispatchEvent(new Event('input', { bubbles: true })); return true; }
+    if (p.dx || p.dy) {
+      const B = L.map((x) => { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+      this.mark(L[nextBox(B, L.indexOf(el), p.dx, p.dy)]); return true;
+    }
+    if (!p.a) return false;
+    if (isText(el)) padKeys.open(el, { read: this.read, done: (ok) => { const N = controls(root); if (ok && N.includes(el)) this.mark(N[Math.min(N.length - 1, N.indexOf(el) + 1)]); } });
+    else if (el.tagName === 'SELECT') this.turn(el, 1);
+    else if (el.padMove) { this.picking = true; el.classList.add('picking'); el.padMove(0, 0); }
+    else el.click();
+    return true;
+  }
+  turn(el, d) { el.selectedIndex = (el.selectedIndex + d + el.options.length) % el.options.length; el.dispatchEvent(new Event('change', { bubbles: true })); }
+}
+
+return { get nextBox() { return nextBox; }, get PadPresses() { return PadPresses; }, get PadFocus() { return PadFocus; }, get padKeys() { return padKeys; }, get boardStep() { return boardStep; }, get boardKey() { return boardKey; }, get isText() { return isText; } };
 })();
 
 // ===== app/input/input.js
@@ -10840,10 +11043,10 @@ const PAD_LAYOUTS = {
 // Buttons that only mean something in one situation (building, carrying...). The on-screen hints read
 // these and PAD_LAYOUT, and the game reads the same tables, so the two can never disagree.
 const CONTEXT_PAD = {
-  build: 'VIEW', buildPlace: 'RT', buildRotL: 'LB', buildRotR: 'RB', buildNext: 'RIGHT', buildPrev: 'LEFT', buildTier: 'UP', buildDemolish: 'X', buildExit: 'B',
-  throwIt: 'RT',
+  build: 'VIEW', buildPlace: 'RT', buildRotL: 'LB', buildRotR: 'RB', buildNext: 'RIGHT', buildPrev: 'LEFT', buildTier: 'UP', buildDecor: 'DOWN', buildDemolish: 'X', buildExit: 'B',
+  throwIt: 'RT', questLog: 'MENU',
 };
-const CONTEXT_HOLD = { build: true, buildDemolish: true };   // shown as "(hold)"
+const CONTEXT_HOLD = { build: true, questLog: true, buildDemolish: true };   // shown as "(hold)"
 let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
@@ -10865,6 +11068,7 @@ class Input {
     this.padAvailable = true;
     this.latched = {};               // edges waiting for a sim tick
     this.prevPad = [];
+    this.holdBtn = {};               // L41: buttons that do one thing tapped and another held
     this.walkToggle = false;
     this.padSprint = false;
     this.lookHold = 0;
@@ -10965,6 +11169,8 @@ class Input {
     resolve(code);
   }
 
+  /** L41: a menu used this controller press (to close itself, say): the game doesn't act on it, held or let go */
+  padUsed(now) { this.prevPad = now; for (const H of Object.values(this.holdBtn)) if (H.at) H.fired = true; }
   frameStick() { return this.device === 'gamepad' && this._lstick ? this._lstick : [0, 0]; }   // v0.7.141
   held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)) || !!(this.touch && this.touch.hold.has(action)); }
 
@@ -11052,20 +11258,24 @@ class Input {
       // v0.7.130 (owner: "there also needs to be an easier shortcut on the controller for build options"): View is
       // tap = inventory, hold = build mode on / off. The on-screen help always said "hold View", but nothing opened
       // build mode from a controller before this. The inventory now opens when View is let go after a tap.
-      const VIEW_HOLD = 0.4, vb = CONTEXT_PAD.build;
-      if (now[PAD[vb]]) {
-        const t = performance.now() / 1000;
-        if (!this.viewAt) this.viewAt = t;
-        if (t - this.viewAt >= VIEW_HOLD && !this.viewFired) { this.viewFired = true; this.latched.buildToggle = true; }
-      } else {
-        if (this.viewAt && !this.viewFired) for (const [a, k] of Object.entries(L)) if (k === vb) this.latched[a] = true;
-        this.viewAt = 0; this.viewFired = false;
+      // L41: Menu is the same: tap = settings, hold = the Quest Log.
+      const BTN_HOLD = 0.4, holds = { [CONTEXT_PAD.build]: 'buildToggle', [CONTEXT_PAD.questLog]: 'questLog' };
+      for (const [hb, held] of Object.entries(holds)) {
+        const H = this.holdBtn[hb] || (this.holdBtn[hb] = { at: 0, fired: false });
+        if (now[PAD[hb]]) {
+          const t = performance.now() / 1000;
+          if (!H.at) { if (!edge(hb)) continue; H.at = t; }   // pressed in a menu that has just closed: not a press here
+          if (t - H.at >= BTN_HOLD && !H.fired) { H.fired = true; this.latched[held] = true; }
+        } else {
+          if (H.at && !H.fired) for (const [a, k] of Object.entries(L)) if (k === hb) this.latched[a] = true;
+          H.at = 0; H.fired = false;
+        }
       }
       for (const [action, btn] of Object.entries(L)) {
         if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'spellWheel' || action === 'dpadSocial' || action === 'healWheel') continue;
         if (action === 'spell' && L.spellWheel) continue;
         if (action === 'heal' && L.healWheel) continue;   // v0.7.269: X is tap / hold too   // v0.7.158: RB is tap / hold (main.js), not a plain press
-        if (btn === vb) continue;   // handled above (tap / hold)
+        if (holds[btn]) continue;   // handled above (tap / hold)
         if (action === 'dodge' && this.dodgeOnRelease) continue;   // v0.7.177: tap / hold, below
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
@@ -11243,7 +11453,7 @@ class Sfx {
   load() {
     if (this.loading) return this.loading;
     this.loading = Promise.all(NAMES.map(async (n) => {
-      for (const u of /^coins_/.test(n) ? [`assets/sfx/${n}.wav`] : [`assets/sfx/${n}.mp3.wasm`, `assets/sfx/${n}.mp3`]) {
+      for (const u of /^coins_/.test(n) ? [`assets/sfx/${n}.wav`] : [`assets/sfx/${n}.mp3`, `assets/sfx/${n}.mp3.wasm`]) {
         try {
           const r = await fetch(u); if (!r.ok) continue;
           this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer());
@@ -11337,7 +11547,7 @@ class Sfx {
     const get = (k) => {
       if (!(k in this.voices)) {
         this.voices[k] = (async () => {
-          for (const u of [`assets/voice/${k}.mp3.wasm`, `assets/voice/${k}.mp3`]) {
+          for (const u of [`assets/voice/${k}.mp3`, `assets/voice/${k}.mp3.wasm`]) {
             try { const r = await fetch(u); if (!r.ok) continue; return await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* next */ }
           }
           return null;
@@ -11518,7 +11728,7 @@ class Ambience {
     L.loading = true;
     const [file, period] = LOOPS[name];
     let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
-    if (!buf) for (const u of [`assets/sfx/${file}.mp3.wasm`, `assets/sfx/${file}.mp3`]) {
+    if (!buf) for (const u of [`assets/sfx/${file}.mp3`, `assets/sfx/${file}.mp3.wasm`]) {
       try { const r = await fetch(u); if (!r.ok) continue; buf = await C.decodeAudioData(await r.arrayBuffer()); break; } catch (e) { /* next */ }
     }
     L.loading = false;
@@ -12820,8 +13030,8 @@ class CharacterView {
   }
 
   // Fetches the GLB bytes ourselves. The published artifact host only serves
-  // certain file types, so there the same bytes are published as "<name>.glb.wasm";
-  // locally the plain .glb is used.
+  // certain file types, so there the same bytes are published as "<name>.glb.wasm".
+  // L39: the plain name is asked for first everywhere: the website only has that one, and asking for the other cost a trip per file.
   async load(url, onProgress) {
     const buf = await this.fetchGlb(url, onProgress);
     this.srcBuf = buf.slice(0); this.srcUrl = url;   // v0.7.131: other players in a multiplayer game use the same model
@@ -12854,7 +13064,7 @@ class CharacterView {
       buf = await gunzipMaybe(u8.buffer);
     }
     // v0.7.19: a download that stops sending bytes for 20 s is dropped and tried once more
-    const tries = buf ? [] : [url + '.wasm', url + '.wasm?retry=1', url];
+    const tries = buf ? [] : [url, url + '?retry=1', url + '.wasm'];
     for (const u of tries) {
       const ac = globalThis.AbortController ? new globalThis.AbortController() : null;
       let stall = null;
@@ -15771,6 +15981,7 @@ function nameTag(text) {
   return sp;
 }
 
+const { padKeys } = __M["app/ui/pad-ui.js"];   // L41
 class Net {
   /** ctx: everything the game hands over (main.js) — see the getters used below */
   constructor(ctx) {
@@ -16537,7 +16748,7 @@ class Net {
     this.chatEl = document.createElement('div'); this.chatEl.id = 'netchat'; this.chatEl.hidden = true;
     this.chatBox = document.createElement('div');
     const touch = document.body.classList.contains('touch');
-    this.tapToChat = touch ? 'Tap to chat' : 'Enter to chat';
+    this.tapToChat = touch ? 'Tap to chat' : 'Enter to chat';   // tapText() has the controller's
     this.chatInput = document.createElement('input'); this.chatInput.placeholder = touch ? 'Say something…' : 'Say something… (Enter to send, Esc to close)'; this.chatInput.enterKeyHint = 'send'; this.chatInput.hidden = true; this.chatInput.maxLength = 200;
     this.badge = document.createElement('div'); this.badge.id = 'netbadge'; this.badge.hidden = true;
     // v0.7.393: the status line sits under the chat, not over the messages at the top, and menus cover both
@@ -16561,6 +16772,12 @@ class Net {
     }
     setInterval(() => this._fadeChat(), 1000);
   }
+  /** L41: chat with a controller: the letter board writes into the same box */
+  padChat() {
+    if (!this.on || !this.chatInput.hidden) return;
+    this.openChat();
+    padKeys.open(this.chatInput, { title: 'Say something', read: this.ctx.readPad, done: (ok) => { if (ok) this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); } });
+  }
   openChat() {
     this.chatEl.hidden = false; this.chatInput.hidden = false;
     try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { /* fine */ }
@@ -16581,13 +16798,14 @@ class Net {
     }).join('');
     this.chatEl.hidden = !this.on && !lines.length && this.badge.hidden;
   }
+  tapText() { return this.ctx.onPad && this.ctx.onPad() ? 'Hold the D-pad, then Y to chat' : this.tapToChat; }
   _fadeChat() { if (this.chatLog.length) this._renderChat(); }
   _renderUi() {
     if (!this.badge) return;
     this.badge.hidden = !this.on;
     const n = this.remotes.size + 1;
-    this.badge.textContent = this.isHost ? `Hosting · code ${this.code} · ${n} player${n > 1 ? 's' : ''}` : this.isClient ? `Online · room ${this.code} · ${n} player${n > 1 ? 's' : ''} · ${this.tapToChat}` : '';
-    if (this.isHost) this.badge.textContent += ' · ' + this.tapToChat;
+    this.badge.textContent = this.isHost ? `Hosting · code ${this.code} · ${n} player${n > 1 ? 's' : ''}` : this.isClient ? `Online · room ${this.code} · ${n} player${n > 1 ? 's' : ''} · ${this.tapText()}` : '';
+    if (this.isHost) this.badge.textContent += ' · ' + this.tapText();
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -16938,7 +17156,7 @@ class ServerNet extends Net {
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
         else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
-        if (asked && (asked.always || m.kind !== 'warn')) asked.done(text);
+        if (asked && (asked.always || m.kind !== 'warn')) asked.done(text, m.kind);
         break;
       }
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
@@ -17285,7 +17503,7 @@ class ServerNet extends Net {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
-    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · ${this.tapToChat}` : this.status || '';
+    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · ${this.tapText()}` : this.status || '';
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -19290,7 +19508,7 @@ let cache = null;
 async function fetchTex(name) {
   const url = 'assets/tex/' + name + '.jpg';
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -20704,7 +20922,7 @@ async function fetchBytes(url) {
     return u8.buffer;
   }
   let err = null;
-  for (const u of [url + '.wasm', url]) {           // some hosts only serve certain file types
+  for (const u of [url, url + '.wasm']) {           // some hosts only serve certain file types
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(`${u}: HTTP ${r.status}`); continue; }
@@ -22283,7 +22501,7 @@ async function fetchBytes(url) {
   const emb = typeof window !== 'undefined' && window.__EMBED && window.__EMBED[url];
   if (emb) { const b = atob(emb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -25194,6 +25412,7 @@ const FIXED = {
   move: { pad: '<span class="pad pad-stick">LS</span>', key: (k) => k('forward') + k('left') + k('back') + k('right') },
   look: { pad: '<span class="pad pad-stick">RS</span>', key: () => '<kbd>Mouse</kbd>' },
   zoom: { pad: null, key: () => '<kbd>Wheel</kbd>' },
+  lb: { pad: padSpan('LB'), key: () => '' }, padX: { pad: padSpan('X'), key: () => '' },
   hotkeys: { pad: '<span class="pad pad-stick">D-pad</span>', key: () => '<kbd>1</kbd>–<kbd>8</kbd>' },
   menu: { pad: padSpan('MENU'), key: () => '<kbd>Esc</kbd>' },
   padMove: { pad: '<span class="pad pad-stick">D-pad</span>', key: () => '<kbd>Mouse</kbd>' },
@@ -25216,6 +25435,7 @@ function glyphFor(action, device, bindings) {
     const b = CONTEXT_PAD[action] || padLayout()[action] || (action === 'rune' && padLayout().lbTapRune ? 'LB' : null);
     if (!b || typeof b !== 'string') return '';
     if (action === 'rune' && !padLayout().rune && padLayout().lbTapRune) return padSpan('LB') + '<small>tap</small>';
+    if (action === 'wheel' && padLayout().spellWheel) return padSpan(padLayout().spellWheel) + padSpan('LB') + padSpan(padLayout().healWheel || 'X') + '<small>hold</small>';   // L41: each has a wheel of its own
     return padSpan(b) + (CONTEXT_HOLD[action] || action === 'wheel' ? '<small>hold</small>' : '');
   }
   if (fx) return fx.key(k);
@@ -25223,8 +25443,8 @@ function glyphFor(action, device, bindings) {
 }
 function defaultRows(mode, device) {
   return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['spell', 'Attack spell'], ['heal', device === 'gamepad' && padLayout().healWheel ? 'Heal / support (hold: choose)' : 'Heal / support spell'],
-    ['rune', 'Use rune'], ['wheel', 'Spell & hotkey wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Dodge (tap)' : 'Dodge'], ['block', 'Block with a shield or two-hander (hold)'], ['sprint', 'Run'],
-    ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
+    ['rune', 'Use rune'], ['wheel', device === 'gamepad' && padLayout().spellWheel ? 'Choose what the button does' : 'Spell & hotkey wheel'], ['hotkeys', device === 'gamepad' && padLayout().dpadSocial ? 'Ping and callouts (hold: choose)' : 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Dodge (tap)' : 'Dodge'], ['block', 'Block with a shield or two-hander (hold)'], ['sprint', 'Run'],
+    ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu'], ...(device === 'gamepad' ? [['questLog', 'Quest log']] : [])];
 }
 
 
@@ -25254,9 +25474,9 @@ class Hud {
     this.questButton = button;
   }
 
-  questSummary(place, safety, task) {
+  questSummary(place, safety, task, device) {
     const button = this.questButton;
-    const label = `${place} · ${safety}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : ' [M]'}`;
+    const label = `${place} · ${safety}\n${task}\nQuest log${this.d.body.classList.contains('touch') ? '' : device === 'gamepad' ? ' [hold ☰]' : ' [M]'}`;
     if (button.textContent !== label) button.textContent = label;
     button.hidden = false;
   }
@@ -25269,7 +25489,7 @@ class Hud {
     this.el.loading.hidden = !msg;
     if (msg) this.el.loading.textContent = msg;
   }
-  setLocked(locked) { this.el.lockHint.hidden = locked || !this.started; }
+  setLocked(locked) { this.locked = locked; }   // update() shows or hides the line about clicking
   showDebug(on) { this.el.debug.hidden = !on; }
   toast(msg, secs = 2) {
     const t = this.el.toast;
@@ -25439,6 +25659,7 @@ class Hud {
       this._pvName = pv.name;
       this.d.getElementById('anim-now-name').textContent = (ANIM_INFO[pv.name] ? ANIM_INFO[pv.name][0] : pv.name) + (pv.loop ? ' (looping)' : '');
     }
+    { const h = this.locked !== false || !this.started || input.device === 'gamepad'; if (this.el.lockHint.hidden !== h) this.el.lockHint.hidden = h; }   // L41: a controller doesn't click
     this.el.cross.hidden = !(rig.blend > 0.5 || (aiming && rig.mode === 'third'));
     this.el.cross.classList.toggle('aim', !!aiming);
 
@@ -27011,7 +27232,7 @@ let loading = null;
 
 async function fetchBytes(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -40598,7 +40819,7 @@ class InventoryUI {
   }
   highlight(scrolling = false) {
     const btns = this._btns();
-    btns.forEach((b, i) => b.classList.toggle('pfocus', i === (this.pi || 0) && this.padMode));
+    btns.forEach((b, i) => b.classList.toggle('pfocus', i === (this.pi || 0) && this.padMode)); this.el.classList.toggle('with-pad', !!this.padMode);   // L41: the Ability Tree shows what the star you're on does
     const b = btns[this.pi || 0]; let text=this.el.querySelector('.pad-item-info');
     if(!text){text=document.createElement('div');text.className='pad-item-info';}
     // v0.7.156 (owner: "the name of the items needs to show up directly under the inventory you are looking in not at the bottom of
@@ -40751,7 +40972,7 @@ class InventoryUI {
       <div class="tree-branches">${labels.map((label) => `<span>${label}</span>`).join('')}</div>
       <div class="tree-sky"><svg class="tree-art" viewBox="${TREE_VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${constellationTree()}</svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${roots}${edges}<circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="3" fill="#c5d8ff" opacity=".3"/><circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="1.6" fill="#edf5ff"/></svg>${stars}</div>
       ${detail}
-      <small class="tree-how">Point at a star to see what it does; click it to spend points. Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
+      <small class="tree-how">${this.padMode ? 'Go to a star to see what it does. A picks it, then go down to spend points.' : 'Point at a star to see what it does; click it to spend points.'} Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
     </section>`;
   }
 
@@ -40811,7 +41032,7 @@ class InventoryUI {
     const slot = (k) => {
       const s = slotDef(k), id = L.equip[k];
       const label = k === 'weapon' && !id && leg ? leg.weapon : s.label;
-      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + ' (click to take off)' : label}" aria-label="${id ? esc(itemById(id).name) : label}">
+      return `<button class="islot t-${k}${id ? ' full' : ''}" data-a="slot:${k}" data-drop="slot:${k}"${id ? ` draggable="${!touchUi()}" data-drag="slot:${k}"` : ''} title="${id ? tip(id) + (this.padMode ? ' (A: take off)' : touchUi() ? '' : ' (click to take off)') : label}" aria-label="${id ? esc(itemById(id).name) : label}">
         ${id ? icon(id, inv.pocketCount(k)) : `<span class="ico ghost" aria-hidden="true">${s.icon}</span><small class="slot-name">${esc(s.label)}</small>`}</button>`;
     };
     const size = inv.bagSize();
@@ -40821,7 +41042,7 @@ class InventoryUI {
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
-      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
+      bag += id != null ? `<button class="bslot full" data-a="bag:${i}" draggable="${!touchUi()}" data-drag="bag:${i}" title="${tip(id)}${itemById(id) && itemById(id).kind ? this.padMode ? ' (A: use)' : touchUi() ? '' : ' (click: use)' : ''}">${icon(id, inv.slotCount(i))}</button>` : '<span class="bslot"></span>';
     }
     // v0.7.116: the backpack is a Tibia container: its name and how full it is on top, the slots in rows you scroll
     const packIt = L.equip.pack && itemById(L.equip.pack);
@@ -40903,6 +41124,7 @@ const { makeModelFromType } = __M["app/view/creature-models.js"];
 const HOL = __M["app/game/holidays.js"];
 
 const TALK_RANGE = 3.2, WALKAWAY = 5.5;
+const awayFrom = (n) => WALKAWAY + Math.max(0, (n.def.reach || 0) - TALK_RANGE);   // someone with a longer reach (def.reach) lets you go further too
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // a black tricorn captain's hat with gold trim, sat on the puppet's head bone
@@ -41205,10 +41427,10 @@ class Npcs {
   clear() { this.gen = (this.gen || 0) + 1; this.end(true); for (const n of this.list) n.m.root.traverse((o) => o.skeleton && o.skeleton.dispose()); for (const n of this.list) if (!n.def.catalog && !n.def.still && n.m.root.parent) n.m.root.parent.remove(n.m.root); this.list = []; }
 
   nearest(px, pz, py) {
-    let best = null, bd = TALK_RANGE;
+    let best = null, bd = Infinity;
     for (const n of this.list) {
       if (py != null && n.y != null && Math.abs(n.y - py) > 2.6) continue;   // v0.7.125 (owner): not through a cave roof or floor
-      const d = Math.hypot(n.x - px, n.z - pz) + (n.def.catalog ? 1.4 : 0); if (d < bd) { bd = d; best = n; } }   // v0.7.116: step up close to read the catalog
+      const d = Math.hypot(n.x - px, n.z - pz) + (n.def.catalog ? 1.4 : 0); if (d < bd && d < (n.def.reach || TALK_RANGE)) { bd = d; best = n; } }   // v0.7.116: step up close to read the catalog
     return best;
   }
 
@@ -41238,7 +41460,7 @@ class Npcs {
     // v0.7.125 (owner: "the talking npc menus there is 2, there should only be the new style menu"): no old Tibia-style
     // yellow text over the head while the talk panel shows the same line
     if (this.talking !== npc || this.el.hidden) this.bubble(npc, text);
-    this.render();
+    this.asked = true; this.render();
   }
   // yellow speech over the NPC's head, wrapped, Tibia style
   bubble(npc, text) {
@@ -41466,7 +41688,9 @@ class Npcs {
     if (this.shopping) { this.renderShop(n); return; }
     const ch = this.choices();
     // the controller cursor: on Yes while a question is open, otherwise on the first topic
-    if (n.node !== this._selNode || n.focused !== this._selFocus) {
+    // L41: asked the same thing again ("Sail to the Hunting Island now?"): back to Yes as well
+    const again = this.asked && n.node && n.node.children.some((k) => k.keywords[0] === 'yes'); this.asked = false;
+    if (again || n.node !== this._selNode || n.focused !== this._selFocus) {
       this._selNode = n.node; this._selFocus = n.focused;
       this.sel = !n.focused ? 0 : (n.node && n.node.children.some((k) => k.keywords[0] === 'yes')) ? 0 : ch.indexOf('yes') < 0 ? 0 : 2;
     }
@@ -41515,15 +41739,15 @@ class Npcs {
       if (n.bubble) { n.bubble.t -= dt; n.bubble.sp.material.opacity = Math.min(1, n.bubble.t * 2); if (n.bubble.t <= 0) { n.m.root.remove(n.bubble.sp); n.bubble.sp.material.map.dispose(); n.bubble = null; } }
       // turn to face you while you're close
       const d = Math.hypot(px - n.x, pz - n.z);
-      if (n.def.catalog || n.def.still) { if (this.talking === n && d > WALKAWAY) { this.npcSay(n, n.def.walkaway); this.end(); } continue; }   // a book stays put   (v0.7.191: and a statue)
-      const want = d < WALKAWAY ? Math.atan2(px - n.x, pz - n.z) : n.home;
+      if (n.def.catalog || n.def.still) { if (this.talking === n && d > awayFrom(n)) { this.npcSay(n, n.def.walkaway); this.end(); } continue; }   // a book stays put   (v0.7.191: and a statue)
+      const want = d < awayFrom(n) ? Math.atan2(px - n.x, pz - n.z) : n.home;
       let a = want - n.m.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
       n.m.root.rotation.y += a * Math.min(1, dt * 4);
-      if (this.talking === n && d > WALKAWAY) { this.npcSay(n, n.def.walkaway); this.end(); }
+      if (this.talking === n && d > awayFrom(n)) { this.npcSay(n, n.def.walkaway); this.end(); }
     }
     const near = !this.talking && !(this.otherFirst && this.otherFirst()) && this.nearest(px, pz, py);   // v0.7.438: the button does something else here
     this.prompt.hidden = !near;
-    if (near) { const t = (near.def.catalog ? 'Read the ' : 'Talk to ') + near.name; if (this.prompt.dataset.t !== t) { this.prompt.dataset.t = t; this.prompt.innerHTML = `<kbd>${this.talkKey ? this.talkKey() : 'T'}</kbd> ${esc(t)}`; } }
+    if (near) { const t = (near.def.catalog ? 'Read the ' : 'Talk to ') + near.name; const key = this.talkKey ? this.talkKey() : 'T'; if (this.prompt.dataset.t !== key + t) { this.prompt.dataset.t = key + t; this.prompt.innerHTML = `<kbd>${key}</kbd> ${esc(t)}`; } }
   }
 }
 
@@ -41887,6 +42111,43 @@ function wildlifeSpawns(list, { areaKey, world, meta, spawn }) {
   }
   return out;
 }
+// v0.7.455 (Freddy, CM: "fill them, stairs kept clear"): 17 cave spawns of Lootalulu's map stand on the hilltop, where a cave
+// creature finds no floor, so four caves were empty. A cave spawn that isn't in a cave goes down to the first cave floor below it.
+function caveFloor(world, s) {
+  const C = world.caves, [x, y, z] = s.pos;
+  if (!s.cave || !C || !C.box || !C.inBox || C.under(x, (y || 0) + 0.6, z)) return s;
+  for (let rr = 0; rr <= (s.r || 10); rr += 2) for (let i = 0, n = rr ? 12 : 1; i < n; i++) {
+    const px = x + Math.cos((i / n) * Math.PI * 2) * rr, pz = z + Math.sin((i / n) * Math.PI * 2) * rr;
+    for (let q = Math.min(y, world.terrainHeight(px, pz)) - 1; q > C.box.min[1]; q--) {
+      if (!C.under(px, q, pz)) continue;
+      const f = C.floorBelow(px, pz, q, 12);
+      if (Number.isFinite(f) && C.under(px, f + 0.6, pz)) return { ...s, pos: [px, f, pz] };
+    }
+  }
+  return s;
+}
+// where the stairs, ladders and holes let you out in a cave: nothing appears within STAIRS_CLEAR metres of them
+const STAIRS_CLEAR = 12;
+const stairFeet = (world, meta) => ((world.caves && world.caves.under && meta && meta.caveWays) || []).flatMap((w) => [w.a, w.b]).filter(Boolean)
+  .map(([x, z, y]) => ({ x, y, z })).filter((p) => world.caves.under(p.x, p.y + 0.6, p.z));
+const fromStairs = (feet, x, y, z) => feet.reduce((d, p) => (Math.abs(p.y - y) < 4 ? Math.min(d, Math.hypot(p.x - x, p.z - z)) : d), Infinity);
+/** a cave spawn with { feet, clear }: caveSpawnBlocked keeps `clear` metres from the feet. A circle right at the stairs grows until a
+ *  quarter of it is far enough away; in a cave too small for that the creatures keep to the far end */
+function awayFromStairs(world, feet, s) {
+  const [x, y, z] = s.pos, r0 = s.r || 10, C = world.caves, near = feet.filter((p) => Math.abs(p.y - y) < 4 && Math.hypot(p.x - x, p.z - z) < r0 + 12 + STAIRS_CLEAR);
+  if (!near.some((p) => Math.hypot(p.x - x, p.z - z) < r0 + STAIRS_CLEAR)) return s;
+  let ds = [], r = r0;
+  for (; r <= r0 + 12; r += 4) {
+    ds = [];
+    for (let i = 0; i < 60; i++) {   // the same spots every time, spread evenly over the circle
+      const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 60) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      if (C.under(px, y + 0.8, pz)) ds.push(fromStairs(near, px, y, pz));
+    }
+    if (ds.length && ds.filter((d) => d >= STAIRS_CLEAR).length >= ds.length / 4) return { ...s, r, feet: near, clear: STAIRS_CLEAR };
+  }
+  ds.sort((a, b) => b - a);
+  return ds.length ? { ...s, r: r0 + 12, feet: near, clear: Math.min(STAIRS_CLEAR, ds[Math.floor(ds.length * 0.3)]) } : s;
+}
 /** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
 function mapSpawnList({ areaKey, world, meta, spawn }) {
   const list = [...((meta && meta.spawns) || [])];
@@ -41928,8 +42189,10 @@ function mapSpawnList({ areaKey, world, meta, spawn }) {
   // v0.7.353 (CM: "there needs to be more creatures on the maps"): the map's own spawn areas of animals and small monsters
   // (WILDLIFE.roam: no bosses, people or sewer rats) hold half as many again, rounded up (2 becomes 3, 3 becomes 5)
   const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
-  return list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
-    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }));
+  const feet = stairFeet(world, meta);
+  return list.map((s) => (s.pos ? caveFloor(world, s) : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
+    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }))
+    .map((s) => (s.inCave && !s.sewer ? awayFromStairs(world, feet, s) : s));
 }
 
 // v0.7.124 (owner: "Deer spawns need to be distributed more evenly throughout the island instead of being concentrated in
@@ -41961,7 +42224,8 @@ function spreadSpot(s, { areaKey, world, stand, others, near, wet, built }) {
 }
 // v0.7.369 (CM: "the creatures are also spawning on top of them and getting stuck"): in a cave a creature appears on the
 // cave floor only: not on top of an ore vein, a crate or a rock (more than a step above the floor), and not right beside a vein
-function caveSpawnBlocked(world, veins, spot) {
+function caveSpawnBlocked(world, veins, spot, spawn) {
+  if (spawn && spawn.feet && fromStairs(spawn.feet, spot.x, spot.y, spot.z) < spawn.clear) return true;   // v0.7.455: the foot of the stairs stays clear
   const C = world.caves;
   if (C) { const f = C.floorBelow(spot.x, spot.z, spot.y + 0.2, 4); if (Number.isFinite(f) && spot.y - f > 0.3) return true; }
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
@@ -42027,6 +42291,7 @@ const BY_K = Object.fromEntries(PIECES.map((p) => [p.k, p]));
 // catalogue (what each one is, costs, how it's unlocked and its model) through setDecorApi.
 let DECOR_API = null;
 const decorDef = (id) => (DECOR_API && id ? DECOR_API.def(id) : null);
+const decorKey = (D) => D.id + (D.it ? ':' + D.it : '');   // L44: each item for a display stand is a choice of its own
 BY_K.decor = { k: 'decor', name: 'Decoration', cost: { thatch: {}, wood: {}, stone: {} } };
 const WALLISH = new Set(['wall', 'doorframe', 'window', 'fence', 'gate']);
 const FENCES = new Set(['fence', 'gate']);
@@ -42046,6 +42311,9 @@ const ZONES = {
   rookgaard: { ok: (x, z) => (!plotAt('rookgaard', x, z) && Math.hypot(x, z) < 48 ? 'No building inside the mainland town' : null) },
 };
 const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
+// L44: things you use offer that first: they can only be demolished with the interact key from where you can also use them
+// (main.js benchNear and lootChestNear, nearBed below)
+const USE_REACH = { w_bench: 2.3, c_wood: 2.0, c_iron: 2.0, bed: 1.8, sleepbag: 1.8 };
 const DEMO_HOLD = 1.2, DEMO_REACH = 6;   // v0.7.356: hold the interact key this long to demolish one of your pieces outside build mode, from this close
 // decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
 // as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
@@ -42748,11 +43016,20 @@ class Build {
     if (this.active) this.render();
   }
   decorList() { return DECOR_API ? DECOR_API.list().filter((D) => !D.locked) : []; }
-  decorSel() { const L = this.decorList(); return L.length ? L[((this.dsel || 0) % L.length + L.length) % L.length] : null; }
+  // L44: what you chose stays chosen when the list changes. Once it's used up nothing is chosen, rather than the next in line.
+  decorSel(L = this.decorList()) { if (this.dkey == null) this.decorPick(0, L); return L.find((D) => decorKey(D) === this.dkey) || null; }
+  decorPick(i, L = this.decorList()) { const D = L[i]; if (D) { this.dsel = i; this.dkey = decorKey(D); this.dname = D.it ? 'item' : (decorDef(D.id) || D).name.toLowerCase(); } }
+  decorStep(d) {   // the one before or after; after a used-up one, whatever now stands in its place
+    const L = this.decorList(), n = L.length; if (!n) return;
+    const i = L.findIndex((D) => decorKey(D) === this.dkey);
+    this.decorPick(((i >= 0 ? i + d : (this.dsel || 0) - (d < 0 ? 1 : 0)) + n) % n, L);
+  }
+  /** your backpack changed (main.js): the open Decor bar shows it at once */
+  followBag() { if (this.active && this.decorOn && this.decorList().map((D) => D.name).join() !== this.barHas) this.render(); }
   planDecor(aim) {
     const D = this.decorSel(), a = (this.drot || 0) * Math.PI / 4;
     const base = { kind: 'decor', d: D ? D.id : undefined, it: D && D.it ? D.it : undefined, kit: D && D.useKit ? D.useKit : undefined, tier: 'wood' };   // v0.7.363: kit
-    if (!D) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Nothing to place yet: see the Decor Book' };
+    if (!D) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: this.dkey == null ? 'Nothing to place yet: see the Decor Book' : this.dname ? 'No ' + this.dname + ' left: choose something else' : 'Choose a decoration first' };
     if (D.wall) {   // on the face of one of your walls, turned to face the side you're on
       let best = null, bd = 0.6;
       for (const q of this.pieces) {
@@ -42808,7 +43085,7 @@ class Build {
     document.body.classList.toggle('building', on);
     if (this.tBtn) this.tBtn.classList.toggle('active', on);
     if (!on) { this.clearGhost(); this.gHold = -1; }
-    else this.render();
+    else { if (!this.decorSel()) this.dname = ''; this.render(); }
   }
   zoneOk() { return this.key !== 'course' && !!this.key; }
   /** v0.7.130: build mode on / off from the controller (hold View), same checks as the B key */
@@ -42823,10 +43100,9 @@ class Build {
     let used = true;
     if (e.code === 'KeyL') { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330: the Decor tab
     else if (this.decorOn && (/^Digit[0-9]$/.test(e.code) || e.code === 'BracketLeft' || e.code === 'BracketRight' || is('buildRotL') || is('buildRotR'))) {
-      const n = Math.max(1, this.decorList().length);
-      if (/^Digit/.test(e.code)) { const d = +e.code.slice(5); this.dsel = d === 0 ? 9 : d - 1; }
-      else if (e.code === 'BracketLeft') this.dsel = ((this.dsel || 0) + n - 1) % n;
-      else if (e.code === 'BracketRight') this.dsel = ((this.dsel || 0) + 1) % n;
+      if (/^Digit/.test(e.code)) { const d = +e.code.slice(5); this.decorPick(d === 0 ? 9 : d - 1); }
+      else if (e.code === 'BracketLeft') this.decorStep(-1);
+      else if (e.code === 'BracketRight') this.decorStep(1);
       else this.drot = ((this.drot || 0) + (is('buildRotL') ? 7 : 1)) % 8;   // 45° steps
       this.render();
     }
@@ -42852,10 +43128,10 @@ class Build {
     if (pad) {
       input.takeUiEdge('attack');
       if (e('RT')) this.place();
+      if (this.decorOn && e('UP') && DECOR_API) DECOR_API.book();   // L41: the Decor Book
       if (e('DOWN')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330
-      const dn = Math.max(1, this.decorList().length);
-      if (e('RIGHT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + 1) % dn; else this.sel = (this.sel + 1) % PIECES.length; this.render(); }
-      if (e('LEFT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + dn - 1) % dn; else this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
+      if (e('RIGHT')) { if (this.decorOn) this.decorStep(1); else this.sel = (this.sel + 1) % PIECES.length; this.render(); }
+      if (e('LEFT')) { if (this.decorOn) this.decorStep(-1); else this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
       if (e('UP')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
       if (e('LB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 7) % 8; else this.rot = (this.rot + 3) % 4; }
       if (e('RB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 1) % 8; else this.rot = (this.rot + 1) % 4; }
@@ -42925,7 +43201,7 @@ class Build {
     else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.aimedOwn(pos); }
     const look = this.look, g = this.glyph('talk');
     const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
-      : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
+      : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : this.second ? 'Hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
     this.prompt.hidden = !ptxt;
     if (ptxt && this.prompt.dataset.o !== ptxt) { this.prompt.dataset.o = ptxt; this.prompt.innerHTML = ptxt; }
     if (!this.active || !this.world) return;
@@ -42935,6 +43211,7 @@ class Build {
       if (q !== this.target) { this.gHold = -1; this.status('Demolish cancelled'); }
       else { this.gHold += dt; this.status('Demolishing ' + BY_K[q.kind].name.toLowerCase() + '… ' + Math.min(100, Math.round(this.gHold / 1.2 * 100)) + '%'); if (this.gHold >= 1.2) { this.gHold = -1; this.demolish(q, 0.5); } }
     }
+    if (this.onPad && this.onPad() !== this.pad) this.render();   // L41: you changed between keyboard and controller
     this.pos = pos;   // v0.7.351: place() lifts you onto a foundation built under you
     const aim = this.aimPoint(pos);
     const p = this.plan_(aim);
@@ -42990,7 +43267,7 @@ class Build {
     if (!near.length) return null;
     const q = this.aimed(near);
     if (!q || (q.owner && q.owner !== this.owner)) return null;
-    if (Math.hypot(q.x - pos.x, q.z - pos.z) > DEMO_REACH || Math.abs(q.y - pos.y) > 5) return null;
+    if (Math.hypot(q.x - pos.x, q.z - pos.z) > (USE_REACH[q.kind === 'decor' ? q.d : q.kind] || DEMO_REACH) || Math.abs(q.y - pos.y) > 5) return null;
     return q;
   }
   // ...and hold the interact key (E, Y on a controller) to demolish it, like ARK's hold-E wheel. A tap still does what the
@@ -43253,6 +43530,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
 #t-build { width: 40px; height: 40px; border-radius: 12px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); background: rgba(90, 140, 50, .8); font-size: 18px; font-family: var(--f-body, sans-serif); }
 #build-cross { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #c9f0a8; z-index: 21; pointer-events: none; }
 #build-prompt { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 20; padding: 8px 16px; border-radius: 999px; background: rgba(30,22,50,.75); border: 2px solid #f2c45a; color: #fff6e0; font: 700 15px var(--f-body, sans-serif); pointer-events: none; }
+#build-prompt.second { bottom: 118px; padding: 3px 12px; border-width: 1px; font-size: 12.5px; }
 #build-prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: #f2c45a; color: #3a2410; font: 800 13px var(--f-body, sans-serif); text-align: center; }`;
     document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'build-bar'; el.hidden = true;
@@ -43265,7 +43543,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     el.addEventListener('click', (e) => {
       if (e.target.closest('.dtab')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); return; }   // v0.7.330
       if (e.target.closest('.dbook')) { if (DECOR_API) DECOR_API.book(); return; }
-      const pc = e.target.closest('.pc'); if (pc && pc.dataset.d != null) { this.dsel = +pc.dataset.d; this.render(); return; }
+      const pc = e.target.closest('.pc'); if (pc && pc.dataset.d != null) { this.decorPick(+pc.dataset.d); this.render(); return; }
       if (pc) { this.sel = +pc.dataset.i; this.render(); return; }
       if (e.target.closest('.tier')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
     });
@@ -43288,24 +43566,32 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const pr = document.createElement('div'); pr.id = 'build-prompt'; pr.hidden = true; document.body.appendChild(pr); this.prompt = pr;
   }
   render() {
-    const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">L</b></span>`;   // v0.7.330
+    const pad = this.pad = !!(this.onPad && this.onPad()), num = (t) => (pad ? '' : `<b>${t}</b>`);   // L41: no keys on the panel with a controller
+    const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">${pad ? 'D-pad ▼' : 'L'}</b></span>`;   // v0.7.330
     if (this.decorOn) {
-      const L = this.decorList(), cur = this.decorSel();
+      const L = this.decorList(), cur = this.decorSel(L);
+      if (cur) this.dsel = L.indexOf(cur);
+      this.barHas = L.map((D) => D.name).join();
       this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
         + `<span class="pc dbook">📖 Decor Book</span>`;
       this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : 'Decorate · Q / E turn 45°';
       this.el.querySelector('.help').textContent = 'Left click place · Q / E turn · 1–0, [ ] = decoration · tap G pick up · L back to building · B done';
+      if (pad) {   // L41: the controller's buttons instead of the keys
+        this.el.querySelectorAll('.pc[data-d] > b').forEach((b) => b.remove());
+        this.el.querySelector('.dbook').insertAdjacentHTML('beforeend', ' <b style="margin:0 0 0 4px">D-pad ▲</b>');
+        this.el.querySelector('.tier').textContent = 'Decorate · LB / RB turn 45°';
+      }
       this.lastCost = ''; this.renderCost();
       return;
     }
     this.el.querySelector('.help').textContent = 'Left click place · Q / E rotate · 1–0, - = piece · Tab tier · tap G pick up (30 s) · hold G demolish · R repair · L decorate · B done';
-    this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']'}</b>${p.short || p.name}</span>`).join('');
-    this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + (touchUi() ? '' : ' (Tab)');
+    this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}">${num(i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']')}${p.short || p.name}</span>`).join('');
+    this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + (touchUi() ? '' : pad ? ' (D-pad ▲)' : ' (Tab)');
     this.lastCost = ''; this.renderCost();
   }
   renderCost() {
     const c = this.decorOn ? this.cost('decor', 0, { d: this.decorSel() && this.decorSel().id, kit: this.decorSel() && this.decorSel().useKit }) : this.cost(PIECES[this.sel].k, this.tier);   // v0.7.330
-    const html = this.free ? '<span class="ok">Free building</span>' : this.decorOn && !Object.keys(c).length ? '<span class="ok">Free</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
+    const html = this.decorOn && !this.decorSel() ? '<span class="no">Nothing chosen</span>' : this.free ? '<span class="ok">Free building</span>' : this.decorOn && !Object.keys(c).length ? '<span class="ok">Free</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
     if (html !== this.lastCost) { this.el.querySelector('.cost').innerHTML = html; this.lastCost = html; }
   }
   status(t, bad) { const s = this.el.querySelector('.st'); if (s.textContent !== t) s.textContent = t; s.classList.toggle('bad', !!bad); }
@@ -43674,7 +43960,7 @@ class Footsteps {
     const comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
     this.bus.connect(comp); comp.connect(this.sfx.master);
     this.loading = Promise.all(SURFACES.map(async (n) => {
-      for (const u of ['assets/sfx/steps_' + n + '.mp3.wasm', 'assets/sfx/steps_' + n + '.mp3']) {
+      for (const u of ['assets/sfx/steps_' + n + '.mp3', 'assets/sfx/steps_' + n + '.mp3.wasm']) {
         try { const r = await fetch(u); if (!r.ok) continue; this.buf[n] = await C.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { /* next */ }
       }
     }));
@@ -44203,7 +44489,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.454';   // v0.7.454: the Ranger's ammunition spells with Tibia's numbers, Summon Food (CM)
+const VERSION = '0.7.457';   // v0.7.457: the whole game with a controller (L41), crafting and decorating (L44)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -44221,6 +44507,7 @@ const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { BUILD_GUIDE } = __M["app/game/build.js"];
 const { MOVE } = __M["app/sim/config.js"];
 const { ACTION_LABELS, padLayout, setPadLayout, Input } = __M["app/input/input.js"];
+const { padKeys, isText } = __M["app/ui/pad-ui.js"];   // L41
 const { SOCKETS, LOADOUTS } = __M["app/view/rig.js"];
 const { keyName, glyphFor, defaultRows } = __M["app/ui/hud.js"];
 const { animInfo, ANIM_GROUPS } = __M["app/ui/anims.js"];
@@ -44770,7 +45057,8 @@ class Menu {
 
     if (this.tab === 'keys') {
       const B = S.bindings;
-      const rows = Object.keys(ACTION_LABELS).map((a) => {
+      const testing = document.body.classList.contains('dev') ? [] : ['equip', 'god'];   // v0.7.455: two testing keys that only work with the developer window on
+      const rows = Object.keys(ACTION_LABELS).filter((a) => !testing.includes(a)).map((a) => {
         const slots = [0, 1].map((i) => `<button class="key" data-a="${a}" data-i="${i}">${(B[a] || [])[i] ? keyName(B[a][i]) : '<em>none</em>'}</button>`).join('');
         return `<div class="row keyrow"><span>${ACTION_LABELS[a]}</span><span class="slots">${slots}</span></div>`;
       }).join('');
@@ -45044,6 +45332,7 @@ class Menu {
       this.drawStick(pad);
       if (!pad) return;
       const now = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
+      if (padKeys.busy) { this.padPrev = now; this.ctx.input.padUsed(now); return; }   // L41: the letter board is up
       const e = (i) => now[i] && !this.padPrev[i];
       const focusables = [...this.root.querySelectorAll('button, input, select')].filter((x) => !x.hidden && x.offsetParent);
       const i = focusables.indexOf(this.d.activeElement);
@@ -45057,9 +45346,10 @@ class Menu {
         else if (el.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + dir)); el.dispatchEvent(new Event('change')); }
         else if (el.closest('.tabs')) { const tabs = this.tabList().map(([id]) => id); this.tab = tabs[(tabs.indexOf(this.tab) + dir + tabs.length) % tabs.length]; this.render(); this.root.querySelector(`[data-tab="${this.tab}"]`).focus(); }
       }
-      if (e(0) && el) { if (el.type === 'checkbox') { el.checked = !el.checked; el.dispatchEvent(new Event('change')); } else el.click && el.click(); }
+      if (e(0) && isText(el) && this.root.contains(el)) padKeys.open(el, { read: () => this.ctx.input.readPad() });
+      else if (e(0) && el) { if (el.type === 'checkbox') { el.checked = !el.checked; el.dispatchEvent(new Event('change')); } else el.click && el.click(); }
       if (e(4) || e(5)) { const tabs = this.tabList().map(([id]) => id); this.tab = tabs[(tabs.indexOf(this.tab) + (e(5) ? 1 : -1) + tabs.length) % tabs.length]; this.render(); this.root.querySelector(`[data-tab="${this.tab}"]`).focus(); }
-      if (e(1) || e(9)) { this.padPrev = now; this.ctx.input.prevPad = now; this.show(false); return; }
+      if (e(1) || e(9)) { this.padPrev = now; this.ctx.input.padUsed(now); this.show(false); return; }
       this.padPrev = now;
       this.ctx.input.prevPad = now;   // so the closing press doesn't leak into the game
     };
@@ -48880,7 +49170,7 @@ const CSS = `
 #home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
 
 class OnlineLogin {
-  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area) } */
+  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area), soon(area) } */
   constructor(o) {
     this.o = o; this.net = o.net; this.info = null; this.busy = false; this.chars = []; this.pick = null; this.view = '';
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -48984,8 +49274,11 @@ class OnlineLogin {
       b.onclick = () => { this.pick = +b.dataset.id; this.box.querySelectorAll('li button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
       b.ondblclick = () => this.do_characters();
     });
+    const p = this.chars.find((c) => c.id === this.pick); if (p && this.o.soon) this.o.soon(p.area);   // L39
     this._info(); if (msg) this._say(msg, true);
   }
+  /** L41: A on the character that is already picked goes in with it, as a double click does */
+  padEnter(el) { if (!el || !el.dataset || !el.dataset.id || +el.dataset.id !== this.pick) return false; this.do_characters(); return true; }
   do_characters() {
     const c = this.chars.find((x) => x.id === this.pick); if (!c) return;
     return this._do(`Taking ${c.name} into the world…`, async () => {
@@ -49101,6 +49394,7 @@ const { mountSkinPalette, unlockSkin, skinUnlocks, SKIN_SETS, SKIN_CSS } = __M["
 { const st = document.createElement('style'); st.textContent = SKIN_CSS; document.head.appendChild(st); }
 const { PLAN: ISLAND_PLAN } = __M["app/sim/island-data.js"];
 const { Input, setPadLayout, padLayout } = __M["app/input/input.js"];
+const { padKeys, PadFocus, PadPresses } = __M["app/ui/pad-ui.js"];   // L41
 const { Sfx } = __M["app/view/sfx.js"];
 const { Ambience, ambienceTargets } = __M["app/view/ambience.js"];
 const { Settings } = __M["app/settings.js"];
@@ -51434,9 +51728,8 @@ function useTool(it) {
       spellFx.burst(p, 'dust', 14, 0.6);
       // v0.7.135: an upgraded or Lucky pickaxe finds more; "of Plenty" sometimes doubles it
       const luck = FT.pickLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pick', 'plenty') ? 2 : 1;
-      const got = findLoot([[0.35 + luck * 0.4, 5880], [0.12 + luck * 0.25, 2157], [0.06 + luck * 0.2, 'gem']]);
-      if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], two);
-      else if (got) giveFind(got, two);
+      const got = findLoot(FT.CLIFF_FINDS(luck));   // v0.7.455 (CM): gold nuggets and gems only come from the veins in the mines
+      if (got) giveFind(got, two);
       else hud.toast('Only dust. Try again.', 0.9);
     }, 300);
     return null;
@@ -52199,6 +52492,13 @@ async function teleportTo(v) {
 }
 // an area that loads its map file (Rookgaard) does it once; the boat trip starts this while you're at sea
 const areaLoads = {};
+// L39: only downloads a place's map, so the browser has it by the time you enter (the online character list)
+const fetchedEarly = new Set();
+function fetchMapEarly(key) {
+  if (fetchedEarly.has(key)) return; fetchedEarly.add(key);
+  const A = AREAS[key], files = !A ? [] : A.map ? [__M["app/sim/island.js"].HOME_MAP_FILE] : A.cmworld ? A.cmworld.slice(0, 1) : A.file ? [A.file] : [];
+  for (const f of files) fetch(f).then((r) => r.arrayBuffer()).catch(() => { /* asked for again when you enter */ });
+}
 function prepareArea(key) {
   const A = AREAS[key];
   if (A && A.map && !A.mapReady) {
@@ -52455,6 +52755,7 @@ inv.onChange = ((orig) => () => {
   if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id && inv.L.equip.safe2 !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
   updateGear();
   try { outfits.refreshArrows(); } catch (e) { console.warn('quiver', e); }   // v0.7.216
+  try { build.followBag(); } catch (e) { console.warn('decor bar', e); }   // L44
 })(inv.onChange);
 syncQuestPerks();
 health.hp = health.max;
@@ -52939,7 +53240,9 @@ invUI.iconFor = (it, n = 1) => {
   return modelIcon(model + '#' + (it.tint ?? '') + (kind || '') + (SHARED_ART.test(model) ? it.id : ''), () => { const m = gearArt(it, model); if (m && kind) m.userData.iconPose = kind; return m; });
 };
 // the item models: once they're in, weapons swap to them and icons get drawn
-loadItemArt().catch(() => {});
+// L39: they wait for the character, which you can't play without. On a slow line all of them together held it up.
+let heroCame = null; const heroFirst = new Promise((res) => { heroCame = res; });
+heroFirst.then(() => loadItemArt()).catch(() => {});
 warmRuneIcons();
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
 let seenIcons = 0;
@@ -53617,7 +53920,7 @@ function updateMapSpawns(dt) {
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
-    if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
+    if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
@@ -53664,16 +53967,16 @@ var catchNet = { out: false, model: null, swing: null, side: 1, holdT: 0, told: 
 var pileRoots = {};   // eslint-disable-line no-var
 var shardGltf = null;   // eslint-disable-line no-var
 // v0.7.139: the owner's Loot Token coin (gold face, silver rim)
-fetch(LOOT_TOKEN_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+heroFirst.then(() => fetch(LOOT_TOKEN_FILE)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('loot_token', buf)).then(() => { if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('[loot token] model not loaded:', e.message));
 // v0.7.244: Freddy's drumstick for meat. Meat already lying around gets it once it's loaded.
 // v0.7.245: and his marbled meat cube for ham (2671)
-for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) fetch('assets/items/' + file + '.glb').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) heroFirst.then(() => fetch('assets/items/' + file + '.glb')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
     for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
   .catch((e) => console.warn(file + ' model', e));
-fetch(SOUL_SHARD_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+heroFirst.then(() => fetch(SOUL_SHARD_FILE)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('soul_shard', buf)).then((root) => { shardGltf = root; if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('soul shard model', e));
 // ================================================================ v0.7.141: tools you hold (the hoe and the axe)
@@ -54659,7 +54962,7 @@ function petRename(c) {
   sug.innerHTML = '';
   for (const n of PET_NAMES) { const b = document.createElement('button'); b.textContent = n; b.style.cssText = "font:700 12px Georgia,serif;padding:3px 8px;border-radius:12px;border:1.5px solid #7a5a28;background:#f6ead0;color:#3a2610;cursor:pointer"; b.onclick = () => { inp.value = n; inp.focus(); }; sug.appendChild(b); }
   const pad = input.device === 'gamepad';
-  box.querySelector('[data-h]').textContent = pad ? 'D-pad ◀ ▶ picks a name · A OK · B cancel · Y clears' : 'Type a name (up to 16 letters) · Enter OK · Esc cancel';
+  box.querySelector('[data-h]').textContent = pad ? 'D-pad ◀ ▶ picks a name · X writes one · A OK · B cancel · Y clears' : 'Type a name (up to 16 letters) · Enter OK · Esc cancel';
   box.hidden = false;
   petUi.renaming = { c, box, inp, k: -1 };
   const done = (ok) => {
@@ -54683,6 +54986,7 @@ function petRenameFrame() {
   const l = input.takeUiEdge('padLeft'), r = input.takeUiEdge('padRight'), a = input.takeUiEdge('pad:A'), b = input.takeUiEdge('pad:B'), y = input.takeUiEdge('pad:Y');
   if (l || r) { R.k = (R.k + (r ? 1 : -1) + PET_NAMES.length) % PET_NAMES.length; R.inp.value = PET_NAMES[R.k]; }
   if (y) R.inp.value = '';
+  if (input.takeUiEdge('pad:X')) { padKeys.open(R.inp, { title: 'Name', read: () => input.readPad() }); return; }   // L41
   if (a) petUi.renameDone(true); else if (b) petUi.renameDone(false);
 }
 
@@ -54833,9 +55137,8 @@ function usePan(it) {
   const luck = FT.panLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pan', 'plenty') ? 2 : 1;
   spellFx.burst(new THREE.Vector3(water.x, ctrl.pos.y + 0.15, water.z), 'ice', 8, 0.4);
   setTimeout(() => {
-    const got = findLoot([[0.32 + luck * 0.3, 5880], [0.14 + luck * 0.25, 2157], [0.07 + luck * 0.2, 'gem'], [0.1, 3976]]);
-    if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], two);
-    else if (got) giveFind(got, got === 3976 ? 1 : two);
+    const got = findLoot(FT.PAN_FINDS(luck));
+    if (got) giveFind(got, got === 3976 ? 1 : two);
     else hud.toast('Only silt and pebbles.', 0.9);
   }, 600);
   return null;
@@ -54891,7 +55194,7 @@ function toolTalk(k) {
     if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
     if (s.b.length) return { text: `Your ${name} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
     if (!yes) return { text: `Enchant your ${name} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed, only salvaged for magical dust.`, ask: true };
-    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. They are earned, not sold; I can also swap one for ${FT.DUST_PER_ORB} magical dust.` };
+    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. Nobody sells them: strong creatures carry one now and then. I can also swap one for ${FT.DUST_PER_ORB} magical dust.` };
     takeN(FT.ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
     inv.changed(); syncTools();
@@ -55004,7 +55307,7 @@ function decorDefs() {
   K('f_bench', 'Furniture', 'Long bench', [1.6, 0.48, 0.4], 40319);
   K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
   K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
-  D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and press E to craft furniture, loot chests, gear upgrades and a glider' });
+  D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and use it to craft furniture, loot chests, gear upgrades and a glider' });
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });
@@ -55216,11 +55519,12 @@ function decorBook() {
   }
   const all = decorDefs(), have = all.filter(decorHave).length, cats = [...new Set(all.map((D) => D.cat))];
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:#f6d58a">📖 Decor Book</b><button class="x" style="border:0;border-radius:10px;padding:4px 10px;background:#e9b44c;color:#3a2410;font-weight:800;cursor:pointer">Close</button></div>`
-    + `<p style="opacity:.75;margin:6px 0 10px">${have} of ${all.length} unlocked. In build mode press L (or tap 🖼️ Decor) to place them.</p>`
+    + `<p style="opacity:.75;margin:6px 0 10px">${have} of ${all.length} unlocked. In build mode ${input.device === 'gamepad' ? 'press D-pad ▼' : TOUCH ? 'tap 🖼️ Decor' : 'press L'} to place them.</p>`
     + cats.map((c) => `<h4 style="margin:10px 0 4px;color:#c9f0a8">${c}</h4>` + all.filter((D) => D.cat === c).map((D) => `<div style="display:flex;gap:8px;padding:3px 0;${decorHave(D) ? '' : 'opacity:.6'}"><span>${decorHave(D) ? '✅' : '🔒'}</span><span><b>${D.name}</b><br><small style="opacity:.8">${D.src}</small></span></div>`).join('')).join('');
   el.hidden = false;
 }
 var DECOR_API = { def: decorDef, list: decorList, mesh: decorMesh, book: decorBook };
+build.onPad = () => input.device === 'gamepad';
 try { build.setDecorApi(DECOR_API); } catch (_) { /* build mode not ready */ }
 
 // ===== v0.7.363 (CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment
@@ -55332,15 +55636,17 @@ function renderCraft() {
   const rows = craftRows(); craftUI.sel = Math.max(0, Math.min(rows.length - 1, craftUI.sel));
   const btn = 'border:0;border-radius:10px;padding:5px 12px;font-weight:800;cursor:pointer;';
   const tabs = CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
-  const line = (i, icon, name, sub, cost, label, ok) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
-    <span style="font-size:24px;width:30px;text-align:center">${icon}</span><span style="flex:1"><b>${craftEsc(name)}</b><br><small style="opacity:.85">${sub}</small>${cost ? '<br><small>' + cost + '</small>' : ''}</span>
+  // L44: what came of the last click stands in its own row, by the button
+  const said = (i) => (craftUI.msg && i === craftUI.msgSel ? `<br><span class="said" style="color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg)}</span>` : '');
+  const line = (i, icon, name, sub, cost, label, ok, have) => `<div${i === craftUI.sel ? ' class="on"' : ''} style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
+    <span style="font-size:24px;width:30px;text-align:center">${icon}</span><span style="flex:1"><b>${craftEsc(name)}${have ? ` <span style="opacity:.7">(you have ${have})</span>` : ''}</b><br><small style="opacity:.85">${sub}</small>${cost ? '<br><small>' + cost + '</small>' : ''}${said(i)}</span>
     ${label ? `<button data-a="do" data-v="${i}" style="${btn}background:${ok ? '#6fbf5a' : '#6a5a48'};color:${ok ? '#122a0c' : '#d8ccb8'}">${label}</button>` : ''}</div>`;
   const body = rows.map((row, i) => {
     if (row.r) {
       const r = row.r, it = itemById(r.id), have = (inv.L.bag.includes(r.id) ? inv.count(r.id) : 0);
       const owned = r.one && (have || inv.data.chest.includes(r.id));
       const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab (B, then L).';
-      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()) + (have ? ` <span style="opacity:.7">(you have ${have})</span>` : ''), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost));
+      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost), have);
     }
     const u = row.up, nm = { weapon: 'Weapon', shield: 'Shield', head: 'Helmet', body: 'Armour', legs: 'Legs', feet: 'Boots' }[u.slot];
     if (u.none) return line(i, '▫️', nm + ': nothing worn', 'Wear or hold something to upgrade it.', '', '', false);
@@ -55353,8 +55659,7 @@ function renderCraft() {
   const pad = input.device === 'gamepad';
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
     + `<div>${tabs}</div>${body}`
-    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore comes from mining rock with a pick; gold nuggets from mining and loot.</p>' : '')
-    + `<p style="min-height:18px;margin:8px 0 0;color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg || '')}</p>`
+    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
     + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : 'Click Craft / Upgrade · E or Esc closes'}</p>`;
   el.hidden = false;
 }
@@ -55364,7 +55669,7 @@ function craftDo() {
   if (row.r) { why = craftItem(row.r); done = 'Made: ' + itemById(row.r.id).name + '.' + (row.r.id === GLIDER_ID ? ' Jump off something high and press jump again to fly.' : ' It\'s in your backpack.'); }
   else if (row.up && !row.up.none) { why = upgradeItem(row.up.slot); done = 'Upgraded.'; }
   else return;
-  craftUI.msg = why || done; craftUI.msgBad = !!why;
+  craftUI.msg = why || done; craftUI.msgBad = !!why; craftUI.msgSel = craftUI.sel;
 }
 function openCraft() {
   if (craftUI.open) return;
@@ -55389,7 +55694,7 @@ function craftFrame() {
   if (lb) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
   if (rb) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
   if (a) { craftDo(); ch = true; }
-  if (ch) renderCraft();
+  if (ch) { renderCraft(); const on = craftUI.el.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
 }
 // ---- the glider in flight: a delta wing over your head, banking into turns
 let gliderObj = null;
@@ -55462,7 +55767,7 @@ function hqTalk(npc, topic) {
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
   if (topic === 'hq-care') {   // v0.7.329: chapter 5
     if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
-    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot. Decorate it in build mode with L: every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
+    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot. Decorate it in build mode with 🖼️ Decor (L, or D-pad ▼ on a controller): every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
     const left = hqTasksLeft();
     if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${hqTaskList()}.` };
     s.step = 6; done(); hqHouseChest();
@@ -56550,7 +56855,7 @@ function showPage(start) {
   const pg = paged.pages[paged.page], pad = input.device === 'gamepad', n = paged.pages.length;
   wheel.emptyName = pg.emptyName || 'Nothing here'; wheel.emptyInfo = pg.emptyInfo || '';
   const title = n > 1 ? `◀  ${pg.title}  ▶` : pg.title;
-  const hint = paged.mode === 'dpad' || paged.mode === 'emote' ? (pad ? 'Stick to pick · let go to say it · B cancels' : 'Move the mouse to pick · let go of J to say it')
+  const hint = paged.mode === 'dpad' || paged.mode === 'emote' ? (pad ? 'Stick to pick · let go to say it · ' + (net && net.on ? 'Y to write · ' : '') + 'B cancels' : 'Move the mouse to pick · let go of J to say it')
     : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to put it on ${paged.mode.toUpperCase()} · B cancels` : 'Mouse to pick · ← → or the mouse wheel turn the page · let go of Tab to choose';
   wheel.open(pageEntries(pg), start == null ? Math.max(0, pageEntries(pg).findIndex((e) => e && e.equipped)) : start, hint, title);
 }
@@ -57990,13 +58295,25 @@ function updateFootsteps(dt, speed) {
     steps.at('spider', d, panTo(dx, dz), (c.radius || 0.3) > 1 ? 1.2 : 0.6);
   }
 }
+// L43: a player's first night without a light: one line that says a torch helps, and who sells one
+const hasLight = () => !!carriedLight() || [...(inv.L.bag || []), ...Object.values(inv.L.equip || {})].some((id) => LIT_LIGHTS[id] !== undefined || LIGHT_ON[id] !== undefined || id === LANTERN_PACK);
+let nightSince = 0;
+function torchTip(fell) {
+  if (areaKey === 'underwater' || tipsSeen.torch || hasLight() || seenTip('torch')) return false;
+  hud.toast(`${fell ? 'Night falls' : "It's night"}. A torch shows you more than Practice Light. ${['lootalulu', 'newisland', 'homestead'].includes(areaKey) ? 'Fickle in the dwarven city sells them.' : 'Captain Seahorse sells them at his boat.'}`, 7);
+  return true;
+}
 // the time of day, said once as it changes (dawn, day, dusk, night)
 let lastPhase = null;
 function dayPhaseNotices() {
   const p = sky.phase;
+  if (p !== 'night' || !hud.started) nightSince = 0;
+  else if (!nightSince) nightSince = performance.now();
+  else if (p === lastPhase && !tipsSeen.torch && performance.now() - nightSince > 20000) torchTip(false);   // you came in the middle of the night
   if (!p || p === lastPhase) return;
   const first = lastPhase === null; lastPhase = p;
   if (first || !hud.started) return;
+  if (p === 'night' && torchTip(true)) return;
   hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: 'Night falls. Practice Light helps you see.' }[p], 2.2);
 }
 // the new-game button needs two presses within 4 seconds
@@ -58033,12 +58350,13 @@ function openGrindPicker() {
 // ---- what the control box (bottom left) shows right now: built from the same bindings the game reads
 function hintContext(act) {
   if (menu.open) return null;
+  if (npcs.talking && npcs.shopping && input.device === 'gamepad') return { title: npcs.shopTab === 'sell' ? 'Selling' : 'Shop', rows: [['padMove', 'Choose'], ...(npcs.shopTab === 'sell' ? [['padAccept', 'Sell one'], ['padX', 'Sell all']] : [['padAccept', 'Buy']]), ['padBack', 'Back to talking']] };
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
   if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
   if (build.active && input.device !== 'gamepad') return null;   // v0.7.415: the building panel lists the keys itself
-  if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', 'Material'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
+  if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', build.decorOn ? 'Choose a decoration' : 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', build.decorOn ? 'Decor Book' : 'Material'], ['buildDecor', build.decorOn ? 'Back to building' : 'Decorate'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
   if (wheel.isOpen && wheel.pet) return { title: 'Pet orders', rows: [['look', 'Point at a command'], ['talk', 'Let go / press to pick'], ['dodge', 'Cancel']] };   // v0.7.334
-  if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], ['wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
+  if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], [paged && input.device === 'gamepad' ? { rb: 'spell', lb: 'lb', x: 'heal', dpad: 'hotkeys' }[paged.mode] || 'wheel' : 'wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
   if (carry.held) return { title: 'Carrying ' + carry.held.name, rows: [['talk', act ? act.label : 'Put down'], ['throwIt', 'Throw'], ['move', 'Move'], ['look', 'Look'], ['jump', 'Jump'], ['sprint', 'Run'], ['menu', 'Menu']] };
   if (corpses.dragging) return { title: 'Dragging a body', rows: [['talk', act ? act.label : 'Let go'], ['move', 'Move (slowly)'], ['look', 'Look'], ['menu', 'Menu']] };
   // v0.7.128 (owner: "there are still 2 menus that pop up for farmers catalog"): the big prompt above the bars (or the NPC's
@@ -58075,6 +58393,7 @@ panelCss.textContent = `
 :is(#ll-report, .ll-card-screen) table { width: 100%; border-collapse: collapse; } :is(#ll-report, .ll-card-screen) td { padding: 3px 0; } :is(#ll-report, .ll-card-screen) td:last-child { text-align: right; font-weight: 800; }
 :is(#ll-report, .ll-card-screen) td.para { text-align: left !important; font-weight: 600 !important; padding: 6px 0; line-height: 1.4; } :is(#ll-report, .ll-card-screen) td.para b { color: #8a1e10; }
 :is(#ll-report, .ll-card-screen) p { font-size: 12px; opacity: .8; } :is(#ll-report, .ll-card-screen) button { margin-top: 12px; width: 100%; padding: 8px; border-radius: 10px; border: 2px solid #7a4a1e; background: #e2c48a; color: #3a2410; font: 800 14px var(--f-body, sans-serif); cursor: pointer; }
+#ll-report .card { max-height: 94vh; overflow-y: auto; }
 .ll-card-screen .card { box-sizing: border-box; max-width: min(460px, 94vw); } .ll-card-screen p { font-size: 14px; line-height: 1.45; opacity: 1; margin: 0; }
 .hint-title { font: 900 11px var(--f-body, sans-serif); letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-bottom: 2px; }
 `;
@@ -58522,6 +58841,7 @@ net = new (ONLINE ? ServerNet : Net)({
     else if (build._ownData) { build.data = build._ownData; build._ownData = null; }
     build.attach(world, areaGroup, areaKey);
   },
+  readPad: () => input.readPad(), onPad: () => input.device === 'gamepad',
   relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
   smoke: (c, dir, power) => smokePuff(c, dir, power),
@@ -59113,18 +59433,23 @@ if (ONLINE) {
   {
     let made = null;      // what we asked for: shown over your head once it's there, as in single player
     const levels = (id) => (inv.L.upg && inv.L.upg[id]) || 0;
+    // L44: the server's answer stands in the row you clicked, as in single player
+    const ask = (m) => {
+      const { tab, sel } = craftUI;
+      net.ask(m, (text, kind) => { if (craftUI.open && craftUI.tab === tab) { craftUI.msg = text; craftUI.msgBad = kind === 'warn'; craftUI.msgSel = sel; renderCraft(); } }, true);
+    };
     craftItem = (r) => {
       if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
       const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
       made = { id: r.id, n: inv.L.bag.includes(r.id) ? inv.count(r.id) : 0 };
-      net.ask({ t: 'craft', id: r.id }); return null;
+      ask({ t: 'craft', id: r.id }); return null;
     };
     upgradeItem = (slot) => {
       const u = upgradeInfo(slot), miss = u.cost ? craftMissing(u.cost) : ''; if (miss) return 'Needs ' + miss;
       made = u.it ? { id: u.it.id, lv: levels(u.it.id) } : null;
-      net.ask({ t: 'craft', slot }); return null;
+      ask({ t: 'craft', slot }); return null;
     };
-    const act = craftDo; craftDo = () => { act(); if (!craftUI.msgBad) craftUI.msg = ''; };    // the server's answer shows on screen
+    const act = craftDo; craftDo = () => { act(); if (!craftUI.msgBad) craftUI.msg = ''; };    // the server's answer comes
     const show = items._show; items._show = function () {
       show.call(this);
       const m = made, name = m && itemById(m.id).name;
@@ -61041,6 +61366,8 @@ function updateLoot(dt) {
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
   const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
   lootPrompt.hidden = !act;
+  build.second = !build.demo && !(act && act.loot) && (!!act || !npcs.prompt.hidden);   // L44: this comes first, and demolishing goes small below it
+  build.prompt.classList.toggle('second', build.second);
   placeBuildPanel();
   if(act?.loot && !TOUCH){
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
@@ -61893,7 +62220,7 @@ function updateCreaturePoison(dt) {
 }
 window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
-input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast('Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt).', 5); } };
+input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; hud.toast('Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt).', 5); } };
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
@@ -61953,41 +62280,19 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
 
 // v0.7.148 (owner: "i cannot select anything on this menu with the xbox controller when the game starts"): the start screen with a
 // controller. D-pad or left stick moves between its buttons (Play, Start over, the name box, and on the very first visit the body
-// and skin choices), A presses, Start plays. A gold ring shows which one is picked. The name still has to be typed on a keyboard.
+// and skin choices), A presses, Start plays. A gold ring shows which one is picked. L41: A on the name box opens the letter board.
 {
-  const intro = document.getElementById('intro');
-  const css = document.createElement('style');
-  css.textContent = '#intro .padfocus{outline:3px solid #ffb347 !important;outline-offset:3px;box-shadow:0 0 14px rgba(255,179,71,.6)}';
-  document.head.appendChild(css);
-  let prev = [], cur = null, stickHeld = false;
-  const items = () => [...intro.querySelectorAll('button, input, .swatch')].filter((x) => !x.hidden && x.offsetParent !== null && !x.disabled);
-  const mark = (el) => { if (cur) cur.classList.remove('padfocus'); cur = el; if (el) { el.classList.add('padfocus'); try { el.focus({ preventScroll: false }); } catch (_) { el.focus(); } el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); } };
-  const play = () => { if (!nameReady()) { mark(document.getElementById('pname')); return; } hud.start(); input.device = 'gamepad'; };
+  const intro = document.getElementById('intro'), presses = new PadPresses(), focus = new PadFocus(() => input.readPad());
+  const play = () => { if (!nameReady()) { focus.mark(document.getElementById('pname')); return; } hud.start(); input.device = 'gamepad'; };
   const tick = () => {
-    if (hud.started || !intro) { if (cur) cur.classList.remove('padfocus'); return; }   // done: the game reads the pad from here
+    if (hud.started || !intro) { focus.mark(null); return; }   // done: the game reads the pad from here
     requestAnimationFrame(tick);
-    if (intro.hidden) return;
     const pad = input.readPad && input.readPad(); if (!pad) return;
-    const now = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5))), e = (i) => now[i] && !prev[i];
-    if (window.__homeOpen) { prev = now; return; }   // v0.7.345: the home screen is up over this one
-    const ax = pad.axes || [], sx = ax[0] || 0, sy = ax[1] || 0, push = Math.max(Math.abs(sx), Math.abs(sy)) > 0.6;
-    const stickEdge = push && !stickHeld; stickHeld = push;
-    const L = items();
-    if (L.length) {
-      if (!cur || !L.includes(cur)) mark(document.getElementById('play-btn') || L[0]);
-      const i = L.indexOf(cur);
-      let d = 0;
-      if (e(12) || e(14) || (stickEdge && (sy < -0.6 || sx < -0.6))) d = -1;
-      if (e(13) || e(15) || (stickEdge && (sy > 0.6 || sx > 0.6))) d = 1;
-      if (d) mark(L[(i + d + L.length) % L.length]);
-      if (e(0) && cur) {
-        if (cur.id === 'play-btn') play();
-        else if (cur.tagName === 'INPUT') { cur.focus(); hud.toast && hud.toast('Type your name with the keyboard, then press A on Play.', 2.5); }
-        else cur.click();
-      }
-      if (e(9)) play();
-    }
-    prev = now; input.prevPad = now;   // so the A or Start that started the game doesn't also act in it
+    const p = presses.read(pad);
+    if (intro.hidden || window.__homeOpen || menu.open || padKeys.busy) return;   // v0.7.345: the home screen is up over this one
+    const go = document.getElementById('play-btn');
+    if (p.start || (p.a && focus.cur === go)) play(); else focus.step(intro, p, go);
+    input.padUsed(presses.prev);   // so the A or Start that started the game doesn't also act in it
   };
   requestAnimationFrame(tick);
 }
@@ -62219,7 +62524,7 @@ const homeUi = (() => {
   if (ONLINE) {
     online = new OnlineLogin({ net, box: dlgBox, root, version: VERSION, open: () => { dlg.hidden = false; }, shut: closeDlg,
       setButtons: (L) => { dlgBtns = L; dsel = 0; dlgBtns.forEach((b, k) => b.classList.toggle('sel', k === 0)); },
-      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
+      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, soon: fetchMapEarly, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
     if (online.s) online.open();      // back from the world, or a reload: straight to the characters
   }
   const menuUp = () => menu.open;
@@ -62239,26 +62544,31 @@ const homeUi = (() => {
     e.stopPropagation();
   }, true);
   // controller: d-pad or left stick moves, A presses, B goes back, Start enters the game
-  let prev = [], held = false;
+  // L41: the presses were compared with themselves, so no button did anything. In the login's own pages the ring goes over every
+  // box, list and button, and A on a box opens the letter board
+  const presses = new PadPresses(), focus = new PadFocus(() => input.readPad());
+  const tip = document.createElement('div'); tip.className = 'h-ver'; tip.id = 'home-pad'; tip.hidden = true; tip.textContent = 'D-pad or left stick: move · A: choose · B: back'; root.append(tip);
+  Object.assign(tip.style, { left: '0', right: '0', textAlign: 'center', zIndex: 5, pointerEvents: 'none' });
   (function pad() {
-    if (!ui.open) return;
+    if (!ui.open) { focus.mark(null); return; }
     requestAnimationFrame(pad);
-    const p = input.readPad && input.readPad(); if (!p) return;
-    const now = p.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5))), ed = (i) => now[i] && !prev[i];
-    prev = now;
-    if (menuUp()) return;
-    const sy = (p.axes || [])[1] || 0, sx = (p.axes || [])[0] || 0, push = Math.max(Math.abs(sy), Math.abs(sx)) > 0.6, edge = push && !held; held = push;
-    const up = ed(12) || ed(14) || (edge && (sy < -0.6 || sx < -0.6)), down = ed(13) || ed(15) || (edge && (sy > 0.6 || sx > 0.6));
+    const g = input.readPad && input.readPad(); if (!g) return;
+    const p = presses.read(g);
+    if (p.any || p.step) { input.device = 'gamepad'; tip.hidden = false; }
+    if (menuUp() || padKeys.busy) return;
+    const L = online && online.view ? online : null;
     if (!dlg.hidden) {
-      if (up || down) { dsel = (dsel + (up ? -1 : 1) + dlgBtns.length) % dlgBtns.length; dlgBtns.forEach((b, j) => b.classList.toggle('sel', j === dsel)); }
-      if (ed(0) && dlgBtns[dsel]) dlgBtns[dsel].click();
-      if (ed(1)) { if (online && online.view) online.back ? online.back() : online.close(); else closeDlg(); }
+      if (L && L.busy) { /* it's asking the server */ }
+      else if (p.b) { if (L) L.back ? L.back() : L.close(); else closeDlg(); }
+      else if (L && p.start) { const f = dlgBox.querySelector('form'); if (f) f.requestSubmit(); }
+      else if (input.device === 'gamepad') { dlgBtns.forEach((b) => b.classList.remove('sel')); if (!(p.a && L && L.padEnter(focus.cur))) focus.step(dlgBox, p, dlgBox.querySelector('[data-first]') || dlgBtns[0]); }
+      if (p.scroll) dlgBox.scrollTop += p.scroll * 14;
     } else {
-      if (up) mark(sel - 1); if (down) mark(sel + 1);
-      if (ed(0)) btns[sel].click();
-      if (ed(9)) enter();
+      focus.mark(null);
+      if (p.step) mark(sel + (p.dx + p.dy)); if (p.a) btns[sel].click();
+      if (p.start) enter();
     }
-    input.prevPad = now;   // the A that pressed Enter Game doesn't also press a button on the start screen
+    input.padUsed(presses.prev);   // the A that pressed Enter Game doesn't also press a button on the start screen
   })();
   return ui;
 })();
@@ -62295,7 +62605,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   hero.error = String(err && err.message || err);
   hud.loading(null);
   hud.toast('Character model failed to load. Showing a stand-in so movement can still be tested.', 6);
-});
+}).finally(() => heroCame());
 
 
 // v0.7.20 freeze finder: the game posts what it is doing to a tiny background worker. If the page stops
@@ -62368,6 +62678,31 @@ function showCrash(e) {
 }
 window.addEventListener('error', (ev) => showCrash(ev.error || ev.message));
 window.addEventListener('unhandledrejection', (ev) => { const r = ev.reason; if (r && /abort/i.test(String(r.name || r))) return; showCrash(r); });
+const npcStick = { t: 0, first: true };   // L41: kept from picture to picture. It used to start again in each one, so the stick raced through the answers
+let lastDevice = '';
+// L41: a question, a report, the Quest Log, the Decor Book, the sleep screen or "the connection was lost" with a controller:
+// the ring goes over its buttons, A presses, B (or Menu) closes, and either stick scrolls. You stand still meanwhile
+const cardFocus = new PadFocus(() => input.readPad()), cardPresses = new PadPresses();
+function topCard() {
+  const lost = document.getElementById('net-lost'), book = document.getElementById('decor-book');
+  if (lost) return [lost, 'button'];
+  if (askEl) return [askEl, '[data-a="no"]'];
+  if (sleepState.on && sleepEl) return [sleepEl, 'button'];
+  if (book && !book.hidden) return [book, '.x', book];
+  if (!reportEl.hidden) return [reportEl, '#rep-ok', reportEl.querySelector('.card')];
+  return null;
+}
+function padCard(f, real, menuPressed) {
+  const pad = input.readPad(), p = pad && cardPresses.read(pad), c = topCard();
+  if (!c || !p) { cardFocus.mark(null); return false; }
+  const [root, close, box] = c, more = p.dx || !box ? p : { ...p, dy: 0, step: '' };
+  if (box) { const y = p.scroll || (p.dy ? p.dy * 3 : 0); if (y) box.scrollTop += y * (p.dy ? 20 : 900 * real); }
+  if (p.b || menuPressed) root.querySelector(close).click(); else cardFocus.step(root, more, root.querySelector(close));
+  input.takeEdges();
+  f.moveX = f.moveY = f.lookX = f.lookY = f.zoom = 0; f.rstick = [0, 0]; f.dpadHeld = '';
+  f.attackHeld = f.heavyHeld = f.blockHeld = f.jumpHeld = f.descendHeld = f.aim = f.sprint = f.rbHeld = f.xHeld = f.wheelHeld = false;
+  return true;
+}
 function frameBody(now) {
   const cap = settings.data.renderCap;
   if (cap > 0 && now - lastRender < 1000 / cap - 0.6) return;     // simulate a slower machine
@@ -62390,7 +62725,15 @@ function frameBody(now) {
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
   // UI-level presses
-  const menuPressed = input.takeUiEdge('menu');
+  let menuPressed = input.takeUiEdge('menu');
+  const questHeld = input.takeUiEdge('questLog');
+  if (input.device !== lastDevice) { lastDevice = input.device; if (net && net._renderUi) net._renderUi(); }   // L41: its line names the button
+  if (padKeys.busy) { input.takeEdges(); renderFrame(dt); acc = 0; return; }   // L41: the letter board is up
+  if (input.device === 'gamepad' && !menu.open) {
+    if (questHeld) openQuestLog();
+    if (padCard(f, real, menuPressed)) menuPressed = false;
+    else if (wheel.isOpen && paged && paged.mode === 'dpad' && net && net.on && input.takeUiEdge('pad:Y')) { input.takeEdges(); closeWheel(false); wheelHold = -2; net.padChat(); }
+  }
   if (sleepState.on) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep)
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
@@ -62405,7 +62748,6 @@ function frameBody(now) {
   if (menu.open) { if (voyage) updateVoyage(); input.takeEdges(); renderFrame(0); return; }
   if (voyage) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }
   if (craftUI.open) { craftFrame(); acc = 0; renderFrame(dt); return; }   // v0.7.363: at the crafting bench
-  const npcStick = { t: 0, first: true };
 // talking to an NPC: the controller picks keywords; the game waits
   if (npcs.talking) {
     const l = input.takeUiEdge('padLeft'), r = input.takeUiEdge('padRight'), pA = input.takeUiEdge('pad:A'), pB = input.takeUiEdge('pad:B');
@@ -62416,9 +62758,9 @@ function frameBody(now) {
     let su = false, sd = false, sl = false, sr = false;
     if (Math.hypot(sv[0], sv[1]) > 0.6) { if (npcStick.t <= 0) { npcStick.t = npcStick.first ? 0.32 : 0.14; npcStick.first = false; if (Math.abs(sv[1]) > Math.abs(sv[0])) { if (sv[1] > 0) su = true; else sd = true; } else if (sv[0] > 0) sr = true; else sl = true; } }
     else { npcStick.t = 0; npcStick.first = true; }
-    const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), e = input.takeEdges();
+    const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), pX = input.takeUiEdge('pad:X'), e = input.takeEdges();
     // controller: A says it, B (or View) leaves (menu buttons, whichever button interacts). Keyboard: Space says it, Q / T / E leave.
-    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv });
+    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv, alt: pX });
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }
@@ -62469,11 +62811,12 @@ function frameBody(now) {
     } else { rig.toggle(); hud.toast(rig.mode === 'first' ? 'First person' : 'Third person', 1.2); }
   }
   if (input.takeUiEdge('debug') && (isDev() || state.debug)) { state.debug = !state.debug; hud.showDebug(state.debug); }
-  if (input.takeUiEdge('equip')) setLoadout(state.loadout + 1);
+  // v0.7.455 (CM): the two testing keys, U (test gear) and N (god mode), only with the developer window on. God mode can always be left
+  if (input.takeUiEdge('equip') && isDev()) setLoadout(state.loadout + 1);
   if (input.takeUiEdge('outfit') && hero.loaded) cycleOutfit(1);
   if (input.takeUiEdge('inventory')) toggleInventory();
   if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) { if (!ONLINE) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); } else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
-  if (input.takeUiEdge('god')) setGod(!state.god);
+  if (input.takeUiEdge('god') && (isDev() || state.god)) setGod(!state.god);
   // ---- hotkeys and the wheel: hold LB / a D-pad direction / Tab. Taps: LB quick heal, D-pad equip.
   // (v0.7.158: only the classic controller layout still uses the hotkey wheel; the standard layout and the keyboard use the paged wheels)
   if (input.device === 'gamepad' && !padLayout().spellWheel) {
@@ -63485,7 +63828,7 @@ function renderFrame(dt) {
     if (inv.data.leftTutorial && !(performance.now() < homeTaskT)) { homeTaskT = performance.now() + 1000; homeTask = (hqRows()[0] || ['Quest log'])[0]; }
     const task = inv.data.leftTutorial ? homeTask : voyageQuest.completed ? 'Voyage Supplies completed' :
       `Voyage Supplies · Rats ${voyageQuest.rats}/3 · Meat ${Math.min(5, voyageMeat())}/5`;
-    hud.questSummary(place, safety, task);
+    hud.questSummary(place, safety, task, input.device);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
   const alpha = Math.min(1, acc / SIM_DT);
@@ -63691,7 +64034,7 @@ else if (areaKey === 'island') resumeWhereYouWere().catch((e) => console.warn('H
 let importCount = 0;
 async function fetchAreaFile(url) {   // v0.7.270
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try { const r = await fetch(u); if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; } const b = new Uint8Array(await r.arrayBuffer());
       if (b[0] === 0x1f && b[1] === 0x8b) return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       return b.buffer; } catch (e) { err = e; }
