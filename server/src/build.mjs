@@ -107,9 +107,20 @@ class Area {
     const gone = this.falling([p]), { db, players } = this.ctx;
     db.transaction(() => { for (const q of gone) db.worldObjects.remove(q.id); });
     for (const q of gone) this.b.removePiece(q);
+    this.lower([...gone]);
     const more = gone.size - 1;
     othersLost(this.ctx, gone, p.owner);
     players.get(p.owner)?.send({ t: 'sys', kind: 'warn', text: `Your ${nameOf(p)} ${why === 'smashed' ? 'was smashed' : why}${more ? `, and ${more} more piece${more > 1 ? 's' : ''} fell with it` : ''}.` });
+  }
+
+  /** beds and sleeping bags that stood on what is gone come down to the ground, if they didn't fall with it */
+  lower(gone) {
+    for (const q of this.b.pieces) {
+      if (!isBed(q) || !this.b.adrift(q, gone)) continue;
+      q.y = +this.world.terrainHeight(q.x, q.z).toFixed(3);
+      this.b.collide(q);
+      this.ctx.db.worldObjects.update(q.id, rowData(q));
+    }
   }
 
   load(now) {
@@ -311,6 +322,7 @@ function remove(ctx, session, A, q) {
     }
   }, () => { for (const x of gone) if (!ctx.db.worldObjects.remove(x.id)) throw new Refuse('That is not there any more.'); });
   for (const x of gone) A.b.removePiece(x);
+  A.lower([...gone]);
   othersLost(ctx, gone, q.owner);
   const fell = gone.size - 1;
   session.send({ t: 'sys', kind: 'note', text: `${fresh ? 'Picked up' : 'Demolished'} ${nameOf(q)}${back.length ? ': ' + back.join(', ') + ' back' : ''}${fell ? `. ${fell} piece${fell > 1 ? 's' : ''} collapsed` : ''}.` });
@@ -368,11 +380,14 @@ export const messages = { build: guarded('build', build), decor: guarded('build'
 const percent = (p) => Math.max(1, Math.round(p.hp / p.maxHp * 100));
 function show(session, A) {
   const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
-  for (const p of k.pieces.keys()) if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
+  for (const [p, { y }] of k.pieces) {
+    if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
+    else if (p.y !== y) { k.pieces.delete(p); gone.unshift(p.id); }   // it came down: away with it, and again where it is now (first, so before its `add`)
+  }
   for (const p of A ? A.b.pieces : []) {
-    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p);
+    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p)?.is;
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
-    k.pieces.set(p, is);
+    k.pieces.set(p, { is, y: p.y });
     if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me]); continue; }
     add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt]);
   }

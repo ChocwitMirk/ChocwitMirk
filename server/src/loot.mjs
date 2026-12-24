@@ -60,14 +60,15 @@ function loot(session, msg, ctx) {
   const want = msg.all ? body.items : body.items.filter((l) => l.slot === msg.slot);
   if (!want.length) throw new Refuse('That is gone. Someone else was faster.');
   const inv = inventoryOf(ctx, session);
-  const got = change(ctx, [session], () => want.filter((l) => { const fits = inv.give(l.id, l.n); if (fits) l.taken?.(); return fits; }));   // what doesn't fit stays in the body
+  const got = change(ctx, [session], () => want.filter((l) => { const fits = inv.give(l.id, l.n); if (fits) l.taken?.(session); return fits; }));   // what doesn't fit stays in the body
   if (!got.length) throw new Refuse(inv.fullText());
   body.items = body.items.filter((l) => !got.includes(l));
   body.v++;
   body.creature.loot = body.items;
   const { itemById, countName } = ctx.game['app/game/inventory.js'];
   const { COIN_VALUE } = ctx.game['app/game/inventory.js'], gold = got.reduce((sum, { id, n }) => sum + n * (COIN_VALUE[id] || 0), 0);
-  const names = got.map(({ id, n }) => countName(n, itemById(id).name));
+  // `from`: whose chest a raider took it from (raids.mjs)
+  const names = got.map(({ id, n, from }) => countName(n, itemById(id).name) + (from && from.id !== session.character.id ? ` (stolen from ${from.name})` : ''));
   session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' : ''}`, ...(gold && { gold }) });
 }
 
