@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.169 (2026-12-24)
+
+- More checks on what a page sends (L65). New test: `test/changed-page.test.mjs`.
+- A ship's crew never starts in the sea beside it.
+
 ## 0.0.168 (2026-12-24)
 
 - The game page lets go of what it no longer shows (L56). New tool: `tools/page-hour.mjs`.

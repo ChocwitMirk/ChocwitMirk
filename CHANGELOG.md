@@ -1,3 +1,9 @@
+## 2026-12-24 04:17 ET · Claude · Looting Legends v0.7.472: the server checks more of what a page sends
+- Every kind of message is tried with impossible values, and the server refuses or corrects them. (L65, PR 734)
+- Now and then one of Kyra's pirates appeared in the sea beside the ship. They always start on deck now.
+- Server 0.0.169.
+- Rollback revision: `e7167c9`
+
 ## 2026-12-24 04:09 ET · Claude · Looting Legends v0.7.471: a long evening no longer fills the memory
 - Every player who left stayed in the memory of everybody who had seen them, about 8 MB each. They are let go now, and so are old outfits, creatures' weapons and speech, and holes shaped to the ground. (L56, PR 731)
 - An hour of play doesn't make the page slower, on High or on Low.
