@@ -17356,7 +17356,7 @@ function serverBuild({ build, trees, net, toast }) {
   const swing = (q, open) => {
     q.open = open;
     if (q.mesh.userData.pivot) q.mesh.userData.pivot.rotation.y = open ? -Math.PI / 2 : 0;
-    build.collide(q); build.prompt.dataset.o = '';
+    build.draw(q); build.collide(q); build.prompt.dataset.o = '';
   };
   return {
     pieces(m) {
@@ -19864,6 +19864,82 @@ function splitMesh(mesh, size = 64) {
   });
 }
 
+// L46: what players build. A wall used to be a mesh of its own, a bookshelf fifty, and a base of 2,000 pieces 7,000 draw calls
+// a frame. Together draws all things that look the same with one InstancedMesh per material (ViewCull then leaves out the
+// copies you can't see). The thing itself stays where it was, for the grass (grass-clear.js) and for rays, but isn't drawn.
+const shapes = new WeakMap(), looks = new WeakMap();
+/** a number for the shape of a geometry: the same for two boxes of one size */
+function shapeOf(g) {
+  if (shapes.has(g)) return shapes.get(g);
+  let a = 7, b = 11; const eat = (A) => { for (let i = 0; i < A.length; i++) { a = Math.imul(a ^ A[i], 16777619); b = Math.imul(b + A[i], 1540483477) ^ (b >>> 15); } };
+  for (const k of ['position', 'normal', 'uv', 'color']) if (g.attributes[k]) { const A = g.attributes[k].array; eat(new Uint8Array(A.buffer, A.byteOffset, A.byteLength)); }
+  if (g.index) eat(g.index.array);
+  const id = `${g.attributes.position.count}.${a}.${b}`; shapes.set(g, id); return id;
+}
+const lookOf = (m) => { if (!looks.has(m)) looks.set(m, key(m)); return looks.get(m); };
+class Together {
+  /** parent: the group the things are in */
+  constructor(parent) { this.root = new THREE.Group(); this.root.name = 'drawn together'; parent.add(this.root); this.kinds = new Map(); this.at = new Map(); }
+  /** the meshes of a thing: [mesh, its place in the thing], or null when it has to be drawn by itself (a model, glass, a flag it set) */
+  _parts(g) {
+    const out = [], walk = (o, rel) => {
+      for (const c of o.children) {
+        if (c.userData.alone || !c.visible || c.isLight || c.isSprite) return false;
+        c.updateMatrix(); const M = new THREE.Matrix4().multiplyMatrices(rel, c.matrix);
+        if (c.isMesh) {
+          const m = c.material, q = c.geometry, a = q.attributes;
+          if (c.isSkinnedMesh || c.isInstancedMesh || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent || !a.position || !a.normal || a.position.isInterleavedBufferAttribute || Object.keys(q.morphAttributes).length || q.drawRange.count !== Infinity) return false;
+          out.push([c, M]);
+        }
+        if (!walk(c, M)) return false;
+      }
+      return true;
+    };
+    return !g.userData.alone && walk(g, new THREE.Matrix4()) && out.length ? out : null;
+  }
+  /** draw this thing with those that look like it; call it again when its look changed or it moved */
+  add(g) {
+    this.remove(g);
+    const parts = this._parts(g); if (!parts) return false;
+    const flags = (o) => `${+o.castShadow}${+o.receiveShadow}${o.renderOrder}`;
+    const id = parts.map(([o, M]) => `${shapeOf(o.geometry)}/${lookOf(o.material)}/${flags(o)}/${M.elements.join()}`).join('\n');
+    let K = this.kinds.get(id);
+    if (!K) {
+      const by = new Map(); for (const [o, rel] of parts) { const f = flags(o), geo = o.geometry.clone(); geo.clearGroups(); if (!by.has(f)) by.set(f, []); by.get(f).push({ geo, mat: o.material, rel, cast: o.castShadow, of: o }); }
+      K = { id, list: [], ims: [], parts: [...by.values()].flatMap((L) => mergeParts(L)) };
+      this.kinds.set(id, K);
+    }
+    g.updateMatrix(); g.updateMatrixWorld(true);
+    K.list.push(g); this.at.set(g, K); this._place(K, K.list.length - 1);
+    g.visible = false; g.matrixWorldAutoUpdate = false; g.userData.together = true;      // left out of the frame's walk through the scene as well
+    return true;
+  }
+  remove(g) {
+    const K = this.at.get(g); if (!K) return;
+    this.at.delete(g); g.visible = true; g.matrixWorldAutoUpdate = true; delete g.userData.together;
+    const i = K.list.indexOf(g), last = K.list.pop();
+    if (last !== g) { K.list[i] = last; this._place(K, i); } else this._count(K);
+    if (!K.list.length) { this.kinds.delete(K.id); for (const im of K.ims) { im.removeFromParent(); im.geometry.dispose(); im.dispose(); } }
+  }
+  clear() { for (const g of [...this.at.keys()]) this.remove(g); this.root.removeFromParent(); }
+  _count(K) { for (const im of K.ims) { im.count = K.list.length; im.boundingSphere = im.boundingBox = null; } }
+  _place(K, i) {
+    const n = K.list.length, room = K.ims.length ? K.ims[0].instanceMatrix.count : 0;
+    if (n > room) {      // twice the room each time, so a big base coming in doesn't start over with every wall
+      K.ims = K.parts.map((p, k) => {
+        const old = K.ims[k], im = new THREE.InstancedMesh(p.geo, p.mat, Math.max(4, room * 2)); im.name = 'built';
+        im.castShadow = p.of.castShadow; im.receiveShadow = p.of.receiveShadow; im.renderOrder = p.of.renderOrder; im.raycast = () => {};      // the things themselves answer
+        im.userData.copies = true;
+        if (old) { im.instanceMatrix.array.set(old.instanceMatrix.array); old.removeFromParent(); old.dispose(); }
+        this.root.add(im); return im;
+      });
+    }
+    const M = new THREE.Matrix4();
+    K.ims.forEach((im, k) => { im.setMatrixAt(i, M.multiplyMatrices(K.list[i].matrix, K.parts[k].rel)); im.instanceMatrix.needsUpdate = true; });
+    this._count(K);
+  }
+}
+
 class ViewCull {
   constructor(scene) {
     this.scene = scene; this.on = true;
@@ -19879,12 +19955,14 @@ class ViewCull {
     for (const o of [...this.hid.keys()]) if (this._shown(o) === null) this._free(o);
     const small = []; this.nextSmall = 0;
     this.scene.updateMatrixWorld();      // what was just added isn't in its place yet
-    this.scene.traverse((o) => {
+    const walk = (o, fn) => { if (o.userData.together) return; fn(o); for (const c of o.children) walk(c, fn); };      // L46: their copies are drawn, not they
+    walk(this.scene, (o) => {
       if (!o.isMesh || o.parent === this.group || Array.isArray(o.material) || !o.geometry || !o.geometry.attributes.position) return;
       const g = o.geometry;
       if (o.isSkinnedMesh || o.userData.flame) { if (!this.skins.has(o)) { if (!g.boundingSphere) g.computeBoundingSphere(); this.skins.set(o, g.boundingSphere.radius); } return; }
       if (o.isInstancedMesh) {
         if (this.sets.has(o) || this.skip.has(o)) return;
+        if (o.count < 2 && o.userData.copies) { small.push(o); return; }      // L46: more may be built
         if (o.count < 2 || o.morphTexture || o.instanceMatrix.usage === THREE.DynamicDrawUsage || !g.isBufferGeometry || g.isInstancedBufferGeometry || o.name === 'tall grass') { this.skip.add(o); return; }
         if (!o.boundingSphere) o.computeBoundingSphere();
         if (o.boundingSphere.radius > 12) { this._take(o); return; }
@@ -19899,6 +19977,7 @@ class ViewCull {
     return this.bits.get(o) * o.matrixWorld.getMaxScaleOnAxis();
   }
   _take(o) {
+    this._hide(o, false);      // it may have been small and far away before (L46: more was built)
     const s = { v: null, fresh: true, version: -1, busy: 0, ball: new Float32Array(o.count * 4), n: o.count, sig: null }, g = o.geometry;
     if (!g.boundingSphere) g.computeBoundingSphere();
     const v = s.v = new THREE.InstancedMesh(g, o.material, o.count);
@@ -19971,7 +20050,7 @@ class ViewCull {
   }
 }
 
-return { get mergeParts() { return mergeParts; }, get splitMesh() { return splitMesh; }, get ViewCull() { return ViewCull; } };
+return { get mergeParts() { return mergeParts; }, get splitMesh() { return splitMesh; }, get Together() { return Together; }, get ViewCull() { return ViewCull; } };
 })();
 
 // ===== app/view/scene.js
@@ -41932,6 +42011,7 @@ return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureTyp
 __M["app/game/build.js"] = (() => {
 
 const { BUILD_PLOTS, plotAt } = __M["app/game/zones.js"];
+const { Together } = __M["app/view/cull.js"];
 const { makeBerryBush, setBerryBushPicked, makeGatheringRock } = __M["app/view/resource-props.js"];
 const { BLUEBERRY_BUSH, BUSH_PICKED, BLUEBERRY } = __M["app/data/shared-item-ids.js"];
 // v0.7.82: picking a blueberry bush, the way Tibia's actions/scripts/other/blueberrybush.lua does it:
@@ -42184,6 +42264,7 @@ class Build {
     this.setActive(false);
     this.world = world; this.group = group; this.key = key; this.pieces = [];
     this.root = new THREE.Group(); this.root.name = 'buildings'; group.add(this.root);
+    this.together = new Together(this.root);
     this.seedNodes();
     for (const s of this.data[key] || []) this.addPiece({ ...s }, false);
     { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
@@ -42347,13 +42428,15 @@ class Build {
     const M = mats(), mat = M[p.tier + (p.burnt ? 'Burnt' : p.hp < p.maxHp * 0.5 ? 'Hurt' : '')] || M[p.tier] || M.wood;
     p.mesh = this.meshFor(p, mat);
     p.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    this.root.add(p.mesh);
+    this.root.add(p.mesh); this.draw(p);
     p.boxes = []; p.ramps = [];
     this.collide(p);
     if (fresh) { p.t = performance.now() / 1000; p.rep = Date.now(); }
     this.pieces.push(p);
     return p;
   }
+  /** L46: draw a piece with those that look like it (view/cull.js); call it after changing its mesh */
+  draw(p) { if (this.together) this.together.add(p.mesh); }
   meshFor(p, mat) {
     if (p.kind === 'decor') {   // v0.7.330
       const dg = (DECOR_API && DECOR_API.mesh(p, mat && mat.transparent ? mat : null)) || new THREE.Group();
@@ -42458,6 +42541,7 @@ class Build {
     for (const b of p.boxes) { const i = w.boxes.indexOf(b); if (i >= 0) w.boxes.splice(i, 1); }
     for (const r of p.ramps) { const i = w.ramps.indexOf(r); if (i >= 0) w.ramps.splice(i, 1); }
     w._grid = null;
+    if (this.together) this.together.remove(p.mesh);
     this.root.remove(p.mesh); p.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     this.pieces.splice(this.pieces.indexOf(p), 1);
   }
@@ -42701,7 +42785,8 @@ class Build {
     DECOR_API = api;
     // anything placed before the catalogue was ready (the first area loads early) gets its real model and collision now
     for (const p of this.pieces) if (p.kind === 'decor' && this.root) {
-      this.root.remove(p.mesh); p.mesh = this.meshFor(p, null); this.root.add(p.mesh); this.collide(p);
+      if (this.together) this.together.remove(p.mesh);
+      this.root.remove(p.mesh); p.mesh = this.meshFor(p, null); this.root.add(p.mesh); this.draw(p); this.collide(p);
     }
     if (this.active) this.render();
   }
@@ -42826,16 +42911,26 @@ class Build {
     } else if (input.takeUiEdge('attack')) this.place();
     for (const k of ['heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev', 'equip', 'dodge', 'talk']) input.takeUiEdge(k);
   }
+  /** L46: [piece, its boxes] for the pieces a look from o along d can meet within `far` metres, in the order they were built. No
+   *  piece reaches 4.5 m from its anchor. Working out the boxes of every piece at every step took 170 ms a frame at a base of 2,000. */
+  along(o, d, far, pieces = this.pieces) {
+    const out = [];
+    for (const q of pieces) {
+      const x = q.x - o.x, y = q.y - o.y, z = q.z - o.z, t = Math.max(0, Math.min(far, x * d.x + y * d.y + z * d.z));
+      if ((x - d.x * t) ** 2 + (y - d.y * t) ** 2 + (z - d.z * t) ** 2 < 4.5 * 4.5) out.push([q, this.aabbs(q)]);
+    }
+    return out;
+  }
   aimPoint(pos) {
     const cam = this.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = cam.getWorldDirection(new THREE.Vector3());
-    const w = this.world, p = new THREE.Vector3();
+    const w = this.world, p = new THREE.Vector3(), close = this.along(o, d, 18);
     let hit = null;
     for (let t = 0.5; t < 18; t += 0.12) {
       p.copy(o).addScaledVector(d, t);
       if (Math.hypot(p.x - pos.x, p.z - pos.z) > 10) break;
       const s = w.surfaceAt(p.x, p.z, p.y + 0.02).h;
       if (p.y <= s + 0.01 && s > -100) { hit = p.clone(); hit.y = s; break; }
-      for (const q of this.pieces) for (const [a, b] of this.aabbs(q))
+      for (const [, bs] of close) for (const [a, b] of bs)
         if (p.x > a[0] && p.x < b[0] && p.y > a[1] && p.y < b[1] && p.z > a[2] && p.z < b[2]) { hit = p.clone(); break; }
       if (hit) break;
     }
@@ -42844,12 +42939,12 @@ class Build {
   }
   // the piece you're looking at (for picking up / demolishing)
   aimed(list) {
-    const pieces = list || this.pieces;
     const cam = this.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = cam.getWorldDirection(new THREE.Vector3()), p = new THREE.Vector3();
+    const close = this.along(o, d, 14, list || this.pieces);
+    for (const c of close) { const q = c[0]; if (!c[1].length) c[1] = q.kind === 'decor' ? [[[q.x - 0.45, q.y - 0.45, q.z - 0.45], [q.x + 0.45, q.y + 0.6, q.z + 0.45]]] : [[[q.x - 0.6, q.y, q.z - 0.6], [q.x + 0.6, q.y + 2.3, q.z + 0.6]]]; }
     for (let t = 0.3; t < 14; t += 0.1) {
       p.copy(o).addScaledVector(d, t);
-      for (const q of pieces) {
-        const bs = this.aabbs(q).length ? this.aabbs(q) : q.kind === 'decor' ? [[[q.x - 0.45, q.y - 0.45, q.z - 0.45], [q.x + 0.45, q.y + 0.6, q.z + 0.45]]] : [[[q.x - 0.6, q.y, q.z - 0.6], [q.x + 0.6, q.y + 2.3, q.z + 0.6]]];
+      for (const [q, bs] of close) {
         for (const [a, b] of bs) if (p.x > a[0] - 0.05 && p.x < b[0] + 0.05 && p.y > a[1] - 0.05 && p.y < b[1] + 0.05 && p.z > a[2] - 0.05 && p.z < b[2] + 0.05) return q;
         if (q.kind === 'roof' && Math.abs(p.x - q.x) < 1.5 && Math.abs(p.z - q.z) < 1.5 && p.y > q.y - 0.1 && p.y < q.y + 1.7) return q;
       }
@@ -43010,12 +43105,12 @@ class Build {
     }
     q.open = !q.open;
     if (q.mesh.userData.pivot) q.mesh.userData.pivot.rotation.y = q.open ? -Math.PI / 2 : 0;
-    this.collide(q); this.save(); this.prompt.dataset.o = '';
+    this.draw(q); this.collide(q); this.save(); this.prompt.dataset.o = '';
     return true;
   }
   // ---------------------------------------------------------------- damage and fire
   matFor(p) { const M = mats(); return M[p.tier + (p.burnt ? 'Burnt' : p.hp < p.maxHp * 0.5 ? 'Hurt' : '')] || M[p.tier]; }
-  restyle(p) { const m = this.matFor(p); p.mesh.traverse((o) => { if (o.isMesh && !o.geometry.type.startsWith('Sphere')) o.material = m; }); }
+  restyle(p) { const m = this.matFor(p); p.mesh.traverse((o) => { if (o.isMesh && !o.geometry.type.startsWith('Sphere')) o.material = m; }); this.draw(p); }
   nearestPiece(x, z, maxD = 3, filter = null, y = null) {
     let best = null, bd = maxD;
     for (const q of this.pieces) {
@@ -45995,7 +46090,7 @@ class Footprints {
       mine.push(b.clone());
     };
     root.traverse((o) => {
-      if (!o.isMesh || o.isSkinnedMesh || !o.visible || (skip && skip(o))) return;
+      if (!o.isMesh || o.isSkinnedMesh || !o.visible || o.userData.copies || (skip && skip(o))) return;   // copies (L46, cull.js): the things themselves are here too
       const geo = o.geometry; if (!geo) return;
       // L24: worked out once for each thing, and again when it moved: this was 25 ms or more each time anything was added
       const e = o.matrixWorld.elements, old = this.known.get(o), v = o.isInstancedMesh ? o.instanceMatrix.version : 0;
@@ -47870,6 +47965,7 @@ __M["app/game/crops.js"] = (() => {
 // crops-core.js: every change goes through world.act(action), the way it will go through a server later.
 
 const { CropWorld, CROPS, STAGES, CAN_MAX, advance, ripe, wet, msLeft, fmtLeft } = __M["app/game/crops-core.js"];
+const { Together } = __M["app/view/cull.js"];
 
 const KEY = 'll-crops-v2', CAN_KEY = 'll-can-v1';
 
@@ -47923,9 +48019,11 @@ class Crops {
   attach(scene, group, area) {
     this.detach();
     this.scene = scene; this.group = group; this.area = area;
+    if (group) this.together = new Together(group);      // L46: plots that look the same are drawn together
     this.sync();
   }
   detach() {
+    if (this.together) this.together.clear(); this.together = null;
     for (const v of this.views.values()) v.obj.removeFromParent();
     this.views.clear(); this.area = null;
   }
@@ -47972,8 +48070,9 @@ class Crops {
       const m = isWet ? SOIL_WET : SOIL_DRY; v.soil.material = m; for (const r of v.rows) r.material = m;
       if (v.plant) { v.plant.removeFromParent(); v.plant = null; }
       if (p.crop) { v.plant = shared(plantMesh(p)); v.plant.position.y = 0.03; v.obj.add(v.plant); }
+      this.together.add(v.obj);
     }
-    for (const [id, v] of this.views) if (!seen.has(id)) { v.obj.removeFromParent(); this.views.delete(id); }
+    for (const [id, v] of this.views) if (!seen.has(id)) { this.together.remove(v.obj); v.obj.removeFromParent(); this.views.delete(id); }
   }
   // a look every couple of seconds is plenty: growth is worked out from timestamps, not counted per frame
   update(dt) {
@@ -55058,6 +55157,7 @@ function decorMesh(p, ghostMat) {
     else decorBox(g, 1.8, 0.04, 1.2, 0, 0.02, 0, ghostMat);
     return g;
   }
+  if (D.creature || (D.id === 'stand' && p.it)) g.userData.alone = true;   // L46: a model is put on it later, so it's drawn by itself
   if (D.creature) {
     const pl = new THREE.Mesh(new THREE.CylinderGeometry(D.h * 0.42, D.h * 0.45, 0.06, 24), D.gold ? M.gold : M.wood); pl.rotation.x = Math.PI / 2; pl.position.z = 0.03; g.add(pl);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(D.h * 0.43, 0.025, 6, 28), D.gold ? M.dark : M.gold); rim.position.z = 0.06; g.add(rim);
