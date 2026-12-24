@@ -14,6 +14,7 @@
 
 import { sendStats } from './inventory.mjs';
 import { reward, tell, whom } from './combat.mjs';
+import { safe } from './players.mjs';
 
 const EVERY = 2;   // seconds between bites
 const NAME = '☠ Poisoned';
@@ -28,7 +29,7 @@ export function start(ctx) {
   const tellBuff = (session, left) => session.send({ t: 'buff', kind: 'poison', secs: left > 0 ? lasts(left) : 0, name: NAME });
   function give(session, total) {
     const c = session.character;
-    if (!c || session.dead || !(c.hp > 0) || !(total > 0)) return;
+    if (!c || session.dead || !(c.hp > 0) || !(total > 0) || safe(session)) return;
     const P = state.get(session) || { left: 0, t: 0 }, was = P.left > 0;
     P.left = Math.max(P.left, Math.round(total)); P.t = Math.min(P.t || EVERY, EVERY);
     state.set(session, P);
