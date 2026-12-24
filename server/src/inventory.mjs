@@ -27,7 +27,7 @@ export class Refuse extends Error {}
 const REACH = 2.6;                 // metres: picking up, and opening a depot
 const SEE = 60, UNSEE = 66;        // metres: items on the ground appear and disappear
 const PER_AREA = 200;              // items lying in one area; past that the oldest crumbles away (DROP_CAP in the game)
-const PER_HOUSE = 100;             // of those lying in one player's houses, the oldest this many never crumble and don't count (CM, 2026-12-24)
+const PER_HOUSE = 100;             // of those lying in one player's houses, the oldest this many never crumble and don't count (project chat, 2026-12-24)
 const KIND = 'item';               // world_objects.kind
 const PACK_DAYS = 7;               // game days a dropped backpack with things in it lasts (the game's main script)
 const PER_SECOND = 12;             // inventory actions a player can do

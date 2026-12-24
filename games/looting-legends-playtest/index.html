@@ -6167,7 +6167,7 @@ function ammoKindOf(w) {
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
-// CM, 2026-12-24: "Melee weapons can be used any lvl, wands, rods, bows and cross bows cannot": below its level a bow doesn't shoot at all, like
+// Project chat, 2026-12-24: "Melee weapons can be used any lvl, wands, rods, bows and cross bows cannot": below its level a bow doesn't shoot at all, like
 // a wand (wandCheck). Special arrows and bolts still do half damage below theirs. '' if it may shoot, else the reason
 const bowCheck = (w, level) => (w && level < (BOW_LEVEL[w.id] || 0) ? `You need level ${BOW_LEVEL[w.id]} to use this ${ammoKindOf(w) === 'bolt' ? 'crossbow' : 'bow'}.` : '');
 
@@ -53825,7 +53825,7 @@ giveFalcon();   // v0.7.362
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
 const DROP_CAP = 200;
-const inHouse = (o) => !!build.houseFloor(o.x, o.y, o.z);   // CM, 2026-12-24: what lies in a house stays
+const inHouse = (o) => !!build.houseFloor(o.x, o.y, o.z);   // project chat, 2026-12-24: what lies in a house stays
 const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36); return Number.isFinite(t) ? Date.now() - t : 0; };
 const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),

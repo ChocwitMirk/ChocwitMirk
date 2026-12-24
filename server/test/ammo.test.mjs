@@ -56,7 +56,7 @@ test('special arrows and bolts: venom, blast, ember, rime, storm, bodkin and hea
     return hit;
   };
 
-  {   // CM, 2026-12-24: a bow above your level doesn't shoot, at a creature or at nothing, and uses no arrow. Swords have no level
+  {   // project chat, 2026-12-24: a bow above your level doesn't shoot, at a creature or at nothing, and uses no arrow. Swords have no level
     const { bowCheck, BOW_LEVEL } = ctx.game['app/data/ammo.js'], { itemById } = ctx.game['app/game/inventory.js'], r = bear(4); await awake(r);
     const hold = (id) => change(ctx, [session], () => { inv.L.equip.weapon = id; inv.give(2543, 5); inv.give(2544, 5); inv.L.ammoPick = {}; inv.changed(); });
     for (const [id, what, ammo] of [[5803, 'crossbow', 2543], [8854, 'bow', 2544]]) {

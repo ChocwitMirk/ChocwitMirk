@@ -463,7 +463,7 @@ function shoot(ctx, session, msg, r, C) {
     return;
   }
 
-  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls. Below the bow's level it doesn't shoot (CM)
+  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls. Below the bow's level it doesn't shoot
   const tooLow = A.bowCheck(weapon, lvl);
   if (tooLow) return warn(session, tooLow);
   const ammo = ammoOrGift(ctx, session, inv, weapon);
