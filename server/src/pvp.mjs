@@ -40,7 +40,7 @@ export function spared(ctx, a, b) {
   if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
   if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
   if (ctx.party?.same(idOf(a), idOf(b))) {
-    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party.';
+    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party. The leader can type /party ff on.';
     return zones(ctx).inSafeZone(a.area, a.pos.x, a.pos.z) || zones(ctx).inSafeZone(b.area, b.pos.x, b.pos.z) ? "You can't fight in a protection zone." : null;
   }
   if (a.area !== PVP_AREA) return 'This is a no-PvP area: nobody can attack another player here.';
@@ -72,7 +72,7 @@ function paced(ctx, session) {
 function foe(ctx, session, id) {
   const other = ctx.players.get(id);
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
-  const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way.' : null);
+  const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way. Move until nothing is between you.' : null);
   if (!why) return paced(ctx, session) ? standIn(other) : null;
   const now = ctx.tick.now / 1000;
   if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
@@ -205,7 +205,7 @@ function putOut(ctx, session) {
   const at = Z.outsideZone(ctx.world.get(area).world, area, pos.x, pos.z);
   if (!at) return;
   place(ctx, session, { x: at.x, y: at.y, z: at.z });
-  tell(session, session.eyes === 'red' ? 'This is a protection zone: WANTED murderers may not enter.' : "This is a protection zone: you can't enter while your eyes glow from attacking a player.", 'warn');
+  tell(session, session.eyes === 'red' ? 'This is a protection zone: WANTED murderers may not enter.' : "This is a protection zone: you can't enter while your eyes glow from attacking a player. Wait until they stop.", 'warn');
 }
 
 // ---------- the piece

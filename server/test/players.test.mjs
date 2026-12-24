@@ -206,7 +206,7 @@ test('chat: say, yell, private, party, /online, too fast', async () => {
   a.do({ t: 'chat', ch: 'pm', to: 'player D', text: 'psst' });
   assert.deepEqual([b.of('chat').length, c.of('chat').at(-1).ch, a.of('sys').at(-1).text], [2, 'pm', 'Message sent to Player d.']);
   a.do({ t: 'chat', ch: 'pm', to: 'Nobody', text: 'psst' });
-  assert.equal(a.of('sys').at(-1).text, 'Nobody is not online.');
+  assert.equal(a.of('sys').at(-1).text, 'Nobody is not online. Type /online to see who is.');
   a.do({ t: 'chat', ch: 'party', text: 'x' });
   a.do({ t: 'chat', ch: 'say', text: '/online' });
   assert.match(a.of('sys').at(-1).text, /Online now \(3\)/);
