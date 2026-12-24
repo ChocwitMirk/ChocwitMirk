@@ -149,9 +149,10 @@ test('ships sail where they say, and only from the harbour', () => {
 });
 
 test('the captain sails to Lootalulu from level 10, and nobody sails back', () => {
-  const at = helm(), p = player('island', at, { level: 9 });
+  const at = helm(), p = player('island', at, { level: 9 }), { expForLevel } = game['app/game/inventory.js'];
+  p.character.data = { inv: { legends: { knight: { exp: expForLevel(9) }, monk: { exp: expForLevel(30) } } } };
   assert.match(p.travel('lootalulu').message, /level 10/);
-  p.character.level = 10;
+  p.character.data.inv.legends.druid = { exp: expForLevel(10) };   // any class you play may be the one, as in the game
   assert.equal(p.travel('lootalulu').area, 'lootalulu');
   assert.equal(p.travel('island').t, 'stay');
 });
@@ -206,6 +207,11 @@ test("a map's own safe zones count, for creatures and for fights between players
   assert.equal(W.inSafeZone('lootalulu', -84, -218).name, 'Carlin');
   assert.ok(W.inSafeZone('lootalulu', 100, 230));
   assert.equal(W.inSafeZone('lootalulu', 0, -400), null);
+  // the dwarven city (CM: "Make it safe"): the depot square, the way up, the Hall and King's Street
+  for (const [x, z] of [[26.5, -70], [13, -77], [39, -75], [28, -20], [29.9, 33], [30, 56]]) assert.equal(W.inSafeZone('lootalulu', x, z)?.name, 'the dwarven city');
+  assert.equal(W.inSafeZone('lootalulu', 73, 60), null, 'not the Kaz mines');
+  // no creature lives inside a safe zone, or it would be pushed out of its own home
+  for (const s of W.creatureSpawns('lootalulu')) assert.notEqual(W.inSafeZone('lootalulu', s.pos[0], s.pos[2])?.name, 'the dwarven city', s.name);
   assert.ok(game['app/game/zones.js'].inNoPvpZone('lootalulu', -84, -218));
 });
 

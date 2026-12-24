@@ -8,13 +8,14 @@
 //   ctx.db.sleepers     put, get, forArea, remove
 //   ctx.db.kv           get, set, remove          (values are stored as JSON)
 //   ctx.db.audit        add, recent, prune
-//   ctx.db.transaction(fn), ctx.db.backup(), ctx.db.close()
+//   ctx.db.transaction(fn), ctx.db.backup(), ctx.db.backups(), ctx.db.restoreNext(copy), ctx.db.close()   (backups.mjs)
 // Rows come back with camelCase names, and JSON columns already parsed. Times are unix ms.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite';
+import { applyRestore, checkCopy, damage, isDamage, listBackups, newBackupPath, placesFor, planRestore, pruneBackups, sweepParts } from './backups.mjs';
 import { MIGRATIONS } from './migrations.mjs';
 
 export const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -55,10 +56,11 @@ const num = (v, what) => {
 };
 const int = (v, what) => Math.round(num(v, what));
 
-function migrate(sql, log) {
+function migrate(sql, log, copyFirst) {
   const has = sql.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'").get();
   let at = has ? sql.prepare('SELECT MAX(version) AS v FROM schema_version').get().v : 0;
   if (at > LATEST) throw new Error(`The database is version ${at}, newer than this server (${LATEST}). Update the server.`);
+  if (at && at < LATEST) copyFirst?.();   // a way back, should a new version go wrong
   for (const m of MIGRATIONS) {
     if (m.version <= at) continue;
     sql.exec('BEGIN IMMEDIATE');
@@ -77,11 +79,23 @@ export function openDb(file, opts = {}) {
   const { log = null, backupsToKeep = 48 } = opts;
   const inMemory = file === ':memory:';
   if (!inMemory) fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  const replaced = inMemory ? null : applyRestore(file, LATEST);
   const sql = new DatabaseSync(file);
   try {
+    const bad = damage(sql);
+    if (bad) throw Object.assign(new Error(bad), { code: 'ERR_SQLITE_ERROR', errcode: 11 });
     sql.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;');
-    migrate(sql, log);
-  } catch (e) { sql.close(); throw e; }
+    migrate(sql, log, inMemory ? null : () => sql.prepare('VACUUM INTO ?').run(newBackupPath(file)));
+    if (replaced) {
+      sql.exec('DELETE FROM sessions');   // old logins would work again, also ones ended by a new password
+      if (log) log.warn(`Went back to the copy in restore.db. The database from before is kept as ${replaced}`);
+    }
+  } catch (e) {
+    sql.close();
+    if (!isDamage(e)) throw e;
+    const { full, backups, restore } = placesFor(file);
+    throw new Error(`The database ${full} is damaged. To go back to a backup: copy the newest file from ${backups}, paste it as ${restore}, and start the server again. The damaged one is kept. (${e.message.replace(/\s+/g, ' ')})`);
+  }
 
   // each query is prepared once, on first use
   const cache = new Map();
@@ -91,14 +105,18 @@ export function openDb(file, opts = {}) {
   let depth = 0;
   /** Run fn with everything it writes saved together, or nothing if it throws. fn must not be async. */
   function transaction(fn) {
-    if (depth) return fn();
+    if (depth) {   // one inside another: when only this one fails, only this one is undone
+      const name = `inner${depth++}`;
+      sql.exec(`SAVEPOINT ${name}`);
+      try { const r = fn(); sql.exec(`RELEASE ${name}`); return r; } catch (e) { if (sql.isTransaction !== false) sql.exec(`ROLLBACK TO ${name}; RELEASE ${name}`); throw e; } finally { depth--; }
+    }
     sql.exec('BEGIN IMMEDIATE'); depth = 1;
     try {
       const r = fn();
       if (r && typeof r.then === 'function') throw new TypeError('a transaction function must not be async');
       sql.exec('COMMIT');
       return r;
-    } catch (e) { sql.exec('ROLLBACK'); throw e; } finally { depth = 0; }
+    } catch (e) { if (sql.isTransaction !== false) sql.exec('ROLLBACK'); throw e; } finally { depth = 0; }
   }
 
   const accounts = {
@@ -219,51 +237,54 @@ export function openDb(file, opts = {}) {
   };
 
   let backingUp = null;
-  /** Copy the database to backups/ next to it while it's running, then delete all but the newest. Returns the copy's path. */
+  /** Copy the database to backups/ next to it while it's running, then delete the old copies. Returns the copy's path. */
   function backup() {
     if (inMemory) return Promise.resolve(null);
     return backingUp ||= (async () => {
-      const dir = path.join(path.dirname(path.resolve(file)), 'backups');
-      const base = path.basename(file, path.extname(file));
-      fs.mkdirSync(dir, { recursive: true });
-      const to = path.join(dir, `${base}-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
-      // written under another name first, so a copy cut short by a crash never looks like a good backup
-      const part = to + '.part';
-      try { await sqliteBackup(sql, part); fs.renameSync(part, to); } catch (e) { fs.rmSync(part, { force: true }); throw e; }
-      const ours = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-\\d{4}-\\d\\d-\\d\\dT[\\d-]+Z\\.db$`);
-      const old = fs.readdirSync(dir).filter((f) => ours.test(f)).sort().reverse().slice(Math.max(1, backupsToKeep));
-      for (const f of old) fs.rmSync(path.join(dir, f), { force: true });
+      sweepParts(file);
+      const to = newBackupPath(file), part = to + '.part';   // another name first, so a copy cut short by a crash never looks like a good backup
+      try { await sqliteBackup(sql, part); checkCopy(part, LATEST); fs.renameSync(part, to); } catch (e) { fs.rmSync(part, { force: true }); throw e; }
+      pruneBackups(file, backupsToKeep);   // only after a good one, so a damaged database can't push the good copies out
       return to;
     })().finally(() => { backingUp = null; });
   }
+  /** The copies, newest first: [{ name, file, at, size }] */
+  const backups = () => (inMemory ? [] : listBackups(file));
+  /** The next start goes back to this copy (one of backups()). Throws when the copy is no good. */
+  const restoreNext = (copy) => planRestore(file, copy.file, LATEST);
 
   async function close() {
     if (backingUp) await backingUp.catch(() => {});
     if (sql.isOpen) sql.close();
   }
 
-  return { file, accounts, sessions, characters, worldObjects, sleepers, kv, audit, transaction, backup, close };
+  return { file, accounts, sessions, characters, worldObjects, sleepers, kv, audit, transaction, backup, backups, restoreNext, close };
 }
 
 const positive = (v, fallback) => (Number(v) > 0 ? Number(v) : fallback);
 const timers = new WeakMap();
+const KEEP_AUDIT_MS = 90 * 86_400_000, TIDY_MS = 3600_000;
+
+/** what has run out goes, at the start and every hour: a server may run for months without a restart (L38) */
+function tidy(ctx) {
+  try { ctx.db.sessions.prune(); ctx.db.audit.prune(Date.now() - KEEP_AUDIT_MS); } catch (e) { ctx.log.error('could not clear old logins', e); }
+}
 
 export async function start(ctx) {
   const c = (ctx.config && ctx.config.database) || {};
   const file = path.resolve((ctx.config && ctx.config.dir) || '.', c.file || 'data/world.db');
   ctx.db = openDb(file, { log: ctx.log, backupsToKeep: positive(c.backups_to_keep, 48) });
-  ctx.db.sessions.prune();
-  const run = () => {
-    try { ctx.db.sessions.prune(); } catch (e) { ctx.log.error('could not clear old logins', e); }
-    ctx.db.backup().then((to) => ctx.log.info(`database backed up to ${to}`), (e) => ctx.log.error('database backup failed', e));
-  };
-  const timer = setInterval(run, positive(c.backup_every_minutes, 60) * 60_000);
-  timer.unref();
-  timers.set(ctx, timer);
+  tidy(ctx);
+  const run = () => { ctx.db.backup().then((to) => ctx.log.info(`database backed up to ${to}`), (e) => ctx.log.error('database backup failed', e)); };
+  const every = positive(c.backup_every_minutes, 60) * 60_000, last = ctx.db.backups()[0];
+  if (!last || Date.now() - last.at >= every) run();   // a server that never runs for a whole hour needs copies too
+  const both = [setInterval(run, every), setInterval(tidy, TIDY_MS, ctx)];
+  for (const timer of both) timer.unref();
+  timers.set(ctx, both);
   ctx.log.info(`database open: ${file}`);
 }
 
 export async function stop(ctx) {
-  clearInterval(timers.get(ctx));
-  if (ctx.db) await ctx.db.close();
+  for (const timer of timers.get(ctx) ?? []) clearInterval(timer);
+  await ctx.db?.close?.();   // before it's open, ctx.db is this piece itself
 }

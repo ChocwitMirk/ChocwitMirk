@@ -43,6 +43,13 @@ test('a taken name is refused, even when two register at the same moment', async
   assert.equal(ctx.db.accounts.count(), 1);
 });
 
+test('asking for taken names runs out, so nobody can list who plays here', async (t) => {
+  const { call } = server(t);
+  await call('/api/register', bob, { ip: '10.0.0.9' });
+  for (let i = 0; i < 40; i++) await assert.rejects(call('/api/register', bob), { code: 'name_taken' }, String(i));
+  await assert.rejects(call('/api/register', bob), { code: 'too_many_tries' });
+});
+
 test('5 failed logins a minute per address, also when sent all at once, and the right ones do not count', async (t) => {
   const { call } = server(t);
   await call('/api/register', bob);
@@ -91,4 +98,32 @@ test('password hashes: salted, and a flood waits its turn', async () => {
   assert.deepEqual(await Promise.all([checkPassword('same password', a), checkPassword('same passworD', a), checkPassword('x', 'junk')]), [true, false, false]);
   const many = await Promise.allSettled(Array.from({ length: 70 }, () => checkPassword('x', 'scrypt$16384$8$1$AAAA$AAAAAAAAAAAAAAAAAAAAAA==')));
   assert.equal(many.filter((r) => r.reason?.status === 503).length, 7);
+});
+
+test('a player changes their password: the old one and every other login stop working, and whoever plays on it is signed out', async (t) => {
+  const { ctx, call } = server(t), fresh = 'a new battery staple';
+  await call('/api/register', bob); await call('/api/register', { ...bob, account: 'Alice' });
+  const mine = (await call('/api/login', bob)).json.token, other = (await call('/api/login', bob)).json.token, alice = (await call('/api/login', { ...bob, account: 'Alice' })).json.token;
+  const player = (id) => ({ account: { id }, got: [], send(m) { this.got.push(m.t); }, close(code) { this.closed = code; } });
+  const thief = player(ctx.db.accounts.byName('Bob_1').id), her = player(ctx.db.accounts.byName('Alice').id);
+  ctx.players = new Map([[1, thief], [2, her]]);
+  const change = (body, token = mine) => call('/api/password', body, { token });
+  await assert.rejects(change({ password: bob.password, newPassword: fresh }, 'nonsense'), { code: 'bad_token' });
+  await assert.rejects(change({ password: 'not my password', newPassword: fresh }), { status: 403, code: 'bad_login' });
+  for (const b of [null, {}, { password: bob.password }, { password: bob.password, newPassword: 'short' }, { password: bob.password, newPassword: 'BOB_1' }, { password: bob.password, newPassword: bob.password }, { password: bob.password, newPassword: [fresh] }])
+    await assert.rejects(change(b), { status: 400 }, JSON.stringify(b));
+  assert.equal(thief.closed, undefined);
+  // a login with the old password that is still being checked doesn't slip through
+  const [done, late] = await Promise.allSettled([change({ password: bob.password, newPassword: fresh }), new Promise((r) => setTimeout(r, 1)).then(() => call('/api/login', bob))]);
+  const { token } = done.value.json;
+  if (late.value) assert.throws(() => requireAccount({ token: late.value.json.token }, ctx), { code: 'bad_token' });
+  assert.equal(requireAccount({ token }, ctx).name, 'Bob_1');
+  for (const old of [mine, other]) assert.throws(() => requireAccount({ token: old }, ctx), { code: 'bad_token' });
+  assert.equal(requireAccount({ token: alice }, ctx).name, 'Alice');
+  assert.deepEqual([thief.got, thief.closed, her.closed], [['kick'], 4001, undefined]);
+  await assert.rejects(call('/api/login', bob), { code: 'bad_login' });
+  await call('/api/login', { ...bob, password: fresh });
+  // guessing runs out
+  for (let i = 0; i < 4; i++) await assert.rejects(change({ password: 'guess number ' + i, newPassword: fresh + i }, token), { code: 'bad_login' });
+  await assert.rejects(change({ password: fresh, newPassword: bob.password }, token), { status: 429 });
 });

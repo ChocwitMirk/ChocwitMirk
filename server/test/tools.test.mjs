@@ -14,7 +14,7 @@ import * as farm from '../src/farm.mjs';
 import * as npcs from '../src/npcs.mjs';
 import * as tools from '../src/tools.mjs';
 
-const game = loadGameModules().modules, FT = game['app/game/farm-tools.js'], world = await createWorld({ game, keys: [] });
+const game = loadGameModules().modules, FT = game['app/game/farm-tools.js'], world = await createWorld({ game, keys: ['lootalulu'] });
 const HOE = 2552, PICK = 2553, AXE = 40200, PAN = 40202, ORE = 5880;
 
 function server(t) {
@@ -34,7 +34,7 @@ function server(t) {
   s.give = (...things) => bags.change(ctx, [s], () => { for (const [item, n = 1] of things) assert.ok(s.inv.give(item, n)); });
   s.have = (item) => (s.inv.bagIndex(item) >= 0 ? s.inv.count(item) : 0);
   s.say = (m) => { const r = check(m); assert.ok(r.ok, r.error); clock.now += 2000; s.got.length = 0; ({ npc: npcs, farm, gather: build })[m.t].messages[m.t](s, r.msg, ctx); return s.got.findLast((x) => x.text)?.text; };
-  s.talk = (npc, ...words) => { const p = npcs.npcsIn(ctx, 'rookgaard').get(npc); s.pos = { ...p, x: p.x + 1, yaw: 0 }; let last; for (const say of words) last = s.say({ t: 'npc', npc, say }); return last; };
+  s.talk = (npc, ...words) => { const p = npcs.npcsIn(ctx, 'lootalulu').get(npc), home = [s.area, s.pos]; s.area = 'lootalulu'; s.pos = { ...p, x: p.x + 1, yaw: 0 }; let last; for (const say of words) last = s.say({ t: 'npc', npc, say }); [s.area, s.pos] = home; return last; };
   return { ctx, s, db, clock, saved: () => db.characters.byId(id).data.inv.legends.knight };
 }
 
@@ -42,7 +42,7 @@ test('the talking and the finds are still the game\'s', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf('\n' + from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at)); };
   const text = part('function toolTalk(k) {', '\n}\n') + part('function usePan(it) {', '\n}\n') + part('function useAxe(it) {', '\n}\n') + part("  if (it.use === 'mine') {", '\n  }\n');
   const hash = crypto.createHash('sha256').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '')).digest('hex').slice(0, 16);
-  assert.equal(hash, '1c9c6b487ec5a227', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
+  assert.equal(hash, 'e44c7440a1b77dca', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
 });
 
 test('Farmer John upgrades a tool for gold and ore', (t) => {
@@ -87,7 +87,7 @@ test('other pieces still get their questions', (t) => {
 
 test('the pickaxe finds things at a rock wall, the pan in shallow water, and not faster than a swing', (t) => {
   const { ctx, s, clock } = server(t), { world: w } = ctx.world.get('rookgaard'), go = (op) => s.say({ t: 'farm', op, yaw: 0 });
-  assert.equal(go('mine'), 'You need a pickaxe.');
+  assert.equal(go('mine'), 'You need a pickaxe. Farmer John sells them.');
   s.give([PICK], [PAN]);
   assert.match(go('mine'), /Face a rock wall/);
   assert.match(go('pan'), /shallow water/);

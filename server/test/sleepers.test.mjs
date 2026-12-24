@@ -12,14 +12,15 @@ import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
-import { rested, safeToSleep, staminaMul, STAM } from '../src/sleepers.mjs';
+import { rested, safeToSleep, battleLeft, staminaMul, STAM } from '../src/sleepers.mjs';
+import { asClass } from './as-class.mjs';
 
 const GOLD = 2148, MACE = 2398, HELMET = 2461, WILD = [-120, -160];
 
 test('the numbers are still the game\'s', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), line = (start) => { const at = page.indexOf('\n' + start); assert.ok(at > 0, start); return page.slice(at + 1, page.indexOf('\n', at + 1)).replace(/\s*\/\/.*$/, ''); };
   const text = [line('const STAM = '), line('const SLEEP_HOME = '), line('const SLEEP_VOC = '), line('const sleeperHp = '), line('function staminaMul()')].join('\n');
-  assert.equal(crypto.createHash('sha256').update(text).digest('hex').slice(0, 16), '4ef6293bd41eb4f7', `the game's stamina or sleeping rules changed: change src/sleepers.mjs the same way, then this number\n${text}`);
+  assert.equal(crypto.createHash('sha256').update(text).digest('hex').slice(0, 16), '7d01f89b1b55f26c', `the game's stamina or sleeping rules changed: change src/sleepers.mjs the same way, then this number\n${text}`);
 });
 
 test('stamina comes back while you are away, slower without a bed', () => {
@@ -37,17 +38,17 @@ async function world(t) {
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = path.join(dir, 'world.db');
   const log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) };
-  const w = { errors, server: await startServer({ config, log }) };
+  const w = { errors, server: await startServer({ config, areas: ['island', 'rookgaard'], log }) };
   t.after(async () => { await w.server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
   Object.defineProperty(w, 'ctx', { get: () => w.server.ctx });
-  w.restart = async () => { await w.server.stop(); w.server = await startServer({ config, log }); };
+  w.restart = async () => { await w.server.stop(); w.server = await startServer({ config, areas: ['island', 'rookgaard'], log }); };
   const post = async (where, body, token) => (await fetch(`http://localhost:${w.server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
   const until = w.until = async (what, fn) => { for (let i = 0; i < 250; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   /** a character, and a function that brings it into the world */
   w.person = async (name, exp = 20000) => {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const { character: { id } } = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const { character: { id } } = asClass(w.server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const c = w.ctx.db.characters.byId(id); c.data.inv.legends.knight.exp = exp; assert.ok(w.ctx.db.characters.save(c));
     return { id, saved: () => w.ctx.db.characters.byId(id), async join() {
       const p = { got: [], closed: false }, ws = new WebSocket(`ws://localhost:${w.server.port}/ws`);
@@ -170,4 +171,101 @@ test('hunting uses stamina up, and full stamina doubles the experience', { timeo
   b.me.lastBlow = 0;
   const rest = data.stamina.m; await new Promise((ok) => setTimeout(ok, 100));
   assert.ok(rest - data.stamina.m < 0.05);
+});
+
+test('CM\'s rules: in a bed nobody can hurt you; somewhere safe you vanish in a puff; old bodies in safe places go', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil'), cora = await w.person('Cora');
+  // signing off somewhere safe (in town, or here on the Home Island where she starts), with Bertil beside her: she vanishes
+  // in a puff of smoke, and no body stays
+  let a = await anna.join();
+  const b = await bertil.join();
+  a.to(0, 0);
+  b.to(1, 0);
+  await w.until('they see each other', () => b.me.sees.has(a.me));
+  await a.bye();
+  const left = await w.until('Bertil sees her go', () => b.got.find((m) => m.t === 'leave' && m.id === anna.id));
+  assert.equal(left.puff, true);
+  assert.equal(w.body(anna.id), undefined);
+  // and 8 hours away like that is no rest at all (S72)
+  let c0 = anna.saved(); c0.data.inv.stamina = { m: 1000 }; c0.data.sleep.at -= 490 * 60000; w.ctx.db.characters.save(c0);
+
+  // in a bed in the wild: the body lies there, and nobody can hurt it
+  a = await anna.join();
+  await w.until('told', () => a.said(/no rest while you were away/));
+  assert.equal(anna.saved().data.inv.stamina.m, 1000);
+  carry(w, a); a.to(...WILD);
+  const bedNear = w.ctx.buildings.bedNear, bed = { kind: 'bed', x: a.me.pos.x, y: a.me.pos.y, z: a.me.pos.z };
+  w.ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
+  b.to(WILD[0] + 1, WILD[1]);
+  await w.until('they see each other', () => b.me.sees.has(a.me));
+  const k = b.got.length;
+  await a.bye();
+  w.ctx.buildings.bedNear = bedNear;
+  assert.ok(!b.got.slice(k).find((m) => m.t === 'leave' && m.id === anna.id).puff, 'no puff: she lies in the bed');
+  const r = w.body(anna.id);
+  assert.ok(r && r.asleep.bed);
+  b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' });
+  await w.until('told', () => b.said(/asleep in a bed/));
+  assert.equal(w.ctx.creatures.get('rookgaard').sim.hit(r, 1e4, 0, 0, { by: b.me }), 0);
+  assert.equal(r.hp, r.maxHp);
+  a = await anna.join();
+  await w.until('Anna wakes up', () => a.said(/wake up in your bed/));
+  assert.equal(w.body(anna.id), undefined);
+
+  // a body from before these rules, lying in town (not in a bed): after the update it is gone, and nothing is lost
+  let c = await cora.join(); carry(w, c);
+  const things = JSON.stringify({ ...c.inv.L, homeQuest: undefined });
+  await c.bye();
+  assert.equal(w.body(cora.id), undefined);
+  assert.ok(safeToSleep(w.ctx, 'rookgaard', { x: 0, z: 0 }, 99), 'the middle of town');
+  w.ctx.db.sleepers.put({ characterId: cora.id, area: 'rookgaard', x: 0, y: 0, z: 0 });
+  await w.restart();
+  assert.equal(w.body(cora.id), undefined);
+  assert.equal(w.ctx.db.sleepers.get(cora.id), null);
+  c = await cora.join();
+  assert.equal(JSON.stringify({ ...c.inv.L, homeQuest: undefined }), things);
+});
+
+test('CM\'s rule: no signing off or sleeping within 60 seconds of a battle, with a creature or a player', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil'), { ctx } = w, C = ctx.creatures.get('rookgaard');
+  let a = await anna.join();
+  const b = await bertil.join(), later = () => { a.me.battleAt = Date.now() - 60000; };
+  a.to(...WILD); b.to(WILD[0] + 1, WILD[1]);
+  const refused = async (why) => {
+    a.got.length = 0; a.send({ t: 'bye' });
+    const m = await w.until(why, () => a.got.find((x) => x.t === 'battle' && x.stay));
+    assert.ok(m.secs > 50 && m.secs <= 60, why);
+    assert.ok(!a.closed && ctx.players.has(anna.id), why);
+  };
+  // a blow she gives a creature, one it gives her, and one from a player: each starts the 60 seconds
+  const troll = C.add('Troll', a.me.pos.x + 20, a.me.pos.z, 0, a.me.pos.y);
+  C.sim.hit(troll, 1, 0, 0, { by: a.me });
+  await w.until('her game hears of it', () => a.got.find((m) => m.t === 'battle' && m.secs >= 58));
+  await refused('she hit a creature');
+  later(); ctx.emit('creature:hit', { session: a.me, dmg: 0, kind: 'melee', creature: troll });
+  await refused('a creature hit her');
+  later(); ctx.emit('player:fight', b.me, a.me);
+  await refused('a player hit her');
+  assert.ok(battleLeft(b.me) > 0, 'and whoever hit her');
+
+  // closing the game can't be stopped: a bed doesn't protect her until the 60 seconds are over
+  const { bedNear } = ctx.buildings, bed = { kind: 'bed', ...a.me.pos };
+  ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
+  t.after(() => { ctx.buildings.bedNear = bedNear; });
+  a.me.ws.terminate();
+  let r = await w.until('she lies in the bed', () => w.body(anna.id));
+  C.sim.hit(r, 5, 0, 0, { by: b.me, blockArmor: false });   // her armour could swallow all 5
+  assert.ok(r.hp < r.maxHp, 'she can be hurt');
+  r.asleep.until = Date.now(); const { hp } = r;
+  C.sim.hit(r, 50, 0, 0, { by: b.me });
+  assert.equal(r.hp, hp, 'and then she is safe');
+  // coming back doesn't end the battle either
+  a = await anna.join();
+  await refused('she came back');
+  // a minute after it she signs off, safe in the bed
+  later(); await a.bye();
+  r = w.body(anna.id);
+  assert.ok(r.asleep.bed);
+  assert.equal(C.sim.hit(r, 50, 0, 0, { by: b.me }), 0);
+  assert.equal(anna.saved().data.sleep.battle, undefined);
 });

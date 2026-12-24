@@ -9,7 +9,6 @@ import { promisify } from 'node:util';
 const scrypt = promisify(crypto.scrypt);
 
 const SESSION_MS = 24 * 3600_000;
-const KEEP_LOG_MS = 90 * 24 * 3600_000;
 export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
 
@@ -75,7 +74,7 @@ export function addressKey(ip) {
 const limits = new WeakMap();   // ctx -> its limiters
 function limitsFor(ctx) {
   let l = limits.get(ctx);
-  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000) });
+  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000) });
   return l;
 }
 const tooMany = (message) => fail(429, 'too_many_tries', message);
@@ -97,7 +96,7 @@ function checkServerPassword(body, ctx) {
   if (!want) return;
   const sum = (s) => crypto.createHash('sha256').update(s).digest();
   if (typeof body.serverPassword !== 'string' || !crypto.timingSafeEqual(sum(body.serverPassword), sum(want))) {
-    throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right.');
+    throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right. Ask whoever runs the server for it.');
   }
 }
 
@@ -131,7 +130,8 @@ async function register(req, body, ctx) {
   const { register: limit } = limitsFor(ctx), key = addressKey(req.ip);
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
   checkServerPassword(body, ctx);
-  const taken = () => { limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken.'); };
+  // a taken name doesn't use up a try, but asking for name after name to find out who plays here does run out
+  const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken. Pick another one.'); };
   // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
   const forAdmin = (ctx.config?.admin?.accounts || []).some((n) => n.toLowerCase() === account.toLowerCase());
   if (forAdmin || ctx.db.accounts.byName(account)) throw taken();
@@ -140,6 +140,37 @@ async function register(req, body, ctx) {
   try { made = ctx.db.accounts.create({ name: account, passHash, email }); } catch (e) { throw e.code === 'name_taken' ? taken() : e; }
   ctx.db.audit.add('register', { accountId: made.id, detail: { ip: req.ip } });
   return { status: 200, json: { ok: true } };
+}
+
+function newToken(accountId, ip, ctx) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  ctx.db.sessions.create({ token, accountId, expiresAt: Date.now() + SESSION_MS, ip });
+  return token;
+}
+/** After a new password: whoever is playing on that account has to log in again (their tokens are gone already). */
+export function signOut(accountId, ctx) {
+  const message = 'The password of this account was changed. Please log in again.';
+  for (const s of [...(ctx.players?.values() ?? [])]) if (s.account?.id === accountId) { s.send({ t: 'kick', message }); s.close(4001, message); }
+}
+
+/** A player's own new password. Everyone else on the account is logged out; the one who asked gets a new token. */
+async function changePassword(req, body, ctx) {
+  const account = requireAccount(req, ctx);
+  if (!isObject(body) || !isPassword(body.newPassword)) throw badRequest('A password is 8 to 72 characters.');
+  if (body.newPassword.toLowerCase() === account.name.toLowerCase()) throw badRequest('The password can\'t be the account name.');
+  if (body.newPassword === body.password) throw badRequest('That is the password you have now.');
+  await confirmPassword(account, body.password, ctx);
+  const passHash = await hashPassword(body.newPassword);
+  if (requireAccount(req, ctx).passHash !== account.passHash) throw fail(401, 'bad_token', 'Your login has run out. Please log in again.');   // changed or banned meanwhile
+  let token;
+  ctx.db.transaction(() => {
+    ctx.db.accounts.setPassHash(account.id, passHash);
+    ctx.db.sessions.removeForAccount(account.id);
+    token = newToken(account.id, req.ip, ctx);
+    ctx.db.audit.add('password_changed', { accountId: account.id, detail: { ip: req.ip } });
+  });
+  signOut(account.id, ctx);
+  return { status: 200, json: { token } };
 }
 
 async function login(req, body, ctx) {
@@ -152,14 +183,15 @@ async function login(req, body, ctx) {
   const right = await checkPassword(isPassword(body.password) ? body.password : '', known ? known.passHash : await dummyHash());
   if (!known || !right) {
     ctx.db.audit.add('login_failed', { accountId: known ? known.id : null, detail: { ip: req.ip } });
-    throw fail(401, 'bad_login', 'Account name or password is not right.');
+    throw fail(401, 'bad_login', 'Account name or password is not right. Check both and try again.');
   }
   limit.giveBack(key);
   const account = ctx.db.accounts.byId(known.id), banned = banMessage(account);   // read again: it may have changed meanwhile
+  if (account.passHash !== known.passHash) throw fail(401, 'bad_login', 'Account name or password is not right. Check both and try again.');   // changed while this one was checked
   if (banned) throw fail(403, 'banned', banned);
-  const token = crypto.randomBytes(32).toString('base64url');
+  let token;
   ctx.db.transaction(() => {
-    ctx.db.sessions.create({ token, accountId: account.id, expiresAt: Date.now() + SESSION_MS, ip: req.ip });
+    token = newToken(account.id, req.ip, ctx);
     ctx.db.accounts.touchLogin(account.id);
     ctx.db.audit.add('login', { accountId: account.id, detail: { ip: req.ip } });
   });
@@ -175,9 +207,9 @@ export const routes = [
   { method: 'POST', path: '/api/register', handler: register },
   { method: 'POST', path: '/api/login', handler: login },
   { method: 'POST', path: '/api/logout', handler: logout },
+  { method: 'POST', path: '/api/password', handler: changePassword },
 ];
 
 export async function start(ctx) {
-  ctx.db.audit.prune(Date.now() - KEEP_LOG_MS);
   await dummyHash();   // made now, so the first wrong login isn't slower than the rest
 }

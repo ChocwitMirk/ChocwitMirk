@@ -10,8 +10,9 @@ import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
 import { place } from '../src/players.mjs';
-import { MOUNTS, MOUNT, PET, NECRO, CROSSING_Z } from '../src/pets.mjs';
+import { MOUNTS, MOUNT, PET, NECRO, CROSSING_Z, homeIsland } from '../src/pets.mjs';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { asClass } from './as-class.mjs';
 
 test("the numbers are the game's", () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
@@ -26,13 +27,21 @@ test("the numbers are the game's", () => {
 
 const NET = 13173, TRAINING_NET = 40062, SHARD = 5944, DEAD = 40140, RAT_SHARD = 40120, MEAT = 2666;
 
+test('the training net works on the Home Island, and not on the Hunting Island or anywhere else', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  assert.match(page, /const starterShore = \(z\) => areaKey === 'island' && \(!world\.home \|\| z < CROSSING_Z\);/);
+  assert.equal(homeIsland('island', CROSSING_Z - 60), true);
+  assert.equal(homeIsland('island', CROSSING_Z + 60), false);
+  assert.equal(homeIsland('rookgaard', CROSSING_Z - 60), false);
+});
+
 test('pets and mounts on a server', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-pets-'));
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0;
   config.world.start_area = 'rookgaard';
   config.database.file = path.join(dir, 'world.db');
-  const errors = [], server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { errors.push(m); console.error(m, e); } } }), { ctx } = server;
+  const errors = [], server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { errors.push(m); console.error(m, e); } } }), { ctx } = server;
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await wait(20); } throw new Error('never happened: ' + what); };
@@ -40,7 +49,7 @@ test('pets and mounts on a server', async (t) => {
   async function player(name) {
     await post('/api/register', { account: name.toLowerCase(), password: 'a long password' });
     const { token } = await post('/api/login', { account: name.toLowerCase(), password: 'a long password' });
-    const made = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const made = asClass(server.ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const p = { id: made.character.id, async enter() {
       const ws = p.ws = new WebSocket(`ws://localhost:${server.port}/ws`);
       p.got = [];
@@ -197,7 +206,7 @@ test('pets and mounts on a server', async (t) => {
     anna.send({ t: 'attack', target: { nid: foe.nid }, kind: 'melee' });
     await until('off', () => !wolf.ridden && ben.of('pet').findLast((m) => m.nid === wolf.nid).ride === false);
     C.remove(foe);
-    assert.ok(anna.s.swift.until <= Date.now() + 1000);
+    assert.equal(anna.s.swift, null);   // no mount speed after getting off (L11)
     // being put somewhere else gets you off too
     wolf.x = P().x + 1; wolf.z = P().z;
     anna.pet({ op: 'ride', nid: wolf.nid });
@@ -209,6 +218,7 @@ test('pets and mounts on a server', async (t) => {
 
   await t.test('pets leave with their owner and are there again at the next login', async () => {
     const before = pets().map((p) => p.id);
+    anna.s.battleAt = 0;   // no battle in the last minute (sleepers.test.mjs tests that rule)
     anna.send({ t: 'bye' });
     await until('gone', () => !ctx.players.has(anna.id) && !C.sim.petsHere.length);
     await until('told', () => ben.of('cgone').some((m) => m.nid === wolf.nid && !m.dead));

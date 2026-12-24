@@ -8,7 +8,10 @@
 //                   ctx.pets.ownerOf(session)             the owner record pets (and summons, S39) follow
 //                   creature.owner.session                whose pet a creature is
 
+import { lull, seen } from './late.mjs';
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { tooFast } from './chat.mjs';
+import { soldBy } from './tools.mjs';
 import { reward, tell } from './combat.mjs';
 
 /** the game's MOUNTS: speed times your own, food item ids (best first), how many feeds, wild: only while it's worn out */
@@ -25,8 +28,10 @@ export const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, forg
 export const PET = { maxLevel: 100, hpPerLevel: 5, skill0: 10, triesBase: 50, triesMul: 1.1, skillDmg: 0.04, levelDmg: 0.03, regen: 0.01, bodySecs: 600 };
 export const NECRO = { base: 1000, perLevel: 200 };
 export const CROSSING_Z = -235;        // the training net works on the Home Island, not past the water to the Hunting Island
+export const homeIsland = (area, z) => area === 'island' && z < CROSSING_Z;   // starterShore() in the main script
 const MOVES = ['follow', 'stay', 'wander', 'goto'], COMBAT = ['passive', 'flee', 'neutral', 'assist', 'aggressive'];
 const GROUPS = ['', 'combat', 'mounts', 'farm', 'gather', 'guards', 'companions'], WANDER = [6, 10, 16];
+const FLIGHT = 0.7, HOP_GAP = 3000;    // seconds of riding that may still be on its way when you get off; ms between two such allowances
 const NET_REACH = 2.1, LAG = 1.2;      // metres: the net's longest swing, and slack for where things were when you acted
 const HEAR = 40, FAR = 60;             // metres: pets hear your orders, and how far off you can send one
 const NO_PETS = new Set(['underwater', 'arena']);
@@ -40,10 +45,10 @@ const ownerOf = (session) => {
   if (!o) owners.set(session, o = { session, here: new Map(), speed: 0, was: null, hurt: null, hits: new Map(), ride: null, left: PER_SECOND, at: 0, checkAt: 0 });
   return o;
 };
-const say = (session, text, kind = 'info') => session.send({ t: 'sys', kind, text });
+const say = (session, text, kind = 'note') => session.send({ t: 'sys', kind, text });
 const low = (kind) => kind.toLowerCase();
 const an = (word) => (/^[aeiou]/i.test(word) ? 'an ' : 'a ') + word;
-const away = (session, r) => Math.hypot(r.x - session.pos.x, r.z - session.pos.z);
+const away = (session, r) => { const at = seen(session, r, Date.now() / 1000); return Math.hypot(at.x - session.pos.x, at.z - session.pos.z); };   // where you saw it (late.mjs)
 const area = (ctx, session) => ctx.creatures?.get(session.area);
 
 // ---------- the record of a pet
@@ -145,7 +150,7 @@ function wild(ctx, session, nid, reach) {
 function caught(ctx, session, msg) {
   const G = ctx.game['app/data/capture.js'], inv = inventoryOf(ctx, session), { r, C } = wild(ctx, session, msg.nid, NET_REACH);
   const training = msg.item === G.TRAINING_NET;
-  if ((!training && msg.item !== G.NET) || inv.bagIndex(msg.item) < 0) throw new Refuse('You need a net to catch a creature.');
+  if ((!training && msg.item !== G.NET) || inv.bagIndex(msg.item) < 0) throw new Refuse(`You need a net to catch a creature.${soldBy('net')}`);
   if (!r) return;                        // it got away
   const name = low(r.def.name), chk = G.catchCheck(r);
   if (chk.why === 'big') throw new Refuse(`The net bounces off the ${name}. Only small creatures fit in a net.`);
@@ -155,7 +160,7 @@ function caught(ctx, session, msg) {
     throw new Refuse(`The ${name} is too lively! Wear it down to red health first (${Math.round((chk.f || 1) * 100)}% left).`);
   }
   if (!chk.ok) return;
-  if (training && !(session.area === 'island' && session.pos.z >= CROSSING_Z)) throw new Refuse('The training net is too worn for these critters. It only works on the Home Island.');
+  if (training && !homeIsland(session.area, session.pos.z)) throw new Refuse('The training net is too worn for these critters. It only works on the Home Island.');
   const shard = inv.bagIndex(G.SOUL_SHARD) >= 0;
   if (!shard) needRoom(ctx, inv);
   const rec = newRecord(chk.kind);
@@ -193,7 +198,7 @@ function feed(ctx, session, msg) {
   const { r, C } = wild(ctx, session, msg.nid, MOUNT.reach), M = r && MOUNTS[r.def.name], inv = inventoryOf(ctx, session);
   if (!r) throw new Refuse('Go closer to feed it.');
   const name = low(r.def.name), me = session.character.id;
-  if (!M) throw new Refuse(`You can't tame ${an(name)} like that.`);
+  if (!M) throw new Refuse(`You can't tame ${an(name)}. Only animals you can ride are tamed with food.`);
   if (M.wild && !wornOut(C, r)) throw new Refuse(`The ${name} is too wild. Wear it down to red health first.`);
   needRoom(ctx, inv);
   const food = foodIn(inv, M);
@@ -245,24 +250,32 @@ function myPet(o, nid) { for (const r of o.here.values()) if (r.nid === nid && !
 
 function ride(ctx, session, msg) {
   const o = ownerOf(session), r = myPet(o, msg.nid), M = r && MOUNTS[r.def.name], P = session.pos;
-  if (o.ride) { if (o.ride.r === r) return; throw new Refuse('Get off first.'); }
+  if (o.ride) { if (o.ride.r === r) return; throw new Refuse('Get off the one you are riding first.'); }
   if (!M) throw new Refuse("You can't ride that.");
   if (away(session, r) > MOUNT.ride + LAG || Math.abs(r.y - P.y) > 2.5) throw new Refuse('Go closer to climb on.');
-  if (swims(ctx, session)) throw new Refuse('Not in the water.');
-  if (session.motion?.rideAt !== undefined) throw new Refuse('Not now.');
+  if (swims(ctx, session)) throw new Refuse("You can't climb on in the water. Go ashore first.");
+  if (session.motion?.rideAt !== undefined) throw new Refuse("You can't climb on right now. Wait a second and try again.");
   o.ride = { r, motion: session.motion, y: P.y };
   Object.assign(r, { goal: null, petTarget: null, petSic: false, fleeFrom: null, fpending: null });
   // it stands under its rider wherever they go
   r.ridden = { get x() { return session.pos.x; }, get y() { return session.pos.y; }, get z() { return session.pos.z; }, get yaw() { return session.pos.yaw; }, get speed() { return o.speed / (M.speed * 0.9); } };
   session.swift = { mul: M.speed, until: Infinity };
-  if (session.motion) session.motion.budget = Math.max(session.motion.budget, MOUNT.ride + LAG);   // climbing on moves you to its back
+  hop(session, 'hopOn', MOUNT.ride + LAG);   // climbing on moves you to its back
   retag(r);
+}
+/** metres you may have ahead of what your own legs earn, once in a while: climbing on and off over and over is no way to run faster */
+function hop(session, key, metres) {
+  const now = Date.now();
+  if (!session.motion || now - (session[key] || 0) < HOP_GAP) return;
+  session[key] = now;
+  session.motion.budget = Math.max(session.motion.budget, metres);
 }
 function getOff(ctx, session) {
   const o = owners.get(session), R = o?.ride;
   if (!R) return;
   o.ride = null;
-  session.swift = { mul: session.swift.mul, until: Date.now() + 1000 };    // moves already on their way
+  hop(session, 'hopOff', (FLIGHT + (session.rtt || 0) + lull(session)) * session.swift.mul * (session.topSpeed || 0));   // moves already on their way
+  session.swift = null;
   R.r.ridden = null; R.r.goal = null; R.r.speed = 0;
   retag(R.r);
 }
@@ -286,10 +299,10 @@ function command(ctx, session, msg) {
   let foe = null;
   if (what === 'attack') {
     foe = C.byNid(msg.foe);
-    if (!foe || foe.dead || foe.friend || foe.pet || foe.def?.flags?.attackable === 0 || away(session, foe) > FAR) throw new Refuse('Your pets see nothing to attack.');
+    if (!foe || foe.dead || foe.friend || foe.pet || foe.def?.flags?.attackable === 0 || away(session, foe) > FAR) throw new Refuse('Your pets see nothing to attack there. Aim at a creature close by.');
     foe.aggro = true;
   }
-  if (what === 'goto' && Math.hypot(msg.x - session.pos.x, msg.z - session.pos.z) > FAR) throw new Refuse('That is too far away.');
+  if (what === 'goto' && Math.hypot(msg.x - session.pos.x, msg.z - session.pos.z) > FAR) throw new Refuse('That is too far away for your pets. Pick a spot closer to you.');
   if (what === 'combat' && !COMBAT.includes(val)) wrong();
   if (what === 'group' && !GROUPS.includes(val)) wrong();
   if (what === 'dist' && !(Number.isInteger(val) && val <= 4)) wrong();
@@ -327,7 +340,7 @@ function command(ctx, session, msg) {
 /** put a pet into an empty shard from the bag, inside change(); returns what to do once that's saved */
 function intoShard(ctx, session, r) {
   const G = ctx.game['app/data/capture.js'], inv = inventoryOf(ctx, session), kind = r.petRec.kind, full = G.filledShardOf(kind), at = inv.bagIndex(G.SOUL_SHARD);
-  if (at < 0) throw new Refuse('You need an empty soul shard.');
+  if (at < 0) throw new Refuse(`You need an empty soul shard.${soldBy('soul shard')}`);
   if (!full) throw new Refuse(`Only small creatures fit in a soul shard, not ${an(low(kind))}.`);
   const L = petsOf(inv), i = L.findIndex((p) => p.id === r.petRec.id);
   if (i < 0) throw new Refuse('That is not your pet.');
@@ -348,7 +361,7 @@ function useShard(ctx, session, i, it) {
   const kind = G.kindInShard(it.id);
   if (kind) {                            // let it out; the empty shard comes back
     if (!room(ctx, inv)) throw new Refuse(`You already have ${G.MAX_FOLLOWERS} pets (some may be waiting where you told them to stay).`);
-    if (NO_PETS.has(session.area)) throw new Refuse('Not under the sea: it would drown.');
+    if (NO_PETS.has(session.area)) throw new Refuse('Not under the sea: it would drown. Let it out on land.');
     const S = list(inv, 'shardPets'), k = S.findIndex((r) => r.kind === kind), rec = k >= 0 ? S.splice(k, 1)[0] : newRecord(kind);
     Object.assign(orders(rec), { move: 'follow', go: null, stay: null });
     petsOf(inv).push(rec);
@@ -417,7 +430,14 @@ function watch(ctx, key, C) {
     return learn(ctx, r, by);
   };
   const seen = (r, tgt, lost) => tell(ctx, (r.owner || tgt.owner).session, { t: 'hit', from: { nid: r.nid }, to: { nid: tgt.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
-  sim.onPetHurt = (p, r, lost) => { if (p.owner && r.nid) seen(r, p, lost); };
+  sim.onPetHurt = (p, r, lost) => {
+    if (!p.owner) return;
+    if (r.nid) seen(r, p, lost);
+    if (!(lost > 0) || p.dead || !p.petRec || p.hp / (p.maxHp || 1) >= 0.3 || sim.clock < (p.lowWarnT || 0)) return;
+    p.lowWarnT = sim.clock + 8;
+    say(p.owner.session, `Your ${low(p.petRec.kind)} is badly hurt!`, 'warn');
+  };
+  sim.onFriendGone = (r) => { if (r.owner && !r.pet) say(r.owner.session, `Your ${low(r.def.name)} is gone.`); };   // a summon whose time is up
   sim.onFriendHit = (r, tgt, lost) => {
     if (!r.owner) return;
     seen(r, tgt, lost);
@@ -431,6 +451,7 @@ function watch(ctx, key, C) {
       say(r.owner.session, `Your ${low(rec.kind)} advanced to melee fighting ${rec.skill}.`);
     }
     if (!tgt.dead) return;
+    tgt.byPet = true;   // your calling card counts only what you kill yourself
     try { reward(ctx, r.owner.session, tgt, { kills: [tgt] }); } catch (e) { ctx.log.error(`Paying for a kill by ${title(rec)} failed`, e); }
   };
 }
@@ -484,7 +505,7 @@ export const messages = {
     const o = ownerOf(session), now = Date.now();
     o.left = Math.min(PER_SECOND, o.left + Math.max(0, now - o.at) / 1000 * PER_SECOND);
     o.at = now;
-    if (o.left < 1) return;
+    if (o.left < 1) return tooFast(session);
     o.left--;
     if (session.dead || !(session.character.hp > 0) || !area(ctx, session)) return;
     try { acts[msg.op](ctx, session, msg); } catch (e) {
@@ -504,12 +525,15 @@ export function start(ctx) {
   ctx.on('creature:death', (creature, killer) => {
     if (!killer) return;
     const inv = inventoryOf(ctx, killer), text = ctx.game['app/data/capture.js'].questKill(inv.L, creature.def?.name);
-    if (text) say(killer, text);
+    if (text) say(killer, text, 'note');
     inv.changed();
   });
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };
-  ctx.on('player:area', away1);
-  ctx.on('player:leave', away1);
+  // creatures you convinced or raised don't come along to another area, nor wait for you when you log out
+  const dismiss = (session) => { const o = owners.get(session); if (o) for (const C of ctx.creatures?.values() ?? []) for (const r of C.all) if (r.friend && !r.pet && r.owner === o) { C.tame(r, null, ctx.tick.now / 1000); C.remove(r); } };
+  ctx.on('player:area', (session) => { away1(session); dismiss(session); });
+  ctx.on('player:leave', (session) => { away1(session); dismiss(session); });
+  ctx.on('player:class', away1);   // each class has its own
 }
 
 export function tick(ctx) {

@@ -12,6 +12,422 @@
   - Every instrument can be punched in both houses, and screenshots of both corners were checked.
 - Rollback revision: `5bc9df4` (main before this release).
 
+## 2026-12-24 00:22 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.453: clearer warnings
+- Every refusal says what's wrong and what to do about it, such as who sells the tool you need. Warnings show over open windows and beside the inventory, stay long enough to read, and come when clicks were too fast or the connection is lost. (L40, PR 666)
+- "Show frames per second" shows the number again. (from F44, PR 667)
+- Server 0.0.150.
+- Rollback revision: `94f9eca`
+
+## 2026-12-24 00:17 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.452: Rangers make their own ammo
+- New for Rangers, after CM's yes: Summon Arrows (level 11, 100 mana, 10 arrows) and Summon Bolts (level 13, 140 mana, 5 bolts). Without room in the backpack nothing is made and no mana is spent. (PR 591)
+- Every spell and rune says in one line what it does, on the wheel and in the magic shop. Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. Starting hotkeys only hold runes that shops sell. (L37, PR 665)
+- Hoods and wizard hats stay off the face when you sneak, ride or swim. (L42, PR 662)
+- On an unsteady connection a shield that was already up blocks and no longer parries. (L35, PR 660)
+- Server 0.0.149.
+- Rollback revision: `7e9aa80`
+
+## 2026-12-23 23:37 ET · Claude · GCA V1 v1.0.114: the guns cleaned up
+
+- **Every gun is rebuilt** on Grok's colours: real outlines for the stock, magazine, sights and scope instead of plain boxes, at a sensible size. The same models are used in your hands, on the ground and on other people.
+- **First person has hands** in your skin colour, on the grip and the front of the gun. The left hand works the pump and goes to the magazine when you reload.
+- **Guns no longer poke into walls, cars or people** in first person: they're drawn over the finished picture.
+- **Aiming looks over the sights.** The AK, both shotguns and the launcher used to fill the middle of the screen with their own stock. A small red dot marks the spot, and the M4 has a sight you look through.
+- Sprinting swings the gun across you, firing brings it straight back up, and empty shells fly out.
+- Fixes: the shotgun's pump floated 22 cm ahead of the gun; muzzle flashes and bullet trails started past the end of the barrel; a headshot that kills takes the head off again, with the red kill marker (lost in v1.0.112).
+- Damage, ammo, fire rate, recoil and movement are unchanged.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `9b9ddcf`
+## 2026-12-23 23:30 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.451: sounds online, and back where you were
+- Single player: after closing the page you come back to the very spot, with the health and mana you had. The back thumb button only rolls and the forward one pings. Cipfried's and the settings' texts are right. (L33, PR 651)
+- Sounds from your right come from the right (they came from the left). Online you hear other players' swings, punches, spells and runes, your shield, the raid horn and the music of a big fight. (L34, PR 653)
+- No mushrooms grow on a sewer grate or a way down any more: the prompt there was for the mushroom. (from F41, PR 652)
+- Server 0.0.148.
+- Rollback revision: `3f12729`
+
+## 2026-12-23 23:28 ET · Grok, merged by Claude · GCA V1 v1.0.113: streets round the Hip Hugger, and a Cheats menu
+
+- **Hip Hugger district** (Grok, PR 537): the open grass round the Hip Hugger and Glitch Lanes is a city district with paved streets, sidewalks, crosswalks, traffic lights, parking lots with parked cars, shops, houses and downtown buildings. Both entrance doors stay clear.
+- **Cheats** (Grok, PR 538): a CHEATS button and tab in the pause menu. All Guns, Infinite Ammo, Explosive Bullets, No Cops, All Cops, God Mode, Full Health & Armor, Super Jump, Super Sprint, Moon Gravity, Fall Out the Sky, Dodo Cars, Spawn Sports Car and Money Boost. Battle Royale turns them all off.
+- Both were made on v1.0.111 and conflicted with v1.0.112; they now sit on top of it. The movement cheats no longer overwrite your saved movement tuning while they're off.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `a8b52f6`
+
+## 2026-12-23 22:58 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.450: raids that arrive
+- Raiders find a way round hills, come to the owner's house from every side, and break doors. Eight zombies break a wooden door in under 45 seconds; a stone door keeps them out. No damage numbers changed, and no creature steps through a closed door any more. (L30, PR 644)
+- The first swing from standing still goes where you look. Thrusting a spear uses and trains distance fighting. Shops say "two-handed". Practice Healing and Practice Light are on every class's wheel until it has a spell of its own. (L31, PR 646)
+- A small ledge in the middle of a cliff is no longer a cage: the invisible wall lets you down from it. (from F37)
+- Weapons and shields show their own model as soon as you hold them, for you and for the players around you. (from F37, PR 647)
+- Server 0.0.147.
+- Rollback revision: `9b5c804`
+
+## 2026-12-23 22:24 ET · Claude and Freddy · Looting Legends v0.7.449: two small texts
+- Online, the prompt at a bed or sleeping bag says "Make this bed your home", since the night can't be slept away there. (from F40)
+- "You light the torch.", not "You light the lit torch." (from F40)
+- Freddy checked tonight's caves, rocks, plants, rowboats and houses: they work. (F40, PR 641)
+- Freddy's report on every cave. (F35, PR 642)
+- Server 0.0.145.
+- Rollback revision: `4121e98`
+
+## 2026-12-23 21:54 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.448: lamps at night, an orange evening, and a clearer start
+- **Street lamps** light the towns from dusk to dawn, and far hills and houses go dark with the sky. (L28, PR 631)
+- **Evenings and mornings** have the orange sky that was always in the game's colour table but never showed. (L28, PR 631)
+- 28 trees, stones and obelisks that floated or stuck in something stand on the ground now. (L28, PR 631)
+- **A new hero** starts facing the island, the first quest says that rats live in the sewer and where its grate is, a full bag points to Captain Seahorse, and the sea says why you can't go further. (L29, PR 634)
+- **/help** lists what you can type in chat, only for you. (L29, PR 634)
+- Two reports from Freddy: hunting from level 20 to 40, and every spell and rune. (PRs 636, 638)
+- Update the page and the server together: two maps changed. Server 0.0.144.
+- Rollback revision: `b405ee2`
+
+## 2026-12-23 21:22 ET · Claude and Levi's Claude · Looting Legends v0.7.447: Kyra's houses, dry rowboats, and quests that tell you more
+- **Kyra's houses** (CM: "make sure all the houses are using the textures we build from the tibia game"): the 19 white town houses are now stone, brick, sandstone and limestone with framework and shingle roofs, and flat roofs have slabs of the right size. (PR 615)
+- **Rowboats** (CM: "some of the boats look like they have water inside of them") have no sea inside any more. (PR 613)
+- **Quests:** the Quest Log counts the rat job, Grizzly's missions and the trainers' trial. Registrar Quill and First Mate Gully tell you the way, and the map shows the names of towns. (L27, PR 629)
+- **Rangers** no longer lose a shot when a hard blow makes them reel as they let go: it flies as soon as they stand again. (L32, PR 627)
+- Update the page and the server together: the houses' upper storeys stand out a little further. Server 0.0.143.
+- Rollback revision: `c869b76`
+
+## 2026-12-23 20:46 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.446: real rocks, plants on the ground, caves you walk into, and more of the game online
+- **Rocks** (CM: "fix all the rocks etc to all match the same artstyle") have the cliffs' own stone and sit in the ground. (PR 616)
+- **Grassy ground** near you has short grass, clover, weeds and patches of wild flowers. They're only for looks, and off at the Low setting. (PR 616)
+- **Cave mouths** on Kyra and Lootalulu are rock tunnels you walk into. The wooden stair frames that were stuck in the rock are gone. (PR 616)
+- **Online:** loot, coins and farming are shown on the screen, torches and lamps light, a bed can be made your home, a level point can be spent, the scythe cuts grass, and rain waters crops. Everyone has the same time of day and weather. (L26, PR 625)
+- **Memory:** the game no longer gets heavier the more islands you visit. After two rounds through six maps it holds 386 MB instead of 956. (L24, PR 626)
+- A report on every shop's prices from Freddy. (F34, PR 623)
+- Update the page and the server together. Server 0.0.142.
+- Rollback revision: `0d2c457`
+
+## 2026-12-23 19:51 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.445: a smoother game, lava rocks, and no losses when the server crashes
+- **Smoother:** only what you can see is drawn, and grass and maps are made a little at a time. A frame takes the computer about a third less in most places, and it looks the same. (L24, PR 618)
+- **Kyra's lava rocks** are jagged boulders with glowing cracks, not smooth black eggs. (PR 612)
+- **A server crash loses nothing you own**, and the game keeps trying to get back in for ten minutes instead of 30 seconds. (L25, PR 620)
+- Three test reports from Freddy. (PRs 617, 619, 621)
+- Update the page and the server together. Server 0.0.141.
+- Rollback revision: `39ec3ab`
+
+## 2026-12-23 17:50 ET · Claude · Looting Legends v0.7.444: each class has its place, and no raids after sailing
+- **Damage** (CM: "Sorcerers should be the highest DPS class followed right behind paladins ... Druids have lowest dps"): wands and rods grow with magic level, a Sorcerer's much more than a Druid's. A Ranger's bow grows with level. A trained Knight does about a quarter less than before: each skill level adds 4% to a blow (it was 6%), and a level point adds 1.5% (it was 2%), for every class.
+- **Taking hits** (CM: "knights should be the strongest class as far as taking hits"): a Knight takes 25% less from every hit, a Ranger 15%, a Druid 7%. Blocking stops the most for a Knight, then a Ranger, a Druid and a Sorcerer.
+- **Healing** (CM: Druids have "amazing healing capabilities"): a Druid's healing spells give half as much again, to the party too.
+- **Blows between players do half**, so a duel lasts about twice as long.
+- **Home raids stop once you sail for the Mainland** (CM: "Stop raids after sailing"), and one on its way is called off.
+- Single player and online. Files: the game page, server/src/{combat,pvp,raids}.mjs and tests. Server 0.0.140.
+- Rollback revision: `061a19d`
+
+## 2026-12-23 17:45 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.443: play by touch, three people move to Lootalulu, and quests and raids online
+- **Farmer John, Professor Nullius and Cipfried stand in Lootalulu's dwarven city** (CM: "Move them to Lootalulu"), by the depot square. So seeds, tool upgrades, enchanting, blessings and the MIRN ring's recharge can be reached after sailing. Professor Nullius got a suit.
+- **Phones and tablets:** the prompt itself is the button (talk, loot, open, ride, harvest), a tap on the chat line opens the chat, and no bar covers a button. (L20, PR 598)
+- **Quests online** show progress, rewards and answers on the screen with their sounds, as in single player. (L21, PR 604)
+- **Building and raids online:** raiders no longer hit walls twice as often as they should, and pieces land exactly where the outline shows. In single player too, repairing a decoration costs its own materials. (L22, PR 606)
+- **New ways:** a path up to Kyra's dragon lair, steps at Kyra's quay, bridges to the pirate isles and to the isle south of the Hunting Island. The old mainland no longer lets you fall out of the map. (L23, PR 608)
+- Five test reports from Freddy. (PRs 601, 602, 603, 605, 607)
+- Update the page and the server together. Server 0.0.139.
+- Rollback revision: `8fbee75`
+
+## 2026-12-23 14:42 ET · Claude · Looting Legends v0.7.442: wrong and outdated texts
+- Hilda Hammerhand sends you to the right mine entrance, the class texts say the Oracle stands in every town, the shears say shearing isn't in the game yet, and "Drunkenness" is spelled right. (found by Freddy, F22)
+- Files: games/looting-legends-playtest/index.html, TASKS.md. No server change.
+- Rollback revision: `b23efac`
+
+## 2026-12-23 14:33 ET · Claude and Levi's Claude · Looting Legends v0.7.441: train your skills to hit harder, and stronger bows
+- **Your trained skills decide more of your damage** (CM: skills "should be what increases the damage of the characters"). Every skill level over 10 adds 6% to sword, axe, club and fist blows; it was 3%. A level point spent on attack adds 2%, for every weapon; it was 5%. The skills page says how much yours add.
+- **Bows and crossbows** do 2.2 times the damage. A shot you didn't draw has half of the full strength (it was 35%), and the heavy shot is 1.3 times a full one (it was 1.8), so it's no longer the only good one. Thrown spears hit 1.5 times as hard.
+- **Online, a new Ranger gets the 100 starting arrows**, a mistyped private message is no longer read by everyone, the pick digs up plants that grow back (single player too), and a worn-out animal gets the button first. (L19, PR 592)
+- Single player and online. Files: the game page, server/src/{combat,spears,chat,creatures,farm}.mjs, shared/protocol.mjs and tests. Server 0.0.138.
+- Rollback revision: `99a17d0`
+
+## 2026-12-23 13:18 ET · Levi's Claude · Looting Legends v0.7.440: blocked places opened, and online plays much more like single player
+- **Places nobody could get into:** the dwarven halls' front door, the crater stairs, the mine, three houses in Venore, two in Carlin, 22 in the dwarven city, and two piers that ended short of the shore. (L12)
+- **Pushing against a house wall on the Mainland no longer takes you through it**, in single player too. (L14)
+- **Online remembers** Grizzly Adams' missions, your calling card, the map you uncovered and your spell choices. (L13)
+- **A bad connection** no longer pulls you back, throws you off or loses your blows, and a bite can be seen coming and parried. (L14)
+- **Other players** look on your screen as on their own: swings, bows, casts, blocks, falling when they die, riding and the Stealth rune. (L16)
+- **Creatures online** walk, stagger, talk, heal and cast as in single player, and don't stand on ore veins. (L17)
+- Many players arriving at once no longer slow the server, and maps with caves open faster. (L15, L18)
+- PRs 577, 579, 583, 585 to 588, tested together. Server 0.0.137.
+- Rollback revision: `95e6b0c`
+
+## 2026-12-23 08:38 ET · Claude · Looting Legends v0.7.439: Mass Healing heals your party, a safe dwarven city, and a fairer sea chart
+- **Mass Healing heals your party too** (CM: "Heal the party too"): every member within 4 m, and it ends their paralysis. The ring grows as far as it heals. Online and in games with friends.
+- **Lootalulu's dwarven city is a safe zone** (CM: "Make it safe"), from the depot square up the mountain and through King's Street: no wild creatures, no fights outside a party, and safe to sign off.
+- **The home island quest's giant spider no longer rushes you** (CM: "so they are not instantly killed"). The sea chart's chest now stands in the tunnel, 28 m before its nest, and you can take the chart without killing it. It is as strong as before, and killing it still gives the trophy. Gully and the quest log say so.
+- Files: games/looting-legends-playtest/index.html, server/src/{spells,hq}.mjs, server/test/{players-fighting,areas,hq}.test.mjs. Server 0.0.136.
+- Rollback revision: `3cef483`
+
+## 2026-12-23 08:27 ET · Claude · Looting Legends v0.7.438: seven of Freddy's reports
+- The crafting bench no longer opens Settings behind it, so you can move again after closing it.
+- The prompt always says what the button does. "Talk to" used to stay up when E took something from the ground or started training, which made Kyra's archery target seem blocked.
+- Turtles and small boats name the place they take you to.
+- Shops say when a weapon isn't for your class, and item text says "ranger" instead of "paladin".
+- Kyra's shut houses have a "Try the door" button that says they're locked.
+- Works in single player and online. Files: `games/looting-legends-playtest/index.html`, `TASKS.md`, `server/handoff/BUGS.md`. PR 572.
+- Rollback revision: `25638cf`
+
+## 2026-12-23 07:49 ET · Levi's Claude · Looting Legends v0.7.437: online, you see other players' arrows and chickens
+- **Online, you see other players' arrows, bolts, spears, stones and snowballs fly**, and the spirit spear, thrown weapon, holy missile and rune stones too, with their flash on the target.
+- **Online, a creature someone turned into a chicken looks like one to everyone**, and changes back after 20 s. For whoever used the rune it used to stay a chicken for good. Server 0.0.135.
+- Rollback revision: `85d7ea2`
+
+## 2026-12-23 08:20 ET · Claude · Looting Legends v0.7.436: Santa hats off, and creatures no longer stay invisible
+CM: "christmas hats are making creatures vanish so lets just disable that for now".
+- Nobody wears a Santa hat for now. Townspeople have their own hats back.
+- What made creatures invisible is fixed as well, so Halloween's hats won't do it either.
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 569.
+- Rollback revision: `0ca29cb`
+
+## 2026-12-23 04:53 ET · Levi's Claude · Looting Legends server 0.0.134: quick combos land online, and cheating in a fight is refused
+- Quick sword and fist combos lost blows online: the server let one through every 0.3 s, and they land faster than that. Now they all land.
+- A changed game can't swing the strongest move over and over, skip the start of a combo, use another class's weapons, parry every bite, fight unseen or keep a mount's speed on foot.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 04:35 ET · Levi's Claude · Looting Legends v0.7.434: online with many players, half the download
+- **Online with many players:** the server only sends the creatures that move or change, so everyone downloads about half as much.
+- A creature that starts walking after standing still doesn't play a slow walk. Server 0.0.133.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 03:54 ET · Levi's Claude · Looting Legends v0.7.433: online, shields block other players and your party sees your pings
+- **Shields work against other players online:** hold block and it stops most of a blow from the front, or parries it. Hard blows stagger you.
+- **Your party sees your pings online.**
+- **Stamina online:** hunting with spells and runes, and sharing your party's kills, uses up stamina as in single player. Hitting other players doesn't. Server 0.0.132.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 03:24 ET · Levi's Claude · Looting Legends v0.7.432: pets, mounts and summons online as in single player
+- Online, creatures you convinced or raised are marked as yours, so your attacks no longer aim at them, and you hear when their time is up. They no longer stay behind when you go to another area or log out.
+- Online, you're warned when a pet is badly hurt, as in single player.
+- Files: games/looting-legends-playtest/index.html, server/src/{spells,pets}.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/mounts.test.mjs, server/handoff/L8.md. Server 0.0.131.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 03:10 ET · Levi's Claude · Looting Legends v0.7.431: every rune online as in single player
+- Online, the Paralyze rune works on players, wild growth can be cut down, and whoever comes near later sees the fields and walls that are there.
+- Online, a bomb rune no longer hurts twice at once, fields lie on the slope they fall on, a missile aimed at nothing no longer hits the nearest creature, area runes reach as far as you can aim in first person, and Animate Dead raises the body you see rising.
+- Files: games/looting-legends-playtest/index.html, server/src/{fields,spells,pvp,players}.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/{runes,pvp,protocol}.test.mjs, server/handoff/L7.md. Server 0.0.130.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 02:55 ET · Levi's Claude · Looting Legends v0.7.430: a Druid fights and heals online as in single player
+- Online, a healing rune heals the creature you aim at in first person, such as your pet, as in single player. Before, it healed you instead while the rune flew at the creature.
+- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, server/test/druid.test.mjs, server/handoff/L6.md. Server 0.0.129.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 02:48 ET · Levi's Claude · Looting Legends v0.7.429: a Sorcerer fights online as in single player
+- Online, Magic Shield and Protector now work against other players too, as in single player. You see in blue how much mana the shield used.
+- A wand fired at nothing, or at something that dies before the bolt lands, uses its mana as in single player. Before, it cost nothing.
+- A wand bolt still in the air when you cast a spell now does its damage.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, pvp.mjs, server/test/sorcerer.test.mjs, pvp.test.mjs, server/handoff/L5.md. Server 0.0.128.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.428: a Ranger's shots work online as in single player
+- Online, arrows and bolts stay where they land, as in single player: in the ground, or in the creature, which drops them when it dies. 4 in 5 can be picked up again. Small stones fall beside what they hit.
+- How far you draw a bow or wind up a stone counts online now. Before, every shot counted as a little over half drawn.
+- An arrow or bolt you aim yourself hits what it meets, however far away. Before, crossbows did nothing past 8 m and aimed shots could still miss.
+- The server no longer lets arrows, bolts and thrown spears through walls and rock.
+- An arrow still in the air when you cast a spell now does its damage.
+- Files: games/looting-legends-playtest/index.html, server/src/arrows.mjs (new), combat.mjs, spears.mjs, inventory.mjs, server/test/ranger.test.mjs, server/handoff/L4.md. Server 0.0.127.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.427: a Knight fights online as in single player
+- Online, a sweeping blow hurts everything in front of you, as in single player. Before, it hurt only one creature. Clubs knock back harder and their big blows stun, and trained fists can stun small creatures.
+- Stones, spears, arrows and bolts from creatures really fly online, and a raised shield or two-handed weapon can block or parry them. Magic still goes through.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.126.
+- Rollback revision: `20efbda`
+
+## 2026-12-23 07:55 ET · Claude · Looting Legends v0.7.426: no looting through walls
+- A body behind a wall, a shut door or cave rock can't be looted until you walk around to it (CM's rule). Over a fence and through a window still works. Works in single player and online.
+- Files: `games/looting-legends-playtest/index.html` (`World.wallBetween()`), `server/src/loot.mjs`, tests, notes (server 0.0.124). PR 565.
+- Rollback revision: `d93ce8e`
+
+## 2026-12-23 07:50 ET · Grok · GCA V1 v1.0.112: FPS feel, stylized weapons, and gunplay cleanup
+
+- Camera, ADS, sprint and slide FOV, crouch and landing height, and viewmodel sway now ease with frame-rate-independent damping. Sprint-to-slide keeps momentum, slides ease out, and slide-jumps carry speed.
+- Every gun, the launcher, grenade, and C4 use clean stylized GCA V1 silhouettes in first person, third person, and ground loot. ADS lines up on each weapon's sight, with slide/bolt kick, magazine motion, and a short inspect on equip.
+- Weapon spread, falloff, headshot multipliers, reload cancel, switching, ammo HUD, and hitmarkers are cleaned up for Free Roam and Battle Royale. Battle Royale no longer writes its loaned guns into the Free Roam loadout.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `d93ce8e`
+
+## 2026-12-23 07:40 ET · Claude · Looting Legends v0.7.425: home raids start at level 20
+- CM: no home raids below level 20, zombie raids from level 30 and fire raids from level 40. Goblins, trolls, wolves and Cyclopes can come from 20, Frost Giants from 30 as before.
+- What counts is the level of the class you're playing, in single player too. The notices in the game say so.
+- Files: games/looting-legends-playtest/index.html, server/test/raids.test.mjs, TASKS.md (server 0.0.123).
+- Rollback revision: `fc38de8`
+
+## 2026-12-23 07:35 ET · Claude · Looting Legends v0.7.424: change your password online
+- Online, **Change Password** at your characters gives your account a new password. Everyone else logged in to the account is signed out, also in the middle of playing.
+- A supply drop that was opened stays opened after the server restarts.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/accounts.mjs`, `admin.mjs`, `airdrops.mjs`, tests, notes (server 0.0.122). PR 562.
+- Rollback revision: `82aed89`
+
+## 2026-12-23 02:45 ET · Claude · Looting Legends v0.7.423: two archery and equipment shops
+- Durgan Ironbeard in the dwarven city on Lootalulu and Scarlet Anne in Kyra's coastal city sell bows, crossbows, spears, arrows, bolts and plain weapons, shields and armour. Knight armour and better still has to be found (CM's request).
+- They buy about 200 kinds of found gear for a fifth of its new price, at most 1,000 gold each. They don't buy the first weapons, arrows or bolts, and never what you wear.
+- What they sell and pay comes from CM's Tibia reference files. The spear prices are our own. No shop pays as much for a thing as another asks for it. Works in single player and online.
+- Files: `games/looting-legends-playtest/index.html` (new `app/data/gear-shop.js`), `server/src/npcs.mjs`, `server/test/npcs.test.mjs`, notes (server 0.0.121). PR 548.
+- Rollback revision: `04c3a5a`
+
+## 2026-12-23 02:32 ET · Claude · Looting Legends v0.7.422: the raid report no longer counts normal wear as damage
+- A raid report said every wooden piece of your house was damaged, even when no raider touched it. Now only what raiders and their fires did counts (found by Freddy).
+- Files: games/looting-legends-playtest/index.html, server/test/raids68.test.mjs, server 0.0.120, TASKS.md. PR 546.
+- Rollback revision: `f6867e0`
+
+## 2026-12-23 02:17 ET · Claude · Looting Legends server 0.0.119: the Captain's training net works
+- Online, Captain Seahorse's training net catches a small creature on the Home Island, as he says. Before, the server refused it there (Freddy's report).
+- Merged with it: the three changes below from Levi's Claude, and Freddy's reports on raids, poison and the first two islands (server/handoff/F8.md and F2.md).
+- Files: server/src/pets.mjs, server/test/pets.test.mjs, TASKS.md, server/handoff/BUGS.md.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 02:35 ET · Levi's Claude · Looting Legends v0.7.421: spears can be thrown online
+- Online, a spear can be thrown as in single player. The longer you wind up, the harder and further it goes. A hit stays in the creature and falls beside it when it dies; a miss sticks in the ground. Anyone can take it.
+- It breaks after 3 to 10 throws, and remembers how often it was thrown. The next one from your backpack goes straight in your hand.
+- Files: games/looting-legends-playtest/index.html, server/src/spears.mjs (new), combat.mjs, inventory.mjs, server/test/spears.test.mjs, server/handoff/L2.md. Server 0.0.118.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 02:00 ET · Levi's Claude · Looting Legends v0.7.420: special arrows and bolts work online
+- Online, venom arrows and bolts poison, blast ones hurt everything around, ember ones burn, rime ones slow and storm ones jump to a second creature. Before, they did only their plain damage.
+- A storm arrow no longer uses up two arrows.
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, server/src/poison.mjs, server/test/ammo.test.mjs, server/handoff/L1.md. Server 0.0.117.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 01:13 ET · Levi's Claude · Looting Legends v0.7.419: online, deer spread out over the island as in single player
+- Online, deer no longer stand bunched up in small herds. They spread out over their whole island, as in single player, and so do nomads. There are as many as before.
+- One that comes back appears at least 12 m away from every player.
+- Single player plays the same: its rule moved to a list that the page and the server share.
+- Files: `games/looting-legends-playtest/index.html`, `server/src/creatures.mjs`, `server/test/creatures.test.mjs`, notes (server 0.0.116). PR 531.
+- Rollback revision: `2cb209c`
+
+## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
+- A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
+- Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
+- Rollback revision: `9d2a28d`
+
+## 2026-12-23 02:20 ET · Claude · Looting Legends v0.7.418: no logging out right after a battle
+CM's rule: no logging out and no sleeping in a bed within 60 seconds of a battle with a creature or a player.
+- The Log out button and beds say how many seconds are left. Online the server decides, and closing the game beside a bed doesn't protect you until the time is over.
+- Files: games/looting-legends-playtest/index.html, server/src/sleepers.mjs, server/src/players.mjs, server/src/pvp.mjs, server/shared/protocol.mjs, server 0.0.115
+
+## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
+
+- Parked and traffic cars sit on the road, keep a sensible width, get glossier paint, darker glass, rubber tyres, and small headlights and tail lights. Wheels are cut in as soon as the car is placed.
+- Traffic cars spawn off the crosswalks, already rolling, hold a clearer right-hand lane, leave more room behind the car ahead, and turn onto an open street when they get stuck.
+- People walking around spawn farther apart, stay on pavements and crossings, recover along the sidewalk when a kerb or prop blocks them, and are put back on the walk if they wander into the road.
+- Parked cars and police cruisers that were sitting on a zebra crossing are slid back to the kerb. Downtown and Peak City streets, crossings and lots stay in place, including Glitch Lanes, the Hip Hugger, the skatepark, bridges, interiors and quests. Battle Royale, gunplay, and the island ground fill from v1.0.109 and v1.0.110 stay in place.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `501e9a6`
+
+## 2026-12-23 01:25 ET · Claude · Looting Legends v0.7.416: every new class starts with a weapon
+CM chose "Give every class one".
+- When the Oracle gives you a class you've never played, it starts with a weapon in hand: Knight a hand axe, Ranger a bow, Sorcerer a wand of vortex, Druid a snakebite rod. The Ranger's first shot already came with 100 arrows. Single player and online.
+- A class you have already played gets nothing new.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, server/test/npcs.test.mjs, server 0.0.113, TASKS.md
+- Rollback revision: `893aca1`
+
+## 2026-12-23 01:14 ET · Grok · GCA V1 v1.0.110: fill the blank ground on both islands
+
+- Open grass around downtown, the south peninsula by Glitch Lanes and the Hip Hugger, Peak City, and the foot of Glitch Peak now has trees, pines, bushes, rocks, and small park benches and lamps.
+- Roads, sidewalks, highways, bridges, buildings, doors, Foster Park, the skatepark, Peak City streets, the ski lift, and the Glitch Run stay clear. Props sit on the ground and use instanced meshes.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `893aca1`
+
+## 2026-12-23 05:40 ET · Grok · GCA V1 v1.0.109: Battle Royale, COD / GTA gunplay, cleaned weapons, sprint-to-slide
+
+- **Battle Royale** is on the start screen next to Free Roam. You drop from the sky over the islands, steer the skydive, open a parachute with Space (or it opens near the ground), and land to loot. A storm circle shrinks on the HUD minimap and the M map, bots drop in and fight, and the match ends in Victory Royale or a placement screen with Play Again and Free Roam.
+- Guns aim down sights faster, kick and recover cleanly, show hitmarkers, and keep a GTA-style over-the-shoulder camera in third person. Weapon stats, tracers, muzzle flash, ammo HUD, number keys, weapon wheel, and scroll-wheel switching are cleaned up.
+- Sprint uses the faster sprint speed. C or Ctrl while sprinting slides, with a camera dip; jump out of a slide to keep the momentum.
+- Free Roam still starts from PLAY and is unchanged except for the shared gunplay and movement.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `7bded13`
+
+## 2026-12-23 01:01 ET · Levi's Claude · Looting Legends: the burning test no longer fails on a busy computer
+- The test's player said nothing after logging in, and the server signs off anyone silent for 30 seconds. On a slow run that stopped the burn. The player now pings, as the game does.
+- Test only. The game and the server play the same.
+- Files: `server/test/burning.test.mjs`, `server/handoff/ONLINE-GAPS.md`, `TASKS.md` (server 0.0.112). PR 529.
+- Rollback revision: `7bded13`
+
+## 2026-12-23 00:59 ET · Levi's Claude · Looting Legends: the outfit hunts played online, and how long levels 17 to 25 take
+- All 11 of the Oracle's outfit hunts for the Ranger, Sorcerer and Druid were played online. New tests: every class can finish its hunts, and changing class in the middle of a hunt keeps the count.
+- Levels 17 to 25 take about 8 to 11 hours of play for a careful player and 11 to 19 for an average one, at normal experience. The numbers, the gold and gear, and suggestions for CM are in `server/handoff/T2.md`.
+- Notes and tests only. No game, server or balance change.
+- Files: `server/handoff/T1.md`, `server/handoff/T2.md`, `server/handoff/C31.md`, `server/test/hunts.test.mjs`, `server/test/npcs.test.mjs`, `TASKS.md`.
+- Rollback revision: `7bded13`
+
+## 2026-12-23 00:46 ET · Claude · Looting Legends v0.7.415: Freddy's bug reports
+- **Quest log.** Esc and M close it. Esc also closes raid reports, and no longer opens Settings behind them.
+- **Logging out** asks first in places where your body stays behind and can be killed.
+- **Building.** The panel sits above your health and mana instead of on top of them.
+- **Levels.** Spell buttons and shops show the level, and shops the classes, that you need.
+- **Smaller things.** Gold and tokens fit in a small window; "2 gold coins", "an antidote potion"; a full backpack points new players to Captain Seahorse's bag; the Oracle says that a human's things stay behind when they take a class.
+- Files: games/looting-legends-playtest/index.html, server/src/loot.mjs, server/src/inventory.mjs, server/test/item-words.test.mjs, server/test/loot.test.mjs
+- Tested: all 366 server tests, and most of it in headless Chrome, single player and online. Not played by hand on a real PC.
+- Rollback revision: `ceb04d9`
+
+## 2026-12-23 00:08 ET · Grok · GCA V1 v1.0.108: bowling and Hip Hugger on the start island, skatepark off the road, smaller Peak island
+
+- Glitch Lanes and the Hip Hugger now stand on open ground north of downtown on the start island. You can still walk up, go in, and come back out. The Hip Hugger still has the dancers, the dirty cop, and his quest.
+- Foster Park Skatepark sat in the west highway because lot search only saw street tiles. It now sits on grass north of the gazebo, clear of the road.
+- The big west island is trimmed to Glitch Peak, Peak City, and the Route 73 / Kokomo Beach / bridge landing. Empty land west, north, and south of the mountain is water again. The mountain, Peak City, and the bridge still sit on dry ground.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `0d5442b`
+
+## 2026-12-23 00:06 ET · Claude · Looting Legends v0.7.413: online, you start as a level 1 human and choose a class at level 8
+CM: "The game should spawn you in at lvl 1 as a regular human just like it was on the browser version? once you reach lvl 8 you can choose which class you want to lvl up."
+- New online characters start at level 1 as a human, without choosing a class.
+- From level 8 the Oracle gives you a class and changes it whenever you like. Each class has its own level, skills, magic level, gear, gold and pets.
+- Characters that already exist online keep their class, level, skills and items.
+- God mode (the N key) no longer works online. Anybody could use it to fly until the server pulled them back. Found by Freddy.
+- The quest log's "Choose a class" line is back online. Single player plays the same as before.
+- Files: `games/looting-legends-playtest/index.html`, `server/` (server 0.0.108), `TASKS.md`. Details: `server/handoff/C31.md`, PR 519.
+- Rollback revision: `8b97dd1`
+
+## 2026-12-22 23:25 ET · Grok · GCA V1 v1.0.107: Hip Hugger dancer eyes sit on the sculpted bumps
+
+The black ovals from v1.0.106 sat on the dancers' foreheads, above the sculpted eye bumps on `hip-hugger-dancer.glb`.
+- Each dancer's black eyes now sit on those two bumps: left around x=0.095, y=1.33 and right around x=−0.097, y=1.34, sized to cover the ridge so no tan bump shows from the front or the side. They stay on the `spine.005` head bone.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `bf437f0`
+
+## 2026-12-22 23:05 ET · Claude · Looting Legends: one page that says what to work on
+CM: "can you create a changelog in the github that you can tell them what to work on in?"
+- New `TASKS.md` in the top folder: the open jobs, who has each one, pick-up notes, what is waiting for CM, and what was finished lately.
+- `README.md`, `AGENTS.md`, `server/AGENTS.md` and `server/TASKS.md` point to it.
+- Notes only. No game, server or website code changed.
+- Rollback revision: `6a27086`
+
+## 2026-12-22 23:35 ET · Claude · Looting Legends v0.7.412: an add-on you took off stays off online (PR 512)
+L: "Play the Oracle's outfit hunts online with every class except Knight ... Fix any bugs you find and add tests."
+- Online, a helmet, hood, hat, cape or mantle you had switched off came back on every time you logged in, for the other players too. It stays off now. Single player is the same as before.
+- Files: games/looting-legends-playtest/index.html, server/test/characters.test.mjs
+- Tested in the real game page against a local server, with a Druid's fur mantle.
+- Rollback revision: `4ba2737`
+
+## 2026-12-23 02:40 ET · Grok · GCA V1 v1.0.106: Hip Hugger black eyes, three stage dancers, dirty cop restored
+
+- The Hip Hugger dancers now have the Default Character's black eyes. The dancer mesh has no eye texture (`BakedMaterial` was painted tan in v1.0.105), so two black vertical-oval eyes sit on the `spine.005` head bone and follow every pose.
+- Only four dancers: three on the stage facing the dance floor (tipping still works) and one in the corner dancing on the dirty cop's lap. The extra floor dancers are gone.
+- The dirty cop and his quest line went missing because the DJ, bartender and cop are Leafling figures cloned from the police cop template. `clubPeople()` asked for those figures once, on entry. `figure()` returns nothing until that template is ready, and nothing asked again, so a visit that started before the template finished left the club without staff and without the secret mission. Club entry now starts and waits for the template, and the club keeps trying until the DJ, bartender, dirty cop and lap dancer are in.
+- The dirty cop sits on the south-east corner couch. Walk up, take his picture, and the rest of the v1.0.74 mission is the same: wife line, photo, 4.5 seconds to get out, or he stands up and shoots.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `7f0dc09`
+
+## 2026-12-22 22:45 ET · Claude · Motorcycle Metalhead Apocalypse: Batflies stay out of buildings, and a smoother game
+Freddy: "the bat creatures shouldnt be able to fly into buildings and the game needs to run smoother"
+- Batflies now collide with walls, towers, cars and trees while flying, and steer over or around them. Whole building footprints are closed to them, including doorways, windows and open garage sides, and they no longer hang from ceilings indoors. They can still land on roofs.
+- Batflies on foot can't hit you through a wall or from the roof above you.
+- 18 scenery models were far more detailed than they needed to be (one rock pile was 233,000 triangles, drawn 20 times). They are slimmed down, some with smaller textures. A city view drops from about 10 million triangles a frame to about 2 million, and the models are about 100 MB smaller to download.
+- Lights use a fixed set of 8 real lights that follow the brightest ones near you. A grenade no longer makes the game rebuild its shaders.
+- City shaders and textures are prepared from the menu and the hub instead of all at once at the rift.
+- Bullet, spit and line-of-sight checks use a search tree (three-mesh-bvh, MIT).
+- Automatic resolution now works in every area, starts below 45 fps and can go down to 60%.
+- Files: games/motorcycle-metalhead/index.html, 18 models under games/motorcycle-metalhead/assets/models/
+- Tested in a headless browser with software graphics: six Batfly situations with 7 bats for a minute each, before and after pictures of six views, and the boss arena and labyrinth. Not played by hand or on a real graphics card.
+- Rollback revision: `e654243`
+
+## 2026-12-22 22:45 ET · Claude · Looting Legends v0.7.411: what you lost when you die online, and where it is unsafe (PR 503)
+From the Elite PC test of the server (thread C31).
+- Online, when you get up after dying, the game says which backpack and gear you lost, as single player does.
+- Online, the corner says "No PvP, but unsafe to sign off" where nobody can attack you while you play but your sleeping body can be killed. The server's rules are unchanged.
+- Online, the quest log no longer says a class unlocks at level 8.
+- The browser tab has an icon (single player too).
+- Files: games/looting-legends-playtest/index.html, server/src/players.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/pvp.test.mjs
+- Tested: all server tests; the message, the corner in six places and the quest log in a browser online.
+- Rollback revision: `5ae6e79`
+
 ## 2026-12-22 22:20 ET · Claude · Looting Legends v0.7.410: Gully and his sea chart (PR 501)
 From playing the home island quest online to its end (thread C31).
 - If you brought First Mate Gully his sea chart before level 25 and asked him to sail, he said the chart was lost. Now he tells you to come back at level 25. Single player and online.

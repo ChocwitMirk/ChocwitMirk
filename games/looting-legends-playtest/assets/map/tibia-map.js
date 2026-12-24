@@ -588,7 +588,7 @@ window.__llTibiaLayer = function (CM, THREE) {
       editor.viewport.scene.add(this.group);
       this.data = null;
       this.mats = new Map();
-      CM.on('style:shading', () => { this.mats.clear(); if (this.data) this.rebuild(); });
+      this.off = CM.on('style:shading', () => { this.mats.clear(); if (this.data) this.rebuild(); });
     }
     get active() { return !!this.data; }
     table() { return this.data && CM.tibiaItems && CM.tibiaItems[this.data.version]; }

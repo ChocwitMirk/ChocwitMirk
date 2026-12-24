@@ -21,14 +21,15 @@
 //   ctx.raids.start(session, type, { away })   start one now (tests, admin): the warning first, as in the game
 //   ctx.raids.of(session)                       that player's raid state ({ pending, reports, ... }) and the live raid
 
-import { change, inventoryOf } from './inventory.mjs';
+import { change, inventoryOf, toChest } from './inventory.mjs';
+import { bestLevel } from './quests.mjs';
 
 const HOME = 'island';
 const states = new WeakMap();   // session -> { raid: the game's Raids, home: bool, awaySince, dirty }
 
 /** the building pieces this character owns on the Home Island, as the game's raid code wants to see them */
 function buildFacade(ctx, session) {
-  const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone && p.kind !== 'decor');
+  const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone);
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
   return {
     get pieces() { return mine(); },
@@ -45,6 +46,7 @@ function buildFacade(ctx, session) {
       if (!before) return null;
       const d = ctx.buildings.damage(area, id, dmg, how);
       if (!d) return null;
+      if (how?.fire && !before.gone) before.burnt = true;      // it burnt while you were away: charred
       return before.gone ? 'destroyed' : 'damaged';
     },
   };
@@ -69,13 +71,22 @@ function stateOf(ctx, session) {
   const raid = Object.create(Raids.prototype);
   raid.live = null; raid._t = 0;
   raid.s = { lastRaidPlay: -1e9, play: 0, pending: null, reports: [], done: [], ...structuredClone(inv.data.raids || {}) };
+  const left = raid.s.held; delete raid.s.held;
   raid.s.pending = null;                       // a warning from an earlier visit doesn't carry over a sign-off (CM's rule)
-  S = { raid, awaySince: null, dirty: true };
+  S = { raid, awaySince: null, dirty: true, held: new Map() };
   raid.save = () => { S.dirty = true; };
   raid.ctx = {
     get inv() { return inventoryOf(ctx, session); },
-    build: buildFacade(ctx, session), farm: NO_FARM, fx: null, sfx: null, banner: null,
+    build: buildFacade(ctx, session), farm: NO_FARM, fx: null, banner: null,
+    sfx: () => { if (raid.live) session.send({ t: 'raid', start: true }); },   // the horn as they arrive; `warn` brings its own
+    // who a raider sees: anyone right in front of it, else the one whose house it is
+    foe: (r) => {
+      let near = null, bd = 3.2;
+      for (const o of C?.sim.others || []) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (o.alive && d < bd) { near = o; bd = d; } }
+      return near || C?.targetOf(session) || null;
+    },
     creatures: {
+      sim: C?.sim,
       // with the ones that just got away: they leave the area at once, but the raid (once a second here) hasn't counted them yet
       get list() { return C ? [...C.sim.list, ...(raid.live ? raid.live.list.filter((r) => r.escaped && !r.counted) : [])] : []; },
       spawn: async (kind, x, z, yaw) => {
@@ -86,7 +97,7 @@ function stateOf(ctx, session) {
         return r;
       },
     },
-    player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => inventoryOf(ctx, session).level,
+    player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => bestLevel(ctx, inventoryOf(ctx, session)),
     world: () => ctx.world.get(HOME).world,
     stash: () => stashOf(ctx),
     toast: (m) => say(session, m),
@@ -96,20 +107,41 @@ function stateOf(ctx, session) {
   const steal = Raids.prototype.steal;
   raid.steal = (r) => {
     if (r.carrying) return;
-    change(ctx, [session], () => { steal.call(raid, r); });
+    try {
+      change(ctx, [session], () => {
+        steal.call(raid, r);
+        if (r.carrying?.id && raid.live) { S.held.set(r, { id: r.carrying.id, n: r.carrying.n }); keep(ctx, session, S); }   // worked out without you, it's gone at once
+      });
+    } catch (e) { S.held.delete(r); r.carrying = null; throw e; }
     delete r.loot;
     if (r.carrying) session.send({ t: 'raid', stole: { nid: r.nid, id: r.carrying.id, n: r.carrying.n } });
   };
   states.set(session, S);
+  if (left?.length) {
+    change(ctx, [session], () => { for (const { id, n } of left) toChest(ctx, inv, id, n); keep(ctx, session, S); });
+    say(session, 'The server stopped during a raid. What the raiders were carrying off is back in your chest.', 'info');
+  }
   return S;
 }
 
-/** keep the raid state with the inventory (a change() of its own) */
+/** The raid state goes with the inventory, inside a change(). `held`: what raiders carry, or have on their body, right now. They
+ *  aren't kept when the server stops, so if it dies the owner gets it back (stateOf, L25) */
+function keep(ctx, session, S) {
+  const s = { ...S.raid.s, pending: S.raid.s.pending ? { ...S.raid.s.pending } : null, ...(S.held.size && { held: [...S.held.values()] }) };
+  inventoryOf(ctx, session).data.raids = structuredClone(s);
+}
 function persist(ctx, session, S) {
+  for (const r of S.held.keys()) if (r.dead ? !r.loot?.some((l) => l.taken) : r.gone || r.escaped || !S.raid.live?.list.includes(r)) { S.held.delete(r); S.dirty = true; }
   if (!S.dirty) return;
+  change(ctx, [session], () => keep(ctx, session, S));
   S.dirty = false;
-  const s = { ...S.raid.s, pending: S.raid.s.pending ? { ...S.raid.s.pending } : null };
-  change(ctx, [session], () => { inventoryOf(ctx, session).data.raids = structuredClone(s); });
+}
+/** someone took it from the raider's body: inside their change() */
+function taken(ctx, r) {
+  for (const session of ctx.players.values()) {
+    const S = states.get(session);
+    if (S?.held.delete(r)) change(ctx, [session], () => keep(ctx, session, S));
+  }
 }
 
 /** take away the raiders that got home with their loot, or are left over when a raid ends */
@@ -144,16 +176,22 @@ function second(ctx, session, now) {
   if (!c || session.dead) return;
   R.s.play = (R.s.play || 0) + 1;
   if (R.s.play % 60 === 0) S.dirty = true;
+  // CM: no raids once you sailed for the Mainland, since you can't go back to defend the island
+  if (R.over()) {
+    if (R.live) endLive(ctx, S, 'left');
+    if (R.s.pending) { R.s.pending = null; S.dirty = true; }
+    return;
+  }
   const home = session.area === HOME;
   const pend = R.s.pending;
   if (pend && !pend.resolved && now >= pend.at) {
     if (home && !R.live) R.startLive(pend.type, pend.id, true);
-    else if (!home) change(ctx, [session], () => { R.resolveOffscreen(pend); });
+    else if (!home) change(ctx, [session], () => { R.resolveOffscreen(pend); keep(ctx, session, S); });
   }
   if (R.live) {
     const L = R.live;
     if (home) R.updateLive(1);
-    else { change(ctx, [session], () => { R.updateLive(1); }); }   // you left: the rest is worked out without you, from your chest
+    else { change(ctx, [session], () => { R.updateLive(1); keep(ctx, session, S); }); }   // you left: the rest is worked out without you, from your chest
     sweep(ctx, L);
     return;
   }
@@ -192,14 +230,14 @@ const startPiece = (ctx) => {
     of: (session) => { const S = stateOf(ctx, session); return { ...S.raid.s, live: S.raid.live }; },
   };
   // what a raider stole is on its body (the game's r.loot)
-  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying && creature.carrying.id) loot.push({ id: creature.carrying.id, n: creature.carrying.n }); });
+  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying && creature.carrying.id) loot.push({ id: creature.carrying.id, n: creature.carrying.n, taken: () => taken(ctx, creature) }); });
   // CM's rule: signing off ends a raid or calls off the warning
   ctx.on('player:leave', (session) => {
     const S = states.get(session);
     if (!S) return;
     if (S.raid.live) endLive(ctx, S, 'left');
     if (S.raid.s.pending && !S.raid.s.pending.resolved) S.raid.s.pending = null;
-    S.dirty = true;
+    S.dirty = true; S.held.clear();
     try { persist(ctx, session, S); } catch (e) { ctx.log.error('raids: saving on leave', e); }
     states.delete(session);
   });

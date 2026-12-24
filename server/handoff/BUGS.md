@@ -5,7 +5,7 @@ This file is the copy to work from. CM's copy is a Claude Doc, https://claude.ai
 CM, so you may not be able to open or edit it; then just keep this file up to date).
 
 - **Status:** in progress (stays open while the server and online work goes on)
-- **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-22
+- **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-23
 - **Unfinished code:** none. Everything below is merged.
 
 ## Next steps
@@ -14,10 +14,27 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- Online, deer don't spread out over the whole island as they do in single player.
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The Ranger's hoods hung over the whole face when you sneaked, rode or swam, and the Sorcerers' hats covered the eyes, online too (found by Freddy, 662)
+- The dwarven halls' front door, the crater stairs, the mine, and houses in Venore, Carlin and the dwarven city couldn't be entered, and two piers ended short of the shore, online too (found by Freddy and Levi's Claude, 577)
+- Pushing against a house wall on the Mainland for 2.5 seconds took you through it (583)
+- Some creatures stayed invisible but could still attack you, because of the Santa hats. The hats are off for now (`SANTA_HATS` in `app/game/holidays.js`), and the cause is fixed, online too (569)
+- The crafting bench opened Settings behind it, and you couldn't move after closing the bench, online too (found by Freddy, 572)
+- The button said "Talk to" when E picked something up or started training, so Kyra's archery target seemed blocked by Scarlet Anne, online too (found by Freddy, 572)
+- The turtles and the small boats named the place you came from, online too (found by Freddy, 572)
+- The shops didn't say when a weapon isn't for your class, and items said "paladin" for the Ranger, online too (found by Freddy, 572)
+- Kyra's shut houses gave no sign that they're locked, online too (found by Freddy, 572)
+- The raid report said every wooden piece was damaged when it had only worn down by itself, online too (found by Freddy, 546)
+- The quest log still said "Choose a class" after you had one; it says the Oracle can change it now, online too (534)
+- Esc and M didn't close the quest log, and Esc opened Settings behind it, online too (found by Freddy, 527)
+- The building panel covered the key hints and your health and mana, online too (found by Freddy, 527)
+- Gold and tokens were cut off in the inventory in a small window, online too (found by Freddy, 527)
+- "You loot 2 gold coin" and "a antidote potion", online too (found by Freddy, 527)
+- Spell buttons and shops didn't show the level you need, online too (found by Freddy, 527)
+- A new character's backpack was full and nothing said that Captain Seahorse has a bag for you, online too (found by Freddy, 527)
+- The Oracle didn't say that a human's things stay behind when they take a class, online too (found by Freddy, 527)
 - Creatures in a cave far below or above you could notice and hunt you through the rock, online too (498)
 - A charged wand shot splashed onto creatures on the cave floor below its target, online too (498)
 - On the Mainland the quest box still showed the starter island's Voyage Supplies and Hunting Island, online too (498)
@@ -54,12 +71,45 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- A new Ranger never got the 100 starting arrows, a private message without its colon was said out loud, and you couldn't see that a creature was stunned (found by Freddy, 592)
+- The game forgot Grizzly Adams' missions, your calling card and the uncovered map after signing in, and could stop telling the server where you are (found by Freddy, 579)
+- A short break in the connection threw you off or pulled you back, and bites couldn't be parried (583)
+- Big creatures crept along, slid from blows and never spoke, and some stood on ore veins (587)
+- Online, a creature you turned into a chicken stayed one on your screen for good, and other players never saw it change, or your arrows, spears and stones fly (564)
+- Online, quick sword and fist combos lost some of their blows (561)
+- L10: every creature within 90 m was sent to every player 10 times a second, also when it stood still. (559)
+- L9: a raised shield did nothing against players, pings stayed with their maker, and spells used no stamina online. (556)
+- Your own raised or convinced creatures were drawn as enemies, and your attacks and spells aimed at them (554)
+- Runes: fields and walls were invisible to whoever came later, wild growth couldn't be cut, bombs hurt twice, missiles aimed at nothing hit the nearest creature (553)
+- A healing rune aimed at a pet healed you instead (551)
+- Magic Shield and Protector did nothing against players, a wand shot that hit nobody cost no mana, and a bolt in the air was lost when you cast a spell (549)
+- Arrows, bolts and stones were gone after a shot, a bow's draw didn't count, aimed crossbow bolts did nothing past 8 m, and arrows in the air were lost when you cast a spell (547)
+- Sweeping blows hurt only one creature, clubs didn't push or stun, and shields didn't stop thrown stones or arrows (543)
+- The Captain's training net was refused on the Home Island, the only place it should work (Freddy, F2)
+- Online, deer stood bunched up instead of spreading out over the whole island (531)
+- Special arrows and bolts did only their plain damage, and a storm arrow used up two (539)
+- Spears couldn't be thrown at all (541)
+- Santa hats floated in the air above people lying asleep (534)
+- Third security review (533): levitating went through walls; pressing the training button again and again trained faster; the Oracle
+  changed your class in the middle of a fight between players or while your eyes glowed; dead players could open supply drops
+- A supply drop you had opened came back after a server restart (562)
+- Giving an account a new password left whoever was playing on it in the game (562)
+- A supply drop could be used up without giving you anything if saving failed (533)
+- Log out gave no warning where your body can be killed; it asks first now (found by Freddy, 527)
+- An outfit add-on you had taken off was back on after logging in again (512)
+- **The goblin raid test failed about one run in eight** (T1). Two chances the test didn't allow for: a wave of three goblins, and a goblin that had bumped into the base. Test only, nothing changed in the game.
 - After signing off mid-raid, nothing ever told you what the raiders had stolen (499)
 - The dwarven halls' people and Pickle and Fickle said they couldn't help you (498)
 - Other players were drawn bare for a moment while their class outfit loaded (498)
 - Things on the ground right beside a person couldn't be picked up, single player too (498)
 - A backpack lost by dying fell apart into up to 20 loose things, which you couldn't pick up again without a backpack (498)
 - First Mate Gully said his sea chart was still lost after you had brought it to him, until level 25 (501)
+- Online, anybody could press N for god mode and fly until the server pulled them back (found by Freddy, 519)
+- Online, a new character had to choose a class before starting, and started at level 8. It starts as a level 1 human now, and the Oracle gives a class at level 8, as in single player (519)
+- Online, dying didn't say that you lost your backpack or gear (503)
+- Online, the corner said only "No PvP" where a signed-off player's body can still be killed and robbed. It says "No PvP, but unsafe to sign off" there now (503)
+- Online, the quest log said "Choose a class: Unlocked at level 8", though you picked the class when you made the character (503; since 519 you pick it at level 8, so the line is back)
+- The browser tab had no icon, single player too (503)
 - The Oracle never offered her outfit hunts, so nobody could earn a helmet, hood, hat or cape (492)
 - Other players were drawn wearing every helmet and cape, earned or not (489)
 - Other players' alternate outfit style, hat and outfit colours never showed, and your own were forgotten at log-out (489)
@@ -74,7 +124,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Blueberry bushes on the Home Island and wild mushrooms couldn't be picked (469)
 - The Home Island's stash chest opened but refused to take anything (469)
 - The Farmer's Catalog on the Home Island refused to talk or sell (464)
-- The Oracle refused to talk; a character keeps its vocation online, so she says to make a new character for another one (464)
+- The Oracle refused to talk (464; since 519 she also gives and changes classes online)
 - Creatures could appear on top of players' foundations (464)
 - Milking cows, digging up graves, making snowballs and digging in sand put nothing in your backpack (457, 461, 464)
 - The maps had far fewer creatures than in single player: wildlife, sewer rats, sheep and the sand island's minotaurs were missing (460)

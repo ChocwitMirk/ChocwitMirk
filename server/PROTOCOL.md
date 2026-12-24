@@ -12,9 +12,10 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 | `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired }` |
 | `POST /api/register` | `{ account, password, email?, serverPassword? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
 | `POST /api/login` | `{ account, password, serverPassword? }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
+| `POST /api/password` | bearer token, `{ password, newPassword }` | `{ token }`: a new one. Every other login of the account ends, and whoever is playing on it is signed out |
 | `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
 | `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
-| `POST /api/characters` | bearer token, `{ name, vocation, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Vocation: `knight`, `paladin`, `sorcerer` or `druid` (the game keeps `monk` and `necromancer` developer only). At most 10 per account (`full`) |
+| `POST /api/characters` | bearer token, `{ name, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Everyone starts as a level 1 human (vocation `none`); the Oracle gives a class from level 8 (`class` below). At most 10 per account (`full`) |
 | `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
 | `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |
 
@@ -39,21 +40,21 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
-| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]` | You're in |
+| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (the world's clock, in seconds: the time of day and the rain come from it, so they're the same for everyone), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
 | server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
-| client → server | `bye` | – | Logging out (the server saves, then closes) |
+| client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay |
 | server → client | `kick` | `message` | Removed by an admin or the server stopping |
 
 ### Players
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area` | Where I am now (up to 15 a second) |
+| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area`, `at?` (my game's clock when I was there, in ms, 0 to 99999 and over again) | Where I am now (up to 15 a second) |
 | server → client | `fix` | `seq`, `x`, `y`, `z` | That move wasn't allowed: you're here |
-| server → client | `st` | `p: [[id, x, y, z, yaw, anim], ...]` | Nearby players (15 a second) |
+| server → client | `st` | `p: [[id, x, y, z, yaw, anim, at?], ...]` | Nearby players (15 a second). `at` is the one from their last `move`: moves bunch up on a slow connection, and with it they can be drawn walking evenly |
 | server → client | `join` | `PlayerLook` | A player came near or logged in |
-| server → client | `leave` | `id` | A player went away or logged out |
+| server → client | `leave` | `id`, `puff?` | A player went away or logged out. `puff`: they signed off somewhere safe, not in a bed, and vanish in a puff of smoke |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
 | client → server | `travel` | `to` (area) | Take me to another area: the ship here, a dive, or back up from under the sea |
 | server → client | `area` | `area`, `pos {x,y,z,yaw}`, `players: [PlayerLook]` | You're in another area now, here |
@@ -85,16 +86,19 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures (10 a second) |
+| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures that moved or changed (10 a second; 5 beyond 45 m), and once more when they stop. One that isn't in it is as you last heard |
 | server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
+| server → client | `cdoes` | `nid`, `say?`, `heal?` | It says something from its monster file (to players within 25 m), or healed itself by `heal` hit points (within 45 m) |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
+| server → client | `cpoly` | `nid`, `secs` | This creature looks like a chicken for `secs` more seconds (Polymorph). Sent to everyone near, again when the rune is used on it again, and to who comes near later. `secs` 0: it is itself again |
+| server → client | `cstun` | `nid`, `secs`, `worn?` | This creature is stunned for `secs` more seconds: stars round its head. `worn`: it is a wolf or bear that is worn out, so you can feed it (`pet` `feed`). Sent like `cpoly` |
 
 ### Pets and mounts (M3)
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
-| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool) | This creature is that player's pet, and whether they're riding it. Comes after its `cspawn`, and again when something here changes |
+| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `summon?` | This creature is that player's pet, and whether they're riding it. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
 
 - `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
   and that it is a small creature in red health.
@@ -113,8 +117,9 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`, or a shot: `bowShot`, `powerShot`, `stoneThrow`, `wandBolt`, `wandPulse`, `rodBolt`, `rodPulse`; the server checks it and rolls the damage) | I want to hit this |
-| client → server | `shoot` | `move?` | A stone, snowball, arrow or bolt thrown or shot at nothing (S65). It hits nobody and uses up one of what you'd throw or shoot (the held snowball, else a small stone; the loaded arrow or bolt). The held weapon and timing are checked as for `attack`. A held snowball with `attack {kind: 'ranged', move: 'stoneThrow'}` does no harm: it is used up, trains distance on a hit, and the `hit` says kind `snowball` |
+| client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`, or a shot: `bowShot`, `powerShot`, `stoneThrow`, `wandBolt`, `wandPulse`, `rodBolt`, `rodPulse`; the server checks it and rolls the damage), `power?` (0 to 1: how far a thrown spear, a stone or a bow was wound up or drawn; it counts only as far as there was time for), `aimed?` (you aimed the arrow or bolt yourself, so it needs no hit roll) | I want to hit this A melee `move` must be in my class's combos for what I hold, else it's the plain one, and it takes the time its swing (and the combo before it) takes; one that comes sooner is ignored (L11). |
+| client → server | `chop` | `x`, `z`, `move?` | A blow at the wild growth that stands at `x`, `z` (L7). Three cut it down, whoever swings, or one with a machete; then everyone who knows of it hears `cleared` |
+| client → server | `shoot` | `move?`, `power?`, `x?`, `z?` | A spear (`spearThrow`) thrown at nothing lies where it came down, `x` and `z` (L2). A stone, snowball, arrow or bolt thrown or shot at nothing (S65). `x` and `z`: where it came down, so it can be picked up again (L4; not in deep water, and 1 arrow in 5 snaps). A wand or rod (`wandBolt` and the like) uses its mana (L5). It hits nobody and uses up one of what you'd throw or shoot (the held snowball, else a small stone; the loaded arrow or bolt). The held weapon and timing are checked as for `attack`. A held snowball with `attack {kind: 'ranged', move: 'stoneThrow'}` does no harm: it is used up, trains distance on a hit, and the `hit` says kind `snowball` |
 | client → server | `fish` | `caught` (bool), `kind?` (the fish's item id, when caught), `x`, `z` (where the bobber was), `bait?` (a worm was on the hook) | A try at fishing ended (the minigame is played in the game). The server checks the rod, the water and the time, then gives the fish (`invset`) and the skill try |
 | client → server | `hq` | `act`: `chart`, `light` or `cave` | The home island quest's buttons: open the sea chart's chest in the Rolling Hills caves (its Giant Spider must be dead), light the lighthouse on Settler's Isle (the three camps must be clear), or open the lighthouse cave's chest (its guards must be dead). The server checks the chapter and that you stand there, and answers in `sys`. The quest's state is `homeQuest` in `invset` |
 | client → server | `chest` | – | Open the quest chest you stand at on the Home Island map: the soul shard chest on the Hunting Island, or the rope and torch in the tunnel to the desert island. Once per character; answered in `sys`, and the items arrive in `invset` |
@@ -126,29 +131,35 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `craft` | `id?` (an item from the crafting bench's list) or `slot?` (`weapon`, `shield`, `head`, `body`, `legs`, `feet`: upgrade what's there) | At your own crafting bench: make a kit or the glider, or upgrade worn gear (+1 to +3, `upg` in `invset`). Answered in `sys` |
 | client → server | `train` | `station`: `melee`, `archery`, `spar` or `magic`; `on` (bool) | Start or stop training at a training yard's station (straw dummy, archery target, sparring dummy, mana crystal). You must stand at it and have training time. The server then trains you on its own clock until you step away, run out of time or change weapons, and answers in `sys` and `skill`. Training time and the trainers' trial are `train` in `invset` |
 | client → server | `star` | `id` (a star in `app/data/constellation.js`) | Learn this star of the skill tree (one ability point a rank). The change comes back in `invset`; a refusal as a `sys` warning |
-| client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` |
+| client → server | `point` | – | Spend a level point (`points` in `invset`) on the attack skill, as the inventory's "Spend a level point". Answered in `sys` |
+| client → server | `card` | `d` (a design in `CARD_DESIGNS`) | Put this design on my calling card. The server counts its kills (`inv.data.card`: `k` creatures, `p` players, `d`); which designs you own follows from the counts |
+| client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` It parries again only 0.6 s after the last time, a blow of mine lowers it, and I walk at half speed behind it (L11). |
 | client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
-| client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where an area, field or wall rune lands when there's no `target`) | I want to use this rune from my backpack. Healing (on yourself), missile, paralyse, area, bomb, polymorph, drunk, field, wall, convince, animate dead and chameleon runes work, and since S60 Antidote, Stealth, Destroy Field, Destroy Magic Wall and Disintegrate (aimed like an area rune) |
-| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`) | Someone hit someone (for numbers and effects). `from: { nid: 0 }` is a fire, energy or poison field |
+| client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where an area, field or wall rune lands when there's no `target`) | I want to use this rune from my backpack. Healing (on yourself, or the `nid` you aim at), missile, paralyse, area, bomb, polymorph, drunk, field, wall, convince, animate dead and chameleon runes work, and since S60 Antidote, Stealth, Destroy Field, Destroy Magic Wall and Disintegrate (aimed like an area rune) |
+| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`), `hard?` (a player's hard blow: it staggers), `fx?` (`poisoned`, `burning`, `slowed` or `stunned`: the word over a creature), `stuck?` (the item id of a thrown spear, arrow or bolt that stays in the creature), `soak?` (what a player's magic shield took, out of their mana) | Someone hit someone (for numbers and effects). `from: { nid: 0 }` is a fire, energy or poison field |
+| server → client | `thrown` | `from` (nid), `to` (player), `look` (`stone`, `spear`, `arrow`, or a spell: its element, `eye` for a Bonelord's), `secs`, `big?` | A creature threw, shot or cast something that lands in `secs`. Its `hit` comes then, with `kind: 'thrown'` (a raised shield or two-hander can block or parry it), or `flown` for a spell |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
 | server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it |
 | server → client | `field` | `kind` (`fire`, `energy`, `poison`), `x`, `y`, `z`, `secs` | A field from a rune lies here for `secs` seconds; standing in it hurts every 2 s |
-| server → client | `buff` | `kind` (`speed`, `manaShield`, `guard`, `light`, `levitate`, `huntEye`, `shapeshift`, `beacon`, `stealth`, `poison`), `secs`, `mul?`, `name?` | A support or utility spell of yours is on for `secs` seconds (haste, magic shield, protector, light, levitate, Hunter's Eye, shapeshift, the Beacon of the Fallen's beam over your body, which the server allows only with a body from the last hour on this map, and the Stealth rune: creatures don't see you until it ends or you attack). `poison` (S64) is not a spell: you're poisoned for about `secs` more seconds, and `secs: 0` when it's over |
+| server → client | `buff` | `kind` (`speed`, `manaShield`, `guard`, `light`, `levitate`, `huntEye`, `shapeshift`, `beacon`, `stealth`, `poison`, `paralyze`), `secs`, `mul?`, `name?` | A support or utility spell of yours is on for `secs` seconds (haste, magic shield, protector, light, levitate, Hunter's Eye, shapeshift, the Beacon of the Fallen's beam over your body, which the server allows only with a body from the last hour on this map, and the Stealth rune: creatures don't see you until it ends or you attack). `poison` (S64) is not a spell: you're poisoned for about `secs` more seconds, and `secs: 0` when it's over `paralyze` (L7): another player's Paralyze rune, `name` theirs; you crawl until a healing spell or rune of yours ends it (`secs` 0) |
+| server → client | `battle` | `secs`, `stay`? | You gave or took a blow, from a creature or a player: you can't log out or sleep for `secs` more seconds. `stay: true` answers a `bye` that was refused |
 | server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
 | server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
+| server → client | `fell` | `id`, `x`, `y`, `z`, `yaw` | A player you see died there. The server has already put them where they wake up (`leave` or `st` may follow at once); the game shows them lying there for as long as the death screen lasts |
 
 ### Items (M3)
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `inv` | `op`, `from`, `item`, `to?`, `count?` | Do this with an item (below) |
+| server → client | `class` | `vocation`, `legend`, `look`, `fresh` | The Oracle made you another class. `legend` is that class's own record (`data.inv.legends[<vocation>]`), `look` how you look now, `fresh` true the first time you play it. `stats` and `invset` after it are about this class |
 | server → client | `invset` | `slots { mine?, shared? }` | What changed in your inventory (below) |
-| server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]` | Items on the ground came into view, or went away |
+| server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]`, `leans?: [[gid, yaw, pitch], ...]` (spears sticking in the ground) | Items on the ground came into view, or went away |
 | client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |
 | server → client | `body` | `corpse`, `x`, `y`, `z`, `items: [[slot, item, n], ...]` | What you may take from a dead creature (below) |
 | client → server | `loot` | `corpse`, `slot` or `all: true` | Take one thing from a body, or everything that fits |
-| client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first), or trade with the one you're talking to |
+| client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first, with `open: true` when you open the talk: one you had closed starts over), or trade with the one you're talking to |
 | server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons |
 
 **`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
@@ -188,13 +199,13 @@ number of backpack slots).
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `build` | `kind`, `tier`, `x`, `y`, `z`, `yaw` | Place this piece here |
-| client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
+| client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`, `sleep`), `id` | Do this with a piece of mine. `sleep` is a bed or sleeping bag within 3 m: it's my home from now on (where I wake up if I die in that area, and where the falcon goes). The night is everyone's, so it can't be slept away |
 | client → server | `gather` | `yaw`, `axe?` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me. `axe: true` when it was the axe tool (40200) and not a weapon, so its upgrades count |
 | client → server | `douse` | (nothing) | The water bucket: put out the burning building pieces within 4 m (anyone's). Refused in `sys` without a bucket or with nothing burning (S63) |
-| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine, fire, burnt], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away. `fire`: it's burning now; `burnt`: charred (S63) |
+| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine, fire, burnt], ...]`, `gone: [id, ...]`, `hits?: [[id, damage], ...]` | Buildings came into view or changed, or went away. `fire`: it's burning now; `burnt`: charred (S63). `hits`: blows to show on pieces you see within 60 m; damage 0 means that it broke (its `gone` follows) |
 | server → client | `bridge` | `i`, `down` | A drawbridge came down or went up, for everyone in the area. On arriving in an area you get one for each bridge that is down |
 | server → client | `airdrops` | `add: [[id, kind, tier, x, y, z, yaw, t], ...]`, `gone: [id, ...]`, `now` (the server's time in ms) | Phoenix chests and supply drops in your area, from 30 s before each one's moment `t` (ms of the real time, as the game's `dropTime` and `supplyTime`) until it's opened or replaced. `kind` is `phoenix` or `supply`; `tier` is the supply tier (0 white to 5 red; 0 for a phoenix); `yaw` is the phoenix's heading or the crate's turn. The game draws the bird and the fall from `t` as it does offline. `id` is the game's supply id (`area:slot:k`) or `phoenix:area:k` |
-| server → client | `raid` | `warn?: { type, secs, away }`, `stole?: { nid, id, n }`, `report?`, `live?` | A home raid of yours (S66, C31), one of three things: raiders of this `type` (`app/game/raids.js` `RAID_TYPES`) come in `secs` seconds; the raider `nid` just took `n` of item `id` from your chest; or it's over, with the game's own report (`live`: you were there). The other lines come as `sys` |
+| server → client | `raid` | `warn?: { type, secs, away }`, `start?`, `stole?: { nid, id, n }`, `report?`, `live?` | A home raid of yours (S66, C31), one of four things: raiders of this `type` (`app/game/raids.js` `RAID_TYPES`) come in `secs` seconds; they are here (`start`: the horn sounds); the raider `nid` just took `n` of item `id` from your chest; or it's over, with the game's own report (`live`: you were there). The other lines come as `sys` |
 | server → client | `dis` | `id`, `d`, `l` | Player `id` looks like `d` (the game's look description) for `l` more seconds; sent to everyone who sees them, again every 3 s while it lasts, and once with `d: null` when it ends (as the game's own `dis`) |
 | server → client | `decor` | `add: [[id, decor, x, y, z, yaw, item, hpPct, mine], ...]` | Decorations came into view or changed (`decor` is the game's decoration id, such as `w_bench`; `item` is the gear on a display stand, or 0). Gone ones are in `pieces.gone` |
 | server → client | `plants` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Hand-gathered plants and stones in your area that are gone, or back (after 5 minutes). Arriving in an area, you get the ones that are gone. The stones are the game's own (view/pebbles.js, seeded by the area's name) |
@@ -215,7 +226,7 @@ number of backpack slots).
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`, `grave`), or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only); `milk` takes nothing | Use a farming tool, or do this with a plot. `mine` facing an ore or gem vein works the vein; `milk` milks the nearest cow with your milk pail; `grave` is the shovel: it digs the Lootalulu grave in front of you (S61), or else the sand there (S62) |
+| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`, `grave`), or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only), `swing?` (`reap` only); `milk` takes nothing | Use a farming tool, or do this with a plot. `mine` facing an ore or gem vein works the vein; `milk` milks the nearest cow with your milk pail; `grave` is the shovel: it digs the Lootalulu grave in front of you (S61), or else the sand there (S62) |
 | server → client | `plots` | `gone: [id, ...]`, `add: [[id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine], ...]` | Farm plots came into view or changed, or went away. Take away `gone` first |
 
 - The rules are the game's (`app/game/crops-core.js`), and a plot's `id` is its `plotId(x, z)`. `till` is the hoe, `reap` the scythe or a sickle,
@@ -229,6 +240,8 @@ number of backpack slots).
   An `id` you already have is that plot again.
 - The can's level is `can` in the `shared` part of `invset` (missing: a full basic can of 40).
 - `mine` is true when you may plant, harvest and clear it: your own plot, your party's, or one whose owner is gone. Anyone may water.
+- What a tool did is said in a `sys` note, as the game's own toasts ("Planted Carrot: about 2 hours while watered."). `reap` cuts the grass and ferns in reach too, unless `swing`: a blow with the scythe as a weapon.
+- Rain waters every plot. It rains by the world's clock (`time` in `welcome`), for everyone at once.
 - You can't dig in a protection zone or within 12 m of someone else's building. A refused `farm` gets a `sys` line with the reason.
 
 ### Parties (M3)
@@ -236,6 +249,8 @@ number of backpack slots).
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `party` | `op` (`invite`, `accept`, `decline`, `leave`, `kick`, `ff`), `id?`, `on?` | Do this in or with my party |
+| client → server | `pin` | `x`, `y`, `z`, `kind` (`enemy`, `loot`, `place`, `player`, `danger`), `label?` | A mark for my party on something I aim at, at most 250 m away |
+| server → client | `pin` | `from`, `name`, `x`, `y`, `z`, `kind`, `label?` | A party member in your area marked that |
 | server → client | `pinv` | `from`, `name` | That player invites you. The invitation lasts a minute |
 | server → client | `party` | `leader`, `ff`, `members: [{ id, name, vocation, level, hpPct, area, x, z, online }]` | Your party now. `leader` 0 and no members: you're in none |
 
@@ -253,15 +268,16 @@ number of backpack slots).
 |---|---|---|---|
 | client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` (`pm` only: character name or id) | Say something |
 | server → client | `chat` | `ch`, `from`, `name`, `text` | Someone said something |
-| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
+| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`, `note`), `re?` (the `t` of your message that this answers), `gold?` (what the coins in this loot are worth) | A message from the server. It goes in the chat; `loot` (what you got), a warning, a note (news of a quest, say) and the answer to something you asked also show on the screen for a moment |
 | client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
 | server → client | `emote` | `from`, `id` | A nearby player played an emote |
-| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage |
+| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]`. `swing` is a move beginning, `[id in MOVES, aim up or down]`; `draw` a bow being drawn, `[seconds until fully drawn, aim]`, 0 when it's let down; `castFlash` and `strikeHit` the flash at the hand and where an elemental strike lands; `smoke` the puff of a fist; `sound` a swing, blow, spell or rune heard, `[clip, x, z, loudness, pitch, seconds until it sounds]` (the page plays only the clips on its own list, `HEARD`). What a player's own missile does by itself on its way isn't sent |
 | server → client | `fx` | `from`, `ar`, `o`, `n`, `a` | A nearby player's effect |
 
 - `say` is heard 40 m away and `yell` 150 m. You get your own lines back too, so show those and not what was typed. After a `pm`
   you get a `sys` line saying it was sent, or that the player isn't online.
 - An admin's `/goto <area> [x z [y]]` or `/goto <character>` teleports them there: `area` or `fix`, and a `sys` line with the answer.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
+- Any other line that starts with `/` and isn't a command is not passed on: you get a `sys` warning saying how to write it.
 
 Later tasks add messages for voice-chat setup. Add them here first.

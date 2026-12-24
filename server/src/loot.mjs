@@ -5,6 +5,7 @@
 // creature's nid. Bodies aren't saved: a restart brings the creatures back alive.
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { tooFast } from './chat.mjs';
 
 const OWN_MS = 10000;              // the killer's alone for this long
 const LAST_MS = 90000;             // then the body is gone, whatever is left in it (30 s, plus 60 s for loot, in the game)
@@ -54,18 +55,20 @@ function loot(session, msg, ctx) {
   if (c.hp <= 0) throw new Refuse('You are dead.');
   if (!body || now >= body.goneAt) throw new Refuse('There is nothing left to take.');
   if (away(body, P) - (body.creature.radius || 0.3) > RANGE || Math.abs(body.creature.y - P.y) > 2) throw new Refuse('Go closer to the body.');
+  if (ctx.world.get(session.area).world.wallBetween(P, body.creature)) throw new Refuse('Something is in the way. Walk around to the body.');   // CM's rule; the game's own check
   if (!mayTake(ctx, body, session, now)) throw new Refuse(`That belongs to whoever killed it, for ${Math.ceil((body.freeAt - now) / 1000)} more seconds.`);
   const want = msg.all ? body.items : body.items.filter((l) => l.slot === msg.slot);
-  if (!want.length) throw new Refuse('Someone else was faster.');
+  if (!want.length) throw new Refuse('That is gone. Someone else was faster.');
   const inv = inventoryOf(ctx, session);
-  const got = change(ctx, [session], () => want.filter((l) => inv.give(l.id, l.n)));   // what doesn't fit stays in the body
-  if (!got.length) throw new Refuse('Your backpack is full.');
+  const got = change(ctx, [session], () => want.filter((l) => { const fits = inv.give(l.id, l.n); if (fits) l.taken?.(); return fits; }));   // what doesn't fit stays in the body
+  if (!got.length) throw new Refuse(inv.fullText());
   body.items = body.items.filter((l) => !got.includes(l));
   body.v++;
   body.creature.loot = body.items;
-  const { itemById } = ctx.game['app/game/inventory.js'];
-  const names = got.map(({ id, n }) => { const { name } = itemById(id); return n > 1 ? `${n} ${name}` : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`; });
-  session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' : ''}` });
+  const { itemById, countName } = ctx.game['app/game/inventory.js'];
+  const { COIN_VALUE } = ctx.game['app/game/inventory.js'], gold = got.reduce((sum, { id, n }) => sum + n * (COIN_VALUE[id] || 0), 0);
+  const names = got.map(({ id, n }) => countName(n, itemById(id).name));
+  session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' : ''}`, ...(gold && { gold }) });
 }
 
 export const messages = {
@@ -73,7 +76,7 @@ export const messages = {
     const k = knownBy(session), now = Date.now();
     k.left = Math.min(PER_SECOND, k.left + Math.max(0, now - k.at) / 1000 * PER_SECOND);
     k.at = now;
-    if (k.left < 1) return;
+    if (k.left < 1) return tooFast(session);
     k.left--;
     try { loot(session, msg, ctx); } catch (e) {
       if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: looting failed and was undone`, e);

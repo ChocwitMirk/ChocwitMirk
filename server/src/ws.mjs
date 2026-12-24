@@ -2,9 +2,11 @@
 // shared/protocol.mjs and hands it to the piece that owns it.
 import { WebSocketServer } from 'ws';
 import { clientIp } from './http.mjs';
+import { answered, heard } from './late.mjs';
 
 export const LIMITS = {
-  messageBytes: 4096, perSecond: 60, badPerMinute: 20, enterMs: 10000, silentMs: 30000,
+  messageBytes: 4096, perSecond: 60, saved: 10,   // `saved`: after a break, the messages of so many seconds may come at once
+  pingMs: 2000, badPerMinute: 20, enterMs: 10000, silentMs: 30000,
   waitingPerIp: 10,          // connections from one address that haven't entered yet
   bufferedBytes: 1024 * 1024, // a player this far behind on reading is gone
 };
@@ -31,10 +33,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
   function connect(ws, ip) {
     const session = {
       id: nextId++, ws, ip, account: null, character: null, area: null, pos: null,
+      asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
         if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
-        ws.send(JSON.stringify(msg));
+        ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
       close(code = 1000, message = '') {
         end();
@@ -42,8 +45,8 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
         ws.close(code, Buffer.from(String(message)).subarray(0, 120).toString('utf8').replace(/\uFFFD+$/, ''));
       },
     };
-    let ended = false, lastHeard = Date.now(), second = 0, count = 0;
-    const since = lastHeard;
+    let ended = false, lastHeard = Date.now(), left = limits.perSecond, pingAt = 0;
+    const since = lastHeard, asked = new Set();   // pings not answered yet
     let bad = [];
     const end = () => { // exactly once, whoever hangs up first
       if (ended) return;
@@ -63,19 +66,24 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     const failed = (t, e) => ctx.log.error(`Handling "${t}" from connection ${session.id} failed`, e);
     const watch = setInterval(() => {
       const now = Date.now();
+      if (now - pingAt >= (limits.pingMs ?? 2000) && ws.readyState === ws.OPEN) { pingAt = now; asked.add(String(now)); if (asked.size > 30) asked.delete(asked.values().next().value); ws.ping(String(now)); }
       if (!session.character && now - since > limits.enterMs) session.close(1008, 'No character entered in time');
       else if (now - lastHeard > limits.silentMs) session.close(1001, 'No message for too long');
     }, Math.min(1000, limits.enterMs, limits.silentMs));
 
     sessions.add(session);
     ws.on('close', end);
+    ws.on('pong', (data) => { const at = data.toString('latin1'); if (asked.delete(at)) answered(session, Math.max(0, Date.now() - Number(at)) / 1000); });   // only what was asked, once
     ws.on('error', () => {}); // "close" always follows
     ws.on('message', (data, binary) => {
       if (ended) return;
       const now = Date.now();
       lastHeard = now;
-      if (Math.floor(now / 1000) !== second) { second = Math.floor(now / 1000); count = 0; }
-      if (++count > limits.perSecond) return refused('more than the allowed messages a second');
+      // so many a second; what a break in the connection held up comes all at once and is no flood
+      const gap = heard(session, now), full = gap > 0.25 ? limits.perSecond * (limits.saved ?? 10) : Math.max(limits.perSecond, left);
+      left = Math.min(full, left + gap * limits.perSecond);
+      if (left < 1) return refused('more than the allowed messages a second');
+      left--;
       if (binary) return refused('not text');
       let raw;
       try { raw = JSON.parse(data.toString('utf8')); } catch { return refused('not JSON'); }
@@ -87,10 +95,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       if (!handler) return undefined;   // a good message that this server can't do yet: not the player's fault
       if (!session.character && !BEFORE_ENTER.has(msg.t)) return refused(`"${msg.t}" before entering`);
       if (session.character && msg.t === 'enter') return refused('entering twice');
+      session.asking = msg.t;
       try {
         const done = handler(session, msg, ctx);
         if (typeof done?.then === 'function') done.then(null, (e) => failed(msg.t, e));
-      } catch (e) { failed(msg.t, e); }
+      } catch (e) { failed(msg.t, e); } finally { session.asking = null; }
     });
   }
 

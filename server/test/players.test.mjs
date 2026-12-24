@@ -206,13 +206,22 @@ test('chat: say, yell, private, party, /online, too fast', async () => {
   a.do({ t: 'chat', ch: 'pm', to: 'player D', text: 'psst' });
   assert.deepEqual([b.of('chat').length, c.of('chat').at(-1).ch, a.of('sys').at(-1).text], [2, 'pm', 'Message sent to Player d.']);
   a.do({ t: 'chat', ch: 'pm', to: 'Nobody', text: 'psst' });
-  assert.equal(a.of('sys').at(-1).text, 'Nobody is not online.');
+  assert.equal(a.of('sys').at(-1).text, 'Nobody is not online. Type /online to see who is.');
   a.do({ t: 'chat', ch: 'party', text: 'x' });
   a.do({ t: 'chat', ch: 'say', text: '/online' });
   assert.match(a.of('sys').at(-1).text, /Online now \(3\)/);
   a.do({ t: 'chat', ch: 'say', text: 'spam' });
   assert.match(a.of('sys').at(-1).text, /too fast/);
   assert.equal(b.of('chat').length, 2);
+});
+
+test('a line that starts with / and is no command is never said out loud (L19)', async () => {
+  const ctx = await setup(), a = await ctx.join(1), b = await ctx.join(2);
+  for (const [text, answer, ch = 'say'] of [['/w Player b psst', /Write it as \/w Name: message/], ['/tell Player b hi', /Write it as \/w Name: message/], ['/W', /\/w Name/], ['/y', /\/y message/, 'yell'], ['/dance', /no command "\/dance"/]]) {
+    a.do({ t: 'chat', ch, text });
+    assert.match(a.of('sys').at(-1).text, answer);
+  }
+  assert.deepEqual([a.of('chat').length, b.of('chat').length], [0, 0]);
 });
 
 test('emotes and effects go to players who can see you', async () => {
@@ -222,4 +231,13 @@ test('emotes and effects go to players who can see you', async () => {
   a.do({ t: 'fx', ar: A, o: 's', n: 'burst', a: [[0, 1, 2], 'fire'] });
   a.do({ t: 'fx', ar: 'island', o: 's', n: 'burst', a: [] });
   assert.deepEqual([b.of('emote')[0].from, b.of('fx').length, a.of('emote').length], [1, 1, 0]);
+});
+
+test('/help lists what you can type, only for you (L29)', async () => {
+  const ctx = await setup(), a = await ctx.join(1), b = await ctx.join(2), heard = b.of('sys').length;
+  a.do({ t: 'chat', ch: 'say', text: '/help' });
+  const lines = a.of('sys').map((m) => m.text).join('\n');
+  for (const word of ['/w Name', '/y message', '/p message', '/party', '/online']) assert.ok(lines.includes(word), word);
+  assert.doesNotMatch(lines, /no command/);
+  assert.deepEqual([a.of('chat').length, b.of('chat').length, b.of('sys').length], [0, 0, heard]);
 });

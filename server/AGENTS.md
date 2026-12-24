@@ -5,6 +5,10 @@ up where another ran out of usage. These rules keep that from turning into a mes
 
 ## Start of every session
 
+The jobs being handed out now are in the top folder's `TASKS.md`. For one of those (T1, T2 and so on), claim it the way that page
+says. The steps below are for S, G and C tasks. For the others, leave
+the version number and the changelogs to whoever merges.
+
 1. Read, in order: this file, `PLAN.md` (what we're building), `TASKS.md` (the task board), then the handoff note of the
    task you'll work on in `handoff/` if it exists.
 2. Pick **one** task from `TASKS.md` whose status is `ready` and whose "needs" are all `done`. Don't pick a task that has

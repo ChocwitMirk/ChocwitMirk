@@ -17,7 +17,11 @@ export const CAPTAIN = { x: 42.5, z: -22.6, arrive: { x: 38.4, z: -16, facing: -
 export const CROSSING_Z = -235;          // north of this line is the small starter island, south of it the Hunting Island
 const LEAVE_LEVEL = 10;           // the captain takes you to Lootalulu from this level, as one of LEAVE_CLASSES (the game's main script)
 const LEAVE_CLASSES = new Set(['none', 'knight', 'paladin', 'sorcerer', 'druid']);
-export const mayLeave = (character) => character.level >= LEAVE_LEVEL && LEAVE_CLASSES.has(character.vocation);
+/** one of their classes is high enough (readyToLeave in the game's main script) */
+export const mayLeave = (game, character) => {
+  const { levelFor } = game['app/game/inventory.js'], all = character.data?.inv?.legends || {};
+  return Object.keys(all).some((k) => LEAVE_CLASSES.has(k) && levelFor(all[k]?.exp || 0) >= LEAVE_LEVEL);
+};
 const CART_SPEED = 21, CART_SEAT = 0.45;
 const PIER = 14;                  // metres round a pier where you climb on or off the turtle
 

@@ -8,13 +8,19 @@
 //                                      also() can write other rows in the same save. Throw Refuse('why') in fn to undo it all.
 //   dropAt(ctx, area, item, n, pos)    put items on the ground, inside a change()'s `also`; returns what announces them
 //   dropAll(ctx, area, lost, by, pos)  what a dead player lost, their backpack as one thing with everything in it
+//   becomeClass(ctx, session, key)     another class, inside a change(); call classChanged(ctx, session) once that's saved
 //   giveOrChest(ctx, inv, id, n)       into the backpack, or the chest when that's full, inside a change()
 //   sendStats(ctx, session)            health, mana, level and so on to that player
 //
 // Everything that moves an item from one owner to another (dropping, picking up, trading, looting, paying) must go through
 // change(), so a crash can never leave the item with both or with nobody.
 
+import { tooFast } from './chat.mjs';
+import { begun } from './late.mjs';
 import { maxHp, maxMana, openInventory, playerLook, syncSession } from './characters.mjs';
+import { isSpear, putWear } from './spears.mjs';
+import { classOnly } from './swings.mjs';
+import { douse, lightUp, noGood } from './lights.mjs';
 
 export class Refuse extends Error {}
 
@@ -33,9 +39,12 @@ function bagOf(ctx, session) {
   if (!b) {
     const c = session.character;
     c.data.inv ||= {};
-    b = { sent: picture(c), dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
+    b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
+    b.inv.canEquip = (it) => classOnly(c.vocation, it) || noGood(session.area, b.inv, it);
+    b.inv.onOverflow = (v) => session.send({ t: 'sys', kind: 'note', text: `Your backpack is full: ${v.toLocaleString('en-US')} gold in coins went to your chest.` });
+    b.inv.onEquip = (slot) => { const lit = lightUp(ctx, session.area, b.inv, slot); if (lit) session.send({ t: 'sys', kind: 'note', text: `You light the ${lit.name.replace(/^lit /, '')}.` }); };
     bags.set(session, b);
   }
   return b;
@@ -58,6 +67,7 @@ function differences(was, now) {
 }
 function sendChanges(ctx, session) {
   const b = bagOf(ctx, session);
+  tellClass(ctx, session);
   if (!b.dirty) return;
   b.dirty = false;
   const now = picture(session.character), mine = differences(b.sent.mine, now.mine), shared = differences(b.sent.shared, now.shared);
@@ -70,13 +80,14 @@ function sendChanges(ctx, session) {
 }
 export function sendStats(ctx, session) {
   const c = syncSession(session, ctx), inv = inventoryOf(ctx, session);
+  tellClass(ctx, session);
   session.send({ t: 'stats', hp: c.hp, maxHp: maxHp(c, ctx), mana: c.mana, maxMana: maxMana(c, ctx), xp: c.xp, level: c.level, cap: inv.bagSize(), stamina: c.data.inv.stamina?.m ?? 0 });
 }
 
 // ---------- changing it safely
 
 export function change(ctx, sessions, fn, also = null) {
-  const before = sessions.map((s) => ({ s, b: bagOf(ctx, s), c: s.character, inv: structuredClone(s.character.data.inv), hp: s.character.hp, mana: s.character.mana, rev: s.character.rev, seen: s.character.lastSeen }));
+  const before = sessions.map((s) => ({ s, b: bagOf(ctx, s), c: s.character, inv: structuredClone(s.character.data.inv), hp: s.character.hp, mana: s.character.mana, rev: s.character.rev, seen: s.character.lastSeen, vocation: s.character.vocation, look: s.character.look, dresses: s.character.data.dresses }));
   try {
     return ctx.db.transaction(() => {
       const result = fn();
@@ -86,9 +97,11 @@ export function change(ctx, sessions, fn, also = null) {
     });
   } catch (e) {
     for (const o of before) {
-      Object.assign(o.c, { hp: o.hp, mana: o.mana, rev: o.rev, lastSeen: o.seen });
+      Object.assign(o.c, { hp: o.hp, mana: o.mana, rev: o.rev, lastSeen: o.seen, vocation: o.vocation, look: o.look });
+      if (o.dresses) o.c.data.dresses = o.dresses; else delete o.c.data.dresses;
       o.c.data.inv = o.inv;
       o.b.inv.data = o.inv;
+      o.b.inv.current = o.vocation;
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
@@ -96,15 +109,58 @@ export function change(ctx, sessions, fn, also = null) {
   }
 }
 
+// ---------- classes: each is a character of its own (setOutfit in the game's main script)
+
+const FALCON = 40300;
+/** The Oracle makes them a `key`, inside a change(). One they never played starts at level 8 with a golden falcon and a first weapon; one
+ *  they played carries on with its own level, skills, things, gold and pets. The chest and the skill tree are shared. */
+export function becomeClass(ctx, session, key) {
+  const c = session.character, { inv } = bagOf(ctx, session), { expForLevel } = ctx.game['app/game/inventory.js'], start = expForLevel(ctx.game['app/data/vocations.js'].CLASS_START_LEVEL);
+  const fresh = !inv.hasLegend(key), { dress } = c.look || {}, dresses = { ...c.data.dresses, ...(dress && { [c.vocation]: dress }) };
+  c.vocation = key;
+  inv.setLegend(key);
+  if (!((inv.L.exp || 0) >= start)) inv.L.exp = start;
+  if (!inv.L.falcon) { inv.L.falcon = true; if (!inv.give(FALCON, 1)) inv.data.chest.push(FALCON); }
+  if (fresh) ctx.game['app/data/oracle.js'].giveFirstWeapon(inv);
+  inv.changed();
+  if (dress) c.data.dresses = dresses;     // each class's outfit stays as it was worn; the hat goes along
+  c.look = { ...c.look, outfit: key, ...(dress && { dress: { style: '', addons: [], colors: {}, ...dresses[key], hat: dress.hat } }) };
+  syncSession(session, ctx);
+  c.hp = fresh ? maxHp(c, ctx) : Math.min(c.hp, maxHp(c, ctx));
+  c.mana = fresh ? maxMana(c, ctx) : Math.min(c.mana, maxMana(c, ctx));
+  bagOf(ctx, session).fresh = fresh;
+}
+/** tell their game which class they are now, before anything else about it */
+function tellClass(ctx, session) {
+  const b = bagOf(ctx, session), c = session.character;
+  if (b.voc === c.vocation) return;
+  b.voc = c.vocation;
+  b.sent = { ...b.sent, mine: picture(c).mine };
+  session.send({ t: 'class', vocation: c.vocation, legend: c.data.inv.legends[c.vocation], look: c.look, fresh: !!b.fresh });
+  const m = { t: 'join', ...playerLook(session) };
+  for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send(m);
+}
+/** after a becomeClass() was saved */
+export function classChanged(ctx, session) {
+  session.topLevel = null;     // how fast they may go (players.mjs)
+  sendStats(ctx, session);
+  sendChanges(ctx, session);
+  ctx.emit('player:class', session);
+}
+
 /** Into the backpack (true), or the chest when that's full (false), inside a change(). Things that stack join their stack there,
  *  so a script that keeps making them can't fill the database. */
 export function giveOrChest(ctx, inv, id, n = 1) {
   if (inv.give(id, n)) return true;
-  const { chest } = inv.data, stacks = ctx.game['app/game/inventory.js'].itemById(id)?.stack, counts = (inv.data.chestStack ||= {});
+  toChest(ctx, inv, id, n);
+  return false;
+}
+export function toChest(ctx, inv, id, n = 1) {
+  const { chest } = inv.data, { itemById, isHundreds } = ctx.game['app/game/inventory.js'], stacks = itemById(id)?.stack, counts = (inv.data.chestStack ||= {});
   if (stacks && chest.includes(id)) counts[id] = (counts[id] || 1) + n;
   else { chest.push(id); if (stacks) counts[id] = n; }
+  if (isHundreds(id)) for (let slots = chest.filter((x) => x === id).length; slots * 100 < counts[id]; slots++) chest.splice(chest.indexOf(id), 0, id);
   inv.changed();
-  return false;
 }
 
 // ---------- items on the ground
@@ -115,18 +171,25 @@ function groundOf(ctx, area) {
   let g = areas.get(area);
   if (!g) {
     areas.set(area, g = new Map());
-    for (const r of ctx.db.worldObjects.forArea(area)) if (r.kind === KIND) g.set(r.id, { gid: r.id, ...r.data });
+    for (const r of ctx.db.worldObjects.forArea(area)) if (r.kind === KIND) { const { unseen, ...it } = r.data; g.set(r.id, { gid: r.id, ...it }); }
   }
   return g;
 }
+const cm = (v) => Math.round(v * 100) / 100, lying = (item, n, { x, y, z }, more) => ({ item, n, x: cm(x), y: cm(y), z: cm(z), ...more });
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
 export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
-  const r = (v) => Math.round(v * 100) / 100, data = { item, n, x: r(x), y: r(y), z: r(z), ...more }, g = groundOf(ctx, area);
-  // a Map keeps them oldest first; full backpacks only crumble when there is nothing else
-  const full = (gid) => (g.get(gid).inside ? 1 : 0), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
+  const data = lying(item, n, { x, y, z }, more), g = groundOf(ctx, area);
+  // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else
+  const full = (gid) => (g.get(gid).inside ? 2 : g.get(gid).shot ? 0 : 1), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
+}
+/** Written down as lying there, but nobody sees it until the server starts again: for something the server only knows in its head,
+ *  which a crash would lose. Returns the row's id; take the row away when the thing is somewhere else. */
+export function dropUnseen(ctx, area, item, n, at, more = {}) {
+  groundOf(ctx, area);   // read before the row is there, so it doesn't show
+  return ctx.db.worldObjects.create({ area, kind: KIND, data: { ...lying(item, n, at, more), unseen: 1 } });
 }
 /** What someone lost by dying, at the spot where they fell, as dropAt: the backpack with everything from it still inside, and what
  *  they wore beside it. lost: deathLosses' items, by: their name. */
@@ -144,10 +207,10 @@ function inFront(ctx, session) {
   return ctx.world.hidden(area, { x, y: y + 1, z }, { ...to, y: h + 0.5 }) ? null : { ...to, y: h };
 }
 function showGround(ctx, session) {
-  const { sees } = bagOf(ctx, session), g = groundOf(ctx, session.area), P = session.pos, add = [], gone = [], packs = [];
+  const { sees } = bagOf(ctx, session), g = groundOf(ctx, session.area), P = session.pos, add = [], gone = [], packs = [], leans = [];
   for (const it of sees) if (g.get(it.gid) !== it || Math.hypot(it.x - P.x, it.z - P.z) > UNSEE) { sees.delete(it); gone.push(it.gid); }
-  for (const it of g.values()) if (!sees.has(it) && Math.hypot(it.x - P.x, it.z - P.z) <= SEE) { sees.add(it); add.push([it.gid, it.item, it.n, it.x, it.y, it.z]); if (it.inside) packs.push([it.gid, it.inside.length, it.by]); }
-  if (add.length || gone.length) session.send({ t: 'items', add, gone, ...(packs.length && { packs }) });
+  for (const it of g.values()) if (!sees.has(it) && Math.hypot(it.x - P.x, it.z - P.z) <= SEE) { sees.add(it); add.push([it.gid, it.item, it.n, it.x, it.y, it.z]); if (it.inside) packs.push([it.gid, it.inside.length, it.by]); if (it.lean) leans.push([it.gid, ...it.lean]); }
+  if (add.length || gone.length) session.send({ t: 'items', add, gone, ...(packs.length && { packs }), ...(leans.length && { leans }) });
 }
 
 // ---------- the depot chest
@@ -172,7 +235,7 @@ function depotsOf(ctx, area) {
 }
 function needChest(ctx, session) {
   if (ctx.homeChest?.(session, REACH)) return;   // your house chest on Settler's Isle (hq.mjs)
-  if (!depotsOf(ctx, session.area).some((d) => Math.hypot(d.x - session.pos.x, d.z - session.pos.z) < REACH)) throw new Refuse('Your chest opens at a depot.');
+  if (!depotsOf(ctx, session.area).some((d) => Math.hypot(d.x - session.pos.x, d.z - session.pos.z) < REACH)) throw new Refuse('Your chest only opens at a depot. Go closer to one.');
 }
 
 // ---------- what a player can do. Each gets the inventory and the place { box, i, key }, and may throw Refuse.
@@ -181,14 +244,14 @@ const ok = (why) => { if (why) throw new Refuse(why); };   // the game's functio
 
 function equip(ctx, session, inv, i, slot) {
   const { isHundreds, itemById } = ctx.game['app/game/inventory.js'], id = inv.L.bag[i], it = itemById(id);
-  if ((slot === 'safe' || slot === 'safe2') && isHundreds(id)) throw new Refuse("Those don't go in the safe pocket.");
+  if ((slot === 'safe' || slot === 'safe2') && isHundreds(id)) throw new Refuse("Coins, arrows and stones don't go in the safe pocket. Put one single thing there.");
   // stones held for throwing never left the backpack; taking the mark away first keeps the game from adding one
   const held = it.slot && slot !== 'safe' && slot !== 'safe2' && inv.L.equip[it.slot];
   if (held && isHundreds(held)) delete inv.L.equip[it.slot];
   ok(inv.equipToSlot(i, slot ?? it.slot ?? 'none'));
 }
 function use(ctx, session, inv, i) {
-  const { itemById } = ctx.game['app/game/inventory.js'], it = itemById(inv.L.bag[i]), c = session.character, b = bagOf(ctx, session), now = Date.now();
+  const { itemById } = ctx.game['app/game/inventory.js'], it = itemById(inv.L.bag[i]), c = session.character, b = bagOf(ctx, session), now = Date.now(), from = begun(session, now / 1000, b.ready / 1000) * 1000;
   const roll = ([min, max]) => Math.round(min + Math.random() * (max - min));
   if (!it.kind) return equip(ctx, session, inv, i, it.slot);
   if (it.kind === 'ammo') {
@@ -198,20 +261,20 @@ function use(ctx, session, inv, i) {
     return undefined;
   }
   if (it.kind === 'potion') {
-    if (now < b.ready) throw new Refuse('You are exhausted.');
+    if (from > now) throw new Refuse("That was too soon after the last one. Wait a second and try again.");
     const as = { monk: 'knight', necromancer: 'sorcerer' }[c.vocation] || c.vocation;
-    if (it.voc && !it.voc.includes(as)) throw new Refuse(`This potion can only be drunk by ${it.voc.map((v) => v + 's').join(' and ')}.`);
+    if (it.voc && !it.voc.includes(as)) throw new Refuse(`This potion can only be drunk by ${it.voc.map((v) => (ctx.game['app/game/inventory.js'].LEGENDS.find((l) => l.key === v)?.name || v) + 's').join(' and ')}.`);
     if (it.level && inv.level < it.level) throw new Refuse(`This potion can only be drunk from level ${it.level}.`);
     inv.takeOne(i);
     if (it.heal) c.hp = Math.min(maxHp(c, ctx), c.hp + roll(it.heal));
     if (it.mana) c.mana = Math.min(maxMana(c, ctx), c.mana + Math.round(roll(it.mana) * (1 + (inv.perks.manaPotion || 0))));
-    return () => { b.ready = now + 1000; sendStats(ctx, session); if (it.cure) ctx.emit('player:cure', session); };
+    return () => { b.ready = from + 1000; sendStats(ctx, session); if (it.cure) ctx.emit('player:cure', session); };
   }
   if (it.kind === 'food') {
-    if (now < b.ready) throw new Refuse('You are exhausted.');
-    if (!inv.eatFood(it)) throw new Refuse('You are full.');
+    if (from > now) throw new Refuse("That was too soon after the last one. Wait a second and try again.");
+    if (!inv.eatFood(it)) throw new Refuse('You are full. Eat again later.');
     inv.takeOne(i);
-    return () => { b.ready = now + 600; };
+    return () => { b.ready = from + 600; };
   }
   if (it.kind === 'shard' && ctx.pets) return ctx.pets.useShard(session, i, it);   // soul shards (S37)
   throw new Refuse(`The ${it.name} can't be used online yet.`);
@@ -253,7 +316,7 @@ function takePack(ctx, session, inv, it) {
     inv.changed();
   }, () => {
     const still = !wore && left.length;
-    if (!(still ? ctx.db.worldObjects.update(it.gid, { item: it.item, n: 1, x: it.x, y: it.y, z: it.z, until: it.until, by: it.by, inside: left }) : ctx.db.worldObjects.remove(it.gid))) throw new Refuse('Someone else was faster.');
+    if (!(still ? ctx.db.worldObjects.update(it.gid, { item: it.item, n: 1, x: it.x, y: it.y, z: it.z, until: it.until, by: it.by, inside: left }) : ctx.db.worldObjects.remove(it.gid))) throw new Refuse('That is gone. Someone else was faster.');
     if (still) return () => { g.set(it.gid, { ...it, inside: left }); };   // a new object, so everyone hears about it again
     const loose = wore ? left.map(([id, n]) => dropAt(ctx, session.area, id, n, it)) : kept ? [] : [dropAt(ctx, session.area, it.item, 1, it)];
     return () => { g.delete(it.gid); for (const put of loose) put(); };
@@ -281,7 +344,7 @@ function act(session, msg, ctx) {
   const what = msg.op === 'move' ? `${box}>${toBox}` : `${msg.op}:${box}`;
   if (what === 'drop:bag') {
     const at = inFront(ctx, session);
-    if (!at) throw new Refuse('Make room in front of you to drop this item.');
+    if (!at) throw new Refuse('There is no room in front of you to drop this. Turn to a free spot.');
     change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at))();
     return;
   }
@@ -303,12 +366,20 @@ function act(session, msg, ctx) {
 function pickup(session, msg, ctx) {
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
   const g = groundOf(ctx, session.area), it = g.get(msg.gid), P = session.pos;
-  if (!it) throw new Refuse('Someone else was faster.');
+  if (!it) throw new Refuse('That is gone. Someone else was faster.');
   if (Math.hypot(it.x - P.x, it.z - P.z) > REACH || Math.abs(it.y - P.y) > 2 || ctx.world.hidden(session.area, { x: P.x, y: P.y + 1, z: P.z }, { x: it.x, y: it.y + 0.5, z: it.z })) throw new Refuse('Go closer to pick that up.');
   const inv = inventoryOf(ctx, session);
   if (it.inside) { takePack(ctx, session, inv, it); return; }
-  change(ctx, [session], () => { if (!inv.give(it.item, it.n)) throw new Refuse('Your backpack is full.'); }, () => {
-    if (!ctx.db.worldObjects.remove(it.gid)) throw new Refuse('Someone else was faster.');
+  change(ctx, [session], () => { 
+    if (!inv.give(it.item, it.n)) throw new Refuse(inv.fullText());
+    if (!isSpear(ctx.game['app/game/inventory.js'].itemById(it.item))) return;
+    // a thrown spear keeps its throws, and goes straight back in an empty hand (main.js takeWorldItem)
+    putWear(inv.L, it.item, it.wear);
+    const at = inv.bagIndex(it.item);
+    if (!inv.L.equip.weapon && at >= 0) inv.equipFromBag(at);
+    inv.changed();
+  }, () => {
+    if (!ctx.db.worldObjects.remove(it.gid)) throw new Refuse('That is gone. Someone else was faster.');
   });
   g.delete(it.gid);
 }
@@ -318,7 +389,7 @@ const guarded = (fn) => (session, msg, ctx) => {
   const b = bagOf(ctx, session), now = Date.now();
   b.left = Math.min(PER_SECOND, b.left + Math.max(0, now - b.at) / 1000 * PER_SECOND);
   b.at = now;
-  if (b.left < 1) return;
+  if (b.left < 1) return tooFast(session);
   b.left--;
   try { fn(session, msg, ctx); } catch (e) {
     if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: "${msg.t}" failed and was undone`, e);
@@ -329,6 +400,11 @@ const guarded = (fn) => (session, msg, ctx) => {
 export const messages = { inv: guarded(act), pickup: guarded(pickup) };
 
 export function start(ctx) {
+  ctx.on('player:area', (session) => {
+    if (session.area !== 'underwater') return;
+    const text = change(ctx, [session], () => douse(ctx, inventoryOf(ctx, session)));
+    if (text) session.send({ t: 'sys', kind: 'note', text });
+  });
   ctx.on('player:enter', (session) => { bagOf(ctx, session); sendChanges(ctx, session); sendStats(ctx, session); });
 }
 export function tick(ctx) {

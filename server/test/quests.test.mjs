@@ -12,6 +12,7 @@ import { inventoryOf, change } from '../src/inventory.mjs';
 import { kitnoOf, missionsDone, missionReward } from '../src/quests.mjs';
 import { npcsIn } from '../src/npcs.mjs';
 import { place, checkMove } from '../src/players.mjs';
+import { asClass } from './as-class.mjs';
 
 test('missions and the skill tree', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-quests-'));
@@ -28,7 +29,7 @@ test('missions and the skill tree', async (t) => {
   const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   await post('/api/register', { account: 'hunter', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'hunter', password: 'a long password' });
-  const made = await post('/api/characters', { name: 'Artemis', vocation: 'knight', look: {} }, token);
+  const made = asClass(server.ctx, await post('/api/characters', { name: 'Artemis', look: {} }, token), 'knight');
   const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
   ws.on('message', (d) => p.got.push(JSON.parse(d)));
   ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
@@ -45,6 +46,22 @@ test('missions and the skill tree', async (t) => {
   assert.ok(inv.data.constellation.includes('stride'));
   assert.ok(inv.perks.stride > 0, 'the perk works at once');
   assert.ok(ctx.db.characters.byId(session.character.id).data.inv.constellation.includes('stride'), 'and is saved');
+
+  // a level point goes into the attack skill (L26), and the answer says what it answers
+  const base = { points: inv.L.points, skill: inv.L.attackSkill || 0 };
+  change(ctx, [session], () => { inv.L.points = 1; inv.changed(); });
+  p.send({ t: 'point' });
+  await until('spent', () => sys(/^Attack skill /));
+  assert.deepEqual([inv.L.points, inv.L.attackSkill], [0, base.skill + 1]);
+  assert.equal(ctx.db.characters.byId(session.character.id).data.inv.legends.knight.attackSkill, base.skill + 1, 'and is saved');
+  p.send({ t: 'point' });
+  await until('no more', () => sys(/^No skill points/));
+  assert.equal(inv.L.attackSkill, base.skill + 1);
+  assert.equal(p.of('sys').find((m) => /You learned/.test(m.text)).re, 'star');
+  assert.equal(p.of('sys').find((m) => /^Attack skill/.test(m.text)).re, 'point');
+  session.send({ t: 'sys', kind: 'info', text: 'bertil joined the game.' });
+  await until('told', () => sys(/bertil/));
+  assert.equal(p.of('sys').find((m) => /bertil/.test(m.text)).re, undefined, 'news is no answer');
 
   // Grizzly Adams' first mission: 10 rats and 5 spiders, counted when you kill them
   const k0 = kitnoOf(ctx, session), first = k0.mission;
@@ -71,6 +88,13 @@ test('missions and the skill tree', async (t) => {
   assert.equal(inv.L.exp, exp0 + reward.exp);
   assert.equal(inv.gold, gold0 + reward.gold);
   void missionReward;
+  // what the page needs to show it, and the calling card: 15 creatures, and the design they picked
+  const told = () => Object.assign({}, ...p.of('invset').map((m) => m.slots.shared || {}));
+  await until('the page is told', () => told().kitno?.m === 1);
+  assert.deepEqual(told().card, { k: n1 + n2, p: 0, d: 'driftwood' });
+  p.send({ t: 'card', d: 'hunter' });
+  await until('the design is kept', () => told().card.d === 'hunter');
+  assert.equal(ctx.db.characters.byId(session.character.id).data.inv.card.k, n1 + n2, 'saved with the character');
   assert.equal(missionsDone(ctx, session), 1, 'one mission done: one more ability point');
   assert.equal(ctx.game['app/data/constellation.js'].questPointBalance(inv.data, missionsDone(ctx, session)), 1);
   void npcsIn;
@@ -91,19 +115,31 @@ test('missions and the skill tree', async (t) => {
   assert.equal(mirnCut(ctx, session, 100, 'fire'), 10, 'worn: 90% less magic');
   assert.equal(mirnCut(ctx, session, 100, 'physical'), 100, 'not blows');
   await until('the charge runs down', () => M.mirnState(inv.L).left < M.MIRN_FULL);
+  const ring = () => p.got.filter((m) => m.t === 'sys' && /MIRN ring is/.test(m.text)).map((m) => m.text.replace(/[:.].*/, ''));
+  change(ctx, [session], () => { inv.L.mirn.left = 600.2; inv.changed(); });
+  await until('it runs low', () => ring().length);
+  change(ctx, [session], () => { inv.L.mirn.left = 0.3; inv.changed(); });
+  await until('it is empty', () => ring().length > 1);
+  assert.deepEqual(ring(), ['Your MIRN ring is running low', 'Your MIRN ring is drained'], 'each said once');
 
   // the voyage supplies: Captain Seahorse's boat to the Hunting Island needs 3 rats on the starter island and 5 meat
   const W = ctx.world, { HUNT_PORT } = ctx.game['app/sim/island.js'];
   const { x, y, z } = W.get('island').jumps.find((j) => j.boat === 'hunt').a, dock = { x, y, z },   // at his helm, not at the map's marker
     hunt = W.standSpot('island', HUNT_PORT.arrive.x, HUNT_PORT.arrive.z, { y: 1.2 });
   const sail = () => { place(ctx, session, { area: 'island', ...dock }); session.motion.at = Date.now() - 100; return checkMove(ctx, session, { area: 'island', ...hunt, yaw: 0 }, Date.now()); };
-  assert.equal(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), 'Before your first trip I need supplies: kill 3 rats (0/3) and bring me 5 pieces of meat (0/5). Rats drop meat when you loot them.');
+  assert.equal(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), 'Before your first trip I need supplies: kill 3 rats (0/3) and bring me 5 pieces of meat (0/5). Rats drop meat when you loot them. ' + ctx.game['app/sim/island.js'].RAT_HINT);
+  const start = W.spawnPoint('island'), land = W.get('island').world;   // L29: a new hero faces the island, not the sea
+  for (const d of [4, 10, 20, 40]) assert.ok(land._hf(start.x + Math.sin(start.yaw) * d, start.z + Math.cos(start.yaw) * d) > 0, `dry land ${d} m ahead`);
+  const { Controller } = ctx.game['app/sim/controller.js'], { MOVE } = ctx.game['app/sim/config.js'], walker = new Controller(land, MOVE);   // L29: the sea says why you stop
+  const walk = (angle, secs) => { let told = 0; walker.reset(start, angle); for (let k = 0; k < secs * 60; k++) { walker.step({ moveX: Math.sin(angle), moveZ: Math.cos(angle) }, 1 / 60); told += walker.events.some((e) => e.type === 'seaEdge'); } return told; };
+  assert.ok(walk(Math.PI, 12) > 60, 'held back by the deep water, and told so'); assert.equal(walk(start.yaw, 5), 0, 'nothing on land');
   assert.equal(sail(), 'boat', 'no supplies, no trip');
   await until('he says why', () => sys(/kill 3 rats/));
   place(ctx, session, { area: 'island', ...dock });
   const rat = (nid) => ({ nid, def: { name: 'Rat', loot: [] } });
   for (let i = 0; i < 4; i++) { const r = rat(9000 + i); ctx.emit('creature:loot', r, session, r.loot = []); assert.deepEqual(r.loot, [{ id: 2666, n: 2 }], 'a voyage rat has meat'); ctx.emit('creature:death', r, session); }
   assert.equal(inv.data.voyageQuest.rats, 3, 'three count');
+  assert.doesNotMatch(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), /sewer/, 'no more rats needed');
   change(ctx, [session], () => { inv.give(2666, 6); });
   assert.match(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), /You have everything/);
   assert.equal(sail(), null, 'now he sails');

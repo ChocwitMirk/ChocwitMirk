@@ -37,7 +37,8 @@ test('walls stop you from both sides, trees only when asked', () => {
   assert.ok(W.blocked(A, x, y, z));
   assert.equal(W.step(A, { x: x - 1.5, y, z }, { x: x + 1.5, y, z }), 'wall');
   assert.equal(W.step(A, { x, y, z: z + 1.5 }, { x, y, z: z - 1.5 }), 'wall');
-  const t = rook.boxes.find((q) => q.tag === 'trunk'), tx = (t.min[0] + t.max[0]) / 2, tz = (t.min[2] + t.max[2]) / 2;
+  assert.ok(rook.wallBetween({ x: x - 1, y, z }, { x: x + 1, y, z }) && rook.wallBetween({ x, y, z: z + 1 }, { x, y, z: z - 1 }), 'and no looting through them');
+  const t = rook.boxes.find((q) => q.tag === 'trunk' && Math.max(...q.min.map(Math.abs)) < 250), tx = (t.min[0] + t.max[0]) / 2, tz = (t.min[2] + t.max[2]) / 2;
   assert.ok(W.blocked(A, tx, t.min[1], tz));
   assert.equal(W.blocked(A, tx, t.min[1], tz, { soft: false }), null);
 });
@@ -111,4 +112,13 @@ test("the game's own movement is not refused", () => {
   }
   const n = Object.values(wrong).flat().length;
   assert.ok(n <= moves / 2000, `${n} of ${moves}: ` + JSON.stringify(Object.fromEntries(Object.entries(wrong).map(([k, v]) => [k, [v.length, ...v.slice(0, 4)]]))));
+});
+
+test("Kyra's lava rocks: the model drawn in code is as big as the one it replaced, and you walk up to it and not into it", async () => {
+  const { scene, collide } = await game['app/view/library-objects.js'].libraryInfo({ id: 'newisland_lava_rock' });
+  const size = (list) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const { min, max } of list) [min, max].forEach((p) => [p.x, p.y, p.z].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); })); return hi.map((v, i) => v - lo[i]); };
+  const drawn = size(scene.children.map((m) => m.geometry.boundingBox)), solid = size(collide.map((c) => c.geo.boundingBox));
+  [3.36, 2.24, 2.8].forEach((v, i) => { assert.ok(Math.abs(drawn[i] - v) < 0.2, `drawn ${drawn}`); assert.ok(solid[i] <= drawn[i] && solid[i] > drawn[i] - 0.5, `solid ${solid}`); });
+  let faces = 0; for (const m of scene.children) faces += m.geometry.attributes.position.count / 3;
+  assert.ok(faces < 2500, `${faces} faces, and there are 44 of them`);
 });

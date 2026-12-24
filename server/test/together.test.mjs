@@ -10,6 +10,7 @@ import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
+import { asClass } from './as-class.mjs';
 
 test('two players register, meet, talk, leave and come back where they were', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-together-'));
@@ -28,7 +29,7 @@ test('two players register, meet, talk, leave and come back where they were', as
   async function account(name, character) {
     await post('/api/register', { account: name, password: 'a long password' });
     const { token } = await post('/api/login', { account: name, password: 'a long password' });
-    const made = await post('/api/characters', { name: character, vocation: 'knight', look: {} }, token);
+    const made = asClass(server.ctx, await post('/api/characters', { name: character, look: {} }, token), 'knight');
     return async () => {
       const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], closed: false, send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
       ws.on('message', (d) => p.got.push(JSON.parse(d)));
@@ -85,6 +86,8 @@ test('two players register, meet, talk, leave and come back where they were', as
   troll.hp = 1;
   let swing = 0;   // some blows miss, so keep swinging
   const body = await until('Bertil kills it and sees the loot', () => { if (swing++ % 20 === 0) b.send({ t: 'attack', target: { nid: troll.nid }, kind: 'melee' }); return b.of('body')[0]; });
+  // a troll with 1 health left runs away between two blows: whoever wants the loot has to walk over to it
+  for (const p of [A, B]) place(server.ctx, p, { area: 'rookgaard', x: body.x + (p === A ? 0.5 : -0.5), y: body.y, z: body.z });
   back.send({ t: 'loot', corpse: body.corpse, all: true });
   await until('Anna has to wait', () => back.of('sys').some((m) => /whoever killed it/.test(m.text)));
   b.send({ t: 'loot', corpse: body.corpse, slot: 0 });
