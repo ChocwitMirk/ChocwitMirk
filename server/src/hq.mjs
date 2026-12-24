@@ -233,6 +233,7 @@ function act(session, msg, ctx) {
   // the lighthouse cave's chest
   const c = session.area === 'homestead' && s.step >= 5 && !s.cave && spotOf(ctx, 'cave');
   if (!c || !near(P, c, 2.6, 1.8)) return no('There is no chest for you here.');
+  wake(ctx, session);   // its guards are there before anybody asks for it (L65)
   if (raisedFor(ctx, session).cave.some((r) => alive(C, r))) return no('Deal with the creatures in the cave first.');
   change(ctx, [session], () => { s.cave = true; inv.changed(); });
   return say(session, 'The old keeper\'s chest! Rare decorations unlocked: the old lighthouse lens and a ship in a bottle. Place them from the Decor tab (L in build mode).', 'note');

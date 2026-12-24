@@ -8,6 +8,7 @@ import { loadConfig } from './config.mjs';
 import { createEvents } from './events.mjs';
 import { createHttp } from './http.mjs';
 import { createLog } from './log.mjs';
+import { present } from './players.mjs';
 import { startTick } from './tick.mjs';
 import { createWs } from './ws.mjs';
 
@@ -63,7 +64,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     routes.push(...(piece.routes ?? []));
     for (const [t, fn] of Object.entries(piece.messages ?? {})) {
       if (handlers.has(t)) throw new Error(`Two server pieces handle "${t}" messages; one of them is "${name}"`);
-      handlers.set(t, fn);
+      handlers.set(t, present(t, fn));
     }
   }
   const stopPieces = async () => {
