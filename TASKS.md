@@ -312,6 +312,19 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: single player counts your things twice, differently, when you die** · new · Tim (played by Claude), 2026-12-24
+  - What I did: died in lava with a backpack holding 7 things
+  - What happened: "Dropped: 8 items" on the death screen, then "You lost your backpack and everything in it (7 things)" on waking. Both are right, but the backpack is counted in one and not the other
+  - What I expected: the same number twice, or "your backpack and 7 things" in both
+  - Class, level and place: Human, level 51, Kyra's crater, single player. [Report](server/handoff/M2.md)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Feels: online, lava warns you twice at once** · new · Tim (played by Claude), 2026-12-24
+  - What I did: walked into the lava online
+  - What happened: "LAVA!" from the page and "LAVA! Get out of it!" from the server, one after the other
+  - What I expected: one warning
+  - Class, level and place: Knight, level 25, Kyra's crater, online
+  - Browser and device: Chromium on Linux, no graphics card
+
 - **Furniture stays in the air when its floor is taken out** · taken by Claude, in CM's project · Tim (played by Claude), 2026-12-24
   - What I did: took out a foundation with a bookshelf and a lantern on it, and a ceiling upstairs with a lantern, a potted plant, a chair and a rug on it
   - What happened: the foundation and the ceiling went, and the furniture stayed where it was: 30 cm above the ground, and 3 m above the floor below, over the hole. The same on both players' screens and on the server. Beds come down; furniture doesn't
