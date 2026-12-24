@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.179 (2026-12-24)
+
+- The game page on a phone (L66), and more tests. The server itself hasn't changed.
+
 ## 0.0.178 (2026-12-24)
 
 - Creatures that crowd each other can't push one through a thin door. Grizzly Adams answers "where". (PR 764)

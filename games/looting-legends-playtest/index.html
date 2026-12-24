@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.481 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.482 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -494,7 +494,7 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 #inv .bslot { background: linear-gradient(180deg, #8a6436, #6e4a24); border-color: #c58a3a; }
 #inv .bslot:not(.full) { cursor: default; }
 #inv .bslot.full:hover, #inv .islot:hover { border-color: #ffe27a; }
-#inv .inv-bar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; margin: 4px 0 6px; border-radius: 16px; background: linear-gradient(180deg, #9a6a34, #7a4f24); border: 3px solid #e9b44c; color: #fff6e0; font: inherit; }
+#inv .inv-bar { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; padding: 8px 12px; margin: 4px 0 6px; border-radius: 16px; background: linear-gradient(180deg, #9a6a34, #7a4f24); border: 3px solid #e9b44c; color: #fff6e0; font: inherit; }
 #inv .inv-bar span { font-size: 24px; }
 #inv .inv-bar b { flex: 1; text-align: left; font: 20px var(--f-display); color: #ffe27a; text-shadow: 0 2px 0 #4a2a10; }
 #inv .inv-bar em { font: 15px var(--f-display); font-style: normal; padding: 3px 10px; border-radius: 999px; background: rgba(40,20,5,.45); }
@@ -592,6 +592,7 @@ body.touch #hints { display: none; }
 body.touch #lock-hint { display: none !important; }
 body.touch .intro-card { padding: 20px 20px 18px; }
 /* touch: a tidier screen. Title, chips and speed hidden; small status top-left; one compact thumb cluster bottom-right */
+body.touch { touch-action: pan-x pan-y; }   /* L66: two fingers on a window zoomed the whole page, and the game had no way back */
 body.touch #tl, body.touch #tr { display: none; }
 body.touch #t-menu { width: 40px; height: 40px; top: calc(env(safe-area-inset-top, 0px) + 10px); font-size: 20px; }
 body.touch #t-zoom { width: 54px; height: 40px; left: calc(max(16px, env(safe-area-inset-left, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); }
@@ -617,6 +618,8 @@ body.touch #t-heal { width: 46px; height: 46px; right: calc(max(14px, env(safe-a
 body.touch #t-rune { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 148px); bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); font-size: 12px; }
 body.touch #t-runenext { width: 30px; height: 30px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 198px); bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); font-size: 13px; }
 body.touch #t-sprint { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); font-size: 12px; }
+body.touch #t-block { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 78px); bottom: calc(env(safe-area-inset-bottom, 0px) + 154px); background: rgba(90, 105, 135, .75); font-size: 12px; }
+body.touch #t-pet { width: 46px; height: 46px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 136px); bottom: calc(env(safe-area-inset-bottom, 0px) + 138px); background: rgba(150, 105, 50, .75); font-size: 20px; }
 body.touch #t-inv { width: 40px; height: 40px; border-radius: 12px; right: max(14px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); font-size: 18px; }
 
 @media (max-width: 720px) {
@@ -663,8 +666,10 @@ body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
 body.touch.building :is(#netchat, #netbadge) { display: none; }
 body.touch #build-bar .pcs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; touch-action: pan-x; }   /* one line you swipe along */
 body.touch #build-bar .pcs .pc { flex: none; font-size: 13px; padding: 8px 12px; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
+body.touch #build-bar .tier { padding: 8px 14px; font-size: 13px; }
 body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; min-height: 44px; font-size: 12.5px; }
 body.touch #netchat.open #netbadge, body.touch:has(#netchat.open) #quest-hud { display: none; }
+body.touch #inv .inv-opts button { min-height: 42px; } body.touch #inv button[data-a^="party:kick"] { min-height: 36px; min-width: 76px; }
 body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body.touch #toast { top: calc(env(safe-area-inset-top, 0px) + 200px); }
 body.touch #npc-chat { box-sizing: border-box; }
@@ -784,7 +789,7 @@ body.touch #craft-bench { box-sizing: border-box; width: min(600px, calc(100vw -
 body.touch #craft-bench > div:first-child { position: sticky; top: 0; z-index: 2; margin: 0 !important; padding: 8px 0 6px; background: #1e160e; }
 body.touch #craft-bench .tabs-row { position: sticky; top: 54px; z-index: 2; display: flex; gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; background: #1e160e; }
 body.touch #craft-bench button { min-height: 40px; flex: none; } body.touch #craft-bench .tabs-row button { flex: 1 0 auto; margin: 0 !important; padding: 5px 8px !important; }
-body.touch:has(#npc-chat:not([hidden])) #toast { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+body.touch:has(:is(#npc-chat, #ll-report):not([hidden])) #toast { top: calc(env(safe-area-inset-top, 0px) + 8px); }
 body.touch:has(#you-died-text.on) :is(#quest-hud, #party-hud, #raid-banner) { visibility: hidden; }   /* 'You died' stands there */
 /* a raid on its way: below the bars, the quest box and the party list */
 body.touch #raid-banner, body.touch #pvp-status { top: calc(max(var(--quest-end, 136px), var(--party-end, 0px)) + 6px); box-sizing: border-box; width: max-content; max-width: calc(100vw - 28px); }
@@ -1335,6 +1340,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   <button class="tb" id="t-spell" aria-label="Attack spell">Spell</button>
   <button class="tb" id="t-heal" aria-label="Healing spell">Heal</button>
   <button class="tb" id="t-rune" aria-label="Use rune">Rune</button>
+  <button class="tb" id="t-block" aria-label="Block" hidden>Block</button>
+  <button class="tb" id="t-pet" aria-label="Pet orders" hidden>🐾</button>
   <button class="tb" id="t-inv" aria-label="Inventory">🎒</button>
   <button class="tb" id="t-runenext" aria-label="Next rune">▸</button>
   <button class="tb" id="t-jump" aria-label="Jump">Jump</button>
@@ -25980,6 +25987,7 @@ class Hud {
   setLocked(locked) { this.locked = locked; }   // update() shows or hides the line about clicking
   showDebug(on) { this.el.debug.hidden = !on; }
   toast(msg, secs = 2) {
+    if (window.__homeOpen && document.getElementById('menu')?.hidden !== false) return;   // L66: the game's messages lay over the title screen and the log in form
     const t = this.el.toast;
     t.textContent = msg; t.hidden = false;
     t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
@@ -26806,7 +26814,11 @@ const CSS = `
 #swheel .page { position: absolute; top: -34px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 16px; color: #ffe9b8; text-shadow: 0 1px 3px #000; letter-spacing: .03em; }
 #swheel .page:empty { display: none; }
 #swheel .hint { position: absolute; bottom: -30px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 13px; color: #f3e3bd; text-shadow: 0 1px 3px #000; }
-@media (max-width: 560px), (max-height: 560px) { #swheel .ring { transform: scale(.7); } }
+@media (max-width: 560px), (max-height: 560px) { #swheel .ring { position: absolute; left: 50%; top: 50%; margin: -235px 0 0 -235px; transform: scale(.7); } }
+#swheel.tap { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+#swheel.tap .page { top: -58px; left: 20px; right: 20px; padding: 14px 0; font-size: 23px; line-height: 30px; border-radius: 16px; background: rgba(30,18,6,.72); }
+#swheel.tap .hint { font-size: 18px; bottom: -40px; }
+@media (max-height: 420px) { #swheel.tap .ring { transform: scale(.55); } }
 `;
 
 const R = 172;            // slot ring radius, px
@@ -26826,6 +26838,20 @@ class SpellWheel {
     }).join('');
     el.innerHTML = `<div class="ring"><div class="face"></div>${dirs}<i class="ptr"></i><div class="mid"><h3></h3><p class="w"></p><p class="tell"></p><p class="info"></p><p class="why"></p></div><div class="hint"></div><div class="page"></div></div>`;
     d.body.appendChild(el);
+    // L66: by finger: slide over the slots to read them, let go on one to choose it, tap the arrows to turn the page, tap beside
+    // the wheel to close it. Only while `tap` is set (main.js): the pet wheel is steered by the finger that opened it
+    const at = (e) => { const t = d.elementFromPoint(e.clientX, e.clientY); return t ? this.slots.indexOf(t.closest('.slot')) : -1; };
+    let id = null;
+    el.addEventListener('touchstart', (e) => { if (this.tap) e.preventDefault(); }, { passive: false });
+    el.addEventListener('pointerdown', (e) => { if (!this.tap || id !== null) return; e.preventDefault(); e.stopPropagation(); id = e.pointerId; const i = at(e); if (i >= 0) this.pick(i); });
+    el.addEventListener('pointermove', (e) => { if (!this.tap || e.pointerId !== id) return; const i = at(e); if (i >= 0) this.pick(i); });
+    el.addEventListener('pointercancel', (e) => { if (e.pointerId === id) id = null; });
+    el.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== id) return; id = null; if (!this.tap) return;
+      const i = at(e), t = d.elementFromPoint(e.clientX, e.clientY), b = this.page.getBoundingClientRect();
+      if (i >= 0) { this.pick(i); this.tap.choose(); } else if (t === this.page) this.tap.turn(e.clientX < b.left + b.width / 2 ? -1 : 1);
+      else if (!t || !t.closest('.face, .mid')) this.tap.close();
+    });
     this.el = el; this.ring = el.querySelector('.ring'); this.ptr = el.querySelector('.ptr');
     this.mH = el.querySelector('h3'); this.mW = el.querySelector('.w'); this.mT = el.querySelector('.tell'); this.mI = el.querySelector('.info'); this.mWhy = el.querySelector('.why');
     this.hint = el.querySelector('.hint'); this.page = el.querySelector('.page');
@@ -26837,6 +26863,7 @@ class SpellWheel {
   open(entries, start, hint, title = '') {
     if (!this.el) this._build();
     this.isOpen = true;
+    this.el.classList.toggle('tap', !!this.tap);
     this.vx = this.vy = 0;
     this.sel = Math.max(0, start | 0);
     for (const s of this.slots) s.remove();
@@ -26903,7 +26930,7 @@ class SpellWheel {
   // close; returns the highlighted slot index
   close() {
     if (!this.isOpen) return -1;
-    this.isOpen = false;
+    this.isOpen = false; this.tap = null; this.el.classList.remove('tap');
     this.el.classList.remove('on');
     setTimeout(() => { if (!this.isOpen) this.el.hidden = true; }, 130);
     return this.sel;
@@ -42202,6 +42229,7 @@ class Npcs {
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
     f.onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; this.playerSay(v); setTimeout(() => { const i2 = this.el.querySelector('#npc-in'); i2 && i2.focus(); }, 0); };
     const log = this.el.querySelector('.npc-log'); log.scrollTop = log.scrollHeight;
+    if (!this._turn) { this._turn = () => { const l = this.el.querySelector('.npc-log'); if (l) l.scrollTop = l.scrollHeight; }; window.addEventListener('resize', this._turn); }   // L66: a phone turned sideways hid the last line
     this.el.querySelector('.npc-choices button.sel')?.scrollIntoView({ block: 'nearest' });   // v0.7.141
   }
   // controller: left/right pick a keyword, A says it, B leaves
@@ -44278,7 +44306,7 @@ class Build {
 body.touch #build-bar { left: max(10px, env(safe-area-inset-left, 0px)); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: calc(100vw - 120px - max(10px, env(safe-area-inset-left, 0px))); max-width: 640px; padding: 6px 8px; }
 body.touch #build-bar .help { display: none; } body.touch #build-bar .tbtns { display: flex; }
 body.touch #build-bar .mid { margin: 4px 0 2px; } body.touch #build-bar .pc { font-size: 11px; padding: 3px 6px; }
-body.building #t-attack, body.building #t-spell, body.building #t-heal, body.building #t-rune, body.building #t-runenext, body.building #t-roll { display: none; }
+body.building #t-attack, body.building #t-block, body.building #t-pet, body.building #t-spell, body.building #t-heal, body.building #t-rune, body.building #t-runenext, body.building #t-roll { display: none; }
 #t-build { width: 40px; height: 40px; border-radius: 12px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); background: rgba(90, 140, 50, .8); font-size: 18px; font-family: var(--f-body, sans-serif); }
 #build-cross { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #c9f0a8; z-index: 21; pointer-events: none; }
 #build-prompt { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 20; padding: 8px 16px; border-radius: 999px; background: rgba(30,22,50,.75); border: 2px solid #f2c45a; color: #fff6e0; font: 700 15px var(--f-body, sans-serif); pointer-events: none; }
@@ -45246,7 +45274,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.481';   // v0.7.481: Grizzly Adams says where his creatures live
+const VERSION = '0.7.482';   // v0.7.482: a whole evening on a phone (L66)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -45267,8 +45295,11 @@ const { ACTION_LABELS, FIXED_KEYS, PIECE_KEYS, padLayout, setPadLayout, Input } 
 // L59: Settings › Controls on a phone: what you tap instead of the keys
 const TOUCH_HELP = [
   ['Left side', 'put your thumb down and slide it to walk'], ['Right side', 'slide to look round; two fingers bring the camera closer or farther'],
-  ['Run', 'tap to run, until you let go of the stick'], ['Jump', 'tap; hold it to jump higher'], ['Roll', 'dodge'], ['Slash', 'attack; hold it for a bow, or to keep hitting'],
+  ['Run', 'tap to run, until you let go of the stick'], ['Jump', 'tap; hold it to jump higher'], ['Roll', 'dodge'], ['Slash', 'attack; hold it for a heavy attack, or to draw a bow'],
+  ['Block', 'hold it to block; it shows when you carry a shield or a two-handed weapon'],
   ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
+  ['Hold Spell, Heal or Rune', 'choose another spell or rune, a potion or a callout'],
+  ['🐾', 'orders for your pets, or for the one you look at; it shows while a pet is with you'],
   ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
 ];
 const { padKeys, isText } = __M["app/ui/pad-ui.js"];   // L41
@@ -46179,6 +46210,8 @@ __M["app/input/touch.js"] = (() => {
 //  - Buttons: Jump (hold for higher), Roll, Sprint (toggle), View (first/third person), Menu.
 // Writes into the shared Input object so the game treats touch like any other device.
 
+const WHEEL_HOLD = 380;   // ms a finger rests on Spell, Heal or Rune before the wheel opens
+
 class TouchControls {
   constructor(root, input) {
     this.root = root;
@@ -46259,9 +46292,15 @@ class TouchControls {
     btn('#t-jump', () => { this.input.latched.jump = true; this.state.jumpHeld = true; }, () => { this.state.jumpHeld = false; });
     btn('#t-roll', () => { this.input.latched.dodge = true; });
     this.press(this.root.querySelector('#t-attack'), 'attack');
-    btn('#t-spell', () => { this.input.latched.spell = true; });
-    btn('#t-heal', () => { this.input.latched.heal = true; });
-    btn('#t-rune', () => { this.input.latched.rune = true; });
+    const block = this.root.querySelector('#t-block'); if (block) this.press(block, 'block');
+    // L66: a tap casts; held, the wheel opens to choose another one (onWheel in main.js). It stays open for the next tap
+    const wheelBtn = (id, action) => {
+      let t = 0;
+      btn(id, () => { clearTimeout(t); t = setTimeout(() => { t = 0; if (this.onWheel) this.onWheel(action); }, WHEEL_HOLD); },
+        () => { if (!t) return; clearTimeout(t); t = 0; this.input.latched[action] = true; });
+    };
+    wheelBtn('#t-spell', 'spell'); wheelBtn('#t-heal', 'heal'); wheelBtn('#t-rune', 'rune');
+    if (this.root.querySelector('#t-pet')) btn('#t-pet', () => { if (this.onPet) this.onPet(); });
     btn('#t-inv', () => { this.input.latched.inventory = true; });
     btn('#t-runenext', () => { this.input.latched.runeNext = true; });
     btn('#t-sprint', () => { this.state.sprint = !this.state.sprint; this.syncSprint(); });
@@ -49995,6 +50034,10 @@ const CSS = `
 #home .ol .skp-pal canvas{position:static;height:40px}
 #home .ol button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
 #home .ol button:disabled{opacity:.5;cursor:default}
+body.touch #home :is(.h-panel button,.ol .row button,.ol .seg button){min-height:44px}
+body.touch #home .ol .cols{gap:8px}body.touch #home .ol .cols button{width:36px;height:36px}
+body.touch #home .ol .row{position:sticky;bottom:-16px;z-index:1;margin:6px -22px -16px;padding:10px 12px 12px;background:#2c3039;box-shadow:0 -6px 12px #0006}
+@media (max-width:640px){body.touch #home .h-load{bottom:auto;top:calc(3vh + 210px)}}
 #home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
 
 class OnlineLogin {
@@ -50593,9 +50636,14 @@ function blockKind() {
   if (sh && sh.weaponType === 'shield') return 'shield';
   return /2$/.test(fighter.meleeKind()) ? 'weapon' : '';
 }
+const blockBtn = document.getElementById('t-block'), petBtn = document.getElementById('t-pet');
 function updateBlock(f) {
   const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
+  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while a pet is with you
+    if (blockBtn.hidden !== !kind) blockBtn.hidden = !kind;
+    const none = !myPets().length; if (petBtn.hidden !== none) petBtn.hidden = none;
+  }
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
   // v0.7.283 (L: "holding the left trigger while having a shield equipped should put you in a 'blocking' stance while still having
@@ -51577,6 +51625,7 @@ function chargeGlow(k) {
   }
 }
 const WHEEL_TAP = 0.22;          // pad: let go sooner than this = a tap (LB: rune, or quick heal on the classic layout; D-pad: equip that hotkey)
+const TAP_HINT = 'Slide to read · tap to choose · tap beside it to close';   // the wheel by finger (L66)
 const WHEEL_SLOW = 0.2;          // time scale while the wheel is open (single player only; PROVISIONAL)
 let wheelHold = -1, wheelSrc = '', wheelDir = '';
 function openWheel(start) {
@@ -55560,7 +55609,10 @@ const petCard = (() => {
   #petcard.aim { left: 50%; top: auto; bottom: 96px; transform: translateX(-50%); text-align: center; }
   #swheel.many .slot { width: 74px; height: 74px; margin: -37px 0 0 -37px; } #swheel.many .slot b { font-size: 22px; } #swheel.many .slot span { font-size: 9.5px; max-width: 66px; }
   #petcard.info { min-width: 230px; }
-  @media (max-width: 560px) { #petcard { left: 50%; top: auto; bottom: 120px; transform: translateX(-50%); } }`;
+  @media (max-width: 560px) { #petcard { left: 50%; top: auto; bottom: 120px; transform: translateX(-50%); } }
+  body.touch #petcard { left: 14px; top: calc(env(safe-area-inset-top, 0px) + 208px); bottom: auto; transform: none; }   /* off the buttons (L66) */
+  body.touch #petcard.aim { left: 50%; transform: translateX(-50%); }
+  @media (max-height: 480px) and (orientation: landscape) { body.touch #petcard { top: auto; bottom: 8px; } body.touch #petcard.aim { left: 43%; top: auto; bottom: 8px; } }`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'petcard'; el.hidden = true; document.body.appendChild(el);
   let last = '';
@@ -55581,7 +55633,7 @@ const petCard = (() => {
           + `<p><span class="k">Melee fighting:</span> ${rec.skill || PET.skill0}</p><p><span class="k">Follow distance:</span> ${PET_DISTS[C.dist]}</p>`
           + `<p><span class="k">Group:</span> ${PET_GROUPS[C.group]}${C.ignore ? ' · ignores group commands' : ''}</p>`
           + (sp ? `<p><span class="k">Waits at:</span> ${Math.round(sp.x)}, ${Math.round(sp.z)}${sp.area && sp.area !== areaKey ? ' (another area)' : ''}</p>` : '');
-      } else h += `<p class="hint">${mountDef(c) ? `Tap ${esc(btn)}: ride · ` : ''}Hold ${esc(btn)}: commands</p>`;   // v0.7.344
+      } else h += TOUCH ? '<p class="hint">🐾: commands</p>' : `<p class="hint">${mountDef(c) ? `Tap ${esc(btn)}: ride · ` : ''}Hold ${esc(btn)}: commands</p>`;   // v0.7.344
       if (h !== last) { el.innerHTML = h; last = h; }
       el.className = mode === 'info' ? 'info' : ''; el.hidden = false;
     },
@@ -55662,12 +55714,23 @@ const petUi = {
     st.entries = petMenuEntries(menuId, st.pet);
     const title = st.group ? (menuId === 'gfilter' ? 'Group orders go to…' : `Pet orders · ${this.filter ? PET_GROUPS[this.filter] : 'All pets'}`) : `${petTitle(st.pet)} · Lv ${petLevel(st.pet.petRec)}`;
     const btn = pad ? (padLayout().talk || 'Y') : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
-    const hint = st.sticky ? (pad ? `Stick to point · ${btn} or A picks · B cancels` : `Mouse to point · ${btn} or click picks · Esc cancels`)
+    const hint = wheel.tap ? TAP_HINT : st.sticky ? (pad ? `Stick to point · ${btn} or A picks · B cancels` : `Mouse to point · ${btn} or click picks · Esc cancels`)
       : (pad ? `Stick to point · let go of ${btn} to pick · A opens a ▸ page · B cancels` : `Mouse to point · let go of ${btn} to pick · click opens a ▸ page · Esc cancels`);
     if (wheel.isOpen) wheel.isOpen = false;
     wheel.emptyName = st.group ? 'Pet orders' : petTitle(st.pet); wheel.emptyInfo = 'Point at a command';
     wheel.open(st.entries, 0, hint, title); wheel.pet = true; wheel.el.classList.toggle('many', st.entries.length > 9);
     wheel.sel = -1; wheel.refresh(st.entries);
+  },
+  // L66: the paw button on a touch screen, there while you have a pet with you. It opens the wheel at once, worked by taps: the orders
+  // for the pet you look at, or for all of them. While you aim an order it sends them. Holding a prompt opened it before, and
+  // there was mostly no prompt to hold
+  tap() {
+    if (this.st && this.st.phase === 'aim') { input.latched.talk = true; return; }
+    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !myPets().length) return;
+    const pet = lookedPet();
+    this.st = { phase: 'hold', t: 0, pet: pet || lookedPet(PETCMD.groupRange, true), group: !pet };
+    wheel.tap = { choose: () => this.pick(wheel.sel), close: () => this.cancel(), turn() {} };
+    this.open(pet ? 'main' : 'group', true);
   },
   cancel(silent) {
     const st = this.st; this.st = null; wheel.pet = false; if (wheel.el) wheel.el.classList.remove('many');
@@ -55778,12 +55841,12 @@ const petUi = {
       return true;
     }
     if (st.phase === 'aim') {
-      const pad = input.device === 'gamepad', btn = pad ? (padLayout().talk || 'Y') : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+      const pad = input.device === 'gamepad', btn = TOUCH ? '🐾' : pad ? (padLayout().talk || 'Y') : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
       const at = st.kind === 'goto' ? aimedGround() : null, foe = st.kind === 'attack' ? aimedFoe() : null;
       const spot = at || foe;
       petMarker.visible = !!spot;
       if (spot) { petMarker.position.set(spot.x, (spot.y || 0) + 0.06, spot.z); const k = st.kind === 'attack' ? Math.max(0.6, (foe.radius || 0.3) * 2.2) : 0.7; petMarker.scale.set(k, k, k); petMarker.material.color.setHex(st.kind === 'attack' ? 0xff5a3a : 0xffcf4a); petMarker.userData.beam.material.color.setHex(st.kind === 'attack' ? 0xff9a7a : 0xffe9a0); }
-      petCard.hint(st.kind === 'goto' ? `Aim at the ground · ${btn} sends ${st.group ? 'your pets' : petTitle(st.pet)} · ${pad ? 'B' : 'Esc'} cancels` : `Aim at a creature · ${btn} sends your pets · ${pad ? 'B' : 'Esc'} cancels`);
+      petCard.hint(st.kind === 'goto' ? `Aim at the ground · ${btn} sends ${st.group ? 'your pets' : petTitle(st.pet)} · ${TOUCH ? 'Roll' : pad ? 'B' : 'Esc'} cancels` : `Aim at a creature · ${btn} sends your pets · ${TOUCH ? 'Roll' : pad ? 'B' : 'Esc'} cancels`);
       const go = input.takeUiEdge('talk') || input.takeUiEdge('pad:A'), B = input.takeUiEdge('pad:B') || input.takeUiEdge('dodge');
       if (B) { this.cancel(); return true; }
       if (go) {
@@ -55942,7 +56005,7 @@ function useHoe(it, held) {
   return null;
 }
 function farmPlotTip() {
-  if (!seenTip('farm-plot')) hud.toast('A farm plot! Stand at it and press ' + npcs.talkKey() + ' to plant a crop from your backpack (a carrot, a potato, seeds…). Then water it.', 3.4);
+  if (!seenTip('farm-plot')) hud.toast('A farm plot! Stand at it and press ' + talkKeyName() + ' to plant a crop from your backpack (a carrot, a potato, seeds…). Then water it.', 3.4);
 }
 function useWateringCan(it) {
   for (const d of [1.2, 2.0, 0.6]) {
@@ -57859,7 +57922,7 @@ function showPage(start) {
   wheel.emptyName = pg.emptyName || 'Nothing here'; wheel.emptyInfo = pg.emptyInfo || '';
   const title = n > 1 ? `◀  ${pg.title}  ▶` : pg.title;
   const hint = paged.mode === 'dpad' || paged.mode === 'emote' ? (pad ? 'Stick to pick · let go to say it · ' + (net && net.on ? 'Y to write · ' : '') + 'B cancels' : `Move the mouse to pick · let go of ${myKey('emote')} to say it`)
-    : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to put it on ${paged.mode.toUpperCase()} · B cancels` : `Mouse to pick · ← → or the mouse wheel turn the page · let go of ${myKey('wheel')} to choose`;
+    : wheel.tap ? TAP_HINT : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to put it on ${paged.mode.toUpperCase()} · B cancels` : `Mouse to pick · ← → or the mouse wheel turn the page · let go of ${myKey('wheel')} to choose`;
   wheel.open(pageEntries(pg), start == null ? Math.max(0, pageEntries(pg).findIndex((e) => e && e.equipped)) : start, hint, title);
 }
 function openPaged(mode) {
@@ -57877,6 +57940,17 @@ function openPaged(mode) {
   paged = { mode, pages, page, bumper: mode === 'rb' || mode === 'lb' || mode === 'x' ? mode : null };
   showPage(mode === 'dpad' ? DPAD_SLOT[wheelDir] : null);
 }
+// L66: Spell, Heal or Rune held on a touch screen: the keyboard's wheel, open at that button's own page, worked by taps
+const TOUCH_PAGE = { spell: /^Attack spells/, heal: /^Healing spells/, rune: /^(Attack runes|Runes)/ };
+function openTouchWheel(button) {
+  if (wheel.isOpen || build.active || menu.open || invUI.open || npcs.talking || carry.held || !hud.started) return;
+  wheel.tap = { choose: () => closeWheel(true), close: () => closeWheel(false), turn: (d) => turnPage(d) };
+  openPaged('key');
+  if (!wheel.isOpen) { wheel.tap = null; return; }
+  const i = paged.pages.findIndex((p) => TOUCH_PAGE[button].test(p.title));
+  if (i >= 0 && i !== paged.page) { paged.page = i; wheel.isOpen = false; showPage(null); }
+}
+if (TOUCH) { input.touch.onWheel = openTouchWheel; input.touch.onPet = () => petUi.tap(); }
 function turnPage(d) {
   if (!paged || !wheel.isOpen || paged.pages.length < 2) return;
   paged.page = (paged.page + d + paged.pages.length) % paged.pages.length;
@@ -57910,10 +57984,10 @@ function pagedSelect(i) {
     if (sp.utility || (classKey() === 'none' && !/^practise/.test(a.id))) { castSpell(a.id); return; }   // cast straight away
     const slot = slotFor(a.id);
     if (slot === 'attack') equipSpell(a.id); else equipSupport(a.id);
-    hud.toast(`${sp.name} ready (${pad ? (slot === 'attack' ? 'tap RB' : padLayout().heal) : keyName((settings.data.bindings[slot === 'attack' ? 'spell' : 'heal'] || [slot === 'attack' ? 'KeyR' : 'KeyF'])[0])})`, 1.1);
+    hud.toast(TOUCH ? `${sp.name} is on the ${slot === 'attack' ? 'Spell' : 'Heal'} button` : `${sp.name} ready (${pad ? (slot === 'attack' ? 'tap RB' : padLayout().heal) : keyName((settings.data.bindings[slot === 'attack' ? 'spell' : 'heal'] || [slot === 'attack' ? 'KeyR' : 'KeyF'])[0])})`, 1.1);
   } else if (a.k === 'rune') {
     runes.sel = RUNES.indexOf(a.r);
-    hud.toast(`${a.r.name} ready (${pad ? 'tap LB' : keyName((settings.data.bindings.rune || ['KeyG'])[0])})`, 1.1);
+    hud.toast(TOUCH ? `${a.r.name} is on the Rune button` : `${a.r.name} ready (${pad ? 'tap LB' : keyName((settings.data.bindings.rune || ['KeyG'])[0])})`, 1.1);
   } else if (a.k === 'item') {
     const bi = inv.bagIndex(a.it.id); if (bi < 0) { hud.toast(`No ${a.it.name} in your backpack.`, 1.3); return; }
     const msg = useItem(bi, a.it); if (msg) hud.toast(msg, 1.6);
@@ -63182,7 +63256,7 @@ function bowTarget() {
 function chargeMeter(p) {
   if (!chargeEl) {
     chargeEl = document.createElement('div');
-    chargeEl.style.cssText = 'position:fixed;left:50%;top:62%;width:140px;height:7px;margin-left:-70px;border-radius:4px;background:rgba(0,0,0,.45);box-shadow:0 0 0 1px rgba(255,255,255,.25);pointer-events:none;z-index:30;display:none';
+    chargeEl.style.cssText = `position:fixed;left:50%;top:${TOUCH ? 56 : 62}%;width:140px;height:7px;margin-left:-70px;border-radius:4px;background:rgba(0,0,0,.45);box-shadow:0 0 0 1px rgba(255,255,255,.25);pointer-events:none;z-index:30;display:none`;   // on a phone it lay over the Loot button (L66)
     chargeEl.innerHTML = '<div style="height:100%;width:0;border-radius:4px;background:#cfe6ff"></div>';
     document.body.appendChild(chargeEl);
   }
@@ -64369,7 +64443,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   setLook(settings.data.look || APPEARANCE_DEFAULTS, false);
   hud.loading(null);
   refreshClothes();
-  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(() => { if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 4); }, 25000);
+  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(function tip() { if (window.__homeOpen) setTimeout(tip, 10000); else if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 4); }, 25000);
   menu.refreshRig();
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
@@ -64731,7 +64805,7 @@ function frameBody(now) {
     const press = input.takeUiEdge('attack') | input.takeUiEdge('heavy');
     const now = performance.now() / 1000;
     if (press || (f.attackHeld && now >= rtCastNext && !(combat.cur && combat.cur.move.spell))) { rtCastNext = now + 0.25; castSpellQuiet(!press); }
-  } else if (input.device === 'gamepad' && padLayout().holdHeavy) {
+  } else if (input.device === 'touch' || (input.device === 'gamepad' && padLayout().holdHeavy)) {   // L66: Slash held is a heavy attack too
     M('input.takeUiEdge'); input.takeUiEdge('attack');
     if (f.attackHeld && !wheel.isOpen) {
       if (atkHold < 0) { atkHold = 0; atkFired = false; }

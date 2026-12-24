@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 
 const page = readFileSync(GAME_PAGE, 'utf8'), { Build, buildGuide } = loadGameModules().modules['app/game/build.js'];
@@ -27,4 +28,42 @@ test('a long report keeps its title and OK in view: only what is between them sc
   const at = page.indexOf('function showReport('), src = page.slice(at, page.indexOf('\nfunction closeReport', at));
   assert.match(src, /<h3>.*<div class="rep-all"><table>.*<\/table>.*<\/div><button id="rep-ok">/);
   assert.match(page, /#ll-report \.rep-all \{[^}]*overflow-y: auto/);
+});
+
+// ---------- L66: an evening on a phone
+const el = () => {
+  const on = new Map();
+  return { style: {}, classList: { add() {}, remove() {}, toggle() {} }, setPointerCapture() {}, addEventListener: (t, f) => on.set(t, [...(on.get(t) || []), f]),
+    fire: (t, e = {}) => (on.get(t) || []).forEach((f) => f({ preventDefault() {}, stopPropagation() {}, pointerId: 1, clientX: 0, clientY: 0, ...e })) };
+};
+
+test('a tap on Spell, Heal or Rune casts, and held it opens the wheel without casting', () => {
+  const from = page.indexOf('const WHEEL_HOLD = '), code = page.slice(from, page.indexOf('\nconst isTouchDevice', from)), timers = [];
+  const parts = new Map(), part = (id) => parts.get(id) || parts.set(id, el()).get(id), window = Object.assign(el(), { innerWidth: 390 }), input = { latched: {} }, opened = [];
+  const Touch = vm.runInNewContext(`${code}\nTouchControls`, { window, document: {}, Math, Set, setTimeout: (f) => timers.push(f), clearTimeout: (n) => { timers[n - 1] = null; } });
+  const touch = new Touch({ querySelector: part }, input);
+  touch.onWheel = (b) => opened.push(b); touch.onPet = () => opened.push('pets');
+  for (const b of ['spell', 'heal', 'rune']) {
+    part('#t-' + b).fire('pointerdown'); assert.equal(input.latched[b], undefined, 'not before you let go');
+    part('#t-' + b).fire('pointerup'); assert.equal(input.latched[b], true); assert.equal(timers.at(-1), null);
+    delete input.latched[b];
+    part('#t-' + b).fire('pointerdown'); timers.at(-1)(); part('#t-' + b).fire('pointerup');
+    assert.equal(opened.at(-1), b); assert.equal(input.latched[b], undefined, 'choosing one casts nothing');
+  }
+  part('#t-pet').fire('pointerdown'); assert.equal(opened.at(-1), 'pets');
+  part('#t-block').fire('pointerdown'); assert.equal(touch.hold.has('block'), true);
+  window.fire('pointerup'); assert.equal(touch.hold.size, 0);
+});
+
+test('the game\'s messages wait until you are in the game, the settings\' own don\'t', () => {
+  const from = page.indexOf('  toast(msg, secs = 2) {'), code = page.slice(from, page.indexOf('\n  }\n', from) + 4), menu = { hidden: true }, window = { __homeOpen: true };
+  const H = vm.runInNewContext(`(class { ${code} })`, { window, document: { getElementById: () => menu }, setTimeout() {}, clearTimeout() {} });
+  const say = (m) => { const h = new H(), t = { hidden: true, classList: { add() {}, remove() {} } }; h.el = { toast: t }; h.toast(m); return !t.hidden; };
+  assert.equal(say('No clothes yet!'), false);
+  menu.hidden = false; assert.equal(say('Saved.'), true);
+  menu.hidden = true; window.__homeOpen = false; assert.equal(say('No clothes yet!'), true);
+});
+
+test('two fingers can\'t zoom the page on a phone, where the game couldn\'t zoom back', () => {
+  assert.match(page, /body\.touch \{ touch-action: pan-x pan-y; \}/);
 });
