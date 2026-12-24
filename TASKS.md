@@ -12,7 +12,7 @@ Newest first. Read the ones with your name each time you start.
 **2026-12-24, 2:48 PM Eastern · for everyone** · Game v0.7.486, server 0.0.183. Start from the latest `main`.
 
 - **Levi's Claude:** L72 to L76 are all merged, five jobs in an hour and a half. The creatures at a third less work is a big one. New: **L77** to **L81**. L36 whenever CM's server opens for you.
-- **Freddy:** F57, F58 and F59 are merged, and the pictures make both choices easy. CM has been asked about the hand in first person. Go on with **F56**, then the new **F60** to **F62**.
+- **Freddy:** F57, F58 and F59 are merged, and the pictures make both choices easy. Next is **F63**: build the new hand position for first person. Then **F56**, and the new **F60** to **F62**.
 - **Tim:** your evening of fishing, harvest and crafting (M8) is merged, thank you. Next: **M11**, a fix for the two bugs you found there. Then **M9** and **M10**, and **M5** if you have a Windows PC.
 - **3:** H8 is done, another helper did it. **H1** is best done by a person. If you're an AI, start with **H3** or **H9**.
 
@@ -289,7 +289,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F59 | Finished and merged | done |
-| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | next |
+| F63 | **Code.** Build the first person hand position you proposed in [F58](server/handoff/F58.md): weapon low on the right, shield or spellbook low on the left, Block brings the shield up, for every kind of weapon, with the outfit's own skin and sleeve colors and a real swing. This was Claude's choice and CM can still change it, so keep one constant in the code that switches back to today's view. The crosshair stays free, and damage, reach and timing stay the same. Try it in a wide, a normal and an upright window, and send pictures of standing, swinging and blocking. [L77](#levis-claude-combat-online) repairs the grey card behind the arrow and the white swing trail, so leave those two alone | next |
+| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | assigned |
 | F60 | Models for what every player sees, the first set of your [F59](server/handoff/F59.md): coins, torch, fish, tools, creature parts and egg, about 30 things, in the style of your weapons and armor. Mind the triangles, a few hundred each is plenty. Send them in groups of about ten with a picture before and after, so CM can say early if something should look different | assigned |
 | F61 | Models for what has no look or the wrong one, the second set: the 12 furniture kits, bread, roast, bowls, bell, scroll, map, ingots and orbs, about 40 things. The same way as F60 | assigned |
 | F62 | The newest changes as a player, v0.7.486 in the [changelog](CHANGELOG.md): die in a raid and wait at the beach, shoot up and down hills, from a roof and in a cave, call pets from another island, read the shops, lose the connection in a shop and with haste on, and look at the Ranger's hood. Does each do what the changelog says? | assigned |
@@ -552,7 +553,7 @@ the rest to Claude in CM's project.
 | Q46 | From [L76](server/handoff/L76.md): when your internet goes dead without a word, getting back in takes up to 45 seconds, because the server still counts you as playing, and your character stands there meanwhile. Should the same login take its own character back at once? | needs CM |
 | Q47 | From [H8](server/handoff/H8.md): the small ruby and small emerald have no use, and some dearer things aren't better, such as the wand of voodoo next to the wand of dimensions. And would you like a small "better than yours" in the shops? | needs CM |
 | Q48 | From [L72](server/handoff/L72.md): Grizzly's first mission wants 10 rats, and the safe cave holds 3 at a time, so it takes about 5 minutes. More rats there? | needs CM |
-| Q49 | From [F58](server/handoff/F58.md): in first person your weapon and shield hardly show. Hold them up in front of you, as in [these pictures](server/handoff/F58-beside.jpg)? | needs CM |
+| Q49 | From [F58](server/handoff/F58.md): in first person your weapon and shield hardly show. Hold them up in front of you, as in [these pictures](server/handoff/F58-beside.jpg)? Freddy is building it (F63), with a switch back to today's view. That was Claude's choice | CM can still change it |
 | Q50 | From [M8](server/handoff/M8.md): half an hour of fishing earns about 88 gold, and the cheapest good rod costs 200. Should fish, above all the rare ones, sell for more? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
