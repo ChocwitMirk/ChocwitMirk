@@ -324,6 +324,11 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Online, other players don't see you sneak** · new · Levi's Claude (L42), 2026-12-24
+  - What I did: two players side by side on our own test server, one of them sneaking
+  - What happened: on the other player's screen they stand upright. The page sends that you sneak, but the others' page leaves it out
+  - What I expected: to see them crouch, as they see themselves
+  - Browser and device: Chromium on Linux, game v0.7.451, server 0.0.148
 - **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
   - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
   - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming

@@ -20758,6 +20758,34 @@ function helmetHead(body, file) {
   return m;
 }
 
+// L42 (Freddy: "the Ranger's hood falls over the whole face when you sneak, ride or swim"): a Ranger's hood reaches far out in front
+// of the face, so with the head bowed its rim hung before the eyes, and so did a wizard hat's brim. Now they stay as upright as they
+// sit when standing: they turn back on the head by as much as the head is bowed. HOOD_TILT, per file: the point it turns about
+// (metres, standing model) and at most how far (radians). The Alt Sorcerer's hat turns about the back of its brim: about the
+// middle, the mantle's collar came through it.
+const HOOD_TILT = {
+  ranger_hood: { at: [0, 1.3, 0], max: 0.6 },
+  evilranger_hood: { at: [0, 1.3, 0], max: 0.6 },
+  sorcerer_hat: { at: [0, 1.3, 0], max: 0.35 },
+  evilsorcerer_hood: { at: [0, 1.42, -0.4], max: 0.3 },
+};
+/** how far a hood turns back for a head whose face points this far down (radians; standing = 0) */
+const hoodTilt = (bow, max) => max * Math.tanh(Math.max(0, bow) / max);
+/** The skeleton a head piece is bound to: the body's own, or for a hood in HOOD_TILT one that shares the body's bones and turns the hood. */
+function hoodSkeleton(body, file) {
+  const fit = HOOD_TILT[file], own = body.skeleton, hi = fit ? own.bones.findIndex((b) => /^spine\.?005$/i.test(b.name)) : -1;
+  if (hi < 0) return own;
+  const sk = new THREE.Skeleton(own.bones, own.boneInverses), head = sk.bones[hi], inv = sk.boneInverses[hi], update = sk.update;
+  const face = new THREE.Vector3(), turn = new THREE.Matrix4(), M = new THREE.Matrix4(), toPivot = new THREE.Matrix4().makeTranslation(...fit.at), back = toPivot.clone().invert();
+  sk.update = function () {
+    update.call(this);
+    face.set(0, 0, 1).transformDirection(inv).transformDirection(head.matrixWorld);     // where the face looks
+    const a = hoodTilt(Math.asin(Math.max(-1, Math.min(1, -face.y))), fit.max);
+    if (a > 1e-3) M.fromArray(this.boneMatrices, hi * 16).multiply(toPivot).multiply(turn.makeRotationX(-a)).multiply(back).toArray(this.boneMatrices, hi * 16);
+  };
+  return sk;
+}
+
 class OutfitManager {
   constructor(hero) {
     this.hero = hero;
@@ -20962,7 +20990,7 @@ class OutfitManager {
       if (this.pending !== key) return this.current;     // a newer choice won
     }
     // take off the old one
-    for (const m of this.meshes || []) m.parent && m.parent.remove(m);
+    for (const m of this.meshes || []) { m.parent && m.parent.remove(m); if (m.skeleton !== body.skeleton) m.skeleton.dispose(); }   // (a hood has its own)
     this.meshes = []; this.mesh = null; this.hero.capeLegs = 0;
     body.geometry.setIndex(body.userData.fullIndex.clone());
     // arms and legs under cloth are pulled in slightly instead of being cut away
@@ -21001,7 +21029,7 @@ class OutfitManager {
         if (data.coversCheeks && !part.addon) sm.userData.coversCheeks = true;
         sm.castShadow = true; sm.receiveShadow = true; sm.frustumCulled = false;
         body.parent.add(sm);
-        sm.bind(body.skeleton, body.bindMatrix);
+        sm.bind(hoodSkeleton(body, part.file), body.bindMatrix);
         if (this.onWear) this.onWear(sm);
         try { this.tint(sm, part, key, data); } catch (e) { console.warn('outfit colours', e); }   // v0.7.214
         this.meshes.push(sm);
@@ -21062,7 +21090,7 @@ class OutfitManager {
   }
 }
 
-return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get COLOR_PARTS() { return COLOR_PARTS; }, get OUTFIT_PALETTE() { return OUTFIT_PALETTE; }, get paletteCss() { return paletteCss; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get HELMET_HEADS() { return HELMET_HEADS; }, get helmetHead() { return helmetHead; }, get OutfitManager() { return OutfitManager; } };
+return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get COLOR_PARTS() { return COLOR_PARTS; }, get OUTFIT_PALETTE() { return OUTFIT_PALETTE; }, get paletteCss() { return paletteCss; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get HELMET_HEADS() { return HELMET_HEADS; }, get helmetHead() { return helmetHead; }, get HOOD_TILT() { return HOOD_TILT; }, get hoodTilt() { return hoodTilt; }, get hoodSkeleton() { return hoodSkeleton; }, get OutfitManager() { return OutfitManager; } };
 })();
 
 // ===== app/view/diving-helmet.js
@@ -21923,7 +21951,7 @@ __M["app/view/puppet.js"] = (() => {
 // with its own copy of the skeleton, for creatures (Monk, Necromancer) and NPCs.
 
 
-const { refined, perVertex, helmetHead } = __M["app/view/outfits.js"];
+const { refined, perVertex, helmetHead, hoodSkeleton } = __M["app/view/outfits.js"];
 
 const src = { hero: null, outfits: null, pristine: null, body: null };
 const sanitize = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
@@ -21977,7 +22005,7 @@ function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': withou
           sm.castShadow = true; sm.frustumCulled = false;
           sm.userData.npcPart = pi;   // v0.7.321: which piece (for an NPC's own colours)
           body.parent.add(sm);
-          sm.bind(body.skeleton, body.bindMatrix);
+          sm.bind(hoodSkeleton(body, part.file), body.bindMatrix);
           const hm = helmetHead(body, part.file);   // v0.7.371: the head inside a Knight's helmet
           if (hm) body.parent.add(hm);
         }
