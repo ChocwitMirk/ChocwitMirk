@@ -19,7 +19,7 @@ function home(ctx, session, inv) {
   let bed = null;
   for (const area of W.areas.keys()) {
     const b = ctx.buildings?.bed(area, me);
-    if (b && !b.dead && (!bed || b.id > bed.b.id)) bed = { area, b };   // the newest one
+    if (b && !b.dead && (!bed || (b.home || 0) - (bed.b.home || 0) || b.id - bed.b.id) > 0) bed = { area, b };   // the one built or slept in last
   }
   if (bed) {
     const { x, y = 0, z, kind } = bed.b;

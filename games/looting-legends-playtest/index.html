@@ -16593,7 +16593,8 @@ class ServerNet extends Net {
     this.addr = serverAddress(ONLINE.server, location);
     this.ws = null; this.who = null;       // who: { token, characterId } we're logged in with
     this.arrived = false;                  // standing in the world, positions may be sent
-    this.seq = 0; this.fixSeq = 0; this.area = null; this.newArea = null;
+    this.seq = 0; this.fixSeq = 0; this.area = null;
+    this.asked = new Map(); this.tagged = false;      // questions waiting for an answer, by the message that asked; whether this server says what its answers are to
     this.clip = { n: 0, name: '', until: 0 };
     this.fxT = 0; this.fxN = 0; this.lag = 0;
     this.wild = new Map(); this.bodies = new Map();   // the server's creatures by nid, and the bodies of the dead
@@ -16670,7 +16671,7 @@ class ServerNet extends Net {
     this._forgetWild(); this.vitals = null; this.guardSent = 0;
     if (this.building) this.building.clear();
     this.ctx.plots(null); this.ctx.plants(null);
-    this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
+    this.myId = w.you; this.area = w.area; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
     let quiet = 0;      // twice in a row: after the page stood still, what the server sent meanwhile is read first
@@ -16706,7 +16707,7 @@ class ServerNet extends Net {
     this.arrived = false; this.early = [];
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     if (m.area !== this.area) this._forgetWild();
-    this.area = m.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = '';
+    this.area = m.area; this.fixSeq = this.seq; this.lastMove = '';
     try { await this.ctx.goArea(m.area, m.pos || {}); } catch (e) { console.error(e); this.lost(e.message); return; }
     if (this.ws !== ws) return;               // the connection went meanwhile: it's being made again
     this.arrived = true;
@@ -16778,7 +16779,7 @@ class ServerNet extends Net {
   }
   _send() { /* no peers */ }
   _to() { /* no peers */ }
-  sendTo() { /* party, player hits: with S34 and S35 */ }
+  sendTo() { /* no peers */ }
   sendAll(m) {
     if (m.t === 'emote') this._out({ t: 'emote', id: m.id });
     else if (m.t === 'ping' && this.party.mine()) this._out({ t: 'pin', x: m.x, y: m.y, z: m.z, kind: m.kind, ...(m.label && { label: String(m.label).slice(0, 30) }) });   // v0.7.430: your party sees your pings (`ping` itself is the connection's)
@@ -16786,9 +16787,6 @@ class ServerNet extends Net {
   _move(m) {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
-    if (m.a !== this.area && (!this.newArea || this.newArea.key !== m.a)) this.newArea = { key: m.a, t: now };
-    if (m.a === this.area) this.newArea = null;
-    else if (now - this.newArea.t > 4) { this.area = m.a; this.newArea = null; }   // the server let us go there
     const c = this.clip, live = now < c.until;
     const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
@@ -16829,7 +16827,7 @@ class ServerNet extends Net {
     if (m.t === 'pong') { this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
     if (TOLD_TO_ALL.has(m.t) && !this.replaying) { this.unshared(() => this._message(m)); return; }
-    if (!this.arrived) { if (this.early && this.early.length < 1000 && m.t !== 'st' && m.t !== 'cs') this.early.push(m); return; }
+    if (!this.arrived) { if (this.early && this.early.length < 20000 && m.t !== 'st' && m.t !== 'cs') this.early.push(m); return; }
     switch (m.t) {
       case 'st': this._states(m.p); break;
       case 'join': this._join(m); break;
@@ -16846,12 +16844,11 @@ class ServerNet extends Net {
       case 'stay': { const why = String(m.message || 'You can\'t go there.').slice(0, 200); if (this.trip) this.trip.end(why); else this.ctx.toast(why, 3); break; }
       case 'chat': this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
       case 'sys': {
-        const text = String(m.text || ''), asked = this.asked;
-        this._chatLine(null, text.slice(0, 300));
-        this.asked = null;
-        const answer = asked && performance.now() < asked.until;
-        if (this.ctx.toast && (m.kind === 'warn' || m.kind === 'note' || answer)) this.ctx.toast(text.slice(0, 300), text.length > 120 ? 4.5 : 3);
-        if (answer && (asked.always || m.kind !== 'warn')) asked.done(text);
+        const text = String(m.text || '').slice(0, 300), asked = this._answered(m.re);
+        this._chatLine(null, text);
+        if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
+        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, text.length > 120 ? 4.5 : 3);
+        if (asked && (asked.always || m.kind !== 'warn')) asked.done(text);
         break;
       }
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
@@ -16901,7 +16898,15 @@ class ServerNet extends Net {
   /** a request from another part of the game (net/server-build.js) */
   request(m) { return this.on && this._out(m); }
   /** a request answered in one `sys` line, which is shown on screen too; done() runs unless the answer is a refusal */
-  ask(m, done = () => {}, always = false) { if (this.request(m)) this.asked = { done, always, until: performance.now() + 4000 }; }   // always: warnings too
+  ask(m, done = () => {}, always = false) { if (this.request(m)) this.asked.set(m.t, { done, always, until: performance.now() + 4000 }); }   // always: warnings too
+  /** the question this line answers, if any. `re` names it, so that somebody joining the game just then isn't taken for the answer (L26) */
+  _answered(re) {
+    if (re) this.tagged = true;
+    else if (!this.tagged) re = [...this.asked.keys()].pop();      // a server from before `re`: the next line is the answer
+    const a = this.asked.get(re); if (!a) return null;
+    this.asked.delete(re);
+    return performance.now() < a.until ? a : null;
+  }
 
   // ------------------------------------------------------------------ the server's creatures and fights (C20)
   _forgetWild() {
@@ -17079,7 +17084,6 @@ class ServerNet extends Net {
     this.vitals = { hp: m.hp, maxHp: m.maxHp, mana: m.mana, maxMana: m.maxMana, xp: m.xp, level: m.level };
     this.ctx.stats(this.vitals, was);
   }
-  /** you died: the death screen first; the server has already put you somewhere safe (its messages wait until you get up) */
   /** another player died: they fall and lie where they were, though the server has already put them in their bed */
   _fell(m) {
     const rp = this.remotes.get(m.id), last = rp && rp.buf[rp.buf.length - 1]; if (!last || !rp.view.loaded || ![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) return;
@@ -17094,6 +17098,7 @@ class ServerNet extends Net {
     if (left) { this._dropRemote(rp.id); this._renderUi(); }
     return false;
   }
+  /** you died: the death screen first; the server has already put you somewhere safe (its messages wait until you get up) */
   async _died(m) {
     const ws = this.ws;
     this.arrived = false; this.early = [];
@@ -17169,7 +17174,7 @@ class ServerNet extends Net {
   _fix(m) {
     if (!(m.seq > this.fixSeq) || ![m.x, m.y, m.z].every(Number.isFinite)) return;   // about a move from before the last correction
     this.fixSeq = this.seq; this.lastMove = '';
-    this.newArea = null; this.ctx.fix(m, this.area);
+    this.ctx.fix(m, this.area);
   }
   update(dt) {
     super.update(dt);
@@ -17361,7 +17366,8 @@ class ServerItems {
     inv.give = () => { if (this.net.on) setTimeout(() => this.toast(NOT_YET, 2.4), 0); return false; };
     inv.takeOne = (i) => itemById(inv.L.bag[i]) || null;
     inv.dropFromBag = () => {}; inv.trimBag = () => 0; inv.mergeStacks = inv.fixAmmoSlots = () => {};
-    inv.unlockStar = (id) => { this.net._out({ t: 'star', id }); return 'Learning it…'; }; inv.spendPoint = () => false;
+    inv.unlockStar = (id) => { this.net._out({ t: 'star', id }); return 'Learning it…'; };
+    inv.spendPoint = () => { if (!(inv.L.points > 0)) return false; this.net.ask({ t: 'point' }); return true; };      // the answer says what your attack skill is now
     const changed = inv.changed;
     inv.changed = () => { this._restore(); changed.call(inv); };
   }
@@ -42557,6 +42563,9 @@ const clock = {
   },
   save() { this._saveT = 0; try { localStorage.setItem(KEY, JSON.stringify({ play: Math.round(this.play * 10) / 10 })); } catch (_) { /* storage off */ } },
   now() { return this.play; },
+  // the time of day and the weather: on a server everyone's the same (L26: the server's own clock), else played time and the nights you slept through
+  world: null,
+  day(offset) { return this.world ? this.world() : this.play + (offset || 0); },
   real() { return Date.now(); },
 };
 if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => clock.save());
@@ -42732,7 +42741,7 @@ class Sky {
   update(dt, S, camPos) {
     if (S.dayCycle !== false) {
       // the game's 3-hour day, on the play clock (it pauses while the game is closed)
-      const d = dayHour(clock.now() + (S.dayOffset || 0));
+      const d = dayHour(clock.day(S.dayOffset));
       this.hour = d.hour; this.phase = d.phase; this.phaseLeft = d.left; S.hour = this.hour;
     } else if (S.dayNight) { this.hour = (this.hour + (dt * 24) / (60 * Math.max(0.5, S.dayMinutes))) % 24; S.hour = this.hour; this.phase = null; }
     else { this.hour = S.hour ?? 12; this.phase = null; }
@@ -48800,7 +48809,7 @@ let waterFx = null;   // v0.7.142: view/water-fx.js
 function rainNow() {
   if (settings.data.rainOff) return 0;                       // developer: no rain
   if (settings.data.rain) return 1;                          // developer: rain now
-  return rainAt(clock.now() + (settings.data.dayOffset || 0));
+  return rainAt(clock.day(settings.data.dayOffset));
 }
 function updateWeather(dt) {
   if (!weather.view) weather.view = new RainView(scene);
@@ -53671,8 +53680,11 @@ function useHoe(it, held) {
   const r = first;
   if (held) combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] }); else swingTool(it);
   if (made > 1) hud.toast(`You dig ${made} farm plots.`, 1.2);
-  if (!seenTip('farm-plot')) hud.toast('A farm plot! Stand at it and press ' + npcs.talkKey() + ' to plant a crop from your backpack (a carrot, a potato, seeds…). Then water it.', 3.4);
+  farmPlotTip();
   return null;
+}
+function farmPlotTip() {
+  if (!seenTip('farm-plot')) hud.toast('A farm plot! Stand at it and press ' + npcs.talkKey() + ' to plant a crop from your backpack (a carrot, a potato, seeds…). Then water it.', 3.4);
 }
 function useWateringCan(it) {
   for (const d of [1.2, 2.0, 0.6]) {
@@ -54618,7 +54630,7 @@ function updateMirn(dt) {
 // ======================================================================================================
 // v0.7.156: dropping a whole backpack, your grave on the map, the Beacon spell and the phoenix's loot drop
 // ======================================================================================================
-const gameNow = () => clock.now() + (settings.data.dayOffset || 0);   // game time (s): the sky's clock, so a night's sleep counts
+const gameNow = () => clock.day(settings.data.dayOffset);   // game time (s): the sky's clock, so a night's sleep counts
 const PACK_DAYS = 7;                                                   // a dropped backpack with things in it lasts 7 game days
 const packLeft = (o) => Math.max(0, (o.until || 0) - gameNow());
 // ---- dropping the backpack you wear, with everything in it (inventory: shift-click / Y on the backpack slot)
@@ -55546,7 +55558,7 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   setHair: (o) => { settings.data.hair = { ...(settings.data.hair || { color: HAIR_COLORS[1] }), ...o }; settings.save(); refreshHair(); },
   // v0.7.141: weather for testing
   rain: (mode) => { settings.data.rain = mode === 'on'; settings.data.rainOff = mode === 'off'; settings.save(); },
-  weatherNote: () => { const t = clock.now() + (settings.data.dayOffset || 0), n = nextShower(t); return settings.data.rain ? 'Raining (forced on)' : settings.data.rainOff ? 'Rain is switched off' : weather.k > 0.01 ? 'Raining now' : n != null ? 'Next shower in ' + fmtTime(n) + ' of play' : 'No shower soon'; },
+  weatherNote: () => { const t = clock.day(settings.data.dayOffset), n = nextShower(t); return settings.data.rain ? 'Raining (forced on)' : settings.data.rainOff ? 'Rain is switched off' : weather.k > 0.01 ? 'Raining now' : n != null ? 'Next shower in ' + fmtTime(n) + ' of play' : 'No shower soon'; },
 };
 // v0.7.138 (owner: "a graphics adjust setting in the menu so people who dont have that good of a pc can still play")
 const gfx = new Graphics({ renderer, scene, camera, settings, creatures, springs, sun: () => sun, sky: () => sky, touch: TOUCH });
@@ -57474,6 +57486,7 @@ if (ONLINE) {
   };
   net.ctx.arrive = async (w, first) => {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
+    if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
     if (first) {
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
       if (c.name) localStorage.setItem('ll.playerName', String(c.name));
@@ -57513,7 +57526,7 @@ if (ONLINE) {
   // C20: the server runs the wild creatures, raids and fights: none of our own appear, and only what it says counts
   net.ctx.spawnWild = creatures.spawn.bind(creatures);
   creatures.spawn = () => new Promise(() => {});      // anything that would add one of ours just never gets it
-  raids.update = adventurers.update = () => {};
+  adventurers.update = () => {};
   // the server's raids in the game's own windows: the countdown, what a raider takes, and the report at the end
   let raidWarn = null;
   raids.update = () => {
@@ -57538,14 +57551,17 @@ if (ONLINE) {
     const v = net.vitals; if (!v || health.dead) return;
     health.max = v.maxHp; health.hp = Math.min(v.hp, v.maxHp); magic.max = v.maxMana; magic.mana = Math.min(v.mana, v.maxMana);
   }; }
+  // an ability point for every tenth level: the server has given it, and the game says so (Inventory.tenPoints)
+  const tens = (from, to, what) => { const n = Math.floor(to / 10) - Math.floor(from / 10); if (n > 0) inv.onSkillPoint(n, what + ' ' + Math.floor(to / 10) * 10); };
   net.ctx.stats = (v, was) => {
     inv.L.exp = v.xp; inv.changed();
     if (!was) return;
     if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
     if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(chestPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
-    if (v.level > was.level) inv.onLevelUp(v.level, was.level);
+    if (v.level > was.level) { inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
   };
   net.ctx.skillUp = (skill, level) => {
+    tens(level - 1, level, skill === 'magic' ? 'magic level' : SKILL_NAME[skill] || skill);
     if (skill === 'magic') { skillAdvanced(`You advanced to magic level ${level}.`, 2.2, 'magic_up'); return; }
     if (inv.L.skills && SKILL_NAME[skill]) inv.L.skills[skill] = level;
     skillAdvanced(`You advanced in ${SKILL_NAME[skill] || skill} (${level}).`, 2);
@@ -57680,6 +57696,16 @@ if (ONLINE) {
     for (const c of bodies) net.loot(c, (l) => lootWanted(l.id));
     return bodies.length > 0;
   };
+  // what the server gave you, on the screen as in single player. Several bodies at once come as several lines
+  { let words = '', until = 0; net.ctx.looted = (text, gold) => {
+    const now = performance.now();
+    words = now < until ? words + ' ' + text : text; until = now + 400;
+    hud.toast(words.slice(0, 300), 2.4);
+    if (gold > 0) { sfx.playCoins(gold); spellFx.text(chestPos(2.1), '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
+  }; }
+  underwaterGear = () => { if (areaKey === 'underwater' && fishing.mode) fishing.putAway(); };      // the server puts lights out, and what burns into your backpack
+  // a bed is home when you use it; the night is everyone's, so nobody sleeps it away
+  sleepIn = (bed) => { if (!stillInBattle('sleep')) net.request({ t: 'piece', op: 'sleep', id: bed.id }); };
   // ships and diving end in switchArea: online the server is asked first, and says where you arrive
   { const go = switchArea; switchArea = async (key, ...a) => {
     if (key === goingTo) return go(key, ...a);
@@ -57690,6 +57716,7 @@ if (ONLINE) {
   // farming: the server keeps the plots (`plots`) and does what the tools do; they grow here by the game's own rules
   {
     const farm = (op, more) => net.request({ t: 'farm', op, ...more }), yaw = (f = ctrl.facing) => ({ yaw: Math.atan2(Math.sin(f), Math.cos(f)) });
+    let tilled = -1e9;
     crops.save = rainOnCrops = () => {};
     Object.defineProperty(crops, 'can', { get: () => inv.data.can ?? 40, set: () => {} });
     net.ctx.plots = (m) => {
@@ -57701,6 +57728,7 @@ if (ONLINE) {
         P[id] = { id, x, z, crop: CROPS[crop] ? crop : 0, stage, grownMs, at: now, wetUntil: now + wetLeftMs, boost, owner: mine ? playerId() : null };
       }
       crops.sync();
+      if (performance.now() - tilled < 2000 && (m.add || []).some((p) => p[8] && !p[3])) { tilled = -1e9; farmPlotTip(); }
     };
     const context = farmContext;
     farmContext = (P) => { const p = crops.ahead(P, ctrl.facing); return p && !p.owner && (!p.crop || crops.ripe(p)) ? null : context(P); };   // someone else's plot
@@ -57711,7 +57739,7 @@ if (ONLINE) {
     };
     useHoe = (it, held) => {
       if (held) combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] }); else swingTool(it);
-      farm('till', yaw()); return null;
+      farm('till', yaw()); tilled = performance.now(); return null;
     };
     useWateringCan = (it) => {
       const a = aheadPoint(1);
@@ -57721,7 +57749,7 @@ if (ONLINE) {
     useScythe = (it) => { swingTool(it); farm('reap', yaw()); return null; };
     scytheSwing = (f) => {
       const w = inv.equipped('weapon');
-      if (w && TOOLS[w.id] === 'scythe' && crops.world.list(net.area, crops.now()).some((p) => crops.ripe(p) && Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z) < 2.6)) farm('reap', yaw(f));
+      if (w && TOOLS[w.id] === 'scythe' && crops.world.list(net.area, crops.now()).some((p) => crops.ripe(p) && Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z) < 2.6)) farm('reap', { ...yaw(f), swing: true });
     };
     let digT = 0;
     const dig = (it, op, wait) => { const t = performance.now(); if (t < digT) return null; digT = t + wait; swingTool(it); farm(op, yaw()); return null; };
@@ -57756,9 +57784,9 @@ if (ONLINE) {
     const { give, takeOne } = inv; inv.give = () => true; inv.takeOne = () => null;      // (shown gives and takes in the browser's own bag)
     try { shown(id, info); } finally { Object.assign(inv, { give, takeOne }); }
   }; }
-  const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
   // v0.7.413 (Freddy): N gave anybody god mode online, with flying until the server pulled them back. The server has no god mode, for admins either
   setGod = () => { hud.toast('There is no god mode online.', 2); if (menu.open) menu.render(); };
+  setLoadout = () => {};                              // the test gear of the U key: your things are the server's
   // teleporting (Lab, Teleport): only for the server's admins, as the chat command /goto. (Reassigned here, so single player keeps the originals.)
   teleportTo = async (v) => {
     const [key, id] = String(v).split('|'), place = AREAS[key] && placesOf(key).find((p) => p[0] === id);
@@ -57810,7 +57838,7 @@ if (ONLINE) {
       }
     };
     checkPets = refreshPets = petExp = petTry = () => {}; spawnPets = async () => {};
-    devGiveMount = async () => notYet('Giving mounts');
+    devGiveMount = async () => { hud.toast('Giving mounts isn\'t on this server yet.', 2.4); };
     mountTick = () => { if (mount) mountCheck(); };
     mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) ask('ride', c); };
     mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
@@ -57829,14 +57857,7 @@ if (ONLINE) {
   }
   net.building = __M["app/net/server-build.js"].serverBuild({ build, trees, net, toast: (m) => hud.toast(m, 2) });
   // runes: checked and drawn here as before; the server takes the rune and decides what it does
-  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon',
-    'cure', 'stealth', 'destroyfield', 'destroywall', 'disintegrate']);
-    useRune = () => {
-      fixRuneSel();
-      const r = RUNES[runes.sel];
-      if (r && r.kind !== 'blank' && runeCharges(r) && !SERVER_KINDS.has(r.kind)) { notYet(r.name); return; }
-      own();
-    };
+  {
     // attacking ends the Stealth rune, at the same moments as on the server
     { const hit = net.attack.bind(net); net.attack = (...a) => { endStealth(); return hit(...a); }; }
     spendRune = (r) => { const heal = r.kind === 'heal'; if (!['heal', 'cure', 'chameleon', 'stealth'].includes(r.kind)) endStealth(); net.rune(r.id, runeAim.creature, heal ? null : runeAim.point); };   // v0.7.427: in first person a healing rune heals the creature you aim at
@@ -57853,7 +57874,7 @@ if (ONLINE) {
     net.ctx.wall = (m) => { if (![m.x, m.z].every(Number.isFinite) || !(m.secs > 0)) return; clearWalls(m.x, m.z, 0.1, true); raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z); walls[walls.length - 1].until = performance.now() + m.secs * 1000; };   // by the clock: a slow computer's own count runs behind
   }
   // spells: the game checks and draws them as before; as one goes off the server is asked, and it decides damage, healing and mana
-  const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);   // the ones the server takes
+  const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);
   { const glow = applyBuff; applyBuff = () => {};     // haste, magic shield, protector and light start when the server says so
     net.ctx.buffed = (m) => {
       if (m.kind === 'poison') {
@@ -57870,7 +57891,6 @@ if (ONLINE) {
   healPlayer = () => 0;                               // `stats` brings the health (net.ctx.stats shows it)
   { const own = castSpell; castSpell = (slot) => {
     const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot, sp = SPELLS[id];
-    if (sp && sp.utility !== 'conjure' && !sp.buff && !UTILITY.has(sp.utility) && (sp.group === 'support' || sp.utility)) { notYet(sp.name); return; }
     const was = magic.cd[id], waiting = pendingCast;
     const ask = (target) => {
       if (sp.group === 'attack') endStealth();
@@ -57896,11 +57916,10 @@ if (ONLINE) {
     return out.sort((a, b) => b.time - a.time);
   };
   myNewestGrave = () => (inv.L.body && myGraves(inv.L.body.area)[0]) || null; }
-  // until the server runs the fights (S23), falling in one costs nothing: you get up where you are
-  onPlayerDeath = () => { hud.toast('You were knocked out.', 3); deathScreen(true); deathTimer = setTimeout(getUp, DEATH_SECS * 1000); };
+  // only the server says that you died (net.ctx.died). Should anything here ever bring you to nothing, you get up again
+  onPlayerDeath = getUp;
   net.ctx.fix = (m, area) => {
     if (area === areaKey) { stand(m.x, m.y, m.z, ctrl.facing); return; }
-    hud.toast('You can\'t go there on this server yet.', 3);
     goTo(area).then(() => stand(m.x, m.y, m.z, ctrl.facing)).catch((e) => net.lost(e.message));
   };
 }
@@ -61339,7 +61358,7 @@ function frameBody(now) {
   if (input.takeUiEdge('equip')) setLoadout(state.loadout + 1);
   if (input.takeUiEdge('outfit') && hero.loaded) cycleOutfit(1);
   if (input.takeUiEdge('inventory')) toggleInventory();
-  if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
+  if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) { if (!ONLINE) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); } else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
   if (input.takeUiEdge('god')) setGod(!state.god);
   // ---- hotkeys and the wheel: hold LB / a D-pad direction / Tab. Taps: LB quick heal, D-pad equip.
   // (v0.7.158: only the classic controller layout still uses the hotkey wheel; the standard layout and the keyboard use the paged wheels)

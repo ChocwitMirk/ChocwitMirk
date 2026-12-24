@@ -63,6 +63,15 @@ function star(session, msg, ctx) {
   session.send({ t: 'sys', kind: 'info', text: `You learned ${node ? node.name : msg.id}.` });
 }
 
+/** a level point for the attack skill, as the inventory's "Spend a level point" */
+function point(session, msg, ctx) {
+  if (!session.character || session.dead) return;
+  const inv = inventoryOf(ctx, session);
+  if (!(inv.L.points > 0)) { session.send({ t: 'sys', kind: 'warn', text: 'No skill points. Kill creatures to level up.' }); return; }
+  change(ctx, [session], () => { inv.spendPoint(); });
+  session.send({ t: 'sys', kind: 'info', text: `Attack skill ${inv.L.attackSkill}` });
+}
+
 // ---------- Professor Nullius and the MIRN ring
 
 const SMALL_STONE = 1294, SNOWBALL = 2111;
@@ -190,7 +199,7 @@ function card(session, { d }, ctx) {
   change(ctx, [session], () => { cardOf(inv).d = d; inv.changed(); });
 }
 
-export const messages = { star, card };
+export const messages = { star, point, card };
 
 export function tick(ctx) {   // the ring's charge runs down while it's worn (saved with the character's next save)
   const M = ctx.game['app/game/mirn.js'], dt = ctx.tick.dt;

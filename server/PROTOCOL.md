@@ -40,7 +40,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
-| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
+| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (the world's clock, in seconds: the time of day and the rain come from it, so they're the same for everyone), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
 | server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
 | client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay |
@@ -131,6 +131,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `craft` | `id?` (an item from the crafting bench's list) or `slot?` (`weapon`, `shield`, `head`, `body`, `legs`, `feet`: upgrade what's there) | At your own crafting bench: make a kit or the glider, or upgrade worn gear (+1 to +3, `upg` in `invset`). Answered in `sys` |
 | client → server | `train` | `station`: `melee`, `archery`, `spar` or `magic`; `on` (bool) | Start or stop training at a training yard's station (straw dummy, archery target, sparring dummy, mana crystal). You must stand at it and have training time. The server then trains you on its own clock until you step away, run out of time or change weapons, and answers in `sys` and `skill`. Training time and the trainers' trial are `train` in `invset` |
 | client → server | `star` | `id` (a star in `app/data/constellation.js`) | Learn this star of the skill tree (one ability point a rank). The change comes back in `invset`; a refusal as a `sys` warning |
+| client → server | `point` | – | Spend a level point (`points` in `invset`) on the attack skill, as the inventory's "Spend a level point". Answered in `sys` |
 | client → server | `card` | `d` (a design in `CARD_DESIGNS`) | Put this design on my calling card. The server counts its kills (`inv.data.card`: `k` creatures, `p` players, `d`); which designs you own follows from the counts |
 | client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` It parries again only 0.6 s after the last time, a blow of mine lowers it, and I walk at half speed behind it (L11). |
 | client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
@@ -198,7 +199,7 @@ number of backpack slots).
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `build` | `kind`, `tier`, `x`, `y`, `z`, `yaw` | Place this piece here |
-| client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
+| client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`, `sleep`), `id` | Do this with a piece of mine. `sleep` is a bed or sleeping bag within 3 m: it's my home from now on (where I wake up if I die in that area, and where the falcon goes). The night is everyone's, so it can't be slept away |
 | client → server | `gather` | `yaw`, `axe?` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me. `axe: true` when it was the axe tool (40200) and not a weapon, so its upgrades count |
 | client → server | `douse` | (nothing) | The water bucket: put out the burning building pieces within 4 m (anyone's). Refused in `sys` without a bucket or with nothing burning (S63) |
 | server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine, fire, burnt], ...]`, `gone: [id, ...]`, `hits?: [[id, damage], ...]` | Buildings came into view or changed, or went away. `fire`: it's burning now; `burnt`: charred (S63). `hits`: blows to show on pieces you see within 60 m; damage 0 means that it broke (its `gone` follows) |
@@ -225,7 +226,7 @@ number of backpack slots).
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`, `grave`), or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only); `milk` takes nothing | Use a farming tool, or do this with a plot. `mine` facing an ore or gem vein works the vein; `milk` milks the nearest cow with your milk pail; `grave` is the shovel: it digs the Lootalulu grave in front of you (S61), or else the sand there (S62) |
+| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`, `grave`), or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only), `swing?` (`reap` only); `milk` takes nothing | Use a farming tool, or do this with a plot. `mine` facing an ore or gem vein works the vein; `milk` milks the nearest cow with your milk pail; `grave` is the shovel: it digs the Lootalulu grave in front of you (S61), or else the sand there (S62) |
 | server → client | `plots` | `gone: [id, ...]`, `add: [[id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine], ...]` | Farm plots came into view or changed, or went away. Take away `gone` first |
 
 - The rules are the game's (`app/game/crops-core.js`), and a plot's `id` is its `plotId(x, z)`. `till` is the hoe, `reap` the scythe or a sickle,
@@ -239,6 +240,8 @@ number of backpack slots).
   An `id` you already have is that plot again.
 - The can's level is `can` in the `shared` part of `invset` (missing: a full basic can of 40).
 - `mine` is true when you may plant, harvest and clear it: your own plot, your party's, or one whose owner is gone. Anyone may water.
+- What a tool did is said in a `sys` note, as the game's own toasts ("Planted Carrot: about 2 hours while watered."). `reap` cuts the grass and ferns in reach too, unless `swing`: a blow with the scythe as a weapon.
+- Rain waters every plot. It rains by the world's clock (`time` in `welcome`), for everyone at once.
 - You can't dig in a protection zone or within 12 m of someone else's building. A refused `farm` gets a `sys` line with the reason.
 
 ### Parties (M3)
@@ -265,7 +268,7 @@ number of backpack slots).
 |---|---|---|---|
 | client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` (`pm` only: character name or id) | Say something |
 | server → client | `chat` | `ch`, `from`, `name`, `text` | Someone said something |
-| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`, `note`) | A message from the server. It goes in the chat; a warning, a note (news of a quest, say) and the answer to something you asked also show on the screen for a moment |
+| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`, `note`), `re?` (the `t` of your message that this answers), `gold?` (what the coins in this loot are worth) | A message from the server. It goes in the chat; `loot` (what you got), a warning, a note (news of a quest, say) and the answer to something you asked also show on the screen for a moment |
 | client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
 | server → client | `emote` | `from`, `id` | A nearby player played an emote |
 | client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage. `n` `shot` is an arrow, bolt, spear or stone in flight: `a` is `[look, from, velocity, gravity]`. `swing` is a move beginning, `[id in MOVES, aim up or down]`; `draw` a bow being drawn, `[seconds until fully drawn, aim]`, 0 when it's let down; `castFlash` and `strikeHit` the flash at the hand and where an elemental strike lands; `smoke` the puff of a fist. What a player's own missile does by itself on its way isn't sent |

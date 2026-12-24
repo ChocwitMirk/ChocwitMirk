@@ -62,7 +62,7 @@ async function base(ctx, p, until) {
 test('raids: the game\'s rules are the ones the server runs', () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
   assert.ok(page.includes("fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 40, weight: 1.5 },"));
-  assert.ok(page.includes('raids.update = adventurers.update = () => {};'), 'the page turns its own raids off online');
+  assert.match(page, /\n  raids\.update = \(\) => \{\n    if \(raidWarn/, 'the page turns its own raids off online');
 });
 
 test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => {

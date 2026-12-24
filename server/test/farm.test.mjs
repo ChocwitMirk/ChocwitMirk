@@ -48,7 +48,7 @@ test('what the tools do is still what the game\'s main script does', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
   const text = ['toolCells(kind)', 'useHoe(it, held)', 'useWateringCan(it)', 'useScythe(it)'].map((f) => { const at = page.indexOf(`\nfunction ${f} {`); assert.ok(at > 0, f); return page.slice(at, page.indexOf('\n}\n', at)); }).join('');
   const hash = crypto.createHash('sha256').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '')).digest('hex').slice(0, 16);
-  assert.equal(hash, 'e82c4e55852e814e', 'a farming tool in the game changed: change src/farm.mjs the same way if it needs it, then this number');
+  assert.equal(hash, '38f86113d99282af', 'a farming tool in the game changed: change src/farm.mjs the same way if it needs it, then this number');
 });
 
 test('dig, plant, water, wait, harvest, break up', async (t) => {
@@ -118,7 +118,7 @@ test('only you and your party can use your plots; anyone can water them', async 
   a.farm('plant', { id, item: CARROT });
   assert.equal(b.farm('water', { yaw: 0 }), undefined);
   s.clock.now += 2 * HOUR;
-  assert.equal(b.farm('reap', { yaw: 0 }), 'Nothing ripe within reach.');
+  assert.equal(b.farm('reap', { yaw: 0 }), 'Nothing ripe or grassy within reach.');
   s.ctx.party = { same: () => true };
   assert.equal(b.farm('reap', { yaw: 0 }), undefined);
   assert.ok(b.have(CARROT) > 3);
@@ -193,4 +193,43 @@ test('at most four actions a second', async (t) => {
   let answers = 0;
   for (let i = 0; i < 50; i++) { a.got.length = 0; farm.messages.farm(a, { t: 'farm', op: 'till', yaw: 0 }, s.ctx); answers += a.got.length; }
   assert.ok(answers <= 4, `${answers}`);
+});
+
+test('what a tool did is said, as the game says it (L26)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), { CROPS } = game['app/game/crops-core.js'];
+  const said = () => a.got.filter((m) => m.t === 'sys').map((m) => `${m.kind}: ${m.text}`);
+  a.give(PEAS, 1);
+  a.farm('till', { yaw: 0 }); const [[id]] = a.plots(); assert.deepEqual(said(), []);
+  a.farm('plant', { id, item: PEAS }); assert.deepEqual(said(), [`note: Planted ${CROPS[PEAS].name}: about ${CROPS[PEAS].grow} hours while watered.`]);
+  a.farm('water', { yaw: 0 }); assert.deepEqual(said(), ['note: Watered 1 plot for 6 hours · can 39/40']);
+  s.clock.now += 5.9 * HOUR; a.farm('water', { yaw: 0 }); s.clock.now += 5.9 * HOUR;
+  a.farm('harvest', { id }); assert.match(said().join(), /^loot: Harvested \d+ .*\. It will grow more .*\. Keep it watered\.$/);
+  const b = s.player('Bertil', { x: FIELD.x + 12, z: FIELD.z });
+  b.farm('till', { yaw: 0 }); const [bid] = b.plots().find((p) => p[8]); b.farm('clear', { id: bid });
+  assert.deepEqual(b.got.filter((m) => m.t === 'sys').map((m) => m.text), ['You break up the farm plot.']);
+});
+
+test('rain waters every plot, once a shower, and an abandoned plot still goes (L26)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), { showerOf, rainAt } = game['app/game/weather.js'], { DAY_SECS } = game['app/view/sky.js'], { WATER_MS } = game['app/game/crops-core.js'];
+  a.farm('till', { yaw: 0 }); const [[id]] = a.plots(), plot = () => s.ctx.crops.list('rookgaard').find((p) => p.id === id);
+  const rain = () => { do { s.ctx.tick.n++; } while (s.ctx.tick.n % 200); farm.tick(s.ctx); };
+  let n = Math.floor(s.clock.now / 1000 / DAY_SECS) + 1; while (!showerOf(n)) n++;
+  const S = showerOf(n);
+  s.clock.now = (S.start - 60) * 1000; assert.equal(rainAt(s.clock.now / 1000), 0); rain(); assert.equal(plot().wetUntil, 0);
+  s.clock.now = (S.start + 30) * 1000; rain(); assert.equal(plot().wetUntil, s.clock.now + WATER_MS);
+  const wet = plot().wetUntil, was = s.rows()[0].data; assert.equal(was.wetUntil, wet, 'saved');
+  s.clock.now += 60000; rain(); assert.equal(plot().wetUntil, wet, 'once is enough');
+  assert.equal(was.left, wet - WATER_MS, 'nobody has touched it since');
+  a.farm('water', { yaw: 0 }); assert.equal(s.rows()[0].data.left, undefined);
+});
+
+test('the scythe takes the grass and ferns along, but not as a weapon (L26)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), W = s.ctx.world.areas.get('rookgaard').world;
+  const fern = { id: 'fern', name: 'fern', give: [[90011, 2]], x: a.pos.x, y: a.pos.y, z: a.pos.z + 1, back: 0 }, stone = { ...fern, id: 'stone', name: 'stone' };
+  W.gatherables = [fern, stone];
+  assert.equal(a.farm('reap', { yaw: 0, swing: true }), 'Nothing ripe or grassy within reach.');
+  assert.equal(a.farm('reap', { yaw: 0 }), undefined);
+  assert.equal(a.have(90011), 2); assert.ok(fern.back > s.clock.now); assert.equal(stone.back, 0);
+  assert.deepEqual(a.got.find((m) => m.t === 'plants').down.length, 1);
+  assert.equal(a.farm('reap', { yaw: 0 }), 'Nothing ripe or grassy within reach.');
 });
