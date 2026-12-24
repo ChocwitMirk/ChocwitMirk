@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.141 (2026-12-23)
+
+- **L25** A server stopped by force loses and doubles nothing: a death, a shot and what raiders carry are each one save, and place, health and mana are saved every 5 seconds while they change. `test/crash.test.mjs` kills a real server to check. ([PR 620](https://github.com/ChocwitMirk/ChocwitMirk/pull/620))
+- Kyra's lava rocks have a new shape to walk into, the same as on the page. ([PR 612](https://github.com/ChocwitMirk/ChocwitMirk/pull/612))
+
 ## 0.0.140 (2026-12-23)
 
 - `CLASS_ROLE` in `app/sim/combat-rules.js`: what a class takes and blocks, how wands grow with magic level and bows with level. Blows between players do half (`PVP_SHARE`).
