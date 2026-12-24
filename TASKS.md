@@ -391,6 +391,13 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: "Recall all" says that no pet can hear you, and then they come** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: left both my pets on Lootalulu, went to the starter island, held E and chose "Recall all"
+  - What happened: "No pets of yours near enough to hear you." and right after it "2 pets from far away come to you." Both pets came ([F62](server/handoff/F62.md))
+  - What I expected: only the second message
+  - Class, level and place: Sorcerer, level 20, starter island, online (v0.7.486). The pets were given
+  - Browser and device: Chromium on Linux, no graphics card
+
 - **Bug: three ponds west of the dwarven city let you cast, but nothing ever bites** · for Tim (M11) · Tim (played by Claude), 2026-12-24
   - What I did: took out a fishing rod with worms and cast into the pond about 150 m west of the dwarven city (near -125 -60), five times
   - What happened: "Nothing bites. Try another spot." every time, after 25 seconds. The ponds near -179 0, -132 -56 and -120 0 are at most 0.45 m deep. The game lets you cast in 0.3 m of water, but a fish only comes in 0.5 m, so none ever does
