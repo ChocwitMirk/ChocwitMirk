@@ -50,7 +50,7 @@ function countGraphics() {
   const frames = window.__frames = [], raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (f) => raf((t) => {
     if (f.name !== 'frame') { f(t); return; }      // the game's own frame, not a menu's
-    const a = performance.now(), c = L.calls; f(t); frames.push([performance.now() - a, L.calls - c]);
+    const a = performance.now(), c = L.calls; f(t); if (L.calls > c) frames.push([performance.now() - a, L.calls - c]);      // on Low the game leaves out every other frame (30 a second)
   });
 }
 
