@@ -112,6 +112,37 @@ test('a talk you closed and open again starts over, with its first question', (t
   assert.equal(a.last.sail, 'hunt', 'his yes counts');
 });
 
+test('the captain hears you from the end of the dock, and sells a torch (L43)', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 10), island = ctx.world.get('island').world;
+  a.area = 'island';
+  const docks = island.boxes.filter((b) => b.tag === 'dock');
+  assert.equal(docks.length, 2);
+  for (const [i, D] of docks.entries()) {
+    // the end by the boat: the far side of the island's dock, the near side of the Hunting Island's
+    const end = i ? D.min[2] + 0.5 : D.max[2] - 0.5;
+    for (const x of [(D.min[0] + D.max[0]) / 2, D.max[0] - 0.3]) {
+      a.pos = { x, y: D.max[1], z: end };
+      a.to('Captain Seahorse', { say: 'hi', open: true });
+      assert.ok(a.last.choices?.length, `dock ${i}, ${x}: ${a.last.text}`);
+    }
+  }
+  a.to('Captain Seahorse', { buy: { item: 2050 } });
+  assert.equal(a.inv.bagIndex(2050) >= 0, true); assert.equal(a.inv.gold, 8);
+  // the boat takes you from wherever he still hears you
+  const at = npcsIn(ctx, 'island').get('Captain Seahorse'), boat = ctx.world.get('island').jumps.find((j) => j.boat === 'hunt');
+  a.pos = { x: at.x - 9.2, y: at.y, z: at.z }; a.got.length = 0; ctx.tick.n = 5; tick(ctx); assert.equal(a.got.length, 0, 'still talking');
+  assert.ok(ctx.world.way('island', a.pos, boat.b), 'and he can sail');
+  a.pos = { ...a.pos, x: at.x - 9.5 }; tick(ctx); assert.equal(a.got[0].end, true, 'too far');
+  a.pos = { ...a.pos, x: at.x - 8 }; assert.match(a.to('Captain Seahorse', 'hi'), /Go closer/);
+});
+
+test('the two shops the page names sell torches, and nobody buys them back', () => {
+  for (const [name, n] of Object.entries(NPCS)) for (const r of n.sellList || []) assert.ok(r.item !== 2050, name);
+  for (const name of ['Captain Seahorse', 'Fickle']) assert.ok(NPCS[name].shopList.some((r) => r.item === 2050 && r.price === 2), name);
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  assert.match(page, /Captain Seahorse sells them at his boat/); assert.match(page, /Fickle in the dwarven city sells them/);
+});
+
 test('two players talk to the same NPC without mixing up', (t) => {
   const { player } = server(t), a = player('Anna', 500), b = player('Bertil', 500);
   for (const p of [a, b]) { p.goTo('Paulie'); p.to('Paulie', 'hi'); }
