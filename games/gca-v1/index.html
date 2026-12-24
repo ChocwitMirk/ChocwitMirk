@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.113</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.114</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -244,6 +244,9 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #gca-hitmark.show { opacity: 1; transform: scale(1); transition: opacity .05s linear, transform .08s ease-out; }
 #gca-hitmark.head.show { transform: scale(1.12); }
 #gca-hitmark.kill.show { transform: scale(1.28) rotate(8deg); }
+/* v1.0.114: aiming in first person leaves a small red dot over the sights; no crosshair while you sprint */
+#gca-gun-cross.fpads i:not(.dot), #gca-gun-cross.run i { opacity: 0; }
+#gca-gun-cross.fpads .dot { width: 4px; height: 4px; left: -2px; top: -2px; background: #ff3b30; box-shadow: 0 0 4px rgba(255,40,30,.8); }
 #gca-gun-cross.tps .t, #gca-gun-cross.tps .b, #gca-gun-cross.tps .l, #gca-gun-cross.tps .r { opacity: .15; }
 #gca-gun-cross.tps.ads .dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: #fff; box-shadow: 0 0 0 1px #111, 0 0 6px #fff8; }
 #gca-ammo { font: 800 26px/1.05 Impact, "Arial Black", sans-serif; letter-spacing: .05em; text-align: right; padding: 8px 12px 7px; background: rgba(12,10,20,.42); border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,228,180,.18); }
@@ -33993,7 +33996,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.113';   // v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
+const VERSION = '1.0.114';   // v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38461,114 +38464,149 @@ function releaseCityModel(group){
   group.traverse(o=>{if(o.geometry)resources.add(o.geometry);for(const m of [].concat(o.material||[])){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v);}});
   resources.forEach(v=>v.dispose());
 }
-// v1.0.112: stylized GCA V1 weapons, built in the gun frame (grip at the origin, +Z muzzle, +Y up).
+// v1.0.112: stylized GCA V1 weapons, built in the gun frame (grip at the origin, +Z muzzle, +Y up; the gun's right side is -X).
+// v1.0.114 (owner: "stuff with the weapons and things that need cleaned up"): rebuilt from side outlines instead of plain boxes, at
+// real size, with nothing standing above the sight line, so aiming looks over the sights and not into the stock. sight = the point
+// your eye lines up with; muzzle / sight / fore are in the gun's own units (scale them with the gun).
 function gcaMakeGun(id) {
-  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .46, metalness: .16, emissive: c, emissiveIntensity: .06 }, o || {}));
-  const metal = M(0xc5ced8, { metalness: .78, roughness: .28, emissiveIntensity: .04 });
-  const dark = M(0x4a5562, { metalness: .42, roughness: .38 });
-  const poly = M(0x5b6774, { roughness: .58, metalness: .08 });
-  const wood = M(0xd49255, { roughness: .52, metalness: .04 });
-  const rubber = M(0x2a2e34, { roughness: .84, metalness: .04, emissiveIntensity: .02 });
-  const add = (g, geo, m, x, y, z, rx, ry, rz) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); if (rx) me.rotation.x = rx; if (ry) me.rotation.y = ry; if (rz) me.rotation.z = rz; me.castShadow = true; g.add(me); return me; };
-  const box = (g, m, w, h, d, x, y, z, rx) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z, rx);
-  const cyl = (g, m, r, len, x, y, z, rx) => add(g, new THREE.CylinderGeometry(r, r * 1.04, len, 12), m, x, y, z, rx == null ? Math.PI / 2 : rx);
-  const sights = (g, y, zRear, zFront, col) => { box(g, col, .004, .016, .01, -.008, y, zRear); box(g, col, .004, .016, .01, .008, y, zRear); box(g, col, .004, .014, .008, 0, y - .002, zFront); };
+  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .46, metalness: .16, emissive: c, emissiveIntensity: .05 }, o || {}));
+  const metal = M(0xaab4bf, { metalness: .7, roughness: .3, emissiveIntensity: .04 });
+  const dark = M(0x3b444f, { metalness: .4, roughness: .42 });
+  const poly = M(0x525d69, { roughness: .6, metalness: .08 });
+  const wood = M(0xb8753a, { roughness: .55, metalness: .03 });
+  const rubber = M(0x24282e, { roughness: .84, metalness: .04, emissiveIntensity: .02 });
+  const accent = M(...({
+    glock: [0x2ec4b6, { roughness: .38 }], 'desert-eagle': [0xf0c14a, { metalness: .72, roughness: .26 }],
+    tactical: [0xff9f1c, { roughness: .38 }], ak: [0xe8590c, { roughness: .45 }], m4: [0x4dabf7, { roughness: .38 }],
+    rifle: [0x69db7c, { roughness: .42 }], shotgun: [0xff6b6b, { roughness: .42 }], 'auto-shotgun': [0xda77f2, { roughness: .4 }],
+    sniper: [0x74c0fc, { roughness: .32 }], launcher: [0x8ce99a, { roughness: .42 }]
+  }[id] || [0xf2b53a]));
   const root = new THREE.Group(); root.name = 'gca gun ' + id;
   const body = new THREE.Group(); root.add(body);
-  const accent = {
-    glock: M(0x2ec4b6, { roughness: .38 }), 'desert-eagle': M(0xf0c14a, { metalness: .72, roughness: .26 }),
-    tactical: M(0xff9f1c, { roughness: .38 }), ak: M(0xff6b35, { roughness: .48 }), m4: M(0x4dabf7, { roughness: .38 }),
-    rifle: M(0x69db7c, { roughness: .42 }), shotgun: M(0xff6b6b, { roughness: .42 }), 'auto-shotgun': M(0xda77f2, { roughness: .4 }),
-    sniper: M(0x74c0fc, { roughness: .32 }), launcher: M(0x8ce99a, { roughness: .42 }), paintball: M(0x39d353)
-  }[id] || M(0xf2b53a);
+  const add = (g, geo, m, x, y, z, rx, ry, rz) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); if (rx) me.rotation.x = rx; if (ry) me.rotation.y = ry; if (rz) me.rotation.z = rz; g.add(me); return me; };
+  const box = (g, m, w, h, d, x, y, z, rx) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z, rx);
+  const cyl = (g, m, r, len, x, y, z, r2) => add(g, new THREE.CylinderGeometry(r2 ?? r, r, len, 16), m, x, y, z, Math.PI / 2);   // along the barrel; r2 = the muzzle end
+  // a part cut from its side outline ([z, y] points), w wide, with softened edges
+  const cut = (g, m, w, pts, x = 0) => {
+    const b = Math.min(.004, w * .2), geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), { depth: w - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2 });
+    geo.translate(0, 0, b - w / 2); geo.rotateY(-Math.PI / 2);
+    return add(g, geo, m, x, 0, 0);
+  };
+  const grip = (m, w = .03) => cut(body, m, w, [[-.034, .046], [.014, .046], [.008, .01], [-.004, -.06], [-.046, -.056], [-.036, -.006]]);
+  const trigger = () => { add(body, new THREE.TorusGeometry(.019, .003, 6, 14, Math.PI), dark, 0, .038, .036, Math.PI, Math.PI / 2); box(body, metal, .005, .02, .005, 0, .03, .03, -.25); };
+  const post = (g, z, y0, y1) => { box(g, dark, .012, .006, .014, 0, y0 + .003, z); box(g, dark, .003, y1 - y0, .004, 0, (y0 + y1) / 2, z); box(g, accent, .0045, .006, .005, 0, y1 - .003, z); };
+  const notch = (g, z, y0, y1) => { box(g, dark, .022, .005, .01, 0, y0 + .0025, z); for (const s of [-1, 1]) box(g, dark, .006, y1 - y0, .008, s * .008, (y0 + y1) / 2, z); };
+  const scope = (y, z, len, r) => {
+    cyl(body, dark, r * .62, len, 0, y, z); cyl(body, dark, r * .62, len * .22, 0, y, z + len * .5, r); cyl(body, dark, r, len * .16, 0, y, z + len * .68); cyl(body, dark, r * .85, len * .2, 0, y, z - len * .5);
+    add(body, new THREE.CircleGeometry(r * .86, 18), M(0x9bd7ff, { metalness: .3, roughness: .1, emissiveIntensity: .25 }), 0, y, z + len * .765);
+    add(body, new THREE.TorusGeometry(r * .95, r * .12, 8, 20), accent, 0, y, z + len * .75);
+    cyl(body, dark, .008, .018, 0, y + r * .75, z).rotation.x = 0; for (const s of [-.28, .28]) box(body, metal, .014, y - .086, .012, 0, (y + .078) / 2 - r * .3, z + len * s);
+  };
   let muzzle = new THREE.Vector3(0, .07, .22), sight = new THREE.Vector3(0, .11, -.02), fore = null;
-  let mag = null, slide = null, bolt = null, pump = null;
+  let mag = null, slide = null, bolt = null, pump = null, rocket = null;
   if (id === 'glock' || id === 'desert-eagle') {
-    const big = id === 'desert-eagle' ? 1.18 : 1;
-    const slideG = new THREE.Group(); body.add(slideG); slide = slideG;
-    box(slideG, id === 'desert-eagle' ? accent : dark, .032 * big, .034 * big, .19 * big, 0, .076, .05 * big);
-    box(slideG, metal, .028 * big, .01, .046 * big, 0, .096, .11 * big);
-    for (let i = 0; i < 4; i++) box(slideG, rubber, .033 * big, .02, .006, 0, .078, -.02 + i * .012);
-    cyl(slideG, metal, .008 * big, .055 * big, 0, .07, .165 * big);
-    box(body, poly, .028 * big, .105 * big, .04 * big, 0, .008, -.01, -.26);
-    box(body, rubber, .026 * big, .018, .046, 0, -.042, -.018);
-    add(body, new THREE.TorusGeometry(.017, .0035, 6, 12, Math.PI), dark, 0, .026, .028, 0, Math.PI / 2);
-    mag = box(body, dark, .02 * big, .068 * big, .028 * big, 0, -.022, -.008);
-    sights(slideG, .102, -.028, .14 * big, accent);
-    muzzle = new THREE.Vector3(0, .07, .20 * big); sight = new THREE.Vector3(0, .108, -.028); fore = new THREE.Vector3(.018, .02, .045);
+    const big = id === 'desert-eagle', L = big ? .19 : .135, H = big ? .1 : .092;
+    slide = new THREE.Group(); body.add(slide);
+    if (big) {
+      cut(slide, accent, .03, [[-.052, .058], [-.05, H], [.06, H], [.075, .086], [.075, .058]]);
+      cut(body, accent, .026, [[.076, .056], [.076, .09], [L, .09], [L, .066], [L - .014, .056]]); box(body, dark, .012, .006, L - .09, 0, .092, .076 + (L - .076) / 2);
+    } else { cut(slide, dark, .027, [[-.046, .056], [-.046, H - .004], [-.042, H], [L - .008, H], [L, H - .008], [L, .056]]); box(slide, metal, .0275, .013, .034, 0, .083, .045); }
+    for (let i = 0; i < 5; i++) box(slide, rubber, big ? .0308 : .0278, .022, .0028, 0, .076, -.04 + i * .0065);
+    cyl(body, metal, big ? .0085 : .0065, .02, 0, .075, L - .004); cyl(body, rubber, big ? .0062 : .0046, .003, 0, .075, L + .0065);
+    cut(body, big ? dark : poly, .024, [[-.044, .044], [-.05, .058], [L - .008, .058], [L - .008, .046], [.06, .042], [.05, .034], [-.03, .034]]);
+    grip(big ? rubber : poly, big ? .032 : .029); box(body, accent, .0245, .004, .05, 0, .051, .085); trigger();
+    mag = box(body, big ? metal : dark, .024, .012, .044, 0, -.062, -.026, -.1);
+    notch(slide, -.04, H - .002, H + .009); post(big ? body : slide, L - .014, big ? .092 : H - .002, H + .009);
+    muzzle = new THREE.Vector3(0, .075, L + .01); sight = new THREE.Vector3(0, H + .009, -.04);
   } else if (id === 'tactical') {
-    box(body, poly, .046, .064, .26, 0, .068, .07);
-    box(body, dark, .042, .046, .15, 0, .072, .27);
-    for (let i = 0; i < 5; i++) box(body, rubber, .044, .008, .012, 0, .098, .2 + i * .022);
-    cyl(body, metal, .011, .15, 0, .076, .41);
-    box(body, rubber, .026, .105, .038, 0, .0, -.018, -.22);
-    mag = box(body, dark, .026, .125, .042, 0, -.018, .055);
-    box(body, poly, .028, .036, .13, 0, .052, -.15);
-    box(body, accent, .048, .01, .07, 0, .104, .09);
-    sights(body, .118, -.01, .34, accent);
-    const boltG = new THREE.Group(); body.add(boltG); bolt = boltG; box(boltG, metal, .01, .016, .046, .028, .088, .035);
-    muzzle = new THREE.Vector3(0, .076, .49); sight = new THREE.Vector3(0, .122, -.01); fore = new THREE.Vector3(0, .038, .21);
-  } else if (id === 'ak' || id === 'm4' || id === 'rifle' || id === 'sniper') {
-    const woodGun = id === 'ak' || id === 'rifle' || id === 'sniper';
-    const len = id === 'sniper' ? .9 : id === 'rifle' ? .82 : .74;
-    box(body, dark, .044, .064, .28, 0, .068, .07);
-    box(body, woodGun ? wood : poly, .046, .07, .20, 0, .052, -.15);
-    box(body, woodGun ? wood : poly, .05, .055, .04, 0, .05, -.26);
-    box(body, rubber, .028, .105, .038, 0, .0, -.008, -.22);
-    cyl(body, metal, id === 'sniper' ? .01 : .012, len * .4, 0, .076, .27 + len * .12);
-    box(body, woodGun ? wood : poly, .042, .046, .18, 0, .052, .25);
-    for (let i = 0; i < 4; i++) box(body, rubber, .044, .007, .01, 0, .078, .18 + i * .028);
-    mag = box(body, id === 'ak' ? accent : dark, .028, id === 'ak' ? .135 : .115, .046, 0, -.014, .065, id === 'ak' ? .2 : 0);
-    box(body, accent, .018, .016, .05, 0, .108, .015);
-    if (id === 'm4') { box(body, dark, .018, .036, .11, 0, .118, .03); box(body, accent, .026, .008, .036, 0, .14, .03); sights(body, .148, .0, .42, accent); }
-    if (id === 'sniper' || id === 'rifle') {
-      cyl(body, dark, .02, .15, 0, .124, .05);
-      add(body, new THREE.CylinderGeometry(.024, .024, .018, 12), accent, 0, .124, .13, Math.PI / 2);
-      add(body, new THREE.CylinderGeometry(.024, .024, .018, 12), metal, 0, .124, -.02, Math.PI / 2);
-      box(body, metal, .006, .03, .006, 0, .09, .22);
-    } else if (id !== 'm4') sights(body, .118, -.03, .44, accent);
-    const boltG = new THREE.Group(); body.add(boltG); bolt = boltG; box(boltG, metal, .012, .014, .055, .028, .086, .045);
-    muzzle = new THREE.Vector3(0, .076, len * .6); sight = new THREE.Vector3(0, id === 'm4' ? .148 : id === 'sniper' || id === 'rifle' ? .124 : .122, id === 'sniper' || id === 'rifle' ? .02 : -.02);
-    fore = new THREE.Vector3(0, .028, .23);
-  } else if (id === 'shotgun' || id === 'auto-shotgun') {
-    box(body, dark, .046, .064, .26, 0, .068, .05);
-    box(body, wood, .044, .074, .22, 0, .048, -.15);
-    box(body, rubber, .028, .105, .038, 0, .0, -.016, -.2);
-    cyl(body, metal, .015, .4, 0, .08, .35);
-    cyl(body, dark, .011, .32, 0, .05, .31);
-    const pumpG = new THREE.Group(); body.add(pumpG); pump = pumpG; box(pumpG, wood, .046, .042, .11, 0, .048, .21);
-    if (id === 'auto-shotgun') { mag = box(body, accent, .032, .115, .055, 0, -.018, .075); box(body, poly, .046, .046, .15, 0, .068, .27); }
-    sights(body, .112, -.02, .52, accent);
-    muzzle = new THREE.Vector3(0, .08, .56); sight = new THREE.Vector3(0, .116, -.02); fore = new THREE.Vector3(0, .028, .21);
+    cut(body, dark, .036, [[-.085, .036], [-.09, .05], [-.09, .086], [.17, .086], [.17, .052], [.14, .046], [.13, .034]]);
+    cut(body, poly, .034, [[.165, .05], [.165, .084], [.275, .082], [.275, .056], [.26, .05]]);
+    for (let i = 0; i < 4; i++) box(body, rubber, .0345, .01, .012, 0, .07, .185 + i * .024);
+    cyl(body, metal, .008, .05, 0, .07, .295); cyl(body, dark, .012, .035, 0, .07, .325); box(body, accent, .0365, .006, .12, 0, .058, .05);
+    for (const y of [.074, .046]) cyl(body, metal, .0045, .15, 0, y, -.16); cut(body, rubber, .026, [[-.232, .084], [-.244, .084], [-.248, -.014], [-.236, -.014]]);
+    grip(rubber); trigger(); mag = new THREE.Group(); body.add(mag); cut(mag, dark, .022, [[.078, .04], [.112, .04], [.128, -.115], [.094, -.12]]); box(mag, accent, .025, .008, .04, 0, -.12, .112, .1);
+    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .016, .008, .012, -.022, .076, .1);
+    notch(body, -.05, .086, .106); post(body, .255, .082, .106);
+    muzzle = new THREE.Vector3(0, .07, .345); sight = new THREE.Vector3(0, .106, -.05); fore = new THREE.Vector3(0, .046, .215);
+  } else if (id === 'ak') {
+    cut(body, dark, .034, [[-.1, .036], [-.104, .07], [-.092, .086], [.12, .09], [.15, .08], [.15, .036]]);
+    cut(body, wood, .032, [[-.098, .074], [-.31, .066], [-.318, -.042], [-.302, -.046], [-.17, .022], [-.098, .038]]); cut(body, rubber, .033, [[-.309, .067], [-.32, .067], [-.328, -.043], [-.317, -.043]]);
+    cut(body, wood, .038, [[.15, .04], [.15, .072], [.33, .07], [.335, .05], [.32, .042]]); cyl(body, wood, .013, .15, 0, .088, .235); cyl(body, metal, .0075, .13, 0, .088, .37);
+    cyl(body, metal, .0085, .2, 0, .064, .42); cyl(body, dark, .012, .04, 0, .064, .53, .014); cut(body, dark, .014, [[.425, .056], [.455, .056], [.452, .1], [.434, .1]]);
+    grip(wood, .028); trigger(); mag = new THREE.Group(); body.add(mag);
+    cut(mag, accent, .024, [[.056, .042], [.112, .042], [.12, -.01], [.136, -.06], [.165, -.112], [.112, -.138], [.084, -.086], [.066, -.03]]);
+    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .018, .008, .01, -.024, .074, .07); box(body, metal, .002, .014, .06, -.0175, .074, .05);
+    box(body, dark, .03, .014, .04, 0, .09, .145); notch(body, .135, .094, .112); post(body, .443, .098, .112);
+    muzzle = new THREE.Vector3(0, .064, .552); sight = new THREE.Vector3(0, .112, .135); fore = new THREE.Vector3(0, .034, .24);
+  } else if (id === 'm4') {
+    cut(body, dark, .034, [[-.09, .036], [-.1, .056], [-.1, .086], [.14, .086], [.14, .046], [.12, .034]]);
+    cyl(body, metal, .0125, .13, 0, .07, -.16); cut(body, poly, .03, [[-.165, .086], [-.296, .086], [-.302, -.034], [-.282, -.034], [-.2, .04], [-.165, .05]]); cut(body, rubber, .031, [[-.295, .087], [-.304, .087], [-.31, -.035], [-.301, -.035]]);
+    cut(body, poly, .04, [[.14, .046], [.14, .084], [.35, .084], [.35, .054], [.34, .046]]); box(body, dark, .016, .006, .44, 0, .089, .125);
+    for (let i = 0; i < 5; i++) box(body, rubber, .0405, .009, .022, 0, .066, .17 + i * .036);
+    for (let i = 0; i < 14; i++) box(body, rubber, .0165, .003, .005, 0, .0925, -.08 + i * .031);
+    cyl(body, metal, .0075, .13, 0, .066, .41); cyl(body, dark, .0115, .045, 0, .066, .49); cut(body, dark, .012, [[.355, .06], [.385, .06], [.38, .094], [.362, .094]]);
+    grip(rubber); trigger(); mag = new THREE.Group(); body.add(mag); cut(mag, accent, .023, [[.052, .04], [.11, .04], [.118, -.03], [.136, -.1], [.08, -.112], [.062, -.035]]);
+    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .03, .006, .012, 0, .084, -.098); box(body, metal, .002, .014, .05, -.0175, .068, .05);
+    // the red dot sight: an open tube you look through
+    box(body, dark, .02, .012, .046, 0, .096, .045); const tube = add(body, new THREE.CylinderGeometry(.019, .019, .05, 24, 1, true), dark, 0, .121, .045, Math.PI / 2); tube.material = dark.clone(); tube.material.side = THREE.DoubleSide;
+    for (const z of [.02, .07]) add(body, new THREE.TorusGeometry(.019, .0022, 8, 24), z > .05 ? accent : dark, 0, .121, z);
+    muzzle = new THREE.Vector3(0, .066, .515); sight = new THREE.Vector3(0, .121, .02); fore = new THREE.Vector3(0, .038, .25);
+  } else if (id === 'rifle') {
+    cut(body, wood, .034, [[-.33, .066], [-.338, -.052], [-.31, -.054], [-.15, .012], [-.07, -.004], [-.052, -.052], [-.012, -.056], [.008, .012], [.05, .032], [.33, .046], [.34, .066], [-.09, .068], [-.14, .054]]);
+    cut(body, rubber, .035, [[-.329, .067], [-.34, .067], [-.35, -.053], [-.337, -.053]]); cyl(body, metal, .016, .2, 0, .076, .04); cyl(body, metal, .0115, .44, 0, .076, .35, .008);
+    cyl(body, accent, .0125, .012, 0, .076, .345); trigger(); mag = box(body, dark, .022, .022, .06, 0, .03, .075);
+    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .011, .05, 0, .076, -.075); box(bolt, metal, .034, .007, .007, -.024, .068, -.045); add(bolt, new THREE.SphereGeometry(.009, 12, 8), metal, -.044, .064, -.045);
+    scope(.121, .05, .17, .02);
+    muzzle = new THREE.Vector3(0, .076, .575); sight = new THREE.Vector3(0, .121, -.05); fore = new THREE.Vector3(0, .026, .22);
+  } else if (id === 'sniper') {
+    cut(body, poly, .036, [[-.1, .036], [-.1, .078], [.16, .078], [.36, .074], [.37, .056], [.34, .044], [.16, .034]]);
+    cut(body, poly, .032, [[-.098, .074], [-.15, .07], [-.16, .084], [-.27, .084], [-.28, .07], [-.34, .07], [-.346, -.05], [-.326, -.052], [-.25, -.01], [-.24, .034], [-.15, .034], [-.098, .04]]); cut(body, rubber, .033, [[-.338, .072], [-.35, .072], [-.357, -.052], [-.344, -.052]]);
+    cyl(body, metal, .017, .24, 0, .086, .03); cyl(body, metal, .013, .44, 0, .086, .36, .0105); cyl(body, dark, .017, .06, 0, .086, .6); for (const z of [.588, .608]) box(body, rubber, .036, .01, .008, 0, .086, z);
+    for (const s of [-1, 1]) { const leg = cyl(body, metal, .005, .16, s * .016, .036, .25); leg.rotation.x = Math.PI / 2 - .04; }   // the bipod, folded back
+    box(body, accent, .0365, .006, .16, 0, .058, .08); grip(rubber); trigger(); mag = cut(body, dark, .024, [[.066, .04], [.13, .04], [.13, -.03], [.068, -.034]]);
+    bolt = new THREE.Group(); body.add(bolt); cyl(bolt, metal, .012, .05, 0, .086, -.1); box(bolt, metal, .036, .007, .007, -.026, .078, -.066); add(bolt, new THREE.SphereGeometry(.01, 12, 8), metal, -.047, .073, -.066);
+    scope(.138, .05, .22, .025);
+    muzzle = new THREE.Vector3(0, .086, .635); sight = new THREE.Vector3(0, .138, -.07); fore = new THREE.Vector3(0, .032, .24);
+  } else if (id === 'shotgun') {
+    cut(body, dark, .036, [[-.09, .036], [-.1, .06], [-.08, .092], [.12, .092], [.13, .08], [.13, .034]]);
+    cut(body, wood, .034, [[-.092, .068], [-.15, .05], [-.31, .024], [-.318, -.068], [-.3, -.07], [-.15, -.004], [-.08, -.002], [-.06, -.05], [-.016, -.056], [.008, .012], [.012, .038], [-.092, .04]]); cut(body, rubber, .035, [[-.309, .025], [-.321, .025], [-.33, -.069], [-.317, -.069]]);
+    cyl(body, metal, .0125, .43, 0, .08, .34); cyl(body, rubber, .0095, .003, 0, .08, .556); cyl(body, dark, .0105, .33, 0, .052, .29); cyl(body, metal, .012, .012, 0, .052, .458); box(body, metal, .018, .04, .008, 0, .068, .44);
+    pump = new THREE.Group(); body.add(pump); cut(pump, wood, .042, [[.2, .034], [.2, .066], [.335, .066], [.335, .04], [.325, .034]]); for (let i = 0; i < 6; i++) box(pump, rubber, .0425, .016, .004, 0, .05, .22 + i * .019);
+    trigger(); box(body, rubber, .002, .018, .05, -.0185, .072, .06); for (let i = 0; i < 4; i++) { cyl(body, accent, .0075, .036, .025, .066, -.005 + i * .02).rotation.x = 0; cyl(body, M(0xf0c14a, { metalness: .7 }), .0077, .008, .025, .051, -.005 + i * .02).rotation.x = 0; }
+    box(body, dark, .008, .004, .4, 0, .0945, .35); box(body, dark, .004, .006, .006, 0, .098, .545); add(body, new THREE.SphereGeometry(.004, 10, 8), accent, 0, .102, .545);
+    muzzle = new THREE.Vector3(0, .08, .56); sight = new THREE.Vector3(0, .105, .04); fore = new THREE.Vector3(0, .026, .265);
+  } else if (id === 'auto-shotgun') {
+    cut(body, dark, .042, [[-.1, .036], [-.106, .06], [-.09, .092], [.16, .092], [.16, .036]]);
+    cut(body, poly, .032, [[-.1, .07], [-.15, .052], [-.3, .046], [-.308, -.04], [-.288, -.042], [-.2, .024], [-.1, .042]]); cut(body, rubber, .033, [[-.299, .047], [-.31, .047], [-.318, -.041], [-.305, -.041]]);
+    cut(body, poly, .044, [[.16, .04], [.16, .09], [.34, .088], [.345, .056], [.32, .042]]); for (let i = 0; i < 4; i++) box(body, rubber, .0445, .012, .026, 0, .066, .192 + i * .04);
+    cyl(body, metal, .0135, .16, 0, .074, .42); cyl(body, dark, .018, .06, 0, .074, .49); grip(rubber, .031); trigger();
+    mag = new THREE.Group(); body.add(mag); box(mag, dark, .028, .03, .05, 0, .03, .1); add(mag, new THREE.CylinderGeometry(.052, .052, .05, 22), accent, 0, -.032, .104, 0, 0, Math.PI / 2); add(mag, new THREE.CylinderGeometry(.02, .02, .054, 16), dark, 0, -.032, .104, 0, 0, Math.PI / 2);   // the drum
+    bolt = new THREE.Group(); body.add(bolt); box(bolt, metal, .018, .009, .014, -.027, .076, .08); box(body, metal, .002, .016, .06, -.0215, .076, .06);
+    notch(body, -.06, .092, .11); post(body, .325, .088, .11);
+    muzzle = new THREE.Vector3(0, .074, .52); sight = new THREE.Vector3(0, .11, -.06); fore = new THREE.Vector3(0, .036, .25);
   } else if (id === 'launcher') {
-    cyl(body, M(0x5c8a45, { roughness: .52 }), .042, .58, 0, .058, .16);
-    cyl(body, dark, .048, .07, 0, .058, -.15);
-    box(body, rubber, .028, .105, .038, 0, -.008, .02, -.2);
-    box(body, accent, .018, .028, .07, 0, .108, .07);
-    add(body, new THREE.ConeGeometry(.046, .07, 10), dark, 0, .058, .48, Math.PI / 2);
-    sights(body, .12, .02, .28, accent);
-    muzzle = new THREE.Vector3(0, .058, .52); sight = new THREE.Vector3(0, .124, .02); fore = new THREE.Vector3(0, .02, .2);
+    const green = M(0x5c8a45, { roughness: .52 });
+    cyl(body, green, .034, .56, 0, .08, .06); cyl(body, wood, .038, .14, 0, .08, .06); cyl(body, dark, .034, .09, 0, .08, -.26, .034).geometry = new THREE.CylinderGeometry(.034, .052, .09, 18); cyl(body, dark, .037, .02, 0, .08, .33); cyl(body, dark, .037, .02, 0, .08, -.1);
+    grip(rubber); trigger(); cut(body, dark, .02, [[-.03, .04], [-.03, .056], [.06, .056], [.06, .04]]); cut(body, wood, .028, [[.12, .05], [.164, .05], [.15, -.03], [.116, -.026]]);
+    rocket = new THREE.Group(); body.add(rocket); cyl(rocket, green, .02, .06, 0, .08, .36, .036); cyl(rocket, green, .036, .05, 0, .08, .415, .04); cyl(rocket, green, .04, .1, 0, .08, .49, .008); cyl(rocket, accent, .041, .01, 0, .08, .44); cyl(rocket, metal, .007, .02, 0, .08, .55, .004);
+    notch(body, .1, .112, .168); post(body, .3, .112, .168);
+    muzzle = new THREE.Vector3(0, .08, .36); sight = new THREE.Vector3(0, .168, .1); fore = new THREE.Vector3(0, .012, .14);
   } else if (id === 'grenade') {
-    add(body, new THREE.SphereGeometry(.052, 12, 10), M(0x4c8a3a, { roughness: .52 }), 0, .02, 0);
-    box(body, metal, .028, .036, .028, 0, .078, 0);
-    box(body, accent, .046, .01, .016, .028, .068, 0);
+    const s = add(body, new THREE.SphereGeometry(.046, 18, 14), M(0x4c8a3a, { roughness: .52 }), 0, .02, 0); s.scale.y = 1.18;
+    for (const y of [-.006, .02, .046]) add(body, new THREE.TorusGeometry(y === .02 ? .046 : .041, .0025, 6, 24), dark, 0, y, 0, Math.PI / 2);
+    cyl(body, metal, .014, .022, 0, .08, 0).rotation.x = 0; cut(body, metal, .012, [[-.008, .092], [.02, .092], [.05, .05], [.048, .016], [.043, .016], [.042, .046], [.014, .084], [-.008, .086]]); add(body, new THREE.TorusGeometry(.013, .002, 6, 18), accent, -.022, .082, 0, 0, Math.PI / 2);
     muzzle = new THREE.Vector3(0, .02, .055); sight = new THREE.Vector3(0, .08, 0);
   } else if (id === 'charge') {
-    box(body, M(0xd8c89a, { roughness: .66 }), .15, .046, .095, 0, .02, 0);
-    box(body, dark, .036, .028, .036, 0, .052, 0);
-    add(body, new THREE.SphereGeometry(.011, 8, 6), M(0xff3b30, { emissive: 0xff3b30, emissiveIntensity: .7 }), .046, .052, 0);
+    for (const x of [-.05, 0, .05]) cut(body, M(0xd8c89a, { roughness: .66 }), .046, [[-.05, 0], [-.05, .04], [.05, .04], [.05, 0]], x);
+    for (const z of [-.028, .028]) box(body, rubber, .152, .043, .01, 0, .02, z); box(body, dark, .06, .02, .04, 0, .05, 0); box(body, M(0x9ff0b0, { emissiveIntensity: .5 }), .03, .002, .016, -.008, .061, 0);
+    add(body, new THREE.SphereGeometry(.006, 10, 8), M(0xff3b30, { emissive: 0xff3b30, emissiveIntensity: .7 }), .02, .061, 0);
     muzzle = new THREE.Vector3(0, .02, .055); sight = new THREE.Vector3(0, .06, 0);
   } else {
-    box(body, poly, .038, .056, .2, 0, .058, .055);
-    cyl(body, metal, .011, .16, 0, .068, .22);
+    cut(body, poly, .036, [[-.06, .036], [-.06, .086], [.16, .086], [.16, .04]]); cyl(body, metal, .011, .16, 0, .068, .22); grip(rubber);
     muzzle = new THREE.Vector3(0, .068, .31); sight = new THREE.Vector3(0, .1, -.02);
   }
-  const K = (id === 'glock' || id === 'desert-eagle') ? 1.42 : id === 'grenade' || id === 'charge' ? 1.28 : 1.22;
-  root.scale.setScalar(K);
-  root.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(root);
-  const rear = Math.max(.1, -bb.min.z);
-  root.userData.gun = { id, muzzle: muzzle.multiplyScalar(K), sight: sight.multiplyScalar(K), fore: fore ? fore.multiplyScalar(K) : null, mag, slide, bolt, pump, rear, styled: 1 };
+  root.scale.setScalar(id === 'grenade' || id === 'charge' ? 1.28 : id === 'glock' || id === 'desert-eagle' ? 1.42 : 1.22);
+  root.userData.gun = { id, muzzle, sight, fore, mag, slide, bolt, pump, rocket, styled: 1 };
   root.userData.styled = 1;
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   return root;
@@ -38658,6 +38696,94 @@ const gcaGun = (() => {
   const HAND_R = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
     new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -.259, .966), new THREE.Vector3(0, .966, .259)));
   const smooth = t => t * t * (3 - 2 * t);
+  // ---- v1.0.114 first-person viewmodel (owner: "I want first person to feel like cod / apex"; from the unreleased v1.0.103): the
+  // gun and your hands are drawn over the finished frame with their own camera, so they never poke into walls, people or cars and
+  // keep their shape at any field of view. Per kind: hip [right, up, forward] of the grip, toe-in, distance of the rear sight from
+  // your eye when aiming, sprint pose [dx, dy, dz, yaw, pitch, roll]
+  const AY = new THREE.Vector3(0, 1, 0);
+  const VMP = {
+    rifle:    { hip: [.125, -.155, .33], toe: .05, ads: .27, run: [-.02, .045, .02, .6, .16, -.3] },
+    pistol:   { hip: [.105, -.15, .39], toe: .07, ads: .4, run: [-.015, .035, .0, .35, .2, -.2] },
+    launcher: { hip: [.17, -.17, .22], toe: .03, ads: .34, run: [-.02, .03, .02, .4, .1, -.15] },
+  };
+  const vmKind = d => VMP[d.pistol ? 'pistol' : d.shoulder ? 'launcher' : 'rifle'];
+  let vmScene = null, vmCam = null, vmHemi = null, vmSun = null, sceneHemi = null, handR = null, handL = null, armR = null, armL = null;
+  let sprintW = 0, slideW = 0, kickRoll = 0, airDip = 0, airG = true, airVy = 0;
+  const shells = [];
+  function vmEnsure() {
+    if (vmScene) return;
+    vmScene = new THREE.Scene(); vmScene.name = 'gca viewmodel'; vmCam = new THREE.PerspectiveCamera(54, 1, .01, 10);
+    vmHemi = new THREE.HemisphereLight(0xdff3ff, 0x6f8f4a, 1.25); vmSun = new THREE.DirectionalLight(0xfff1d6, 2.4); vmScene.add(vmHemi, vmSun, vmSun.target);
+    const skin = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .62 }), shirt = new THREE.MeshStandardMaterial({ color: 0x4f93d6, roughness: .85 });
+    vmScene.userData.skin = skin;
+    const pill = (g, r, a, b) => { const A = V().fromArray(a), B = V().fromArray(b), o = new THREE.Mesh(new THREE.CapsuleGeometry(r, A.distanceTo(B), 5, 12), skin); o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(AY, B.sub(A).normalize()); g.add(o); return o; };
+    // right hand round the grip (gun frame: +z muzzle, +y up, -x the right side): palm behind and on the right, three fingers
+    // round the front, the trigger finger along the frame, the thumb over the left side
+    handR = new THREE.Group();
+    pill(handR, .021, [-.012, .012, -.034], [-.01, -.03, -.044]); pill(handR, .017, [-.024, .008, -.012], [-.022, -.032, -.02]);
+    for (let i = 0; i < 3; i++) { const y = .012 - i * .019, z = .017 - i * .004; pill(handR, .0098, [-.026, y, z - .022], [-.02, y, z + .006]); pill(handR, .0098, [-.018, y, z + .008], [.018, y - .002, z + .006]); }
+    pill(handR, .0088, [-.025, .034, -.012], [-.021, .036, .032]); pill(handR, .01, [.012, .03, -.036], [.022, .036, .004]);
+    // left hand: palm up under the handguard, fingers up the left side... the far side from the thumb
+    handL = new THREE.Group();
+    pill(handL, .02, [.012, -.018, -.026], [.012, -.018, .024]); pill(handL, .016, [-.008, -.014, -.022], [-.008, -.014, .02]);
+    for (let i = 0; i < 4; i++) { const z = -.03 + i * .019; pill(handL, .0095, [-.012, -.012, z], [-.027, .012, z]); pill(handL, .009, [-.027, .012, z], [-.022, .026, z]); }
+    pill(handL, .0105, [.026, -.012, -.012], [.027, .018, .012]);
+    const arm = () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(.021, .036, 1, 14, 1, true).translate(0, .5, 0), skin), c = new THREE.Mesh(new THREE.CylinderGeometry(.038, .046, .5, 14, 1, true).translate(0, .25, 0), shirt); g.add(a, c); return g; };
+    armR = arm(); armL = arm(); vmScene.add(handR, handL, armR, armL);
+    vmScene.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  }
+  function armTo(a, wrist, elbow) { const dir = V().subVectors(wrist, elbow); a.position.copy(elbow); a.scale.set(1, dir.length(), 1); a.quaternion.setFromUnitVectors(AY, dir.normalize()); }
+  function vmHands(d, U, sc, q, pos, rl, R, Up, F) {
+    const sk = (settings.data.look || APPEARANCE_DEFAULTS).skin || '#ffcc99';
+    if (vmScene.userData.skinHex !== sk) { vmScene.userData.skinHex = sk; vmScene.userData.skin.color.set(sk); }
+    const at = v => v.clone().applyQuaternion(q).add(pos), cam = (x, y, z) => V().addScaledVector(R, x).addScaledVector(Up, y).addScaledVector(F, z);
+    handR.position.copy(pos); handR.quaternion.copy(q);
+    const wr = at(V().set(-.012, -.014, -.052)); armTo(armR, wr, wr.clone().add(cam(.07, -.17, -.24)));
+    // the left hand: on the handguard (it rides the pump), cupped round a pistol grip, and at the magazine while reloading
+    const f = U.fore ? U.fore.clone() : V().set(.016, -.022, .012); if (U.pump) f.z += U.pump.position.z;
+    if (rl > 0) f.lerp(V().set(.004, U.mag ? -.1 : .0, d.pistol ? -.02 : .1).addScaledVector(AY, -.1 * magDrop(rl)), smooth(Math.min(1, rl * 2.2)));
+    const lp = at(f.multiplyScalar(sc)); handL.position.copy(lp); handL.quaternion.copy(q);
+    if (!U.fore) handL.quaternion.multiply(Q().setFromAxisAngle(AZ, 1.05)).multiply(Q().setFromAxisAngle(AX, -.35));
+    const wl = lp.clone().add(V().set(.012, -.02, -.04).applyQuaternion(q)); armTo(armL, wl, wl.clone().add(cam(-.1, -.17, -.24)));
+  }
+  const magDrop = rl => rl > .12 ? Math.sin(Math.PI * Math.min(1, (rl - .12) / .88)) : 0;
+  const vmFov = () => 54 - 8 * smooth(adsT);
+  // draws the gun and hands over the frame (renderFrame calls this after the world)
+  function vmRender() {
+    if (!vmScene || !active() || gun.parent !== vmScene || !gun.visible || rig.blend <= .5) return;
+    camera.updateMatrixWorld();
+    vmCam.position.setFromMatrixPosition(camera.matrixWorld); vmCam.quaternion.setFromRotationMatrix(camera.matrixWorld);
+    vmCam.aspect = camera.aspect; vmCam.fov = vmFov(); vmCam.updateProjectionMatrix(); vmCam.updateMatrixWorld();
+    if (!sceneHemi || !sceneHemi.parent) { sceneHemi = null; scene.traverse(o => { if (!sceneHemi && o.isHemisphereLight) sceneHemi = o; }); }
+    if (sceneHemi) { vmHemi.color.copy(sceneHemi.color); vmHemi.groundColor.copy(sceneHemi.groundColor); vmHemi.intensity = sceneHemi.intensity; }
+    vmSun.color.copy(sun.color); vmSun.intensity = sun.visible === false ? 0 : sun.intensity;
+    vmSun.position.copy(vmCam.position).add(V().subVectors(sun.position, sun.target.position)); vmSun.target.position.copy(vmCam.position); vmSun.target.updateMatrixWorld();
+    vmScene.environment = scene.environment || null;
+    const ac = renderer.autoClear; renderer.autoClear = false;
+    try { renderer.clearDepth(); renderer.render(vmScene, vmCam); } finally { renderer.autoClear = ac; }
+  }
+  // a point on the drawn gun, as the world point on the same spot of the screen (flashes and tracers start at the muzzle you see)
+  function vmToWorld(p) {
+    camera.updateMatrixWorld();
+    const k = Math.tan(camera.fov * Math.PI / 360) / Math.tan(vmFov() * Math.PI / 360), v = p.applyMatrix4(camera.matrixWorldInverse);
+    v.x *= k; v.y *= k; return v.applyMatrix4(camera.matrixWorld);
+  }
+  // brass out of the right side (a red shell from the shotguns)
+  const shellGeo = new THREE.CylinderGeometry(.0045, .0045, .02, 8).rotateX(Math.PI / 2), shellBigGeo = new THREE.CylinderGeometry(.008, .008, .034, 10).rotateX(Math.PI / 2);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xe0b04a, roughness: .35, metalness: .7 }), redShell = new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: .5 });
+  function eject(d) {
+    if (d.shoulder || cityEquipped === 'paintball' || gun.parent !== vmScene || !gun.visible) return;
+    const o = new THREE.Mesh(d.pellets ? shellBigGeo : shellGeo, d.pellets ? redShell : brass);
+    o.position.copy(V().set(-.024, .075, d.pistol ? .03 : .06).applyMatrix4(gun.matrixWorld)); o.quaternion.copy(gun.quaternion); o.frustumCulled = false; vmScene.add(o);
+    shells.push({ o, t: 0, v: V().set(-1.1 - Math.random() * .5, 1.1 + Math.random() * .5, -.2 + Math.random() * .3).applyQuaternion(gun.quaternion), s: Math.random() * 20 });
+    if (shells.length > 14) shells.shift().o.removeFromParent();
+  }
+  function shellTick(dt) {
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i]; s.t += dt; s.v.y -= 9.8 * dt; s.o.position.addScaledVector(s.v, dt); s.o.rotation.x += s.s * dt; s.o.rotation.y += 9 * dt;
+      if (s.t > .55) { s.o.removeFromParent(); shells.splice(i, 1); }
+    }
+  }
   function handles(gid) { return !!GCA_GUN[gid]; }
   // wrap the 1.0.20 pivot: flip backwards models, rescale, and put the grip at the origin (+Z = muzzle, +Y = up)
   function prepare(gid, held) {
@@ -38676,7 +38802,7 @@ const gcaGun = (() => {
   }
   function mount(root) {
     if (gun !== root) { drawT = 0; reloadT = -1; inspectT = .72; }   // a smooth draw each time a gun comes out
-    gun = root; if (root.parent !== scene) scene.add(root);
+    gun = root; if (!root.parent || (root.parent !== scene && root.parent !== vmScene)) scene.add(root);
     const gid = root.userData.gun && root.userData.gun.id, d = GCA_GUN[gid];
     if (d && ammo[gid] === undefined) ammo[gid] = d.mag;
   }
@@ -38759,7 +38885,8 @@ const gcaGun = (() => {
   function frame(dt) {
     fxUpdate(dt);
     const on = active();
-    if (gun && !on && gun.parent === scene && cityModel !== gun) gun = null;
+    shellTick(dt);
+    if (gun && !on && cityModel !== gun) gun = null;
     const d = GCA_GUN[cityEquipped];
     if (!on) { if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; }
     const id = cityEquipped;
@@ -38796,34 +38923,44 @@ const gcaGun = (() => {
     breath = holding ? breath - dt : Math.min(4, breath + dt * .8); if (breath <= 0) breathOut = true; if (breathOut && breath > 2.5) breathOut = false;
     const swayAmp = scoped ? (holding ? .0006 : breathOut ? .0075 : .0042) * (1 + Math.min(1.5, (ctrl.horizSpeed || 0) / 2)) : 0;
     updateAimPoint();
-    const U = gun.userData.gun;
+    const U = gun.userData.gun, tpK = U.styled ? (gun.userData.holdScale || (gun.userData.holdScale = gun.scale.x)) * 1.45 : 1;   // third person: big, to read next to the chibi body
     const pos = V(), q = Q();
     const camQ = camera.getWorldQuaternion(Q());
     if (fp) {
-      // first person: the gun sits low right of the view; aiming brings the rear sight onto the middle of the screen
-      const E = camera.getWorldPosition(V());
-      const F = V().set(0, 0, -1).applyQuaternion(camQ), Up = V().set(0, 1, 0).applyQuaternion(camQ), R = V().set(1, 0, 0).applyQuaternion(camQ);
-      // walk bob and look sway (the gun lags a touch behind the view), much less while aiming
-      const sp = Math.min(1.4, (ctrl.horizSpeed || 0) / 4);
-      bobPh += dt * (3 + (ctrl.horizSpeed || 0) * 1.9);
-      if (lastCamQ) { const dq = Q().copy(lastCamQ).invert().multiply(camQ), eu = new THREE.Euler().setFromQuaternion(dq, 'YXZ');
-        lagX += (Math.max(-.06, Math.min(.06, -eu.y * .62)) - lagX) * (1 - Math.exp(-12 * dt)); lagY += (Math.max(-.045, Math.min(.045, -eu.x * .62)) - lagY) * (1 - Math.exp(-12 * dt)); }
-      lastCamQ = (lastCamQ || Q()).copy(camQ);
-      lagX *= Math.exp(-5.2 * dt); lagY *= Math.exp(-5.2 * dt);
-      const bobK = (1 - .8 * e) * (ctrl.grounded ? 1 : .3);
-      const hipPos = V().copy(E).addScaledVector(R, (d.pistol ? .16 : .14) + Math.sin(bobPh) * .009 * sp * bobK + lagX)
-        .addScaledVector(Up, (d.pistol ? -.12 : -.155) - Math.abs(Math.cos(bobPh)) * .008 * sp * bobK + lagY).addScaledVector(F, d.pistol ? .38 : .33);
-      const hipQ = basis(V().subVectors(aimPoint, hipPos), Q());
-      const adsQ = basis(F, Q());
-      const adsDist = Math.max(d.pistol ? .40 : d.shoulder ? .50 : .54, (U.rear || .28) + .16);
-      const sightW = V().copy(E).addScaledVector(F, adsDist).addScaledVector(R, lagX * .12).addScaledVector(Up, lagY * .12);
-      const adsPos = sightW.sub(U.sight.clone().applyQuaternion(adsQ));
-      pos.lerpVectors(hipPos, adsPos, e); q.slerpQuaternions(hipQ, adsQ, e);
-      // draw / holster and reload: the gun dips out of view and tips over
-      const insp = inspectT > 0 ? Math.sin(Math.PI * (1 - inspectT / .72)) : 0;
-      pos.addScaledVector(Up, -.28 * (1 - dr) - .07 * rl - .04 * insp).addScaledVector(R, .04 * rl + .05 * insp);
-      q.multiply(Q().setFromAxisAngle(AX, .9 * (1 - dr) + .35 * rl)).multiply(Q().setFromAxisAngle(AZ, .6 * rl + .55 * insp));
+      // v1.0.114: the viewmodel. The view kick comes first, so the gun moves with the view
+      vmEnsure(); if (gun.parent !== vmScene) vmScene.add(gun);
+      if (recP || recY || swayAmp) { viewKick(swayAmp); camera.updateMatrixWorld(); }
+      const cq = camera.getWorldQuaternion(Q()), E = camera.getWorldPosition(V());
+      const F = V().set(0, 0, -1).applyQuaternion(cq), Up = V().set(0, 1, 0).applyQuaternion(cq), R = V().set(1, 0, 0).applyQuaternion(cq);
+      const P = vmKind(d), sc = U.styled ? 1 : .5, hs = ctrl.horizSpeed || 0, spd = Math.min(1.6, hs / 4.6), hipK = 1 - .88 * e;
+      // the gun trails a touch behind your look, your jumps and your landings; it swings up across you while you sprint
+      if (lastCamQ) { const dq = Q().copy(lastCamQ).invert().multiply(cq), eu = new THREE.Euler().setFromQuaternion(dq, 'YXZ'), k = 1 - Math.exp(-12 * dt);
+        lagX += (Math.max(-.06, Math.min(.06, -eu.y * .6)) - lagX) * k; lagY += (Math.max(-.05, Math.min(.05, -eu.x * .6)) - lagY) * k; }
+      lastCamQ = (lastCamQ || Q()).copy(cq); lagX *= Math.exp(-7 * dt); lagY *= Math.exp(-7 * dt);
+      if (ctrl.grounded && !airG) airDip = Math.min(.07, Math.max(.012, -airVy * .0055)); airG = ctrl.grounded; airVy = ctrl.vel.y; airDip *= Math.exp(-7 * dt);
+      const run = ctrl.gait === 'sprint' && hs > 6 && ctrl.grounded && !ctrl.slideMove && fireT > .45 && !(lastInput && lastInput.attackHeld);
+      sprintW += ((run ? 1 : 0) - sprintW) * (1 - Math.exp(-(run ? 9 : 18) * dt)); slideW += ((ctrl.slideMove ? 1 : 0) - slideW) * (1 - Math.exp(-10 * dt));
+      const sw = smooth(sprintW) * (1 - e) * (1 - rl), sl = smooth(slideW) * hipK;
+      bobPh += dt * hs * (1.9 - .5 * sw) * (ctrl.grounded && !ctrl.slideMove ? 1 : 0);
+      const amp = spd * hipK * (1 + 1.2 * sw) * (ctrl.grounded ? 1 : .25) * (ctrl.slideMove ? 0 : 1), side = ((ctrl.vel.x || 0) * R.x + (ctrl.vel.z || 0) * R.z) * hipK;
+      // camera space: +x right, +y up, -z forward
+      const turn = (y, x, z) => Q().setFromAxisAngle(AY, Math.PI + y).multiply(Q().setFromAxisAngle(AX, x)).multiply(Q().setFromAxisAngle(AZ, z));
+      const lq = turn(P.toe, 0, 0).slerp(turn(P.run[3], P.run[4], P.run[5]), sw).slerp(turn(0, 0, 0), e);
+      const L = V().set(P.hip[0] + P.run[0] * sw, P.hip[1] + P.run[1] * sw, -(P.hip[2] + P.run[2] * sw)).lerp(V().set(U.sight.x * sc, -U.sight.y * sc, -P.ads + U.sight.z * sc), e);
+      L.x += Math.sin(bobPh) * .011 * amp + Math.sin(swayT * 1.1) * .0022 * hipK + lagX * (1 - .7 * e) - side * .002;
+      L.y += -Math.abs(Math.cos(bobPh)) * .012 * amp + Math.sin(swayT * 1.7) * .0016 * hipK + lagY * (1 - .7 * e) + (ctrl.grounded ? 0 : Math.max(-.03, Math.min(.03, -ctrl.vel.y * .0035))) * hipK - airDip * (1 - .6 * e) - .02 * sl;
+      lq.multiply(Q().setFromAxisAngle(AZ, Math.sin(bobPh) * .03 * amp - side * .01 + .25 * sl + lagX * 1.2 * (1 - e)));
+      // drawing, the short look at a new gun, and reloading (tipped over, so you see the magazine go)
+      const insp = inspectT > 0 ? Math.sin(Math.PI * (1 - inspectT / .72)) * (1 - e) : 0;
+      L.y += -.3 * (1 - dr) + .025 * rl + .015 * insp; L.x -= .03 * rl + .02 * insp;
+      lq.multiply(Q().setFromAxisAngle(AX, .9 * (1 - dr) - .22 * rl)).multiply(Q().setFromAxisAngle(AZ, .5 * rl + .35 * insp));
+      // recoil: straight back into the shoulder, the muzzle flips up, a small random roll
+      L.z += .04 * kick * (1 - .45 * e); lq.multiply(Q().setFromAxisAngle(AX, -.09 * kick * (1 - .6 * e))).multiply(Q().setFromAxisAngle(AZ, kickRoll * kick * (1 - e)));
+      pos.copy(L.applyQuaternion(cq)).add(E); q.copy(cq).multiply(lq);
+      gun.position.copy(pos); gun.quaternion.copy(q); gun.scale.setScalar(sc);
+      vmHands(d, U, sc, q, pos, rl, R, Up, F);
     } else {
+      if (gun.parent !== scene) scene.add(gun);
       // third person: from the right shoulder; ready (low), firing from the hip, or up at the shoulder looking down the sights
       const fac = (lastHeroState && Number.isFinite(lastHeroState.facing)) ? lastHeroState.facing : ctrl.facing;
       const F = V().set(Math.sin(fac), 0, Math.cos(fac)), R = V().set(-Math.cos(fac), 0, Math.sin(fac));
@@ -38838,7 +38975,7 @@ const gcaGun = (() => {
       const relPos = d.pistol ? at(.18, -.10, -.04) : d.shoulder ? at(.04, .0, .06) : at(.16, -.12, -.06);
       const p1 = V().lerpVectors(readyPos, hipPos, fire); pos.lerpVectors(p1, adsPos, e); pos.lerp(relPos, rl);
       pos.addScaledVector(up, -.12 * (1 - dr)).addScaledVector(F, -.05 * (1 - dr));
-      const aimDir = V().subVectors(aimPoint, V().copy(pos).addScaledVector(up, U.sight.y));
+      const aimDir = V().subVectors(aimPoint, V().copy(pos).addScaledVector(up, U.sight.y * tpK));
       q.copy(basis(readyDir, Q()).slerp(basis(aimDir, Q()), Math.max(fire, e)));
       q.slerp(basis(V().copy(F).addScaledVector(up, -.5).addScaledVector(R, -.6), Q()), Math.max(rl * .8, 1 - dr));
       if (rl) q.multiply(Q().setFromAxisAngle(AZ, .7 * rl));
@@ -38851,7 +38988,7 @@ const gcaGun = (() => {
         if (reached.distanceTo(pos) < .5) pos.copy(reached);
         const A2 = rb.bone('upper_arm.L'), B2 = rb.bone('forearm.L'), C2 = rb.bone('hand.L');
         // left hand: the front grip, the right hand when aiming a pistol, the magazine while reloading
-        let fore = U.fore ? U.fore.clone() : (d.pistol && Math.max(fire, e) > .3 ? new THREE.Vector3(.035, -.03, -.01) : null);
+        let fore = U.fore ? U.fore.clone().multiplyScalar(tpK) : (d.pistol && Math.max(fire, e) > .3 ? new THREE.Vector3(.035, -.03, -.01) : null);
         if (rl > .15) fore = new THREE.Vector3(.02, -.09 - .12 * Math.sin(Math.PI * reloadT / reloadDur * 2) ** 2, d.pistol ? -.01 : .07);
         if (A2 && B2 && C2 && fore) {
           const fw = fore.applyQuaternion(q).add(pos), SL = A2.getWorldPosition(V());
@@ -38859,20 +38996,18 @@ const gcaGun = (() => {
         }
       }
     }
-    // recoil: the gun kicks back and up, then settles
-    const back = V().set(0, 0, -1).applyQuaternion(q).multiplyScalar(.05 * kick);
-    gun.position.copy(pos).add(back);
-    gun.quaternion.copy(q).multiply(Q().setFromAxisAngle(AX, -.16 * kick));
-    const holdK = gun.userData.holdScale || (gun.userData.holdScale = gun.userData.styled ? gun.scale.x : 1);
-    gun.scale.setScalar(holdK * (fp ? 1 : 1.45));
-    const Ugun = gun.userData.gun || {};
-    if (Ugun.slide) Ugun.slide.position.z = -.028 * slideKick;
-    if (Ugun.bolt) Ugun.bolt.position.z = -.04 * slideKick;
-    if (Ugun.pump) Ugun.pump.position.z = .22 - .07 * Math.max(slideKick, d.pump && fireT < .28 ? 1 - fireT / .28 : 0);
-    if (Ugun.mag) {
-      const drop = rl > .12 && rl < .72 ? Math.sin(Math.PI * (rl - .12) / .6) : 0;
-      Ugun.mag.position.y = (Ugun.mag.userData.y0 ?? (Ugun.mag.userData.y0 = Ugun.mag.position.y)) - .11 * drop;
-      Ugun.mag.rotation.x = .5 * drop;
+    if (!fp) {   // recoil: the gun kicks back and up, then settles
+      gun.position.copy(pos).add(V().set(0, 0, -1).applyQuaternion(q).multiplyScalar(.05 * kick));
+      gun.quaternion.copy(q).multiply(Q().setFromAxisAngle(AX, -.16 * kick)); gun.scale.setScalar(tpK);
+    }
+    if (U.slide) U.slide.position.z = -.028 * slideKick;
+    if (U.bolt) U.bolt.position.z = -.04 * slideKick;
+    if (U.pump) U.pump.position.z = -.07 * Math.max(slideKick, d.pump && fireT < .28 ? 1 - fireT / .28 : 0);
+    if (U.rocket) U.rocket.visible = (ammo[id] ?? d.mag) > 0 || rl > .5;
+    if (U.mag) {
+      const m = U.mag, u = m.userData, drop = magDrop(rl);
+      if (u.y0 === undefined) { u.y0 = m.position.y; u.r0 = m.rotation.x; }
+      m.position.y = u.y0 - .11 * drop; m.rotation.x = u.r0 + .35 * drop;
     }
     gun.updateMatrixWorld(true);
     // the view: aiming zooms; a scope puts the camera at your eye with the scope picture; recoil and sway turn the view a little
@@ -38889,12 +39024,13 @@ const gcaGun = (() => {
         }
       }
     }
-    if (recP || recY || swayAmp) {
-      camera.rotateX(recP + swayAmp * (Math.sin(swayT * 1.3) * .7 + Math.sin(swayT * 2.9 + 1) * .3));
-      camera.rotateY(recY + swayAmp * (Math.sin(swayT * .9 + 2) * .7 + Math.sin(swayT * 2.3) * .3));
-    }
+    if (!fp && (recP || recY || swayAmp)) viewKick(swayAmp);
     camera.updateProjectionMatrix();
     hud2(true, fp, scoped, e, holding);
+  }
+  function viewKick(sway) {
+    camera.rotateX(recP + sway * (Math.sin(swayT * 1.3) * .7 + Math.sin(swayT * 2.9 + 1) * .3));
+    camera.rotateY(recY + sway * (Math.sin(swayT * .9 + 2) * .7 + Math.sin(swayT * 2.3) * .3));
   }
   function spreadNow() {
     const d = GCA_GUN[cityEquipped]; if (!d) return 0;
@@ -38923,7 +39059,7 @@ const gcaGun = (() => {
     if (ammoEl.innerHTML !== txt) ammoEl.innerHTML = txt;
     ammoEl.classList.toggle('reload', reloadT >= 0);
     ammoEl.classList.toggle('low', reloadT < 0 && magN <= Math.max(1, Math.ceil((d.mag || 1) * .25)));
-    crossEl.classList.toggle('tps', !fp);
+    crossEl.classList.toggle('tps', !fp); crossEl.classList.toggle('fpads', !!fp && (e || 0) > .5); crossEl.classList.toggle('run', !!fp && sprintW > .4);   // v1.0.114
     const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
     if (sb.textContent !== st) sb.textContent = st;
     if (!on) return;
@@ -38945,7 +39081,8 @@ const gcaGun = (() => {
   function muzzle() {
     if (!active() || !gun.visible) return null;
     gun.updateMatrixWorld(true);
-    return gun.userData.gun.muzzle.clone().applyMatrix4(gun.matrixWorld);
+    const p = gun.userData.gun.muzzle.clone().applyMatrix4(gun.matrixWorld);
+    return gun.parent === vmScene ? vmToWorld(p) : p;
   }
   // one round fired: ammo, recoil (gun and view, then a smooth recovery) and bloom
   function fired() {
@@ -38953,7 +39090,7 @@ const gcaGun = (() => {
     if (!(window.gcaCheats && gcaCheats.infiniteAmmo)) ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
     const e = smooth(adsT);
     kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : .006 + .01 * d.kick));
-    slideKick = 1;
+    slideKick = 1; kickRoll = (Math.random() - .5) * .25; if (rig.blend > .5) eject(d);
     recP = Math.min(.12, recP + .015 * d.kick * (1 - .42 * e)); recY += (Math.random() - .5) * .006 * d.kick * (1 - .3 * e);
     recVP += .04 * d.kick; 
     rig.kick(.012 + .018 * d.kick * (1 - .55 * e));
@@ -39070,7 +39207,7 @@ const gcaGun = (() => {
     reloadT = -1; const need = d.mag - Math.max(0, ammo[cityEquipped] || 0);
     ammo[cityEquipped] = Math.max(0, ammo[cityEquipped] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(cityEquipped, need) : need));
   }
-  return { handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
+  return { vmRender, handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
     cancelReload, canCancelReload, finishReload,
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
     _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint };
@@ -39264,8 +39401,8 @@ function cityAttack(){
       const pop=impact.head&&pellets===1;
       {const dist=from.distanceTo(to), fall=G&&G.falloff?Math.max(.42,1-Math.max(0,dist-G.falloff)/Math.max(8,item[4]||30)*.7):1;
       const hs=pop?(G&&G.head||1.75):1; const dmg0=pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2];
-      hurtOne(impact.victim,Math.max(1,Math.round(dmg0*fall*hs)),to,dir,false);}
-      try{gcaGun.hitmark(impact.victim.dead||pop?(pop?'head':'kill'):'hit');}catch(_){}
+      const dmg=Math.max(1,Math.round(dmg0*fall*hs));hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp);}   // v1.0.114: a headshot that kills takes the head off again
+      {const t=impact.victim;try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':pop?'head':'hit');}catch(_){}}
     } else if(!impact.miss)gcaGun.impact(to);
     if (window.gcaCheats && gcaCheats.explosive && i === 0) { try { gcaCheats.boom(to); } catch (e) { console.warn('GCA explosive bullets:', e); } }
   }
@@ -49405,7 +49542,7 @@ const gcaPaint=(()=>{
     add(new THREE.CylinderGeometry(.025,.025,.06,10),blk,0,.14,.06);
     const balls=new THREE.Group();root.add(balls);root.userData.paintBalls=balls;
     for(let i=0;i<7;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.024,8,6),M(cur()));b.position.set((i%3-1)*.035,.19+Math.floor(i/3)*.035,.04+(i%2)*.04);balls.add(b);}
-    outer.userData.gun={id:'paintball',muzzle:new THREE.Vector3(0,.095*K,.6*K),sight:new THREE.Vector3(0,.2*K,-.12*K),fore:new THREE.Vector3(0,.04*K,.3*K)};
+    outer.userData.gun={id:'paintball',muzzle:new THREE.Vector3(0,.095*K,.6*K),sight:new THREE.Vector3(0,.33*K,-.12*K),fore:new THREE.Vector3(0,.04*K,.3*K)};
     outer.userData.paintBalls=balls;
     outer.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
     return outer;
@@ -56564,6 +56701,7 @@ function renderFrame(dt) {
   gcaLights.begin(scene, camera);
   try { gcaFarCull.frame(scene, camera); } catch (e) { console.warn('GCA far cull', e); }
   M('drawing the frame'); try { renderer.render(scene, camera); } finally { gcaLights.end(); }
+  M('first-person gun'); try { gcaGun.vmRender(); } catch (e) { console.warn('GCA viewmodel:', e); }   // v1.0.114: the gun and hands over the world
 }
 
 // Speed lane: times a run between the 0 m and 40 m lines.
