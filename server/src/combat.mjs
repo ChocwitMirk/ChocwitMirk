@@ -10,10 +10,10 @@ import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe } from './players.mjs
 import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
-import { isSpear, throwSpear } from './spears.mjs';
+import { SPEAR, isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
 import { lands, seen, shaky, soon, waitFor } from './late.mjs';
-import { DRAW, FAR, arrowKept, arrowReached, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
+import { DRAW, FAR, SLOWEST, arrowKept, arrowReached, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -204,6 +204,7 @@ export function die(ctx, session, by, { player = false } = {}) {
   ctx.emit('player:died', session, by, lost, { area, ...rest });   // where they fell (spells.mjs: the beacon)
 }
 
+const WAND_FLIES = 0.25;   // seconds: a bolt goes after the one it was meant for, 4 m at 16 m a second
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
 export function attack(session, msg, ctx) {
   const c = session.character;
@@ -211,7 +212,7 @@ export function attack(session, msg, ctx) {
   arrived(session);
   session.stealth = 0;   // attacking breaks invisibility (main.js damageCreature; spells.mjs: the Stealth rune)
   const C = ctx.creatures && ctx.creatures.get(session.area);
-  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
+  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player, msg.kind !== 'ranged' ? 0 : msg.move === 'spearThrow' ? SPEAR.speed[0] : SLOWEST, msg.kind === 'wand' ? WAND_FLIES : 0) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;
   ctx.pets?.getOff(session);   // you don't fight from the saddle (S37)
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);

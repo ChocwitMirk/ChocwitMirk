@@ -51929,7 +51929,7 @@ function traceRay(o, d, max, players = false, foes = false) {
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
       if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
     }
-    if (players) for (const c of netFoes()) if (Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
+    if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
     const g = groundBelow(p.x, p.z, p.y);
     if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
   }
@@ -64274,7 +64274,8 @@ function updateSpears(dt) {
       const x = S.p.x, z = S.p.z, ground = groundBelow(x, z, was), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // the point meets a creature
-      for (const c of creatures.list) {
+      // L78: or another player you may fight. It flies past the others
+      for (const c of [...creatures.list, ...netFoes().filter((p) => canHitPlayer(p, false))]) {
         if (c.dead || c.friend || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.12 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.5) continue;
         if (ONLINE) { net.attack(c, 'ranged', 'spearThrow', { power: S.power }); scene.remove(S.mesh); sfxAt('atk_strike', c.x, c.z, 0.7); done = true; break; }   // v0.7.421
         const lost = damageCreature(c, S.dmg, { element: 'physical', blockArmor: true }, 0.6);
@@ -64336,7 +64337,7 @@ function fireShot(move) {
   const power = nextShotPower == null ? 0.6 : nextShotPower; nextShotPower = null;   // v0.7.147: how far it was wound up / drawn
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
-  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
+  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false)) : null;   // L78: a wand, stone or snowball at another player too
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range, true));
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
   let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
