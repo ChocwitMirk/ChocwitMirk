@@ -55722,7 +55722,7 @@ function renderCraft() {
     if (row.r) {
       const r = row.r, it = itemById(r.id), have = (inv.L.bag.includes(r.id) ? inv.count(r.id) : 0);
       const owned = r.one && (have || inv.data.chest.includes(r.id));
-      const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab (B, then L).';
+      const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab.';
       return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost), have);
     }
     const u = row.up, nm = { weapon: 'Weapon', shield: 'Shield', head: 'Helmet', body: 'Armour', legs: 'Legs', feet: 'Boots' }[u.slot];
@@ -55737,7 +55737,7 @@ function renderCraft() {
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
     + `<div>${tabs}</div>${body}`
     + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
-    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : 'Click Craft / Upgrade · E or Esc closes'}</p>`;
+    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : `Click Craft / Upgrade · ${myKey('talk')} or Esc closes`}</p>`;
   el.hidden = false;
 }
 function craftDo() {
