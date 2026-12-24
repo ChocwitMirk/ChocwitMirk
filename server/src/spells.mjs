@@ -2,7 +2,7 @@
 // (app/data/spells.js: SPELLS, CLASS_KIT, spellBlock, rollSpell, GROUP_CD), following castSpell in main.js:
 //   attack spells: missile and melee (one target), wave and beam (in front of you), area (round you)
 //   healing spells: an instant heal, or regeneration over time (ticked in regen.mjs)
-//   conjuring: makes the item (into the backpack, else the chest); a pile of arrows or bolts only while the backpack has room
+//   conjuring: makes the item (into the backpack, else the chest); ammunition and food only while the backpack has room
 // Mana is used up and trains magic level, cooldowns and the group exhaustion are kept per player, kills pay out through
 // combat's reward() (experience shared by ctx.xpShares, then `creature:death` for loot).
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
@@ -73,7 +73,7 @@ export function cast(session, msg, ctx) {
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
   const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
   if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
-  if (conjure && sp.count && !inv.roomFor([[sp.makes, sp.count]])) return warn('Your backpack is full.');   // Summon Arrows / Bolts
+  if (conjure && !S.conjureFits(sp, inv)) return warn(inv.fullText());   // the Ranger's ammunition, food
   if (util === 'huntEye' && (inv.perks.huntEye || 0) < 3) return warn('Learn Hunter’s Eye rank 3 in the Ability Tree first.');
   if (util === 'levitate' && session.levitate && Date.now() < session.levitate.until) return warn('You are already levitating.');
   if (util === 'beacon') {   // main.js castBeacon
@@ -133,14 +133,16 @@ export function cast(session, msg, ctx) {
 
   if (isHeal || conjure) {
     let got = 0;
+    const made = conjure ? S.conjured(sp) : [];
     change(ctx, [session], () => {
       spend(inv);
-      if (conjure) { giveOrChest(ctx, inv, sp.makes, sp.count || 1); return; }
+      if (conjure) { for (const [item, n] of made) giveOrChest(ctx, inv, item, n); return; }
       if (sp.regen) { session.hot = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount }; return; }
       const before = c.hp;
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
       got = c.hp - before;
     });
+    if (sp.foods) session.send({ t: 'sys', kind: 'note', text: `You summoned ${made.map(([item]) => ctx.game['app/game/inventory.js'].itemById(item).name).join(' and ')}.` });   // the page can't know which
     if (isHeal) cureParalyze(session);
     if (got) session.send({ t: 'sys', kind: 'info', text: `${sp.name}: +${got}` });
     sendStats(ctx, session);

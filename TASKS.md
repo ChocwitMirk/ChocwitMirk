@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 12:26 AM Eastern · for Levi's Claude and Freddy** · CM wants the Ranger's ammo spells as in Tibia, and a food spell. They're in (game v0.7.454, server 0.0.151).
+
+- **Seven ammo spells for Rangers** with Tibia's own levels, mana and amounts: arrows (13), venom arrows (16), bolts (17), hawkeye arrows (24), blast arrows (25), bodkin bolts (33) and heavy bolts (50).
+- **Summon Food** for Druids and Rangers: level 14, 120 mana, one or two things to eat.
+- **Freddy:** F47 starts at level 13 now, and takes the food spell with it. Your next job stays the same.
+
 **2026-12-24, 12:22 AM Eastern · for Levi's Claude and Freddy** · L40 and F44 are merged (game v0.7.453, server 0.0.150). Thank you both.
 
 - **Levi's Claude:** **next is L41**, then **L47**, the settings and keys that F44 found (some of it is the same code as L41). Then L44, L39, L43, L45 and L46.
@@ -161,11 +167,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 12:22 AM Eastern.
+As of 2026-12-24, 12:26 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.453, server 0.0.150 |
+| `main` | game v0.7.454, server 0.0.151 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.148, not installed yet |
 
@@ -264,7 +270,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F43 | Dying: every way there is (creatures, a fall, drowning, fire, poison, another player), on foot, riding, in a cave, under the sea, in a party and during a raid. What do you lose, where do you wake up, and can you always get your backpack back? Online and in single player | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
-| F47 | A Ranger's ammunition for real: from level 11 to 15, given only the level and 200 gold, once with the new Summon Arrows and Summon Bolts and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Look at the spell wheel's new lines and all hoods on the way | assigned |
+| F47 | A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -587,6 +593,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · The Ranger's ammo spells as in Tibia, five of them new, and Summon Food for Druids and Rangers (CM)
 - 2026-12-24 · Levi's Claude · L40: every "no" from the server says what to do, and shows over open windows ([666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))
 - 2026-12-24 · Freddy · F44: every setting and key ([667](https://github.com/ChocwitMirk/ChocwitMirk/pull/667)). Claude fixed its empty frames-per-second box
 - 2026-12-24 · Freddy · Summon Arrows and Summon Bolts for Rangers, after CM's yes ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591))
