@@ -6165,6 +6165,13 @@ function ammoKindOf(w) {
   return '';
 }
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
+const BOW_REACH = 3;   // v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
+/** how far a weapon in your hand shoots or throws, in metres (L82: the shop and the tooltips say this; Tibia's `range` counts squares) */
+function reachOf(w) {
+  const kind = ammoKindOf(w);
+  if (w.weaponType === 'distance' && !kind) return __M["app/data/attacks.js"].SHOTS.throw.range;
+  return ((w.range || (kind ? 6 : 3)) + 1) * (kind === 'arrow' ? BOW_REACH : 1);
+}
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
 // Project chat, 2026-12-24: "Melee weapons can be used any lvl, wands, rods, bows and cross bows cannot": below its level a bow doesn't shoot at all, like
@@ -6214,7 +6221,7 @@ const FX = {
   heavyPower: 0.85,   // knock-back of a heavy bolt (a normal arrow 0.4)
 };
 
-return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get bowCheck() { return bowCheck; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
+return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_REACH() { return BOW_REACH; }, get reachOf() { return reachOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get bowCheck() { return bowCheck; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
 })();
 
 // ===== app/data/goods.js
@@ -6680,7 +6687,7 @@ const { constellationBonuses, starBlock } = __M["app/data/constellation.js"];
 const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, BOW_LEVEL } = __M["app/data/ammo.js"];
+const { AMMO_BY_ID, BOW_LEVEL, reachOf } = __M["app/data/ammo.js"];
 const { wandInfo } = __M["app/data/wands.js"];   // v0.7.183
 
 const SLOTS = [
@@ -6831,7 +6838,7 @@ function describe(it) {
   if (it.attack) p.push('Atk ' + it.attack);
   if (it.defense) p.push('Def ' + it.defense + (it.extradef ? (it.extradef > 0 ? ' +' : ' ') + it.extradef : ''));
   if (it.armor) p.push('Arm ' + it.armor);
-  if (it.range) p.push('Range ' + it.range);
+  if (it.range && it.slot === 'weapon') p.push(`Reaches ${reachOf(it)} m`);
   if (it.cap) p.push(it.cap + ' slots');
   if (it.heal) p.push('Heals ' + it.heal[0] + '–' + it.heal[1]);
   if (it.mana) p.push('Mana ' + it.mana[0] + '–' + it.mana[1]);
@@ -6867,7 +6874,7 @@ function shopTell(it) {
   if (it.mana) p.push(`gives ${it.mana[0]}–${it.mana[1]} mana`);
   if (it.cure) p.push('cures poison');
   if (it.eat) p.push('food: restores health over time');
-  if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push('range ' + it.range);
+  if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push(`reaches ${reachOf(it)} m`);
   if (it.kind === 'tool' && !it.desc && TELL_USE[it.use]) p.push(TELL_USE[it.use]);
   if (it.desc) p.push(it.desc.replace(', more with your magic level,', ',').replace(/^(Wand|Rod): /, '').replace(' Always hits.', '').replace(/ Use it to load it\.$/, '').replace(/\.$/, ''));
   return p.join(' · ');
@@ -43324,7 +43331,7 @@ class Build {
     this.seedNodes();
     for (const s of this.data[key] || []) this.addPiece({ ...s }, false);
     { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
-    this.settle(); this.decayAt = performance.now() / 1000 + 5;
+    this.fell = this.settle(); this.decayAt = performance.now() / 1000 + 5;
     this.plotMarks();
     this.inPlot = null;
   }
@@ -44370,6 +44377,14 @@ class Build {
   extinguishNear(pos, r = 3, amount = 0.5) {
     let n = 0;
     for (const q of this.pieces) if (q.fire && Math.hypot(q.x - pos.x, q.z - pos.z) < r) { q.fire.left -= FIRE[q.tier].fuel * amount; if (q.fire.left <= 0) { q.fire = null; n++; } }
+    if (n) this.save();
+    return n;
+  }
+  /** L82: every fire on this player's buildings in an area goes out, loaded or not (a raid ends because they left) */
+  quench(area) {
+    const L = area === this.key ? this.pieces : this.data[area] || [];
+    let n = 0;
+    for (const q of L) if (q.fire) { q.fire = area === this.key ? null : undefined; n++; }
     if (n) this.save();
     return n;
   }
@@ -49491,6 +49506,8 @@ class Raids {
     const c = this.ctx, area = c.area(), home = area === RAID_CONFIG.home, now = Date.now();
     if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
     this._t += dt;
+    // L82: you closed the game in the middle of a raid: it is over, and so are its fires
+    if (this.s.pending?.live && !this.live) { this.s.pending = null; c.build.quench?.(RAID_CONFIG.home); this.save(); }
     // a pending away-raid: counts down in real time, whatever you do
     const pend = this.s.pending;
     if (pend && !pend.resolved) {
@@ -49760,13 +49777,17 @@ class Raids {
     for (const r of L.list) if (!r.dead) { r.removeMe = true; r.dead = true; r.persistent = true; }
     const stolen = [...(L.lostGoods || []), ...leaving].filter((g) => g.id);
     // v0.7.408: what the raid cost your buildings, counted from what stood when it began: a piece that burns down after the
-    // raider that lit it has gone counts too (blows alone missed those). Only when you're still home to look.
-    if (L.had && how !== 'left' && this.ctx.area() === RAID_CONFIG.home) {
+    // raider that lit it has gone counts too (blows alone missed those).
+    if (L.had && this.ctx.area() !== RAID_CONFIG.home) {   // L82: what fell or burnt down before you left, from the saved buildings
+      const now = new Set(this.ctx.build.savedPieces(RAID_CONFIG.home).map((p) => p.id));
+      L.lost.pieces = Math.max(L.lost.pieces, L.had.filter(([p]) => !now.has(p.id)).length);
+    } else if (L.had) {
       const now = new Set(this.ctx.build.pieces);
       L.lost.pieces = Math.max(L.lost.pieces, L.had.filter(([p]) => !now.has(p)).length);
       // v0.7.422: by `hurt`, which blows and fire add to and wear doesn't. By health, wood that had only aged a minute counted too.
       L.lost.damaged = L.had.filter(([p, hurt]) => now.has(p) && (p.hurt || 0) > hurt).length;
     }
+    if (how === 'left') this.ctx.build.quench?.(RAID_CONFIG.home);   // L82: leaving ends the raid, so its fires don't burn on without you
     const rep = { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
       stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged, ...(L.saved && { saved: L.saved }) };   // `saved`: the server's (server/src/raids.mjs)
     this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
@@ -49875,6 +49896,9 @@ class Raids {
   showUnseen() {
     const list = this.s.reports.filter((r) => r.unseen);
     if (!list.length) return;
+    // L82: what stood on the pieces raiders smashed while you were away came down when you got home: that counts too
+    const { build } = this.ctx, last = list.findLast((r) => !r.live && r.destroyed);
+    if (build.fell && last) { last.destroyed += build.fell; build.fell = 0; }
     for (const r of list) { r.unseen = false; this.ctx.report && this.ctx.report(r, false); }
     this.save();
   }
@@ -50558,7 +50582,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, ammoKindOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { AMMO_BY_ID, ammoKindOf, BOW_REACH, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -56060,8 +56084,9 @@ const petUi = {
         let away = 0;
         for (const rec of petList()) { const C = petCmd(rec); if (!C.ignore && (!this.filter || C.group === this.filter) && !petHere(rec)) { C.move = 'follow'; C.go = null; away++; } }
         if (away) recallFar(this.filter);
-        const n = petOrder(petsForGroup(), 'return', null, true);
-        if (!n && away) hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
+        const near = petsForGroup();
+        if (near.length || !away) petOrder(near, 'return', null, true);
+        else hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
       }
       else if (g === 'attack') { const t = aimedFoe(); if (t) petOrder(petsForGroup(), 'attack', t, true); else this.aim('attack', null, true); }
       else if (g === 'goto') this.aim('goto', null, true);
@@ -64839,8 +64864,6 @@ function shotRange(move) {
   const r = ((w && w.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
   return move.shot === 'bow' && ammoKindOf(w) === 'arrow' ? r * BOW_REACH : r;   // v0.7.347: bows reach much farther
 }
-// v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
-const BOW_REACH = 3;
 function shotCooldown(move) {
   const w = inv.equipped('weapon'), xb = isCrossbow(w);
   if (move.shot === 'bow') return move.heavy ? SHOTS.bow.heavyCd : xb ? SHOTS.bow.xbowCd : SHOTS.bow.cd;

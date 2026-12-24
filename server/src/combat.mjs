@@ -306,7 +306,6 @@ export function reward(ctx, session, r, { skill, tries = 0, spend = null, lands 
 
 // ---------- shots: bows, crossbows, small stones and wands (the game's fireShot and shotLands in main.js)
 
-const BOW_REACH = 3;   // main.js: a bow's range x3; crossbows keep theirs
 const SLACK = 2;       // metres of extra range for lag
 const SMALL_STONE = 1294;   // main.js SMALL_STONE
 const SNOWBALL = 2111;      // main.js SNOWBALL (v0.7.315)
@@ -330,7 +329,7 @@ export function shotMove(game, id, weapon, kind, vocation) {
   return game['app/data/ammo.js'].ammoKindOf(weapon) ? MOVES.bowShot : null;
 }
 export function shotRange(game, move, weapon) {
-  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf } = game['app/data/ammo.js'];
+  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf, BOW_REACH } = game['app/data/ammo.js'];
   if (move.stone) return SHOTS.stone.range;
   if (move.shot === 'throw') return SHOTS.throw.range;
   const r = ((weapon && weapon.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
