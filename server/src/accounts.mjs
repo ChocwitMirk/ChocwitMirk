@@ -9,7 +9,6 @@ import { promisify } from 'node:util';
 const scrypt = promisify(crypto.scrypt);
 
 const SESSION_MS = 24 * 3600_000;
-const KEEP_LOG_MS = 90 * 24 * 3600_000;
 export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
 
@@ -212,6 +211,5 @@ export const routes = [
 ];
 
 export async function start(ctx) {
-  ctx.db.audit.prune(Date.now() - KEEP_LOG_MS);
   await dummyHash();   // made now, so the first wrong login isn't slower than the rest
 }

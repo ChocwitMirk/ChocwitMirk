@@ -105,5 +105,8 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   use('animatedead', at(-1, 0)); await until('a third', () => near.risen);   // a mage may have three
   use('animatedead', at(-1, 0)); await told(/cannot control more/);
   use('disintegrate', at(0, 7)); await until('dust', () => aimed.dust); seen.add('disintegrate');
+  // L37: with nothing there you keep the rune, and may use another at once
+  const kept = async (id, text) => { use(id, at(0, 7)); await told(text); assert.equal(left(id), 3, `${id} is kept`); assert.ok(!session.magic?.group.runeA, id); };
+  clear(); ctx.fields.clear(); await kept('disintegrate', /no body there/); await kept('destroyfield', /no field there/);
   assert.deepEqual(RUNES.map((o) => o.id).filter((id) => !seen.has(id)), []);
 });

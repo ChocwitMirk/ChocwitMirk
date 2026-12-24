@@ -42,8 +42,11 @@ export function waitFor(session, ready) {
   const s = (session.rtt || 0) + (session.jitter || 0);
   return ready || s < FAST ? 0 : Math.min(SLOW, s);
 }
-/** how much longer than usual a shield counts as raised just in time */
-export const shaky = (session) => ((session.rtt || 0) < FAST ? 0 : 2 * (session.jitter || 0));
+/** how much longer than usual a shield counts as raised just in time. Only against a blow held back for this player: one that wasn't
+ *  met a shield that had been up for a while already */
+export const shaky = (ctx, session) => (landing.get(ctx)?.who !== session || (session.rtt || 0) < FAST ? 0 : 2 * (session.jitter || 0));
+/** the moment a blow lands, in seconds: for one held back when it was due, however late a busy computer gets round to it */
+export const lands = (ctx) => (landing.get(ctx)?.at ?? ctx.tick.now) / 1000;
 
 /** remember where a creature or player is. `now` in seconds */
 export function trail(o, now, { x, y, z }) {
@@ -65,17 +68,21 @@ export function seen(session, r, now) {
   return best;
 }
 
-const waiting = new WeakMap();   // ctx -> [{ at, go }]
-/** do this after so many seconds */
-export function soon(ctx, secs, go) {
+const waiting = new WeakMap();   // ctx -> [{ at, go, who }]
+const landing = new WeakMap();   // ctx -> the one of them being done now
+/** do this after so many seconds; `who`: the player it's held back for */
+export function soon(ctx, secs, go, who = null) {
   if (!waiting.has(ctx)) waiting.set(ctx, []);
-  waiting.get(ctx).push({ at: ctx.tick.now + secs * 1000, go });
+  waiting.get(ctx).push({ at: ctx.tick.now + secs * 1000, go, who });
 }
 export function tick(ctx) {
   const W = waiting.get(ctx);
   if (!W?.length) return;
-  const due = W.filter((w) => w.at <= ctx.tick.now);
+  const due = W.filter((w) => w.at <= ctx.tick.now).sort((a, b) => a.at - b.at);   // several at once after a slow tick: in their own order
   if (!due.length) return;
   waiting.set(ctx, W.filter((w) => w.at > ctx.tick.now));
-  for (const w of due) try { w.go(); } catch (e) { ctx.log.error('Something held back for a slow connection failed', e); }
+  for (const w of due) {
+    landing.set(ctx, w);
+    try { w.go(); } catch (e) { ctx.log.error('Something held back for a slow connection failed', e); } finally { landing.delete(ctx); }
+  }
 }

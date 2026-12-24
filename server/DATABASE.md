@@ -92,6 +92,7 @@ INSERT INTO schema_version VALUES (1);
 - **Backups** (`src/db/backups.mjs`) go to `backups/` next to the database file: at the start, before a migration, and every
   `backup_every_minutes`. Each is checked. The newest `backups_to_keep` stay, plus the last of each day for 14 days. A `restore.db` next to
   the database takes its place at the next start.
+- **Clearing up**, at the start and every hour: logins that have run out, and lines of `audit_log` older than 90 days.
 
 ## `characters.data`
 
