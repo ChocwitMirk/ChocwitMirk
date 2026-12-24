@@ -39368,6 +39368,7 @@ __M["app/view/fishing.js"] = (() => {
 
 
 const MAX_FISH = 14, NEAR = 30;
+const FISH_DEPTH = 0.5;   // M11 (Tim): a fish only swims in water this deep. Shallower water takes a cast, but nothing ever bites there
 // difficulty 0-100 and how the fish moves (Stardew's motion types)
 const KINDS = [
   { id: 2667, w: 70, col: 0x8aa6b8, size: 0.32, diff: 25, move: 'mixed' },     // fish
@@ -39466,6 +39467,14 @@ class Fishing {
     this.fish = []; this.world = world; this.group = group;
   }
   // open water deep enough for a fish at (x, z): returns the surface height, else null
+  // M11 (Tim): can a fish ever come to a bobber here? Fish swim in water FISH_DEPTH deep, and come to the bobber from up to 9 m
+  // away (control: _spawnNear 3-7 m, a fish already swimming within 9 m). The server asks the same (server/src/fishing.mjs)
+  fishable(x, z) {
+    const deep = (a, b) => Fishing.prototype.water.call(this, a, b, FISH_DEPTH) !== null;
+    if (deep(x, z)) return true;
+    for (let r = 1.5; r <= 9; r += 1.5) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (deep(x + Math.cos(a) * r, z + Math.sin(a) * r)) return true; }
+    return false;
+  }
   water(x, z, depth = 0.35) {
     const w = this.world; if (!w || !w.waterAt || !w.terrainHeight) return null;
     const wl = w.waterAt(x, z);
@@ -39476,7 +39485,7 @@ class Fishing {
   _spawn(px, pz, exact = false) {
     for (let tries = 0; tries < (exact ? 1 : 12); tries++) {
       const a = Math.random() * Math.PI * 2, r = exact ? 0 : 5 + Math.random() * (NEAR - 6), x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
-      const wl = this.water(x, z, 0.5);
+      const wl = this.water(x, z, FISH_DEPTH);
       if (wl == null) continue;
       const kind = pickKind(), obj = makeFish(kind);
       const depth = Math.min(1.2, (wl - this.world.terrainHeight(x, z)) * 0.5);
@@ -39684,6 +39693,7 @@ class Fishing {
       bobPos = new THREE.Vector3(tip.x + (L.x - tip.x) * k, tip.y + (L.land - tip.y) * k + Math.sin(k * Math.PI) * 1.6, tip.z + (L.z - tip.z) * k);
       if (k >= 1) {
         if (L.wl == null) { this.cancel('The line landed on dry ground. Face open water.'); return; }
+        if (!this.fishable(L.x, L.z)) { this.cancel('The water is too shallow for fish here. Cast into deeper water.'); return; }   // M11 (Tim)
         this.state = 'wait'; L.t = 0; this._show();
       }
     } else {
@@ -59231,10 +59241,18 @@ function chestAccess() {
 // v0.7.128: gather plants by hand (view/editor-objects.js GATHER): the plant goes, its fiber / thatch goes in your bag, and it
 // grows back after GATHER_REGROW seconds
 const GATHER_REGROW = 300, _zero = new THREE.Matrix4().makeScale(0, 0, 0);
-function nearGatherable(P) {
+// M11 (Tim): what you face comes first, then the nearest. A stone in front of you is gathered, not the fern beside or behind you.
+// The server picks the same way (server/src/plants.mjs gatherableAt)
+function nearGatherable(P, yaw = ctrl.facing) {
   const L = world.gatherables; if (!L || !L.length) return null;
-  let best = null, bd = 1.7;
-  for (const g of L) { if (g.back) continue; const d = Math.hypot(g.x - P.x, g.z - P.z); if (d < bd && Math.abs(g.y - P.y) < 1.6) { bd = d; best = g; } }
+  let best = null, bd = 1.7, front = false;
+  for (const g of L) {
+    if (g.back || Math.abs(g.y - P.y) >= 1.6) continue;
+    const d = Math.hypot(g.x - P.x, g.z - P.z); if (d >= 1.7) continue;
+    let a = Math.atan2(g.x - P.x, g.z - P.z) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+    const f = d < 0.35 || Math.abs(a) < 1.2;
+    if ((f && !front) || (f === front && d < bd)) { bd = d; best = g; front = f; }
+  }
   return best;
 }
 function gatherPlant(g) {
@@ -60811,7 +60829,7 @@ if (ONLINE) {
   }
   // plants, loose stones, snow piles and blueberries by hand: the server gives them, and says which are gone and which are back
   {
-    const pluck = () => net.ask({ t: 'pluck', yaw: Math.atan2(Math.sin(ctrl.facing), Math.cos(ctrl.facing)) });
+    const pluck = (g) => net.ask({ t: 'pluck', yaw: Math.atan2(Math.sin(ctrl.facing), Math.cos(ctrl.facing)), ...(g && Number.isFinite(g.x) ? { at: [g.x, g.z] } : {}) });   // M11: the one you were shown
     const show = (g, back) => { g.back = back ? 0 : Infinity; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, back ? g.mats[k] : _zero); im.instanceMatrix.needsUpdate = true; }); };
     let wait = [];                                     // said to be gone, but not on the map yet (it's still loading)
     gatherPlant = pluck;
