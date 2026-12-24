@@ -1,3 +1,13 @@
+## 2026-12-24 01:00 ET · Claude · GCA V1 v1.0.118: carjacking redone
+
+- **Pulling the driver out** is a real move now: you walk to the door by yourself, pull it open, lean in, grab them with both hands, drag them out with their feet scraping, and throw them down the road. They tumble, get back up, and fight or run as before. Fighters and cops may take a punch first.
+- **Cars have doors.** The front door is cut out of each car's own model on the side you're on, with a seat, wheel and dark cabin behind it, and it's put back when it shuts.
+- **Empty cars**: you open the door, climb in and shut it. No crime for that, as before. Motorbikes, the tank and the digging machines are still instant.
+- You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
+- The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `2f8b09f`
+
 ## 2026-12-24 00:51 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.456: faster loading
 - The first visit gets into the game in about half the time on a normal or slow connection, and logging in no longer fails on a slow one. After an update the browser keeps the models it has. (L39, PR 670)
 - Captain Seahorse hears you from the end of the dock. The first night without a light, a line says that a torch helps and who sells one. He and Fickle sell torches for 2 gold. (L43, PR 669)

@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.114</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.118</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29064,13 +29064,13 @@ class Vehicles {
     if (this.driving) { const bk=!!this.driving.moto; return { label: Math.abs(this.driving.speed)>7?(bk?'Jump off the bike':'Jump out of the car'):(bk?'Get off the bike':'Get out of the car'), run: () => this.exit() }; }   // v1.0.81: bikes
     const c = this.nearest(P);
     if(this.takeover)return {label:'Taking the wheel…',run:()=>{}};
-    return c ? { label: (c.ambient?'Take the ':'Drive the ') + (c.name && !/^car$/i.test(c.name) ? c.name.toLowerCase().replace(/\s*\(start\)/, '') : 'car'), run: () => this.enter(c) } : null;
+    return c ? { label: (c.ambient?'Take the ':'Drive the ') + (c.name && !/^car$/i.test(c.name) ? c.name.toLowerCase().replace(/\s*\(start\)/, '') : 'car'), run: () => { if(!this.ctx.startBoarding?.(c))this.enter(c); } } : null;   // v1.0.118: you get in through the door
   }
-  enter(c) {
+  enter(c, seated) {   // v1.0.118: seated = the get-in animation has played
     const { hero, ctrl, hud } = this.ctx;
     if(c.ambient && this.ctx.startTakeover){this.ctx.startTakeover(c);return;}
     if(!c.ambient && this.ctx.startTakeover && this.ctx.copInside && this.ctx.copInside(c)){this.ctx.startTakeover(c,true);return;}   // GCA v1.0.68: an officer sits in every police car
-    this.ctx.audio?.play('372469',.35);if(/utility|bus|monster|tank/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
+    if(!seated)this.ctx.audio?.play('372469',.35);if(/utility|bus|monster|tank/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
     this.driving = c;
     if(c.ambient){c.ambient=false;c.traffic=false;}
     if(!c.coasting){c.vx=Math.sin(c.heading)*c.speed;c.vz=Math.cos(c.heading)*c.speed;}
@@ -33996,7 +33996,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.114';   // v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
+const VERSION = '1.0.118';   // v1.0.118: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.114: v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38268,7 +38268,7 @@ const streetSound=(()=>{
   }
   return {tick,play,stopEngine};
 })();
-const vehicles = new Vehicles({startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
+const vehicles = new Vehicles({startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),startBoarding:c=>{try{return cityPedestrians.boardCar(c);}catch(e){console.warn('GCA get in:',e);return false;}},copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
 vehicleSink.add = (c) => vehicles.add(c);
 // v1.0.23 (Atlas, owner: "cars should run out of gas ... blow up if being shot ... or wrecked ... a damage meter and a fuel gauge"): see work\vehicles\
 let gcaCars=null;try{gcaCars=window.installGcaCarSystem?window.installGcaCarSystem({THREE,vehicles,ctrl,scene:()=>scene,camera:()=>camera,rig:()=>rig,get health(){return health;},hurt:(a,f,o)=>hurt(a,f,o),peds:()=>cityPedestrians,sfxGain:()=>settings.data.sfxVolume??.8,gasStations:()=>window.__gcaGas||[],kick:(n)=>{try{rig&&rig.kick&&rig.kick(n);}catch(_){}},crime:(k,p,c)=>{try{if(c&&c.playerCaused&&window.gcaPolice)window.gcaPolice.crime('carBomb',{x:p.x,y:p.y,z:p.z},{loud:true,throttle:1});}catch(e){console.warn('GCA car crime:',e);}},ragdollPed:(p,vx,vy,vz,dmg)=>{const P=cityPedestrians;if(!P.startBody||p.rag)return false;const lethal=dmg>=p.hp;if(!lethal)P.hit(p,Math.ceil(dmg));P.startBody(p,vx,vz,null,false,lethal);return true;}}):null;}catch(e){console.warn("GCA car systems off:",e);}
@@ -38912,7 +38912,7 @@ const gcaGun = (() => {
     recVP += (-recP * 18 - recVP * 11) * dt; recVY += (-recY * 18 - recVY * 11) * dt;
     recP += recVP * dt; recY += recVY * dt;
     recP *= Math.exp(-3.2 * dt); recY *= Math.exp(-3.2 * dt);
-    const vis = !vehicles.driving && hero.root && hero.root.visible !== false && !health.dead;
+    const vis = !vehicles.driving && !vehicles.takeover && hero.root && hero.root.visible !== false && !health.dead;
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
     gun.visible = vis && !scoped;
@@ -44505,6 +44505,337 @@ const gcaCarSolid = (() => {
   return { prepare, after, standingOn, get boxes() { return dyn; } };
 })();
 
+// ===== GCA V1 1.0.118 (owner: "make the animations of pulling people out of the car and stealing the cars look much better").
+// It used to be a 1.2 second slide: nobody moved an arm and the car had no door. Now you walk to the door by yourself, pull it
+// open, lean in, grab the driver, drag them out and throw them down the road (they tumble with the ragdoll and get back up), then
+// climb in and shut the door. Fighters and cops may take a punch first. An empty car is the same without the driver.
+// gcaCarDoor cuts a real door out of the car's own model (cut once per model and side, put back when the door shuts).
+const gcaCarDoor=(()=>{
+  const cache=new Map(),GET=['getX','getY','getZ','getW'];   // interleaved buffers have no getComponent
+  const NO=/^(moto|dirt|tank|dozer|digger|forklift)$/;
+  const can=c=>!!(c&&c.obj&&!c.moto&&!c.crushed&&!c.wrecked&&!NO.test(c.family||'')&&c.vclass!=='tank');
+  // the triangles of every body mesh in metres: (a = outward on this side, y up, l = along the nose)
+  function read(c,side){
+    const obj=c.obj,ax=c.axisYaw||0,fx=Math.sin(ax),fz=Math.cos(ax);obj.updateMatrixWorld(true);
+    const S=new THREE.Matrix4().makeScale(obj.scale.x,obj.scale.y,obj.scale.z),inv=new THREE.Matrix4().copy(obj.matrixWorld).invert().premultiply(S);
+    const to=new THREE.Matrix4().set(fz*side,0,-fx*side,0, 0,1,0,0, fx,0,fz,0, 0,0,0,1).multiply(inv),list=[];
+    obj.traverse(m=>{
+      if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||m.visible===false||!m.geometry?.attributes?.position||Array.isArray(m.material))return;
+      for(let p=m;p&&p!==obj;p=p.parent)if(p.userData&&(p.userData.gcaWheel||p.userData.gcaDoor))return;
+      list.push({m,to:new THREE.Matrix4().multiplyMatrices(to,m.matrixWorld)});});
+    return list;}
+  function build(c,side,meshes){
+    const v=new THREE.Vector3(),D=[];let H=0,hw=0;
+    for(const o of meshes){const P=o.m.geometry.attributes.position,L=new Float32Array(P.count*3);
+      for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.to);L[i*3]=v.x;L[i*3+1]=v.y;L[i*3+2]=v.z;}
+      D.push({o,L,ix:o.m.geometry.index?.array||null,n:(o.m.geometry.index?o.m.geometry.index.count:P.count)/3});}
+    const big=D.filter(d=>d.L.length>600);
+    for(const d of (big.length?big:D))for(let i=0;i<d.L.length;i+=3){H=Math.max(H,d.L[i+1]);hw=Math.max(hw,d.L[i]);}
+    if(!(H>.6&&hw>.4))return null;
+    // where the driver's door is: behind the front wheel
+    let l1=c.len*.2;const f=(c._wh?.list||[]).filter(w=>w.userData.front);
+    if(f.length){const ax=c.axisYaw||0,w=f[0],l=w.position.x*c.obj.scale.x*Math.sin(ax)+w.position.z*c.obj.scale.z*Math.cos(ax),r=w.userData.r*(c.obj.scale.y||1);if(l>0)l1=Math.min(l-r*1.3,c.len*.24);}
+    const wide=Math.max(.85,Math.min(1.12,c.len*.235)),l0=l1-wide;
+    const at=(d,t,k)=>d.ix?d.ix[t*3+k]:t*3+k,A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),N=new THREE.Vector3();
+    const sideTri=(d,t)=>{const i=at(d,t,0)*3,j=at(d,t,1)*3,k=at(d,t,2)*3,L=d.L;A.fromArray(L,i);B.fromArray(L,j);C.fromArray(L,k);
+      if(Math.max(A.z,B.z,C.z)<=l0||Math.min(A.z,B.z,C.z)>=l1)return false;
+      const ca=(A.x+B.x+C.x)/3;if(ca<hw*.42)return false;
+      N.subVectors(B,A).cross(v.subVectors(C,A));const len=N.length();if(len<1e-9)return ca>hw*.6;N.divideScalar(len);
+      return Math.abs(N.x)>.34||(ca>hw*.72&&Math.abs(N.y)<.8);};
+    const cand=[];let low=1e9;
+    for(const d of D)for(let t=0;t<d.n;t++)if(sideTri(d,t)){cand.push([d,t]);low=Math.min(low,A.y,B.y,C.y);}
+    if(!cand.length)return null;
+    const y0=Math.max(Math.min(.2*H,.5),low+.05);
+    // cut every candidate triangle along the door's edges: inside = door, the rest stays on the body
+    const door=new Map(),rest=new Map(),taken=new Map();
+    const lerpV=(p,q,u)=>p.map((x,i)=>x+(q[i]-x)*u);
+    const planes=[[2,l0,1],[2,l1,-1],[1,y0,1]];
+    let area=0;
+    for(const [d,t] of cand){
+      const g=d.o.m.geometry,names=Object.keys(g.attributes),vert=i=>{const out=[d.L[i*3],d.L[i*3+1],d.L[i*3+2]];for(const n of names){const a=g.attributes[n];for(let k=0;k<a.itemSize;k++)out.push(a[GET[k]](i));}return out;};
+      let poly=[vert(at(d,t,0)),vert(at(d,t,1)),vert(at(d,t,2))];const outs=[];
+      for(const [ax,val,sg] of planes){const inn=[],out=[];
+        for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],dp=(p[ax]-val)*sg,dq=(q[ax]-val)*sg;
+          (dp>=0?inn:out).push(p);if((dp>=0)!==(dq>=0)){const m=lerpV(p,q,dp/(dp-dq));inn.push(m);out.push(m);}}
+        if(out.length>2)outs.push(out);poly=inn;if(poly.length<3)break;}
+      if(poly.length<3)continue;
+      let T=taken.get(d);if(!T)taken.set(d,T=new Set());T.add(t);
+      const put=(map,pl)=>{let a=map.get(d);if(!a)map.set(d,a=[]);for(let i=1;i<pl.length-1;i++)a.push(pl[0],pl[i],pl[i+1]);};
+      put(door,poly);for(const o of outs)put(rest,o);
+      for(let i=1;i<poly.length-1;i++){A.fromArray(poly[0]);B.fromArray(poly[i]);C.fromArray(poly[i+1]);area+=B.sub(A).cross(C.sub(A)).length()/2;}}
+    if(area<.3)return null;
+    // the door's outline at the sill, the belt line and the roof
+    const pts=[];for(const a of door.values())pts.push(...a);
+    let y1=0,aP=0;for(const p of pts){y1=Math.max(y1,p[1]);aP=Math.max(aP,p[0]);}
+    y1=Math.min(y1,H-.02);
+    let yM=y0+(y1-y0)*.5;for(const p of pts)if(p[0]>aP-.07&&p[1]<y0+(y1-y0)*.72)yM=Math.max(yM,p[1]);
+    const ring=(y,tol)=>{let a=1e9,b=-1e9,n=0;for(const p of pts)if(Math.abs(p[1]-y)<tol){a=Math.min(a,p[0]);b=Math.max(b,p[2]);n++;}return n?[a,b]:null;};
+    const R=[[y0,ring(y0,.03)],[yM,ring(yM,.08)],[y1,ring(y1,.06)]].map(([y,r],i)=>({y,a:(r?r[0]:aP*(i===2?.7:.95))-.035,l:Math.min(l1,r&&i?Math.max(r[1],l0+.35):l1)}));
+    R[1].a=Math.min(R[1].a,aP-.05);
+const top=(y,tol)=>{let a=0;for(const p of pts)if(Math.abs(p[1]-y)<tol)a=Math.max(a,p[0]);return a||aP;};const pad=Math.min(top(y0,.03),top(yM,.03),top(y0+(yM-y0)*.5,(yM-y0)*.2))-.07;
+    const res={pad,H,hw,l0,l1,y0,y1,yM,aP,R,body:new Map(),door:[]};
+    const flat=(d,verts,frame)=>{ // back to a geometry: door vertices in metres, body leftovers in the mesh's own space
+      const g=d.o.m.geometry,out=new THREE.BufferGeometry();let off=3;const nrm=new THREE.Matrix3().getNormalMatrix(d.o.to);
+      for(const n of Object.keys(g.attributes)){const s=g.attributes[n].itemSize,a=new Float32Array(verts.length*s);
+        verts.forEach((p,i)=>{for(let k=0;k<s;k++)a[i*s+k]=p[off+k];if(frame&&n==='position')a.set([p[0],p[1],p[2]],i*3);if(frame&&n==='normal'){v.set(p[off],p[off+1],p[off+2]).applyMatrix3(nrm).normalize();a.set([v.x,v.y,v.z],i*3);}});
+        out.setAttribute(n,new THREE.BufferAttribute(a,s));off+=s;}
+      return out;};
+    for(const [d,T] of taken){
+      const g=d.o.m.geometry,extra=rest.get(d)||[],E=flat(d,extra,false),n0=g.attributes.position.count,out=new THREE.BufferGeometry();
+      for(const n of Object.keys(g.attributes)){const s=g.attributes[n].itemSize,src=g.attributes[n],a=new Float32Array((n0+extra.length)*s);
+        for(let i=0;i<n0;i++)for(let k=0;k<s;k++)a[i*s+k]=src[GET[k]](i);a.set(E.attributes[n].array,n0*s);out.setAttribute(n,new THREE.BufferAttribute(a,s));}
+      const ix=[];for(let t=0;t<d.n;t++)if(!T.has(t))ix.push(at(d,t,0),at(d,t,1),at(d,t,2));for(let i=0;i<extra.length;i++)ix.push(n0+i);
+      out.setIndex(ix);out.computeBoundingSphere();out.computeBoundingBox();
+      res.body.set(meshes.indexOf(d.o),out);res.door.push({mi:meshes.indexOf(d.o),geo:flat(d,door.get(d),true),mirror:side<0});}
+    res.cabin=cabin(res);
+    return res;}
+  // what you see through the open door: dark walls, a seat and the wheel
+  function cabin(r){
+    const q=[],back=r.hw*-.1,W=(a,b,c,d)=>q.push(a,b,c,a,c,d);
+    const P=r.R.map(k=>[[k.a,k.y,r.l0],[k.a,k.y,k.l],[back,k.y,k.l],[back,k.y,r.l0]]);
+    for(let i=0;i<2;i++){W(P[i][1],P[i][2],P[i+1][2],P[i+1][1]);W(P[i][2],P[i][3],P[i+1][3],P[i+1][2]);W(P[i][3],P[i][0],P[i+1][0],P[i+1][3]);}
+    W(...P[0]);W(...P[2]);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q.flat()),3));g.computeVertexNormals();return g;}
+  let dark=null,seatM=null,trim=null;
+  function mats(){if(!dark){dark=new THREE.MeshStandardMaterial({color:0x17181c,roughness:.95,side:THREE.DoubleSide});seatM=new THREE.MeshStandardMaterial({color:0x4a3a33,roughness:.85});trim=new THREE.MeshStandardMaterial({color:0x26272c,roughness:.8,side:THREE.DoubleSide});}}
+  /** open up car c on one side (1 = left, -1 = right); returns null when the model can't be cut */
+  function rig(c,side){
+    if(!can(c))return null;mats();
+    const meshes=read(c,side);if(!meshes.length)return null;
+    const s=c.obj.scale,key=side+'|'+[s.x,s.y,s.z].map(n=>n.toFixed(3))+'|'+meshes.map(o=>o.m.geometry.uuid+o.to.elements.map(n=>n.toFixed(2))).join('|');
+    let R=cache.get(key);if(R===undefined){try{R=build(c,side,meshes);}catch(e){console.warn('GCA car door:',e);R=null;}if(cache.size>24)cache.clear();cache.set(key,R);}
+    if(!R)return null;
+    const ax=c.axisYaw||0,fx=Math.sin(ax),fz=Math.cos(ax),root=new THREE.Group();root.userData.gcaDoor=1;root.matrixAutoUpdate=false;
+    root.matrix.makeScale(1/s.x,1/s.y,1/s.z).multiply(new THREE.Matrix4().set(fz*side,0,fx,0, 0,1,0,0, -fx*side,0,fz,0, 0,0,0,1));
+    const hinge=new THREE.Group();hinge.position.set(R.aP-.04,0,R.l1);root.add(hinge);
+    const old=[],own=[];
+    R.body.forEach((g,mi)=>{const m=meshes[mi].m;old.push([m,m.geometry,g]);m.geometry=g;});
+    for(const d of R.door){const M=meshes[d.mi].m.material,m=new THREE.Mesh(d.geo,M);m.position.copy(hinge.position).negate();m.castShadow=true;hinge.add(m);
+      const b=new THREE.Mesh(d.geo,trim.clone());b.material.side=M.side===THREE.DoubleSide?THREE.FrontSide:THREE.BackSide;own.push(b.material);
+      if(M.side!==THREE.DoubleSide){b.position.copy(m.position);hinge.add(b);}}
+    const w=R.l1-R.l0,h=R.yM-R.y0,pad=new THREE.Mesh(new THREE.BoxGeometry(.05,h*.86,w*.9),trim);
+    pad.position.set(R.pad-hinge.position.x,R.y0+h*.5,-w*.5);hinge.add(pad);own.push(pad.geometry);
+    const cab=new THREE.Mesh(R.cabin,dark);root.add(cab);
+    const sa=R.hw*.42,sy=R.y0+.1,sl=R.l0+w*.36,box=(x,y,z,a,b,l,m,rx=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m);o.position.set(a,b,l);o.rotation.x=rx;root.add(o);own.push(o.geometry);return o;};
+    box(.46,.14,.46,sa,sy,sl,seatM);box(.44,Math.min(.55,(R.y1-R.y0)*.55),.12,sa,sy+.3,sl-.24,seatM,-.16);
+    const tor=new THREE.Mesh(new THREE.TorusGeometry(.15,.022,8,20),trim);tor.position.set(sa,sy+.34,Math.min(R.l1-.1,sl+.46));tor.rotation.x=.45;root.add(tor);own.push(tor.geometry);
+    c.obj.add(root);
+    const D={c,side,R,root,hinge,open:0,seat:{a:sa,y:sy+.09,l:sl},
+      set(k){D.open=k;hinge.rotation.y=-1.18*k;},
+      close(){for(const [m,g,cut] of old)if(m.geometry===cut)m.geometry=g;root.removeFromParent();for(const o of own)o.dispose();}};
+    D.set(0);return D;}
+  return {rig,can,cache};
+})();
+window.gcaCarDoor=gcaCarDoor;
+// The moves themselves. Everything is placed in the car's own frame: o = metres out from its side, l = metres along its nose, y =
+// up. Bodies are posed on top of the idle clip with the leg / arm IK (gcaLegIK), feet take real steps, hands go to real points.
+const gcaCarjack=(()=>{
+  const V=()=>new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k;
+  const ease=v=>{v=cl(v);return v*v*(3-2*v);},out=v=>{v=cl(v);return 1-(1-v)**3;},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const TIME={reach:.2,open:.3,jab:.42,grab:.3,pull:.52,toss:.46,board:.62,shut:.26};
+  const LINES=['HEY! My car!','What are you doing?!','Help! Carjacker!','Not the car!','Are you serious?!','I just washed it!'],COP=['Hey! Police!','Big mistake!','Get off me!'];
+  const TOP=V();
+  // ---------- bodies ----------
+  function actor(root,model,who){const B={};model.traverse(o=>{if(o.isBone)B[o.name.replace(/[._]/g,'')]=o;});
+    const list=['spine001','spine002','spine003','spine004','spine005','upperarmL','upperarmR','forearmL','forearmR','handL','handR','thighL','thighR','shinL','shinR','footL','footR'].map(n=>B[n]).filter(Boolean);
+    if(!B.thighL||!B.footL||!B.thighR||!B.footR||!B.upperarmL||!B.handL||!B.upperarmR||!B.handR||!B.spine001)return null;
+    root.updateMatrixWorld(true);const h=B.thighL.getWorldPosition(V()).add(B.thighR.getWorldPosition(V())).multiplyScalar(.5);
+    return {who,root,B,list,guard:new Map(),hipH:cl(h.y-root.position.y,.3,1.2),foot:null,scale0:root.scale.x||1};}
+  // the mixer doesn't rewrite a bone whose clip value didn't change, so hand it back the way the clip left it
+  function restore(A){for(const b of A.list){const g=A.guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
+    for(const b of A.list){let g=A.guard.get(b);if(!g)A.guard.set(b,g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)});g.b.copy(b.quaternion);}}
+  function unpose(A){if(!A)return;for(const b of A.list){const g=A.guard.get(b);if(g)b.quaternion.copy(g.b);}A.guard.clear();A.root.scale.setScalar(A.scale0);}
+  const ground=(x,z,y)=>{const f=world.surfaceAt(x,z,y+.6);return f&&Number.isFinite(f.h)&&Math.abs(f.h-y)<1.2?f.h:y;};
+  const _f=V(),_r=V(),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion();
+  // P: {hip (world), yaw, pitch (lean forward), roll, twist, look (head yaw), nod, scale, hands:{L:{p,w},R:{p,w}}, feet:{L,R} | sit:0..1 | null, dt}
+  function pose(A,P){
+    const B=A.B,R=A.root,s=(P.scale??1)*A.scale0;restore(A);
+    _f.set(Math.sin(P.yaw),0,Math.cos(P.yaw));_r.set(-_f.z,0,_f.x);   // _r = the body's right
+    R.scale.setScalar(s);
+    _q.setFromAxisAngle(UP,P.yaw);_q2.setFromAxisAngle(_r,-(P.pitch||0)*.45);_q.premultiply(_q2);_q2.setFromAxisAngle(_f,P.roll||0);_q.premultiply(_q2);
+    R.quaternion.copy(_q);R.position.copy(P.hip).sub(_a.set(0,A.hipH*s,0).applyQuaternion(_q));R.updateMatrixWorld(true);
+    const K=gcaLegIK,lean=-(P.pitch||0)*.55/3;
+    for(const n of ['spine001','spine002','spine003']){if(!B[n])continue;K.turn(B[n],_r,lean);if(P.twist)K.turn(B[n],UP,P.twist/3);if(P.roll)K.turn(B[n],_f,P.roll*.12);}
+    for(const n of ['spine004','spine005'])if(B[n]){if(P.look)K.turn(B[n],UP,P.look*.5);if(P.nod)K.turn(B[n],_r,-P.nod*.5);}
+    // legs
+    for(const S of ['L','R']){const T=P.feet&&P.feet[S];if(!T)continue;
+      K.leg(B['thigh'+S],B['shin'+S],B['foot'+S],_c.copy(T),_b.copy(_f).multiplyScalar(1).addScaledVector(UP,P.kneeUp||.25),footQ(P.yaw,A,S));}
+    for(const S of ['L','R']){const T=P.hands&&P.hands[S];if(!T||!(T.w>0))continue;
+      B['hand'+S].getWorldPosition(_c);_c.lerp(T.p,cl(T.w));
+      K.leg(B['upperarm'+S],B['forearm'+S],B['hand'+S],_c,_b.copy(_r).multiplyScalar(S==='R'?.55:-.55).addScaledVector(UP,T.up?.5:-1).addScaledVector(_f,-.25),null);}
+    for(const b of A.list){const g=A.guard.get(b);if(g)g.w.copy(b.quaternion);}
+    R.updateMatrixWorld(true);}
+  // feet keep the turn they have standing still, whatever the hips do
+  function footQ(yaw,A,S){if(!A.fq)return null;return A.fq[S].clone().premultiply(_q2.setFromAxisAngle(UP,yaw));}
+  function learnFeet(A,yaw){A.root.updateMatrixWorld(true);A.fq={};const un=new THREE.Quaternion().setFromAxisAngle(UP,-yaw);for(const S of ['L','R']){const f=A.B['foot'+S],q=f.getWorldQuaternion(new THREE.Quaternion()),toe=A.B['toe'+S];
+      if(toe){_a.subVectors(toe.getWorldPosition(_a),f.getWorldPosition(_b)).normalize();_b.set(Math.sin(yaw)*.68,-.73,Math.cos(yaw)*.68).normalize();q.premultiply(_q.setFromUnitVectors(_a,_b));}   // flat on the ground, also when you came running
+      A.fq[S]=q.premultiply(un);}
+    A.ank=cl(A.B.footL.getWorldPosition(V()).y-A.root.position.y,.04,.16);}
+  // feet planted on the ground take a step when the hips have moved away from them
+  function steps(A,hip,yaw,dt,wide=.13,quick=.15){
+    const F=A.foot||(A.foot={}),rx=-Math.cos(yaw),rz=Math.sin(yaw);
+    for(const S of ['L','R'])if(!F[S]){const p=A.B['foot'+S].getWorldPosition(V());F[S]={p,from:p.clone(),to:p.clone(),t:1};}
+    const want=S=>{const k=S==='R'?wide:-wide,x=hip.x+rx*k,z=hip.z+rz*k;return _a.set(x,ground(x,z,A.gy??hip.y-A.hipH)+A.ank,z);};
+    const mv=A.lastHip?V().subVectors(hip,A.lastHip).setY(0).multiplyScalar(1/Math.max(dt,.001)):V();mv.clampLength(0,3);A.lastHip=(A.lastHip||V()).copy(hip);
+    let far=null,fd=.13;
+    for(const S of ['L','R']){const f=F[S],w=want(S),d=Math.hypot(w.x-f.p.x,w.z-f.p.z);if(f.t>=1&&F[S==='L'?'R':'L'].t>=.75&&d>fd){fd=d;far=S;}}
+    if(far){const f=F[far];f.from.copy(f.p);f.to.copy(want(far)).addScaledVector(mv,quick*.75);f.to.y=ground(f.to.x,f.to.z,A.gy??hip.y-A.hipH)+A.ank;f.t=0;}
+    for(const S of ['L','R']){const f=F[S];if(f.t<1){f.t=Math.min(1,f.t+dt/quick);const k=ease(f.t);f.p.lerpVectors(f.from,f.to,k);f.p.y+=Math.sin(Math.PI*k)*.1;}}
+    return {L:F.L.p,R:F.R.p};}
+  // ---------- the scene ----------
+  let T=null;
+  const active=()=>!!T;
+  function frame(t){const c=t.c,q=c.obj.quaternion,ax=c.axisYaw||0;t.F=(t.F||V()).set(Math.sin(ax),0,Math.cos(ax)).applyQuaternion(q);t.U=(t.U||V()).set(0,1,0).applyQuaternion(q);t.S=(t.S||V()).set(Math.cos(ax),0,-Math.sin(ax)).multiplyScalar(t.side).applyQuaternion(q);}
+  /** a point beside / in the car: o out from the door panel, y up from the road, l along the nose */
+  function at(t,o,y,l,v=V()){return v.set(t.c.x,t.c.y,t.c.z).addScaledVector(t.S,t.aP+o).addScaledVector(t.U,y).addScaledVector(t.F,l);}
+  // a direction round you: 0 = facing the car, 90 = along its nose, -90 = its tail
+  const yawOf=(t,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return Math.atan2(-t.S.x*c+t.F.x*s,-t.S.z*c+t.F.z*s);};
+  /** start: D = {c, side, p (the driver, or null), path, free(x,z), toss(p,vx,vz), done()} */
+  function start(D){
+    const c=D.c,t=T={...D,clock:0,ph:'walk',pt:0,yaw:ctrl.facing,open:0,w:0,dist0:rig.distTarget,first:rig.mode==='first',cut:null};
+    t.empty=!t.p;t.jab=!!t.p&&(t.p.cop||t.p.personality==='fighter')&&Math.random()<.6;
+    frame(t);
+    try{t.cut=gcaCarDoor.rig(c,t.side);}catch(e){console.warn('GCA car door:',e);}
+    const R=t.cut&&t.cut.R;t.aP=R?R.aP:c.wid*.5;t.l0=R?R.l0:c.len*.1-.5;t.l1=R?R.l1:c.len*.1+.5;t.lc=(t.l0+t.l1)/2;t.belt=R?R.yM:.8;t.sill=R?R.y0:.35;
+    t.seat=t.cut?{o:t.cut.seat.a-t.aP,y:t.cut.seat.y,l:t.cut.seat.l}:{o:-.5,y:.45,l:t.lc-.1};
+    t.fh=t.side>0?'L':'R';t.rh=t.side>0?'R':'L';   // the hand toward the car's nose, and the other one
+    t.hipO=.45;
+    if(t.p){const A=t.pa=actor(t.p.root,t.p.model,'driver');t.p.root.visible=false;if(!A){t.p.root.visible=true;}t.p.mixer.update(.01);if(A)A.fq=null;}
+    if(t.first)rig.mode='third';
+    if(rig.distTarget>4.6)rig.distTarget=4.6;
+    const f=yawOf(t,56);rig.orbitTo(f,Math.max(-.32,Math.min(-.14,rig.pitch)));
+    return t;}
+  const say=(p,l)=>{try{spellFx.text({x:p.x,y:p.y+p.height+.2,z:p.z},l,'#ffe08a',{h:.2});}catch(_){}};
+  const snd=(id,v,ch)=>{try{streetSound.play(id,v,ch||id,.05);}catch(_){}},fx=(n,o)=>{try{sfx.play(n,o);}catch(_){}};
+  function go(t,ph){t.ph=ph;t.pt=0;t.once={};
+    if(ph==='open')snd('372469',.5,'jackdoor');
+    if(ph==='grab'&&t.p){say(t.p,(t.p.cop?COP:LINES)[Math.floor(Math.random()*(t.p.cop?COP:LINES).length)]);fx('whoosh_04',{vol:.3,rate:.9});}
+    if(ph==='toss')fx('whoosh_07',{vol:.45,rate:.85});}
+  const once=(t,k,f)=>{if(!t.once[k]){t.once[k]=1;f();}};
+  /** one fixed step: the timeline. Returns false when it's over. */
+  function step(dt){
+    const t=T;if(!t)return false;t.clock+=dt;t.pt+=dt;frame(t);
+    if(t.ph==='walk'){   // walk to the door by yourself
+      const g=t.path[0],dx=g.x-ctrl.pos.x,dz=g.z-ctrl.pos.z,d=Math.hypot(dx,dz),last=t.path.length===1,sp=last?Math.min(3.6,1.3+d*4):3.6;
+      if(d<.07||d<sp*dt||t.clock>3){ctrl.pos.x=g.x;ctrl.pos.z=g.z;t.path.shift();if(!t.path.length){ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;t.from=V().set(ctrl.pos.x,0,ctrl.pos.z);t.yaw0=ctrl.facing;go(t,'reach');}}
+      else{ctrl.vel.x=dx/d*sp;ctrl.vel.z=dz/d*sp;ctrl.vel.y=0;ctrl.pos.x+=ctrl.vel.x*dt;ctrl.pos.z+=ctrl.vel.z*dt;
+        const want=last&&d<.5?yawOf(t,18):Math.atan2(dx,dz);ctrl.facing+=wrap(want-ctrl.facing)*(1-Math.exp(-14*dt));}
+      ctrl.pos.y=ground(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);t.yaw=ctrl.facing;return true;}
+    const len=TIME[t.ph],k=t.pt/len;
+    if(t.ph==='open'){t.open=out(k);if(k>=1)go(t,t.p?(t.jab?'jab':'grab'):'board');}
+    else if(t.ph==='reach'){if(k>=1)go(t,'open');}
+    else if(t.ph==='jab'){if(k>.45)once(t,'hit',()=>{fx('punch_final',{vol:.6});rig.kick(.1);t.ko=1;});if(k>=1)go(t,'grab');}
+    else if(t.ph==='grab'){if(k>=1){go(t,'pull');fx('whoosh_04',{vol:.35,rate:.75});}}
+    else if(t.ph==='pull'){if(k>=1)go(t,'toss');}
+    else if(t.ph==='toss'){if(k>.55)once(t,'let',()=>letGo(t));if(k>=1)go(t,'board');}
+    else if(t.ph==='board'){if(k>.8)t.rock=.02;if(k>=1)go(t,'shut');}
+    else if(t.ph==='shut'){t.open=1-ease(k*1.05);if(k>.85)once(t,'slam',()=>{snd('297266',.5,'jackdoor');t.c.rollImpulse=(t.c.rollImpulse||0)+.5*t.side;});if(k>=1){finish(t);return false;}}
+    if(t.cut)t.cut.set(t.open);
+    const o=hipKey(t);ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
+    const w=at(t,o.o,0,o.l,TOP);ctrl.pos.x=w.x;ctrl.pos.z=w.z;if(!o.in)ctrl.pos.y=ground(w.x,w.z,ctrl.pos.y);ctrl.facing=t.yaw;
+    return true;}
+  // where the hips are and which way you face through the timeline
+  const KEY={ // [o, l from the door's back edge (0) to its front (1), degrees, lean, crouch]
+    walk:[.42,-.06,18,0,0],reach:[.40,-.02,22,.18,.02],open:[.66,-.22,30,-.22,.05],jab:[.36,.16,24,.35,.04],grab:[.20,.30,14,.95,.10],pull:[1.12,.02,2,-.34,.12],toss:[1.02,-.12,-142,.42,.06],board:[0,0,90,0,0],shut:[0,0,90,0,0]};
+  const PREV={reach:'walk',open:'reach',jab:'open',grab:'open',pull:'grab',toss:'pull'};
+  function hipKey(t){
+    const k=cl(t.pt/TIME[t.ph]),W=t.l1-t.l0,ph=t.ph,L=u=>t.l0+u*W;
+    if(ph==='walk')return {o:KEY.walk[0],l:L(KEY.walk[1]),lean:0,crouch:0,turn:18};
+    if(ph==='board'||ph==='shut'){
+      const A=KEY[t.empty?'open':'toss'],s=ph==='shut'?1:k,a=ease(s/.42),b=ease((s-.36)/.64);
+      const o=mix(mix(A[0],.24,a),t.seat.o,b),l=mix(mix(L(A[1]),t.seat.l+.02,a),t.seat.l,b);
+      const from=t.empty?A[2]:A[2],turn=mix(mix(from,62,ease(s/.5)),90,b);t.yaw=yawOf(t,turn);
+      return {o,l,lean:mix(mix(A[3],.3,a),-.06,b)+.55*Math.sin(Math.PI*cl((s-.3)/.6)),crouch:0,in:b>.05,b,turn};}
+    const A=KEY[ph==='grab'&&t.jab?'jab':PREV[ph]],B=KEY[ph],e=ph==='open'?out((k-.12)/.88):ph==='pull'?ease(k*1.05):ph==='toss'?ease(k/.72):ease(k*1.1);
+    const turn=mix(A[2],B[2],e);t.yaw=yawOf(t,turn);if(ph==='reach')t.yaw=t.yaw0+wrap(t.yaw-t.yaw0)*e;
+    return {o:mix(A[0],B[0],e),l:mix(L(A[1]),L(B[1]),e),lean:mix(A[3],B[3],e),crouch:mix(A[4],B[4],e),e,turn};}
+  // the driver, in your hands: hips and lean through the pull and the throw
+  function driverKey(t,H){
+    const k=cl(t.pt/TIME[t.ph]),s=t.seat;
+    if(t.ph==='grab'){const e=ease((k-.45)/.55);return {hip:at(t,s.o+.1*e,s.y+.02*e,s.l),yaw:yawOf(t,mix(90,150,e)),pitch:mix(t.ko?.35:-.12,.35,e),scale:.74,sit:1,look:t.ko?.5:mix(1,.2,e)*t.side,held:e};}
+    if(t.ph==='pull'){const e=ease(k),d=.52,hy=H.hip;
+      const px=hy.x+Math.sin(t.yaw)*d,pz=hy.z+Math.cos(t.yaw)*d,q=at(t,s.o+.1,s.y+.02,s.l);
+      const p=V().set(mix(q.x,px,e),mix(q.y,t.gy+t.pa.hipH*.86,ease(k*1.15))+.05*Math.sin(Math.PI*e),mix(q.z,pz,e));
+      return {hip:p,yaw:t.yaw+Math.PI+mix(-.5,0,e)*t.side,pitch:mix(.35,.95,Math.sin(Math.PI*cl(k*.8))),roll:.16*Math.sin(t.clock*21)*(1-k*.5),scale:mix(.74,1,ease(k*1.6)),sit:1-ease(k*1.7),look:0,held:1,drag:1};}
+    if(t.ph==='toss'){const d=mix(.52,.72,k),y=t.gy+t.pa.hipH*mix(.86,1.05,ease(k/.55));
+      return {hip:V().set(H.hip.x+Math.sin(t.yaw)*d,y,H.hip.z+Math.cos(t.yaw)*d),yaw:t.yaw+Math.PI,pitch:mix(.6,.1,k),roll:-.35*t.side*Math.sin(Math.PI*k),scale:1,sit:0,held:1,drag:1};}
+    // still in the seat: hands on the wheel, then they see you
+    const see=t.ph==='open'?ease((k-.35)/.6):t.ph==='jab'?1:0,hit=t.ko?ease((k-.45)/.12):0;
+    return {hip:at(t,s.o-.1*hit,s.y,s.l),yaw:yawOf(t,mix(90,112,see)),pitch:mix(-.12,-.3,hit),roll:-.3*hit*t.side,scale:.74,sit:1,look:see*1.0*t.side*(1-hit*1.6),held:0,see:see*(1-hit),wheel:1-see};}
+  function letGo(t){
+    const p=t.p;if(!p||t.gone)return;t.gone=true;
+    unpose2(t.pa);
+    // roughly down the road and away from the car
+    const back=.35+Math.random()*.35,sp=4.4+Math.random()*1.2,vx=(t.S.x*.85-t.F.x*back)*sp,vz=(t.S.z*.85-t.F.z*back)*sp;
+    t.toss(p,vx,vz);rig.kick(.08);}
+  // let go without snapping back to the clip: the ragdoll starts from the pose they're in
+  function unpose2(A){if(A){A.guard.clear();A.root.scale.setScalar(A.scale0);}}
+  const wave=(t,a,b)=>Math.sin(t.clock*a+b);
+  /** after hero.update: put both bodies in their poses */
+  function draw(dt){
+    const t=T;if(!t)return;
+    if(vehicles.takeover!==t){abort();return;}
+    if(!hero.loaded||!hero.root)return;frame(t);
+    if(!t.ha){t.ha=actor(hero.root,hero.model,'hero');if(t.ha)learnFeet(t.ha,ctrl.facing);t.held=[];}
+    for(const S of ['main_hand','off_hand']){const s=hero.rig?.sockets?.[S]?.obj;if(s&&s.visible){s.visible=false;t.held.push(s);}}   // both hands are busy
+    const A=t.ha,H=hipKey(t);t.gy=ground(...(()=>{const g=at(t,.5,0,t.lc,TOP);return [g.x,g.z,ctrl.pos.y];})());
+    if(A)A.gy=t.gy;
+    if(A&&t.ph!=='walk'){
+      const inn=H.b||0,hip=at(t,H.o,0,H.l);hip.y=mix(t.gy+A.hipH*(1-H.crouch-.03),at(t,H.o,t.seat.y,H.l).y,ease(inn*1.05));if(inn)hip.y+=.1*Math.sin(Math.PI*cl(inn));
+      H.hip=hip;const P={hip,yaw:t.yaw,pitch:H.lean,scale:mix(1,.76,ease((inn-.35)/.65)),hands:{L:null,R:null}};
+      const door=t.cut?t.cut.hinge:null,grip=(y,back,o=.03)=>{if(!door)return at(t,.02,y,t.l0+.14);return door.localToWorld(V().set(o+.04,y,-(t.l1-t.l0)+back));};
+      const fh=t.fh,rh=t.rh,k=cl(t.pt/TIME[t.ph]),hy=t.belt-.1;
+      if(t.ph==='reach')P.hands[fh]={p:grip(hy,.14),w:ease(k*1.1)};
+      else if(t.ph==='open'){P.hands[fh]={p:grip(hy,.1),w:1};P.hands[rh]={p:at(t,.5,1.05,t.l0-.1),w:.35*k};P.nod=-.1;}
+      else if(t.ph==='jab'){P.hands[fh]={p:grip(t.belt+.05,.12),w:1-k*.5};const e=k<.32?-ease(k/.32)*.35:k<.5?ease((k-.32)/.14):1-ease((k-.5)/.5);
+        const head=t.pa?t.pa.B.spine005.getWorldPosition(V()):at(t,-.3,1,t.lc);P.twist=(e>0?.5*e:.6*e)*t.side;P.hands[rh]={p:e>0?head:at(t,.62,.95,t.l0-.1),w:Math.abs(e)>.05?Math.min(1,Math.abs(e)*2.2):0};P.pitch+=.3*Math.max(0,e);}
+      else if((t.ph==='grab'||t.ph==='pull'||(t.ph==='toss'&&!t.gone))&&t.pa){
+        const w=t.ph==='grab'?ease(k/.55):1;for(const S of ['L','R'])P.hands[S]={p:chest(t,S),w};
+        if(t.ph==='grab')P.nod=-.35*w;if(t.ph==='toss')P.twist=-.35*t.side*Math.sin(Math.PI*k);}
+      else if(t.ph==='toss'){const e=1-ease((k-.55)/.45);for(const S of ['L','R'])P.hands[S]={p:V().copy(hip).add(_a.set(Math.sin(t.yaw)*.42+(S==='R'?-Math.cos(t.yaw):Math.cos(t.yaw))*.16,.36,Math.cos(t.yaw)*.42+(S==='R'?Math.sin(t.yaw):-Math.sin(t.yaw))*.16)),w:e};}
+      else if(t.ph==='board'){const e=Math.sin(Math.PI*cl(k*1.05));P.hands[fh]={p:grip(t.belt+.04,.45),w:e*.9};P.hands[rh]={p:at(t,-.1,Math.min(1.35,(t.cut?t.cut.R.y1:1.3)),t.l0+.12),w:e*(1-inn)};P.nod=.3*Math.sin(Math.PI*inn);}
+      else if(t.ph==='shut'){P.hands[fh]={p:grip(t.belt-.12,.5,-.12),w:1-ease((k-.7)/.3)};P.hands[rh]={p:at(t,t.seat.o,t.seat.y+.27,t.seat.l+.42),w:ease(k*2)};P.pitch+=.22*Math.sin(Math.PI*k);P.roll=.18*t.side*Math.sin(Math.PI*k);}
+      const G=steps(A,hip,t.yaw,dt,.11,t.ph==='toss'||t.ph==='board'?.13:.15);
+      if(inn>0){const near=t.rh,sc=.8,foot=S=>{const lag=S===near?0:.35,e=ease((inn-lag)/(1-lag)*1.15),to=at(t,t.seat.o+(S===fh?.1:-.1),t.seat.y-.16*sc,t.seat.l+.36*sc);const v=V().lerpVectors(G[S],to,e);v.y+=.16*Math.sin(Math.PI*e);return v;};
+        P.feet={L:foot('L'),R:foot('R')};P.kneeUp=.25+inn*1.4;}
+      else P.feet=G;
+      if(t.w<1){t.w=Math.min(1,t.w+dt/.14);}
+      pose(A,P);
+      hero.root.visible=!(t.ph==='shut'&&(t.cut?t.open<.12:k>.2));
+    }else if(A)H.hip=V().set(ctrl.pos.x,t.gy+A.hipH,ctrl.pos.z);
+    // the driver
+    if(t.p&&t.pa&&!t.gone){const p=t.p,D=driverKey(t,H),B=t.pa;p.mixer.update(dt);
+      const show=!t.cut?t.ph!=='walk'&&t.ph!=='reach':t.open>.05;p.root.visible=show;
+      B.gy=t.gy;if(B.ank==null)B.ank=.1;
+      const P={hip:D.hip,yaw:D.yaw,pitch:D.pitch,roll:D.roll||0,look:D.look||0,scale:D.scale,hands:{L:null,R:null},feet:{},kneeUp:mix(.25,1.5,D.sit)},s=D.scale;
+      const fx=Math.sin(D.yaw),fz=Math.cos(D.yaw),rx=-fz,rz=fx;
+      for(const S of ['L','R']){const sg=S==='R'?1:-1,sit=V().copy(D.hip).add(_a.set(fx*.36*s+rx*.09*sg,-.17*s,fz*.36*s+rz*.09*sg));
+        // dragged: the feet trail behind and scrape along
+        const tr=V().copy(D.hip).add(_a.set(-fx*(.3+.08*sg*wave(t,17,0))+rx*.1*sg,0,-fz*(.3+.08*sg*wave(t,17,0))+rz*.1*sg));tr.y=t.gy+B.ank+.03+.09*Math.max(0,wave(t,17,sg*1.6));
+        if(t.ph==='pull')tr.y=Math.max(tr.y,mix(t.gy+t.sill,tr.y,ease((t.pt/TIME.pull-.35)/.4)));
+        P.feet[S]=sit.lerp(tr,1-D.sit);
+        const up=V().copy(D.hip).add(_a.set(fx*.24+rx*.3*sg,(.62+.07*wave(t,23,sg))*s,fz*.24+rz*.3*sg));
+        if(D.wheel>0)P.hands[S]={p:at(t,t.seat.o+(S===t.fh?.12:-.12),t.seat.y+.27,t.seat.l+.42),w:1};
+        else if(D.see>0)P.hands[S]={p:up,w:D.see,up:1};
+        else if(D.held)P.hands[S]={p:V().copy(D.hip).add(_a.set(fx*.3+rx*(.26+.1*wave(t,19,sg*2))*sg,(.34+.16*wave(t,15,sg*1.3))*s,fz*.3+rz*(.26+.1*wave(t,19,sg*2))*sg)),w:.85*D.held,up:t.ph==='pull'};}
+      pose(B,P);p.x=D.hip.x;p.z=D.hip.z;p.y=t.gy;p.yaw=D.yaw;}
+  }
+  // the hands' hold on the driver's shirt
+  function chest(t,S){const B=t.pa.B,v=B.spine003.getWorldPosition(V());const f=t.yaw,sg=S==='R'?1:-1;v.x+=-Math.sin(f)*.1-Math.cos(f)*.11*sg;v.z+=-Math.cos(f)*.1+Math.sin(f)*.11*sg;return v;}
+  function clean(t){
+    if(t.cut){t.cut.close();t.cut=null;}
+    for(const s of t.held||[])s.visible=true;
+    unpose(t.ha);if(t.ha){t.ha.root.visible=true;}
+    rig.distTarget=t.dist0;if(t.first)rig.mode='first';rig.yawGoal=null;}
+  function finish(t){const c=t.c;T=null;clean(t);if(vehicles.takeover===t)vehicles.takeover=null;t.done(t);}
+  // dead, arrested or the car is gone: everybody back to normal
+  function abort(){const t=T;if(!t)return;T=null;clean(t);if(vehicles.takeover===t)vehicles.takeover=null;
+    ctrl.pos.y=ground(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);
+    if(t.p&&!t.gone){const p=t.p;unpose(t.pa);p.root.visible=true;const g=at(t,.7,0,t.lc);p.x=g.x;p.z=g.z;p.y=ground(g.x,g.z,ctrl.pos.y);p.root.position.set(p.x,p.y,p.z);p.root.rotation.set(0,p.yaw,0);}
+    t.lost&&t.lost(t);}
+  return {start,step,draw,abort,active,TIME,KEY,get t(){return T;}};
+})();
+window.gcaCarjack=gcaCarjack;
 const cityPedestrians = (() => {
   const {standAt} = __M["app/game/zones.js"];
   const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -44679,49 +45010,44 @@ const cityPedestrians = (() => {
     if(vehicles.takeover)return;
     if(!cop&&!template){prepare();hud.toast('Driver loading…',1);return;}
     if(Math.abs(c.speed)>3.2||c.coasting){hud.toast('Wait for the car to slow down.',1);return;}
-    const fx=Math.sin(c.heading),fz=Math.cos(c.heading);
-    const side=(ctrl.pos.x-c.x)*fz-(ctrl.pos.z-c.z)*fx>=0?1:-1;
-    const lx=fz*side,lz=-fx*side;
-    const point=(sideDist,along)=>({x:c.x+lx*sideDist+fx*along,z:c.z+lz*sideDist+fz*along});
-    const door=point(c.wid*.5+.45,c.len*.10),out=point(c.wid*.5+1.15,-.32);
-    if(Math.hypot(ctrl.pos.x-door.x,ctrl.pos.z-door.z)>2.15){hud.toast('Move closer to the front door.',1);return;}
-    for(const spot of [door,out]){
-      const y=safe(spot.x,spot.z,c.y);
-      if(y===null||Math.abs(y-c.y)>.6||vehicles.list.some(v=>v!==c&&Math.abs(v.y-c.y)<1.6&&vehicles._circles(v).some(q=>Math.hypot(q.x-spot.x,q.z-spot.z)<q.r+.35))){hud.toast('Door blocked.',1);return;}
-      spot.y=y;
-    }
-    const seat=point(c.wid*.22,c.len*.12);
+    const way=doorWay(c);if(!way){hud.toast('Door blocked.',1);return;}
+    const seat={x:c.x+way.lx*c.wid*.22+Math.sin(c.heading)*c.len*.12,z:c.z+way.lz*c.wid*.22+Math.cos(c.heading)*c.len*.12};
     const p=cop?gcaPolice.copForCar(c,seat):spawn(c.x,c.z,{...seat,y:c.y+.3});if(!p){if(cop){c.copOut=true;vehicles.enter(c);}return;}
     if(cop){c.copOut=true;if(c.police){c.police.empty=true;c.police.deployed=true;}}
     p.extracting=true;c.speed=c.vx=c.vz=0;
-    vehicles.takeover={c,p,door,out,seat,start:{...ctrl.pos},clock:0};
+    // v1.0.118: gcaCarjack plays it (door, grab, throw, climb in); the driver is let go as a ragdoll and gets back up
+    const wake=t=>{p.extracting=false;p.pause=0;p.react=.35;
+      if(p.cop){p.mode='cop';p.state='chase';try{gcaPolice.crime('attackCop',null,{throttle:3});}catch(_){}}else{p.mode=p.personality==='fighter'?'fight':'flee';p.alert=12;p.driverGrudge=p.mode==='fight'?12:0;}};
+    vehicles.takeover=gcaCarjack.start({c,p,side:way.side,path:way.path,
+      toss(q,vx,vz){wake();startBody(q,vx,vz,null,false,false);if(q.rag){q.koFor=1.5+Math.random()*.9;q.downFor=0;}try{sfx.play('punch_final',{vol:.35,rate:.7});}catch(_){}},
+      done(){c.ambient=c.traffic=false;vehicles.enter(c,true);},lost(t){if(!t.gone)wake();}});
     ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;
-    const clip=['Right_Jab_from_Guard','Left_Jab_from_Guard'].find(n=>hero.clips[n]);
-    if(clip)hero.playPreview(clip,false,false,true,{speed:.68});
-    streetSound.play('372469',.35);
   }
-  function pullStep(dt){
-    const t=vehicles.takeover;if(!t)return;
-    const {p,c,seat,out,door,start}=t;
-    if(health.dead||!vehicles.list.includes(c)){p.extracting=false;vehicles.takeover=null;return;}
-    t.clock+=dt;
-    const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
-    const mix=(a,b,k)=>a+(b-a)*k;
-    const reach=ease(t.clock/.28),pull=ease((t.clock-.25)/.58),board=ease((t.clock-.85)/.38);
-    for(const axis of ['x','z']){
-      p[axis]=mix(seat[axis],out[axis],pull);
-      ctrl.pos[axis]=mix(mix(start[axis],door[axis],reach)+(out[axis]-door[axis])*.35*pull,seat[axis],board);
-    }
-    ctrl.pos.y=door.y;ctrl.facing=Math.atan2(c.x-door.x,c.z-door.z);
-    p.y=mix(c.y+.30,out.y,pull);p.root.position.set(p.x,p.y,p.z);
-    p.root.rotation.set(-.42*(1-pull),ctrl.facing+Math.PI,.24*Math.sin(Math.PI*pull));
-    p.mixer.update(dt);
-    if(t.clock>=1.23){
-      vehicles.takeover=null;p.extracting=false;p.root.rotation.x=p.root.rotation.z=0;p.pause=0;
-      p.yaw=ctrl.facing+Math.PI;if(p.cop){p.mode='cop';p.state='chase';try{gcaPolice.crime('attackCop',null,{throttle:3});}catch(_){}}else{p.mode=p.personality==='fighter'?'fight':'flee';p.alert=12;p.driverGrudge=p.mode==='fight'?12:0;}
-      playOnce(p,'hit');p.react=.35;c.ambient=c.traffic=false;vehicles.enter(c);
-    }
+  // v1.0.118: an empty car: walk to the door, open it, get in, shut it. false = just get in the old way (no door, no room)
+  function boardCar(c){
+    if(vehicles.takeover)return true;
+    if(c.ambient||!gcaCarDoor.can(c)||Math.abs(c.speed||0)>1||c.coasting||!ctrl.grounded||health.dead||gcaPolice.copInside(c))return false;
+    const way=doorWay(c);if(!way||Math.abs(ctrl.pos.y-c.y)>.7)return false;
+    vehicles.takeover=gcaCarjack.start({c,p:null,side:way.side,path:way.path,toss(){},done(){vehicles.enter(c,true);}});
+    if(!vehicles.takeover.cut){gcaCarjack.abort();return false;}
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;return true;
   }
+  // the way to the front door on your side of the car (round the corner when you stand at the nose or the tail); null = blocked
+  function doorWay(c){
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading),dx=ctrl.pos.x-c.x,dz=ctrl.pos.z-c.z,along=dx*fx+dz*fz,across=dx*fz-dz*fx;
+    for(const side of across>=0?[1,-1]:[-1,1]){
+      const lx=fz*side,lz=-fx*side,hw=c.wid*.5,point=(d,l)=>({x:c.x+lx*d+fx*l,z:c.z+lz*d+fz*l});
+      const room=q=>{const y=safe(q.x,q.z,c.y);return y!==null&&Math.abs(y-c.y)<=.6&&!vehicles.list.some(v=>v!==c&&Math.abs(v.y-c.y)<1.6&&vehicles._circles(v).some(o=>Math.hypot(o.x-q.x,o.z-q.z)<o.r+.3));};
+      const l=c.len*.02,door=point(hw+.42,l);if(!room(door)||!room(point(hw+1.05,l)))continue;
+      const path=[],d=across*side;
+      if(d<hw+.25){const end=(along>=0?1:-1)*Math.max(Math.abs(along),c.len*.5+.35);
+        if(d<0&&Math.abs(along)<c.len*.5)continue;
+        if(Math.abs(along)>c.len*.42)path.push(point(hw+.5,end));}
+      if(path.some(q=>!room(q)))continue;
+      path.push(door);return {side,lx,lz,path};}
+    return null;
+  }
+  function pullStep(dt){if(health.dead||!vehicles.list.includes(vehicles.takeover.c)){gcaCarjack.abort();vehicles.takeover=null;return;}gcaCarjack.step(dt);}
   function playOnce(p,name){
     const a=p.anim[name];if(!a)return;
     a.reset().setEffectiveWeight(1).play();
@@ -45008,7 +45334,7 @@ const cityPedestrians = (() => {
     p.rag=null;p.mixer.timeScale=1;p.downFor=0;p.koFor=0;
     const fl=world.surfaceAt(p.x,p.z,p.y+.6);if(fl&&Number.isFinite(fl.h))p.y=fl.h;
     p.yaw=Math.random()*6.28;p.root.rotation.set(0,p.yaw,0);
-    p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.4?'fight':'flee';p.alert=12;p.pause=0;p.react=.6;p.driverGrudge=p.mode==='fight'?10:0;
+    p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.4?'fight':'flee';p.alert=12;p.pause=0;p.react=.6;p.driverGrudge=p.mode==='fight'?10:0;if(p.cop)p.mode='cop';
     if(p.noGrudge){p.noGrudge=false;p.mode='flee';p.alert=4;p.driverGrudge=0;}   // v1.0.32: lost a street fight; it wasn't you
     playOnce(p,'hit');
   }
@@ -45516,9 +45842,9 @@ const cityPedestrians = (() => {
     findAimed(px,pz);   // v1.0.29
     for(const p of [...people]){
       if(p.cuffed&&!p.extracting&&cuffTick(p,dt,px,pz))continue;   // v1.0.32: in your cuffs (or your back seat)
+      if(p.extracting)continue;   // v1.0.118: gcaCarjack has them (and hides them behind the closed door)
       const d=Math.hypot(p.x-px,p.z-pz);p.root.visible=d<(p.cop?95:40);if(!p.root.visible)continue;
 
-      if(p.extracting)continue;
       vehicleContact(p,movingCars);
       p.nudged=Math.max(0,(p.nudged||0)-dt);
       if(p.rag){
@@ -45622,7 +45948,7 @@ const cityPedestrians = (() => {
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,boardCar,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -47375,7 +47701,7 @@ const gcaPolice=(()=>{
           const a=Math.abs(wrapA(Math.atan2(dx,dz)-Math.atan2(dir.x,dir.z)));if(a>.16)continue;
           if(p.mode!=='holdup'&&d>=14){p.mode='flee';p.alert=Math.max(p.alert||0,8);p.pause=0;}crime('aim',{x:p.x,y:p.y,z:p.z},{victim:p,throttle:3});break;}
       }
-      if(vehicles.takeover&&!S.jack){S.jack=true;crime('carjack',null,{throttle:5});}else if(!vehicles.takeover)S.jack=false;
+      if(vehicles.takeover&&!vehicles.takeover.empty&&!S.jack){S.jack=true;crime('carjack',null,{throttle:5});}else if(!vehicles.takeover)S.jack=false;
       // v1.0.30 (owner: "fishing is in the game but cops will try to arrest you if they see you because you don't have a fishing
       // license"): a cop who sees you with the rod out books you (a 150 buck ticket; can't pay, you're arrested). Paying it
       // gets you a fishing license, and then they let you fish.
@@ -56573,6 +56899,7 @@ function renderFrame(dt) {
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
   try { gcaBowl.pose(dt); } catch (e) { console.warn('GCA bowl pose:', e); }   // v1.0.98: ball in hand, the swing
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
+  try { gcaCarjack.draw(dt); } catch (e) { console.warn('GCA carjack:', e); gcaCarjack.abort(); }   // v1.0.118: into the car, the driver out of it
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   try { gcaSnow.frame(dt, vis, facing); gcaSnow.pose(dt); } catch (e) { console.warn('GCA snowboard:', e); }   // v1.0.94
   M('combat.update'); combat.update(dt);
