@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.159 (2026-12-24)
+
+- Friends in one house hear of its raids: `whose`, `off` and `saved` in the `raid` message. Beds come down with their floor (`adrift()` in the game's `build.js`). (L51)
+
 ## 0.0.158 (2026-12-24)
 
 - Whoever dies can't be hurt until their screen has cleared and 3 seconds after (`safe()` in `players.mjs`), and what they lose comes to rest where it can be reached (`restsAt()` in `hazards.mjs`). (L48)
