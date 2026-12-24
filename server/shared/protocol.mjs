@@ -162,7 +162,7 @@ const CLIENT = {
   chest: {},
   bridge: { i: int(0, 1000) },
   airdrop: {},
-  pluck: { yaw: angle },
+  pluck: { yaw: angle, at: opt(row(coord, coord)) },   // M11: at, the spot of the plant or stone the game showed
   dis: { d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })) },
   decor: { d: code, x: exact, y: exact, z: exact, yaw: angle, it: opt(id) },
   craft: { id: opt(id), slot: opt(oneOf('weapon', 'shield', 'head', 'body', 'legs', 'feet')) },

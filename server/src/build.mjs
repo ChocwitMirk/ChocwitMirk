@@ -60,13 +60,13 @@ class Area {
       p.hp = Math.min(p.hp ?? p.maxHp, p.maxHp);
       p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = `${p.hurt || 0}:${p.fire ? Math.round(p.fire.left) : ''}:${!!p.burnt}`;
       if (p.fire) p.fire.emit = 0;
-      b.collide(p); b.pieces.push(p); b.sills(p);
+      b.collide(p); b.pieces.push(p); b.sills(p); this.floors = null;
       return p;
     };
     b.removePiece = (p) => {
       for (const [list, mine] of [[this.world.boxes, p.boxes], [this.world.ramps, p.ramps]]) for (const o of mine) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }
       this.world._grid = null;
-      b.pieces.splice(b.pieces.indexOf(p), 1); b.sills(p);
+      b.pieces.splice(b.pieces.indexOf(p), 1); b.sills(p); this.floors = null;
       p.gone = true;
     };
     b.destroyPiece = (p, why) => { this.hits.push([p, 0]); this.destroy(p, why); };
@@ -83,6 +83,19 @@ class Area {
     this.down = new Set();         // trees, rocks and bushes that are used up for now
   }
 
+  /** run fn while the game's code only looks at the floors around (x, z). They are kept by square: this is asked for many things at once */
+  floorsNear(x, z, fn) {
+    const key = (a, c) => `${a},${c}`, at = (v) => Math.floor(v / 4);
+    if (!this.floors) {
+      this.floors = new Map();
+      for (const q of this.b.pieces) if (this.b.isCell(q)) { const k = key(at(q.x), at(q.z)); (this.floors.get(k) || this.floors.set(k, []).get(k)).push(q); }
+    }
+    const near = [];
+    for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) near.push(...this.floors.get(key(at(x) + a, at(z) + c)) || []);
+    const all = this.b.pieces;
+    this.b.pieces = near;
+    try { return near.length ? fn(this.b) : null; } finally { this.b.pieces = all; }
+  }
   /** run fn while the game's code only looks at the pieces near a spot */
   around({ x, z }, metres, fn, from = this.b.pieces) {
     const all = this.b.pieces;
@@ -445,6 +458,8 @@ export function start(ctx) {
       if (b.pieces.some((q) => q.owner !== who && flat(q, { x, z }) < OTHERS && !ctx.party?.same(q.owner, who))) return `That is too close to someone else's building. Stay ${OTHERS} m away from it.`;
       return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
     },
+    /** the floor somebody built that a thing lies on, or null: what lies in a house doesn't crumble (inventory.mjs) */
+    houseFloor(area, { x, y, z }) { const A = areaOf(ctx, area); return A ? A.floorsNear(x, z, (b) => b.houseFloor(x, y, z)) : null; },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
     ignite(area, id) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return !!(p && A.b.ignite(p)); },
     pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],

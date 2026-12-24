@@ -25,6 +25,8 @@ function fish(session, msg, ctx) {
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > reach) return warn(session, 'Your line doesn\'t reach that far.');
   const { Fishing, FISH_KINDS } = ctx.game['app/view/fishing.js'], W = ctx.world.get(session.area).world;
   if (Fishing.prototype.water.call({ world: W }, msg.x, msg.z, 0.3) === null) return warn(session, 'There is no water to fish in there.');
+  // M11: water where no fish ever swims (shallower than the game's FISH_DEPTH within 9 m) gives no catch
+  if (msg.caught && !Fishing.prototype.fishable.call({ world: W }, msg.x, msg.z)) return warn(session, 'The water is too shallow for fish here. Cast into deeper water.');
   const kind = msg.caught ? FISH_KINDS.find((k) => k.id === msg.kind) : null;
   if (msg.caught && !kind) return warn(session, 'There is no such fish.');
   session.fishedAt = now;

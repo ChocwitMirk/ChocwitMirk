@@ -6,6 +6,21 @@ Freddy: "clean up the fighting more"
 - Tested headless in Chrome: every move for four classes frame by frame, brawls for all five, a full AI brawl to K.O., and the replay test. Not tested on real devices, controllers or online.
 - Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
 - Rollback revision: `ec409034`
+## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
+CM: "yes" (things in a house stay, and bows and crossbows need their level)
+- In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
+- New models for 73 things: coins, torches, fish, egg, tools, what creatures leave behind, furniture kits, food, bowls, ingots, orbs and more, in the backpack, in shops and on the ground, and the tools in the hand. (F60 and F61, PRs 811, 813 to 818)
+- What lies in a house stays: up to 100 things for each owner no longer crumble. Other players can still pick them up. (H8, PR 812)
+- A bow or crossbow above your level doesn't shoot, like wands and rods. It did half damage before. Shops say the level. Swords, axes and clubs have no level. (H8, PR 812)
+- Spears hit other players where fights are allowed, and so do wands, rods and stones in first person. A target that runs behind a corner as you hit it is hit on the server too. (L78, PR 799)
+- From a rock or roof, a shot at a head that just shows over the edge counts, and an arrow that misses no longer wakes the creature. (L79, PR 800)
+- The shop's list stays put when you buy, your chest shows at once when you open it, and first person has no grey card at the arrow and no white sheet at a swing. (L77, PR 804)
+- Casting into water too shallow for fish says so at once, and you pick up the stone you face. (M11, PR 802)
+- Gems and pearls say what they are for. (H8, PR 801)
+- Single player saves from v0.7.339, v0.7.400 and v0.7.447 come through whole, and a test keeps it so. (L81, PR 806)
+- Reports: v0.7.486 as a player (F62, PR 810), a farm in a raid (M9, PR 819).
+- Server 0.0.184. Update the page and the server together.
+- Rollback revision: `ec40903`
 
 ## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
 CM: "it needs to be on the website under the oragne book with the code whodundidit"

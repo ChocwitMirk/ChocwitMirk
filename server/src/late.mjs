@@ -68,6 +68,21 @@ export function seen(session, r, now) {
   return best;
 }
 
+/** L78: how far behind (seconds) this player's screen shows `r`: their connection there and back, and how the page draws what moves */
+export const behind = (session, r) => Math.min(1, (session.rtt || 0) + (session.jitter || 0) + (r.player ? 0.5 : 0.25));
+const STEP = 0.12, LEAP = 12;   // seconds between two places looked at; metres: further than anyone gets in that time is a teleport
+/** where `o` (standing at `at`) was in the last `secs` seconds, newest first, without where it is now */
+export function lately(o, at, now, secs) {
+  const L = [], T = o.trail || [];
+  for (let i = T.length - 1, last = now; i >= 0; i--) {
+    const p = T[i], end = p.t <= now - secs;
+    if (Math.hypot(p.x - at.x, p.z - at.z) > LEAP) break;
+    if (end || last - p.t >= STEP) { last = p.t; if (p.x !== at.x || p.z !== at.z || p.y !== at.y) L.push(p); }
+    if (end) break;
+  }
+  return L;
+}
+
 const waiting = new WeakMap();   // ctx -> [{ at, go, who }]
 const landing = new WeakMap();   // ctx -> the one of them being done now
 /** do this after so many seconds; `who`: the player it's held back for */

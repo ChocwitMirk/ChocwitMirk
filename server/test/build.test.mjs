@@ -537,3 +537,25 @@ test('a trophy aimed through a window says why it doesn\'t go there (M1)', async
   const why = (x, up, z) => page.planDecor({ x: PLOT.x + x, y: 20 + up, z: PLOT.z + z }).needSnap;
   assert.match(why(0, 1.2, 5), /beside the opening/); assert.equal(why(-4, 0, -1), 'Aim at a wall you built'); assert.equal(why(1.45, 1.5, 0), undefined);
 });
+
+test('what lies in a house stays, up to 100 things for each owner, and what lies outside still crumbles', async (t) => {
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS);
+  const h = hut(s, a), RUBY = 2147, items = () => s.db.worldObjects.forArea('rookgaard').filter((r) => r.kind === 'item');
+  const lay = (x, z, y, more) => bags.dropAt(s.ctx, 'rookgaard', RUBY, 1, { x, y, z }, more)();
+  const inside = lay(h.x, h.z, h.top), arrow = lay(h.x + 0.5, h.z, h.top, { shot: true }), upstairs = lay(h.x, h.z, h.top + 3.25), pack = lay(h.x - 0.5, h.z, h.top, { inside: [[RUBY, 1]], until: s.clock.now + 1000, by: 'Anna' });
+  const outside = lay(h.x + 20, h.z, a.pos.y), high = lay(h.x, h.z, h.top + 12);
+  for (let i = 0; i < 230; i++) lay(h.x + 30, h.z, a.pos.y);
+  const has = (gid) => items().some((r) => r.id === gid);
+  assert.deepEqual([inside, upstairs, pack].map(has), [true, true, true], 'in the house, on its upper floor, and a backpack');
+  assert.deepEqual([outside, arrow, high].map(has), [false, false, false], 'outside, a spent arrow, and far above the house');
+  assert.equal(items().length, 200 + 3, 'and they take nobody\'s room');
+  s.clock.now += 3600e3; s.ctx.tick.n = 100; bags.tick(s.ctx);
+  assert.ok(has(pack), 'the backpack stays after its days');
+  for (let i = 0; i < 150; i++) lay(h.x, h.z, h.top);
+  for (let i = 0; i < 205; i++) lay(h.x + 30, h.z, a.pos.y);
+  assert.equal(items().filter((r) => Math.abs(r.data.x - h.x) < 2).length, 100, 'the oldest hundred in the house');
+  assert.ok(has(inside));
+  for (const p of [...s.ctx.buildings.pieces('rookgaard')]) if (p.kind === 'foundation' || p.kind === 'ceiling') s.ctx.buildings.damage('rookgaard', p.id, 1e9);
+  for (let i = 0; i < 205; i++) lay(h.x + 30, h.z, a.pos.y);
+  assert.ok(!has(inside), 'without the house it is like anything else');
+});

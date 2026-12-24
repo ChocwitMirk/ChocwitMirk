@@ -71,5 +71,22 @@ test('fishing: a catch, a fish that got away, and the refusals', async (t) => {
   p.send({ t: 'fish', caught: true, kind: 2667, x: W0.x, z: W0.z });
   await new Promise((r) => setTimeout(r, 400));
   assert.equal(have(2667), fish0 + 1, 'not another fish so soon');
+
+  // M11: water too shallow for any fish (Tim found three such ponds on Lootalulu): the game says so when you cast, the server gives nothing
+  const shallow = { waterAt: () => 0, terrainHeight: () => -0.45 }, deep = { waterAt: () => 0, terrainHeight: () => -0.6 };
+  assert.equal(Fishing.prototype.fishable.call({ world: shallow }, 0, 0), false, '0.45 m deep everywhere: no fish');
+  assert.equal(Fishing.prototype.fishable.call({ world: deep }, 0, 0), true);
+  const edge = { waterAt: () => 0, terrainHeight: (x) => (x > 6 ? -1 : -0.4) };
+  assert.equal(Fishing.prototype.fishable.call({ world: edge }, 0, 0), true, 'deep water 6 m away: a fish can come');
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("if (!this.fishable(L.x, L.z)) { this.cancel('The water is too shallow for fish here."), 'the game tells you when you cast');
+  const th = W.terrainHeight;
+  W.terrainHeight = (x, z) => (Math.hypot(x - W0.x, z - W0.z) < 12 && W.waterAt(x, z) != null ? W.waterAt(x, z) - 0.45 : th.call(W, x, z));
+  try {
+    session.fishedAt = 0;
+    p.send({ t: 'fish', caught: true, kind: 2667, x: W0.x, z: W0.z });
+    await until('too shallow', () => sys(/too shallow for fish/));
+    assert.equal(have(2667), fish0 + 1, 'no fish from shallow water');
+  } finally { W.terrainHeight = th; }
   ws.close();
 });

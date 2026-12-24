@@ -54,13 +54,14 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-lost-line-')), wrong = [], table = {};
   const { config } = parseConfig('[server]\nport = 0\nmax_players = 400');
   config.database.file = path.join(dir, 'world.db');
-  const log = { info() {}, warn: (m) => wrong.push(`the server warned: ${m}`), error: (m, e) => wrong.push(`the server's error: ${m} ${e?.stack ?? ''}`) };
+  // (a slow tick says how busy this computer is, not that something was lost)
+  const log = { info() {}, warn: (m) => { if (!m.startsWith('Slow tick')) wrong.push(`the server warned: ${m}`); }, error: (m, e) => wrong.push(`the server's error: ${m} ${e?.stack ?? ''}`) };
   const server = await startServer({ config, areas: ['island', AREA, ISLE, SHOPS], log, limits: { ...LIMITS, waitingPerIp: 1000, silentMs: SILENT_MS } }), { ctx } = server;
   const all = [...ctx.creatures.values()], beasts = (spot) => ctx.creatures.get(spot.area ?? AREA), url = `ws://localhost:${server.port}/ws`;
   ctx.on('creature:loot', (r, killer, loot) => { if (r.carries) loot.splice(0, loot.length, ...r.carries); });
 
   // ---------- players
-  let n = 0;
+  let n = 0, pings = 1;   // (1: the beat in try())
   class Player {
     constructor(level) {
       const name = `Line ${String.fromCharCode(97 + Math.floor(n / 26))}${String.fromCharCode(97 + n++ % 26)}`, a = ctx.db.accounts.create({ name: name.replace(' ', '_'), passHash: '-', email: null });
@@ -123,6 +124,12 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
     slot(id) { return this.inv.L.bag.indexOf(id); }
     async talk(npc, ...words) {
       for (const [i, word] of ['hi', ...words].entries()) { const k = this.heard.length; this.send({ t: 'npc', npc, say: word, ...(!i && { open: true }) }); await until(`${npc} answers "${word}"`, () => this.heard.slice(k).some((m) => m.t === 'npcsay')); }
+    }
+    /** What the server had to say about anything older has arrived: it tells what you have at its next tick, and a busy computer is
+     *  slow to read it. So two ticks, then a ping. What comes after this is the answer to what is asked next. */
+    async caughtUp() {
+      for (let k = 0; k < 2; k++) { const { now } = ctx.tick; await until('the next tick', () => ctx.tick.now !== now); }
+      const n = ++pings; this.send({ t: 'ping', n }); await until('the server answers a ping', () => this.heard.some((m) => m.t === 'pong' && m.n === n));
     }
     async gone() { await until('the server lets go', () => !ctx.players.has(this.id), 6000); }
   }
@@ -242,6 +249,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
     await knows(job, p);
     await before?.(p, job);
     const m = await message(p, job), extra = job.step[4], isAnswer = extra?.answer ?? ((a) => ANSWERS.has(a.t) && (a.t !== 'sys' || !!a.re));
+    await p.caughtUp();
     if (line === 'before') {
       const { ws } = p;
       ws.deaf = true;

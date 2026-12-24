@@ -64,6 +64,32 @@ test('gathering by hand: plants, stones and blueberries, gone for everyone until
   for (const { a: [x, z, , way] } of ctx.world.get('island').world.home.meta.caveWays) assert.ok(!G.some((g) => (g.id === 'mushroom' || way === 430) && Math.hypot(g.x - x, g.z - z) < 2), `a mushroom, or anything at the sewer grate, gets in the way at ${x}, ${z}`);
   await pluckAt(shroom);
   assert.ok(inv.L.bag.includes(shroom.give[0][0]), 'a mushroom');
+  // M11: the stone you face, not the fern or mushroom beside or behind you that is nearer (Tim found this on Lootalulu)
+  {
+    let pair = null;
+    for (const st of G) {
+      if (st.id !== 'stone' || st.back || pair) continue;
+      const o = G.find((q) => q !== st && !q.back && q.id !== 'stone' && Math.abs(q.y - st.y) < 0.5 && Math.hypot(q.x - st.x, q.z - st.z) > 0.9 && Math.hypot(q.x - st.x, q.z - st.z) < 2);
+      if (o) pair = [st, o];
+    }
+    assert.ok(pair, 'a stone with a plant or mushroom near it');
+    const [st, o] = pair, D = Math.hypot(st.x - o.x, st.z - o.z), ux = (st.x - o.x) / D, uz = (st.z - o.z) / D;
+    const at = { x: o.x + ux * 0.4, y: Math.max(st.y, o.y), z: o.z + uz * 0.4 }, yaw = Math.atan2(ux, uz);
+    place(ctx, session, { area: 'island', ...at });
+    assert.equal(gatherableAt(ctx, 'island', session.pos), o, 'the other one is nearer');
+    assert.equal(gatherableAt(ctx, 'island', session.pos, undefined, yaw), st, 'but the stone is in front');
+    session.pluckAt = 0; let k = p.of('sys').length;
+    p.send({ t: 'pluck', yaw });
+    await until('answered', () => p.of('sys').length > k);
+    assert.ok(st.back > Date.now() && !o.back, 'facing the stone gives the stone');
+    // the game names the one it showed: that one, even facing away
+    st.back = 0; session.pluckAt = 0; k = p.of('sys').length;
+    p.send({ t: 'pluck', yaw: Math.atan2(-ux, -uz), at: [Math.round(st.x * 100) / 100, Math.round(st.z * 100) / 100] });
+    await until('answered', () => p.of('sys').length > k);
+    assert.ok(st.back > Date.now() && !o.back, 'the stone the game showed');
+    const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+    assert.ok(page.includes('function nearGatherable(P, yaw = ctrl.facing)') && page.includes('...(g && Number.isFinite(g.x) ? { at: [g.x, g.z] } : {})'), 'the game picks the same way and says which');
+  }
   // the stash chest by the Home Island's campfire
   place(ctx, session, { area: 'island', x: 18.1, y: 0.4, z: -336.4 });
   p.send({ t: 'inv', op: 'move', from: `bag:${inv.L.bag.indexOf(shroom.give[0][0])}`, item: shroom.give[0][0], to: 'chest:0' });

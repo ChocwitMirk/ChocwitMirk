@@ -72,6 +72,13 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   b.inv.L.exp = exp; b.me.character.level = 11;
   const { hidden } = ctx.world; ctx.world.hidden = () => true;
   assert.equal(ctx.pvp.foe(a.me, b.id), null);
+  // L78: he ran behind something just now, and on Anna's screen he is still in front of it; not when he has been there for a while
+  ctx.world.hidden = (area, p, q) => q.x > WILD[0] + 0.5;
+  const ran = (secs) => { b.me.trail = [{ t: Date.now() / 1000 - secs - 0.5, ...b.me.pos, x: WILD[0] - 1 }, { t: Date.now() / 1000 - secs, ...b.me.pos }]; return ctx.pvp.foe(a.me, b.id); };
+  assert.equal(ran(0.2)?.player, b.me); assert.equal(ran(0.8), null);
+  // a head over a wall can be shot at, and not reached with a sword
+  ctx.world.hidden = (area, p, q) => q.y < b.me.pos.y + 1.5;
+  assert.equal(ctx.pvp.foe(a.me, b.id), null); assert.equal(ctx.pvp.foe(a.me, b.id, 26)?.player, b.me);
   ctx.world.hidden = hidden;
   assert.equal(a.me.eyes, undefined);
 
