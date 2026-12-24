@@ -6,12 +6,13 @@
 
 import { inventoryOf, sendStats, change, dropAll } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
-import { nearby, place } from './players.mjs';
+import { CLEARS_MS, DEATH_MS, SAFE_MS, nearby, place, safe } from './players.mjs';
+import { restsAt } from './hazards.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
-import { seen, shaky, soon, waitFor } from './late.mjs';
+import { lands, seen, shaky, soon, waitFor } from './late.mjs';
 import { DRAW, FAR, arrowKept, arrowReached, clearShot, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
@@ -42,7 +43,7 @@ export function meleeMove(game, id, weapon, vocation) {
 /** what a creature's bite or spell does to a player */
 export function bitten(ctx, { session, dmg, kind, creature, thrown = false, flew = false }) {
   const c = session.character;
-  if (!c || session.dead || !(c.hp > 0)) return 0;
+  if (!c || session.dead || !(c.hp > 0) || safe(session)) return 0;
   const R = ctx.game['app/sim/combat-rules.js'];
   // armour and a shield soak melee (bites); magic goes through, as in the game
   if (kind === 'melee' || kind === 'special') dmg = R.soakBite(dmg, inventoryOf(ctx, session).stats());
@@ -141,14 +142,14 @@ export function raised(ctx, session, creature, dmg) {
   if (!kind) return { dmg, blocked: null };
   let a = Math.atan2(creature.x - P.x, creature.z - P.z) - (P.yaw || 0); a = Math.atan2(Math.sin(a), Math.cos(a));
   if (Math.abs(a) > BLOCK.arc * Math.PI / 180) return { dmg, blocked: null };
-  const now = ctx.tick.now / 1000, shield = kind === 'shield';
+  const shield = kind === 'shield';
   const d = Math.hypot(creature.x - P.x, creature.z - P.z) || 1;
   if (shield) {
     try {
       change(ctx, [session], () => { const up = inv.addSkillTry('shielding', 1); if (up) session.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 }); });
     } catch (e) { ctx.log.warn(`shielding skill for ${session.character.name}: ${e.message}`); }
   }
-  if (now - G.since <= BLOCK.parry + shaky(session)) {
+  if (lands(ctx) - G.since <= BLOCK.parry + shaky(ctx, session)) {
     creature.atkT = Math.max(creature.atkT || 0, BLOCK.parryStun); creature.flinch = 1;
     creature.kx = (creature.x - P.x) / d * 1.2; creature.kz = (creature.z - P.z) / d * 1.2;
     return { dmg: 0, blocked: 'parried' };
@@ -162,11 +163,13 @@ export function raised(ctx, session, creature, dmg) {
   return { dmg: Math.round(dmg * (1 - cut)), blocked: 'blocked' };
 }
 
-/** a player dies: the death penalty, then back to their bed or the spawn with full health */
-export function die(ctx, session, by) {
+/** a player dies: the death penalty, then back to their bed or the spawn with full health. `player`: `by` is a player's name */
+export function die(ctx, session, by, { player = false } = {}) {
   const c = session.character, inv = inventoryOf(ctx, session);
   const at = { x: session.pos.x, y: session.pos.y, z: session.pos.z }, area = session.area;
   session.dead = true;
+  let rest = at;
+  try { rest = restsAt(ctx, area, at); } catch (e) { ctx.log.warn(`what ${c.name} lost stays where they died: ${e.message}`); }
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
   // your bed (S32) if you have one in this area, else the area's spawn
@@ -177,11 +180,11 @@ export function die(ctx, session, by) {
     show = change(ctx, [session], () => {
       lost = deathLosses(ctx, inv, { wanted });
       // all in one save, so a server that stops right now finds them awake in their bed, not where they fell with nothing left (L25)
-      inv.L.body = { area, ...at, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
+      inv.L.body = { area, ...rest, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
       c.hp = maxHp(c, ctx);
       Object.assign(session.pos, { x: sp.x, y: sp.y, z: sp.z });
       return lost;
-    }, (l) => dropAll(ctx, area, l.items, c.name, at));
+    }, (l) => dropAll(ctx, area, l.items, c.name, rest));
   } catch (e) { Object.assign(session.pos, at); ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
   if (typeof show === 'function') show();
   session.send({ t: 'died', by: String(by).slice(0, 80), lost });
@@ -190,8 +193,13 @@ export function die(ctx, session, by) {
   // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
   if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });
   session.dead = false;
+  // nothing can hurt them until their screen has cleared and a moment after (L48): the count starts again when their game first moves
+  session.wakes = true;
+  session.safeUntil = Date.now() + DEATH_MS + CLEARS_MS + SAFE_MS;
+  // closing the page before it says what they lost: they hear it when they come back (sleepers.mjs)
+  session.fell = { by: String(by).slice(0, 80), player, lost, until: Date.now() + DEATH_MS + CLEARS_MS };
   sendStats(ctx, session);
-  ctx.emit('player:died', session, by, lost, { area, ...at });   // where they fell (spells.mjs: the beacon)
+  ctx.emit('player:died', session, by, lost, { area, ...rest });   // where they fell (spells.mjs: the beacon)
 }
 
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
@@ -216,7 +224,7 @@ export function attack(session, msg, ctx) {
   const wait = r.player ? guardWait(ctx, r.player) : 0;   // another player, who may still raise a shield against it
   const land = () => blow(ctx, session, C, { r, others, move, weapon, P });
   if (!wait) return land();
-  soon(ctx, wait, () => { if (ctx.players.get(c.id) === session && session.area === r.player.area && !r.player.dead && ctx.players.get(r.player.character?.id) === r.player) land(); });
+  soon(ctx, wait, () => { if (ctx.players.get(c.id) === session && session.area === r.player.area && !r.player.dead && ctx.players.get(r.player.character?.id) === r.player) land(); }, r.player);
 }
 /** what a blow does to `r` and the `others` it swept through */
 function blow(ctx, session, C, { r, others, move, weapon, P }) {
@@ -390,7 +398,7 @@ function shoot(ctx, session, msg, r, C) {
   // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
   const aimed = bow && !!msg.aimed;
   if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && Math.abs(r.y - P.y) > 6)) return;
-  if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way.');
+  if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way. Move until nothing is between you.');
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
   if (from === null) return;
   const { SHOTS } = G['app/data/attacks.js'], k = G['app/sim/combat-rules.js'].pointPower(inv.L.attackSkill);
@@ -428,7 +436,7 @@ function shoot(ctx, session, msg, r, C) {
   // main.js fireShot: a held snowball is thrown instead of a stone. It does no harm; a hit trains distance fighting (S65)
   if (move.stone && weapon && weapon.id === SNOWBALL) {
     const si = inv.bagIndex(SNOWBALL);
-    if (si < 0) return warn(session, 'You have no snowballs left.');
+    if (si < 0) return warn(session, 'You have no snowballs left. Pack more from a pile of snow.');
     const power = ready();
     if (power === null) return;
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: 0, kind: 'snowball' });

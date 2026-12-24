@@ -35,7 +35,7 @@ test('the lists are the page\'s', () => {
 test('a torch burns when you take it in hand, and goes out under the sea', (t) => {
   const p = player(t);
   assert.equal(p.take(TORCH), null);
-  assert.equal(p.inv.L.equip.shield, LIT); assert.deepEqual(p.said.splice(0), [`You light the ${itemById(LIT).name}.`]);
+  assert.equal(p.inv.L.equip.shield, LIT); assert.deepEqual(p.said.splice(0), ['You light the torch.']);
   p.go('underwater');
   assert.equal(p.inv.L.equip.shield, undefined); assert.ok(p.inv.bagIndex(TORCH) >= 0);
   assert.match(p.said.splice(0).join(), /went out\. .*put in your backpack\.$/);

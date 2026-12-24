@@ -124,8 +124,8 @@ function wake(ctx, id) {
 function spared(ctx, session, r) {
   const P = session.pos, level = protectedLevel(ctx);
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
-  if (ctx.world.inSafeZone(session.area, P.x, P.z)) return "You can't attack from inside a protection zone.";
-  if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way.';
+  if (ctx.world.inSafeZone(session.area, P.x, P.z)) return "You can't attack from inside a protection zone. Step out of it first.";
+  if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;
 }
 /** every blow, shot and spell ends in the game's CreatureSim.hit, so this is the one place to stop them */
@@ -193,10 +193,21 @@ function fallAsleep(ctx, session) {
   // in a bed the body lies there, safe; elsewhere it stays only where it isn't safe to sleep, and otherwise vanishes in a puff
   const row = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level)) ? { characterId: c.id, area, ...at } : null;
   const left = battleLeft(session);   // they closed the game in a battle
-  c.data.sleep = { at: Date.now(), bed: !!bed, ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!row && { gone: true }) };
+  const { fell } = session;   // they closed the game before the page told them what dying cost them (L48)
+  c.data.sleep = { at: Date.now(), bed: !!bed, ...(fell?.until > Date.now() && { fell: { by: fell.by, player: fell.player, lost: fell.lost } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!row && { gone: true }) };
   session.puff = !row && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
+}
+
+/** what someone hears who closed the game while the page still said "You died" */
+export function fellWords(ctx, { by, player, lost }) {
+  const { itemById } = ctx.game['app/game/inventory.js'], items = lost.items || [], pack = items.find((it) => it.pack), inside = items.filter((it) => !it.pack && !it.worn).length, name = (id) => itemById(id)?.name ?? 'thing';
+  const who = player || by === 'lava' || /^(an?|the) /i.test(by) ? by : `${/^[aeiou]/i.test(by) ? 'an' : 'a'} ${by.toLowerCase()}`, things = `${inside} thing${inside === 1 ? '' : 's'}`;
+  const gone = [...(lost.exp ? [`${lost.exp} experience`] : []), ...(pack ? [`your ${name(pack.id)}${inside ? ` with ${things} in it` : ''}`] : inside ? [`everything you carried (${things})`] : []), ...items.filter((it) => it.worn).map((it) => `your ${name(it.id)}`)];
+  const what = gone.length > 1 ? `${gone.slice(0, -1).join(', ')} and ${gone.at(-1)}` : gone[0];
+  const one = items.length === (pack ? inside + 1 : 1);
+  return `Just before you left you were killed by ${who}. ${what ? `You lost ${what}.` : 'You lost nothing.'}${items.length ? ` ${one ? 'It lies' : 'Your things lie'} on the ground where you fell, and anyone can take ${one ? 'it' : 'them'}.` : ''}`;
 }
 
 function wakeUp(ctx, session) {
@@ -211,6 +222,7 @@ function wakeUp(ctx, session) {
   wake(ctx, c.id);
   const now = staminaOf(session).m, got = now - before, f = sleep?.fate;
   if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out somewhere safe.`, 'warn');
+  else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
   else if (slept) tell(session, 'You wake up where you fell asleep. Nobody found you.');
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You signed off without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');

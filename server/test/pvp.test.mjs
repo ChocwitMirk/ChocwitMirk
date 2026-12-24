@@ -48,7 +48,7 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
       p.me = await until(name + ' enters', () => ctx.players.get(id));
       p.me.ip = ip; p.inv = inventoryOf(ctx, p.me);
       // everyone faces away from Cecilia, so a sweep meant for one doesn't hit her too
-      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z), yaw: Math.PI }); p.me.motion.first = false; };
+      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z), yaw: Math.PI }); p.me.motion.first = false; p.me.safeUntil = 0; p.me.wakes = false; };   // the safe seconds after dying are over too
       p.hit = (other, kind = 'melee', move) => { p.me.lastBlow = p.me.lastShot = 0; p.send({ t: 'attack', target: { player: other.id }, kind, ...(move && { move }) }); };
       p.bye = async () => { p.me.battleAt = 0; p.send({ t: 'bye' }); await until(name + ' leaves', () => p.closed && !ctx.players.has(id)); };
       return p;
@@ -183,6 +183,21 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   b.send({ t: 'rune', rune: 'ih' }); await until('cured', () => b.got.find((m) => m.t === 'buff' && m.kind === 'paralyze' && m.secs === 0));
   assert.notEqual(run(), 'speed');
   b.to(WILD[0], WILD[1] + 1);
+
+  // holding every message back for 5 s doesn't make 5 s of blows land in one moment, for a chosen target or whoever stands in the way
+  for (const target of [() => ({ player: a.id }), (rat) => ({ nid: rat.nid })]) {
+    const rat = ctx.creatures.get('rookgaard').add('Rat', WILD[0] + 0.5, WILD[1], 0, a.me.pos.y); rat.hp = 1e6;
+    c.to(WILD[0], WILD[1] + 6); a.to(...WILD); b.to(WILD[0] + 1, WILD[1]); b.me.pos.yaw = -Math.PI / 2; b.me.combo = null; b.me.lastBlow = b.me.lastShot = 0;
+    a.me.character.hp = 150; c.got.length = 0;
+    await new Promise((r) => setTimeout(r, 700));
+    b.me.heardAt = Date.now() - 5000;
+    for (let i = 0; i < 20; i++) b.send({ t: 'attack', target: target(rat), kind: 'melee', move: 'slashR' });
+    await new Promise((r) => setTimeout(r, 300));
+    const n = c.got.filter((m) => m.t === 'hit' && m.to.player === a.id).length;
+    assert.ok(n >= 1 && n <= 5, `${n} blows in one moment`);
+    ctx.creatures.get('rookgaard').remove(rat); a.me.character.hp = 150;
+  }
+  c.to(WILD[0] + 1, WILD[1]);
 
   // in a party only with friendly fire on, and without marks; pulling the plug doesn't save anyone
   const say = (p, text) => p.send({ t: 'chat', ch: 'say', text });

@@ -1,3 +1,197 @@
+## 2026-12-24 01:48 ET · Claude and Levi's Claude · Looting Legends v0.7.463: party list, pirates and farming hints
+- Online, your party stands on the screen with class and health, and the chat says when a member dies or somebody else leads. (L52, PR 705)
+- Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, who never appeared before. (L50)
+- A farm plot says why you can't use it when you're badly hurt or enemies are near, a ripe plant comes before a stone beside it, and the first hoe explains how a field works. (L53, PR 707)
+- Server 0.0.160.
+- Rollback revision: `1946090`
+
+## 2026-12-24 01:40 ET · Claude · GCA V1 v1.0.122: carjacking redone
+
+- **Pulling the driver out** is a real move now: you walk to the door by yourself, pull it open, lean in, grab them with both hands, drag them out with their feet scraping, and throw them down the road. They tumble, get back up, and fight or run as before. Fighters and cops may take a punch first.
+- **Cars have doors.** The front door is cut out of each car's own model on the side you're on, with a seat, wheel and dark cabin behind it, and it's put back when it shuts.
+- **Empty cars**: you open the door, climb in and shut it. No crime for that, as before. Motorbikes, the tank and the digging machines are still instant.
+- You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
+- The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `6dbffca6`
+
+## 2026-12-24 01:45 ET · Claude · Eyewitness Museum: room themes, displays, projectors, facts and models
+From Freddy's request to give every room a matching theme, better screens, facts and models.
+- Every gallery has its own theme colour and 2 to 4 educational fact stands (59 in all), placed along walls clear of doorways, screens and exhibits. Press E at a stand to read it.
+- Episode screens are now framed wall displays with a museum label beside them. When YouTube thumbnails can load they show the episode's picture. Astronomy, Optical Illusions and the T. rex dome play episodes from a ceiling-mounted projector onto a large screen.
+- New models matching the episodes: giant ant and butterfly (Insects), amethyst crystal and tornado (Geology), ammonite (Fossils), tree (Birds & Jungle), frog on a lily pad (Reptiles), iceberg, desert and island dioramas (Habitats), orrery (Astronomy), giant eye (Optical Illusions) and nautilus shell (Marine Life). Pressing E makes the ant, butterfly, crystal, tornado, volcano, frog, orrery and eye do something.
+- The Geology room's smooth cone is replaced by a rugged rocky volcano with gullies, a glowing crater, lava flows and boulders. The tree, ant, butterfly, frog, crystal geode, shells and cactus were rebuilt with much more detail (bark, about 4,000 leaves, jointed legs, wing patterns, toe pads, crystal points, ribbed shell).
+- Every gallery has a game kiosk (19 in all) with a multiple-choice quiz about that room. Astronomy adds Planet parade (put the planets in order), Geology adds Rock detective (sort rocks into igneous, sedimentary and metamorphic), Habitats adds Who lives where? (match animals to polar, desert or rainforest) and Fossils adds Fossil dig (find 5 fossils with 14 brushes). Mouse, keyboard and controller (D-pad and A) all work.
+- The tornado, iceberg and polar bear, desert, island, planet model and giant eye were also rebuilt in more detail.
+- Files: games/the-museum/galleries.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome, every room screenshotted and every interaction triggered with no page errors. Thumbnails could not be checked here (YouTube's image host is blocked), so screens show the title card until checked live. Not tested on a phone.
+- Rollback revision: `ff8c4bb`
+
+## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
+- When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
+- A sleeping bag comes down to the ground when the floor under it is smashed. (L51)
+- Server 0.0.159. Page and server belong together: the raid message has new parts.
+- Rollback revision: `5bae5e1`
+
+## 2026-12-24 01:32 ET · Claude · GCA V1 v1.0.121: a home screen with your character, and game modes
+
+- **The game opens on a home screen.** Your character stands there. The Locker changes body, skin, hair, clothes and extras. Then you pick a mode and press Play. The pause menu has a Home screen button. It works with a mouse, a controller and on phones.
+- **Five modes:** Free Roam (the city as before), Battle Royale, Team Deathmatch, Slayer (free for all) and Oddball.
+- **In Slayer, Team Deathmatch and Oddball you come back in the sky** and steer down on a parachute. Battle Royale has one life.
+- **Oddball:** hold the ball for points. You can't shoot while you carry it, but a smash with it kills. When you die it drops.
+- **Match options** like kills to win, time limit, number of players, bot skill, shields, health and starting weapon. They are remembered for each mode.
+- **Bots or people.** Play bots, join others with Online players, or make a party and give friends the code. Bots fill empty places, find their way round buildings and go for the ball.
+- Online matches connect players directly to each other, like multiplayer in the city. Text chat is off with people you don't know. If the host leaves, the match ends.
+- Match guns and match kills stay in the match: no money, police or saved guns.
+- The old start menu and the old Battle Royale screen are gone.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/logo.webp`.
+
+## 2026-12-24 01:30 ET · Claude and Levi's Claude · Looting Legends v0.7.461: dying is fair now
+- When you die, nothing can hurt you until your screen has cleared and 3 seconds after, online and in single player. Attack another player and you can be hurt again at once. (L48, PR 696)
+- Your things fall to the ground and wash out of lava. In single player your own body gives everything back, the backpack first. The game says correctly what killed you and what you lost, also when you closed it at once. (L48)
+- Battered or burnt furniture keeps its own colours, only darker, and a repair brings its look back. Taking down a piece of a big base no longer makes the game hitch. (L54, PR 697)
+- Four server tests no longer fail now and then on a busy computer. (L49, PR 695)
+- Server 0.0.158.
+- Rollback revision: `8fbc597`
+
+## 2026-12-24 01:28 ET · Claude · GCA V1 v1.0.120: the vehicles cleaned up, tires that move, and driving closer to GTA 5
+
+- **Every tire turns.** Clean round tires and rims on the uploaded cars and trucks, in place of the torn ones cut out of the model. They roll at the speed of the road, the front ones steer (the forklift steers from the rear), they stay on the ground while the body leans, lock on the handbrake and spin on a hard launch. The fire truck, forklift and pickup never turned a wheel before. The bulldozer's and excavator's tracks run.
+- **Cleaner models.** Gone: the light boxes floating beside cars, the police light bars hovering over the roof, a red sedan that drove backwards, sedans sunk into the road, the stand stuck to the blue sport bike, and an exhaust pointing straight up. Brake lights now sit on the car's own lamps.
+- **The Bisabo is gone** (the cyan supercar with the flower on its roof), as asked.
+- **Driving.** Cars have weight: they squat, dive and lean, go through gears, and take a little longer to reach top speed, with more grip in corners and handbrake slides you can hold. Weak engines can climb the hills.
+- **Camera.** Follows behind the car, eases into turns and leaves your own look alone for a second. V (R3 on a pad) goes near, middle, far, hood. Hold C (B on a pad) to look back. The vehicle's name shows when you get in. The car no longer judders on fast screens.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `03a0ee1`
+
+## 2026-12-24 01:24 ET · Claude · Looting Legends v0.7.460: fish and crops are worth gold
+- Captain Seahorse buys fish for 1 to 4 gold each. Farmer John buys all 16 crops for about half their value, and so does his catalog by the Home Island campfire. No shop pays more than half of what it asks. (CM, from Freddy's report F33)
+- The server test of all runes no longer fails when a wild deer walks into it.
+- TASKS.md is shorter: older updates are in `server/handoff/UPDATES.md`.
+- Server 0.0.157.
+- Rollback revision: `f2094d8`
+
+## 2026-12-24 · Claude · GCA V1 v1.0.119: hot dog carts no longer stand inside buildings
+
+- Fixed (owner: "the hotdog stand is glitched inside of a building"): a Glitch Dogs cart could be put inside a building. The carts picked their spots as soon as you landed in town, sometimes before the city's buildings had finished loading, and the buildings are hollow at street level, so the cart's "is anything solid here?" check couldn't see them.
+- The carts now wait until the buildings are in, and a spot is only used if nothing is overhead: no roof, wall, awning or tree over the cart or over where you stand to buy.
+- Replaces PR 319 (built as v1.0.102 on an older main). Files: `games/gca-v1/index.html` (module `gcaFood`).
+- Tested headless in Chrome on v1.0.116: the check finds every shop it was tried on, open road passes, both carts (Safe House, bank) stand on open pavement after a rebuild. Not played by hand.
+- Rollback revision: `1dbbae7` (main before this release).
+
+## 2026-12-24 01:10 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.459: big houses, settings and keys
+- The game runs smoothly beside big houses and farms, and build mode no longer stutters there. Pieces that look the same are drawn together: at 2,000 pieces a frame takes 13 ms of the computer's work instead of 76. (L46, PR 688)
+- "Reset all settings" works at once and keeps your hair, skin colour and sewn clothes. Mouse buttons can be keys, the menu says which action lost its key, and the game's texts name the keys you chose. (L47, PR 687)
+- Summon Food says "You summoned 2 hams.", not "ham and ham". (PR 685)
+- A report on fishing, farming and taming as a way to live. (F33, PR 689)
+- Server 0.0.156.
+- Rollback revision: `34d5453`
+
+## 2026-12-24 00:36 ET · Claude · GCA V1 v1.0.116: shooting that feels like Apex and GTA V
+
+- **First person is Apex / Call of Duty.** With a gun out you jog by default (5.1 m/s) and sprint at 8.2, with a slide to match. Firing or aiming drops you out of the sprint, and a sprinting gun is up and firing in under a tenth of a second.
+- **Faster automatics:** AK 600 rounds a minute, M4 about 700, SMG about 860 (they were 285 to 330), with less damage per round. The rate is even at any frame rate. Pistols fire as fast as you click, and a click a moment early still counts.
+- **Recoil climbs.** Your aim rises and drifts in a pattern you can learn; about two thirds settles back when you stop. Down the sights your rounds go where the dot is. The view slows by exactly as much as it zooms.
+- **Hit markers tick** instead of playing punch sounds.
+- **Third person is GTA V.** The gun hangs low and you run where you steer. Aiming or firing raises it and turns you to the crosshair; aiming brings the camera in over the right shoulder. A small dot shows only while the gun is up, red over a target, and only kills get a marker.
+- **Controller and touch:** aiming in third person locks on to the nearest target, and a push on the look stick lets go. First person slows the view across a target. Turn it off under Pause, Controller, "Gun aim assist".
+- A headshot drops anyone in the city except soldiers. Battle Royale keeps its damage numbers.
+- Smoother: gun sounds are loaded ahead and start at once, and gunfire effects and shaders are kept instead of being rebuilt. Sprinting no longer cancels a reload.
+- Files: `games/gca-v1/index.html`
+
+## 2026-12-24 01:05 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.458: playing together
+- In a crowded fight a living creature could vanish from the screen and go on biting. The page keeps 40 creatures, and now empty bodies go first, then the creature farthest away, and one that was put away comes back. (from F29, PR 680)
+- Online, others see you sneak, slide, flip, swim, glide, ride the mine cart and the turtle, fish, eat, drink and use tools. (L45, PR 681)
+- When several players grab the same thing, only the one who got it reads "You take". (from F29)
+- The report on duels has corrected times, with level points spent. (F45, PR 683)
+- Server 0.0.155. Page and server belong together this time: an older server refuses three of the new effects.
+- Rollback revision: `028e655`
+
+## 2026-12-24 00:58 ET · Claude and Levi's Claude · Looting Legends v0.7.457: the whole game with a controller
+- With only a controller you can log in, make a character, write names, passwords and chat on a letter board, and open the Quest Log (hold ☰) and the Decor Book (D-pad ▲ while decorating). X in a shop sells all of something. No button changed what it did. Not tried with a real controller. (L41, PR 677)
+- The crafting bench has a clean list and says in the row you clicked what's missing. In the Decor tab your last kit no longer turns into another one, and "Use" comes before "Hold to demolish". (L44, PR 673)
+- Server 0.0.154.
+- Rollback revision: `2f8b09f`
+
+## 2026-12-24 00:51 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.456: faster loading
+- The first visit gets into the game in about half the time on a normal or slow connection, and logging in no longer fails on a slow one. After an update the browser keeps the models it has. (L39, PR 670)
+- Captain Seahorse hears you from the end of the dock. The first night without a light, a line says that a torch helps and who sells one. He and Fickle sell torches for 2 gold. (L43, PR 669)
+- Report on dying, with eight bugs. (F43, PR 672)
+- Server 0.0.153. It may use about 100 MB more memory than before.
+- Rollback revision: `a5205e8`
+
+## 2026-12-24 00:46 ET · Claude · Looting Legends v0.7.455: orbs, mines and caves
+- CM: "strong creatures all have a very small chance of dropping enchanted items should be like 1 in every 100 if that". Every creature with 500 health or more drops an Orb of Enchantment, 1 in 100. Cipfried enchants a tool with it. Before, there was no way to get a first orb. Full Haul in the Ability Tree raises the chance a little, as for all rare loot.
+- Gold nuggets and gems only come from the ore and gem veins in the mines (CM). A cliff gives stone and rarely iron ore, panning gives iron ore and worms. A 50 gold pick earned about 10,000 gold a minute before.
+- Lootalulu's ice cave, both bear caves, and the desert hole with the crypt have their creatures: 17 groups stood on the hilltop above their cave, where they never appeared. In every cave nothing appears within 12 m of the stairs or ladder. Caves too small for that keep them at the far end. (CM)
+- Single player: the testing keys U (test gear) and N (god mode) only work with the developer window on, and only show in the Keys list then. (CM)
+- Server 0.0.152.
+- Rollback revision: `e6928c4`
+
+## 2026-12-24 00:26 ET · Claude · Looting Legends v0.7.454: ammo spells as in Tibia, and Summon Food
+- CM: "the ranger ammo spells should be based off the tibia paladin spells as far as how much mana per spell etc". Levels, mana and amounts are Tibia's now: Summon Arrows 13 / 100 / 10 (the level was 11), Summon Bolts 17 / 140 / 5 (was 13).
+- New for Rangers: Summon Venom Arrows 16 / 130 / 7, Hawkeye Arrows 24 / 160 / 5, Blast Arrows 25 / 290 / 8, Bodkin Bolts 33 / 180 / 5, Heavy Bolts 50 / 700 / 10. Tibia's level for the last is 59; here every spell is learned by 50.
+- New for Druids and Rangers: Summon Food (level 14, 120 mana) makes one or two of meat, ham, grapes, a red apple, bread or cheese.
+- Tibia's soul points and spell prices are left out: the game has neither.
+- Server 0.0.151.
+- Rollback revision: `5bc9df4`
+
+## 2026-12-24 00:22 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.453: clearer warnings
+- Every refusal says what's wrong and what to do about it, such as who sells the tool you need. Warnings show over open windows and beside the inventory, stay long enough to read, and come when clicks were too fast or the connection is lost. (L40, PR 666)
+- "Show frames per second" shows the number again. (from F44, PR 667)
+- Server 0.0.150.
+- Rollback revision: `94f9eca`
+
+## 2026-12-24 00:17 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.452: Rangers make their own ammo
+- New for Rangers, after CM's yes: Summon Arrows (level 11, 100 mana, 10 arrows) and Summon Bolts (level 13, 140 mana, 5 bolts). Without room in the backpack nothing is made and no mana is spent. (PR 591)
+- Every spell and rune says in one line what it does, on the wheel and in the magic shop. Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. Starting hotkeys only hold runes that shops sell. (L37, PR 665)
+- Hoods and wizard hats stay off the face when you sneak, ride or swim. (L42, PR 662)
+- On an unsteady connection a shield that was already up blocks and no longer parries. (L35, PR 660)
+- Server 0.0.149.
+- Rollback revision: `7e9aa80`
+
+## 2026-12-23 23:37 ET · Claude · GCA V1 v1.0.114: the guns cleaned up
+
+- **Every gun is rebuilt** on Grok's colours: real outlines for the stock, magazine, sights and scope instead of plain boxes, at a sensible size. The same models are used in your hands, on the ground and on other people.
+- **First person has hands** in your skin colour, on the grip and the front of the gun. The left hand works the pump and goes to the magazine when you reload.
+- **Guns no longer poke into walls, cars or people** in first person: they're drawn over the finished picture.
+- **Aiming looks over the sights.** The AK, both shotguns and the launcher used to fill the middle of the screen with their own stock. A small red dot marks the spot, and the M4 has a sight you look through.
+- Sprinting swings the gun across you, firing brings it straight back up, and empty shells fly out.
+- Fixes: the shotgun's pump floated 22 cm ahead of the gun; muzzle flashes and bullet trails started past the end of the barrel; a headshot that kills takes the head off again, with the red kill marker (lost in v1.0.112).
+- Damage, ammo, fire rate, recoil and movement are unchanged.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `9b9ddcf`
+## 2026-12-23 23:30 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.451: sounds online, and back where you were
+- Single player: after closing the page you come back to the very spot, with the health and mana you had. The back thumb button only rolls and the forward one pings. Cipfried's and the settings' texts are right. (L33, PR 651)
+- Sounds from your right come from the right (they came from the left). Online you hear other players' swings, punches, spells and runes, your shield, the raid horn and the music of a big fight. (L34, PR 653)
+- No mushrooms grow on a sewer grate or a way down any more: the prompt there was for the mushroom. (from F41, PR 652)
+- Server 0.0.148.
+- Rollback revision: `3f12729`
+
+## 2026-12-23 23:28 ET · Grok, merged by Claude · GCA V1 v1.0.113: streets round the Hip Hugger, and a Cheats menu
+
+- **Hip Hugger district** (Grok, PR 537): the open grass round the Hip Hugger and Glitch Lanes is a city district with paved streets, sidewalks, crosswalks, traffic lights, parking lots with parked cars, shops, houses and downtown buildings. Both entrance doors stay clear.
+- **Cheats** (Grok, PR 538): a CHEATS button and tab in the pause menu. All Guns, Infinite Ammo, Explosive Bullets, No Cops, All Cops, God Mode, Full Health & Armor, Super Jump, Super Sprint, Moon Gravity, Fall Out the Sky, Dodo Cars, Spawn Sports Car and Money Boost. Battle Royale turns them all off.
+- Both were made on v1.0.111 and conflicted with v1.0.112; they now sit on top of it. The movement cheats no longer overwrite your saved movement tuning while they're off.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `a8b52f6`
+
+## 2026-12-23 22:58 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.450: raids that arrive
+- Raiders find a way round hills, come to the owner's house from every side, and break doors. Eight zombies break a wooden door in under 45 seconds; a stone door keeps them out. No damage numbers changed, and no creature steps through a closed door any more. (L30, PR 644)
+- The first swing from standing still goes where you look. Thrusting a spear uses and trains distance fighting. Shops say "two-handed". Practice Healing and Practice Light are on every class's wheel until it has a spell of its own. (L31, PR 646)
+- A small ledge in the middle of a cliff is no longer a cage: the invisible wall lets you down from it. (from F37)
+- Weapons and shields show their own model as soon as you hold them, for you and for the players around you. (from F37, PR 647)
+- Server 0.0.147.
+- Rollback revision: `9b5c804`
+
+## 2026-12-23 22:24 ET · Claude and Freddy · Looting Legends v0.7.449: two small texts
+- Online, the prompt at a bed or sleeping bag says "Make this bed your home", since the night can't be slept away there. (from F40)
+- "You light the torch.", not "You light the lit torch." (from F40)
+- Freddy checked tonight's caves, rocks, plants, rowboats and houses: they work. (F40, PR 641)
+- Freddy's report on every cave. (F35, PR 642)
+- Server 0.0.145.
+- Rollback revision: `4121e98`
+
 ## 2026-12-23 21:54 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.448: lamps at night, an orange evening, and a clearer start
 - **Street lamps** light the towns from dusk to dawn, and far hills and houses go dark with the sky. (L28, PR 631)
 - **Evenings and mornings** have the orange sky that was always in the game's colour table but never showed. (L28, PR 631)

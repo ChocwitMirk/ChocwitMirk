@@ -355,6 +355,47 @@ test('two friends on one base: each builds, opens and keeps their own, and hears
   assert.equal(b.have('wood'), wood); assert.equal(b.got.find((m) => m.t === 'sys').text, '2 of your building pieces fell: what held them up is gone.');
 });
 
+test('a sleeping bag comes down with the floor under it (L51)', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'); a.give(LOTS); b.give(LOTS);
+  s.ctx.party = { same: () => true };
+  const x = PLOT.x, z = PLOT.z + 5, ground = s.world.get('rookgaard').world.terrainHeight(x, z);
+  for (const how of ['smashed', 'removed']) {
+    assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const f = s.last();
+    assert.ok(f.y > ground + 0.05 && f.y < ground + 0.5, `${f.y - ground} above the ground`);
+    assert.equal(b.build('sleepbag', x, f.y, z), undefined); const bag = s.last();
+    s.look(); b.got.length = 0;
+    if (how === 'smashed') s.ctx.buildings.damage('rookgaard', f.id, 1e6, {}); else a.piece('remove', f);
+    b.got.length = 0; s.look();
+    assert.deepEqual(s.rows().map((r) => [r.id, r.data.y]), [[bag.id, +ground.toFixed(3)]], how);
+    const m = b.got.find((q) => q.t === 'pieces' && q.gone.length);
+    assert.ok(m, JSON.stringify(b.got)); assert.ok(m.gone.includes(bag.id) && m.add.some((r) => r[0] === bag.id && r[4] === +ground.toFixed(3)), 'and everyone sees it there');
+    assert.equal(b.piece('remove', bag), undefined);
+  }
+  // one that stands on two floors' worth of support stays: only its own floor counts
+  assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const f = s.last();
+  assert.equal(a.build('foundation', x + 3, f.y, z), undefined); const g = s.last();
+  assert.equal(b.build('sleepbag', x, f.y, z), undefined); const bag = s.last();
+  a.piece('remove', g);
+  assert.equal(s.rows().find((r) => r.id === bag.id).data.y, bag.y);
+});
+
+test('single player: a sleeping bag comes down when its floor is smashed, demolished, or lost while you were away (L51)', () => {
+  const make = () => {
+    const b = Object.create(Build.prototype);
+    Object.assign(b, { key: 'island', world: { terrainHeight: () => 1 }, fx: null, owner: 'me', free: true, save() {}, toast() {}, cost: () => ({}),
+      removePiece(p) { b.pieces.splice(b.pieces.indexOf(p), 1); }, addPiece(p) { b.pieces.push(p); return p; } });
+    const floor = { kind: 'foundation', tier: 'wood', x: 0, y: 1.3, z: 0, a: 0 }, bag = { kind: 'sleepbag', tier: 'wood', x: 0, y: 1.3, z: 0, a: 0 }, wall = { kind: 'wall', tier: 'wood', x: 0, y: 1.3, z: 1.5, a: 0 };
+    b.pieces = [floor, bag, wall];
+    return { b, floor, bag };
+  };
+  for (const [how, go] of [['smashed', (b, f) => b.destroyPiece(f)], ['demolished', (b, f) => b.demolish(f, 1, true)], ['away', (b) => { b.pieces.shift(); assert.equal(b.settle(), 1); }]]) {
+    const { b, floor, bag } = make();
+    b.settle(); assert.equal(bag.y, 1.3, 'stays on its floor');
+    go(b, floor);
+    assert.deepEqual(b.pieces.map((p) => [p.kind, p.y]), [['sleepbag', 1]], how);
+  }
+});
+
 test('the bed you slept in last is home, until you build a newer one (L26)', async (t) => {
   const s = await server(t), a = s.player('Anna'), b = s.player('Bertil'), home = () => s.ctx.buildings.bed(a.area, a.character.id).id; a.give(LOTS);
   const bag = (dx) => { assert.equal(a.build('sleepbag', PLOT.x + dx, a.pos.y, PLOT.z + 1.5, 0, 'thatch'), undefined); return s.last(); };

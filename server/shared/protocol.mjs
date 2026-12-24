@@ -141,7 +141,7 @@ const pos = shape({ x: coord, y: height, z: coord, yaw });
 
 // ---------- client to server
 
-const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast', 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke'];
+const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast', 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke', 'sound', 'eat', 'drink', 'tool'];
 
 const CLIENT = {
   enter: { token: str(1, 200, /^[A-Za-z0-9_-]+$/), characterId: id, protocol: int(0, 1000), gameVersion: str(1, 32, /^[\x20-\x7e]+$/) },
@@ -254,7 +254,7 @@ const SERVER = {
   bridge: { i: int(0, 1000), down: bool },
   dis: { id, d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })), l: int(0, 1e6) },
   airdrops: { add: list(row(str(1, 80, /^[A-Za-z0-9_:-]+$/), oneOf('phoenix', 'supply'), int(0, 5), coord, height, coord, yaw, num(0, Number.MAX_SAFE_INTEGER, 0)), 40), gone: list(str(1, 80), 200), now: num(0, Number.MAX_SAFE_INTEGER, 0) },
-  raid: { warn: opt(shape({ type: word, secs: num(0, 1e6), away: bool })), stole: opt(shape({ nid: id, id, n: int(1, 1e9) })), report: opt(json({ depth: 4, entries: 200, text: 100 })), live: opt(bool) },
+  raid: { warn: opt(shape({ type: word, secs: num(0, 1e6), away: bool })), stole: opt(shape({ nid: id, id, n: int(1, 1e9) })), report: opt(json({ depth: 4, entries: 200, text: 100 })), live: opt(bool), start: opt(bool), off: opt(bool), whose: opt(str(1, 40)) },
   decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool), 500) },
   nodes: { down: spots, up: spots },
   plants: { down: spots, up: spots },

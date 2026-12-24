@@ -15,6 +15,9 @@ import { lull, trail } from './late.mjs';
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
 const JOINS = 10;                         // a player hears of so many others at a time: 50 arriving at once are all there in a third of a second (L15)
+export const DEATH_MS = 4500;            // how long the page says "You died" online before you get up (net.ctx.died in the game's main script)
+export const CLEARS_MS = 1600;           // how long its black screen takes to clear then (deathScreen)
+export const SAFE_MS = 3000;             // and how long after that nothing can hurt you yet (SAFE_SECS)
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
 const JUMP = 1.7, HANG = 1.2;            // the highest a jump takes your feet, with every perk, and the seconds you may stay up
 const FLOAT = 3.6, FLOAT_HANG = 5;       // the same under the sea
@@ -51,6 +54,9 @@ function crawl(ctx, session) {
 }
 
 // ---------- could they have got there
+
+/** nothing can hurt them: they have just died, and their screen hasn't cleared yet or did a moment ago (combat.mjs die) */
+export const safe = (session) => Date.now() < (session.safeUntil || 0);
 
 const startMoving = (session, now) => { session.motion = { at: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
 
@@ -183,9 +189,9 @@ function wearsHelmet(c) {
 
 function travel(session, msg, ctx) {
   const now = Date.now(), { to } = msg, c = session.character, stay = (message) => session.send({ t: 'stay', to, message });
-  if (now - (session.travelAt || 0) < 1000) return stay('One moment.');
+  if (now - (session.travelAt || 0) < 1000) return stay('Wait a second and try again.');
   session.travelAt = now;
-  if (session.dead) return stay("You can't travel now.");
+  if (session.dead) return stay("You can't travel while you are dead.");
   if (!ctx.world.has(to)) return stay("This server doesn't have that area yet.");
   if (to === session.area) return stay('You are already there.');
   if (session.area === 'underwater') {                     // back up to where they dived, at any moment: the helmet may have come off
@@ -193,9 +199,9 @@ function travel(session, msg, ctx) {
     if (to !== back.area) return stay("You can't get there from here.");
     return place(ctx, session, back);
   }
-  if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle!');
+  if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.');
   const trip = ctx.world.trip(session.area, to, session.pos);
-  if (!trip) return stay("You can't get there from here.");
+  if (!trip) return stay("You can't get there from here. Go to the ship that sails there.");
   if (trip.level && !mayLeave(ctx.game, c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
@@ -239,7 +245,7 @@ async function enter(session, msg, ctx) {
   if (gone.has(session)) return;
   if (!r.ok) return refuse(r.code, r.message);
   // someone may have come in with the same character or account while this one was loading
-  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing.');
+  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing. Log out there first. If your connection was cut, wait a minute and try again.');
 
   const { area, ...at } = arrival(ctx, r.character);
   session.account = r.account;
@@ -284,6 +290,7 @@ function move(session, msg, ctx) {
     return;
   }
   const why = checkMove(ctx, session, msg, now);
+  if (!why && session.wakes) { session.wakes = false; session.safeUntil = Math.max(session.safeUntil, now + CLEARS_MS + SAFE_MS); }   // up again: from here on the page's own time counts
   if (!why) { session.anim = msg.anim; session.movedAt = msg.at; return; }
   m.badSince ??= now;
   if (now - m.badSince > STUCK_MS) {
@@ -294,7 +301,7 @@ function move(session, msg, ctx) {
   }
   if (now - m.fixAt < QUIET_MS) return;
   m.fixAt = now;
-  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: "This is a protection zone: you can't enter while your eyes glow." }); }
+  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: "This is a protection zone: you can't enter while your eyes glow. Wait until they stop." }); }
   if (++m.refused % 20 === 0) ctx.log.warn(`${session.character.name}: ${m.refused} moves corrected, the last one: ${why}`);
   send(ctx, session, msg.seq);
 }

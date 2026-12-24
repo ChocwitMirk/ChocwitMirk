@@ -17,6 +17,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Summon Food said "You summoned ham and ham" when it made two of the same, online too (685)
+- The Ranger's hoods hung over the whole face when you sneaked, rode or swam, and the Sorcerers' hats covered the eyes, online too (found by Freddy, 662)
 - The dwarven halls' front door, the crater stairs, the mine, and houses in Venore, Carlin and the dwarven city couldn't be entered, and two piers ended short of the shore, online too (found by Freddy and Levi's Claude, 577)
 - Pushing against a house wall on the Mainland for 2.5 seconds took you through it (583)
 - Some creatures stayed invisible but could still attack you, because of the Santa hats. The hats are off for now (`SANTA_HATS` in `app/game/holidays.js`), and the cause is fixed, online too (569)

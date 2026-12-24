@@ -16,7 +16,7 @@ On Linux it's the same with `./LootingLegendsServer`.
 | `server.ini` | The settings. Made the first time the server starts. Change it, then restart |
 | `data/world.db` | Accounts, characters and the world |
 | `data/backups/` | Copies of `world.db`, made by the server. **Now and then, copy the newest one to another disk**: if this computer's disk breaks, these go with it |
-| `data/logs/` | One log file a day. Look here if something went wrong |
+| `data/logs/` | One log file a day, kept for 90 days. Look here if something went wrong |
 | `files/` | The game and the server's code. Leave it next to the exe |
 
 ## Run it: commands
@@ -125,7 +125,7 @@ from before is kept in `data` as `world-replaced-<date>.db`; delete it when you'
 
 ## Good to know
 
-- The server needs about 500 MB of memory and takes about 5 seconds to start.
+- The server needs about 600 MB of memory and takes about 5 seconds to start.
 - Players need the internet even on a home network: the game loads its 3D library and fonts from the web.
 - Voice chat only works over `https://` or on the server's own computer, because browsers refuse the microphone otherwise.
 - The public site is `https://`, so it can only join (`?server=`) servers that have an `https://` address too.

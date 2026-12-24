@@ -123,6 +123,28 @@ test('start opens the file from the settings, backups work while running and old
 });
 
 const quiet = { info() {}, warn() {}, error() {} };
+test('a server that runs for months clears its old logins and log lines every hour, not only at a start (L38)', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const dir = tmp(t), ctx = { log: quiet, config: { dir, database: { file: 'world.db', backup_every_minutes: '100000' } } }, DAY = 86400000;
+  await start(ctx); t.after(() => stop(ctx));
+  const { db } = ctx, a = db.accounts.create({ name: 'Bob', passHash: 'x' });
+  for (const kind of ['old', 'new']) db.audit.add(kind);
+  db.sessions.create({ token: 'old', accountId: a.id, expiresAt: Date.now() - 1 });
+  const raw = new DatabaseSync(path.join(dir, 'world.db')), count = (what) => raw.prepare(`SELECT COUNT(*) AS n FROM ${what}`).get().n;
+  raw.prepare("UPDATE audit_log SET at = ? WHERE kind = 'old'").run(Date.now() - 91 * DAY); raw.prepare("UPDATE audit_log SET at = ? WHERE kind = 'new'").run(Date.now() - 89 * DAY);
+  assert.deepEqual([count('audit_log'), count('sessions')], [2, 1]);
+  t.mock.timers.tick(3600_000);
+  assert.deepEqual([db.audit.recent().map((x) => x.kind), count('sessions')], [['new'], 0]);
+  raw.close();
+});
+
+test('half a copy left by a crash goes with the next backup, and nothing else does (L38)', async (t) => {
+  const dir = tmp(t), db = openDb(path.join(dir, 'world.db')), folder = path.join(dir, 'backups'), half = 'world-2026-01-02T03-04-05-678Z.db.part', mine = ['notes.part', 'world-mine.db.part'];
+  t.after(() => db.close());
+  fs.mkdirSync(folder); for (const f of [half, half + '-journal', ...mine]) fs.writeFileSync(path.join(folder, f), 'x');
+  const made = path.basename(await db.backup());
+  assert.deepEqual(fs.readdirSync(folder).sort(), [...mine, made].sort());
+});
 test('going back to a copy: the old database is kept, and old logins stop working', async (t) => {
   const dir = tmp(t), file = path.join(dir, 'world.db');
   let db = openDb(file);

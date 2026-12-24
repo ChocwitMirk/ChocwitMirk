@@ -3,6 +3,78 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.160 (2026-12-24)
+
+- Creatures can live on a ship's deck (`deck` in a spawn, `floorSpot()` in the game's `map-spawns.js`): Kyra's pirates (L50). The `party` list says 0 health while a member lies dead, and the chat who died and who leads (L52).
+
+## 0.0.159 (2026-12-24)
+
+- Friends in one house hear of its raids: `whose`, `off` and `saved` in the `raid` message. Beds come down with their floor (`adrift()` in the game's `build.js`). (L51)
+
+## 0.0.158 (2026-12-24)
+
+- Whoever dies can't be hurt until their screen has cleared and 3 seconds after (`safe()` in `players.mjs`), and what they lose comes to rest where it can be reached (`restsAt()` in `hazards.mjs`). (L48)
+
+## 0.0.157 (2026-12-24)
+
+- The captain buys fish, Farmer John and his catalog buy crops (`sellList` in the game's `app/data/npcs.js`).
+
+## 0.0.156 (2026-12-24)
+
+- Summon Food says "2 hams", not "ham and ham" (`countNames`). The game page v0.7.459: big houses (L46), settings and keys (L47).
+
+## 0.0.155 (2026-12-24)
+
+- Others see how you move and what you do: three new effects, `eat`, `drink` and `tool` (L45). Living creatures no longer vanish from a crowded screen (F29).
+
+## 0.0.154 (2026-12-24)
+
+- The game page v0.7.457: playing with a controller (L41), the crafting bench and the Decor bar (L44). The server itself is as before.
+
+## 0.0.153 (2026-12-24)
+
+- Models and maps go zipped, and an update doesn't make browsers load them again. Up to about 100 MB more memory. (L39)
+- Captain Seahorse can be spoken to from 7 m, and he and Fickle sell torches for 2 gold. (L43)
+
+## 0.0.152 (2026-12-24)
+
+- Creatures with 500 health or more drop an Orb of Enchantment, 1 in 100. Cliffs and panning give no gold nuggets or gems any more. Four empty caves on Lootalulu are filled, and cave creatures appear at least 12 m from the stairs where there's room. (CM)
+
+## 0.0.151 (2026-12-24)
+
+- Seven ammo spells for Rangers with Tibia's levels, mana and amounts, and Summon Food for Druids and Rangers. The server picks the food and says what it is. (CM)
+
+## 0.0.150 (2026-12-24)
+
+- Every refusal says what to do about it, and clicks dropped for coming too fast get an answer. (L40, [666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))
+
+## 0.0.149 (2026-12-24)
+
+- Rangers can cast Summon Arrows and Summon Bolts. ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591))
+- A server that runs for months tidies up while it runs: logins and log files older than 90 days, farm plots nobody touched for 30 days, and half-made backups. `npm run months` measures such a server. (L38, [659](https://github.com/ChocwitMirk/ChocwitMirk/pull/659))
+- A held-back blow counts from when it was due, and a shield that was up before it blocks instead of parrying. (L35, [660](https://github.com/ChocwitMirk/ChocwitMirk/pull/660))
+- Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. (L37, [665](https://github.com/ChocwitMirk/ChocwitMirk/pull/665))
+
+## 0.0.148 (2026-12-23)
+
+- The sounds a player makes reach the players nearby, and a home raid's horn sounds as the raiders arrive. (L34, [653](https://github.com/ChocwitMirk/ChocwitMirk/pull/653))
+- Cipfried says that an enchantment can be salvaged. (L33, [651](https://github.com/ChocwitMirk/ChocwitMirk/pull/651))
+- No mushrooms grow on a way down into a cave or sewer. (F41)
+
+## 0.0.147 (2026-12-23)
+
+- Raiders find a way round hills to the owner's house and break its doors, and no creature steps through a closed door. (L30, [644](https://github.com/ChocwitMirk/ChocwitMirk/pull/644))
+- A spear's thrust uses and trains distance fighting. (L31, [646](https://github.com/ChocwitMirk/ChocwitMirk/pull/646))
+- A small ledge in a cliff lets you down. (F37)
+
+## 0.0.146 (2026-12-23)
+
+- Two ways to cheat in fights between players are closed. Holding back your messages for 5 seconds and sending them all at once landed 5 seconds of blows in one moment (20 in the test); now at most 3 reach other players at once, then 8 a second. And answering the server's pings late, or answering ones it never sent, made the Paralyze rune and a raised guard not slow you down; now only real answers count, up to 1 second. Creatures and honest slow connections are as before. ([PR 645](https://github.com/ChocwitMirk/ChocwitMirk/pull/645))
+
+## 0.0.145 (2026-12-23)
+
+- The message when you light a torch or lamp names it without "lit". (F40)
+
 ## 0.0.144 (2026-12-23)
 
 - **L29** `/help` lists the chat commands, only for the one who asks. A full bag points to Captain Seahorse, and he says where the rats are. ([PR 634](https://github.com/ChocwitMirk/ChocwitMirk/pull/634))

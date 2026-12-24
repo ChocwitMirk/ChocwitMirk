@@ -46,7 +46,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       },
     };
     let ended = false, lastHeard = Date.now(), left = limits.perSecond, pingAt = 0;
-    const since = lastHeard;
+    const since = lastHeard, asked = new Set();   // pings not answered yet
     let bad = [];
     const end = () => { // exactly once, whoever hangs up first
       if (ended) return;
@@ -66,14 +66,14 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     const failed = (t, e) => ctx.log.error(`Handling "${t}" from connection ${session.id} failed`, e);
     const watch = setInterval(() => {
       const now = Date.now();
-      if (now - pingAt >= (limits.pingMs ?? 2000) && ws.readyState === ws.OPEN) { pingAt = now; ws.ping(String(now)); }
+      if (now - pingAt >= (limits.pingMs ?? 2000) && ws.readyState === ws.OPEN) { pingAt = now; asked.add(String(now)); if (asked.size > 30) asked.delete(asked.values().next().value); ws.ping(String(now)); }
       if (!session.character && now - since > limits.enterMs) session.close(1008, 'No character entered in time');
       else if (now - lastHeard > limits.silentMs) session.close(1001, 'No message for too long');
     }, Math.min(1000, limits.enterMs, limits.silentMs));
 
     sessions.add(session);
     ws.on('close', end);
-    ws.on('pong', (data) => { const secs = (Date.now() - Number(data.toString('latin1'))) / 1000; if (secs >= 0 && secs < 60) answered(session, secs); });
+    ws.on('pong', (data) => { const at = data.toString('latin1'); if (asked.delete(at)) answered(session, Math.max(0, Date.now() - Number(at)) / 1000); });   // only what was asked, once
     ws.on('error', () => {}); // "close" always follows
     ws.on('message', (data, binary) => {
       if (ended) return;

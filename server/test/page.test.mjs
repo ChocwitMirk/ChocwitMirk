@@ -86,3 +86,32 @@ test('letting go of the string while a blow has you reeling keeps the draw until
   run(1.2, true); g.health.dead = true; g.health.stunUntil = 1e9; run(0.2, false);
   assert.equal(shots.length, 1); assert.equal(g.chargeShot, null, 'the dead let go');
 });
+
+test('the page loads what you cannot play without first, and no file under two names (L39)', () => {
+  assert.doesNotMatch(page, /\[(url \+ '|`[^`]*|'[^\]]*)\.wasm['`],/, 'the plain name is asked for first');
+  const map = page.indexOf('<script type="importmap">');
+  assert.ok(map > 0 && map < page.indexOf('rel="modulepreload"'), 'browsers ignore an import map that comes after the first module');
+  const imports = JSON.parse(page.slice(page.indexOf('{', map), page.indexOf('</script>', map))).imports;
+  for (const [, name] of page.matchAll(/^import .* from '(three[^']*)';$/gm)) {
+    const url = name === 'three' ? imports.three : imports['three/addons/'] + name.slice('three/addons/'.length);
+    assert.ok(page.includes(`<link rel="modulepreload" href="${url}">`), name);
+  }
+  assert.match(page, /heroFirst\.then\(\(\) => loadItemArt\(\)\)/);
+  assert.match(page, /\}\)\.finally\(\(\) => heroCame\(\)\);/, 'also when the character did not load');
+});
+
+test('played from a server, the models leave a connection free for logging in (L39)', async () => {
+  const from = page.indexOf("(function () {\n  if (!document.querySelector('meta[name=\"ll-server\"]')) return;"), code = page.slice(from, page.indexOf('</script>', from));
+  const open = [], asked = [], real = (u) => { asked.push(u); return new Promise((res, rej) => open.push({ u, res, rej })); };
+  const visit = (served) => { const window = { fetch: real }; vm.runInNewContext(code, { window, document: { querySelector: () => served }, Promise, Response }); return window.fetch; };
+  const turn = () => new Promise((r) => setTimeout(r, 5)), end = async (i, r = new Response('model', { headers: { 'content-type': 'model/gltf-binary' } })) => { r instanceof Error ? open[i].rej(r) : open[i].res(r); await turn(); };
+  assert.equal(visit(null), real, 'single player loads as it always did');
+  const fetch = visit({}), got = Array.from({ length: 7 }, (_, i) => fetch(`assets/m${i}.glb`).catch((e) => e));
+  await turn(); assert.equal(asked.length, 4);
+  fetch('http://home/api/login'); fetch('assets/areas/a.cmworld'); fetch('assets/characters/leafling/leafling.glb');
+  await turn(); assert.equal(asked.length, 7, 'the server, the maps and the character go straight through');
+  await end(0); assert.equal(asked.length, 8);
+  await end(1, new Response('', { status: 404 })); assert.equal(asked.length, 9);
+  await end(2, new Error('gone')); assert.equal(asked.length, 10, 'one that failed makes room too');
+  assert.equal(await (await got[0]).text(), 'model'); assert.equal((await got[1]).status, 404); assert.equal((await got[2]).message, 'gone');
+});

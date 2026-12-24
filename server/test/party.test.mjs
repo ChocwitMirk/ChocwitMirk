@@ -89,7 +89,7 @@ test('a lost connection keeps the place for two minutes', (t) => {
   s.step(60000); a.got.length = 0; a.enter(); assert.deepEqual(a.last(), [a.id, 'Anna,Bertil,Cecilia']);
   s.step(120000); assert.equal(s.ctx.party.same(a.id, b.id), true);
   a.leave(); b.got.length = 0; s.step(121000);
-  assert.deepEqual(b.last(), [b.id, 'Bertil,Cecilia'], 'the next one leads'); assert.match(b.got.find((m) => m.t === 'sys').text, /Anna left the party/);
+  assert.deepEqual(b.last(), [b.id, 'Bertil,Cecilia'], 'the next one leads'); assert.equal(b.got.find((m) => m.t === 'sys').text, 'Anna left the party. Bertil leads the party now.');
   c.got.length = 0; s.step(); assert.equal(c.got.length, 0, 'nothing new, nothing sent');
 });
 
@@ -103,4 +103,32 @@ test('a kill: shared experience in the same area, saved for all, and the party m
   assert.equal(s.ctx.db.characters.byId(b.id).data.inv.legends.knight.exp, 4260);
   assert.match(d.do({ t: 'loot', corpse: 7, all: true }), /whoever killed it/);
   assert.match(b.do({ t: 'loot', corpse: 7, all: true }), /You loot a gold coin/);
+});
+
+test('the others read who died, and see it in the list until they get up', (t) => {
+  const s = server(t), [a, b, c, d] = ['Anna', 'Bertil', 'Cecilia', 'David'].map(s.player);
+  for (const p of [b, c]) { a.party('invite', { id: p.id }); p.party('accept'); }
+  c.area = 'island'; s.step();
+  const health = (p) => p.got.filter((m) => m.t === 'party').at(-1)?.members.map((m) => m.hpPct), lines = (p) => p.got.filter((m) => m.t === 'sys').map((m) => m.text);
+  const dies = (who, by) => { for (const p of [a, b, c, d]) p.got.length = 0; s.ctx.emit('player:died', who, by); };
+  dies(b, 'Orc Warlord');
+  assert.deepEqual([a, c].map(lines), [['Bertil was killed by an orc warlord.'], ['Bertil was killed by an orc warlord.']], 'on another map too');
+  assert.deepEqual(lines(d), []); assert.ok(!lines(b).some((x) => /was killed/.test(x)));
+  assert.equal(health(a)[1], 0); s.step(3000); assert.equal(s.ctx.party.same(a.id, b.id), true);
+  a.got.length = 0; s.step(2000); assert.ok(health(a)[1] > 0, 'up again');
+  dies(b, 'lava'); assert.deepEqual(lines(a), ['Bertil was killed by lava.']);
+  dies(b, 'a fire field'); assert.deepEqual(lines(a), ['Bertil was killed by a fire field.']);
+  dies(b, 'David'); assert.deepEqual(lines(a), ['Bertil was killed by David.']);
+  dies(b, 'Anna'); assert.deepEqual([lines(a), lines(c)], [[], ['Bertil was killed by Anna.']], 'the one who did it is told by pvp.mjs');
+  dies(d, 'Rat'); assert.deepEqual([a, b, c].map(lines), [[], [], []], 'not in the party');
+});
+
+test('the lead passes on when the leader leaves, and nobody is told that when somebody else does', (t) => {
+  const s = server(t), [a, b, c, d] = ['Anna', 'Bertil', 'Cecilia', 'David'].map(s.player);
+  for (const p of [b, c, d]) { a.party('invite', { id: p.id }); p.party('accept'); }
+  const said = (p) => p.got.filter((m) => m.t === 'sys').map((m) => m.text);
+  b.got.length = 0; d.party('leave'); assert.deepEqual(said(b), ['David left the party.']);
+  b.got.length = c.got.length = 0; assert.equal(a.party('leave'), 'You left the party.');
+  assert.deepEqual([b, c].map(said), Array(2).fill(['Anna left the party. Bertil leads the party now.'])); assert.deepEqual(c.last(), [b.id, 'Bertil,Cecilia']);
+  c.got.length = 0; b.party('leave'); assert.deepEqual(said(c), ['Bertil left the party.'], 'nobody left to lead');
 });

@@ -17,12 +17,13 @@
 
 import { maxHp } from './characters.mjs';
 import { tell } from './chat.mjs';
+import { DEATH_MS } from './players.mjs';
 
 const BACK_MS = 120000;            // someone whose connection drops keeps their place this long
 const BURST = 6, EVERY_MS = 700;   // party actions a player can do
 const PINS = 4, PIN_MS = 700, PIN_FAR = 250;   // marks a player can set, and how far off (the game's aim reaches 160 m)
 const states = new WeakMap();      // ctx -> { P: PartyNet, net, seen: Map id -> last known member row, gone: Map id -> until }
-const rates = new WeakMap(), pins = new WeakMap(), sent = new WeakMap();   // session -> { left, at }; session -> the last `party` message as text
+const down = new WeakMap(), rates = new WeakMap(), pins = new WeakMap(), sent = new WeakMap();   // session -> lies dead until; session -> { left, at }; session -> the last `party` message as text
 
 const idOf = (session) => session.character.id;
 
@@ -72,9 +73,9 @@ function act(ctx, session, msg) {
     if (open && open.from !== me && open.until > now) return tell(session, 'They are answering another invitation. Try again in a minute.', 'warn');
   }
   const was = P.mine(me);
-  if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party.", 'warn');
-  if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that.', 'warn');
-  if (op === 'accept' && was) return tell(session, "You're already in a party.", 'warn');
+  if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party. Type /party invite and a name to start one.", 'warn');
+  if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that. Type /party to see who leads.', 'warn');
+  if (op === 'accept' && was) return tell(session, "You're already in a party. Type /party leave first.", 'warn');
   P.hostOp(me, { op, to: id, id, inviter: id, on: msg.on });
   if (op === 'leave') tell(session, 'You left the party.');
   update(ctx);
@@ -91,7 +92,7 @@ function command(ctx, session, text) {
   const named = (ids) => [...ids].find((id) => seen.get(id)?.name.toLowerCase() === rest.toLowerCase());
   if (op === 'invite' || op === 'kick') {
     const id = named(op === 'invite' ? ctx.players.keys() : p?.members ?? []);
-    if (id === undefined && (op === 'invite' || p)) tell(session, op === 'invite' ? `${rest} is not online.` : `${rest} is not in your party.`, 'warn');
+    if (id === undefined && (op === 'invite' || p)) tell(session, op === 'invite' ? `${rest} is not online. Type /online to see who is.` : `${rest} is not in your party. Type /party to see who is.`, 'warn');
     else act(ctx, session, { op, id });
   } else act(ctx, session, op === 'ff' ? { op, on: rest.toLowerCase() === 'on' } : { op });
   return true;
@@ -110,9 +111,21 @@ function update(ctx) {
   }
 }
 const row = (ctx, s) => {
-  const c = s.character;
-  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
+  const c = s.character, lies = Date.now() < (down.get(s) ?? 0);   // they have their health back at once, but still lie there
+  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: lies ? 0 : Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
 };
+
+/** somebody died: the rest of the party reads who and by what, as the page says it to the one who died, and sees it in the list */
+function fell(ctx, session, by) {
+  const { P } = states.get(ctx), p = P.mine(idOf(session)), killer = String(by).slice(0, 80);
+  down.set(session, Date.now() + DEATH_MS);
+  if (!p) return;
+  // as it is: a player's name, lava, and what says "a" itself ("a fire field")
+  const known = session.fell?.player || killer === 'lava' || /^(an?|the) /i.test(killer) || [...ctx.players.values()].some((s) => s.character.name === killer);
+  const text = `${session.character.name} was killed by ${known ? killer : (/^[aeiou]/i.test(killer) ? 'an ' : 'a ') + killer.toLowerCase()}.`;
+  for (const s of p.members.map((m) => ctx.players.get(m))) if (s && s !== session && s.character.name !== killer) tell(s, text);   // pvp.mjs tells the one who did it
+  update(ctx);
+}
 
 export const messages = { party: (session, msg, ctx) => act(ctx, session, msg), pin };
 
@@ -135,6 +148,7 @@ export function start(ctx) {
     return [killer, ...others].map((s) => [s, each]);
   };
   ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session)); update(ctx); });
+  ctx.on('player:died', (session, by) => fell(ctx, session, by));
   ctx.on('player:leave', (session) => {
     const id = idOf(session);
     P.invites.delete(id);

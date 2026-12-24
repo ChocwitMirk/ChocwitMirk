@@ -4,11 +4,13 @@
 // Each player has their own conversation with an NPC. Everything said runs inside change() (inventory.mjs), so money and
 // items are saved together or not at all.
 
+import { tooFast } from './chat.mjs';
 import { trainerSpot } from './training.mjs';
 import { becomeClass, change, classChanged, inventoryOf, Refuse } from './inventory.mjs';
 import { bestLevel, captainTalk, kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
+const more = (def) => Math.max(0, (def?.reach || 0) - TALK);   // someone you can speak to from further off (L43: the captain, from the end of the dock)
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
 const CLASS_LEVEL = 8;                           // CLASS_LEVEL in the game's main script
 const FIGHT_MS = 10000;                          // this long after a blow between players counts as a fight, as for the falcon
@@ -78,8 +80,8 @@ const distance = (session, at) => Math.min(reach(session, at), ...(at.also || []
 
 /** Another class has its own level and things, so changing in a fight, or with marked eyes, would be a way out of losing any */
 function calm(session) {
-  if (session.eyes) throw new Refuse('The Oracle turns away from you while your eyes glow.');
-  if (Date.now() - (session.foughtAt ?? 0) < FIGHT_MS) throw new Refuse("You can't change your class while you are fighting.");
+  if (session.eyes) throw new Refuse('The Oracle turns away from you while your eyes glow. Come back when they stop.');
+  if (Date.now() - (session.foughtAt ?? 0) < FIGHT_MS) throw new Refuse("You can't change your class while you are fighting. Wait 10 seconds after the last blow.");
 }
 
 // ---------- a conversation: the game's Npcs without the parts that draw
@@ -184,7 +186,7 @@ function speak(session, msg, ctx) {
     session.send({ t: 'npcsay', npc: msg.npc, text: NOT_YET, choices: [], end: true });
     return undefined;
   }
-  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK)) throw new Refuse('Go closer to talk.');
+  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK) + more(ctx.game['app/data/npcs.js'].NPCS[msg.npc])) throw new Refuse('Go closer to talk.');
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
   if (t?.npc.name !== msg.npc || msg.open) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
   const { talk, npc } = t;
@@ -218,7 +220,7 @@ function allowed(session) {
 
 export const messages = {
   npc(session, msg, ctx) {
-    if (!allowed(session)) return;
+    if (!allowed(session)) return tooFast(session);
     try { speak(session, msg, ctx); } catch (e) {
       talks.delete(session);   // whatever was being agreed on is off
       if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: talking to ${msg.npc} failed and was undone`, e);
@@ -234,7 +236,7 @@ export function tick(ctx) {
     if (!t) continue;
     const at = npcsIn(ctx, session.area).get(t.npc.name);
     if (!at) talks.delete(session);
-    else if (distance(session, at) > WALKAWAY) farewell(session, t, t.npc.def.walkaway);
+    else if (distance(session, at) > WALKAWAY + more(t.npc.def)) farewell(session, t, t.npc.def.walkaway);
   }
 }
 
