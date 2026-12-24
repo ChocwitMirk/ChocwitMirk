@@ -15566,6 +15566,8 @@ class Combat {
     // v0.7.177: raising and lowering the shield (or a two-hander held across) eases in and out
     const bt = this.block && !this.cur ? 1 : 0;
     this.blockW = (this.blockW || 0) + (bt - (this.blockW || 0)) * Math.min(1, dt * 14);
+    // F73: raised, the shield is held 6 cm further off the hand, or a wide sleeve or a mantle comes through the middle of it
+    const grip = hero.rig && hero.rig.sockets.off_hand; if (grip) grip.obj.position.x = hero.rig.socketDef('off_hand').pos[0] - (this.blockKind === 'weapon' ? 0 : 0.06 * this.blockW);
     if (!this.cur && hero.loaded) {
       if (this.blockW > 0.01) { this.blockPose(this.blockKind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
       else if (this._blockOn) { this._blockOn = false; this._restore(); }
@@ -21614,6 +21616,28 @@ function hoodSkeleton(body, file) {
   return sk;
 }
 
+// F73: where an outfit gapes (under the arms, in a sleeve, between the legs of a robe) you looked at bare skin. The body under an outfit made
+// of pieces has the colour of a dark lining now; the head, the neck and what comes out of the sleeves stay skin. LINING: per outfit look
+const LINING = { knight: '#35303a', 'knight:evil': '#1e161b', paladin: '#17301d', 'paladin:evil': '#1f1215', sorcerer: '#35124a', 'sorcerer:evil': '#1f0f13', druid: '#4a2413', 'druid:evil': '#2b120e' };
+const ARM_BONE = { L: /^(upper_armL|forearmL|handL|Bone_02[459])$/, R: /^(upper_armR|forearmR|handR|Bone_0(19|20|30))$/ };
+/** how much every point of the body is lining (0 to 1), and where each sleeve ends (metres out from the middle, arms straight out) */
+function lining(body, base) {
+  const names = body.skeleton.bones.map((b) => b.name.replace(/[.:]/g, '')), of = (re) => names.map((n) => re.test(n));
+  const share = (G, is) => { const J = G.attributes.skinIndex, W = G.attributes.skinWeight; return (i) => { let w = 0; for (let k = 0; k < 4; k++) if (is[J.getComponent(i, k)]) w += W.getComponent(i, k); return w; }; };
+  const cuff = {}, arm = {}, G = body.geometry, P = G.attributes.position, head = share(G, of(/^(spine00[456].*|headfront)$/)), out = new Float32Array(P.count);
+  for (const s of ['L', 'R']) {
+    const is = of(ARM_BONE[s]), on = share(base, is), Q = base.attributes.position, far = []; arm[s] = share(G, is);
+    for (let i = 0; i < Q.count; i++) if (on(i) > 0.5) far.push(Math.abs(Q.getX(i)));
+    far.sort((a, b) => a - b); cuff[s] = far.length ? far[Math.floor(far.length * 0.9)] : 0;
+  }
+  for (let i = 0; i < P.count; i++) {
+    const x = Math.abs(P.getX(i)), y = P.getY(i), s = arm.L(i) > 0.25 ? 'L' : arm.R(i) > 0.25 ? 'R' : '';
+    if (s) out[i] = Math.min(1, Math.max(0, (cuff[s] - 0.03 - x) / 0.06));
+    else if (head(i) < 0.2 && !(y > 0.97 && x < 0.16 && P.getZ(i) > -0.02)) out[i] = 1;   // the open neck of a robe shows skin
+  }
+  return { out, cuff };
+}
+
 class OutfitManager {
   constructor(hero) {
     this.hero = hero;
@@ -21828,6 +21852,8 @@ class OutfitManager {
     if (underAttr) { underAttr.array.fill(0); underAttr.needsUpdate = true; }
     const under2Attr = body.geometry.attributes.under2;
     if (under2Attr) { under2Attr.array.fill(0); under2Attr.needsUpdate = true; }
+    body.userData.cuff = null;
+    if (this.hero.rig) this.hero.rig.applySocket('back');
 
     if (data) {
       const bones = body.skeleton.bones;
@@ -21879,6 +21905,7 @@ class OutfitManager {
       this.mesh = this.meshes[0] || null;
       // v0.7.176: with a cape or cloak on, a foot kicked up behind bends less (view/character.js tameLegsForCape)
       this.hero.capeLegs = data.parts.some((p) => p.addon === 2 && this.addonOn(key, p.piece)) ? 1 : 0;
+      if (this.hero.capeLegs && this.hero.rig && this.hero.rig.sockets.back) this.hero.rig.sockets.back.obj.position.z -= 0.06;   // F73: a backpack goes over a cape or mantle, not through it
       if (data.tuck && tuckAttr) {
         const t = perVertex(body, Uint8Array.from(atob(data.tuck), (c) => c.charCodeAt(0)));
         const n = Math.min(t.length, tuckAttr.count);
@@ -21891,6 +21918,12 @@ class OutfitManager {
         for (let i = 0; i < n; i++) underAttr.array[i] = t[i] / 255;
         underAttr.needsUpdate = true;
         if (this.onUnder) this.onUnder(data.underColor, data.underColor2);
+      }
+      const dark = underAttr && this.mesh && this.piecesOf(key) && LINING[this.colorKey(key)];
+      if (dark) {      // F73
+        const { out, cuff } = lining(body, this.mesh.geometry);
+        underAttr.array.set(out); underAttr.needsUpdate = true; body.userData.cuff = cuff;
+        if (this.onUnder) this.onUnder(dark);
       }
       if (data.under2 && under2Attr) {
         const t = perVertex(body, Uint8Array.from(atob(data.under2), (c) => c.charCodeAt(0)));
@@ -60543,7 +60576,7 @@ if (ONLINE) {
     if (!rp.outfits) {
       if (key === 'none') return;
       const O = rp.outfits = new OutfitManager(rp.view), dress = () => (rp.info && rp.info.dress) || {};
-      O.cache = othersOutfits; O.onWear = (m) => rp.look.attachOutfit(m);
+      O.cache = othersOutfits; O.onWear = (m) => rp.look.attachOutfit(m); O.onUnder = (c, c2) => { if (c) rp.look.u.uUnder.value.set(c); if (c2) rp.look.u.uUnder2.value.set(c2); };
       // v0.7.405: dressed the way they are: only the add-ons they earned and wear, their style, hat and colours (never mine)
       O.ownMaterials = new Map();
       O.addonLocked = (k, id) => !(Array.isArray(dress().addons) && dress().addons.includes(id));
@@ -61696,7 +61729,7 @@ function fpCutArm(worn, side) {
   for (const m of worn) {
     const at = names.map((n) => m.skeleton.bones.findIndex((b) => b.name === n)); if (at.slice(0, 3).some((i) => i < 0)) continue;
     if (!rest) { const J = (i) => m.skeleton.boneInverses[at[i]].clone().invert(); rest = { hand: J(2), shoulder: new THREE.Vector3().setFromMatrixPosition(J(0)), elbow: new THREE.Vector3().setFromMatrixPosition(J(1)), wrist: new THREE.Vector3().setFromMatrixPosition(J(2)) }; }
-    const G = m.geometry, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, all = m.userData.fullIndex || G.index, I = all.array, mine = new Uint8Array(SI.count), set = new Set(at.filter((i) => i >= 0));
+    const G = m.geometry, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, all = m.userData.fullIndex || G.index, I = all.array, mine = new Uint8Array(SI.count), set = new Set(at.filter((i, k) => i >= 0 && !(k === 0 && m.userData.piece && m.userData.piece !== 'base')));   // F73: an add-on's shoulder plate or mantle is drawn out with the upper arm, a spike beside the hand: only what it has on the forearm
     for (let v = 0; v < SI.count; v++) { let w = 0; for (let k = 0; k < 4; k++) if (set.has(SI.getComponent(v, k))) w += SW.getComponent(v, k); mine[v] = w > 0.5 ? 1 : 0; }
     const keep = []; for (let t = 0; t < all.count; t += 3) if (mine[I[t]] && mine[I[t + 1]] && mine[I[t + 2]]) keep.push(I[t], I[t + 1], I[t + 2]);
     if (!keep.length) continue;
@@ -61705,8 +61738,8 @@ function fpCutArm(worn, side) {
       const shown = new Uint8Array(SI.count), X = G.index.array, P = G.attributes.position.clone(); for (let t = 0; t < G.index.count; t++) shown[X[t]] = 1;
       // where a bare hand goes into a sleeve the skin stays as it is and only gets thinner further in. A gloved hand is thin all over
       const used = [...new Set(keep)], far = (v) => Math.abs(P.getX(v)), bare = used.filter((v) => shown[v]).map(far).sort((q, w) => q - w), c = rest.elbow;
-      const cuff = bare.length > used.length * 0.2 ? bare[Math.floor(bare.length * 0.02)] : 9;
-      for (const v of used) if (!shown[v]) { const k = 1 - 0.4 * THREE.MathUtils.smoothstep(cuff - far(v), 0.01, 0.1); P.setXYZ(v, P.getX(v), c.y + (P.getY(v) - c.y) * k, c.z + (P.getZ(v) - c.z) * k); }
+      const sleeve = m.userData.cuff && m.userData.cuff[side], cuff = !(bare.length > used.length * 0.2) ? 9 : sleeve || bare[Math.floor(bare.length * 0.02)];
+      for (const v of used) if (sleeve || !shown[v]) { const k = 1 - 0.4 * THREE.MathUtils.smoothstep(cuff - far(v), 0.01, 0.1); P.setXYZ(v, P.getX(v), c.y + (P.getY(v) - c.y) * k, c.z + (P.getZ(v) - c.z) * k); }
       geo.setAttribute('position', P);
     }
     // bones that aren't in the world: fpPlaceArm says where they are, in front of the camera
@@ -61739,7 +61772,7 @@ function fpPlaceArm(arm, grip, hq, off, elbow, s) {
     S.set(k(0, 0), k(0, 1), k(0, 2), 0, k(1, 0), k(1, 1), k(1, 2), 0, k(2, 0), k(2, 1), k(2, 2), 0, 0, 0, 0, 1);
     return new THREE.Matrix4().makeTranslation(to.x, to.y, to.z).multiply(M).multiply(S).multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z)); };
   const F = about(rest.wrist, wrist, 1), at = wrist.clone().addScaledVector(d, -fl * s), ul = rest.elbow.distanceTo(rest.shoulder);
-  const U = about(rest.elbow, at, Math.max(1, (far - fl * s) / (ul * s)));
+  const U = about(rest.elbow, at, Math.max(1, (far * 1.8 - fl * s) / (ul * s)));   // (F73: 1.8, or the ragged end of a sleeve shows)
   for (const { sk, role, binds } of sets) sk.bones.forEach((b, i) => { const k = role.get(i); b.matrixWorld.multiplyMatrices(k === 0 || k === undefined ? U : k === 1 ? F : H, binds[i]); });
 }
 // how a hand is turned that holds something: `z` runs from the little finger to the thumb (a handle), the fingers point away from the elbow
@@ -61933,6 +61966,9 @@ function fpWandTip() {
 function fpHideOwn(hide) {
   const H = fpArms.hid;
   if (!hide) { for (const [o, k, v] of H) { if (k === 'visible') o.visible = v; else { o.scale.copy(v); o.updateWorldMatrix(false, true); } } H.length = 0; return; }
+  // F73: add-ons sit round your neck and shoulders: a skull or a steel plate stood right before your eyes. In first person you see the outfit itself
+  if (rig.blend > 0.5) for (const m of outfits.meshes || []) if (m.visible && m.userData.piece && m.userData.piece !== 'base') { H.push([m, 'visible', true]); m.visible = false; }
+  const pack = hero.rig && hero.rig.sockets.back; if (rig.blend > 0.5 && pack && pack.obj.visible) { H.push([pack.obj, 'visible', true]); pack.obj.visible = false; }   // the bedroll came into view with a punch
   if (!fpArms.on) return;
   const put = (o) => { if (o) { H.push([o, 'visible', o.visible]); o.visible = false; } }, C = fpArms.C; if (C) put(C.src); else if (!fpArms.bow && fpArms.R && fpArms.R.kind === 'fish') put(fpArms.R.src);
   for (const [S, sock, bone] of [[C || fpArms.bow || fpArms.R, 'main_hand', 'upper_arm.R'], [C || fpArms.bow || fpArms.L || (fpArms.R && fpArms.R.two ? fpArms.R : null), 'off_hand', 'upper_arm.L']]) {
