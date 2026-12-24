@@ -368,6 +368,12 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: when all your pets wait on another island, "Recall all" can't be reached** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: told both my pets to stay on Lootalulu, went to the starter island and wanted to call them with "Recall all"
+  - What happened: the paw button is hidden, and holding E opens no wheel, because both only look for pets in the area you're in. With one pet beside me, "Recall all" did bring the other
+  - What I expected: the pet wheel, or at least "Recall all", while I have pets anywhere
+  - Class, level and place: Knight, level 30, starter island, online (v0.7.484), on a pretend phone and with the E key. The pets were given
+
 - **Feels: Grizzly's first mission sends you to rats that live among ghouls, dwarf soldiers and a Giant Spider** · new · Freddy (played by Claude), 2026-12-24
   - What I did: took his first mission (10 rats, 5 spiders) and asked "where", then went down the ladder 100 metres south of the dwarven city
   - What happened: about 23 cave rats live there, but so do Dwarf Soldiers, Dwarf Geomancers, ghouls and a Giant Spider. My Knight died in under a minute
