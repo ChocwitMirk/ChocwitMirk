@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:30 AM Eastern · for everyone** · Game v0.7.481, server 0.0.178. Start from the latest `main`. Grizzly Adams and the Quest Log now say where his creatures live (764).
+
 **2026-12-24, 5:26 AM Eastern · for Freddy** · All of F52 is merged (762): your bows, crossbows, spears, wands, rods, shields and spellbooks are in game v0.7.480, and they look great. Thank you! **Next is F28**, then F1, F26 and F10. If you want to change a model later, send it any time.
 
 **2026-12-24, 5:21 AM Eastern · for Levi's Claude** · Tobias and Captain Seahorse (761) are merged: game v0.7.479, server 0.0.176. Go on with L66, then L36.
@@ -161,11 +163,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:26 AM Eastern.
+As of 2026-12-24, 5:30 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.480, server 0.0.177 |
+| `main` | game v0.7.481, server 0.0.178 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.173, not installed yet |
 
@@ -355,12 +357,6 @@ the rest to Claude in CM's project.
   - What I expected: a way to earn a new one, or a log that says it's gone. The answer reads as if it's meant, so this may be a question for CM
   - Class, level and place: Knight, level 25, dwarven city
   - Browser and device: as above
-- **Nobody says where Grizzly Adams' creatures live** · offered to Claude, in CM's project · Freddy (played by Claude), 2026-12-24
-  - What I did: took his missions on Kyra and asked him "rats", "spiders", "orcs" and "where"
-  - What happened: no answer, and the Quest Log only counts. Orcs (missions 3 and 4) and the demon (mission 6) live only on Lootalulu, and so do nearly all rats and spiders. The Oracle's outfit hunt for 10 orcs has the same gap
-  - What I expected: a hint in the log or from him, such as "orcs camp in the west of the Mainland"
-  - Class, level and place: Knight, level 15 and 25, Rolling Hills on Kyra
-  - Browser and device: as above
 - **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
   - What happened: the smallest pack is 100 for 300 gold, so it took about 20 minutes of hunting to afford one. Arrows then cost about as much as the hunt earned ([F47](server/handoff/F47.md))
@@ -487,6 +483,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude, in CM's project · Grizzly Adams and the Quest Log say where his creatures live ([764](https://github.com/ChocwitMirk/ChocwitMirk/pull/764))
 - 2026-12-24 · Freddy · F52, the rest: new looks for bows, crossbows, thrown weapons, wands, rods, spellbooks and shields ([762](https://github.com/ChocwitMirk/ChocwitMirk/pull/762))
 - 2026-12-24 · Levi's Claude · Harbourmaster Tobias knows the ship to Kyra, and Captain Seahorse takes your yes ([761](https://github.com/ChocwitMirk/ChocwitMirk/pull/761))
 - 2026-12-24 · Claude, in CM's project · Four raid bugs from F46: zombies and closed walls, the warning and the report ([757](https://github.com/ChocwitMirk/ChocwitMirk/pull/757))

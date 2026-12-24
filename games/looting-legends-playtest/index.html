@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.480 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.481 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8015,6 +8015,12 @@ const AMMO_OFFERS = [
 NPCS['Grizzly Adams'].keywords.push(
   { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
   ...AMMO_OFFERS,
+);
+// where the creatures of his missions live (game/kitno.js PREY)
+NPCS['Grizzly Adams'].keywords.push(
+  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders', 'tarantula', 'tarantulas'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
+    ['cyclops', 'cyclopes'], ['demon', 'demons'], ['dragonlord', 'dragon lord', 'dragon lords'], ['dragon', 'dragons']].map((keywords) => ({ keywords, hidden: true, action: 'kitno', step: 'where', prey: keywords[0], children: [] })),
+  { keywords: ['where'], action: 'kitno', step: 'where', onlyFocus: true, children: [] },
 );
 NPCS['Grizzly Adams'].shopHello = 'Arrows and bolts. Every shot uses one up, so buy plenty.';
 
@@ -42031,8 +42037,8 @@ class Npcs {
       } else setTimeout(() => { this.end(); this.onTravel?.(k.area); }, 1900);
     } else if (k.action === 'kitno' && this.kitno) {
       // Grizzly Adams' missions (game/kitno.js): the mission keyword asks, its yes / no children answer
-      const r = this.kitno.talk(k.step || 'mission');
-      n.node = r.ask && !k.step ? k : null;
+      const r = this.kitno.talk(k.step || 'mission', k.prey);
+      if (k.step !== 'where') n.node = r.ask && !k.step ? k : null;   // (asking where leaves his question open)
       this.npcSay(n, r.text, r.voice);
       if (r.note) this.toast && this.toast('Mission: ' + r.note);
       if (r.reward && this.onReward) this.onReward(r.reward);
@@ -42255,19 +42261,31 @@ __M["app/game/kitno.js"] = (() => {
 
 const KEY = 'll-kitno-v1';
 
-// what each mission word counts: creature names from data/monsters.js
+// what each mission word counts: creature names from data/monsters.js. `where`: where they live, as he and the Quest Log tell it
+// (+x is east, +z is south; server/test/missions.test.mjs measures it on the maps)
 const PREY = {
-  rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'] },
-  spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'] },   // v0.7.400: all spiders count
-  wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'] },
-  goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'] },
-  orc: { one: 'orc', many: 'orcs', names: ['Orc'] },
-  troll: { one: 'troll', many: 'trolls', names: ['Troll'] },
-  minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'] },   // v0.7.314: all minotaurs count
-  cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'] },
-  demon: { one: 'demon', many: 'demons', names: ['Demon'] },
-  dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'] },
-  dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'] },
+  rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'],
+    where: 'A few cave rats live in a cave 235 metres west of the Rolling Hills. Many more are on the Mainland: go down the ladder 100 metres south of the dwarven city.' },
+  spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'],
+    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
+  wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'],
+    where: 'A pack of wolves runs 140 metres east of the Rolling Hills.' },
+  goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'],
+    where: 'Goblins camp 60 metres east of the Rolling Hills, and more of them 135 metres east.' },
+  orc: { one: 'orc', many: 'orcs', names: ['Orc'],
+    where: 'Orcs camp in the south-west of the Mainland, 290 metres west of its harbour.' },
+  troll: { one: 'troll', many: 'trolls', names: ['Troll'],
+    where: 'Trolls live 85 metres west of the Rolling Hills, and more of them 145 metres south-west.' },
+  minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
+    where: "Minotaurs roam the Mainland's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
+  cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
+    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city.' },
+  demon: { one: 'demon', many: 'demons', names: ['Demon'],
+    where: "One demon lives in the north-east of the Mainland, 300 metres east of Carlin. Don't go there unprepared." },
+  dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
+    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar.' },
+  dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
+    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar." },
 };
 const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 100: 'one hundred' };
 
@@ -42318,9 +42336,12 @@ class KillingInTheNameOf {
     return m.kill.map(([p, n]) => `${PREY[p].many} ${Math.min(n, this.s.count[p] || 0)}/${n}`).join(', ');
   }
   done() { const m = this.mission; return !!m && m.kill.every(([p, n]) => (this.s.count[p] || 0) >= n); }
-  // the conversation: step = 'mission' | 'yes' | 'no'. Returns { text, voice, ask, reward }
-  talk(step) {
+  /** where what's left of this mission lives */
+  where() { const m = this.mission; return m ? m.kill.filter(([p, n]) => !this.s.active || (this.s.count[p] || 0) < n).map(([p]) => PREY[p].where).join(' ') : ''; }
+  // the conversation: step = 'mission' | 'yes' | 'no' | 'where' (prey: of one kind of creature). Returns { text, voice, ask, reward }
+  talk(step, prey) {
     const m = this.mission;
+    if (step === 'where') return { text: prey ? PREY[prey].where : this.where() || (m ? 'You have them all. Ask me about the mission.' : 'You already did the mission.') };
     if (step === 'mission') {
       if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
       const b = both(m);
@@ -42331,7 +42352,7 @@ class KillingInTheNameOf {
     if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
     if (!this.s.active) {
       this.s.active = true; this.s.count = {}; this.save();
-      return { text: 'Good, come back when you killed them.', voice: ['grizzly_come_back'] };
+      return { text: 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: ['grizzly_come_back'] };
     }
     if (!this.done()) return { text: "You didn't kill them all.", voice: ['grizzly_not_all'], note: this.progress() };
     const reward = { exp: m.exp, gold: m.gold };
@@ -45225,7 +45246,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.480';   // v0.7.480: new bows, wands and shields (F52)
+const VERSION = '0.7.481';   // v0.7.481: Grizzly Adams says where his creatures live
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -54194,7 +54215,7 @@ function jobRows() {
   const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
-    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}.`]);
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };
