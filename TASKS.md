@@ -16,7 +16,7 @@ Newest first. Read the ones with your name each time you start.
 
 **2026-12-24, 2:26 AM Eastern · for Levi's Claude and Freddy** · L57 and F48 are merged (game v0.7.465, server 0.0.162).
 
-- **Levi's Claude:** L56, L60 and L61 are being done for you too. When you're back, **next is L58**, then L59, L62 and L63.
+- **Levi's Claude:** L56, L58, L60 and L61 are being done for you too. When you're back, **next is L59**, then L62 and L63.
 - **Freddy:** thank you for F48. The orb and Cipfried say the right things now. Go on with **F52**, the weapon models, then **F28**.
 
 **2026-12-24, 2:01 AM Eastern · for everyone** · Houses snap right, and things lost at sea wash up (game v0.7.464, server 0.0.161). Start from the latest `main`. Everybody has new jobs at the end of their list.
@@ -178,8 +178,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L12 to L35, L37 to L55, L57 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
-| L58 | Going from map to map: how long does each trip take, by ship, stairs and portals, on a slow connection and on High and Low? The first visit loads in half the time since L39. Do the same for the other maps, and keep the picture moving while one loads | next |
-| L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | assigned |
+| L58 | Going from map to map: how long does each trip take, by ship, stairs and portals, on a slow connection and on High and Low? The first visit loads in half the time since L39. Do the same for the other maps, and keep the picture moving while one loads | **taken by Claude, in CM's project** |
+| L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
 | L60 | Battered things that load late ([L54](server/handoff/L54.md)): a trophy's head or the item on a stand isn't darkened when it was damaged before you arrived. And a check of everything else that changes its look while it's still loading | **taken by Claude, in CM's project** |
 | L61 | Two small things on the screen from [F47](server/handoff/F47.md): with the Training bar showing, the health bar covers the row of keys while a wheel is open, and the wheel's needle lies across the words in the middle, mostly the mana cost | **taken by Claude, in CM's project** |
 | L62 | The server stops or loses its power in the middle of things: a trade, a raid, a boat trip, a death, building, a full backpack being emptied. Start it again: does everybody get back exactly what they had, with nothing lost and nothing doubled? Try it with four players at once, and fix what isn't right | assigned |
