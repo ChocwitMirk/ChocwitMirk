@@ -21516,13 +21516,14 @@ function helmetHead(body, file) {
 // (metres, standing model) and at most how far (radians). The Alt Sorcerer's hat turns about the back of its brim: about the
 // middle, the mantle's collar came through it.
 const HOOD_TILT = {
-  ranger_hood: { at: [0, 1.3, 0], max: 0.6 },
-  evilranger_hood: { at: [0, 1.3, 0], max: 0.6 },
+  ranger_hood: { at: [0, 1.3, 0], max: 0.85 },
+  evilranger_hood: { at: [0, 1.3, 0], max: 0.85 },
   sorcerer_hat: { at: [0, 1.3, 0], max: 0.35 },
-  evilsorcerer_hood: { at: [0, 1.42, -0.4], max: 0.3 },
+  evilsorcerer_hood: { at: [0, 1.42, -0.4], max: 0.5 },
 };
 /** how far a hood turns back for a head whose face points this far down (radians; standing = 0) */
-const hoodTilt = (bow, max) => max * Math.tanh(Math.max(0, bow) / max);
+// (L75: it follows the head closely and only slows down near the limit; before, a look around while sneaking and the swim stroke still hid the eyes)
+const hoodTilt = (bow, max) => { const b = Math.max(0, bow); return b / (1 + (b / max) ** 4) ** 0.25; };
 /** The skeleton a head piece is bound to: the body's own, or for a hood in HOOD_TILT one that shares the body's bones and turns the hood. */
 function hoodSkeleton(body, file) {
   const fit = HOOD_TILT[file], own = body.skeleton, hi = fit ? own.bones.findIndex((b) => /^spine\.?005$/i.test(b.name)) : -1;
