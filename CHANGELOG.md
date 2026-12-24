@@ -6,6 +6,15 @@
 - Online, the wall glides between the host's updates.
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Tested headless in Chrome: the wall, blackout, damage, death and escape, a match with 15 bots, getting in, driving, running over bots, dying and restarting in a car, a sideways phone screen, and a joining player's screen with made-up host messages. Not tested: a real online match, a real phone or a controller.
+- Rollback revision: `4f31e74`
+
+## 2026-12-24 15:10 ET · Claude · GCA V1 v1.0.124: a natural sprint, hands clear of the body, and everyone starts fresh
+- Sprinting is 8.2 m/s (was 11), the same as with a gun out. You run upright and lean in instead of lying flat with your head in your arms, and the legs no longer spin.
+- A slide starts at 10.6 m/s (was 14.6) and tops out at 14; down a steep hill it had no limit.
+- On the first screen the hands no longer go through the body.
+- The first time each browser opens this version, its GCA save starts over like a new player: level, money, guns, look, homes and records. Name, sound, camera and button settings stay, and it happens once. The old save is kept in the browser under `gca1-before-day1`. Looting Legends saves are untouched.
+- "Start over" now really clears the GCA save. Before, it looked for the wrong names and left the game as it was.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`
 - Rollback revision: `c5e5d14`
 
 ## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs

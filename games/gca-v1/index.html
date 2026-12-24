@@ -5,7 +5,22 @@
 <meta charset="utf-8">
 <script>/* GCA V1 1.0.19 (owner: "there should be no spells at all in this game"): spells, runes and their HUD are switched off */ globalThis.GCA_NO_SPELLS = true;</script>
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
-(function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
+(function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};
+/* v1.0.124 (owner: "have it reset all characters to be like day 1 of playing"): clears this browser's GCA save and nothing else on the site.
+   Your name, sound, camera and button settings stay. */
+var KEEP=["mouseSens","touchSens","invertY","sprintToggle","fovThird","fovFirst","camDistance2","shoulderSide","headBob","cameraShake","padLookSens","padLookCurve","padDeadInner","padDeadOuter","padTurnBoost","southpaw","aimAssist","padLayout","layoutV","renderCap","bindings","sfxVolume","musicVolume","voiceVolume","ambienceVolume","musicInGame"],SET="ll-rebuild-settings-v1",NAME="ll.playerName",DONE="gca-day1-v1.0.124";
+window.gcaWipeSave=function(keepPrefs){
+  var L=localStorage,name=L.getItem(NAME),keep=null,i,k,all=[];
+  if(keepPrefs)try{var d=JSON.parse(L.getItem(SET)||"null");if(d){keep={};KEEP.forEach(function(q){if(d[q]!==undefined)keep[q]=d[q];});}}catch(_){}
+  for(i=0;i<L.length;i++){k=L.key(i);if(k&&k.indexOf(P)===0)all.push(k);}
+  if(keepPrefs&&all.length){try{var old={};all.forEach(function(q){old[q]=g.call(L,q);});st.call(L,"gca1-before-day1",JSON.stringify(old));}catch(_){}}   /* the old save, in case it is wanted back */
+  all.forEach(function(q){r.call(L,q);});
+  L.setItem(DONE,"1");
+  if(keepPrefs){if(name)L.setItem(NAME,name);if(keep)L.setItem(SET,JSON.stringify(keep));}
+  else S.setItem=function(){};   /* starting over reloads the page: nothing may save the old game again on the way out */
+};
+try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
+})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GCA V1 — Glitch City Adventure — v1.0.125</title>
 
@@ -1829,7 +1844,7 @@ const MOVE = {
   // Ground speeds
   walkSpeed: 1.75,
   runSpeed: 4.6,
-  sprintSpeed: 11.0,   // GCA v1.0.82 (owner: "sprint should be much faster"): was 7
+  sprintSpeed: 8.2,    // v1.0.124 (owner: "players are running like theyre in god mode"): was 11 (and 7 before v1.0.82); the same as with a gun out
   backpedalScale: 0.72,   // moving away from where you aim (first person / aiming)
 
   // How fast velocity reaches the target. Higher = snappier.
@@ -1837,7 +1852,8 @@ const MOVE = {
   groundDecel: 16,        // 1/s exponential stop
   reverseDecel: 22,       // 1/s when input points against current velocity
   airAccel: 7.4,          // 1/s air steering (v1.0.112: responsive Apex air control)
-  slideSpeed: 14.6,       // v1.0.112: sprint-to-slide launch speed
+  slideSpeed: 10.6,       // sprint-to-slide launch speed (v1.0.124: was 14.6)
+  slideMax: 14,           // v1.0.124: the fastest a slide gets, also down a steep hill (it had no limit)
   slideTime: 1.08,        // seconds a slide lasts on flat ground
   slideFric: 4.6,         // m/s² slide friction after the hold
   slideHold: 0.22,        // seconds the slide keeps launch speed before easing out
@@ -2021,7 +2037,7 @@ class Controller {
       const hold = t.slideHold || 0.22;
       const ease = S.t < hold ? 0 : Math.min(1, (S.t - hold) / Math.max(0.2, t.slideTime - hold));
       const fric = t.slideFric * (0.35 + 1.35 * ease * ease);
-      S.spd = Math.max(2.6, S.spd - fric * dt + down * 22 * dt);
+      S.spd = Math.max(2.6, Math.min(Math.max(t.slideMax || 14, S.spd), S.spd - fric * dt + down * 22 * dt));
       if (mag > 0.2) {   // light steer while sliding
         const want = Math.atan2(mx, mz), cur = Math.atan2(S.dir[0], S.dir[1]);
         let d = wrapAngle(want - cur); d = Math.max(-1.6 * dt, Math.min(1.6 * dt, d));
@@ -4786,6 +4802,7 @@ const { gunzipMaybe } = __M["app/sim/gz.js"];
 const { MOVE } = __M["app/sim/config.js"];
 const { wrapAngle } = __M["app/sim/controller.js"];
 
+const SPRINT_LEAN = 0.4;   // v1.0.124: how much of the sprint clip shows at full sprint
 const CLIPS = {
   idle: 'Idle_02', walk: 'Walking', run: 'Running', sprint: 'RunFast',
   jump: 'Regular_Jump', fall: 'Fall2', roll: 'Roll_Dodge',
@@ -5243,7 +5260,7 @@ class CharacterView {
 
   keepArmsOutsideBody(dt, suppress) {
     const f = this.armFix, m = this.model;
-    m.updateMatrixWorld(true);
+    m.updateWorldMatrix(true, true);   // v1.0.124: with its parents: on the first screen the body is turned after this, and the arm was measured against last frame's turn
     const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
     const v = new THREE.Vector3(), sh = new THREE.Vector3(), pts = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     const fwdWorld = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
@@ -5351,13 +5368,17 @@ class CharacterView {
     else if (sp < rn) { const u = (sp - wk) / (rn - wk); wW = 1 - u; wR = u; }
     else if (sp < spr) { const u = (sp - rn) / (spr - rn); wR = 1 - u; wS = u; }
     else wS = 1;
+    // v1.0.124 (owner: "running like theyre in god mode"): the sprint clip alone lies flat with the head down in the arms,
+    // so a sprint is the upright run leaning into it
+    if (wS > 0) { const k = wS * (1 - SPRINT_LEAN); wS -= k; wR += k; }
 
     // ---- shared phase: one stride of the blended gait per cycle
     const moving = wW + wR + wS;
     if (moving > 1e-3) {
       const C = this.calib;
       const stride = (wW * C.walk.stride + wR * C.run.stride + wS * C.sprint.stride) / moving;
-      this.phase = (this.phase + dir * (sp * dt) / Math.max(0.2, stride)) % 1;
+      // v1.0.124: past a run the legs take longer strides instead of spinning (11 m/s was over 5 strides a second)
+      this.phase = (this.phase + dir * Math.min(sp / Math.max(0.2, stride), 2.95 + Math.max(0, sp - 4.6) * 0.1) * dt) % 1;
       if (this.phase < 0) this.phase += 1;
     }
     // where in the cycle the feet land, blended between the gaits (a circular average)
@@ -34045,7 +34066,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.125';   // v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))
+const VERSION = '1.0.125';   // v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -34126,7 +34147,6 @@ class Menu {
     this.selectedSocket = 'main_hand';
     this.padPrev = [];
     try { Object.assign(MOVE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (_) {}
-    try { if (!localStorage.getItem('gca-sprint-1082')) { localStorage.setItem('gca-sprint-1082', '1'); if (MOVE.sprintSpeed <= 7.05) { MOVE.sprintSpeed = 11; this.saveTuning && this.saveTuning(); } } } catch (_) {}   // v1.0.82: a sprint saved at the old 7 m/s moves up to the new default
     // GCA V1 1.0.24: a saved tuning that still has the old hill defaults gets the new, easier ones
     { const OLD = { stepHeight: 0.42, airStepHeight: 0.14, groundSnap: 0.38, maxSlopeDeg: 33, slideAccel: 14 }, NEW = { stepHeight: 0.52, airStepHeight: 0.2, groundSnap: 0.5, maxSlopeDeg: 52, slideAccel: 9 };
       for (const k in OLD) if (MOVE[k] === OLD[k]) MOVE[k] = NEW[k]; }
@@ -39071,7 +39091,7 @@ const gcaGun = (() => {
     { const k = 1 - Math.exp(-26 * dt), p = rcP * k, y = rcY * k; rcP -= p; rcY -= y; rcAcc += p;
       let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * .66; } if (fireT > .35) rcN = 0;
       rig.pitch = Math.max(-1.5, Math.min(1.5, rig.pitch + dp)); rig.yaw += y; }
-    const vis = !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && hero.root && hero.root.visible !== false && !health.dead;
+    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && hero.root && hero.root.visible !== false && !health.dead;
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
     gun.visible = vis && !scoped;
@@ -39450,7 +39470,8 @@ const gcaMelee = (() => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   let dbgLast = null, nSwing = 0, t = -1, pin = -1, struck = false, lastWhoosh = '', lastHit = '';
   const DUR = .62, HIT = .38;   // wind-up 0-.3, swing .3-.5 (hit at .38), follow-through to .62 s
-  const active = () => cityEquipped === 'bat' && !!cityModel && !vehicles.driving && !gcaIsland.handsOn && !health.dead;
+  const active = () => cityEquipped === 'bat' && !!cityModel && !(window.gcaHome && gcaHome.on) &&   // v1.0.124: not on the first screen: the bat is hidden there, and its grip pushed the hand through the body
+    !vehicles.driving && !gcaIsland.handsOn && !health.dead;
   function swing() {
     if (!active() || t >= 0 || performance.now() < cityReady) return;
     nSwing++; t = 0; struck = false; cityReady = performance.now() + (cityItems.bat[3] * 1000);
@@ -43444,7 +43465,7 @@ menu.ctx.worldTools = () => [
   { title: 'Save', items: [
     ['w-newgame', 'Start a new game (deletes this browser\'s GCA V1 save)', () => {
       if (!confirmNewGame()) return true;
-      try { for (const k of Object.keys(localStorage)) if (/^ll[.-]/.test(k)) localStorage.removeItem(k); } catch (_) { /* storage off */ }
+      try { gcaWipeSave(false); } catch (_) { /* storage off */ }   // v1.0.124: it used to look for Looting Legends' names, so nothing of GCA was cleared
       location.hash = ''; location.reload(); return true;
     }],
   ], note: 'Every character, level, item, building, animal and setting is cleared; you get the first-start screen (name, body, skin colour) again. Press it twice to confirm.' },
@@ -44018,7 +44039,7 @@ document.getElementById('anim-stop').addEventListener('click', () => hero.stopPr
     b.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (performance.now() - armed > 4000) { armed = performance.now(); b.textContent = 'Click again to delete your save'; b.classList.add('confirming'); setTimeout(() => { if (performance.now() - armed >= 4000) { b.textContent = 'Start over'; b.classList.remove('confirming'); } }, 4100); return; }
-      try { for (const k of Object.keys(localStorage)) if (/^ll[.-]/.test(k)) localStorage.removeItem(k); } catch (_) { /* storage off */ }
+      try { gcaWipeSave(false); } catch (_) { /* storage off */ }   // v1.0.124: it used to look for Looting Legends' names, so nothing of GCA was cleared
       location.hash = ''; location.reload();
     });
   }
