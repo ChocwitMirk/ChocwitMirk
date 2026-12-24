@@ -391,6 +391,27 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: fire keeps burning your farm after you sign off, and the report counts only what burnt before** · Tim (played by Claude), 2026-12-24
+  - What I did: at level 40, with a wooden house, bench, loot chest and fenced field on the Home Island, let an Emberfang raid start, then closed the game a minute into it
+  - What happened: the report on my return said "Outcome: You left, Buildings destroyed 5, Damaged 21". But the fire burnt on for another minute without me: in the end the bench, the loot chest, the gate, all seven fences and the door were gone, 11 pieces
+  - What I expected: "Signing off during a raid ends it" (raids.mjs), so the fires go out with it, or at least a report that says what was really lost
+  - Class, level and place: Knight, level 40, Home Island, online (v0.7.486)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: raiders after your chest go to the campfire stash, not the loot chest in your house** · needs CM · Tim (played by Claude), 2026-12-24
+  - What I did: at level 20, stood at the door of my house (with a wooden loot chest inside) on the Home Island while a troll raid came
+  - What happened: the trolls went to the stash chest by the campfire, 40 m away, took 139 wood, 20 potatoes and 10 fish in about a minute and left. I never saw one
+  - What I expected: raiders to come to the house you built and the chest in it, so that defending your home means standing at it
+  - Class, level and place: Knight, level 20, Home Island, online (v0.7.486)
+  - Browser and device: as above
+
+- **Bug: the raid report doesn't count a door that falls with its doorframe** · Tim (played by Claude), 2026-12-24
+  - What I did: at level 30, stayed on the Mainland while frost giants raided my house
+  - What happened: "Your doorframe was smashed, and 1 more piece fell with it." Two walls, the doorframe and the door were gone, but the report said "Buildings destroyed 3"
+  - What I expected: 4
+  - Class, level and place: Knight, level 30, Home Island, online (v0.7.486)
+  - Browser and device: as above
+
 - **Bug: three ponds west of the dwarven city let you cast, but nothing ever bites** · for Tim (M11) · Tim (played by Claude), 2026-12-24
   - What I did: took out a fishing rod with worms and cast into the pond about 150 m west of the dwarven city (near -125 -60), five times
   - What happened: "Nothing bites. Try another spot." every time, after 25 seconds. The ponds near -179 0, -132 -56 and -120 0 are at most 0.45 m deep. The game lets you cast in 0.3 m of water, but a fish only comes in 0.5 m, so none ever does
