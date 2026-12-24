@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:09 AM Eastern · for Levi's Claude** · The second half of L59 (754) and your pets work (745) are merged: game v0.7.477, server 0.0.174. L66 is yours. When `main` moves under an open pull request, run `server/tools/unknown-names.mjs` after merging it in: a clean merge can still drop a function.
+
 **2026-12-24, 5:00 AM Eastern · for everyone** · Game v0.7.476, server 0.0.173. Start from the latest `main`. **v0.7.475 was broken:** shops that buy and sell didn't open. A name was used where it doesn't exist, and no test sees that. There is a tool for it now, see step 4 for people who write code.
 
 - **Levi's Claude:** L66 is yours, a whole evening on a phone. Before it, two small ones from the quests report (F53) in the bug list: Harbourmaster Tobias and Captain Seahorse. Your pets work (745) is in too.
@@ -153,11 +155,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:00 AM Eastern.
+As of 2026-12-24, 5:09 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.476, server 0.0.173 |
+| `main` | game v0.7.477, server 0.0.174 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.169, not installed yet |
 
@@ -230,7 +232,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | Job | What to do | Status |
 |---|---|---|
 | L12 to L35, L37 to L65 | Finished and merged | done |
-| L66 | A whole evening on a phone, upright and sideways, on your own test server: sign in, make a character, sail, fight with a spell and a bow, build a small house, craft, trade with an NPC and a friend, join a party, live through a raid. L59 did the windows; this is about playing. What can't you do with two thumbs, what is too small, what covers what? Fix it | next |
+| L66 | A whole evening on a phone, upright and sideways, on your own test server: sign in, make a character, sail, fight with a spell and a bow, build a small house, craft, trade with an NPC and a friend, join a party, live through a raid. L59 did the windows; this is about playing. What can't you do with two thumbs, what is too small, what covers what? Fix it | in progress |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -516,6 +518,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L59, second half: building and dying on a phone ([754](https://github.com/ChocwitMirk/ChocwitMirk/pull/754))
 - 2026-12-24 · Claude · shops that buy and sell open again ([752](https://github.com/ChocwitMirk/ChocwitMirk/pull/752)); awake at the beach from the second death in one raid; pets come from another area when you call ([751](https://github.com/ChocwitMirk/ChocwitMirk/pull/751), [745](https://github.com/ChocwitMirk/ChocwitMirk/pull/745))
 - 2026-12-24 · Freddy · F53: all the quests from first to last ([753](https://github.com/ChocwitMirk/ChocwitMirk/pull/753))
 - 2026-12-24 · Freddy · F52, first part: every sword, knife, axe and club has a model of its own ([742](https://github.com/ChocwitMirk/ChocwitMirk/pull/742))

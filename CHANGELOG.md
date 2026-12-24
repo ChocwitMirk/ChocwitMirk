@@ -1,3 +1,9 @@
+## 2026-12-24 05:09 ET · Levi's Claude · Looting Legends v0.7.477: building and dying on a phone
+- On a phone, building says "tap Repair" and "Remove" and no longer names keys, messages don't cover the talk window, and nothing stands over "You died". (L59, PR 754)
+- "Aim at one of your pieces" shows long enough to read, on every device.
+- Server 0.0.174: tests only.
+- Rollback revision: `7d27c63`
+
 ## 2026-12-24 05:00 ET · Claude and Levi's Claude · Looting Legends v0.7.476: shops open again
 - Shops that both buy and sell didn't open in v0.7.475. They do now. (PR 752)
 - Online with a controller, the chat stopped drawing. It works again.
