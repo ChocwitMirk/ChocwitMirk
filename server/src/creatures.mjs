@@ -31,14 +31,14 @@ const THROWN = { smallstone: 'stone', largerock: 'stone', spear: 'spear', arrow:
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
 export const creatureKind = (game, name) => game['app/game/map-spawns.js'].mapCreatureType(name);
 
-/** an area's spawn points, the same as in single player: { kind, x, y, z, r, count, respawn, chance?, inCave } */
+/** an area's spawn points, the same as in single player: { kind, x, y, z, r, count, respawn, chance?, inCave, onFloor? } */
 export function spawnPlan(game, area) {
   const plan = [], unknown = new Map();
   for (const s of game['app/game/map-spawns.js'].mapSpawnList({ areaKey: area.key, world: area.world, meta: area.meta, spawn: area.spawn })) {
     if (!s.type) { unknown.set(s.creature, (unknown.get(s.creature) || 0) + 1); continue; }
     const [x, y, z] = s.pos;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
+    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave, onFloor: s.onFloor });
   }
   return { plan, unknown };
 }
@@ -260,7 +260,7 @@ export function createAreaCreatures(ctx, areaKey) {
   const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
-  const { spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const { spreads, spreadSpot, caveSpawnBlocked, floorSpot } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
   const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
@@ -273,6 +273,11 @@ export function createAreaCreatures(ctx, areaKey) {
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
     for (let i = 0; i < (slot.from.feet ? 4 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
+      if (slot.onFloor) {   // a ship's deck, or one of Rookgaard's floors below the ground
+        const s = floorSpot(world, areaKey, slot.from, x, z);
+        if (s) return { x: s.x, z: s.z, y: s.y };
+        continue;
+      }
       const s = slot.inCave
         ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
         : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
@@ -288,7 +293,7 @@ export function createAreaCreatures(ctx, areaKey) {
     const at = spotIn(slot, near);
     if (!at) return false;
     const r = sim.spawnData(slot.kind, at.x, at.z, Math.random() * Math.PI * 2, at.y);
-    r.nid = nid++; r.slot = slot;
+    r.nid = nid++; r.slot = slot; r.deck = !!slot.onFloor;
     slot.alive.push(r);
     all.add(r);
     return true;
@@ -398,6 +403,7 @@ export function createAreaCreatures(ctx, areaKey) {
     targetOf: (session) => targets.get(session),
     /** add a creature (a test, an admin command, a raid): it lives and respawns nowhere */
     add(kind, x, z, facing = 0, y = null) { const r = sim.spawnData(kind, x, z, facing, y); r.nid = nid++; all.add(r); return r; },
+    spotIn,
     /** a wild creature becomes `owner`'s pet: its spawn point makes a new one after a while */
     tame(r, owner, now) {
       if (r.slot) { r.slot.alive.splice(r.slot.alive.indexOf(r), 1); r.slot.due.push(now + r.slot.respawn); r.slot = null; }

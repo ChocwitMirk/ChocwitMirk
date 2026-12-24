@@ -22879,6 +22879,7 @@ const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'ene
 // v0.7.292 (Tim, L: "Trolls are falling too slow"): creatures and bodies fall with the same gravity as you (config.js gravityDown 32,
 // maxFallSpeed 28); they used 9.8 and 7 m/s², so a big troll drifted down off a ledge
 const CREATURE_FALL = { g: 32, max: 28 };
+const LEVELS_BELOW = -2.6;   // v0.7.459: feet lower than this on a map with levels are on one of its floors below the ground
 const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
 
 class CreatureSim {
@@ -22958,13 +22959,16 @@ class CreatureSim {
   // v0.7.135 (owner: "creatures need to be smarter about water, if they get close to the shore area they need to turn away
   // from the water a bit and run from it rather than getting stuck on the shoreline and running along the shorelines")
   // v0.7.331: a cave floor under the sea (the Home Island sewer) is dry ground: y is the height to check at, if known
-  _inCave(x, z, y) { const C = this.world.caves; return !!(C && y != null && C.inBox(x, z, 0.5) && C.under(x, y + 0.6, z)); }
+  // v0.7.459 (L50): so are Rookgaard's floors below the ground (sim/levels.js), the first one at -3.5 m, under the sea bed too
+  _inCave(x, z, y) { const w = this.world, C = w.caves; return (w.levels && y != null && y < LEVELS_BELOW) || !!(C && y != null && C.inBox(x, z, 0.5) && C.under(x, y + 0.6, z)); }
   _deep(x, z, y) { const w = this.world; return !!(w && w.isDeepWater && w.isDeepWater(x, z)) && !this._inCave(x, z, y); }
-  _wet(x, z, y) {
+  // v0.7.459 (L50): deck: for a creature that lives on a ship (r.deck), its boards are dry. Others still keep off docks and bridges
+  _wet(x, z, y, deck = false) {
     const w = this.world;
     if (this._inCave(x, z, y)) return false;
     if (w.isDeepWater && w.isDeepWater(x, z)) return true;
     const wl = w.waterAt ? w.waterAt(x, z) : undefined;
+    if (deck && y != null && wl !== undefined && this.ground(x, z, y) > wl + 0.2) return false;
     return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
   }
   /** where the water is around a land creature: { x, z } pointing inland, near 0..1 (bigger = closer/more water), or null */
@@ -22975,7 +22979,7 @@ class CreatureSim {
     let ax = 0, az = 0, n = 0;
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a);
-      for (const [d, wt] of [[1.2, 1], [2.6, 0.55], [4, 0.3]]) if (this._wet(r.x + sx * d, r.z + sz * d, r.y)) { ax -= sx * wt; az -= sz * wt; n += wt; break; }
+      for (const [d, wt] of [[1.2, 1], [2.6, 0.55], [4, 0.3]]) if (this._wet(r.x + sx * d, r.z + sz * d, r.y, r.deck)) { ax -= sx * wt; az -= sz * wt; n += wt; break; }
     }
     if (!n) return (r.shoreV = null);
     const L = Math.hypot(ax, az);
@@ -22992,7 +22996,7 @@ class CreatureSim {
       let bs = -1e9;
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * Math.PI * 2, x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
-        if (this._wet(x, z, r.y)) continue;
+        if (this._wet(x, z, r.y, r.deck)) continue;
         const h = this.ground(x, z, r.y + 2);
         if (h == null || this.solidAt(x, z, h)) continue;
         const score = (h - r.y) + Math.cos(a - r.yaw) * 0.1;   // the higher bank first, else straight ahead
@@ -23011,13 +23015,13 @@ class CreatureSim {
     for (let k = 0; k < 6; k++) {
       const a = base + (Math.random() - 0.5) * 1.4 * (1 - k / 6), d = dist * (1 - k * 0.12);
       const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
-      if (!this._wet(x, z, r.y) && this._walkable(r, x, z)) return { x, z, ok: 1 };
+      if (!this._wet(x, z, r.y, r.deck) && this._walkable(r, x, z)) return { x, z, ok: 1 };
     }
     if (!r.alongSide || this.clock - (r.alongT || 0) > 20) r.alongSide = Math.random() < 0.5 ? 1 : -1;
     for (const sg of [r.alongSide, -r.alongSide]) for (const off of [1.57, 1.1, 2.0, 0.7, 2.4]) {
       const a = base + off * sg, d = Math.max(3, dist);
       const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
-      if (!this._wet(x, z, r.y) && this._walkable(r, x, z)) { r.alongSide = sg; r.alongT = this.clock; return { x, z, ok: 1, along: 1 }; }
+      if (!this._wet(x, z, r.y, r.deck) && this._walkable(r, x, z)) { r.alongSide = sg; r.alongT = this.clock; return { x, z, ok: 1, along: 1 }; }
     }
     return null;
   }
@@ -23026,14 +23030,14 @@ class CreatureSim {
   _walkable(r, x, z) {
     const dx = x - r.x, dz = z - r.z, D = Math.hypot(dx, dz);
     if (D < 0.05) return true;
-    const n = Math.ceil(D / 0.5), st = D / n, wetStart = this._wet(r.x, r.z, r.y);
+    const n = Math.ceil(D / 0.5), st = D / n, wetStart = this._wet(r.x, r.z, r.y, r.deck);
     let hp = this.ground(r.x, r.z, r.y + 0.5) ?? r.y;
     for (let i = 1; i <= n; i++) {
       const px = r.x + (dx * i) / n, pz = r.z + (dz * i) / n;
       const h = this.ground(px, pz, hp + 0.6);
       if (h == null || this.solidAt(px, pz, h)) return false;
       if (this._deep(px, pz, h)) return false;
-      if (!wetStart && this._wet(px, pz, h)) return false;
+      if (!wetStart && this._wet(px, pz, h, r.deck)) return false;
       if (Math.abs(h - hp) / st > MAX_GRADE && !(r.raid && Math.abs(h - hp) <= HOUSE_STEP) && !(wetStart && h > hp && (h - hp) / st < 1.3)) return false;
       hp = h;
     }
@@ -23604,7 +23608,8 @@ class CreatureSim {
     // v0.7.107: one of you in a cave and the other on the ground above (or in another cave level): it can't see you
     const C = this.world && this.world.caves;
     const apart = !!(C && player && player.y != null && Math.abs(player.y - r.y) > 3 && pdC < 60
-      && (C.under(r.x, r.y + 0.6, r.z) !== C.under(player.x, player.y + 0.6, player.z) || this._rockBetween(r, player)));
+      && (C.under(r.x, r.y + 0.6, r.z) !== C.under(player.x, player.y + 0.6, player.z) || this._rockBetween(r, player)))
+      || !!(this.world && this.world.levels && player && player.y != null && Math.abs(player.y - r.y) > 3 && Math.min(r.y, player.y) < LEVELS_BELOW);   // v0.7.459: nor on another of Rookgaard's floors
     r.calmT = Math.max(0, (r.calmT || 0) - dt);
     // provoked: peaceful folk (stand-in players, farm animals' defenders) fight back once you hit them
     let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < notice || (r.aggro && pd < LEASH && !strayed) || !!player.always);
@@ -23682,13 +23687,13 @@ class CreatureSim {
       r.wait -= dt;
       if (r.wait <= 0) {
         const sh = this._shore(r);
-        if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
+        if (this._land(r) && this._wet(r.x, r.z, r.y, r.deck)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
         else if (sh) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
         else {
           for (let k = 0; k < 5; k++) {
             const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3 * Math.max(1, r.radius * 2);
             const g = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d };
-            if (!this._wet(g.x, g.z, r.y) && this._walkable(r, g.x, g.z)) { r.goal = g; break; }   // v0.7.194: one it can reach
+            if (!this._wet(g.x, g.z, r.y, r.deck) && this._walkable(r, g.x, g.z)) { r.goal = g; break; }   // v0.7.194: one it can reach
           }
           // v0.7.194: home is out of reach from here (over a cliff, across a cove): make this spot its home instead
           if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.home = { x: r.x, z: r.z }; r.homeMiss = 0; }
@@ -23716,7 +23721,7 @@ class CreatureSim {
       r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
     }
     // v0.7.135: at the water's edge (not hunting you) with a goal on the wet side: turn away and trot inland
-    if (!hunting && !scared && r.goal && !r.friend && this._land(r) && this._wet(r.x, r.z, r.y) && this._wet(r.goal.x, r.goal.z, r.y)) {
+    if (!hunting && !scared && r.goal && !r.friend && this._land(r) && this._wet(r.x, r.z, r.y, r.deck) && this._wet(r.goal.x, r.goal.z, r.y, r.deck)) {
       const g = this._dryGoal(r); if (g) { r.goal = g; r.detour = null; }   // v0.7.194: a goal in the water while standing in it: dry land instead
     } else if (!hunting && !scared && r.goal && !r.friend) {
       const sh = this._shore(r);
@@ -23757,7 +23762,7 @@ class CreatureSim {
     r.speed += (r.want - r.speed) * Math.min(1, dt * 6);
     if (r.speed > 0.01) {
       const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
-      const sh0 = !hunting && !r.friend && this._wet(nx, nz, r.y) && !this._wet(r.x, r.z, r.y) ? this._shore(r) : null;   // v0.7.194: not when already in it
+      const sh0 = !hunting && !r.friend && this._wet(nx, nz, r.y, r.deck) && !this._wet(r.x, r.z, r.y, r.deck) ? this._shore(r) : null;   // v0.7.194: not when already in it
       const g0 = sh0 && this._inland(r, sh0, 3 + Math.random() * 3);
       if (g0) { r.goal = g0; r.run = true; r.detour = null; r.slideSide = 0; r.speed *= 0.6; r.stuckT = 0; }   // v0.7.135: bumped the water: turn and run inland
       else if (this.blocked(nx, nz, r.y, r) || !this._through(r, nx, nz)) {
@@ -41975,7 +41980,9 @@ function standAt(world, x, z, opts = {}, out = {}) {
     if (C.solid(x, y + 0.5, z) || C.solid(x, y + (opts.bodyH || 1.6), z)) { out.why = 'rock'; return null; }
     if (opts.inCave && !C.under(x, y + 0.6, z)) { out.why = 'not in the cave'; return null; }
   } else if (opts.inCave) { out.why = 'not in the cave'; return null; }
-  if (!opts.inCave && world.isDeepWater && world.isDeepWater(x, z)) { out.why = 'water'; return null; }   // v0.7.331: a cave floor under the sea is dry
+  // v0.7.459 (L50): and so are Rookgaard's floors below the ground (sim/levels.js) when you ask for one by its height
+  const dry = opts.inCave || !!(opts.keepY && world.levels && world.isUnder && world.isUnder(x, z, y + 0.5));
+  if (!dry && world.isDeepWater && world.isDeepWater(x, z)) { out.why = 'water'; return null; }   // v0.7.331: a cave floor under the sea is dry
   if (world.lavaAt && world.lavaAt(x, z)) { out.why = 'lava'; return null; }
   // the body's space, and open sky above it (no roof, no ceiling, not inside a house)
   for (const b of world.nearRect(x - BODY_R, z - BODY_R, x + BODY_R, z + BODY_R)) {
@@ -41989,7 +41996,7 @@ function standAt(world, x, z, opts = {}, out = {}) {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2, sx = x + Math.cos(a) * 0.9, sz = z + Math.sin(a) * 0.9;
     const s = world.surfaceAt(sx, sz, y + 0.5);
-    if (s.h > -1e3 && Math.abs(s.h - y) < 0.45 && (opts.inCave || !(world.isDeepWater && world.isDeepWater(sx, sz)))) ok++;
+    if (s.h > -1e3 && Math.abs(s.h - y) < 0.45 && (dry || !(world.isDeepWater && world.isDeepWater(sx, sz)))) ok++;
   }
   if (ok < 3) { out.why = 'boxed in'; return null; }
   for (const c of opts.avoid || []) if (!c.dead && Math.hypot(c.x - x, c.z - z) < (c.radius || 0.3) + 0.8) { out.why = 'occupied'; return null; }
@@ -42043,6 +42050,7 @@ __M["app/game/map-spawns.js"] = (() => {
 // wildlife between them. The page and the server (server/src/creatures.mjs) both use this, so online has the same creatures.
 const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
+const { findStandSpot } = __M["app/game/zones.js"];
 
 // a map spawn whose name isn't a creature's own ("War Wolf") becomes the nearest one the game has; the server uses this list too
 const MAP_CREATURE = [[/\bgs\b|giant spider/i, 'Giant Spider'], [/troll/i, 'Troll'], [/wolf|wolves/i, 'Wolf'], [/minotaur/i, 'Minotaur'], [/deer/i, 'Deer'],
@@ -42174,6 +42182,32 @@ function caveFloor(world, s) {
   }
   return s;
 }
+// v0.7.459 (L50, "nine pirates of Kyra never appear"): a spawn with (nearly) nowhere to stand on the land there goes on a floor. The World
+// Editor's own height counts first: the decks of Kyra's pirate ship. Tibia's spawn points have no height, so 84 of Rookgaard's,
+// which belong to its caves, lay on the sea: they go down to the first floor below that has room.
+function onFloor(world, area, s) {
+  const [x, y, z] = s.pos, T = CREATURE_TYPES[s.type];
+  if (!T || s.inCave || T.swims || T.float || spreads(s.creature)) return s;
+  const room = (px, pz) => {      // the same rules as when one appears: open land near there, not in the shallows
+    const p = findStandSpot(world, px, pz, { area, maxR: 6, allowRoof: false }), wl = world.waterAt ? world.waterAt(p.x, p.z) : undefined;
+    return !p.fallback && !(wl !== undefined && world.terrainHeight(p.x, p.z) < wl - 0.02);
+  };
+  if (room(x, z)) return s;
+  let ok = 0;
+  if (!findStandSpot(world, x, z, { area, maxR: s.r + 6, allowRoof: false }).fallback) for (let i = 0; i < 24; i++) { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 24) * s.r; if (room(x + Math.cos(a) * d, z + Math.sin(a) * d)) ok++; }
+  if (ok >= 3) return s;          // a strip of beach is enough
+  const LV = world.levels, floors = LV ? [8, 9, 10, 11, 12, 13, 14, 15].map(LV.fy) : Number.isFinite(y) ? [y] : [];
+  for (const wide of [4, 9]) for (const fy of floors) {      // right there, else a few metres beside it
+    const f = { ...s, pos: [x, fy, z], onFloor: true }, p = floorSpot(world, area, f, x, z, wide);
+    if (p) return wide === 4 ? f : { ...f, pos: [p.x, fy, p.z] };
+  }
+  return s;
+}
+/** a place to stand near x, z on the floor of spawn `s` (onFloor), never a floor above or below it: { x, y, z }, or null */
+function floorSpot(world, area, s, x, z, maxR = 4) {
+  const p = findStandSpot(world, x, z, { area, maxR, allowRoof: true, y: s.pos[1], keepY: true });
+  return p.fallback || Math.abs(p.y - s.pos[1]) > 0.6 ? null : p;
+}
 // where the stairs, ladders and holes let you out in a cave: nothing appears within STAIRS_CLEAR metres of them
 const STAIRS_CLEAR = 12;
 const stairFeet = (world, meta) => ((world.caves && world.caves.under && meta && meta.caveWays) || []).flatMap((w) => [w.a, w.b]).filter(Boolean)
@@ -42196,7 +42230,7 @@ function awayFromStairs(world, feet, s) {
   ds.sort((a, b) => b - a);
   return ds.length ? { ...s, r: r0 + 12, feet: near, clear: Math.min(STAIRS_CLEAR, ds[Math.floor(ds.length * 0.3)]) } : s;
 }
-/** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
+/** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, onFloor? (floorSpot finds its places), chance?, sewer?, wild? } */
 function mapSpawnList({ areaKey, world, meta, spawn }) {
   const list = [...((meta && meta.spawns) || [])];
   // v0.7.297 (Tim: "here are quara for any of the underwater areas"): the Quara on the sea floor you dive to, scouts near
@@ -42240,6 +42274,7 @@ function mapSpawnList({ areaKey, world, meta, spawn }) {
   const feet = stairFeet(world, meta);
   return list.map((s) => (s.pos ? caveFloor(world, s) : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
     .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }))
+    .map((s) => onFloor(world, areaKey, s))
     .map((s) => (s.inCave && !s.sewer ? awayFromStairs(world, feet, s) : s));
 }
 
@@ -42279,7 +42314,7 @@ function caveSpawnBlocked(world, veins, spot, spawn) {
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
 }
 
-return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; } };
+return { get caveSpawnBlocked() { return caveSpawnBlocked; }, get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; }, get spreads() { return spreads; }, get spreadSpot() { return spreadSpot; }, get floorSpot() { return floorSpot; } };
 })();
 
 // ===== app/game/build.js
@@ -49516,7 +49551,7 @@ const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
-const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
+const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf, floorSpot: spawnFloorSpot } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -53971,14 +54006,15 @@ function updateMapSpawns(dt) {
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (s.r || 10);
     const spot = !s.inCave && spreads(s.creature) ? spreadSpot(s, P) : s.inCave
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
+      : s.onFloor ? spawnFloorSpot(world, areaKey, s, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr)   // v0.7.459: a ship's deck, a floor below the ground
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
-    if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
+    if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave || s.onFloor ? spot.y - P.y : 0) < 12) continue;
     if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
-    if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
+    if (!s.inCave && !s.onFloor && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
     M('map spawn: ' + s.type);
-    creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
+    creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave || s.onFloor ? spot.y : null).then((r) => { r.mapSpawn = s.name; r.deck = !!s.onFloor; s.alive.push(r); })
       .catch((e) => console.warn('map spawn', s.type, e)).finally(() => { s.loading--; });
     break;                                                // one new creature per tick
   }
