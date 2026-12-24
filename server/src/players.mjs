@@ -15,6 +15,9 @@ import { lull, trail } from './late.mjs';
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
 const JOINS = 10;                         // a player hears of so many others at a time: 50 arriving at once are all there in a third of a second (L15)
+export const DEATH_MS = 4500;            // how long the page says "You died" online before you get up (net.ctx.died in the game's main script)
+export const CLEARS_MS = 1600;           // how long its black screen takes to clear then (deathScreen)
+export const SAFE_MS = 3000;             // and how long after that nothing can hurt you yet (SAFE_SECS)
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
 const JUMP = 1.7, HANG = 1.2;            // the highest a jump takes your feet, with every perk, and the seconds you may stay up
 const FLOAT = 3.6, FLOAT_HANG = 5;       // the same under the sea
@@ -51,6 +54,9 @@ function crawl(ctx, session) {
 }
 
 // ---------- could they have got there
+
+/** nothing can hurt them: they have just died, and their screen hasn't cleared yet or did a moment ago (combat.mjs die) */
+export const safe = (session) => Date.now() < (session.safeUntil || 0);
 
 const startMoving = (session, now) => { session.motion = { at: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
 
@@ -284,6 +290,7 @@ function move(session, msg, ctx) {
     return;
   }
   const why = checkMove(ctx, session, msg, now);
+  if (!why && session.wakes) { session.wakes = false; session.safeUntil = Math.max(session.safeUntil, now + CLEARS_MS + SAFE_MS); }   // up again: from here on the page's own time counts
   if (!why) { session.anim = msg.anim; session.movedAt = msg.at; return; }
   m.badSince ??= now;
   if (now - m.badSince > STUCK_MS) {
