@@ -1,3 +1,10 @@
+## 2026-12-24 01:48 ET · Claude and Levi's Claude · Looting Legends v0.7.463: party list, pirates and farming hints
+- Online, your party stands on the screen with class and health, and the chat says when a member dies or somebody else leads. (L52, PR 705)
+- Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, who never appeared before. (L50)
+- A farm plot says why you can't use it when you're badly hurt or enemies are near, a ripe plant comes before a stone beside it, and the first hoe explains how a field works. (L53, PR 707)
+- Server 0.0.160.
+- Rollback revision: `1946090`
+
 ## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
 - When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
 - A sleeping bag comes down to the ground when the floor under it is smashed. (L51)
