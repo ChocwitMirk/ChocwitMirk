@@ -1,3 +1,10 @@
+## 2026-12-24 15:00 ET · Claude · Simply Tech Service Works v0.21: new name, hours, prices and booking page
+- The site has its new name on every page, regular visits on Sundays and Mondays from 9 AM to 6 PM, emergency evenings, updated sample prices and the missed-visit policy.
+- Booking is still a demo: it takes no payments and books nothing.
+- The bookshelf, games and accounts are unchanged.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `456726f`
+
 ## 2026-12-24 14:56 ET · Claude · Piano Projection: a piano learning app in the orange book
 - The code `piano` in the orange book opens `apps/piano/`: falling notes for a MIDI keyboard, a microphone or a touch screen, with an optional webcam and projector.
 - The other codes, the shelf and the games are unchanged.
