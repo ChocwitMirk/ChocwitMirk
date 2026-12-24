@@ -1,7 +1,6 @@
 // S37: catching, taming, orders, fighting, soul shards and riding, over real connections with a second player watching.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -181,7 +180,7 @@ test('pets and mounts on a server', async (t) => {
     await until('it stands there again', () => mine(id));
   });
 
-  await t.test("whom it fights and where it waits is told, a sealed soul's body goes, and Recall all fetches it from another area", async () => {
+  await t.test("whom it fights and where it waits is told, and Recall all fetches it from another area", async () => {
     const id = pets()[0].id, rat = mine(id), foe = near('Rat', 3), line = () => anna.of('pet').filter((m) => m.nid === rat.nid).at(-1);
     foe.maxHp = foe.hp = 5000;
     rat.petTarget = foe;                    // by itself: nobody ordered it
