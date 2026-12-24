@@ -1,3 +1,8 @@
+## 2026-12-24 05:30 ET · Claude · Looting Legends v0.7.481: Grizzly Adams says where his creatures live
+- Ask Grizzly Adams "where", or name a creature, and he says where it lives. The Quest Log says the same for what is left. (From F53, PR 764)
+- Server 0.0.178: online, a crowd of creatures can't push one through a thin door any more. Update the page and the server together.
+- Rollback revision: `81bd66b`
+
 ## 2026-12-24 05:26 ET · Freddy · Looting Legends v0.7.480: new bows, wands and shields
 - Every special bow and crossbow, spear, throwing star, throwing knife, wand, rod and spellbook has a look of its own, in the hand, in the inventory and on the ground. (F52, PR 762)
 - Shields have a raised edge and a proper back, and 16 have a new design. On the ground they look like the one you held.
