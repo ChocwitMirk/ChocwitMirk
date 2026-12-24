@@ -8016,6 +8016,12 @@ NPCS['Grizzly Adams'].keywords.push(
   { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
   ...AMMO_OFFERS,
 );
+// where the creatures of his missions live (game/kitno.js PREY)
+NPCS['Grizzly Adams'].keywords.push(
+  ...[['rat', 'rats', 'cave rat', 'cave rats'], ['spider', 'spiders', 'tarantula', 'tarantulas'], ['wolf', 'wolves'], ['goblin', 'goblins'], ['orc', 'orcs'], ['troll', 'trolls'], ['minotaur', 'minotaurs'],
+    ['cyclops', 'cyclopes'], ['demon', 'demons'], ['dragonlord', 'dragon lord', 'dragon lords'], ['dragon', 'dragons']].map((keywords) => ({ keywords, hidden: true, action: 'kitno', step: 'where', prey: keywords[0], children: [] })),
+  { keywords: ['where'], action: 'kitno', step: 'where', onlyFocus: true, children: [] },
+);
 NPCS['Grizzly Adams'].shopHello = 'Arrows and bolts. Every shot uses one up, so buy plenty.';
 
 // v0.7.140 (owner: "you can also deposit your gold into the bank and withdraw it at differnt bank locations"): Tibia's bankers.
@@ -42031,8 +42037,8 @@ class Npcs {
       } else setTimeout(() => { this.end(); this.onTravel?.(k.area); }, 1900);
     } else if (k.action === 'kitno' && this.kitno) {
       // Grizzly Adams' missions (game/kitno.js): the mission keyword asks, its yes / no children answer
-      const r = this.kitno.talk(k.step || 'mission');
-      n.node = r.ask && !k.step ? k : null;
+      const r = this.kitno.talk(k.step || 'mission', k.prey);
+      if (k.step !== 'where') n.node = r.ask && !k.step ? k : null;   // (asking where leaves his question open)
       this.npcSay(n, r.text, r.voice);
       if (r.note) this.toast && this.toast('Mission: ' + r.note);
       if (r.reward && this.onReward) this.onReward(r.reward);
@@ -42255,19 +42261,31 @@ __M["app/game/kitno.js"] = (() => {
 
 const KEY = 'll-kitno-v1';
 
-// what each mission word counts: creature names from data/monsters.js
+// what each mission word counts: creature names from data/monsters.js. `where`: where they live, as he and the Quest Log tell it
+// (+x is east, +z is south; server/test/missions.test.mjs measures it on the maps)
 const PREY = {
-  rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'] },
-  spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'] },   // v0.7.400: all spiders count
-  wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'] },
-  goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'] },
-  orc: { one: 'orc', many: 'orcs', names: ['Orc'] },
-  troll: { one: 'troll', many: 'trolls', names: ['Troll'] },
-  minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'] },   // v0.7.314: all minotaurs count
-  cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'] },
-  demon: { one: 'demon', many: 'demons', names: ['Demon'] },
-  dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'] },
-  dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'] },
+  rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'],
+    where: 'A few cave rats live in a cave 235 metres west of the Rolling Hills. Many more are on the Mainland: go down the ladder 100 metres south of the dwarven city.' },
+  spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'],
+    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
+  wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'],
+    where: 'A pack of wolves runs 140 metres east of the Rolling Hills.' },
+  goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'],
+    where: 'Goblins camp 60 metres east of the Rolling Hills, and more of them 135 metres east.' },
+  orc: { one: 'orc', many: 'orcs', names: ['Orc'],
+    where: 'Orcs camp in the south-west of the Mainland, 290 metres west of its harbour.' },
+  troll: { one: 'troll', many: 'trolls', names: ['Troll'],
+    where: 'Trolls live 85 metres west of the Rolling Hills, and more of them 145 metres south-west.' },
+  minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
+    where: "Minotaurs roam the Mainland's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
+  cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
+    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city.' },
+  demon: { one: 'demon', many: 'demons', names: ['Demon'],
+    where: "One demon lives in the north-east of the Mainland, 300 metres east of Carlin. Don't go there unprepared." },
+  dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
+    where: 'Dragons live on Kyra, 200 metres and more south-west of the pyramid bazaar.' },
+  dragonlord: { one: 'dragon lord', many: 'dragon lords', names: ['Dragon Lord'],
+    where: "Dragon lords keep to the dragons' cave on Kyra, 265 metres south-west of the pyramid bazaar." },
 };
 const NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 100: 'one hundred' };
 
@@ -42318,9 +42336,12 @@ class KillingInTheNameOf {
     return m.kill.map(([p, n]) => `${PREY[p].many} ${Math.min(n, this.s.count[p] || 0)}/${n}`).join(', ');
   }
   done() { const m = this.mission; return !!m && m.kill.every(([p, n]) => (this.s.count[p] || 0) >= n); }
-  // the conversation: step = 'mission' | 'yes' | 'no'. Returns { text, voice, ask, reward }
-  talk(step) {
+  /** where what's left of this mission lives */
+  where() { const m = this.mission; return m ? m.kill.filter(([p, n]) => !this.s.active || (this.s.count[p] || 0) < n).map(([p]) => PREY[p].where).join(' ') : ''; }
+  // the conversation: step = 'mission' | 'yes' | 'no' | 'where' (prey: of one kind of creature). Returns { text, voice, ask, reward }
+  talk(step, prey) {
     const m = this.mission;
+    if (step === 'where') return { text: prey ? PREY[prey].where : this.where() || (m ? 'You have them all. Ask me about the mission.' : 'You already did the mission.') };
     if (step === 'mission') {
       if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
       const b = both(m);
@@ -42331,7 +42352,7 @@ class KillingInTheNameOf {
     if (!m) return { text: 'You already did the mission.', voice: ['grizzly_already'] };
     if (!this.s.active) {
       this.s.active = true; this.s.count = {}; this.save();
-      return { text: 'Good, come back when you killed them.', voice: ['grizzly_come_back'] };
+      return { text: 'Good, come back when you killed them. If you don\'t know where they live, ask me "where".', voice: ['grizzly_come_back'] };
     }
     if (!this.done()) return { text: "You didn't kill them all.", voice: ['grizzly_not_all'], note: this.progress() };
     const reward = { exp: m.exp, gold: m.gold };
@@ -54194,7 +54215,7 @@ function jobRows() {
   const rows = [], net = inv.L.quests && inv.L.quests.net, t = trainState(), G = kitno.s;
   if (net && net.s === 'active' && !inv.data.leftTutorial) rows.push(['The rat job', net.n < NET_JOB_RATS ? `Rats killed for Captain Seahorse: ${net.n}/${NET_JOB_RATS}. Cave rats count too.` : 'All the rats are dead. Go back to Captain Seahorse for his training net.']);
   if (kitno.mission && (G.active || G.m > 0)) rows.push([`Grizzly Adams: mission ${G.m + 1} of ${kitno.missionCount}`, !G.active ? 'Ask Grizzly Adams for the next one. He lives on top of the Rolling Hills on Kyra.'
-    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}.`]);
+    : kitno.done() ? 'Done. Go back to Grizzly Adams, on top of the Rolling Hills on Kyra, for your reward.' : `Kill them all: ${kitno.progress()}. ${kitno.where()}`]);
   if (t.q === 'active') {
     const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
     const yard = (y) => { const r = t.yards[y.name] || {}, todo = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND); return y.town + (todo.length < Object.keys(TRAIN_KINDS).length || todo.some((k) => r[k]) ? ` (${todo.map((k) => `${TRAIN_KINDS[k].name} ${r[k] || 0}/${TRAIN_ROUND}`).join(', ')})` : ''); };

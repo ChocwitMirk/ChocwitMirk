@@ -132,7 +132,7 @@ export function fastSim(CreatureSim) {
             if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { const ang = (i * 2.4 + j) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); }
             const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
             let ka = mb / (ma + mb), kb = ma / (ma + mb);
-            const aOk = !this.blocked(a.x - nx * push * ka, a.z - nz * push * ka, a.y), bOk = !this.blocked(b.x + nx * push * kb, b.z + nz * push * kb, b.y);
+            const aOk = this._canShove(a, a.x - nx * push * ka, a.z - nz * push * ka), bOk = this._canShove(b, b.x + nx * push * kb, b.z + nz * push * kb);
             if (!aOk && bOk) { ka = 0; kb = 1; } else if (aOk && !bOk) { ka = 1; kb = 0; }
             this._nudge(a, -nx * push * ka, -nz * push * ka);
             this._nudge(b, nx * push * kb, nz * push * kb);
