@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { loadGameModules } from '../shared/game-modules.mjs';
 
 const page = readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
 
@@ -47,4 +48,27 @@ test('on a touch screen the Slash button and the prompts are held keys, and a fi
   window.fire('pointerup', { pointerId: 2 }); assert.equal(touch.hold.has('attack'), true, 'another finger lets nothing go');
   window.fire('pointerup', { pointerId: 1 }); assert.equal(touch.hold.size, 0);
   assert.match(page, /\[npcs\.prompt, lootPrompt, build\.prompt\]\) input\.touch\.press\(el, 'talk'\)/, 'the three prompts are buttons');
+});
+
+test('online: a question is answered by its own answer, not by whatever the server says next (L26)', () => {
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'], done = [], shown = [];
+  const net = Object.assign(Object.create(ServerNet.prototype), { asked: new Map(), tagged: false, arrived: true, mode: 'online', _out: () => true, _chatLine() {}, ctx: { toast: (x) => shown.push(x), looted: (x, g) => shown.push(x + '|' + g) } });
+  const sys = (text, more) => net._message({ t: 'sys', kind: 'info', text, ...more });
+  // a server from before `re`: the next line is the answer
+  net.ask({ t: 'bridge', i: 0 }, () => done.push('old')); sys('You pay 5 gold.'); assert.deepEqual(done, ['old']);
+  net.ask({ t: 'bridge', i: 0 }, () => done.push('bridge')); sys('x', { re: 'point' });
+  sys('bertil joined the game.'); assert.deepEqual(done, ['old']);
+  net.ask({ t: 'chest' }, () => done.push('chest'));
+  sys('You pay 5 gold.', { re: 'bridge' }); sys('The chest is empty.', { re: 'chest', kind: 'warn' });
+  assert.deepEqual(done, ['old', 'bridge'], 'a refusal is shown, and nothing else happens');
+  sys('You loot 3 gold coins.', { kind: 'loot', gold: 3 });
+  assert.deepEqual(shown, ['You pay 5 gold.', 'You pay 5 gold.', 'The chest is empty.', 'You loot 3 gold coins.|3']);
+});
+
+test('online everyone has the same time of day and the same rain; single player has its own (L26)', () => {
+  const { clock } = loadGameModules().modules['app/game/clock.js'];
+  clock.play = 100; assert.equal(clock.day(), 100); assert.equal(clock.day(50), 150);
+  clock.world = () => 7; assert.equal(clock.day(50), 7); assert.equal(clock.now(), 100); clock.world = null;
+  assert.match(page, /if \(w\.time > 0\)[^\n]*clock\.world = /);
+  assert.doesNotMatch(page, /clock\.now\(\) \+ \((settings\.data|S)\.dayOffset \|\| 0\)(?!, dayStart)/, 'the sky, the rain and dropped backpacks all go by clock.day');
 });

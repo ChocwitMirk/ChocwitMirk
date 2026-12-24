@@ -19,6 +19,7 @@ import { begun } from './late.mjs';
 import { maxHp, maxMana, openInventory, playerLook, syncSession } from './characters.mjs';
 import { isSpear, putWear } from './spears.mjs';
 import { classOnly } from './swings.mjs';
+import { douse, lightUp, noGood } from './lights.mjs';
 
 export class Refuse extends Error {}
 
@@ -40,7 +41,8 @@ function bagOf(ctx, session) {
     b = { sent: picture(c), voc: c.vocation, dirty: true, left: PER_SECOND, at: Date.now(), ready: 0, sees: new Set() };
     b.inv = openInventory(ctx, c.data.inv, c.vocation);
     b.inv.onChange = () => { b.dirty = true; };
-    b.inv.canEquip = (it) => classOnly(c.vocation, it);
+    b.inv.canEquip = (it) => classOnly(c.vocation, it) || noGood(session.area, b.inv, it);
+    b.inv.onEquip = (slot) => { const lit = lightUp(ctx, session.area, b.inv, slot); if (lit) session.send({ t: 'sys', kind: 'note', text: `You light the ${lit.name}.` }); };
     bags.set(session, b);
   }
   return b;
@@ -396,6 +398,11 @@ const guarded = (fn) => (session, msg, ctx) => {
 export const messages = { inv: guarded(act), pickup: guarded(pickup) };
 
 export function start(ctx) {
+  ctx.on('player:area', (session) => {
+    if (session.area !== 'underwater') return;
+    const text = change(ctx, [session], () => douse(ctx, inventoryOf(ctx, session)));
+    if (text) session.send({ t: 'sys', kind: 'note', text });
+  });
   ctx.on('player:enter', (session) => { bagOf(ctx, session); sendChanges(ctx, session); sendStats(ctx, session); });
 }
 export function tick(ctx) {

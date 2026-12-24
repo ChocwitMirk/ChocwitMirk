@@ -8,11 +8,14 @@
 // The watering can's level is `can` in the shared part of the character's inventory record, next to the chest.
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { cutPlants } from './plants.mjs';
 
 const ROW = 'plot';                // world_objects.kind
 const REACH = 2.6;                 // metres to a plot you plant or harvest by hand
 const LEVEL = 2;                   // metres up or down
 const SEE = 90, UNSEE = 100;       // metres: plots appear and disappear
+const RAIN_MS = 15 * 60000;        // no shower lasts this long
+const RAIN_PLOTS = 500;            // plots the rain waters at a time, every 10 seconds
 const PER_SECOND = 4;
 const PER_AREA = 10000;
 const LEFT_MS = 30 * 86400000;     // a plot nobody has touched for this long is plain ground again after the next start
@@ -41,6 +44,7 @@ function farm(ctx, session, fn) {
     const result = change(ctx, [session], () => { const r = fn(act, plots, now); inventoryOf(ctx, session).changed(); return { r }; }, (done) => {
       for (const [id, old] of was) {
         const p = plots[id], row = rows.get(id + area);
+        if (p) delete p.left;
         if (p && !old) made.push([id, ctx.db.worldObjects.create({ area, kind: ROW, ownerId: p.owner, data: rowData(p) })]);
         else if (p) ctx.db.worldObjects.update(row, rowData(p));
         else if (old) { ctx.db.worldObjects.remove(row); gone.push(id); }
@@ -83,15 +87,21 @@ function toolCells(ctx, inv, kind, { x, z }, yaw) {
   return FT.areaCells(FT.toolState(inv.L, kind).t, FT.bonus(inv.L, kind, 'wide')).map(([f, s]) => ({ x: x + fx * (1.1 + f) + fz * s, z: z + fz * (1.1 + f) - fx * s }));
 }
 
+/** what the game's own tools say on the screen */
+const note = (session, text) => session.send({ t: 'sys', kind: 'note', text });
+
 function till(ctx, session, inv, { yaw }) {
   needTool(ctx, inv, 'hoe', 'hoe');
   const boost = ctx.game['app/game/farm-tools.js'].bonus(inv.L, 'hoe', 'fertile'), { crops } = states.get(ctx);
   if (Object.keys(crops.plots(session.area)).length >= PER_AREA) throw new Refuse('There is no room for more farm plots in this area.');
+  let dug = 0;
   farm(ctx, session, (act) => {
     let made = 0, why = null;
     for (const at of toolCells(ctx, inv, 'hoe', session.pos, yaw)) { const r = act({ type: 'till', ...at, boost }); if (r.ok) made++; else why ??= r.msg; }
     if (!made) throw new Refuse(why);
+    dug = made;
   });
+  if (dug > 1) note(session, `You dig ${dug} farm plots.`);
 }
 
 function water(ctx, session, inv, { yaw }) {
@@ -101,20 +111,22 @@ function water(ctx, session, inv, { yaw }) {
   const max = FT.canCapacity(inv.L), wet = [1.2, 2, 0.6].map(ahead).some((a) => (world.waterAt?.(a.x, a.z, P.y + 0.5) ?? -Infinity) > world.terrainHeight(a.x, a.z) + 0.1);
   if (wet) {
     farm(ctx, session, () => { inv.data.can = max; });
-    session.send({ t: 'sys', kind: 'note', text: `You fill the ${FT.toolName(inv.L, 'can')} (${max} waterings).` });
+    note(session, `You fill the ${FT.toolName(inv.L, 'can')} (${max} waterings).`);
     return;
   }
-  farm(ctx, session, (act, plots) => {
+  const { n, hours } = farm(ctx, session, (act, plots) => {
     const can = Math.min(inv.data.can ?? CAN_MAX, max), a = ahead(1);
     if (!(can > 0)) throw new Refuse('The watering can is empty. Use it facing water to fill it.');
     // a basic can waters a small circle, an upgraded one its shape
     const shaped = FT.toolState(inv.L, 'can').t > 0 || FT.bonus(inv.L, 'can', 'wide') > 0;
     const cells = (shaped ? toolCells(ctx, inv, 'can', P, yaw).map((c) => plotId(c.x, c.z)) : Object.values(plots).filter((q) => flat(q, a) <= 1.25).map((q) => q.id))
       .filter((id) => plots[id] && Math.abs(world.terrainHeight(plots[id].x, plots[id].z) - P.y) < LEVEL);
-    const r = act({ type: 'water', ...a, cells, extraMs: FT.bonus(inv.L, 'can', 'flowing') / 10 * 3600000 });
+    const extraMs = FT.bonus(inv.L, 'can', 'flowing') / 10 * 3600000, r = act({ type: 'water', ...a, cells, extraMs });
     if (!r.ok) throw new Refuse(r.msg);
     inv.data.can = can - 1;
+    return { n: r.plots.length, hours: 6 + Math.round(extraMs / 3600000) };
   });
+  note(session, `Watered ${n} plot${n > 1 ? 's' : ''} for ${hours} hours · can ${inv.data.can}/${max}`);
 }
 
 /** the plot a message names: close by, and yours to use */
@@ -131,7 +143,9 @@ function plant(ctx, session, inv, { id, item }) {
   plotOf(ctx, session, id);
   const i = inv.bagIndex(item);
   if (i < 0) throw new Refuse('You have none of that in your backpack.');
-  farm(ctx, session, (act) => { simple(act({ type: 'plant', id, item })); inv.takeOne(i); });
+  const { plot } = farm(ctx, session, (act) => { const r = simple(act({ type: 'plant', id, item })); inv.takeOne(i); return r; });
+  const { CROPS, MIXED_SEEDS } = ctx.game['app/game/crops-core.js'], C = CROPS[plot.crop];
+  note(session, `Planted ${item === MIXED_SEEDS ? `seeds (${C.name})` : C.name}: about ${C.grow < 1.5 ? Math.round(C.grow * 60) + ' minutes' : C.grow + ' hours'} while watered.`);
 }
 function harvest(ctx, session, inv, { id }) {
   plotOf(ctx, session, id);
@@ -140,16 +154,16 @@ function harvest(ctx, session, inv, { id }) {
     if (!inv.give(got.give.id, got.give.n)) throw new Refuse('Make room in your backpack first.');
     return got;
   });
-  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${r.give.n} ${r.name}.` });
+  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${r.give.n} ${r.name}.${r.regrows ? ` It will grow more ${r.name}. Keep it watered.` : ''}` });
 }
 function clear(ctx, session, inv, { id }) {
   needTool(ctx, inv, 'pick', 'pick');
   plotOf(ctx, session, id);
   const { dug } = farm(ctx, session, (act) => simple(act({ type: 'clear', id })));
-  if (dug) session.send({ t: 'sys', kind: 'note', text: `You dig up the ${dug}. The plot is free again.` });
+  note(session, dug ? `You dig up the ${dug}. The plot is free again.` : 'You break up the farm plot.');
 }
 /** the scythe: every ripe crop of yours within reach in front of you, as useScythe() in the game's main script */
-function reap(ctx, session, inv, { yaw }) {
+function reap(ctx, session, inv, { yaw, swing }) {
   needTool(ctx, inv, 'scythe', 'scythe or sickle');
   const FT = ctx.game['app/game/farm-tools.js'], { advance, ripe } = ctx.game['app/game/crops-core.js'], { world } = ctx.world.get(session.area);
   const reach = FT.scytheReach(inv.L), plenty = FT.bonus(inv.L, 'scythe', 'plenty'), P = session.pos, me = session.character.id;
@@ -157,19 +171,22 @@ function reap(ctx, session, inv, { yaw }) {
     const d = flat(p, P), a = Math.atan2(p.x - P.x, p.z - P.z) - yaw;
     return d <= reach && (d < 0.7 || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.25) && Math.abs(world.terrainHeight(p.x, p.z) - P.y) < LEVEL;
   };
+  let crop = 0, full = false;
   const got = farm(ctx, session, (act, plots, now) => {
     const all = {};
-    let full = false;
     for (const p of Object.values(plots)) {
       if (!p.crop || !inArc(p) || !mayUse(ctx, p, me) || !ripe(advance(p, now))) continue;
       const before = { ...p }, r = act({ type: 'harvest', id: p.id }), n = r.give.n * (Math.random() < plenty ? 2 : 1);
       if (!inv.give(r.give.id, n)) { plots[p.id] = before; full = true; continue; }   // this one stays on the plant
-      all[r.name] = (all[r.name] || 0) + n;
+      all[r.name] = (all[r.name] || 0) + n; crop++;
     }
-    if (!Object.keys(all).length) throw new Refuse(full ? 'Make room in your backpack first.' : 'Nothing ripe within reach.');
     return all;
   });
-  session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => `${n} ${name}`).join(', ')}.` });
+  // grass and ferns too, but not when it's a blow with the scythe as a weapon
+  const grass = swing ? 0 : cutPlants(ctx, session, inArc);
+  if (!crop && !grass) throw new Refuse(full ? 'Make room in your backpack first.' : 'Nothing ripe or grassy within reach.');
+  if (crop + grass > 1) note(session, `You cut ${[crop && `${crop} crop${crop > 1 ? 's' : ''}`, grass && `${grass} plant${grass > 1 ? 's' : ''}`].filter(Boolean).join(' and ')}.`);
+  if (crop) session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => `${n} ${name}`).join(', ')}.` });
 }
 
 const dig = (ctx, session, inv, msg) => ctx.tools.dig(session, msg);   // tools.mjs
@@ -220,7 +237,7 @@ export function start(ctx) {
   for (const area of ctx.world.areas.keys()) {
     for (const r of ctx.db.worldObjects.forArea(area)) {
       if (r.kind !== ROW) continue;
-      if (Date.now() - r.updatedAt > LEFT_MS) { ctx.db.worldObjects.remove(r.id); continue; }
+      if (Date.now() - (r.data.left ?? r.updatedAt) > LEFT_MS) { ctx.db.worldObjects.remove(r.id); continue; }
       if (r.data.crop && !CROPS[r.data.crop]) Object.assign(r.data, { crop: 0, stage: 0, grownMs: 0 });   // a crop an update took away
       crops.plots(area)[r.data.id] = { ...r.data, owner: r.ownerId };
       rows.set(r.data.id + area, r.id);
@@ -229,6 +246,24 @@ export function start(ctx) {
   if (rows.size) ctx.log.info(`farming: ${rows.size} plots`);
 }
 
+/** it rains by the world's clock (`time` in `welcome`), as the page draws it, and rain waters every plot (the page's updateWeather) */
+function rain(ctx) {
+  const { crops, rows } = states.get(ctx), { rainAt } = ctx.game['app/game/weather.js'], { WATER_MS, advance } = ctx.game['app/game/crops-core.js'], now = Date.now();
+  if (rainAt(now / 1000) <= 0.3) return;
+  ctx.db.transaction(() => {
+    let n = 0;
+    for (const area of ctx.world.areas.keys()) for (const p of Object.values(crops.plots(area))) {
+      if (p.wetUntil >= now + WATER_MS - RAIN_MS) continue;          // once a shower is enough
+      if (++n > RAIN_PLOTS) return;                                  // the rest the next time
+      advance(p, now);
+      p.wetUntil = now + WATER_MS;
+      p.left ??= now;                                                // rain doesn't make an abandoned plot look used (LEFT_MS)
+      ctx.db.worldObjects.update(rows.get(p.id + area), rowData(p));
+    }
+  });
+}
+
 export function tick(ctx) {   // once a second each, but not everyone in the same tick
+  if (ctx.tick.n % 200 === 0) rain(ctx);
   for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 20 === 0) show(ctx, session);
 }
