@@ -1,3 +1,8 @@
+## 2026-12-24 · Claude · Plushie Punch-Out: recorded animal voices
+- All 14 fighters use recorded voices cut from the sound files 3 supplied, in place of the computer-made ones. Toy squeaks, a gallop and an alien song are in too.
+- Checked headless: every voice plays, fights and online play run. Not listened to, and not tested on a real phone.
+- Rollback revision: `6f62861a`
+
 ## 2026-12-24 · Claude · Plushie Punch-Out: unlockable outfits and two giant bosses
 - Three unlockable outfits for each of the 14 plushies (win 3 fights, clear the Tower, win 10 fights). Locked ones can be previewed.
 - Two new giant bosses, Warlord Ramhorn and The Huggernaut. The Tower now has nine floors; beating a boss there makes it playable. Saved progress carries over.
