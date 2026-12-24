@@ -332,6 +332,36 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Zombies hurt you through closed stone walls** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stayed in a closed stone house during a zombie raid
+  - What happened: their life drain reaches 7 metres and goes through the walls: about 10 health every few seconds. I died twice in five and a half minutes, with the house undamaged
+  - What I expected: to be safe behind stone, as L30 says
+  - Class, level and place: Knight, level 30, Home Island at (-10, -316). Raid started by hand
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.471, server 0.0.168
+- **A zombie walked through a closed stone door** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: the same, on an older version
+  - What happened: 28 seconds after they came one stood inside, and the door was whole and closed. I saw it once on v0.7.461, and not in two more raids on v0.7.471
+  - What I expected: that it stays outside
+  - Class, level and place: Knight, level 30, Home Island at (-10, -316)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
+- **Feels: dying in your own bed over and over during a zombie raid** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stayed in my wooden house with a bed as home, in good gear
+  - What happened: 25 deaths in 7 minutes on v0.7.461, level 30 down to 13. The safe seconds end while five zombies stand round the bed
+  - What I expected: to wake up somewhere else after the second death in one raid, the beach for example
+  - Class, level and place: Knight, level 30, Home Island ([F46](server/handoff/F46.md))
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
+- **Feels: nothing keeps goblins from your chest** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: fought a goblin raid in good gear and won in a minute
+  - What happened: 4 of the 6 things in the chest were taken: armor, helmet, sword and all coins. The chest stands outside, away from the house, and the warning doesn't say that they want it
+  - What I expected: a way to protect it, or a warning that says "They're after your chest"
+  - Class, level and place: Knight, level 20, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
+- **The raid report says "Driven off" when the raiders just gave up** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stayed indoors until the raid's time was up
+  - What happened: the raid counted as won with 0 raiders killed. By the code the page then says "Driven off", because nothing was stolen
+  - What I expected: "They gave up"
+  - Class, level and place: Knight, level 30, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
 - **The walls upstairs around the stairwell stand 25 cm lower** · for Levi's Claude, after L59 · Tim (played by Claude), 2026-12-24
   - What I did: built the walls upstairs on a house with a staircase in a corner, with no floor over the staircase
   - What happened: the two walls over the stairwell stand on the walls below (5.9 m) while the others stand on the floor (6.15 m), so there's a step in the wall and a gap under the roof in that corner. Building them again in stone gives the same. The v0.7.464 fix covers the rest of the house
