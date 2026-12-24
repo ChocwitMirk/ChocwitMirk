@@ -44,6 +44,14 @@
   if (window.localStorage !== store) { window.__LL_ONLINE = null; alert('Online mode does not work in this browser. The single-player game opens instead.'); }
 })();
 </script>
+<!-- L39: the 3D library is fetched while the page itself is still arriving. The import map has to come before these. -->
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&family=JetBrains+Mono:wght@500&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
 <style>
@@ -1261,7 +1269,6 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   <div class="h-dlg" id="home-dlg" hidden><div></div></div>
 </div>
 
-<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>
 (function () {
   if (location.protocol !== 'file:') return;
@@ -1295,6 +1302,24 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     const b = atob(window.__EMBED[p]), u = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return new Response(u.buffer, { status: 200 });
+  };
+})();
+</script>
+<script>
+/* L39: a browser opens only 6 connections to one server. On a slow line the models took them all, so logging in waited for them until
+   it gave up ("Can't reach the server"). Played from a server, 4 models load at a time. The character and the maps don't wait in line. */
+(function () {
+  if (!document.querySelector('meta[name="ll-server"]')) return;
+  const real = window.fetch.bind(window), line = [];
+  let busy = 0;
+  const done = () => { if (line.length) line.shift()(); else busy--; };   // the next in line takes the place over
+  window.fetch = async (input, init) => {
+    if (typeof input !== 'string' || !/^assets\/(?!areas\/|characters\/leafling\/leafling\.glb)/.test(input)) return real(input, init);
+    if (busy >= 4) await new Promise((go) => line.push(go)); else busy++;
+    try {
+      const r = await real(input, init);
+      return r.ok ? new Response(await r.arrayBuffer(), { status: r.status, headers: r.headers }) : r;   // all of it has to be in before the next one starts
+    } finally { done(); }
   };
 })();
 </script>
@@ -9773,7 +9798,7 @@ function buildIsland() {
 let homeCache = null;
 async function fetchBin(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try { const r = await fetch(u); if (r.ok) return await gunzipMaybe(await r.arrayBuffer()); err = new Error(u + ': HTTP ' + r.status); } catch (e) { err = e; }
   }
   throw err || new Error(url + ' not found');
@@ -10505,7 +10530,7 @@ let cached = null;
 
 async function fetchArea(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -11254,7 +11279,7 @@ class Sfx {
   load() {
     if (this.loading) return this.loading;
     this.loading = Promise.all(NAMES.map(async (n) => {
-      for (const u of /^coins_/.test(n) ? [`assets/sfx/${n}.wav`] : [`assets/sfx/${n}.mp3.wasm`, `assets/sfx/${n}.mp3`]) {
+      for (const u of /^coins_/.test(n) ? [`assets/sfx/${n}.wav`] : [`assets/sfx/${n}.mp3`, `assets/sfx/${n}.mp3.wasm`]) {
         try {
           const r = await fetch(u); if (!r.ok) continue;
           this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer());
@@ -11348,7 +11373,7 @@ class Sfx {
     const get = (k) => {
       if (!(k in this.voices)) {
         this.voices[k] = (async () => {
-          for (const u of [`assets/voice/${k}.mp3.wasm`, `assets/voice/${k}.mp3`]) {
+          for (const u of [`assets/voice/${k}.mp3`, `assets/voice/${k}.mp3.wasm`]) {
             try { const r = await fetch(u); if (!r.ok) continue; return await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* next */ }
           }
           return null;
@@ -11529,7 +11554,7 @@ class Ambience {
     L.loading = true;
     const [file, period] = LOOPS[name];
     let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
-    if (!buf) for (const u of [`assets/sfx/${file}.mp3.wasm`, `assets/sfx/${file}.mp3`]) {
+    if (!buf) for (const u of [`assets/sfx/${file}.mp3`, `assets/sfx/${file}.mp3.wasm`]) {
       try { const r = await fetch(u); if (!r.ok) continue; buf = await C.decodeAudioData(await r.arrayBuffer()); break; } catch (e) { /* next */ }
     }
     L.loading = false;
@@ -12831,8 +12856,8 @@ class CharacterView {
   }
 
   // Fetches the GLB bytes ourselves. The published artifact host only serves
-  // certain file types, so there the same bytes are published as "<name>.glb.wasm";
-  // locally the plain .glb is used.
+  // certain file types, so there the same bytes are published as "<name>.glb.wasm".
+  // L39: the plain name is asked for first everywhere: the website only has that one, and asking for the other cost a trip per file.
   async load(url, onProgress) {
     const buf = await this.fetchGlb(url, onProgress);
     this.srcBuf = buf.slice(0); this.srcUrl = url;   // v0.7.131: other players in a multiplayer game use the same model
@@ -12865,7 +12890,7 @@ class CharacterView {
       buf = await gunzipMaybe(u8.buffer);
     }
     // v0.7.19: a download that stops sending bytes for 20 s is dropped and tried once more
-    const tries = buf ? [] : [url + '.wasm', url + '.wasm?retry=1', url];
+    const tries = buf ? [] : [url, url + '?retry=1', url + '.wasm'];
     for (const u of tries) {
       const ac = globalThis.AbortController ? new globalThis.AbortController() : null;
       let stall = null;
@@ -19301,7 +19326,7 @@ let cache = null;
 async function fetchTex(name) {
   const url = 'assets/tex/' + name + '.jpg';
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -20715,7 +20740,7 @@ async function fetchBytes(url) {
     return u8.buffer;
   }
   let err = null;
-  for (const u of [url + '.wasm', url]) {           // some hosts only serve certain file types
+  for (const u of [url, url + '.wasm']) {           // some hosts only serve certain file types
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(`${u}: HTTP ${r.status}`); continue; }
@@ -22294,7 +22319,7 @@ async function fetchBytes(url) {
   const emb = typeof window !== 'undefined' && window.__EMBED && window.__EMBED[url];
   if (emb) { const b = atob(emb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -27022,7 +27047,7 @@ let loading = null;
 
 async function fetchBytes(url) {
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
@@ -43726,7 +43751,7 @@ class Footsteps {
     const comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
     this.bus.connect(comp); comp.connect(this.sfx.master);
     this.loading = Promise.all(SURFACES.map(async (n) => {
-      for (const u of ['assets/sfx/steps_' + n + '.mp3.wasm', 'assets/sfx/steps_' + n + '.mp3']) {
+      for (const u of ['assets/sfx/steps_' + n + '.mp3', 'assets/sfx/steps_' + n + '.mp3.wasm']) {
         try { const r = await fetch(u); if (!r.ok) continue; this.buf[n] = await C.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { /* next */ }
       }
     }));
@@ -48933,7 +48958,7 @@ const CSS = `
 #home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
 
 class OnlineLogin {
-  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area) } */
+  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area), soon(area) } */
   constructor(o) {
     this.o = o; this.net = o.net; this.info = null; this.busy = false; this.chars = []; this.pick = null; this.view = '';
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -49037,6 +49062,7 @@ class OnlineLogin {
       b.onclick = () => { this.pick = +b.dataset.id; this.box.querySelectorAll('li button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
       b.ondblclick = () => this.do_characters();
     });
+    const p = this.chars.find((c) => c.id === this.pick); if (p && this.o.soon) this.o.soon(p.area);   // L39
     this._info(); if (msg) this._say(msg, true);
   }
   do_characters() {
@@ -52251,6 +52277,13 @@ async function teleportTo(v) {
 }
 // an area that loads its map file (Rookgaard) does it once; the boat trip starts this while you're at sea
 const areaLoads = {};
+// L39: only downloads a place's map, so the browser has it by the time you enter (the online character list)
+const fetchedEarly = new Set();
+function fetchMapEarly(key) {
+  if (fetchedEarly.has(key)) return; fetchedEarly.add(key);
+  const A = AREAS[key], files = !A ? [] : A.map ? [__M["app/sim/island.js"].HOME_MAP_FILE] : A.cmworld ? A.cmworld.slice(0, 1) : A.file ? [A.file] : [];
+  for (const f of files) fetch(f).then((r) => r.arrayBuffer()).catch(() => { /* asked for again when you enter */ });
+}
 function prepareArea(key) {
   const A = AREAS[key];
   if (A && A.map && !A.mapReady) {
@@ -52991,7 +53024,9 @@ invUI.iconFor = (it, n = 1) => {
   return modelIcon(model + '#' + (it.tint ?? '') + (kind || '') + (SHARED_ART.test(model) ? it.id : ''), () => { const m = gearArt(it, model); if (m && kind) m.userData.iconPose = kind; return m; });
 };
 // the item models: once they're in, weapons swap to them and icons get drawn
-loadItemArt().catch(() => {});
+// L39: they wait for the character, which you can't play without. On a slow line all of them together held it up.
+let heroCame = null; const heroFirst = new Promise((res) => { heroCame = res; });
+heroFirst.then(() => loadItemArt()).catch(() => {});
 warmRuneIcons();
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
 let seenIcons = 0;
@@ -53716,16 +53751,16 @@ var catchNet = { out: false, model: null, swing: null, side: 1, holdT: 0, told: 
 var pileRoots = {};   // eslint-disable-line no-var
 var shardGltf = null;   // eslint-disable-line no-var
 // v0.7.139: the owner's Loot Token coin (gold face, silver rim)
-fetch(LOOT_TOKEN_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+heroFirst.then(() => fetch(LOOT_TOKEN_FILE)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('loot_token', buf)).then(() => { if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('[loot token] model not loaded:', e.message));
 // v0.7.244: Freddy's drumstick for meat. Meat already lying around gets it once it's loaded.
 // v0.7.245: and his marbled meat cube for ham (2671)
-for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) fetch('assets/items/' + file + '.glb').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) heroFirst.then(() => fetch('assets/items/' + file + '.glb')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
     for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
   .catch((e) => console.warn(file + ' model', e));
-fetch(SOUL_SHARD_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+heroFirst.then(() => fetch(SOUL_SHARD_FILE)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('soul_shard', buf)).then((root) => { shardGltf = root; if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('soul shard model', e));
 // ================================================================ v0.7.141: tools you hold (the hoe and the axe)
@@ -62282,7 +62317,7 @@ const homeUi = (() => {
   if (ONLINE) {
     online = new OnlineLogin({ net, box: dlgBox, root, version: VERSION, open: () => { dlg.hidden = false; }, shut: closeDlg,
       setButtons: (L) => { dlgBtns = L; dsel = 0; dlgBtns.forEach((b, k) => b.classList.toggle('sel', k === 0)); },
-      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
+      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, soon: fetchMapEarly, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
     if (online.s) online.open();      // back from the world, or a reload: straight to the characters
   }
   const menuUp = () => menu.open;
@@ -62358,7 +62393,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   hero.error = String(err && err.message || err);
   hud.loading(null);
   hud.toast('Character model failed to load. Showing a stand-in so movement can still be tested.', 6);
-});
+}).finally(() => heroCame());
 
 
 // v0.7.20 freeze finder: the game posts what it is doing to a tiny background worker. If the page stops
@@ -63755,7 +63790,7 @@ else if (areaKey === 'island') resumeWhereYouWere().catch((e) => console.warn('H
 let importCount = 0;
 async function fetchAreaFile(url) {   // v0.7.270
   let err = null;
-  for (const u of [url + '.wasm', url]) {
+  for (const u of [url, url + '.wasm']) {
     try { const r = await fetch(u); if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; } const b = new Uint8Array(await r.arrayBuffer());
       if (b[0] === 0x1f && b[1] === 0x8b) return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       return b.buffer; } catch (e) { err = e; }
