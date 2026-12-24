@@ -17,6 +17,7 @@ import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby } from './players.mjs';
 import { arrived, reward, tell, whom } from './combat.mjs';
+import { IN_THE_WAY, blastReaches, boltReaches } from './arrows.mjs';
 import { addFields, addWall, clearFields, clearWalls } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
@@ -38,12 +39,12 @@ export function kitFor(ctx, c, inv) {
 
 const alive = (r) => r && !r.dead && !r.friend && !r.pet;
 
-function nearest(C, P, range) {
+function nearest(C, P, range, ok = () => true) {
   let best = null, bd = Infinity;
   for (const r of C.all) {
     if (!alive(r) || Math.abs(r.y - P.y) > 4) continue;
     const d = Math.hypot(r.x - P.x, r.z - P.z) - (r.radius || 0.2);
-    if (d <= range + 0.5 && d < bd) { bd = d; best = r; }
+    if (d <= range + 0.5 && d < bd && ok(r)) { bd = d; best = r; }
   }
   return best;
 }
@@ -84,15 +85,17 @@ export function cast(session, msg, ctx) {
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos;
   let target = null;
+  const reaches = (r) => (sp.shape === 'missile' ? boltReaches(ctx, session, r) : blastReaches(ctx, session.area, P, r));   // walls stop spells as they stop arrows
   if (isAttack && (sp.shape === 'missile' || sp.shape === 'melee')) {
     const player = msg.target && msg.target.player;
     if (player !== undefined && !(C && ctx.pvp && (target = ctx.pvp.foe(session, player)))) return;   // foe() says why not
-    target = target || (msg.target && C ? C.byNid(msg.target.nid) : C ? nearest(C, P, sp.range) : null);
+    target = target || (msg.target && C ? C.byNid(msg.target.nid) : C ? nearest(C, P, sp.range, reaches) || (sp.needTarget && nearest(C, P, sp.range)) : null);
     if (target && !alive(target)) target = null;
     if (target) {
       const there = seen(session, target, now), d = Math.hypot(there.x - P.x, there.z - P.z) - (target.radius || 0.2);
       if (d > (sp.shape === 'melee' ? 1.6 + LAG : sp.range + SLACK) || Math.abs(target.y - P.y) > 6) target = null;
     }
+    if (target && !reaches(target)) { sendStats(ctx, session); return warn(IN_THE_WAY); }
     if (sp.needTarget && !target) return warn(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.');
   }
 
@@ -161,18 +164,18 @@ export function cast(session, msg, ctx) {
       let a = Math.atan2(dx, dz) - f; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       const side = Math.sin(a) * d;
       const inside = beam ? (Math.cos(a) > 0 && side < 0.45 + (r.radius || 0.2)) : a < 0.6 + (0.35 + (r.radius || 0)) / Math.max(d, 0.5);
-      if (d - (r.radius || 0.2) <= sp.range + 0.4 && inside && Math.abs(r.y - P.y) < 3) hits.push([r, 0.45, false]);
+      if (d - (r.radius || 0.2) <= sp.range + 0.4 && inside && Math.abs(r.y - P.y) < 3 && reaches(r)) hits.push([r, 0.45, false]);
     }
   } else if (sp.shape === 'area') {
     const R = sp.range + (sp.rows || 0) * 0.9;
     for (const r of all) {
       if (!alive(r)) continue;
       const d = Math.hypot(r.x - P.x, r.z - P.z);
-      if (d - (r.radius || 0.2) <= R + 0.3 && Math.abs(r.y - P.y) < 2) hits.push([r, 0.7, !!sp.launch || R >= 3]);
+      if (d - (r.radius || 0.2) <= R + 0.3 && Math.abs(r.y - P.y) < 2 && reaches(r)) hits.push([r, 0.7, !!sp.launch || R >= 3]);
     }
   } else if (id === 'divineMissile' && !target) {
     const x = P.x + Math.sin(f) * 0.9, z = P.z + Math.cos(f) * 0.9;   // the single square in front of you
-    for (const r of all) if (alive(r) && Math.hypot(r.x - x, r.z - z) - (r.radius || 0.2) < 0.5 && Math.abs(r.y - P.y) < 1.5) hits.push([r, 0.6, false]);
+    for (const r of all) if (alive(r) && Math.hypot(r.x - x, r.z - z) - (r.radius || 0.2) < 0.5 && Math.abs(r.y - P.y) < 1.5 && blastReaches(ctx, session.area, P, r)) hits.push([r, 0.6, false]);
   } else if (target) hits.push([target, sp.shape === 'melee' ? 0.9 : id === 'whirlwindThrow' ? 0.7 : 0.6, false]);
 
   const opts = { element: sp.element, blockArmor: !!sp.blockArmor, by: session };
@@ -260,7 +263,7 @@ export function rune(session, msg, ctx) {
   if (creature && r.kind !== 'heal' && (!alive(creature) || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) creature = null;
   const single = ['missile', 'paralyze', 'convince'].includes(r.kind);   // the others can be aimed at a spot
   const wide = !creature && !msg.target && r.kind === 'missile' && msg.x !== undefined;   // aimed at nothing in first person: it flies past
-  if (!creature && !msg.target && r.kind !== 'heal' && C && !wide && (single || msg.x === undefined)) creature = nearest(C, P, RN.RUNE_RANGE);
+  if (!creature && !msg.target && r.kind !== 'heal' && C && !wide && (single || msg.x === undefined)) creature = nearest(C, P, RN.RUNE_RANGE, (o) => boltReaches(ctx, session, o)) || nearest(C, P, RN.RUNE_RANGE);
   if (!wide && (r.kind === 'missile' || r.kind === 'paralyze') && !creature) return warn('No creature in range.');
   // where an area rune lands: on the creature, at x/z (within range), else 4 m ahead
   let cx, cz, yaw = P.yaw || 0;
@@ -268,6 +271,10 @@ export function rune(session, msg, ctx) {
   else if (msg.x !== undefined && Math.hypot(msg.x - P.x, msg.z - P.z) <= range + SLACK) { cx = msg.x; cz = msg.z; yaw = Math.atan2(cx - P.x, cz - P.z); }
   else { const ahead = r.kind === 'wall' ? 2 : 4; cx = P.x + Math.sin(yaw) * ahead; cz = P.z + Math.cos(yaw) * ahead; }   // walls land 2 m ahead, the rest 4 m
   const cy = creature ? creature.y : P.y;
+  // what flies at a creature, or goes off at a spot, needs a way there. (Healing, and raising or clearing something, don't ask)
+  const spotY = (x, z) => { const h = ctx.world.heightAt?.(session.area, x, z, cy + 1); return Number.isFinite(h) ? h : cy; }, blast = ['area', 'field', 'polymorph', 'drunk'].includes(r.kind);
+  if (creature ? (single || blast) && !boltReaches(ctx, session, creature) : blast && !blastReaches(ctx, session.area, P, { x: cx, y: spotY(cx, cz), z: cz })) return warn(IN_THE_WAY);
+  const from0 = { x: cx, y: blast ? spotY(cx, cz) : cy, z: cz }, caught = (o) => blastReaches(ctx, session.area, from0, o);   // no closed wall between where it goes off and o
 
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
   if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
@@ -384,7 +391,7 @@ export function rune(session, msg, ctx) {
     const tiles = RN.areaTiles(r.area).map(([rt, fw]) => ({ x: cx + rt * cs + fw * sn, z: cz - rt * sn + fw * cs }));
     if (r.kind === 'polymorph' || r.kind === 'drunk') {
       for (const o of C ? [...C.all] : []) {   // creatures only, as in the game
-        if (!alive(o) || Math.abs(o.x - cx) > 1.5 + (o.radius || 0.2) || Math.abs(o.z - cz) > 1.5 + (o.radius || 0.2)) continue;
+        if (!alive(o) || Math.abs(o.x - cx) > 1.5 + (o.radius || 0.2) || Math.abs(o.z - cz) > 1.5 + (o.radius || 0.2) || !caught(o)) continue;
         if (r.kind === 'drunk') C.sim.drunk(o, r.duration); else C.sim.polymorph(o, r.duration);
       }
     } else {
@@ -394,16 +401,16 @@ export function rune(session, msg, ctx) {
         const rad = o.radius || 0.2;
         const inside = F ? tiles.some((t) => Math.hypot(t.x - o.x, t.z - o.z) < 0.55 + rad * 0.8)
           : tiles.some((t) => Math.hypot(t.x - o.x, t.z - o.z) < 0.55 + rad * 0.8 && Math.abs(cy - o.y) < 1.5 + (o.height || 0));
-        if (inside) hits.push([o, F ? F.damage : RN.rollRune(r, kit), { element: F ? F.element : r.element, blockArmor: false, blast: true, special: true, by }]);
+        if (inside && caught(o)) hits.push([o, F ? F.damage : RN.rollRune(r, kit), { element: F ? F.element : r.element, blockArmor: false, blast: true, special: true, by }]);
       }
     }
   }
   if (r.kind === 'field') {   // fields lie where the rune landed for their duration (fields.mjs); only bombs hurt at once
     const cs = Math.cos(yaw), sn = Math.sin(yaw);
     addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => {   // each on the ground under it, on a slope too
-      const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs, h = ctx.world.heightAt?.(session.area, x, z, cy + 1);
-      return { x, z, y: Number.isFinite(h) ? h : cy };
-    }), r.field, cy, session);
+      const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
+      return { x, z, y: spotY(x, z) };
+    }).filter(caught), r.field, cy, session);
     if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
     for (const [o] of hits) (o.player || o).fieldCd = now + 2;   // the bomb was their first hurt from it; the fields go on in 2 s
   }

@@ -462,6 +462,8 @@ export function start(ctx) {
     houseFloor(area, { x, y, z }) { const A = areaOf(ctx, area); return A ? A.floorsNear(x, z, (b) => b.houseFloor(x, y, z)) : null; },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
     ignite(area, id) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return !!(p && A.b.ignite(p)); },
+    /** put out these pieces (raids.mjs, L82) */
+    quench(area, pieces) { const A = areaOf(ctx, area); for (const p of pieces) if (p.fire && !p.gone) { p.fire = null; A.b.dirty = true; } },
     pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
     /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */

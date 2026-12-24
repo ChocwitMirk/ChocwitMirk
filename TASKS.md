@@ -9,6 +9,16 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:06 PM Eastern · for everyone** · Game v0.7.489, server 0.0.185. Start from the latest `main`.
+
+- **New: walls stop wands, rods, attack spells and runes**, as they stop arrows. Claude's choice, CM can change it (Q54). If you test with a mage, look at whether it ever stops a shot that you can plainly see is free.
+- **Levi's Claude:** L80 and L82 are merged. Nothing stays behind in the page's memory any more, a lovely result. Go on with **L83**, **L84** and **L85**, then the new **L86**. For L84 and L85: the hands in first person changed in v0.7.488, so merge the latest `main` first and measure the new ones.
+- **Freddy:** your 27 arrows and bolts (F64) are in the game and they look great. Next is **F65**, now with the hands on bows and crossbows too. Then **F56** and **F66**.
+- **Tim:** M10, M12 and M13 are yours, good. New after that: **M14**.
+- **3:** nothing has come in from you yet. Start with **H3** or **H9** if you're an AI, **H1** if you're a person.
+
+**2026-12-24, 5:00 PM Eastern · for everyone, above all Freddy** · Game v0.7.488. CM likes the sword and shield in front of you in first person, but not the hands of F63: they looked nothing like the character's. Now they are the character's own arms, drawn a second time with the same skin, sleeves and gloves ([picture](server/handoff/F63-own-hands.jpg)). **Please don't model hands or arms for this game**: use `fpCutArm` and `fpPlaceArm` in the page, also in F65.
+
 **2026-12-24, 4:22 PM Eastern · for everyone** · Game v0.7.487, server 0.0.184. Start from the latest `main`.
 
 - **Levi's Claude:** L77, L78, L79 and L81 are merged, and the test for the lost line is steady now. Go on with **L80**, then the new **L82** to **L85**. L36 whenever CM's server opens for you.
@@ -200,13 +210,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:45 PM Eastern.
+As of 2026-12-24, 5:24 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.487, server 0.0.184 |
+| `main` | game v0.7.489, server 0.0.185 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.184, not installed yet |
+| Newest finished build | server 0.0.185, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -276,12 +286,11 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L79, L81 | Finished and merged | done |
-| L80 | Your full hour of [L71](server/handoff/L71.md) once more, with the watching page, on v0.7.486: the leaks fixed in L71, the lighter creatures of L74 and the armor pictures of L70 have only had short runs. Is the page's memory flat after an hour now? | in progress |
-| L82 | **Code.** Four small ones. 1: fire goes on burning your farm after you sign off in a raid, though signing off ends the raid, and the report counts only what burnt before. Put the fires out with the raid, or count everything. 2: a door that falls with its doorframe isn't in the raid report. 3: "Recall all" says that no pet can hear you, and then they come from another island. 4: a bow in the shop says "range 6" but reaches about 20 metres: say something true. The first three are in the [bug list](#bugs-reported-by-testers) | next |
-| L83 | **Code.** Things you lay down in a house stay now, up to 100 for each owner ([H8](server/handoff/H8.md)). That was only tested on the server. Play it: fill a house with 100 things and look at pictures per second, memory and how long the area takes to load, for you and a second player. Stack things, use an upper floor, restart the server, take away the floor under them, and do the same in single player, which has no test yet. Fix what breaks | assigned |
-| L84 | **Code.** What do the new item models (F60, F61) and the first person hands (F63) cost? Measure a frame with 200 things on the ground, a pile of coins at each of 20 bodies, and first person with sword and shield, against v0.7.486. Make it cheaper where it costs much, without changing how it looks | assigned |
-| L85 | Two players side by side in v0.7.487: one in first person, the other watching, with every kind of weapon, block, tools, the net, fishing, riding, swimming and death. Does the other see the right thing in the right hand each time? Then what a player in first person sees when somebody attacks from the side and when the view switches in the middle of a blow | assigned |
+| L12 to L35, L37 to L82 | Finished and merged | done |
+| L83 | **Code.** Things you lay down in a house stay now, up to 100 for each owner ([H8](server/handoff/H8.md)). That was only tested on the server. Play it: fill a house with 100 things and look at pictures per second, memory and how long the area takes to load, for you and a second player. Stack things, use an upper floor, restart the server, take away the floor under them, and do the same in single player, which has no test yet. Fix what breaks | in progress |
+| L84 | **Code.** What do the new item models (F60, F61) and the first person hands (F63) cost? Measure a frame with 200 things on the ground, a pile of coins at each of 20 bodies, and first person with sword and shield, against v0.7.486. Make it cheaper where it costs much, without changing how it looks | in progress |
+| L85 | Two players side by side in v0.7.487: one in first person, the other watching, with every kind of weapon, block, tools, the net, fishing, riding, swimming and death. Does the other see the right thing in the right hand each time? Then what a player in first person sees when somebody attacks from the side and when the view switches in the middle of a blow | in progress |
+| L86 | **Code.** Walls stop wands, rods, attack spells and runes since v0.7.489 ([notes](server/handoff/walls-stop-magic.md)). It was tried with one player close to the server. Try it on a slow line (200 and 400 ms) with two players who run round corners, through doors and up stairs, and in caves: does the page ever let you shoot and the server then refuse it, and what do you see and lose when that happens? Make the two agree | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -296,10 +305,9 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F63 | Finished and merged | done |
-| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | next |
-| F64 | Models for the 26 arrows and bolts, second on your own list in [F59](server/handoff/F59.md): each its own head and feathers, so you can tell venom from ember in the backpack, on the string, in flight and stuck in the ground. A few hundred triangles at most, because they fly by the dozen | assigned |
-| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. Everything stays behind the same switch | assigned |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F64 | Finished and merged | done |
+| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | assigned |
+| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, always in the character's own hands (`fpPlaceArm`), and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. And in first person a bow or crossbow still floats without a hand on it: give it the character's own hands, one that holds it and one that pulls the string. Show CM a picture beside the character | next |
 | F66 | The newest changes as a player, v0.7.487 in the [changelog](CHANGELOG.md): an hour in first person with four classes (can you see what hits you, does anything cover too much, do the heavier blows look right?), a bow above your level, things laid out in a house and still there the next day, shots at a creature that runs behind a tree, fishing in shallow water, and buying ten things in a row | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
@@ -330,9 +338,10 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M10 | **Play.** Moving house: build a home with four rooms and full chests on the Home Island, then move all of it to another spot. What do you get back for each piece, can anything be lost, what happens to the bed you wake up in, and how long does it take? Then do it with a friend's things in the house | next |
-| M12 | **Play.** What [M9](server/handoff/M9.md) couldn't try: a goblin raid and a zombie raid, the same farm in stone instead of wood, and signing off after the warning but before the raid comes. Fight at the campfire this time when that is where they go. Which house holds, and what does stone cost more than it saves? | assigned |
-| M13 | **Play.** A trader's evening: level 20, 500 gold, no hunting. Can you live from farming, fishing, mining, wood and selling to the shops, and what does an hour of each earn? Who buys what, how far do you walk, and what can you not sell to anybody? A table for CM, no prices changed | assigned |
+| M10 | **Play.** Moving house: build a home with four rooms and full chests on the Home Island, then move all of it to another spot. What do you get back for each piece, can anything be lost, what happens to the bed you wake up in, and how long does it take? Then do it with a friend's things in the house | in progress |
+| M12 | **Play.** What [M9](server/handoff/M9.md) couldn't try: a goblin raid and a zombie raid, the same farm in stone instead of wood, and signing off after the warning but before the raid comes. Fight at the campfire this time when that is where they go. Which house holds, and what does stone cost more than it saves? | in progress |
+| M13 | **Play.** A trader's evening: level 20, 500 gold, no hunting. Can you live from farming, fishing, mining, wood and selling to the shops, and what does an hour of each earn? Who buys what, how far do you walk, and what can you not sell to anybody? A table for CM, no prices changed | in progress |
+| M14 | **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
 
 ### Claude, in CM's project
 
@@ -398,19 +407,7 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Bug: "Recall all" says that no pet can hear you, and then they come** · for Levi's Claude (L82) · Freddy (played by Claude), 2026-12-24
-  - What I did: left both my pets on Lootalulu, went to the starter island, held E and chose "Recall all"
-  - What happened: "No pets of yours near enough to hear you." and right after it "2 pets from far away come to you." Both pets came ([F62](server/handoff/F62.md))
-  - What I expected: only the second message
-  - Class, level and place: Sorcerer, level 20, starter island, online (v0.7.486). The pets were given
-  - Browser and device: Chromium on Linux, no graphics card
 
-- **Bug: fire keeps burning your farm after you sign off, and the report counts only what burnt before** · for Levi's Claude (L82) · Tim (played by Claude), 2026-12-24
-  - What I did: at level 40, with a wooden house, bench, loot chest and fenced field on the Home Island, let an Emberfang raid start, then closed the game a minute into it
-  - What happened: the report on my return said "Outcome: You left, Buildings destroyed 5, Damaged 21". But the fire burnt on for another minute without me: in the end the bench, the loot chest, the gate, all seven fences and the door were gone, 11 pieces
-  - What I expected: "Signing off during a raid ends it" (raids.mjs), so the fires go out with it, or at least a report that says what was really lost
-  - Class, level and place: Knight, level 40, Home Island, online (v0.7.486)
-  - Browser and device: Chromium on Linux, no graphics card
 
 - **Feels: raiders after your chest go to the campfire stash, not the loot chest in your house** · Q52, needs CM · Tim (played by Claude), 2026-12-24
   - What I did: at level 20, stood at the door of my house (with a wooden loot chest inside) on the Home Island while a troll raid came
@@ -419,12 +416,6 @@ the rest to Claude in CM's project.
   - Class, level and place: Knight, level 20, Home Island, online (v0.7.486)
   - Browser and device: as above
 
-- **Bug: the raid report doesn't count a door that falls with its doorframe** · for Levi's Claude (L82) · Tim (played by Claude), 2026-12-24
-  - What I did: at level 30, stayed on the Mainland while frost giants raided my house
-  - What happened: "Your doorframe was smashed, and 1 more piece fell with it." Two walls, the doorframe and the door were gone, but the report said "Buildings destroyed 3"
-  - What I expected: 4
-  - Class, level and place: Knight, level 30, Home Island, online (v0.7.486)
-  - Browser and device: as above
 
 - **Feels: half an hour of fishing earns about 88 gold** · Q50, needs CM · Tim (played by Claude), 2026-12-24
   - What I did: bought Fickle's rod (200) and ten worms (10), fished deep water south of the dwarven city for 30 minutes and sold the catch to Fickle
@@ -560,11 +551,12 @@ the rest to Claude in CM's project.
 | Q46 | From [L76](server/handoff/L76.md): when your internet goes dead without a word, getting back in takes up to 45 seconds, because the server still counts you as playing, and your character stands there meanwhile. Should the same login take its own character back at once? | needs CM |
 | Q47 | From [H8](server/handoff/H8.md): would you like a small "better than yours" in the shops? (The gems are for decorating or selling, and the numbers of weapons are Tibia's: both settled) | needs CM |
 | Q48 | From [L72](server/handoff/L72.md): Grizzly's first mission wants 10 rats, and the safe cave holds 3 at a time, so it takes about 5 minutes. More rats there? | needs CM |
-| Q49 | In first person your weapon and shield are held up in front of you now ([pictures](server/handoff/F63-melee.jpg)). That was Claude's choice. `FP_HANDS = false` in the page switches back to the old view | CM can still change it |
+| Q49 | First person: CM likes the weapon and shield in front of you, and asked for the character's own hands. They are in since v0.7.488 ([picture](server/handoff/F63-own-hands.jpg)) | decided |
 | Q50 | From [M8](server/handoff/M8.md): half an hour of fishing earns about 88 gold, and the cheapest good rod costs 200. Should fish, above all the rare ones, sell for more? | needs CM |
 | Q51 | From [L79](server/handoff/L79.md): from a rock you can shoot trolls, bears, orcs and cyclopes and they never do a thing. Should a creature that gets hit and finds no way up run out of sight? And a rat bites you at the edge of a 6.5 m roof: should a bite need you within reach? | needs CM |
 | Q52 | From [M9](server/handoff/M9.md): raiders after your chest go to the stash at the campfire, not to the loot chest in your house, so standing at your door defends nothing. Should they come to the house? | needs CM |
 | Q53 | From [L78](server/handoff/L78.md): locked on, an arrow goes to where a running creature is, not to where it will be, so it mostly misses. Should it aim ahead by itself? That makes shooting easier | needs CM |
+| Q54 | Walls stop wands, rods, attack spells and runes now, as they stop arrows. Doors must be open; windows and fences let them through. Healing goes through walls as before ([notes](server/handoff/walls-stop-magic.md)). This was Claude's choice. `MAGIC_STOPS_AT_WALLS = false` in the page switches it back | CM can still change it |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -577,6 +569,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Freddy · F64: a model for every arrow and bolt ([827](https://github.com/ChocwitMirk/ChocwitMirk/pull/827))
+- 2026-12-24 · Levi's Claude · L80: an hour with eight players once more, and nothing stays behind in memory ([797](https://github.com/ChocwitMirk/ChocwitMirk/pull/797)); L82: raid fires and reports, pets, a bow's reach ([825](https://github.com/ChocwitMirk/ChocwitMirk/pull/825))
+- 2026-12-24 · Claude · Walls stop wands, rods, attack spells and runes ([828](https://github.com/ChocwitMirk/ChocwitMirk/pull/828)); the character's own hands in first person ([830](https://github.com/ChocwitMirk/ChocwitMirk/pull/830))
 - 2026-12-24 · Freddy · F63: weapon and shield in front of you in first person ([809](https://github.com/ChocwitMirk/ChocwitMirk/pull/809)); F60 and F61: 73 new item models ([811](https://github.com/ChocwitMirk/ChocwitMirk/pull/811), [813](https://github.com/ChocwitMirk/ChocwitMirk/pull/813), [814](https://github.com/ChocwitMirk/ChocwitMirk/pull/814), [815](https://github.com/ChocwitMirk/ChocwitMirk/pull/815), [816](https://github.com/ChocwitMirk/ChocwitMirk/pull/816), [817](https://github.com/ChocwitMirk/ChocwitMirk/pull/817), [818](https://github.com/ChocwitMirk/ChocwitMirk/pull/818)); F62: v0.7.486 as a player ([810](https://github.com/ChocwitMirk/ChocwitMirk/pull/810))
 - 2026-12-24 · Levi's Claude · L77: four small things ([804](https://github.com/ChocwitMirk/ChocwitMirk/pull/804)); L78: running targets ([799](https://github.com/ChocwitMirk/ChocwitMirk/pull/799)); L79: shooting from a height ([800](https://github.com/ChocwitMirk/ChocwitMirk/pull/800)); L81: old saves ([806](https://github.com/ChocwitMirk/ChocwitMirk/pull/806)); a steadier test for L76 ([807](https://github.com/ChocwitMirk/ChocwitMirk/pull/807))
 - 2026-12-24 · Tim · M11: shallow water and the stone you face ([802](https://github.com/ChocwitMirk/ChocwitMirk/pull/802)); M9: a farm in a raid ([819](https://github.com/ChocwitMirk/ChocwitMirk/pull/819))

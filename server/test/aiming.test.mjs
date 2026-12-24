@@ -44,7 +44,7 @@ test('a shot lands on what is under it, not on the floor or lintel over it, nor 
 
 test('the server takes a steep shot that is near enough and in sight', () => {
   let wall = false;
-  const ctx = { world: { hidden: () => wall } }, session = { area: 'island', pos: { x: 0, y: 0, z: 0 } }, troll = (y, d = 3) => ({ x: d, y, z: 0, radius: 0.4, height: 2 });
+  const ctx = { game, world: { hidden: () => wall } }, session = { area: 'island', pos: { x: 0, y: 0, z: 0 } }, troll = (y, d = 3) => ({ x: d, y, z: 0, radius: 0.4, height: 2 });
   const no = (r, far) => tooSteep(ctx, session, r, Math.hypot(r.x, r.z), far);
   assert.equal(no(troll(7), 8), false); assert.equal(no(troll(-7), 8), false);
   assert.equal(no(troll(12), 8), true, 'too far'); assert.equal(no(troll(-30), 16), true);
@@ -57,7 +57,7 @@ test('L79: from a rock you hit the head that shows over its edge, and nothing th
   const W = await createWorld({ game, keys: ['lootalulu'] }), { world } = W.get('lootalulu');
   const x = 0, z = 0, y = world.terrainHeight(x, z) + 40;   // up in the air, away from everything else
   world.addBox(x - 1.7, y - 3, z - 1.7, x + 1.7, y, z + 1.7, { color: 'none', tag: 'editor' });
-  const ctx = { world: W }, session = { area: 'lootalulu', pos: { x, y, z } }, below = (d, down, height) => ({ x, z: z + d, y: y - down, height, radius: 0.36 });
+  const ctx = { game, world: W }, session = { area: 'lootalulu', pos: { x, y, z } }, below = (d, down, height) => ({ x, z: z + d, y: y - down, height, radius: 0.36 });
   // right against the rock, its head 5 cm under the edge: all you see is what the page lets an arrow hit over its head
   assert.equal(clearShot(ctx, session, below(1.72, 1.69, 1.64)), true);
   assert.equal(clearShot(ctx, session, below(1.72, 1.84, 1.64)), false, '20 cm under it: hidden by the rock');

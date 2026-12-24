@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.487 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.489 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6165,6 +6165,13 @@ function ammoKindOf(w) {
   return '';
 }
 // a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
+const BOW_REACH = 3;   // v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
+/** how far a weapon in your hand shoots or throws, in metres (L82: the shop and the tooltips say this; Tibia's `range` counts squares) */
+function reachOf(w) {
+  const kind = ammoKindOf(w);
+  if (w.weaponType === 'distance' && !kind) return __M["app/data/attacks.js"].SHOTS.throw.range;
+  return ((w.range || (kind ? 6 : 3)) + 1) * (kind === 'arrow' ? BOW_REACH : 1);
+}
 const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2, 16111: 1 };
 const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105, 16111: 150 };
 // Project chat, 2026-12-24: "Melee weapons can be used any lvl, wands, rods, bows and cross bows cannot": below its level a bow doesn't shoot at all, like
@@ -6214,7 +6221,7 @@ const FX = {
   heavyPower: 0.85,   // knock-back of a heavy bolt (a normal arrow 0.4)
 };
 
-return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get bowCheck() { return bowCheck; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
+return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_REACH() { return BOW_REACH; }, get reachOf() { return reachOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get bowCheck() { return bowCheck; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
 })();
 
 // ===== app/data/goods.js
@@ -6680,7 +6687,7 @@ const { constellationBonuses, starBlock } = __M["app/data/constellation.js"];
 const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, BOW_LEVEL } = __M["app/data/ammo.js"];
+const { AMMO_BY_ID, BOW_LEVEL, reachOf } = __M["app/data/ammo.js"];
 const { wandInfo } = __M["app/data/wands.js"];   // v0.7.183
 
 const SLOTS = [
@@ -6831,7 +6838,7 @@ function describe(it) {
   if (it.attack) p.push('Atk ' + it.attack);
   if (it.defense) p.push('Def ' + it.defense + (it.extradef ? (it.extradef > 0 ? ' +' : ' ') + it.extradef : ''));
   if (it.armor) p.push('Arm ' + it.armor);
-  if (it.range) p.push('Range ' + it.range);
+  if (it.range && it.slot === 'weapon') p.push(`Reaches ${reachOf(it)} m`);
   if (it.cap) p.push(it.cap + ' slots');
   if (it.heal) p.push('Heals ' + it.heal[0] + '–' + it.heal[1]);
   if (it.mana) p.push('Mana ' + it.mana[0] + '–' + it.mana[1]);
@@ -6867,7 +6874,7 @@ function shopTell(it) {
   if (it.mana) p.push(`gives ${it.mana[0]}–${it.mana[1]} mana`);
   if (it.cure) p.push('cures poison');
   if (it.eat) p.push('food: restores health over time');
-  if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push('range ' + it.range);
+  if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push(`reaches ${reachOf(it)} m`);
   if (it.kind === 'tool' && !it.desc && TELL_USE[it.use]) p.push(TELL_USE[it.use]);
   if (it.desc) p.push(it.desc.replace(', more with your magic level,', ',').replace(/^(Wand|Rod): /, '').replace(' Always hits.', '').replace(/ Use it to load it\.$/, '').replace(/\.$/, ''));
   return p.join(' · ');
@@ -23348,7 +23355,47 @@ function bitePoison(def) {
   return m && m.poison > 0 && Math.random() < 0.5 ? m.poison : 0;
 }
 
-return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE };
+// ---------- what stands in the way of a shot or a spell
+
+/**
+ * Walls stop wands, rods, attack spells and runes as they stop arrows. false: they go through everything again, online and in
+ * single player. (Claude's choice, 2026-12-24: CM can change it.) Healing, potions and the walls a rune raises don't ask.
+ */
+const MAGIC_STOPS_AT_WALLS = true;
+const EYE = 1.4;                   // where a shot leaves the body
+const OVER = 0.1;                  // the page lets an arrow hit that far over a head (updateArrows): all you see of what stands close below your rock (L79)
+
+/** something solid, or land, on the straight line between two points of this world */
+function hidden(w, a, b) {
+  const d = [b.x - a.x, b.y - a.y, b.z - a.z], len = Math.hypot(...d);
+  if (len < 1e-3) return false;
+  const u = d.map((v) => v / len);
+  if (w.raycast([a.x, a.y, a.z], u, len) < len - 1e-6) return true;
+  if (w.isUnder && w.isUnder(a.x, a.z, a.y)) return false;             // in a cave the land above is not in the way
+  for (let t = 1; t < len; t++) if (w.terrainHeight(a.x + u[0] * t, a.z + u[2] * t) > a.y + u[1] * t) return true;
+  return false;
+}
+/** nothing that stops a shot between someone at P (their feet) and r: straight at its middle, its top or its sides, or over a low wall
+ *  in an arc. hid(a, b): is that line blocked? own: its sides count only where no wall cuts them off from it (it leans on the far side) */
+function clearShot(hid, P, r, own = false) {
+  const a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || (r.player ? 1.7 : 0.6), d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
+  const free = (p, q) => !hid(p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
+  const mid = at(0, h * 0.6), beside = (side) => { const q = at(side, h * 0.6); return free(a, q) && (!own || free(mid, q)); };
+  if (free(a, mid) || free(a, at(0, h)) || free(a, at(0, h + OVER)) || beside(w) || beside(-w)) return true;
+  const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
+  return free(a, top) && free(top, at(0, h));
+}
+/** can a bolt from a wand, rod, spell or rune get from someone at P to r? */
+const boltReaches = (hid, P, r) => !MAGIC_STOPS_AT_WALLS || clearShot(hid, P, r, true);
+/** does a wave, a blast or a field that starts at P reach r? Only a closed wall, a shut door or cave rock keeps it off, not a tree or a rock.
+ *  Looked at twice, 4 cm apart, so nothing gets through the crack beside a door */
+function blastReaches(hid, w, P, r) {
+  if (!MAGIC_STOPS_AT_WALLS) return true;
+  const d = Math.hypot(r.x - P.x, r.z - P.z) || 1, ox = (r.z - P.z) / d * 0.04, oz = (P.x - r.x) / d * 0.04, off = (q) => ({ x: q.x + ox, y: q.y, z: q.z + oz });
+  return !(w.wallBetween(P, r) || w.wallBetween(off(P), off(r))) || clearShot(hid, P, r, true);
+}
+
+return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -24673,7 +24720,7 @@ function makeSkeleton(mg, parts) {
     sk.userData.legs = (sk.userData.legs || []).concat(s2);
   }
   const all = [sk, ...(sk.userData.legs || [])];
-  for (const g of all) g.visible = false;
+  for (const g of all) { g.visible = false; g.traverse((o) => { if (o.isMesh) o.userData.made = true; }); }   // L80: this rat's own, let go with it (Creatures._remove)
   return all;
 }
 
@@ -43324,7 +43371,7 @@ class Build {
     this.seedNodes();
     for (const s of this.data[key] || []) this.addPiece({ ...s }, false);
     { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
-    this.settle(); this.decayAt = performance.now() / 1000 + 5;
+    this.fell = this.settle(); this.decayAt = performance.now() / 1000 + 5;
     this.plotMarks();
     this.inPlot = null;
   }
@@ -44370,6 +44417,14 @@ class Build {
   extinguishNear(pos, r = 3, amount = 0.5) {
     let n = 0;
     for (const q of this.pieces) if (q.fire && Math.hypot(q.x - pos.x, q.z - pos.z) < r) { q.fire.left -= FIRE[q.tier].fuel * amount; if (q.fire.left <= 0) { q.fire = null; n++; } }
+    if (n) this.save();
+    return n;
+  }
+  /** L82: every fire on this player's buildings in an area goes out, loaded or not (a raid ends because they left) */
+  quench(area) {
+    const L = area === this.key ? this.pieces : this.data[area] || [];
+    let n = 0;
+    for (const q of L) if (q.fire) { q.fire = area === this.key ? null : undefined; n++; }
     if (n) this.save();
     return n;
   }
@@ -45471,7 +45526,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.487';   // v0.7.487: weapons and shields in front of you in first person, and 73 new item models
+const VERSION = '0.7.489';   // v0.7.489: walls stop wands, attack spells and runes, and every arrow and bolt has its own model
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -48275,10 +48330,11 @@ const PROPS = {
     for (const s of [-1, 1]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 14), d); wh.position.set(0.1, 0.24, s * 0.34); g.add(wh); }
     return g; } },
   sack: { name: 'sack', weight: 3, made: {}, make() {
-    const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), mat('sack', 0xc9b07a)); b.scale.set(1, 0.8, 1); b.position.y = 0.16; g.add(b);
-    const t = cyl(0.05, 0.08, 0.1, mat('sack', 0xc9b07a), 8); t.position.y = 0.36; g.add(t); return g; } },
+    const g = new THREE.Group(), [ball, neck] = sackShapes || (sackShapes = [new THREE.SphereGeometry(0.2, 10, 8), new THREE.CylinderGeometry(0.05, 0.08, 0.1, 8)]), b = new THREE.Mesh(ball, mat('sack', 0xc9b07a)); b.scale.set(1, 0.8, 1); b.position.y = 0.16; g.add(b);
+    const t = new THREE.Mesh(neck, mat('sack', 0xc9b07a)); t.position.y = 0.36; g.add(t); return g; } },
 };
 
+let sackShapes = null;   // L80: one for every sack; a thing whose model is still being made lies there as one, so many come and go
 class Carry {
   constructor({ scene, toast, artFor }) {
     this.scene = scene; this.toast = toast || (() => {}); this.artFor = artFor || (() => null);   // artFor(item) -> a model or null
@@ -49491,6 +49547,8 @@ class Raids {
     const c = this.ctx, area = c.area(), home = area === RAID_CONFIG.home, now = Date.now();
     if (this.over()) { this.callOff(); if (c.banner) c.banner(null); return; }
     this._t += dt;
+    // L82: you closed the game in the middle of a raid: it is over, and so are its fires
+    if (this.s.pending?.live && !this.live) { this.s.pending = null; c.build.quench?.(RAID_CONFIG.home); this.save(); }
     // a pending away-raid: counts down in real time, whatever you do
     const pend = this.s.pending;
     if (pend && !pend.resolved) {
@@ -49760,13 +49818,17 @@ class Raids {
     for (const r of L.list) if (!r.dead) { r.removeMe = true; r.dead = true; r.persistent = true; }
     const stolen = [...(L.lostGoods || []), ...leaving].filter((g) => g.id);
     // v0.7.408: what the raid cost your buildings, counted from what stood when it began: a piece that burns down after the
-    // raider that lit it has gone counts too (blows alone missed those). Only when you're still home to look.
-    if (L.had && how !== 'left' && this.ctx.area() === RAID_CONFIG.home) {
+    // raider that lit it has gone counts too (blows alone missed those).
+    if (L.had && this.ctx.area() !== RAID_CONFIG.home) {   // L82: what fell or burnt down before you left, from the saved buildings
+      const now = new Set(this.ctx.build.savedPieces(RAID_CONFIG.home).map((p) => p.id));
+      L.lost.pieces = Math.max(L.lost.pieces, L.had.filter(([p]) => !now.has(p.id)).length);
+    } else if (L.had) {
       const now = new Set(this.ctx.build.pieces);
       L.lost.pieces = Math.max(L.lost.pieces, L.had.filter(([p]) => !now.has(p)).length);
       // v0.7.422: by `hurt`, which blows and fire add to and wear doesn't. By health, wood that had only aged a minute counted too.
       L.lost.damaged = L.had.filter(([p, hurt]) => now.has(p) && (p.hurt || 0) > hurt).length;
     }
+    if (how === 'left') this.ctx.build.quench?.(RAID_CONFIG.home);   // L82: leaving ends the raid, so its fires don't burn on without you
     const rep = { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
       stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged, ...(L.saved && { saved: L.saved }) };   // `saved`: the server's (server/src/raids.mjs)
     this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
@@ -49875,6 +49937,9 @@ class Raids {
   showUnseen() {
     const list = this.s.reports.filter((r) => r.unseen);
     if (!list.length) return;
+    // L82: what stood on the pieces raiders smashed while you were away came down when you got home: that counts too
+    const { build } = this.ctx, last = list.findLast((r) => !r.live && r.destroyed);
+    if (build.fell && last) { last.destroyed += build.fell; build.fell = 0; }
     for (const r of list) { r.unseen = false; this.ctx.report && this.ctx.report(r, false); }
     this.save();
   }
@@ -50558,7 +50623,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
-const { AMMO_BY_ID, ammoKindOf, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { AMMO_BY_ID, ammoKindOf, BOW_REACH, BOW_HIT, bowCheck, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -50754,7 +50819,7 @@ creatures.onSpell = (r, a, dmg, element) => {
   // thrown things fly as themselves: a goblin's stone, an orc's spear
   const thrown = a.shootEffect === 'smallstone' || a.shootEffect === 'largerock' ? 'stone' : a.shootEffect === 'spear' ? 'spear' : a.shootEffect === 'arrow' || a.shootEffect === 'bolt' ? 'arrow' : '';
   if (thrown && (a.range || 1) > 1) {
-    let obj = thrown === 'stone' ? thrownStone() : makeArt(thrown);
+    let obj = thrown === 'stone' ? thrownStone() : thrown === 'arrow' ? ammoMesh(a.shootEffect === 'bolt' ? 2543 : 2544) : makeArt(thrown);
     if (thrown === 'stone') obj.scale.setScalar(a.shootEffect === 'largerock' ? 0.16 : 0.07);
     spellFx.missile(from, to, 'physical', land, thrown === 'stone' ? 11 : 18, obj ? { obj, spin: thrown === 'stone' ? 12 : 0, align: thrown !== 'stone', arc: thrown === 'stone' ? 0.5 : 0.25, trail: false, burst: false, style: 'plain' } : { style: 'plain' });
   } else if ((a.range || 1) > 1) spellFx.missile(from, to, eye ? 'energy' : element, land, eye ? 15 : 13, eye ? { style: 'hmm' } : {});
@@ -50904,7 +50969,7 @@ combat.onSwing = (move) => {
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
   const want = intendedYaw();
   // shots look for a target at range; blows only close by
-  const best = move.shot ? shotTarget(shotRange(move)) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
+  const best = move.shot ? shotTarget(shotRange(move), move.shot === 'wand') : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
   if (!best && !move.shot && !move.tool) build.gather(ctrl.pos.x, ctrl.pos.z, want, inv.equipped('weapon'));
   if (!move.shot) scytheSwing(want);   // v0.7.74: a scythe or sickle harvests ripe crops
@@ -51443,7 +51508,8 @@ function syncKit() {
 }
 function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height, ctrl.pos.z); }
 // the locked creature if there is one, else the nearest living creature within range, favouring the way you face / look
-function spellTarget(range, shot = false) {
+// (ok: which creatures count, if not all)
+function spellTarget(range, shot = false, ok = null) {
   const L = lockTarget(range + 0.5);
   if (L) return L;
   let best = null, bs = 1e9;
@@ -51452,6 +51518,7 @@ function spellTarget(range, shot = false) {
     if (c.dead || c.friend) continue;
     const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
     if (d - (c.radius || 0.2) > range + 0.5 || (Math.abs(c.y - ctrl.pos.y) > 2.5 && !(shot && shotReaches(c)))) continue;
+    if (ok && !ok(c)) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
@@ -51459,7 +51526,7 @@ function spellTarget(range, shot = false) {
   // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend)
   for (const p of netFoes()) {
     const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z, d = Math.hypot(dx, dz);
-    if (d - p.radius > range + 0.5) continue;
+    if (d - p.radius > range + 0.5 || (ok && !ok(p))) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (a > 0.3) continue;
     const score = d + a * 2.2 + 1.5;
@@ -51467,14 +51534,21 @@ function spellTarget(range, shot = false) {
   }
   return best;
 }
+// walls stop wands, rods, attack spells and runes, by the same rules as on the server (sim/combat-rules.js MAGIC_STOPS_AT_WALLS)
+const sightHidden = (a, b) => COMBAT_RULES.hidden(world, a, b);
+const boltReaches = (c) => COMBAT_RULES.boltReaches(sightHidden, ctrl.pos, c);
+const blastReaches = (c, from = ctrl.pos) => COMBAT_RULES.blastReaches(sightHidden, world, from, c);
+// the target of a spell, a rune or a wand: one it can reach if there is any, else the one behind the wall (inTheWay says so)
+function magicTarget(range, shot = false, reaches = boltReaches) { return spellTarget(range, shot, reaches) || spellTarget(range, shot); }
+function inTheWay() { hud.toast('Something is in the way. Move until nothing is between you.', 1.6); }
 // L73: what a shot is meant for when the view is behind you: the creature under the crosshair while you aim, then the one you're
 // locked on to, then the nearest you face. On a slope or a roof it may stand higher or lower than a spell's 2.5 m
-function shotTarget(range) {
+function shotTarget(range, magic = false) {
   if (lastInput && lastInput.aim && rig.mode === 'third') {
     const { creature: c, point } = crosshair();   // as near as spellTarget wants it, and no farther up or down than in first person
     if (c && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2) <= range + 0.5 && chestPos(1.3).distanceTo(point) <= range + 2) return c;
   }
-  return lockTarget() || spellTarget(range, true);
+  return lockTarget() || (magic ? magicTarget(range, true) : spellTarget(range, true));
 }
 // up to 6 m higher or lower (the server's limit too), with no ground, wall or floor between
 const SHOT_RISE = 6;
@@ -51554,7 +51628,9 @@ function castSpell(slot) {
   if (sp.utility === 'conjure' && !conjureFits(sp, inv)) { hud.toast(inv.fullText(), 2.4); return; }   // the Ranger's ammunition, food
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
-    target = spellTarget(sp.range);
+    const reaches = sp.shape === 'melee' ? blastReaches : boltReaches;
+    target = magicTarget(sp.range, false, (c) => reaches(c));
+    if (target && !reaches(target)) { inTheWay(); return; }
     if (sp.needTarget && !target) { hud.toast(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.', 1.2); return; }
     if (sp.shape === 'melee' && target && Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) - (target.radius || 0.2) > 1.6) { hud.toast('Get next to a creature first.', 1.2); return; }
   }
@@ -51606,7 +51682,7 @@ function castSpell(slot) {
       let a = Math.atan2(dx, dz) - f; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       const side = Math.sin(a) * d;     // distance off the centre line
       const inside = beam ? (Math.cos(a) > 0 && side < 0.45 + (c.radius || 0.2)) : a < 0.6 + (0.35 + (c.radius || 0)) / Math.max(d, 0.5);
-      if (d - (c.radius || 0.2) <= sp.range + 0.4 && inside) setTimeout(() => damageCreature(c, rollSpell(sp, kit), opts, 0.45), d / sp.range * (beam ? 120 : 250));
+      if (d - (c.radius || 0.2) <= sp.range + 0.4 && inside && blastReaches(c)) setTimeout(() => damageCreature(c, rollSpell(sp, kit), opts, 0.45), d / sp.range * (beam ? 120 : 250));
     }
     rig.kick(0.15);
     return;
@@ -51623,7 +51699,7 @@ function castSpell(slot) {
     for (const c of creatures.list) {
       if (c.dead) continue;
       const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z);
-      if (d - (c.radius || 0.2) <= R + 0.3 && Math.abs(c.y - ctrl.pos.y) < 2) setTimeout(() => damageCreature(c, rollSpell(sp, kit), { ...opts, blast: !!sp.launch || R >= 3 }, 0.7), d * 45);
+      if (d - (c.radius || 0.2) <= R + 0.3 && Math.abs(c.y - ctrl.pos.y) < 2 && blastReaches(c)) setTimeout(() => damageCreature(c, rollSpell(sp, kit), { ...opts, blast: !!sp.launch || R >= 3 }, 0.7), d * 45);
     }
     hitStop = 0.06; rig.kick(0.35);
     return;
@@ -51738,7 +51814,7 @@ function strikeLook(id, sp, kit, target, opts) {
     const dmg = rollSpell(sp, kit), obj = spellFx.holyObj();
     spellFx.missile(from, to, 'holy', () => {
       spellFx._drop(obj); spellFx.divineBlast(to, gy);
-      const list = hit || creatures.list.filter((c) => !c.dead && Math.hypot(c.x - to.x, c.z - to.z) - (c.radius || 0.2) < 0.5 && Math.abs(c.y - gy) < 1.5);
+      const list = hit || creatures.list.filter((c) => !c.dead && Math.hypot(c.x - to.x, c.z - to.z) - (c.radius || 0.2) < 0.5 && Math.abs(c.y - gy) < 1.5 && blastReaches(c));
       for (const c of list) if (!c.dead) damageCreature(c, dmg, opts, 0.6);
     }, 17, { obj, look: 'holy', style: 'holy', arc: 0.1, burst: false });
     return true;
@@ -52012,21 +52088,22 @@ function healCreature(c, n) {
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
 }
 // creatures inside the blast tiles take the rune's damage once
-function blastDamage(tiles, rune, kit) {
+function blastDamage(tiles, rune, kit, from) {
   for (const c of creatures.list) {
     if (c.dead) continue;
     const r = c.radius || 0.2;
-    if (tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + r * 0.8 && Math.abs(t.y - c.y) < 1.5 + (c.height || 0)))
+    if (tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + r * 0.8 && Math.abs(t.y - c.y) < 1.5 + (c.height || 0)) && blastReaches(c, from))
       damageCreature(c, rollRune(rune, kit), { element: rune.element, blockArmor: false, blast: true }, 0.7);
   }
 }
-function placeTiles(rune, cx, cz, yaw) {
+// (from: where a field or a bomb goes off. What a closed wall cuts off from there stays clear)
+function placeTiles(rune, cx, cz, yaw, from = null) {
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   return areaTiles(rune.area).map(([rt, fw]) => {
     // right of facing = (cos, -sin); forward = (sin, cos)
     const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
     return { x, z, y: groundY(x, z), ring: Math.max(Math.abs(rt), Math.abs(fw)) };
-  });
+  }).filter((t) => !from || blastReaches(t, from));
 }
 // things on the map the chameleon rune can copy
 function disguiseAt(o, d, max) {
@@ -52363,7 +52440,7 @@ function useRune() {
   } else {
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(chestPos(0.9), new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize(), false), false); return; }
     if (rune.kind !== 'heal' && rune.kind !== 'cure') {
-      creature = rune.kind === 'animate' ? null : spellTarget(RUNE_RANGE);
+      creature = rune.kind === 'animate' ? null : rune.kind === 'wall' || rune.kind === 'prison' ? spellTarget(RUNE_RANGE) : magicTarget(RUNE_RANGE);
       if (rune.kind === 'convince' && creature && !(creature.def.flags && creature.def.flags.convinceable)) creature = convinceTarget() || creature;
       if (creature) { point = new THREE.Vector3(creature.x, creature.y, creature.z); yaw = Math.atan2(creature.x - ctrl.pos.x, creature.z - ctrl.pos.z); ctrl.facing = yaw; }
       else {
@@ -52395,6 +52472,9 @@ function useRune() {
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
+  // what flies at a creature, or goes off at a spot, needs a way there. (Healing, and raising or clearing something, don't ask)
+  if (creature ? ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !boltReaches(creature)
+    : point && ['area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !blastReaches({ x: point.x, y: groundY(point.x, point.z, point.y + 1), z: point.z })) { inTheWay(); return; }
   if (rune.kind === 'missile') {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     runeFlash(rune);
@@ -52506,7 +52586,7 @@ function useRune() {
       runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'fire' : 'earth', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       let n = 0;
       for (const c of creatures.list) {
-        if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2)) continue;
+        if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2) || !blastReaches(c, { x: cx, y: groundY(cx, cz, point.y + 1), z: cz })) continue;
         if (rune.kind === 'drunk') creatures.drunk(c, rune.duration); else creatures.polymorph(c, rune.duration);
         spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, rune.kind === 'drunk' ? 'drunk' : 'polymorphed', rune.kind === 'drunk' ? '#ff9a6a' : '#9dff8a', { h: 0.16 });
         n++;
@@ -52526,7 +52606,7 @@ function useRune() {
   spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
   const cx = point.x, cz = point.z;
   const land = new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz);
-  const tiles = placeTiles(rune, cx, cz, yaw);
+  const tiles = placeTiles(rune, cx, cz, yaw, land);
   const el = rune.kind === 'field' ? FIELDS[rune.field].element : rune.element;
   throwStone(rune, land, el, () => {
     if (rune.id === 'explosion') { sfxOut('boom', {}, { x: cx, z: cz }); sfxOut(bigBoom(), { vol: 0.6 }, { x: cx, z: cz }); }
@@ -52534,7 +52614,7 @@ function useRune() {
     else sfxOut(rune.kind === 'area' ? bigBoom() : 'atk_wave', {}, { x: cx, z: cz });
     if (rune.kind === 'area') {
       runeFx.blast(tiles, rune.id === 'explosion' ? 'explosion' : rune.element, (x, z) => groundY(x, z, land.y + 1));
-      blastDamage(tiles, rune, kit);
+      blastDamage(tiles, rune, kit, land);
       const dist = Math.hypot(cx - ctrl.pos.x, cz - ctrl.pos.z);
       rig.kick(Math.max(0.05, 0.45 - dist * 0.04));
     } else {
@@ -52543,7 +52623,7 @@ function useRune() {
       for (const t of tiles) runeFx.addField(t.x, t.y, t.z, rune.field, F);
       // bombs (not single fields or walls) throw whatever is caught in the blast
       if (rune.area === 'AREA_SQUARE1X1') for (const c of creatures.list) {
-        if (c.dead || c.friend || !tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + (c.radius || 0.2) * 0.8)) continue;
+        if (c.dead || c.friend || !tiles.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 0.55 + (c.radius || 0.2) * 0.8) || !blastReaches(c, land)) continue;
         damageCreature(c, F.damage, { element: F.element, blockArmor: false, blast: true }, 0.7);
         fieldHit.set(c, performance.now() / 1000 + 2);
       }
@@ -52560,13 +52640,14 @@ function maxSummons() { return ['sorcerer', 'druid', 'necromancer'].includes(voc
 // mana to convince, from the server's monster files
 const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
 function convinceTarget() {
-  let best = null, bd = RUNE_RANGE;
+  let best = null, bd = RUNE_RANGE, behind = null, hd = RUNE_RANGE;   // (behind: the nearest one with a wall between)
   for (const c of creatures.list) {
     if (c.dead || c.friend || !c.def.flags.convinceable) continue;
     const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z);
-    if (d < bd) { bd = d; best = c; }
+    if (d < bd && boltReaches(c)) { bd = d; best = c; }
+    else if (d < hd) { hd = d; behind = c; }
   }
-  return best;
+  return best || behind;
 }
 
 // ---- solid walls: Magic Wall (shimmering stone) and Wild Growth (a thorny thicket)
@@ -53938,7 +54019,7 @@ inv.onChange = ((orig) => () => {
   if (typeof catchNet !== 'undefined' && catchNet.out && !inv.L.bag.includes(catchNet.item) && inv.L.equip.safe !== catchNet.item && inv.L.equip.safe2 !== catchNet.item) { catchNet.out = false; catchNet.swing = null; catchNet.queued = null; }
   if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id && inv.L.equip.safe2 !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
   updateGear();
-  try { outfits.refreshArrows(); } catch (e) { console.warn('quiver', e); }   // v0.7.216
+  try { outfits.refreshArrows(); nockLoaded(); } catch (e) { console.warn('quiver', e); }   // v0.7.216, F64
   try { build.followBag(); } catch (e) { console.warn('decor bar', e); }   // L44
 })(inv.onChange);
 syncQuestPerks();
@@ -54070,7 +54151,7 @@ const ROD_TONES = { 2580: 0xb07a42, 10223: 0x9aa3ae, 40060: 0xd8c090, 40061: 0x5
 const BOLT = 2543;
 // v0.7.253 (Freddy: "the backpacks should look more like the pack thats on your back"): every backpack, in the slot, on the ground
 // and worn, is the worn pack's model (rig.js backpack): [leather color, what's on the flap, bedroll color]
-const WORN = new Map();   // worn1()
+const WORN = new Map();   // worn1(): one for each item, so it can't outgrow the list of items
 const PACK_TONES = { 1988: [0], 1998: [0x4f8f45, '', 0x8a6a3c], 1999: [0xd9b23c], 2000: [0xb4342e], 2001: [0x7a44a8], 2002: [0x3668b0], 2003: [0x85888e], 2004: [0xe0a02a], 10519: [0xdd7426],
   // v0.7.255 (Freddy: "make the special backpacks look a little better"): after their Tibia sprites
   2365: [0x4a1410, 'holding', 0x7a2a14], 3940: [0x3c5a26, 'camo', 0x4a4a22], 3960: [0x9a2038, 'old', 0x6a5a4a], 5801: [0x4fa8c4, 'jewels', 0x2c7c98], 5926: [0x3a3634, 'pirate', 0x6a3c22], 5949: [0x1c8aa4, 'beach', 0xd8c08a],
@@ -54948,24 +55029,29 @@ const pvp = new PvP();
 const adventurers = new Adventurers({ creatures, pvp, toast: (m) => hud.toast(m, 2) });
 adventurers.protectedPlayer = () => pvpLocked();
 const corpses = new Corpses({ creatures, world, scene, camera, toast: (m) => hud.toast(m, 2) });
+// L80: what the game makes itself (a melon, a rake, a ring) is made once for each item, however many are dropped. L71 did so for backpacks.
+function lyingMade(it) {
+  const key = 'made' + it.id; if (WORN.has(key)) return worn1(key);
+  const m = madeModel(it); return m && worn1(key, () => m);   // none: what it's made of is still loading
+}
 function itemModel(it, n = 1) {
   if (pileRoots[it.id]) return meatModel(it.id, n);   // v0.7.244
   if (isCoin(it.id)) return coinModel(it.id, n);   // v0.7.140
   { const ml = mushLib(); if (ml && ml.info[it.id]) { const g = ml.make(it.id); if (g) { g.userData.flat = true; g.scale.setScalar(1.4); } return g; } }   // v0.7.141
   if (it.id === SMALL_STONE) return smallStoneMesh(2.5);   // v0.7.145
   if (it.id === 2111) return snowballMesh(2.2);   // v0.7.315
-  if (it.id === MIRN) { const g = makeMirnRing(THREE); g.userData.flat = true; g.scale.setScalar(1.6); g.rotation.x = Math.PI / 2; return g; }   // v0.7.152
+  if (it.id === MIRN) { const g = worn1('mirn', () => makeMirnRing(THREE)); g.userData.flat = true; g.scale.setScalar(1.6); g.rotation.x = Math.PI / 2; return g; }   // v0.7.152
   if (it.id === DIVING_HELMET) return makeDivingHelmet();   // v0.7.87: drawn by the game (models/5461.glb in the shared folder is the same model)
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) { const g = packModel(it); g.children[0].position.y = 0.18; return g; }   // v0.7.252
   if (hasMelee(it)) { const g = new THREE.Group(), m = meleeLib().model(it.name); if (m.userData.headY) m.rotation.z = Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; }   // lies on its side
   { const k = rangedKind(it); if (k) { const g = new THREE.Group(), m = rangedLib().model(it.name); if (k === 'book') m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // lies flat
-  if (it.weaponType === 'shield' && (it.id === DEMON_SHIELD || cleanShieldShape(it))) { const g = new THREE.Group(), m = it.id === DEMON_SHIELD ? demonShieldModel() : cleanShieldModel(it); if (m) { m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // the same shield as in the hand, on its back
+  if (it.weaponType === 'shield' && (it.id === DEMON_SHIELD || cleanShieldShape(it))) { const g = new THREE.Group(), m = it.id === DEMON_SHIELD ? worn1('demon shield', demonShieldModel) : worn1('lying shield' + it.id + (pileRoots[2671] ? 'h' : ''), () => cleanShieldModel(it)); if (m) { m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // the same shield as in the hand, on its back
   if (hasThing(it)) return thingLib().ground(it.id);
   if (hasArmour(it)) { const g = new THREE.Group(), m = armourLib().model(it.name); if (/^(body|legs)$/.test(it.slot)) m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; }   // armour and legs lie on their back, a helmet and boots stand
   requestBundledItem(it.id);
   const key = it.art || it.model || (it.weaponType === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
   try {
-    const m = (key ? gearArt(it, key) : madeModel(it)) || null;
+    const m = (key ? gearArt(it, key) : lyingMade(it)) || null;
     if (!m) return null;
     // v0.7.251: things lie on the ground (weapons stood in it up to the handle)
     if (/^shield_/.test(key || '')) m.rotation.x = -Math.PI / 2;
@@ -56060,8 +56146,9 @@ const petUi = {
         let away = 0;
         for (const rec of petList()) { const C = petCmd(rec); if (!C.ignore && (!this.filter || C.group === this.filter) && !petHere(rec)) { C.move = 'follow'; C.go = null; away++; } }
         if (away) recallFar(this.filter);
-        const n = petOrder(petsForGroup(), 'return', null, true);
-        if (!n && away) hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
+        const near = petsForGroup();
+        if (near.length || !away) petOrder(near, 'return', null, true);
+        else hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
       }
       else if (g === 'attack') { const t = aimedFoe(); if (t) petOrder(petsForGroup(), 'attack', t, true); else this.aim('attack', null, true); }
       else if (g === 'goto') this.aim('goto', null, true);
@@ -57514,7 +57601,7 @@ function phoenixDrop(k) {
   return d;
 }
 function clearPhoenix() {
-  if (phx.bird) { scene.remove(phx.bird); phx.bird = null; }
+  if (phx.bird) phx.bird.visible = false;   // L80: the same bird next time (each map had a new one, and the old one's shapes stayed)
   if (phx.chest) { scene.remove(phx.chest); phx.chest = null; phx.chestK = null; }
   phx.drops.clear(); phx.area = areaKey;
 }
@@ -60803,7 +60890,7 @@ if (ONLINE) {
     if (!sp || magic.cd[id] === was) return;          // refused: out of mana, exhausted, no target
     const p = pendingCast;
     if (p && p !== waiting) { const go = p.fire; p.fire = () => { ask(p.target); const g = inv.give; inv.give = () => true; try { go(); } finally { inv.give = g; } }; }
-    else ask(sp.shape === 'missile' || sp.shape === 'melee' ? spellTarget(sp.range) : null);
+    else { const reaches = sp.shape === 'melee' ? blastReaches : boltReaches; ask(sp.shape === 'missile' || sp.shape === 'melee' ? spellTarget(sp.range, false, (c) => reaches(c)) : null); }
   }; }
   // disguises: the server tells the others, once for each Shapeshift or Chameleon rune, and repeats it for whoever comes later
   { let told = null; tellDisguise = () => {
@@ -61258,10 +61345,32 @@ function updateGear() {
 // can be drawn as a line through the fingers instead.
 const BOW_SCALE = 0.86, XBOW_SCALE = 0.9 * 0.85 * 1.2;   // v0.7.317 (Tim: "very slightly smaller"): the crossbow 15% smaller; v0.7.347 (CM: "a little bit bigger"): 20% bigger again
 const XBOW_REST_YAW = 0.12, XBOW_REST_PITCH = -0.3;   // v0.7.317: radians: outward from your side, and its nose down to level (tested)
-function heldBow(m, xb) {
+// F64: an arrow or bolt as it is held, flies and sticks (makeThingLib), its point to +Z: made once and in one piece, all of a kind share it
+var ammoArt = null;
+function ammoMesh(id) {
+  if (!ammoArt) ammoArt = new Map();
+  if (!thingLib().has(id) || !AMMO_BY_ID.has(id)) id = 2544;
+  if (!ammoArt.has(id)) { const g = onePiece(thingLib().model(id)); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); ammoArt.set(id, g); }
+  return ammoArt.get(id).clone(true);
+}
+// what your bow or crossbow would shoot next (loadedAmmo, without giving you any)
+function loadedLook(kind) {
+  const L = inv.L, pick = L.ammoPick && L.ammoPick[kind], have = (id) => { const a = AMMO_BY_ID.get(id); return a && a.ammo === kind && inv.coins(id) > 0; };
+  return (pick && have(pick) && inv.bagIndex(pick) >= 0 && pick) || L.bag.find(have) || (kind === 'bolt' ? 2543 : 2544);
+}
+// that one on the string, or in the groove of the crossbow: the one in your hands and the one in front of you in first person
+function nockLoaded() {
+  for (const hb of [combat.bowObj, fpView && fpView.hb]) {
+    const ar = hb && (hb.userData.arrow || hb.userData.bolt); if (!ar) continue;
+    const id = loadedLook(hb.userData.xbow ? 'bolt' : 'arrow'); if (ar.userData.ammo === id) continue;
+    ar.clear(); ar.add(ammoMesh(id)); ar.userData.ammo = id; ar.traverse((o) => { o.frustumCulled = false; });
+  }
+}
+function heldBow(m, xb, mine) {   // mine: yours, which shows what it is loaded with
   const hb = new THREE.Group();
   hb.add(m); m.scale.multiplyScalar(xb ? XBOW_SCALE : BOW_SCALE);
   hb.userData.xbow = xb;
+  if (xb && mine && (m.userData.bare || !m.userData.ownWeapon)) { const bo = new THREE.Group(); bo.scale.setScalar(XBOW_SCALE); bo.position.set(0, m.userData.bare ? 0.05 * XBOW_SCALE : 0.078, m.userData.bare ? 0.43 * XBOW_SCALE : 0.37); hb.add(bo); hb.userData.bolt = bo; }   // F64: the bolt you have loaded (nockLoaded)
   // v0.7.317 (Tim: "the crossbow needs lined up with the body better"): how it rests in your hand: rolled right way up (the hand
   // holds it upside down otherwise) and turned a little outward, so it lies along your side and no limb crosses your belly
   if (xb) { hb.userData.restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(XBOW_REST_PITCH, XBOW_REST_YAW, Math.PI, 'YXZ')); hb.quaternion.copy(hb.userData.restQ); return hb; }
@@ -61277,8 +61386,8 @@ function heldBow(m, xb) {
   hb.userData.stringMesh = stringMesh;
   hb.userData.stringX = sb ? (sb.min.x + sb.max.x) / 2 : box.min.x;
   hb.userData.tipZ = sb ? sb.max.z : box.max.z * 0.95;
-  const ar = makeArt('arrow');      // nocked while you draw (Combat._bowString)
-  if (ar) { ar.scale.multiplyScalar(BOW_SCALE); ar.visible = false; hb.add(ar); hb.userData.arrow = ar; hb.userData.arrowHalf = 0.35 * BOW_SCALE; }
+  const ar = new THREE.Group(); ar.add(ammoMesh(2544)); ar.userData.ammo = 2544;      // nocked while you draw (Combat._bowString)
+  { ar.scale.multiplyScalar(BOW_SCALE); ar.visible = false; hb.add(ar); hb.userData.arrow = ar; hb.userData.arrowHalf = 0.35 * BOW_SCALE; }
   if (!stringMesh) return hb;      // the string is part of the model: it stays straight (a second, drawn string would show twice)
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
   const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf0e8d0, visible: false }));
@@ -61316,9 +61425,9 @@ function setFpWeapon(w) {
   if (fpView && fpView.id === id) return;
   if (fpView) { fpScene.remove(fpView.obj); fpView = null; }
   if (!id) return;
-  const xb = isCrossbow(w), m = (rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
+  const xb = isCrossbow(w), m = (rangedKind(w) ? rangedLib().model(w.name, xb) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
   if (!m) return;
-  const hb = heldBow(m, xb), C = xb ? FPV.xbow : FPV.bow;
+  const hb = heldBow(m, xb, true), C = xb ? FPV.xbow : FPV.bow;
   if (xb) hb.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // its front (+z) away from you (-z)
   else {
     // the bow's own frame: +x toward the target, +z along the limbs: target ahead (-z), limbs up, canted a little
@@ -61394,7 +61503,7 @@ function drawFpView() {
   renderer.render(fpScene, camera);
   renderer.autoClear = ac;
 }
-// F63 (CM picked it from server/handoff/F58.md; Claude's choice, CM can still change it): in first person your sword, axe, club, spear,
+// F63 (CM: the sword and shield look fine in front of you; the hands are the character's own since v0.7.488): in first person your sword, axe, club, spear,
 // star, wand, rod, tool, shield, spellbook or torch is held up in front of you as well, the way the bow above is: a second copy drawn after
 // the world, the weapon low on the right, the other hand low on the left. The crosshair stays free while you stand. Only what you
 // see: blows, reach and timing come from the same moves as ever (combat.cur), and this follows their clock.
@@ -61713,7 +61822,7 @@ function demonShieldModel() {
   return g;
 }
 // in the off hand: the socket's way round (its top is -Y while the arm hangs, its face +Z)
-function heldDemonShield() { const o = new THREE.Group(), m = demonShieldModel(); m.rotation.z = Math.PI; o.add(m); return o; }
+function heldDemonShield() { const o = new THREE.Group(), m = worn1('demon shield', demonShieldModel); m.rotation.z = Math.PI; o.add(m); return o; }
 // v0.7.283 (L: "clean up the shield models a bit so they match the rest of everything"): the shared scanned shield models
 // (shield_neutral / _rare / _legendary, recoloured per shield) were grainy and noisy next to the smooth, rounded characters.
 // Every shield except the demon shield (its own model) and the spellbooks is now built here, smooth and rounded like the rest
@@ -62367,7 +62476,7 @@ function fireBlade(model) {
 // around you most of the picture's pieces. Now one for each look, joined once and shared by everyone who wears that one.
 function worn1(key, make) {
   let o = WORN.get(key);
-  if (!o) { if (WORN.size > 60) WORN.clear(); const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
+  if (!o) { const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
   const c = o.clone(true), from = []; o.traverse((m) => from.push(m));
   c.traverse((m) => {   // its own materials: being invisible or in disguise changes them
     m.onBeforeRender = from.shift().onBeforeRender;   // L71: a copy leaves it behind, and the lantern on a pack stopped flickering
@@ -62828,7 +62937,8 @@ function makeRangedLib(THREE, kit) {
     both((s) => { b.rod([[0, y, z], [s * half * 0.45, y, z - back * 0.12], [s * half * 0.85, y, z - back * 0.6], [s * half, y, z - back]], r, p, { n: 24, s: 10, f: (t) => 1.15 - 0.55 * t, ...o.rod });
       b.ball([s * half, y, z - back], r * 0.95, tip, [1, 1, 1], 10); b.rod([[s * half, y, z - back], [s * 0.012, y + 0.014, 0.19]], 0.0035, wd(c), { s: 5, n: 2 }); });
     b.box([0, y - 0.008, z], [0.072, 0.066, 0.05], o.lash || DARK, 0.01); };
-  const bolt = (b, p = STEEL, f = wd(0xb03a2a), sh = wd(0x9a6a3c)) => { const y = 0.05; b.rod([[0, y, 0.19], [0, y, 0.62]], 0.0075, sh, { s: 6, n: 2 }); b.spike([0, y, 0.61], [0, 0, 1], 0.017, 0.06, p, 4); both((s) => b.box([s * 0.012, y + 0.004, 0.225], [0.018, 0.003, 0.06], f, 0.001)); };
+  let bare = false;   // true: without its bolt, for the one you hold (main.js puts the bolt you have loaded there)
+  const bolt = (b, p = STEEL, f = wd(0xb03a2a), sh = wd(0x9a6a3c)) => { if (bare) { bare = 'yes'; return; } const y = 0.05; b.rod([[0, y, 0.19], [0, y, 0.62]], 0.0075, sh, { s: 6, n: 2 }); b.spike([0, y, 0.61], [0, 0, 1], 0.017, 0.06, p, 4); both((s) => b.box([s * 0.012, y + 0.004, 0.225], [0.018, 0.003, 0.06], f, 0.001)); };
   const stirrup = (b, p, z = 0.6) => b.rod([[-0.03, 0, z - 0.02], [-0.038, 0, z + 0.04], [0, 0, z + 0.075], [0.038, 0, z + 0.04], [0.03, 0, z - 0.02]], 0.007, p, { s: 6 });
 
   // ---- spears: the shaft from z0 to z1, a wrap where the hand is
@@ -62964,13 +63074,14 @@ function makeRangedLib(THREE, kit) {
     has: (name) => clean(name) in W,
     kind: (name) => KIND[clean(name)] || '',   // bow, xbow (also those not called a crossbow), spear, small, wand, rod or book
     names: () => Object.keys(W),
-    model(name) {
+    model(name, noBolt) {
       const n = clean(name); if (!(n in W)) return null;
-      if (!made.has(n)) { const b = bench(null); W[n](b); const g = b.done();
+      const key = noBolt ? n + ' bare' : n;
+      if (!made.has(key)) { const b = bench(null); bare = !!noBolt; W[n](b); const g = b.done(); g.userData.bare = bare === 'yes'; bare = false;
         if (b.cord) { const { x, z, c } = b.cord, s = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, z * 2, 6).rotateX(PI / 2).translate(x, 0, 0), cordMat(c)); s.name = 'bowstring'; g.add(s); }
-        made.set(n, g); }
-      const g = new THREE.Group(); for (const m of made.get(n).children) { const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name; c.castShadow = true; g.add(c); }
-      g.userData.ownWeapon = n; return g;
+        made.set(key, g); }
+      const g = new THREE.Group(); for (const m of made.get(key).children) { const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name; c.castShadow = true; g.add(c); }
+      g.userData.ownWeapon = n; if (made.get(key).userData.bare) g.userData.bare = true; return g;
     },
   };
 }
@@ -63647,11 +63758,61 @@ function makeThingLib(THREE, kit, shapes) {
   T[40042] = { pose: 'thing', b: (b) => b.put(new THREE.Matrix4().makeRotationY(PI), () => { const N = 9, F = (k, y) => Array.from({ length: N * 2 + 1 }, (_, i) => { const a = PI * (0.1 + 0.8 * (i / (N * 2))), o = i % 2 ? 0 : 1; return V(cos(a) * k * (0.1 + o * 0.006), y + o * 0.0075 * min(1, k * 1.6), 0.07 - sin(a) * k * (0.134 + o * 0.008)); }), R = [F(1, 0.004), F(0.82, 0.032), F(0.52, 0.045), F(0.12, 0.028)], p = [0xf8f0dc, 0xe6cda6, 0xf8f0dc]; for (let i = 0; i < 3; i++) b.band(R[i], R[i + 1], wd(p[i]), V(0, 1, 0));
     b.band(R[0], R[0].map((v) => V(v.x, 0, v.z)), wd(0xd8b88c), (u) => V(u.x, 0, u.z - 0.07)); plate(b, [[-0.05, 0.034], [0, 0.026], [0.05, 0.034], [0.044, 0.07], [-0.044, 0.07]], 0.014, wd(0xe6cda6), [0, 0.012, 0]); b.ball([0, 0.021, 0.058], 0.018, wd(0xd8b88c), [1.3, 0.9, 1], 8); }) };
 
+  // ================================================ F64: arrows and bolts, each with its own head and feathers.
+  // The point to +Z, the middle at the origin; an arrow is 0.7 m long, a bolt 0.44 and stouter
+  const shot = (o) => ({ pose: 'blade', shot: true, b: (b, short) => {   // short: for its picture, or you'd see only the shaft
+    const B = !!o.bolt, H = short ? (B ? 0.145 : 0.17) : B ? 0.22 : 0.35, r = (B ? 0.0085 : short ? 0.0078 : 0.0068) * (o.r || 1), hl = o.hl || (B ? 0.075 : 0.09), z1 = H - hl, [wood, wrap] = [wd(o.wood || 0xb98a54), wd(o.wrap || 0x5b3a22)];
+    b.lathe([[0, -H], [r * 1.25, -H], [r * 1.25, -H + 0.016], [r, -H + 0.02], [r, z1]], o.shaft || wood, { hard: true, s: 6 });
+    b.lathe([[r * 1.05, z1 - 0.03], [r * 1.5, z1 - 0.024], [r * 1.5, z1 - 0.006], [r * 1.05, z1]], o.band || wrap, { hard: true, s: 6 });
+    // the feathers: [along from the nock 0..1, out 0..1] round each one; `c` one colour for each, `t` the colour of its tip
+    const F = o.f || {}, L = min(F.len || (B ? 0.1 : 0.135), short ? 0.115 : 1), W = F.w || (B ? 0.028 : 0.031), z0 = -H + 0.022, P = F.shape || [[0, 0.75], [0.12, 1], [0.6, 0.85], [1, 0]], n = B ? 3 : F.n || 3;
+    for (let i = 0; i < n; i++) {
+      const a = B ? [PI, 0, PI / 2][i] : 0.35 + (i / n) * TAU, tw = F.twist || 0, at = (t, u) => { const q = a + tw * t; return V(cos(q) * (r * 0.8 + W * u), sin(q) * (r * 0.8 + W * u), z0 + t * L); }, C = F.c[i % F.c.length];
+      for (let k = 0; k < P.length - 1; k++) { const [t0, u0] = P[k], [t1, u1] = P[k + 1], out = V(-sin(a), cos(a), 0), p = F.t && k % 2 === (F.odd || 0) ? F.t : C;
+        for (const s of [1, -1]) b.band([at(t0, 0), at(t1, 0)], [at(t0, u0), at(t1, u1)], p, out.clone().multiplyScalar(s)); }
+    }
+    o.head(b, z1, hl, H, r);
+  } });
+  // heads: a flat leaf with a ridge, a square needle, a cluster of crystals
+  const broad = (b, z, l, w, p, th = 0.3) => b.at([0, 0, z], [0, 0, 1], () => b.lathe([[0.007, 0], [w, l * 0.24], [w * 0.62, l * 0.6], [0, l]], p, { hard: true, s: 4, sc: [1, th, 1] }));
+  const barbs = (b, z, w, l, p) => both((s) => b.at([s * w * 0.45, 0, z], [s * 0.45, 0, -1], () => b.lathe([[w * 0.32, 0], [0, l]], p, { hard: true, s: 4, sc: [1, 0.4, 1] })));
+  const needle = (b, z, l, w, p) => b.lathe([[0.006, z], [w, z + l * 0.12], [w * 0.75, z + l * 0.5], [0, z + l]], p, { hard: true, s: 4 });
+  const drop = (b, at, k, p) => b.at(at, [0, 0, -1], () => b.lathe([[0, -k * 0.9], [k * 0.8, 0], [0, k * 2.2]], p, { hard: true, s: 6 }));
+  const zig = [[-0.1, -0.5], [0.34, -0.02], [0.06, 0.02], [0.2, 0.5], [-0.34, 0.06], [-0.04, 0.0]];
+  const horn4 = (b, pts, r, p) => b.rod(pts, r, p, { n: 5, s: 5, f: (t) => 1.05 - t });
+  const VENOM = gl(0x58d42a), FIRE = gl(0xff7a1a), HOT = gl(0xffd24a), ZAP = gl(0xffe64a), FROST = gl(0x9fe2ff), SNOW = wd(0xeef8ff), QUILL = wd(0xf3efe4);
+  const kinds = {
+    plain: (B) => ({ f: { c: B ? [wd(0xa8693a), wd(0x7d4a26)] : [wd(0xd8432f), QUILL, QUILL] }, head: (b, z, l) => B ? needle(b, z, l, 0.017, st(0xaab3c0)) : broad(b, z, l, 0.025, st(0xc3ccd8)) }),
+    venom: () => ({ wood: 0x5d5a34, wrap: 0x2c3a1c, f: { c: [VENOM, wd(0x3f7a2a), wd(0x3f7a2a)], t: wd(0x2a5420) }, head: (b, z, l) => { broad(b, z, l * 0.7, 0.026, st(0x47553c), 0.45); broad(b, z + l * 0.34, l * 0.66, 0.021, VENOM, 0.62); both((s) => drop(b, [s * 0.021, 0, z + 0.004], 0.007, VENOM)); drop(b, [0, 0.011, z + 0.012], 0.006, VENOM); } }),
+    blast: () => ({ wood: 0x6b4a34, band: st(0xd9a03a), f: { c: [wd(0xe8621c), wd(0x2b2624), wd(0x2b2624)] }, head: (b, z, l) => { const m = z + l * 0.42; b.ball([0, 0, m], 0.029, wd(0xc62f22), [1, 1, 1], 9); for (const q of [-0.012, 0.012]) b.lathe([[0.027, m + q - 0.004], [0.031, m + q], [0.027, m + q + 0.004]], st(0xe0ad42), { hard: true, s: 9 }); b.spike([0, 0, m + 0.024], [0, 0, 1], 0.012, l * 0.58 - 0.024, st(0x4a4d55), 4); b.rod([[0.012, 0.02, m - 0.014], [0.026, 0.03, m - 0.03], [0.022, 0.036, m - 0.046]], 0.003, wd(0xd8c8a0), { n: 3, s: 4 }); b.stone([0.022, 0.037, m - 0.05], 0.008, HOT); } }),
+    hawkeye: () => ({ wood: 0xd9b67c, band: st(0xf0b83a), f: { c: [wd(0xf1e2c0)], t: wd(0x6b4423), len: 0, shape: [[0, 0.9], [0.18, 1], [0.36, 0.98], [0.54, 0.9], [0.74, 0.7], [1, 0]] }, head: (b, z, l) => { broad(b, z, l, 0.017, st(0xf0b83a), 0.5); b.lathe([[0.007, z - 0.004], [0.014, z + 0.002], [0.007, z + 0.008]], st(0xffe08a), { hard: true, s: 6 }); b.gems(0, z + l * 0.26, 0.006, gl(0x2fb8e8), 0.008); } }),
+    storm: () => ({ wood: 0x4a4270, band: st(0xc9cfe0), f: { c: [ZAP, wd(0x6a3fc0), wd(0x6a3fc0)], shape: [[0, 0.6], [0.2, 1], [0.32, 0.55], [0.55, 0.9], [0.68, 0.4], [1, 0]] }, head: (b, z, l) => { b.put(new THREE.Matrix4().makeTranslation(0, 0, z + l * 0.5).multiply(new THREE.Matrix4().makeRotationX(PI / 2)), () => cut(b, [0, 0, 0], [0, 0, 1], zig.map(([x, y]) => [x * 0.085, y * l * 1.02]), 0.012, ZAP, 0.002)); b.stone([0, 0, z + 0.004], 0.013, gl(0x8a5cff)); } }),
+    rime: () => ({ wood: 0x9fb9cc, band: FROST, f: { c: [gl(0x5fb8f0), SNOW, SNOW] }, head: (b, z, l) => { b.shard([0, 0, z - 0.006], [0, 0, 1], 0.017, l + 0.006, FROST, 6); both((s) => b.shard([s * 0.006, 0, z], [s * 0.75, 0, 1], 0.01, l * 0.55, gl(0xd6f4ff), 5)); b.shard([0, 0.006, z], [0, 0.8, 1], 0.008, l * 0.42, gl(0x5fb8f0), 5); } }),
+    ember: () => ({ wood: 0x4b3328, band: wd(0x1e1a18), f: { c: [HOT, wd(0xd8401c), wd(0xd8401c)], t: FIRE, odd: 1 }, head: (b, z, l) => { broad(b, z, l, 0.024, wd(0x2a2322), 0.55); b.gems(0, z + l * 0.3, 0.012, FIRE, 0.008); both((s) => { lf(b, [s * 0.012, 0, z + 0.022], [s * 0.6, 0, -1], 0.042, FIRE, 0.22, 0.6); lf(b, [s * 0.005, 0.008, z + 0.016], [s * 0.25, 0.3, -1], 0.03, HOT, 0.24, 0.6); }); } }),
+    thorn: () => ({ wood: 0x6d5a30, band: wd(0x4f8a34), f: { c: [wd(0x7cc24a), wd(0x4a9436), wd(0x4a9436)], shape: [[0, 0], [0.3, 1], [0.65, 0.8], [1, 0]] }, head: (b, z, l, H) => { b.rod([[0, 0, z - 0.004], [0.004, 0, z + l * 0.4], [0, 0, z + l]], 0.016, wd(0x8a5a2c), { n: 4, s: 5, f: (t) => 1.02 - t }); for (let i = 0; i < 6; i++) { const a = i * 2.2, q = z + l * 0.35 - i * 0.034; b.spike([cos(a) * 0.006, sin(a) * 0.006, q], [cos(a), sin(a), -0.35], 0.006, 0.024, wd(0xa8743a), 4); } } }),
+  };
+  const both2 = (a, c, k) => { T[a] = shot({ ...kinds[k](false) }); T[c] = shot({ ...kinds[k](true), bolt: true }); };
+  both2(2544, 2543, 'plain'); both2(2545, 90801, 'venom'); both2(2546, 90802, 'blast'); both2(7364, 90803, 'hawkeye'); both2(7838, 90804, 'storm'); both2(7839, 90805, 'rime'); both2(7840, 90806, 'ember'); both2(7850, 90807, 'thorn');
+  // obsidian: a big flaked black glass head. bonespur: a claw. blight: rotten, with blisters. quartz: a clear crystal
+  T[7365] = shot({ wood: 0x3a3436, wrap: 0xb02a2a, hl: 0.11, f: { c: [wd(0xb02a2a), wd(0x3d3b45), wd(0x3d3b45)] }, head: (b, z, l) => { broad(b, z, l, 0.036, st(0x241f30), 0.34); barbs(b, z + l * 0.24, 0.034, 0.03, st(0x4a4066)); b.gems(0.008, z + l * 0.34, 0.009, st(0x7a6ca6), 0.007); } });
+  T[15648] = shot({ wood: 0xd8c9a2, wrap: 0x7a3428, hl: 0.1, f: { c: [wd(0x8c3b2c), wd(0xcdbd98), wd(0xcdbd98)], shape: [[0, 0.5], [0.15, 1], [0.3, 0.6], [0.45, 0.95], [0.6, 0.45], [0.8, 0.6], [1, 0]] }, head: (b, z, l) => { b.rod([[0, 0, z - 0.004], [0.014, 0, z + l * 0.35], [0.012, 0, z + l * 0.7], [-0.012, 0, z + l]], 0.017, wd(0xf0e6cc), { n: 6, s: 6, f: (t) => 1.05 - t }); b.ball([-0.006, 0, z + 0.004], 0.014, wd(0xd9caa4), [1, 1, 0.8], 7); b.spike([-0.01, 0, z + 0.014], [-1, 0, -0.5], 0.008, 0.028, wd(0xf0e6cc), 5); } });
+  T[18437] = shot({ wood: 0x4a4038, wrap: 0x6a2f6e, hl: 0.1, f: { c: [wd(0x8a4a9a), wd(0x5c5a34), wd(0x5c5a34)], shape: [[0, 0.4], [0.12, 0.95], [0.26, 0.3], [0.42, 1], [0.56, 0.35], [0.74, 0.7], [1, 0]] }, head: (b, z, l) => { broad(b, z, l, 0.03, st(0x5a4a5e), 0.5); barbs(b, z + l * 0.22, 0.03, 0.036, st(0x6a5a3c)); [[0.012, 0.3], [-0.01, 0.42], [0.002, 0.58], [-0.016, 0.2]].forEach(([x, t], i) => b.stone([x, 0.009 - t * 0.004, z + l * t], 0.0085 - i * 0.001, gl(i % 2 ? 0xc86ae0 : 0xb4d83a))); } });
+  T[18304] = shot({ shaft: st(0xd4dbe6), band: st(0xf0b83a), hl: 0.12, f: { c: [gl(0xf07ac0), SNOW, SNOW] }, head: (b, z, l) => { b.shard([0, 0, z - 0.004], [0, 0, 1], 0.023, l + 0.004, gl(0xf6dcf6), 6); both((s) => b.shard([s * 0.008, 0, z - 0.002], [s * 0.6, 0, 1], 0.012, l * 0.48, gl(0xf09ad6), 6)); b.shard([0, 0.01, z], [0, 0.55, 1], 0.009, l * 0.4, gl(0xc8b0ff), 6); } });
+  // the bolts that have no arrow like them
+  const own = (o) => shot({ ...o, bolt: true });
+  T[18303] = own({ wood: 0xc9a873, band: st(0x9fb0b8), f: { c: [wd(0x8fd8cc), wd(0xe8f4f0)] }, head: (b, z, l) => { b.shard([0, 0, z - 0.004], [0, 0, 1], 0.019, l + 0.004, gl(0x7fd8cc), 4); b.shard([0, 0.004, z + 0.004], [0, 0.05, 1], 0.011, l * 0.72, gl(0xe4fffa), 4); } });
+  T[15649] = own({ wood: 0x3d6e8e, band: st(0xe8edf4), f: { c: [wd(0x37b0d8), wd(0xf2f6f8), wd(0xf2f6f8)], twist: 1.5, len: 0.13, shape: [[0, 0.8], [0.2, 1], [0.4, 1], [0.6, 0.85], [0.8, 0.55], [1, 0]] }, head: (b, z, l) => { needle(b, z, l, 0.016, st(0xb8c6d8)); b.rod(Array.from({ length: 9 }, (_, i) => { const t = i / 8, a = t * TAU * 1.5; return [cos(a) * 0.0105, sin(a) * 0.0105, z - 0.03 - t * 0.09]; }), 0.003, wd(0xf2f6f8), { n: 14, s: 3 }); } });
+  T[18436] = own({ wood: 0x5a4a3e, band: st(0xc08a3c), hl: 0.1, f: { c: [wd(0xc87f2c), wd(0x5e6670)] }, head: (b, z, l) => { b.lathe([[0.012, z], [0.014, z + 0.01], [0, z + l]], st(0x8d97a4), { hard: true, s: 6 }); b.rod(Array.from({ length: 19 }, (_, i) => { const t = i / 18, a = t * TAU * 3, q = 0.0185 * (1 - t * 0.92); return [cos(a) * q, sin(a) * q, z + 0.004 + t * l * 0.9]; }), 0.0042, st(0xe6ebf2), { n: 26, s: 4, f: (t) => 1.1 - t * 0.7 }); } });
+  T[18435] = own({ shaft: st(0xe4e8f0), band: st(0xf0b83a), hl: 0.1, f: { c: [wd(0xe83a4a), wd(0x35b04a), wd(0x3a7ae8)], t: wd(0xf6c832) }, head: (b, z, l) => { const C = [0xf0445a, 0xff9a2a, 0xffe04a, 0x52d860, 0x44a8ff, 0xa86aff], R = [0.008, 0.021, 0.0185, 0.0145, 0.0105, 0.006, 0], Z = [0, 0.2, 0.36, 0.52, 0.68, 0.84, 1]; C.forEach((c, i) => b.lathe([[R[i], z + Z[i] * l], [R[i + 1], z + Z[i + 1] * l]], gl(c), { hard: true, s: 5 })); } });
+  T[6529] = own({ shaft: st(0x2c2629), band: FIRE, r: 1.15, hl: 0.1, f: { c: [FIRE, wd(0x8e1518), wd(0x8e1518)], shape: [[0, 1], [0.18, 0.55], [0.36, 0.95], [0.55, 0.45], [0.75, 0.6], [1, 0]] }, head: (b, z, l) => { broad(b, z, l, 0.024, st(0x3a2a2e), 0.75); b.gems(0, z + l * 0.32, 0.013, FIRE, 0.012); b.gems(0, z + l * 0.55, 0.008, HOT, 0.007); both((s) => horn4(b, [[s * 0.012, 0, z + 0.012], [s * 0.034, 0, z + 0.014], [s * 0.036, 0, z + 0.05]], 0.008, st(0xb02020))); } });
+  T[7363] = own({ wood: 0x8a8f98, band: st(0x4a5260), hl: 0.13, f: { c: [wd(0x3a5a8e), wd(0xaeb8c6)], len: 0.085 }, head: (b, z, l) => { needle(b, z, l, 0.0115, st(0xdfe6ef)); b.box([0, 0, z + 0.004], [0.024, 0.024, 0.01], st(0x4a5260), 0.002); } });
+  T[2547] = own({ wood: 0x4e3524, band: st(0x6a717c), r: 1.3, hl: 0.08, f: { c: [wd(0x3b3f47), wd(0x8a2f24)], w: 0.03 }, head: (b, z, l) => { b.lathe([[0.012, z], [0.03, z + 0.012], [0.03, z + 0.052], [0.02, z + 0.062], [0, z + 0.062]], st(0x737b88), { hard: true, s: 6 }); b.lathe([[0.03, z + 0.024], [0.034, z + 0.027], [0.034, z + 0.037], [0.03, z + 0.04]], st(0xc08a3c), { hard: true, s: 6 }); b.spike([0, 0, z + 0.058], [0, 0, 1], 0.013, l - 0.058, st(0xc3ccd8), 4); } });
+
   const cache = new Map();
   /** a new Group with the thing's own model (its shapes and materials shared with every other one of its kind) */
   function model(id) { if (!T[id]) return null; if (!cache.has(id)) { const b = bench(); T[id].b(b); const g = b.done(); delete g.userData.headY; cache.set(id, g); } return cache.get(id).clone(); }
   /** the same for its picture: posed */
-  function icon(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
+  function icon(id) { let m = null; if (T[id] && T[id].shot) { const b = bench(); T[id].b(b, true); m = b.done(); } else m = model(id); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
   /** lying on the ground (or standing on it) */
   function ground(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); if (T[id].stand) m.rotation.x = -PI / 2; if (T[id].pose === 'axehead' && id !== 40062) m.rotation.z = PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.005; return g; }
   return { model, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number) };
@@ -63678,13 +63839,13 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
       : t === 'distance' ? (isCrossbow(w) ? GEAR.crossbow : isBow(w) ? GEAR.bow : GEAR.spear)
       : /rod/.test(w.name) ? () => GEAR.rod(el) : () => GEAR.wand(el);
     // the uploaded weapon models when they're loaded (orc blades, tools pack bow, spears, knives); else the built-in ones
-    const m = w.id === SMALL_STONE ? handStone() : w.id === SNOWBALL ? handStone(true) : hasMelee(w) ? meleeLib().model(w.name) : rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w)) || make();   // v0.7.145: a small stone in the hand (v0.7.315: or a snowball)
+    const m = w.id === SMALL_STONE ? handStone() : w.id === SNOWBALL ? handStone(true) : hasMelee(w) ? meleeLib().model(w.name) : rangedKind(w) ? rangedLib().model(w.name, fight === combat && isCrossbow(w)) : gearArt(w, weaponArt(w)) || make();   // v0.7.145: a small stone in the hand (v0.7.315: or a snowball)
     // v0.7.182 (distance): a bow goes in the left hand, sized to you, and the combat view holds and draws it
     if (fight && isBow(w)) {
-      const xb = isCrossbow(w), hb = heldBow(m, xb);
+      const xb = isCrossbow(w), hb = heldBow(m, xb, fight === combat);
       rig.attach(xb ? 'main_hand' : 'off_hand', hb);
       fight.bowObj = hb;
-      if (fight === combat) try { setFpWeapon(w); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
+      if (fight === combat) try { setFpWeapon(w); nockLoaded(); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
     } else rig.attach('main_hand', m && FLAMING.test(w.name) ? fireBlade(m) : m);
     // Fred's Claude (M121): a wand or rod: the combat view casts with it (its own pose, the charge at its tip)
     if (fight && t === 'wand') { fight.castObj = m; fight.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; fight.castEl = el; }
@@ -64862,8 +65023,6 @@ function shotRange(move) {
   const r = ((w && w.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
   return move.shot === 'bow' && ammoKindOf(w) === 'arrow' ? r * BOW_REACH : r;   // v0.7.347: bows reach much farther
 }
-// v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
-const BOW_REACH = 3;
 function shotCooldown(move) {
   const w = inv.equipped('weapon'), xb = isCrossbow(w);
   if (move.shot === 'bow') return move.heavy ? SHOTS.bow.heavyCd : xb ? SHOTS.bow.xbowCd : SHOTS.bow.cd;
@@ -64877,7 +65036,8 @@ function fireShot(move) {
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false)) : null;   // L78: a wand, stone or snowball at another player too
-  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range, true));
+  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : move.shot === 'wand' ? magicTarget(range, true) : spellTarget(range, true));
+  if (move.shot === 'wand' && target && !boltReaches(target)) { inTheWay(); fighter.shotReady = 0; return; }
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
   let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
   // v0.7.347 (CM: "you should be able to shoot the bow at whatever you want not just creatures"): no creature, so the arrow
@@ -64916,7 +65076,7 @@ function fireShot(move) {
       if (move.heavy) {
         spellFx.burst(to, el, 30, 1.3, wst);
         // the charged pulse splashes onto creatures right next to the target
-        for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
+        for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea && Math.abs(c.y - target.y) < 3 && blastReaches(c, target)) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
       }
     } : null, (move.heavy ? 16 : 20) * flyK, { style: wst, heavy: !!move.heavy });
     rig.kick(move.heavy ? 0.14 : 0.06);
@@ -65011,8 +65171,7 @@ function fireShot(move) {
     if (fpView) fpView.kick = 1;
     return;
   }
-  const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : makeArt('arrow');
-  if (proj && xb) proj.scale.setScalar(0.6);                                    // bolts are short arrows
+  const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : ammoMesh(ammo && ammo.id);
   const el = ammo && ammo.el ? ammo.el : ammo && ammo.fx === 'venom' ? 'earth' : ammo && ammo.fx === 'blast' ? 'fire' : 'physical';
   const launch = (move.shot === 'bow' && bowNock()) || handPos();
   spellFx.missile(launch, aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move, launch) : ammo ? () => { shotAtNothing(move.id); arrowLands(ammo, aim, aim.clone().sub(launch), 'stick'); } : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
@@ -65056,15 +65215,8 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
 const ARROW = { keep: 0.8, bury: 0.3, inCreature: 10 };
 const _az = new THREE.Vector3(0, 0, 1);
 // the arrow (or bolt) model, point to +Z, its middle at the origin; userData.half = half its length
-let arrowArt = null;   // L64: its six pieces have three looks; joined once, all arrows share it
 function stuckArrowMesh(ammo) {
-  if (!arrowArt) { const a = makeArt('arrow'); if (!a) return null; arrowArt = joinWorn(a, true); }
-  const art = arrowArt.clone(true);
-  if (ammo.ammo === 'bolt') art.scale.setScalar(0.6);   // bolts are short arrows (as in flight)
-  const g = new THREE.Group(); g.add(art); g.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(art), c = b.getCenter(new THREE.Vector3());
-  art.position.sub(c); g.userData.half = Math.max(0.05, (b.max.z - b.min.z) / 2);
-  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  const m = ammoMesh(ammo.id), g = new THREE.Group(); g.add(m); g.userData.half = ammo.ammo === 'bolt' ? 0.22 : 0.35;
   return g;
 }
 const arrowKept = (ammo) => !!ammo && ammo.fx !== 'blast' && Math.random() < ARROW.keep;
@@ -65177,9 +65329,9 @@ function crosshair(max = ARROW_FLY.far) {
   return { point, creature };
 }
 function launchArrow(from, v, g, ammo, phys, elem, move, xb, how = {}) {
-  const mesh = makeArt('arrow');
-  if (mesh) { if (xb) mesh.scale.setScalar(0.6); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(_az, v.clone().normalize()); scene.add(mesh); }
-  net.shows(xb ? 'bolt' : 'arrow', from, v, g);
+  const mesh = ammoMesh(ammo.id);
+  if (mesh) { mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(_az, v.clone().normalize()); scene.add(mesh); }
+  net.shows((xb ? 'bolt:' : 'arrow:') + ammo.id, from, v, g);
   flyingArrows.push({ mesh, p: from.clone(), v: v.clone(), g, t: 0, ammo, phys, elem, move, from: from.clone(), shot: ONLINE ? { kind: 'ranged', move: move.id, flies: true, ...how } : null });
   sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: xb ? 0.45 : 0.35, rate: xb ? 1.3 : 1.5 });
 }
@@ -65190,7 +65342,7 @@ function shotMesh(look) {
   const [kind, id] = look.split(':'), S = spellFx;
   if (kind === 'rune') { const st = runeStone(id); if (st) st.scale.setScalar(1.3); return st || null; }
   if (kind === 'art') return spearMesh(null, id);
-  if (kind === 'arrow' || kind === 'bolt') { const m = makeArt('arrow'); if (m && kind === 'bolt') m.scale.setScalar(0.6); return m; }
+  if (kind === 'arrow' || kind === 'bolt') return ammoMesh(+id || (kind === 'bolt' ? 2543 : 2544));
   if (kind === 'stone') return smallStoneMesh(1.4);
   if (kind === 'snowball') return snowballMesh(1.6);
   const m = kind === 'air' ? S.airSlashObj() : kind === 'spirit' || kind === 'spirit2' ? S.spearObj(kind === 'spirit2') : kind === 'holy' ? S.holyObj() : ['sword', 'axe', 'club'].includes(kind) ? S.swordObj(kind) : null;
