@@ -380,8 +380,8 @@ const startPiece = (ctx) => {
   ctx.on('player:leave', (session) => {
     const S = states.get(session);
     if (!S) return;
-    leave(ctx, session, S);
-    S.held.clear();
+    // the server stops: as when it dies, what the raiders carry stays in `held`, and is back in the chest next time (L62)
+    if (!ctx.stopping) { leave(ctx, session, S); S.held.clear(); }
     try { persist(ctx, session, S); } catch (e) { ctx.log.error('raids: saving on leave', e); }
     states.delete(session);
   });

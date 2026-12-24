@@ -95,6 +95,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
 
   let stopping = null;
   const stop = (message = 'The server is shutting down.') => (stopping ??= (async () => {
+    ctx.stopping = true;   // nobody chose to leave now (raids.mjs)
     tick.stop();
     clearInterval(saver);
     const closed = new Promise((r) => web.close(r)); // no new requests

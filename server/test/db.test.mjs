@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openDb, start, stop, LATEST } from '../src/db/index.mjs';
+import { FLUSH_MS, openDb, start, stop, LATEST } from '../src/db/index.mjs';
 
 const tmp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'll-db-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
 const mem = (t) => { const db = openDb(':memory:'); t.after(() => db.close()); return db; };
@@ -234,4 +234,33 @@ test('a transaction inside another: when only the inner one fails, only that is 
   assert.throws(() => db.transaction(() => { db.transaction(() => db.kv.set('third', 1)); throw new Error('no'); }), /no/);
   assert.equal(db.kv.get('third'), null);
   return db.close();
+});
+
+test('what was saved goes to the disk within a second or so, and the game does not wait for it (L62)', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-disk-')), file = path.join(dir, 'world.db'), { open } = fs.promises, synced = [];
+  // a disk that takes its time, and says what it had to write
+  fs.promises.open = async (name, how) => {
+    const f = await open(name, how), { sync } = f;
+    f.sync = async () => { const had = fs.readFileSync(name); await new Promise((r) => setTimeout(r, 300)); await sync.call(f); synced.push({ name, how, had }); };
+    return f;
+  };
+  t.after(() => { fs.promises.open = open; fs.rmSync(dir, { recursive: true, force: true }); });
+  const db = openDb(file), until = async (fn) => { for (let i = 0; i < 300; i++) { if (fn()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened'); };
+  db.kv.set('gold', 'the first thing saved');
+  const from = Date.now();
+  await until(() => synced.length);
+  assert.ok(Date.now() - from < FLUSH_MS + 1500, `${Date.now() - from} ms`);
+  assert.deepEqual([synced[0].name, synced[0].how], [`${file}-wal`, 'r+']);
+  assert.ok(synced[0].had.includes('the first thing saved'));
+  await new Promise((r) => setTimeout(r, FLUSH_MS * 1.6));
+  assert.equal(synced.length, 1, 'nothing new, nothing to do');
+  // saved while the disk is still busy: that goes with the next one
+  const busy = db.flush();
+  db.kv.set('gold', 'second'); const going = db.flush();
+  const t0 = performance.now(); db.kv.set('gold', 'the third thing saved'); assert.ok(performance.now() - t0 < 200, 'a save does not wait for the disk');
+  await Promise.all([busy, going]);
+  await until(() => synced.some((s) => s.had.includes('the third thing saved')));
+  db.kv.set('gold', 'the last'); void db.flush();
+  await db.close();
+  assert.deepEqual(fs.readdirSync(dir), ['world.db'], 'closed for good: SQLite could tidy up');
 });

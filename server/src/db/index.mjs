@@ -8,7 +8,7 @@
 //   ctx.db.sleepers     put, get, forArea, remove
 //   ctx.db.kv           get, set, remove          (values are stored as JSON)
 //   ctx.db.audit        add, recent, prune
-//   ctx.db.transaction(fn), ctx.db.backup(), ctx.db.backups(), ctx.db.restoreNext(copy), ctx.db.close()   (backups.mjs)
+//   ctx.db.transaction(fn), ctx.db.flush(), ctx.db.backup(), ctx.db.backups(), ctx.db.restoreNext(copy), ctx.db.close()   (backups.mjs)
 // Rows come back with camelCase names, and JSON columns already parsed. Times are unix ms.
 
 import crypto from 'node:crypto';
@@ -19,6 +19,9 @@ import { applyRestore, checkCopy, damage, isDamage, listBackups, newBackupPath, 
 import { MIGRATIONS } from './migrations.mjs';
 
 export const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
+
+/** A power cut takes at most what was saved this long before it, and a slow disk's moment. */
+export const FLUSH_MS = 1000;
 
 /** Thrown (as `err.code`) when a name is already used. */
 export const NAME_TAKEN = 'name_taken';
@@ -236,6 +239,29 @@ export function openDb(file, opts = {}) {
     prune(before) { return Number(q('DELETE FROM audit_log WHERE at < ?').run(before).changes); },
   };
 
+  // A server that dies keeps every save. When the computer itself loses its power, though, SQLite in this mode only has on the disk
+  // for sure what it wrote before it last tidied up, which can be a minute ago or more. So what was saved goes to the disk every
+  // second (L62). Not after each save (synchronous = FULL): the game would stand still for as long as the disk takes, many times a second.
+  let wal = null, flushing = null, flushed = 0, complained = false;
+  /** Everything saved so far goes to the disk, without the game waiting for it. Settles when it's there. */
+  function flush() {
+    if (inMemory || flushing || !sql.isOpen) return flushing ?? Promise.resolve();
+    const now = q('SELECT total_changes() AS n').get().n;
+    if (now === flushed) return Promise.resolve();
+    return flushing = (async () => {
+      try {
+        wal ??= await fs.promises.open(`${file}-wal`, 'r+');   // open for writing: Windows only flushes a file you may write to
+        await wal.sync();
+        flushed = now;
+      } catch (e) {
+        if (!complained) log?.warn(`What was saved could not be sent to the disk at once (${e.message}). After a power cut the last minute or so may be missing.`);
+        complained = true;
+      }
+    })().finally(() => { flushing = null; });
+  }
+  const flusher = inMemory ? null : setInterval(flush, FLUSH_MS);
+  flusher?.unref();
+
   let backingUp = null;
   /** Copy the database to backups/ next to it while it's running, then delete the old copies. Returns the copy's path. */
   function backup() {
@@ -255,10 +281,14 @@ export function openDb(file, opts = {}) {
 
   async function close() {
     if (backingUp) await backingUp.catch(() => {});
+    clearInterval(flusher);
+    await flushing;
+    await wal?.close();   // first: SQLite removes this file when it closes
+    wal = null;
     if (sql.isOpen) sql.close();
   }
 
-  return { file, accounts, sessions, characters, worldObjects, sleepers, kv, audit, transaction, backup, backups, restoreNext, close };
+  return { file, accounts, sessions, characters, worldObjects, sleepers, kv, audit, transaction, flush, backup, backups, restoreNext, close };
 }
 
 const positive = (v, fallback) => (Number(v) > 0 ? Number(v) : fallback);
