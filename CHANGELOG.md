@@ -5,6 +5,13 @@
 - **You sit down.** On a jet ski you sit on the saddle with your feet in the footwells and your hands on the bars; in the speedboat you sit at the wheel. Water skiers hold the rope handle, and the ski boat's driver sits at the wheel. Guns and the bat are put away while your hands are on the bars.
 - The jet ski and the speedboat are rebuilt with a real hull, saddle, cockpit, seats, windshield and outboard. They lean into turns, and the bars and the wheel turn.
 - Online, friends sit on the same models. A friend's speedboat used to sit about a metre too low.
+- Rollback revision: `f0c7faa`
+
+## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
+- When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
+- A sleeping bag comes down to the ground when the floor under it is smashed. (L51)
+- Server 0.0.159. Page and server belong together: the raid message has new parts.
+- Rollback revision: `5bae5e1`
 
 ## 2026-12-24 01:32 ET · Claude · GCA V1 v1.0.121: a home screen with your character, and game modes
 
