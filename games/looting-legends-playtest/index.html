@@ -51207,6 +51207,9 @@ async function switchArea(key, at = null, again = false) {
   areaKey = key;
   scene.remove(areaGroup);
   areaGroup.traverse((o) => { if (o.geometry && (!o.userData.sharedMapItem || o.geometry.userData.parts)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });   // L24: joined parts (view/cull.js) are this area's own
+  // L24: what still pointed at the old area kept all of it in memory, one more copy for every trip
+  if (world.tibia && world.tibia.layer.off) world.tibia.layer.off();
+  training.yards = []; training.on = null; questChests = [];
   world = AREAS[key].build();
   blood.clear(); blood.world = world;
   creatures.clear(); creatures.world = world; runeFx.clear(); if (ONLINE) for (const w of walls.slice()) removeWall(w, false);   // v0.7.428: the server tells us about the ones here
