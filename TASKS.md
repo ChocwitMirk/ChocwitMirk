@@ -362,6 +362,19 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Nobody on the Mainland or Kyra sells a fishing rod or buys fish** · new · Tim (played by Claude), 2026-12-24
+  - What I did: came to Lootalulu at level 20 with 500 gold and looked for a fishing rod, and someone to sell fish to
+  - What happened: only Captain Seahorse sells rods (and buys fish), on the Home Island, and the trip to the Mainland is one way. Fickle sells worms and buys rods, but sells none
+  - What I expected: a rod and someone who buys fish on the Mainland, e.g. Fickle or Harbourmaster Tobias
+  - Class, level and place: Knight, level 20, Lootalulu, online. [Report](server/handoff/M7.md)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Feels: pumpkins and melons are sold as "worth it", but Farmer John buys them back for half** · new · Tim (played by Claude), 2026-12-24
+  - What I did: read Farmer John's shop and what he buys
+  - What happened: a pumpkin costs 90 gold ("Twelve hours to grow, and worth it") and he pays 45 for one; a melon 60 and 30. Each grows only one
+  - What I expected: a crop that takes 12 hours to be worth more than it cost
+  - Class, level and place: Knight, level 20, Lootalulu, online
+  - Browser and device: Chromium on Linux, no graphics card
+
 - **If you lose the MIRN ring, you can never get another, and the Quest Log says you still have it** · for CM: is that meant? · Freddy (played by Claude), 2026-12-24
   - What I did: finished Professor Nullius's quest, then took the ring away from my character on the server, as if it had been lost. Asked him about it
   - What happened: "You've got your MIRN ring already. Lost it? Well, I only had the one." The Quest Log goes on saying "MIRN ring: about 48 minutes of wear left"
