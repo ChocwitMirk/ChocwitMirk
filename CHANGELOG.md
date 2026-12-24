@@ -1,3 +1,11 @@
+## 2026-12-24 01:05 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.458: playing together
+- In a crowded fight a living creature could vanish from the screen and go on biting. The page keeps 40 creatures, and now empty bodies go first, then the creature farthest away, and one that was put away comes back. (from F29, PR 680)
+- Online, others see you sneak, slide, flip, swim, glide, ride the mine cart and the turtle, fish, eat, drink and use tools. (L45, PR 681)
+- When several players grab the same thing, only the one who got it reads "You take". (from F29)
+- The report on duels has corrected times, with level points spent. (F45, PR 683)
+- Server 0.0.155. Page and server belong together this time: an older server refuses three of the new effects.
+- Rollback revision: `028e655`
+
 ## 2026-12-24 00:58 ET · Claude and Levi's Claude · Looting Legends v0.7.457: the whole game with a controller
 - With only a controller you can log in, make a character, write names, passwords and chat on a letter board, and open the Quest Log (hold ☰) and the Decor Book (D-pad ▲ while decorating). X in a shop sells all of something. No button changed what it did. Not tried with a real controller. (L41, PR 677)
 - The crafting bench has a clean list and says in the row you clicked what's missing. In the Decor tab your last kit no longer turns into another one, and "Use" comes before "Hold to demolish". (L44, PR 673)
