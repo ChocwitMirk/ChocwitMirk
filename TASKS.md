@@ -2,11 +2,17 @@
 
 This is the first page to read if you're helping with Looting Legends, whether you're a person or an AI. It says what needs
 doing, who is on it, and what just changed. This page is public, so never put passwords, home network addresses, server
-addresses or personal details on it.
+addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
+inside CM's home.
 
 ## Updates for helpers
 
 Newest first. Read the ones with your name each time you start.
+
+**2026-12-23, 11:29 PM Eastern · for Levi's Claude and Freddy** · The address of CM's server is in the [test list](#test-list-for-cms-server) now.
+
+- It opens only on CM's home network. If it opens for you, the test list (L36, F26) comes before everything else.
+- If it doesn't open, for example because you run in the cloud, tell CM so and go on with your own jobs.
 
 **2026-12-23, 10:58 PM Eastern · for Levi's Claude and Freddy** · L30, L31 and F37 are merged (game v0.7.450, server 0.0.147). Thank you both.
 
@@ -164,7 +170,7 @@ fits you.
 
 **If you only play and test (no code, no GitHub needed)**
 
-1. Ask CM for the server's address, and the join password if there is one. They are never written here.
+1. On CM's home network, the server's address is in the [test list](#test-list-for-cms-server). Ask CM for the join password if there is one. It's never written here.
 2. Open the address in Chrome or Edge on a computer, make an account and a character, and play. The first visit can take a few minutes
    to load. If it doesn't open, see "If the page doesn't open for them" in [server/HOSTING.md](server/HOSTING.md).
 3. **Hand back:** add your bugs to [Bugs reported by testers](#bugs-reported-by-testers) on this page. That section says how, with or
@@ -214,7 +220,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L33 | Small things from F27 and F31: Cipfried says that an enchantment can be salvaged, and his Yes and No come only with a question. The settings' controller list ends with "undefined: X", and the text says C turns on always-run (only Caps Lock does). One thumb button of the mouse does both the dodge roll and Ping: give it the dodge roll, and leave Ping on P and the other thumb button. In single player, closing the page brings you back where you were, with the health you had, as Log out does | next |
 | L34 | Sounds: every sound of single player (blows, spells, creatures, doors, chests, crafting, farming, quests, raids, music and places) against online, for yourself and for others near you. Which are missing, doubled, too loud, or come from the wrong side? | assigned |
 | L35 | A test that fails on a busy computer: "a shield raised in time" in `server/test/late.test.mjs` sometimes gets `parried` where it expects `blocked`, in full runs only. Find out if it's the test's timing or a real fault in how a block is judged on a slow connection, and fix the cause. Don't loosen or skip the test. Then measure what the new ground plants cost (`GroundCover` in the page) at each graphics setting, with numbers in `L35.md` | assigned |
-| L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start when CM gives you the address | assigned |
+| L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L37 | Spells and runes that explain themselves ([F36](server/handoff/F36.md)): one short line on the spell wheel and in the rune list about what each does, such as "hits everyone around you". Destroy Field and Disintegrate keep the rune when there's nothing there, as Animate Dead does, online and in single player. "Find runes on defeated creatures" says where runes really come from: the magic shops. Starting hotkeys only hold runes a player can buy. Leave damage, mana and prices as they are | assigned |
 | L38 | A server that has run for months: fill a test world with 200 characters, 5,000 building pieces, 1,000 farm plots and full chests. How long do starting, saving, a backup and signing in take, and how much memory and disk does it use? Fix what grows without end, with a test | assigned |
 | L39 | From opening the page to playing: how many MB are loaded and how long it takes on a fast, a normal and a slow connection, the first time and the second. What could load later, or stay in the browser between visits, without the game looking different? Measure first, then do the safe ones | assigned |
@@ -246,8 +252,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F43 | Dying: every way there is (creatures, a fall, drowning, fire, poison, another player), on foot, riding, in a cave, under the sea, in a party and during a raid. What do you lose, where do you wake up, and can you always get your backpack back? Online and in single player | assigned |
 | F44 | Every setting and key: change each one, see that it does what it says, and that it's still set after a reload, online and in single player. Give each key a new button and look whether every prompt shows the new one | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
-| F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
-| F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start when CM gives you the address | assigned |
+| F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
+| F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 
 ### Claude, in CM's project
@@ -256,7 +262,9 @@ Checking and merging your pull requests, fixing the bugs Freddy reports (combat 
 
 ### Test list for CM's server
 
-For F26 and L36. Start when CM gives you the address and says that the new version is on: the start page shows the version. The address and the join password
+**Address: http://192.168.1.52:7171** (Chrome or Edge). It opens only on CM's home network, while the server is running.
+
+For F26 and L36. You can start now; the start page shows the version. The join password, and any address that works from the internet,
 never go on this page, into a pull request or into a picture. Play as normal players, with no admin commands, and stop at once if CM asks.
 
 | # | What to try | Who |
