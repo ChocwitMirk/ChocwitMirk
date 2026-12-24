@@ -42,7 +42,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
-        if (ws.bufferedAmount > limits.bufferedBytes) { ws.terminate(); return; }   // 'close' follows and ends it: not from in here, which may be the middle of a change that is being written down (L76)
+        if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
         ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
       close(code = 1000, message = '') {
