@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.171 (2026-12-24)
+
+- Pets and mounts (L63): on and off a mount at once, a dead pet's body, an empty shard takes the nearest pet that fits. New message `soul`.
+- Maps: walls and towers that reach the ground on Lootalulu and Settler's Isle (M4, M6).
+
 ## 0.0.170 (2026-12-24)
 
 - The game page: the world goes on behind the Quest Log and the menu, and a connection lost while a map loads is made again (F39). The server itself hasn't changed.
