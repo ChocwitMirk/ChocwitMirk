@@ -113,11 +113,11 @@ class Area {
     players.get(p.owner)?.send({ t: 'sys', kind: 'warn', text: `Your ${nameOf(p)} ${why === 'smashed' ? 'was smashed' : why}${more ? `, and ${more} more piece${more > 1 ? 's' : ''} fell with it` : ''}.` });
   }
 
-  /** beds and sleeping bags that stood on what is gone come down to the ground, if they didn't fall with it */
+  /** beds and furniture that stood on what is gone come down, if they didn't fall with it. Without `gone`: whatever hangs in the air */
   lower(gone) {
     for (const q of this.b.pieces) {
-      if (!isBed(q) || !this.b.adrift(q, gone)) continue;
-      q.y = +this.world.terrainHeight(q.x, q.z).toFixed(3);
+      if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone)) continue;
+      q.y = this.b.landing(q);
       this.b.collide(q);
       this.ctx.db.worldObjects.update(q.id, rowData(q));
     }
@@ -128,6 +128,7 @@ class Area {
     this.wear(now);
     // rules or land that changed with an update may have left something in the air
     for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p))) this.destroy(p, 'fell down');
+    this.lower();
     return this.b.pieces.length;
   }
   wear(now) { for (const p of [...this.b.pieces]) if (!p.gone) this.b.decay(p, now); }
@@ -170,6 +171,10 @@ const turn = (a, b) => Math.abs(a - b - TAU * Math.round((a - b) / TAU));
 
 /** the spot the player means, worked out here: the snap spot at that place and angle, or loose on the ground */
 function plan(b, { kind, tier, x, y, z, yaw }) {
+  if (kind === 'bed' || kind === 'sleepbag') for (b.rot = 0; b.rot < 4; b.rot++) {   // where you aimed, if nothing stands there
+    const s = b.bedSpot(kind, { x, y, z });
+    if (s && turn(s.a, yaw) < 0.03 && Math.hypot(s.x - x, s.z - z) < 0.2) return { ...s, tier, a: ((s.a % TAU) + TAU) % TAU };
+  }
   let best = null, bd = 0.2;
   for (b.rot = 0; b.rot < 4; b.rot++) {
     for (const s of b.sockets(kind, { x, y, z })) {
@@ -232,9 +237,8 @@ function planDecor(b, D, msg, P, base) {
     return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
   }
   // on the floor: the top of a foundation or ceiling under the aim, else the ground
-  let y = b.world.terrainHeight(aim.x, aim.z);
-  for (const q of b.pieces) if (b.isCell(q) && b.over(q, aim.x, aim.z, 0.1) && b.top(q) <= aim.y + 0.4 && b.top(q) > y) y = b.top(q);
-  return { ...base, x: aim.x, y, z: aim.z, a };
+  const c = b.floorUnder(aim.x, aim.z, aim.y + 0.4), g = b.world.terrainHeight(aim.x, aim.z);
+  return { ...base, x: aim.x, y: c ? Math.max(g, b.top(c)) : g, z: aim.z, a };
 }
 
 function decor(session, msg, ctx) {
