@@ -5,7 +5,7 @@
    pow: how hard its hits land (1 is normal), since long reach already gives a giant plenty of them.
    weapon: a bone called "weapon" that is always in the hand further from the camera's far side, so it swings on both facings. */
 ROSTER.push(
-{ id: 'hug', snout: .3, name: 'The Huggernaut', kind: 'Four-armed stuffed ape', title: 'Prince of the bottomless bin', voice: ['roar', 62], stance: 'heavy', hp: 114, pow: .84, spd: .84, jump: .9, boss: true, giant: true, arms4: true,
+{ id: 'hug', snout: .3, name: 'The Huggernaut', kind: 'Four-armed stuffed ape', title: 'Prince of the bottomless bin', voice: ['roar', 62, 'hug', .92], stance: 'heavy', hp: 114, pow: .84, spd: .84, jump: .9, boss: true, giant: true, arms4: true,
   body: { torso: .84, tw: .47, td: .41, leg: .44, head: .37, arm: .7, ar: .155, lr: .19, hand: .2, foot: .22, sh: .47, hip: .24, fur: .07, scale: 1.32 },
   col: { main: 0x6b2f4e, belly: 0xd9a58c, paw: 0x3d1a30, claw: 0xe8dcc0, pad: 0xb87a68, face: 0xd9a58c }, headShape: [1, .98, .92],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -28,7 +28,7 @@ ROSTER.push(
   xray: ['Handful', [['quad', 'chest'], ['doublepunch', 'chest'], ['headbutt', 'head']]], fin: ['Group discount', 'four'],
   taunt: ['I can hug you and hit you at the same time.', 'Four arms. No mercy. Very soft.'], end: 'The Huggernaut finally found someone big enough to hug him back. It was a sofa.' },
 
-{ id: 'ram', snout: .3, name: 'Warlord Ramhorn', kind: 'Giant stuffed ram', title: 'Conqueror of every toy box', voice: ['roar', 48], stance: 'heavy', hp: 118, pow: .84, spd: .86, jump: .9, boss: true, giant: true, weapon: true,
+{ id: 'ram', snout: .3, name: 'Warlord Ramhorn', kind: 'Giant stuffed ram', title: 'Conqueror of every toy box', voice: ['roar', 48, 'ram', .82], stance: 'heavy', hp: 118, pow: .84, spd: .86, jump: .9, boss: true, giant: true, weapon: true,
   body: { torso: .84, tw: .46, td: .39, leg: .6, head: .37, arm: .7, ar: .165, lr: .19, hand: .19, foot: .21, sh: .47, hip: .23, fur: .06, scale: 1.3 },
   col: { main: 0x37303c, belly: 0x4a4250, limb: 0x37303c, paw: 0x241d28, pad: 0x120d14, face: 0xd8cbb4, horn: 0xc9a86a },
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H, steel = 0x6d7482, gold = 0xe0a92e;
