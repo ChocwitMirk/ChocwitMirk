@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.459 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.460 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7634,7 +7634,7 @@ captain.keywords = [
   // what the first voyage needs, with your progress (main.js npcs.info)
   { keywords: ['supplies', 'voyage supplies', 'quest'], action: 'info', topic: 'supplies', text: 'Before your first trip I need supplies: kill 3 rats and bring me 5 pieces of meat.', children: [] },
   // v0.7.69 (owner): fishing. v0.7.73 (owner): the fishing rod is 50 gold, and there are four rods, Stardew style.
-  { keywords: ['fishing', 'fish', 'rods'], action: 'say', text: 'I sell four rods: a training rod (100 gold, easy fish, short casts), a fishing rod (200 gold), a fiberglass rod (700 gold, needs fishing 20) and a mechanical fishing rod (2000 gold, needs fishing 35). Worms (10 for 10 gold) make fish bite sooner. Take the rod out, hold your attack button to cast, hook the fish when the bobber dips, then keep it inside the green bar.', children: [
+  { keywords: ['fishing', 'fish', 'rods'], action: 'say', text: 'I sell four rods: a training rod (100 gold, easy fish, short casts), a fishing rod (200 gold), a fiberglass rod (700 gold, needs fishing 20) and a mechanical fishing rod (2000 gold, needs fishing 35). Worms (10 for 10 gold) make fish bite sooner. And I buy what you catch. Take the rod out, hold your attack button to cast, hook the fish when the bobber dips, then keep it inside the green bar.', children: [
     ...FISH_SHOP(),
   ] },
   // v0.7.116 (owner: "Captain seahorse should not sell farming stuff"): he only points you to Farmer John now
@@ -7648,6 +7648,7 @@ captain.keywords = [
     { keywords: ['yes'], action: 'info', topic: 'netjob-yes', text: '', children: [] },
     { keywords: ['no'], action: 'say', reset: true, text: 'Then the rats keep my ropes. Suit yourself.', children: [] },
   ] },
+  { keywords: ['sell', 'sell fish'], action: 'shop', tab: 'sell', text: '', children: [] },
   ...FISH_SHOP(), ...CATCH_SHOP(),
 ];
 for (const k of captain.keywords) if (k.shop) k.hidden = true;   // reachable by typing or from "fishing" / "farming"; not extra buttons
@@ -7702,12 +7703,13 @@ NPCS['Necromancer Mortis'] = {
 };
 NPCS['Farmer John'] = {
   name: 'Farmer John', hat: 'farmer', muteSpeech: true,
-  greet: "Howdy, |PLAYERNAME|! Seeds, crops to plant, and good farm tools. Ask me about farming, or have a look at my shop.",
+  greet: "Howdy, |PLAYERNAME|! Seeds, crops to plant, and good farm tools. I buy your harvest, too. Ask me about farming, or have a look at my shop.",
   farewell: 'Happy planting!', walkaway: 'Happy planting!',
   shopHello: 'Fresh seeds and good tools. Take your pick!',
   keywords: [
     { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
+    { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
     ...FARM_SHOP(),
     // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
     // tools, Stardew's Clint style (main.js npcs.info works out prices and does it)
@@ -7730,6 +7732,13 @@ NPCS.Cipfried.keywords.unshift(
   { keywords: ['magical dust', 'dust', 'exchange'], action: 'info', topic: 'dust-x', text: '', children: yesNo('dust-x') },
 );
 NPCS['Farmer John'].shopList = FARM_LIST();
+// v0.7.460 (CM): fish and crops are worth gold: the captain buys what you catch, Farmer John what you grow (his catalog too). About
+// half of a crop's value (game/crops.js), and never more than half of what a shop asks, so nobody earns by buying and reselling
+captain.sellList = [[2667, 1], [2670, 1], [7159, 2], [7158, 3], [2669, 4]].map(([item, price]) => ({ item, price }));
+captain.sellHello = 'Fresh from the sea? My crew is always hungry.'; captain.sellNone = "You carry no fish, matey. Take a rod down to the water.";
+const CROP_PRICES = [[7910, 1], [2684, 1], [2694, 1], [8838, 1], [2677, 3], [8843, 2], [9114, 2], [8845, 2], [12639, 2], [2685, 2], [2680, 3], [8842, 3], [2686, 6], [2681, 15], [2682, 30], [2683, 45]];
+NPCS['Farmer John'].sellList = CROP_PRICES.map(([item, price]) => ({ item, price }));
+NPCS['Farmer John'].sellHello = 'Harvest came in? Let me see.'; NPCS['Farmer John'].sellNone = "You carry no crops. Grow some, and I'll buy them.";
 // the catalog by the Home Island campfire: a shop with no one behind it (main.js opens it straight on its shop page)
 // v0.7.320 (Freddy: "Pickle and Fickle will be two dwarf npc shop keepers in the dwarf city, one buys/sells gems and ore. One buys
 // and sells equipment like shovels ropes etc."): they stand either side of the depot in Lootalulu's dwarven city (main.js
@@ -7827,7 +7836,7 @@ NPCS["Farmer's Catalog"] = {
   farewell: 'You close the catalog.', walkaway: 'You close the catalog.',
   shopHello: 'Order anything: it arrives in your backpack (or your chest if the backpack is full).',
   keywords: [],
-  shopList: FARM_LIST(),
+  shopList: FARM_LIST(), sellList: NPCS['Farmer John'].sellList, sellHello: 'Farmer John buys crops too: send them over, and the gold comes back.', sellNone: 'You carry no crops to send.',
 };
 // v0.7.191 (owner: "when speaking to the oracle its bringing up the inventory instead of a talk menu like captain seahorse.
 // All the npcs should have talk menus like captain seahorses menu"): the Oracle statue on the Home Island talks in the same
@@ -44696,7 +44705,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.459';   // v0.7.459: big houses run smoothly (L46), settings and keys (L47), Summon Food counts
+const VERSION = '0.7.460';   // v0.7.460: the captain buys fish, Farmer John buys crops
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)

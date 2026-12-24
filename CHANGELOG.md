@@ -1,3 +1,10 @@
+## 2026-12-24 01:24 ET · Claude · Looting Legends v0.7.460: fish and crops are worth gold
+- Captain Seahorse buys fish for 1 to 4 gold each. Farmer John buys all 16 crops for about half their value, and so does his catalog by the Home Island campfire. No shop pays more than half of what it asks. (CM, from Freddy's report F33)
+- The server test of all runes no longer fails when a wild deer walks into it.
+- TASKS.md is shorter: older updates are in `server/handoff/UPDATES.md`.
+- Server 0.0.157.
+- Rollback revision: `f2094d8`
+
 ## 2026-12-24 · Claude · GCA V1 v1.0.119: hot dog carts no longer stand inside buildings
 
 - Fixed (owner: "the hotdog stand is glitched inside of a building"): a Glitch Dogs cart could be put inside a building. The carts picked their spots as soon as you landed in town, sometimes before the city's buildings had finished loading, and the buildings are hollow at street level, so the cart's "is anything solid here?" check couldn't see them.
