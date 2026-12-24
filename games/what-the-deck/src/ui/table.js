@@ -31,6 +31,10 @@
     const a = W.scene.screen(p), h = W.scene.head(p), x = Math.max(innerWidth < 560 ? 36 : 54, Math.min(innerWidth - (innerWidth < 560 ? 36 : 54), a.x));
     return `left:${Math.round(x)}px;top:${Math.round(a.y)}px;--head:${Math.round(h.y - a.y)}px;`;
   }
+  /* Bombs. A bomb loses one from its number each time anyone finishes a turn, except the turn it landed in. */
+  const lastTurn = (v, b) => b.count === 1 && !!v.turn && b.born !== v.turn.n;
+  const fuse = (v, bombs) => { const n = bombs.map(b => b.count).sort((a, b) => a - b); return `<button type="button" class="tag bomb${n[0] <= 2 ? ' hot' : ''}" data-bomb aria-label="Bomb: ${bombs.some(b => lastTurn(v, b)) ? 'blows up when this turn ends' : `${plural(n[0], 'turn')} to go`}. How bombs work">${A.item('timebomb')}<span>Boom <i>in </i>${n.join(', ')}</span></button>`; };
+  const passes = (v, c) => { const to = v.passTo && v.passTo[c.kind]; return to === undefined || to === null || to === v.me ? null : to; }; // who gets your bomb if you play this card
   let said = {}, seatsNow = '';
   T.seats = function (v, moods, bubbles) {
     const n = v.players.length, order = [];
@@ -42,7 +46,7 @@
       return `<div class="seat${now ? ' now' : ''}" id="seat-${p.id}" style="${S ? place(p.id) : ''}--arc:${Math.round(Math.pow(Math.abs(i - mid) / Math.max(mid, 1.5), 2) * 34)}px">` +
         (S ? '' : A.face(p.id - 1, mood(v, p, moods[p.id]))) + (bombs.length ? `<div class="bombs">${bombs.map(b => A.bomb(b.count)).join('')}</div>` : '') +
         `<div class="plate"><b>${esc(p.name)}</b><div class="n"><span title="Cards" aria-label="${p.count === null ? 'cards hidden' : plural(p.count, 'card')}">${A.back()}${p.count === null ? '?' : p.count}</span>` +
-        (v.cfg.powerups ? `<span title="Power-ups" aria-label="${plural(p.items, 'power-up')}">${A.box()}${p.items}</span>` : '') + `</div><div class="tags">${p.last === 'declared' ? '<span class="tag last">LAST CARD</span>' : ''}${tags(v, p)}</div></div>` +
+        (v.cfg.powerups ? `<span title="Power-ups" aria-label="${plural(p.items, 'power-up')}">${A.box()}${p.items}</span>` : '') + `</div><div class="tags">${p.last === 'declared' ? '<span class="tag last">LAST CARD</span>' : ''}${bombs.length ? fuse(v, bombs) : ''}${tags(v, p)}</div></div>` +
         (p.callable ? `<button class="callout" data-callout="${p.id}">Call out</button>` : '') + (bubbles[p.id] ? `<div class="bubble${said[p.id] === bubbles[p.id] ? '' : ' new'}">${esc(bubbles[p.id])}</div>` : '') + '</div>';
     }).join('');
     said = Object.assign({}, bubbles);
@@ -64,7 +68,6 @@
       $('colorNow').classList.toggle('tight', !s.wide);
     } else d.style.cssText = $('colorNow').style.cssText = '';
   };
-  const nameOf = (v, p) => (p === v.me ? 'you' : v.players[p].name);
   T.status = function (v, sorted) {
     const mine = v.wait && v.wait.mine && v.wait.kind === 'turn', me = v.players[v.me], bombs = v.bombs.filter(b => b.p === v.me);
     let head, sub = '';
@@ -73,13 +76,14 @@
       head = v.turn.extra ? 'Double Play: one more card' : v.turn.drawn ? 'You can play the card you drew' : v.canDraw ? 'No match. Draw a card' : 'Your turn';
       if (v.turn.silenced) sub = 'Silenced: no action cards this turn.';
     } else if (v.turn) head = v.turn.p === v.me ? 'Hold on' : `${esc(v.players[v.turn.p].name)}’s turn`;
-    if (v.passTo) { // where a held bomb would go, shown before any card is played
-      const to = k => (v.passTo[k] === v.me ? 'nobody' : esc(nameOf(v, v.passTo[k])));
-      sub = `Bomb goes to ${to('number')} with a number, ${to('reverse')} with Reverse, ${to('skip')} with Skip.`;
+    if (bombs.length && v.winner === null) { // the cards that pass it on are marked in your hand
+      const b = bombs.reduce((x, y) => (y.count < x.count ? y : x)), can = v.hand.some(c => passes(v, c) !== null && (!mine || v.legal.includes(c.id)));
+      sub = (sub ? sub + ' ' : '') + `${lastTurn(v, b) ? 'Your bomb blows up when this turn ends!' : `Your bomb blows up in ${plural(b.count, 'turn')}.`} ${can ? 'Cards marked with a bomb pass it on.' : mine ? 'No card you can play passes it on.' : 'None of your cards pass it on.'}`;
     }
+    $('game').classList.toggle('myturn', !!(v.turn && v.turn.p === v.me && v.winner === null));
     $('status').innerHTML = `<b>${head || ''}</b>${sub ? `<small>${sub}</small>` : ''}`;
     const st = tags(v, me);
-    $('actions').innerHTML = (bombs.length ? bombs.map(b => A.bomb(b.count)).join('') : '') + (st ? `<div class="tags">${st}</div>` : '') + (me.last === 'declared' ? '<span class="tag last">LAST CARD</span>' : '') +
+    $('actions').innerHTML = (bombs.length ? fuse(v, bombs) : '') + (st ? `<div class="tags">${st}</div>` : '') + (me.last === 'declared' ? '<span class="tag last">LAST CARD</span>' : '') +
       (v.canDraw ? '<button class="primary" data-act="draw">Draw</button>' : '') + (v.canPass ? `<button data-act="pass">${v.turn.extra ? 'Finish turn' : 'Keep it'}</button>` : '');
     $('hand').classList.toggle('mine', !!mine);
   };
@@ -88,7 +92,11 @@
   T.hand = function (v) {
     const h = $('hand'), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.card : null, cards = T.sort(v.hand);
     const legal = new Set(v.legal), x = h.scrollLeft;
-    h.innerHTML = cards.map(c => `<button data-card="${c.id}" class="${legal.has(c.id) ? 'ok' : ''}" aria-label="${W.cardName(c)}${legal.has(c.id) ? ', playable' : ''}">${A.card(c, v.cfg.penaltyX)}</button>`).join('');
+    const mine = v.wait && v.wait.mine && v.wait.kind === 'turn';
+    h.innerHTML = cards.map(c => {
+      const to = mine && !legal.has(c.id) ? null : passes(v, c), name = to === null ? '' : esc(v.players[to].name);
+      return `<button data-card="${c.id}" class="${legal.has(c.id) ? 'ok' : ''}" aria-label="${W.cardName(c)}${legal.has(c.id) ? ', playable' : ''}${name ? `, passes your bomb to ${name}` : ''}">${A.card(c, v.cfg.penaltyX)}${name ? `<span class="passes" aria-hidden="true">${A.item('timebomb')}${A.face(to - 1, 'idle')}<i>${name}</i></span>` : ''}</button>`;
+    }).join('');
     const w = h.clientWidth - 40, cw = h.firstElementChild ? h.firstElementChild.offsetWidth : 80, need = cards.length * (cw + 6);
     const lap = need <= w || cards.length < 2 ? 6 : Math.max(-cw * 0.45, (w - cw) / (cards.length - 1) - cw);
     h.style.setProperty('--lap', lap + 'px');

@@ -46,3 +46,6 @@ body.large .brand{letter-spacing:-.04em}body.large .choice-button{font-size:1em}
 
 /* v0.18 touch-friendly booking */
 .booking input,.booking select,.booking textarea{min-width:0;max-width:100%;font-size:16px}.booking input[type=checkbox]{width:auto;min-height:auto;accent-color:#7544cf}.booking #fillSample{min-height:48px;margin:0 0 14px}.booking #availability{color:#514761;font-size:.94em}.booking #review{overflow-wrap:anywhere;white-space:pre-wrap}.booking select{min-height:48px}@media(max-width:420px){.booking{padding:16px}.booking .actions{display:grid;grid-template-columns:1fr}.booking .actions button{margin:0}.booking #fillSample{width:100%}header .brand{max-width:100%;overflow-wrap:anywhere}}
+
+.brand span{margin-left:.28em}
+@media(min-width:900px){header .brand{margin-right:auto}header nav{order:1;width:100%;gap:24px}}

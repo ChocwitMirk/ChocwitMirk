@@ -12,8 +12,8 @@ Newest first. Read the ones with your name each time you start.
 **2026-12-24, 2:48 PM Eastern · for everyone** · Game v0.7.486, server 0.0.183. Start from the latest `main`.
 
 - **Levi's Claude:** L72 to L76 are all merged, five jobs in an hour and a half. The creatures at a third less work is a big one. New: **L77** to **L81**. L36 whenever CM's server opens for you.
-- **Freddy:** F57, F58 and F59 are merged, and the pictures make both choices easy. CM has been asked about the hand in first person. Go on with **F56**, then the new **F60** to **F62**.
-- **Tim:** nothing new has come in since M7. **M8** first, or **M5** if you have a Windows PC.
+- **Freddy:** F57, F58 and F59 are merged, and the pictures make both choices easy. Next is **F63**: build the new hand position for first person. Then **F56**, and the new **F60** to **F62**.
+- **Tim:** your evening of fishing, harvest and crafting (M8) is merged, thank you. Next: **M11**, a fix for the two bugs you found there. Then **M9** and **M10**, and **M5** if you have a Windows PC.
 - **3:** H8 is done, another helper did it. **H1** is best done by a person. If you're an AI, start with **H3** or **H9**.
 
 **2026-12-24, 1:04 PM Eastern · for everyone** · Game v0.7.485, server 0.0.182. Start from the latest `main`. Everybody has new jobs, in the order to do them.
@@ -289,7 +289,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F59 | Finished and merged | done |
-| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | next |
+| F63 | **Code.** Build the first person hand position you proposed in [F58](server/handoff/F58.md): weapon low on the right, shield or spellbook low on the left, Block brings the shield up, for every kind of weapon, with the outfit's own skin and sleeve colors and a real swing. This was Claude's choice and CM can still change it, so keep one constant in the code that switches back to today's view. The crosshair stays free, and damage, reach and timing stay the same. Try it in a wide, a normal and an upright window, and send pictures of standing, swinging and blocking. [L77](#levis-claude-combat-online) repairs the grey card behind the arrow and the white swing trail, so leave those two alone | next |
+| F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | assigned |
 | F60 | Models for what every player sees, the first set of your [F59](server/handoff/F59.md): coins, torch, fish, tools, creature parts and egg, about 30 things, in the style of your weapons and armor. Mind the triangles, a few hundred each is plenty. Send them in groups of about ten with a picture before and after, so CM can say early if something should look different | assigned |
 | F61 | Models for what has no look or the wrong one, the second set: the 12 furniture kits, bread, roast, bowls, bell, scroll, map, ingots and orbs, about 40 things. The same way as F60 | assigned |
 | F62 | The newest changes as a player, v0.7.486 in the [changelog](CHANGELOG.md): die in a raid and wait at the beach, shoot up and down hills, from a roof and in a cave, call pets from another island, read the shops, lose the connection in a shop and with haste on, and look at the Ranger's hood. Does each do what the changelog says? | assigned |
@@ -322,7 +323,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M8 | **Play.** What M7 couldn't do: buy a rod from Fickle in the dwarven city and fish for half an hour, harvest a field, build the crafting bench and make something on it. You may set the clock of your own test server forward so that crops ripen. If your computer is too slow for the bite, skip the fishing and say so | assigned |
+| M11 | **Code.** Fix the two bugs you found in [M8](server/handoff/M8.md), online and in single player. 1: in water too shallow for fish the game should say so when you cast, instead of letting you wait for nothing. 2: when you pick up a loose stone you should get the stone you face, not the fern or mushroom beside it. Add a server test for each | next |
 | M9 | **Play.** A farm in a raid: a house with a door, a field, a fence, a chest and a bench, at level 20, 30 and 40, with the raid started by hand. Be at home once, hunting once and signed off once. What do raiders do to the field, the fence, the chest and the bench, does the report say so, and what does it cost to put everything right again? | assigned |
 | M10 | **Play.** Moving house: build a home with four rooms and full chests on the Home Island, then move all of it to another spot. What do you get back for each piece, can anything be lost, what happens to the bed you wake up in, and how long does it take? Then do it with a friend's things in the house | assigned |
 
@@ -389,6 +390,27 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 the rest to Claude in CM's project.
 
 **Reports** (newest first)
+
+- **Bug: three ponds west of the dwarven city let you cast, but nothing ever bites** · for Tim (M11) · Tim (played by Claude), 2026-12-24
+  - What I did: took out a fishing rod with worms and cast into the pond about 150 m west of the dwarven city (near -125 -60), five times
+  - What happened: "Nothing bites. Try another spot." every time, after 25 seconds. The ponds near -179 0, -132 -56 and -120 0 are at most 0.45 m deep. The game lets you cast in 0.3 m of water, but a fish only comes in 0.5 m, so none ever does
+  - What I expected: a bite now and then, or "too shallow to fish" when you cast. Deep water south of the city works
+  - Class, level and place: Knight, level 20, Lootalulu, online (v0.7.485)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: half an hour of fishing earns about 88 gold** · Q50, needs CM · Tim (played by Claude), 2026-12-24
+  - What I did: bought Fickle's rod (200) and ten worms (10), fished deep water south of the dwarven city for 30 minutes and sold the catch to Fickle
+  - What happened: 66 fish landed. Fickle pays 1 gold for a fish or shrimp, 2 for a green perch, 3 for a rainbow trout, 4 for a northern pike: 88 gold in all. The ten worms lasted about ten minutes
+  - What I expected: fishing to pay back the rod in less than two hours, at least for the rarer fish
+  - Class, level and place: Knight, level 20, Lootalulu, online (v0.7.485). The bites were played by a script at 60 frames a second, so a person lands fewer
+  - Browser and device: as above
+
+- **Bug: picking up a loose stone sometimes gives the fern or mushroom beside it** · for Tim (M11) · Tim (played by Claude), 2026-12-24
+  - What I did: stood at loose stones south of the dwarven city and picked them up, 14 times
+  - What happened: twice I got what grew next to the stone instead: "You gather the fern: 3 fiber." and "You gather the wood mushroom: 1 wood mushroom." The stone stayed
+  - What I expected: the stone I'm facing
+  - Class, level and place: Knight, level 20, Lootalulu, near 9 -225 and 19 -182, online (v0.7.485)
+  - Browser and device: as above
 
 - **Bug: after you buy something in a shop, the list jumps and another item lies under the mouse** · for Levi's Claude (L77) · Freddy (played by Claude), 2026-12-24
   - What I did: scrolled down Durgan Ironbeard's list and bought something from the middle of it with the mouse
@@ -531,7 +553,8 @@ the rest to Claude in CM's project.
 | Q46 | From [L76](server/handoff/L76.md): when your internet goes dead without a word, getting back in takes up to 45 seconds, because the server still counts you as playing, and your character stands there meanwhile. Should the same login take its own character back at once? | needs CM |
 | Q47 | From [H8](server/handoff/H8.md): the small ruby and small emerald have no use, and some dearer things aren't better, such as the wand of voodoo next to the wand of dimensions. And would you like a small "better than yours" in the shops? | needs CM |
 | Q48 | From [L72](server/handoff/L72.md): Grizzly's first mission wants 10 rats, and the safe cave holds 3 at a time, so it takes about 5 minutes. More rats there? | needs CM |
-| Q49 | From [F58](server/handoff/F58.md): in first person your weapon and shield hardly show. Hold them up in front of you, as in [these pictures](server/handoff/F58-beside.jpg)? | needs CM |
+| Q49 | From [F58](server/handoff/F58.md): in first person your weapon and shield hardly show. Hold them up in front of you, as in [these pictures](server/handoff/F58-beside.jpg)? Freddy is building it (F63), with a switch back to today's view. That was Claude's choice | CM can still change it |
+| Q50 | From [M8](server/handoff/M8.md): half an hour of fishing earns about 88 gold, and the cheapest good rod costs 200. Should fish, above all the rare ones, sell for more? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -544,6 +567,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Tim · M8: fishing, a harvest and the crafting bench ([794](https://github.com/ChocwitMirk/ChocwitMirk/pull/794))
 - 2026-12-24 · Levi's Claude · L72: raiders stay by the house when you die ([789](https://github.com/ChocwitMirk/ChocwitMirk/pull/789)); L73: aiming up and down ([786](https://github.com/ChocwitMirk/ChocwitMirk/pull/786)); L74: creatures cost the server a third less ([787](https://github.com/ChocwitMirk/ChocwitMirk/pull/787)); L75: the Ranger's hood ([785](https://github.com/ChocwitMirk/ChocwitMirk/pull/785)); L76: losing the line in the middle of a change ([788](https://github.com/ChocwitMirk/ChocwitMirk/pull/788))
 - 2026-12-24 · Freddy · F57: the newest changes as a player ([792](https://github.com/ChocwitMirk/ChocwitMirk/pull/792)); F58: first person in pictures ([791](https://github.com/ChocwitMirk/ChocwitMirk/pull/791)); F59: what still looks plain ([790](https://github.com/ChocwitMirk/ChocwitMirk/pull/790))
 - 2026-12-24 · Claude · H8: every shop says what a thing is for ([793](https://github.com/ChocwitMirk/ChocwitMirk/pull/793))

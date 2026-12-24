@@ -1,3 +1,26 @@
+## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
+CM: "there needs to be a glowing aura or something coming from the person whos turn it is so its easier to tell whos turn it is. its also kind of hard to understand what the bomb is doing or how it works"
+- **Turns.** Whoever's turn it is glows, with a gold name plate. On your own turn your jester, the "Your turn" sign and the edge of the screen glow.
+- **Bombs.** The holder's name plate says "Boom in 3". Your bomb floats by your jester, and cards that pass it on show who gets it. A passed bomb is thrown in an arc, and messages say who got it and how many cards the explosion cost.
+- **How bombs work.** A short picture guide opens at the first bomb against bots, and any time from the "Boom in" tag. The rules page has it too. The bomb's rules are unchanged.
+- **Fix.** An online match with fewer seats than the player count on someone's menu stopped with an error before it started.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui
+- Tested headless in Chrome: desktop, phone, sideways phone and no-3D screens, bot matches with 2, 3, 4 and 8 players, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+- Rollback revision: `68a8ec3`
+
+## 2026-12-24 15:00 ET · Claude · Simply Tech Service Works v0.21: new name, hours, prices and booking page
+- The site has its new name on every page, regular visits on Sundays and Mondays from 9 AM to 6 PM, emergency evenings, updated sample prices and the missed-visit policy.
+- Booking is still a demo: it takes no payments and books nothing.
+- The bookshelf, games and accounts are unchanged.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `456726f`
+
+## 2026-12-24 14:56 ET · Claude · Piano Projection: a piano learning app in the orange book
+- The code `piano` in the orange book opens `apps/piano/`: falling notes for a MIDI keyboard, a microphone or a touch screen, with an optional webcam and projector.
+- The other codes, the shelf and the games are unchanged.
+- Files: `apps/piano/index.html` (one built file), `index.html`, `CHANGELOG.md`
+- Rollback revision: `ef17cd2`
+
 ## 2026-12-24 14:48 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.486: shots up and down hills, and shops that explain themselves
 - With the crosshair on it, a creature higher or lower than you is hit: on slopes, stairs, roofs and cliffs, up to 6 m up or down, with bows, crossbows, spears, wands and rods. Spears and stones fly in caves now. Damage, speed and range are the same. (L73, PR 786)
 - When you die in a raid, the raiders stay by your house until you come back to it or hit one of them. (L72, PR 789)

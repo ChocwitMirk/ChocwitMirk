@@ -116,7 +116,7 @@
     if (online) applyTable(online.looks); else applyCast(S.cast);
     if (!online || online.host) { S.snaps = S.snaps || []; S.events = []; }
     D.close();
-    G = { S, online: online || null, guest: !!online && !online.host, inbox: [], sent: null, clock: 0, paused: false, jobs: [], fx: [], deadline: null, turn: null, sel: null, moods: {}, bubbles: {}, called: {}, view: null, cancelled: null, lastTick: 0, over: false };
+    G = { S, online: online || null, guest: !!online && !online.host, inbox: [], sent: null, clock: 0, paused: false, jobs: [], fx: [], deadline: null, turn: null, sel: null, moods: {}, bubbles: {}, called: {}, view: null, cancelled: null, lastTick: 0, passes: 0, over: false };
     $('menu').hidden = true; $('game').hidden = false;
     $('fx').innerHTML = ''; $('banner').innerHTML = '';
     if (W.scene) W.scene.reset();
@@ -131,7 +131,8 @@
     else store.set('save', Object.assign({}, S, { log: S.log.slice(-80), events: [] }));
   }
   function render() {
-    const v = G.view = see();
+    const was = G.view, v = G.view = see();
+    if (was && v.bombs.some(b => b.count <= 3 && was.bombs.some(o => o.id === b.id && o.count > b.count))) W.sound.play('tick');
     T.render(v, G.moods, G.bubbles);
     const l = G.S.log[G.S.log.length - 1];
     $('ticker').textContent = l ? W.format(l.text, names(), ME) : '';
@@ -257,6 +258,11 @@
     $('fx').append(d);
     d.animate([{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.4 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 700 }).onfinish = () => d.remove();
   }
+  /* The first bomb a player ever sees comes with an explanation. Friends don't wait for a dialog, so online it stays behind the bomb's tag. */
+  function teachBomb() {
+    if (G.online || store.get('bombSeen', false)) return;
+    later(2200, () => { if (G.S.winner !== null || D.isOpen() || G.sel || !G.view.bombs.length || store.get('bombSeen', false)) return; store.set('bombSeen', true); D.bomb(G.S.cfg); });
+  }
   function animate(events, pos) {
     const N = names(), who = p => (p === ME ? 'You' : N[p]), whom = p => (p === ME ? 'you' : N[p]);
     let t = 0;
@@ -278,10 +284,10 @@
         talk(e.p, e.id === 'mirror' ? 'reflect' : 'block'); feel(e.p, 'happy');
       }); break;
       case 'hit': if (e.k !== 'penalty' && e.k !== 'bomb') at(150, () => { feel(e.to, 'shock'); W.sound.play('hit'); if (e.to === ME) W.sound.react('boo'); }); if (e.k === 'identity') talk(e.from, 'identity'); break;
-      case 'boom': at(900, () => { blast(e.p); feel(e.p, 'soot', 4000); talk(e.p, 'boom'); W.sound.play('boom'); W.sound.react('gasp', true); toast(`BOOM! ${who(e.p)} got caught`, 'timebomb'); }); break;
+      case 'boom': { const hit = events.find(x => x.type === 'draw' && x.why === 'bomb' && x.p === e.p), n = hit ? hit.n : 0; at(900, () => { blast(e.p); feel(e.p, 'soot', 4000); talk(e.p, 'boom'); W.sound.play('boom'); W.sound.react('gasp', true); toast(n ? `BOOM! ${who(e.p)} ${e.p === ME ? 'draw' : 'draws'} ${n}` : `BOOM! ${who(e.p)} got caught`, 'timebomb', 1600); }); break; }
       case 'skipped': at(450, () => { feel(e.p, 'sleep', 2200); W.sound.play('skip'); talk(e.p, 'skipped'); if (e.p === ME) toast('You miss this turn', 'trap'); }); break;
-      case 'bomb': at(600, () => { W.sound.play('tick'); if (e.p === ME) toast(`A bomb is stuck to you: ${e.count} turns`, 'timebomb', 1500); }); break;
-      case 'bombpass': at(400, () => { talk(e.p, 'bomb'); W.sound.play('pass'); if (e.to === ME) toast(`${who(e.p)} passed you the bomb!`, 'timebomb'); }); break;
+      case 'bomb': at(600, () => { W.sound.play('tick'); toast(`Bomb on ${whom(e.p)}! Boom in ${T.plural(e.count, 'turn')}`, 'timebomb', 1700); }); teachBomb(); break;
+      case 'bombpass': at(400, () => { talk(e.p, 'bomb'); W.sound.play('pass'); if (e.to === ME || e.p === ME || G.passes++ < 3) toast(`${who(e.p)} passed ${whom(e.to)} the bomb!`, 'timebomb', 1500); }); break;
       case 'item': at(800, () => { toast(`You got ${W.ITEM[e.id].name}`, e.id); W.sound.play(W.ITEM[e.id].rarity === 'common' ? 'box' : 'jackpot'); }); break;
       case 'loseitem': if (e.p === ME) at(600, () => toast(`You lost ${W.ITEM[e.id].name}`, e.id)); break;
       case 'callout': at(700, () => { if (e.p !== ME) say(e.p, quip(e.right ? 'callout' : 'wrong')); toast(e.right ? `${who(e.p)} called out ${whom(e.target)}!` : `Wrong call! ${who(e.p)} ${e.p === ME ? 'draw' : 'draws'} ${W.CALLOUT.wrong}`, 'silence'); W.sound.play(e.right ? 'caught' : 'wrong'); W.sound.react('laugh'); }); break;
@@ -357,6 +363,7 @@
     else if (d.choice) choose(+d.choice);
     else if (d.item) openItem(+d.item);
     else if (d.callout) callOut(+d.callout);
+    else if (d.bomb !== undefined) D.bomb(G.S.cfg);
     else if (d.act || b.id === 'deck') drawOrPass();
     else if (b.id === 'btnPause') pause();
     else if (b.id === 'btnHelp') D.rules(G.S.cfg);

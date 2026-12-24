@@ -372,3 +372,26 @@ dialog .over .row { justify-self: stretch; position: sticky; bottom: -24px; marg
 @media (max-width: 760px) and (min-height: 521px) and (max-height: 760px) { #playersText { font-size: 0; } #modeText { min-height: 0; font-size: 0; } #playersText b, #modeText b { font-size: 21px; } #modeChips { padding-top: 10px; } .friends button { min-height: 46px; } }
 /* tablets: one row for the players, one for the buttons */
 @media (min-width: 761px) and (max-width: 1080px) and (min-height: 521px) { .who, .menu-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; } #btnPlay { width: 260px; padding: 6px 20px 9px; } .friends { width: auto; } #btnHost, #btnJoin { flex: none; padding-inline: 18px; } #menu .fine { display: none; } }
+
+/* ---------- whose turn it is, and bombs ---------- */
+.seat .tag.bomb { flex: none; padding: 3px 5px; font-size: 12px; } .seat .tag.bomb .icon { margin-right: 2px; padding: 1px; } .tag.bomb i { font-style: normal; } .tag.bomb span { white-space: pre; }
+.three .seat.now, .seat.now { z-index: 3; }
+.seat.now .plate, .three .seat.now .plate { background: linear-gradient(#fff2b8, #ffcf5c 45%, #f3a233); border-color: #fff6d2; color: #3a1206; animation: turnglow 1.75s ease-in-out infinite; box-shadow: 0 0 0 2px #7d3604, 0 0 22px 5px #ffb23c; }
+@keyframes turnglow { 50% { box-shadow: 0 0 0 2px #7d3604, 0 0 34px 12px #ffb23c; } }
+.seat.now .face { filter: drop-shadow(0 0 5px #fff2b8) drop-shadow(0 0 14px #ffb23c); }
+#game.myturn::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; box-shadow: inset 0 -12px 70px -8px #ffb23cb0; }
+#game.myturn #status, .three #game.myturn #status { background: linear-gradient(#fff2b8, #ffcf5c 45%, #f3a233); color: #3a1206; text-shadow: none; animation: turnglow 1.75s ease-in-out infinite; box-shadow: 0 0 0 2px #7d3604, 0 0 22px 5px #ffb23c; }
+#game.myturn #status b, #game.myturn #status small { color: #3a1206; text-shadow: none; }
+#game:not(.myturn) #status { padding: 5px 12px; }
+#game.myturn #status { border-radius: 14px; padding: 5px 12px; }
+.tag.bomb, .three .tag.bomb { display: inline-flex; align-items: center; min-height: 0; background: #2a0f16; color: #ffd879; border: 2px solid #ff8a3c; box-shadow: none; font: 800 13px/1 Nunito, sans-serif; letter-spacing: 0; white-space: nowrap; }
+.tag.bomb.hot, .three .tag.bomb.hot { background: #d92b12; color: #fff; border-color: #ffd23f; animation: throb .5s ease-in-out infinite alternate; }
+@keyframes throb { to { scale: 1.08; } }
+#actions { align-items: center; } #actions .tag.bomb { position: relative; font-size: 15px; padding: 7px 10px; } #actions .tag.bomb::after { content: ''; position: absolute; inset: -8px 0; }
+#hand button { position: relative; }
+.passes { position: absolute; left: 3px; bottom: 4px; max-width: calc(100% - 6px); display: flex; align-items: center; gap: 2px; padding: 2px 6px 2px 2px; overflow: hidden; background: #2a0f16f0; color: #ffd879; border: 2px solid #ff8a3c; border-radius: 14px; font: 800 13px/1 Nunito, sans-serif; letter-spacing: 0; }
+.three #hand .passes img { visibility: visible; } #hand .passes .icon, #hand .passes .face { width: 20px; height: 20px; flex: none; padding: 1px; margin: 0; box-shadow: none; border-width: 1px; } .passes i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 900px) { #hand .passes .face { display: none; } } @media (max-width: 899px) { .passes i { display: none; } .passes { padding-right: 2px; } }
+@media (max-width: 560px) { .seat .tag.bomb i { display: none; } .seat .tag.bomb { font-size: 12px; padding: 3px 2px; } .throws div { font-size: 14px; } }
+.how { list-style: none; padding: 0; display: grid; gap: 12px; } .how li { display: flex; gap: 14px; align-items: center; line-height: 1.35; } .how svg { width: 52px; flex: none; } .how b, .throws b { display: block; font: 400 19px/1.2 var(--show); color: #ffd879; }
+.throws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .throws div { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 15px; line-height: 1.25; } .throws .card { width: 62px; }
