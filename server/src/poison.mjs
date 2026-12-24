@@ -32,7 +32,7 @@ export function start(ctx) {
     const P = state.get(session) || { left: 0, t: 0 }, was = P.left > 0;
     P.left = Math.max(P.left, Math.round(total)); P.t = Math.min(P.t || EVERY, EVERY);
     state.set(session, P);
-    if (!was) session.send({ t: 'sys', kind: 'warn', text: 'You are poisoned.' });
+    if (!was) session.send({ t: 'sys', kind: 'warn', text: 'You are poisoned. An antidote potion or rune cures it.' });
     tellBuff(session, P.left);
   }
   function cure(session, loud) {

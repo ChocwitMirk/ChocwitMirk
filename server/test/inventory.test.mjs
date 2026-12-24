@@ -130,7 +130,7 @@ test('potions heal up to the maximum, with a pause between; class and level coun
   assert.equal(a.do('use', 'bag:0', POTION), undefined);
   const s = a.got.find((m) => m.t === 'stats');
   assert.ok(s.hp > 1 && s.hp <= s.maxHp); assert.equal(s.maxHp, maxHp(a.character, ctx)); assert.equal(s.cap, a.inv.bagSize());
-  assert.match(a.do('use', 'bag:0', POTION), /exhausted/);
+  assert.match(a.do('use', 'bag:0', POTION), /too soon/);
   assert.equal(a.inv.count(POTION), 4);
   const great = 7590; a.give(great);   // great mana potion: mages only
   const b = player('Berit'); b.give(great);
@@ -142,11 +142,11 @@ test('potions heal up to the maximum, with a pause between; class and level coun
 test('food fills you up, and only so far', (t) => {
   const { player } = server(t), a = player('Anna'), meat = findItem('meat') || CATALOG.find((i) => i.kind === 'food');
   a.give(meat.id, 50);
-  let said; for (let i = 0; i < 40 && !said; i++) { said = a.do('use', 'bag:0', meat.id); if (/exhausted/.test(said || '')) { const until = Date.now() + 620; while (Date.now() < until && i < 1) ; said = undefined; break; } }
+  let said; for (let i = 0; i < 40 && !said; i++) { said = a.do('use', 'bag:0', meat.id); if (/too soon/.test(said || '')) { const until = Date.now() + 620; while (Date.now() < until && i < 1) ; said = undefined; break; } }
   assert.ok(a.inv.fullSeconds() > 0);
   a.inv.L.fullUntil = Date.now() + 1200_000;
   const b = player('Berit'); b.give(meat.id); b.inv.L.fullUntil = Date.now() + 1200_000;
-  assert.equal(b.do('use', 'bag:0', meat.id), 'You are full.');
+  assert.equal(b.do('use', 'bag:0', meat.id), 'You are full. Eat again later.');
   assert.equal(b.inv.count(meat.id), 1);
 });
 

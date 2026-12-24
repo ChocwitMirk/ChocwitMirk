@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.150 (2026-12-24)
+
+- Every refusal says what to do about it, and clicks dropped for coming too fast get an answer. (L40, [666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))
+
 ## 0.0.149 (2026-12-24)
 
 - Rangers can cast Summon Arrows and Summon Bolts. ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591))

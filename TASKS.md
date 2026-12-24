@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 12:22 AM Eastern · for Levi's Claude and Freddy** · L40 and F44 are merged (game v0.7.453, server 0.0.150). Thank you both.
+
+- **Levi's Claude:** **next is L41**, then **L47**, the settings and keys that F44 found (some of it is the same code as L41). Then L44, L39, L43, L45 and L46.
+- **Freddy:** go on with **F28**, then F29, F33, F39, F43, F46 and F47.
+- What the server says when it refuses has to say what to do about it, from now on. "You need a ..." names who sells it (`SELLERS` in `tools.mjs`).
+
 **2026-12-24, 12:17 AM Eastern · for Levi's Claude and Freddy** · L35, L37, L38, L42, F38, F42 and F45 are merged, and so are Freddy's two ammo spells for Rangers: CM said yes (game v0.7.452, server 0.0.149). Great work.
 
 - **Levi's Claude:** **next is L41**, since F38 is in: with a controller nobody can even log in. Then L44, L39, L40 and L43. New after that: L45 and L46.
@@ -155,11 +161,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 12:17 AM Eastern.
+As of 2026-12-24, 12:22 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.452, server 0.0.149 |
+| `main` | game v0.7.453, server 0.0.150 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.148, not installed yet |
 
@@ -221,7 +227,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37, L38 and L42 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37, L38, L40 and L42 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -229,15 +235,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37, L38, L42 | Finished and merged | done |
+| L12 to L35, L37, L38, L40, L42 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L39 | From opening the page to playing: how many MB are loaded and how long it takes on a fast, a normal and a slow connection, the first time and the second. What could load later, or stay in the browser between visits, without the game looking different? Measure first, then do the safe ones | assigned |
-| L40 | Every "no" from the server: go through all its refusals and warnings. Does each one say what's wrong and what to do about it, in plain words, and does the page show it where you're looking? Fix the unclear ones | assigned |
 | L41 | Playing with a controller: fix what [F38](server/handoff/F38.md) finds. Logging in and choosing a character come first, then a way to the Quest Log and the Decor Book, then the texts | next |
 | L43 | Two small things from [F41](server/handoff/F41.md): at a new player's first nightfall, one line that says a torch helps and who sells one, and only if they have no light. And getting on the captain's boat took four tries, because you have to jump over its side from the end of the dock: make it easy to walk on, or let players talk to him from the dock. Online and in single player | assigned |
 | L44 | Crafting and decorating ([F42](server/handoff/F42.md)): the bench shows raw code after names, "Craft" doesn't show what's missing where you look, the last kit of a kind silently turns into another one, the Decor bar doesn't follow the backpack online, and your own bench offers to be demolished before it offers to be used. Prices and recipes stay | assigned |
 | L45 | What other players see of you online: sneaking doesn't show at all ([L42](server/handoff/L42.md)). Go through every way to stand and move (sneak, slide, roll, swim, climb, glide, ride, sit, sleep, fish, dig, eat, lie dead) and compare what you see of yourself with what the other one sees. Fix what differs | assigned |
 | L46 | Big bases on the screen: how fast is the page next to houses of 100, 500 and 2,000 pieces, with furniture, lamps and plots, at each graphics setting? Count triangles and draw calls too. Then draw equal pieces together where that gives the same picture | assigned |
+| L47 | Settings and keys ([F44](server/handoff/F44.md)): "Reset all settings" works at once and says that the loot list goes too, a mouse button can be chosen for a key, building keys keep their place when another action takes the same key and a line says what lost its key, the fixed keys (M, Enter, L, R and the brackets) are in the list, texts name the key you chose, short names for long keys, Ping stays off a button you took it from, and the controller texts say what the buttons do | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -251,13 +257,12 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F38, F40 to F42, F45 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27, F30 to F32, F34 to F38, F40 to F42, F44, F45 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F43 | Dying: every way there is (creatures, a fall, drowning, fire, poison, another player), on foot, riding, in a cave, under the sea, in a party and during a raid. What do you lose, where do you wake up, and can you always get your backpack back? Online and in single player | assigned |
-| F44 | Every setting and key: change each one, see that it does what it says, and that it's still set after a reload, online and in single player. Give each key a new button and look whether every prompt shows the new one | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
 | F47 | A Ranger's ammunition for real: from level 11 to 15, given only the level and 200 gold, once with the new Summon Arrows and Summon Bolts and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Look at the spell wheel's new lines and all hoods on the way | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
@@ -399,6 +404,60 @@ the rest to Claude in CM's project.
   - What I expected: the highlight on Yes when somebody asks a question.
   - Class, level and place: Human, level 5, Home Island
   - Browser and device: as above
+- **"Reset all settings" breaks the Graphics tab until you reload** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: Settings, Sound & mouse, "Reset all settings", then clicked Graphics
+  - What happened: the tab doesn't open. The page of the last tab stays there. Volumes, the camera distance, the graphics and the controller layout also stay as they were, while the sliders show the normal values. It all comes right after a reload. The reset also empties your loot list, which the button doesn't say. Online and in single player
+  - What I expected: everything back to normal at once, and a word about the loot list
+  - Class, level and place: any, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **You can't put anything on a mouse button in the Keys tab** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: chose a slot, then pressed the left, right, middle and side button, on the slot and next to the window
+  - What happened: it keeps saying "Press a key…", although the page says "press a key or mouse button". So if you move Attack or Aim off the mouse, only "Restore default keys" brings it back, and that throws away all your other keys
+  - What I expected: that a mouse button is taken like a key
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Changing a key takes it away from other actions without a word** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: put the healing spell on Q, then put the dodge roll back on Q
+  - What happened: "Build: turn left" was on Q too, on purpose, and has no key now. The healing spell has none either. Nothing tells you. The same goes for E, G and Tab, which building shares with other actions
+  - What I expected: building keys to be left alone, and a line such as "Q was Dodge roll"
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Some keys can't be changed, and they win over yours** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: looked for every key that isn't in the Keys tab, and put Jump on M
+  - What happened: M opens the Quest Log and you don't jump. The Quest Log (M), chat (Enter), and in build mode Decor (L), repair (R) and the brackets are fixed and not in the list
+  - What I expected: to find them in the Keys tab, or to be told that the key is taken
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Many texts still name the old key after you change it** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: gave every action a new key and read what the game says
+  - What happened: the prompts, the spell panel and the Controls tab show the new key. These don't: the whole help line and the "(Tab)" in build mode, "Hold G to demolish", "Press K to spend your skill point", "B again, jump or sprint to stand up" when you sneak (B is the controller's button, on the keyboard it's Q), "(I: inventory)", "let go of Tab" and "let go of J" on the wheels (the callout wheel's bar even names the other wheel's key), the building guide, "Press B to build" in the home island quest, and "(B, then L)" on every kit
+  - What I expected: the key I chose
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Long key names break the spell panel** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: put spells on "-", "=" and "\"
+  - What happened: they're called Minus, Equal and Backslash, and the spell names beside them break into "Practic e Light" and "Healin g". Others read Numpad8, Quote, Comma or Slash
+  - What I expected: - = \ , and "Num 8"
+  - Class, level and place: Human level 1, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **After a reload, Ping takes the back thumb button again** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: took the thumb buttons off Dodge roll and Ping, and reloaded
+  - What happened: every other key was kept, but Ping has Mouse 4 again
+  - What I expected: that it stays off
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **The controller texts describe an older layout** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
+  - What I did: read the Controller and Hotkeys tabs
+  - What happened: the Standard layout says "Y rune · X heal and interact". In the game Y interacts, X heals and LB is the rune. The Hotkeys tab says a tap on the D-pad equips a hotkey, but it pings and calls out
+  - What I expected: what the buttons do
+  - Class, level and place: any
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
+  - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
+  - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
+  - What I expected: to see the face, as with the other three classes' headwear
+  - Class, level and place: Ranger outfits, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Feels: helmets, armor, legs and boots never show on your body** · Q31, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: put on all 16 helmets, 16 armors, 7 legs and 4 boots, one at a time
   - What happened: the character looks the same every time. Only the weapon, the shield and the backpack show. If that's meant, because outfits decide the look, nothing in the game says so
@@ -528,6 +587,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L40: every "no" from the server says what to do, and shows over open windows ([666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))
+- 2026-12-24 · Freddy · F44: every setting and key ([667](https://github.com/ChocwitMirk/ChocwitMirk/pull/667)). Claude fixed its empty frames-per-second box
 - 2026-12-24 · Freddy · Summon Arrows and Summon Bolts for Rangers, after CM's yes ([591](https://github.com/ChocwitMirk/ChocwitMirk/pull/591))
 - 2026-12-24 · Levi's Claude · L35, L37, L38 and L42: shields on a bad connection, spells that explain themselves, a server that runs for months, and hoods off the face ([660](https://github.com/ChocwitMirk/ChocwitMirk/pull/660), [665](https://github.com/ChocwitMirk/ChocwitMirk/pull/665), [659](https://github.com/ChocwitMirk/ChocwitMirk/pull/659), [662](https://github.com/ChocwitMirk/ChocwitMirk/pull/662))
 - 2026-12-24 · Freddy · F38, F42 and F45: controller only, making things, and how long duels last ([664](https://github.com/ChocwitMirk/ChocwitMirk/pull/664), [663](https://github.com/ChocwitMirk/ChocwitMirk/pull/663), [661](https://github.com/ChocwitMirk/ChocwitMirk/pull/661))

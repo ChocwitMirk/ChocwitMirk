@@ -8,6 +8,8 @@
 // The watering can's level is `can` in the shared part of the character's inventory record, next to the chest.
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { tooFast } from './chat.mjs';
+import { soldBy } from './tools.mjs';
 import { cutPlants } from './plants.mjs';
 
 const ROW = 'plot';                // world_objects.kind
@@ -67,7 +69,7 @@ function groundOf(ctx, session) {
     height: (x, z) => world.terrainHeight(x, z), water: (x, z) => world.waterAt?.(x, z) ?? null,
     zone: (x, z) => {
       if (Math.abs(world.terrainHeight(x, z) - session.pos.y) > LEVEL) return 'Stand on the ground you want to dig.';
-      if (ctx.world.inSafeZone(session.area, x, z)) return 'No farming in a protection zone.';
+      if (ctx.world.inSafeZone(session.area, x, z)) return "You can't farm in a protection zone. Go further from the town.";
       return ctx.buildings.noFarm(session.area, x, z, session.character.id);
     },
   };
@@ -79,7 +81,7 @@ const own = (inv, ids) => ids.some((id) => inv.bagIndex(id) >= 0 || Object.value
 function needTool(ctx, inv, what, name) {
   const { TOOLS } = ctx.game['app/game/crops-core.js'], ids = Object.keys(TOOLS).filter((id) => TOOLS[id] === what).map(Number);
   if (what === 'scythe') ids.push(ctx.game['app/game/farm-tools.js'].FARM_TOOLS.scythe.item);
-  if (!own(inv, ids)) throw new Refuse(`You need a ${name}.`);
+  if (!own(inv, ids)) throw new Refuse(`You need a ${name}.${soldBy(name.split(' or ')[0])}`);
 }
 /** the spots an upgraded hoe or can works, as toolCells() in the game's main script */
 function toolCells(ctx, inv, kind, { x, z }, yaw) {
@@ -93,7 +95,7 @@ const note = (session, text) => session.send({ t: 'sys', kind: 'note', text });
 function till(ctx, session, inv, { yaw }) {
   needTool(ctx, inv, 'hoe', 'hoe');
   const boost = ctx.game['app/game/farm-tools.js'].bonus(inv.L, 'hoe', 'fertile'), { crops } = states.get(ctx);
-  if (Object.keys(crops.plots(session.area)).length >= PER_AREA) throw new Refuse('There is no room for more farm plots in this area.');
+  if (Object.keys(crops.plots(session.area)).length >= PER_AREA) throw new Refuse('There is no room for more farm plots in this area. Farm in another one.');
   let dug = 0;
   farm(ctx, session, (act) => {
     let made = 0, why = null;
@@ -137,7 +139,7 @@ function plotOf(ctx, session, id) {
   if (!mayUse(ctx, p, session.character.id)) throw new Refuse('That belongs to someone else.');
   return p;
 }
-const simple = (r) => { if (!r.ok) throw new Refuse(r.msg || "That can't be done."); return r; };
+const simple = (r) => { if (!r.ok) throw new Refuse(r.msg || 'There is nothing to do with that plot now.'); return r; };
 
 function plant(ctx, session, inv, { id, item }) {
   plotOf(ctx, session, id);
@@ -196,7 +198,7 @@ export const messages = {
     const k = knownBy(session), now = Date.now();
     k.left = Math.min(PER_SECOND, k.left + Math.max(0, now - k.at) / 1000 * PER_SECOND);
     k.at = now;
-    if (k.left < 1) return;
+    if (k.left < 1) return tooFast(session);
     k.left--;
     try {
       if (session.character.hp <= 0) throw new Refuse('You are dead.');
