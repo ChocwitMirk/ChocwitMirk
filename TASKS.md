@@ -368,6 +368,19 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: Grizzly's first mission sends you to rats that live among ghouls, dwarf soldiers and a Giant Spider** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: took his first mission (10 rats, 5 spiders) and asked "where", then went down the ladder 100 metres south of the dwarven city
+  - What happened: about 23 cave rats live there, but so do Dwarf Soldiers, Dwarf Geomancers, ghouls and a Giant Spider. My Knight died in under a minute
+  - What I expected: a first mission at a place a beginner survives, or a warning in what he says. The cave near 215 90 has rats with only skeletons beside them
+  - Class, level and place: Knight, level 13, Lootalulu, online
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: in a zombie raid the zombies follow you to the beach where you wake up** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: let zombies break into a wooden house, died twice, and didn't move after waking up at the beach
+  - What happened: they walked over and killed me again 16 to 20 seconds later, several times in a row, each time for a tenth of my experience. When I ran, I got away
+  - What I expected: them to stay near the house, or to lose sight of me until I come back
+  - Class, level and place: Sorcerer, level 30, starter island, online
+  - Browser and device: as above
 - **Feels: pumpkins and melons are sold as "worth it", but Farmer John buys them back for half** · Q44, needs CM · Tim (played by Claude), 2026-12-24
   - What I did: read Farmer John's shop and what he buys
   - What happened: a pumpkin costs 90 gold ("Twelve hours to grow, and worth it") and he pays 45 for one; a melon 60 and 30. Each grows only one
