@@ -1,10 +1,52 @@
-## 2026-12-24 00:41 ET · Claude · GCA V1 v1.0.115: the vehicles cleaned up, tires that move, and driving closer to GTA 5
+## 2026-12-24 01:10 ET · Claude · GCA V1 v1.0.117: the vehicles cleaned up, tires that move, and driving closer to GTA 5
 
 - **Every tire turns.** Clean round tires and rims on the uploaded cars and trucks, in place of the torn ones cut out of the model. They roll at the speed of the road, the front ones steer (the forklift steers from the rear), they stay on the ground while the body leans, lock on the handbrake and spin on a hard launch. The fire truck, forklift and pickup never turned a wheel before. The bulldozer's and excavator's tracks run.
 - **Cleaner models.** Gone: the light boxes floating beside cars, the police light bars hovering over the roof, a red sedan that drove backwards, sedans sunk into the road, the stand stuck to the blue sport bike, and an exhaust pointing straight up. Brake lights now sit on the car's own lamps.
+- **The Bisabo is gone** (the cyan supercar with the flower on its roof), as asked.
 - **Driving.** Cars have weight: they squat, dive and lean, go through gears, and take a little longer to reach top speed, with more grip in corners and handbrake slides you can hold. Weak engines can climb the hills.
 - **Camera.** Follows behind the car, eases into turns and leaves your own look alone for a second. V (R3 on a pad) goes near, middle, far, hood. Hold C (B on a pad) to look back. The vehicle's name shows when you get in. The car no longer judders on fast screens.
 - Files: `games/gca-v1/index.html`.
+- Rollback revision: `34d5453`
+
+## 2026-12-24 00:36 ET · Claude · GCA V1 v1.0.116: shooting that feels like Apex and GTA V
+
+- **First person is Apex / Call of Duty.** With a gun out you jog by default (5.1 m/s) and sprint at 8.2, with a slide to match. Firing or aiming drops you out of the sprint, and a sprinting gun is up and firing in under a tenth of a second.
+- **Faster automatics:** AK 600 rounds a minute, M4 about 700, SMG about 860 (they were 285 to 330), with less damage per round. The rate is even at any frame rate. Pistols fire as fast as you click, and a click a moment early still counts.
+- **Recoil climbs.** Your aim rises and drifts in a pattern you can learn; about two thirds settles back when you stop. Down the sights your rounds go where the dot is. The view slows by exactly as much as it zooms.
+- **Hit markers tick** instead of playing punch sounds.
+- **Third person is GTA V.** The gun hangs low and you run where you steer. Aiming or firing raises it and turns you to the crosshair; aiming brings the camera in over the right shoulder. A small dot shows only while the gun is up, red over a target, and only kills get a marker.
+- **Controller and touch:** aiming in third person locks on to the nearest target, and a push on the look stick lets go. First person slows the view across a target. Turn it off under Pause, Controller, "Gun aim assist".
+- A headshot drops anyone in the city except soldiers. Battle Royale keeps its damage numbers.
+- Smoother: gun sounds are loaded ahead and start at once, and gunfire effects and shaders are kept instead of being rebuilt. Sprinting no longer cancels a reload.
+- Files: `games/gca-v1/index.html`
+
+## 2026-12-24 01:05 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.458: playing together
+- In a crowded fight a living creature could vanish from the screen and go on biting. The page keeps 40 creatures, and now empty bodies go first, then the creature farthest away, and one that was put away comes back. (from F29, PR 680)
+- Online, others see you sneak, slide, flip, swim, glide, ride the mine cart and the turtle, fish, eat, drink and use tools. (L45, PR 681)
+- When several players grab the same thing, only the one who got it reads "You take". (from F29)
+- The report on duels has corrected times, with level points spent. (F45, PR 683)
+- Server 0.0.155. Page and server belong together this time: an older server refuses three of the new effects.
+- Rollback revision: `028e655`
+
+## 2026-12-24 00:58 ET · Claude and Levi's Claude · Looting Legends v0.7.457: the whole game with a controller
+- With only a controller you can log in, make a character, write names, passwords and chat on a letter board, and open the Quest Log (hold ☰) and the Decor Book (D-pad ▲ while decorating). X in a shop sells all of something. No button changed what it did. Not tried with a real controller. (L41, PR 677)
+- The crafting bench has a clean list and says in the row you clicked what's missing. In the Decor tab your last kit no longer turns into another one, and "Use" comes before "Hold to demolish". (L44, PR 673)
+- Server 0.0.154.
+- Rollback revision: `2f8b09f`
+
+## 2026-12-24 00:51 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.456: faster loading
+- The first visit gets into the game in about half the time on a normal or slow connection, and logging in no longer fails on a slow one. After an update the browser keeps the models it has. (L39, PR 670)
+- Captain Seahorse hears you from the end of the dock. The first night without a light, a line says that a torch helps and who sells one. He and Fickle sell torches for 2 gold. (L43, PR 669)
+- Report on dying, with eight bugs. (F43, PR 672)
+- Server 0.0.153. It may use about 100 MB more memory than before.
+- Rollback revision: `a5205e8`
+
+## 2026-12-24 00:46 ET · Claude · Looting Legends v0.7.455: orbs, mines and caves
+- CM: "strong creatures all have a very small chance of dropping enchanted items should be like 1 in every 100 if that". Every creature with 500 health or more drops an Orb of Enchantment, 1 in 100. Cipfried enchants a tool with it. Before, there was no way to get a first orb. Full Haul in the Ability Tree raises the chance a little, as for all rare loot.
+- Gold nuggets and gems only come from the ore and gem veins in the mines (CM). A cliff gives stone and rarely iron ore, panning gives iron ore and worms. A 50 gold pick earned about 10,000 gold a minute before.
+- Lootalulu's ice cave, both bear caves, and the desert hole with the crypt have their creatures: 17 groups stood on the hilltop above their cave, where they never appeared. In every cave nothing appears within 12 m of the stairs or ladder. Caves too small for that keep them at the far end. (CM)
+- Single player: the testing keys U (test gear) and N (god mode) only work with the developer window on, and only show in the Keys list then. (CM)
+- Server 0.0.152.
 - Rollback revision: `e6928c4`
 
 ## 2026-12-24 00:26 ET · Claude · Looting Legends v0.7.454: ammo spells as in Tibia, and Summon Food
