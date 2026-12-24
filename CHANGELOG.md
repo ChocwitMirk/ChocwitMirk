@@ -1,3 +1,9 @@
+## 2026-12-24 14:56 ET · Claude · Piano Projection: a piano learning app in the orange book
+- The code `piano` in the orange book opens `apps/piano/`: falling notes for a MIDI keyboard, a microphone or a touch screen, with an optional webcam and projector.
+- The other codes, the shelf and the games are unchanged.
+- Files: `apps/piano/index.html` (one built file), `index.html`, `CHANGELOG.md`
+- Rollback revision: `ef17cd2`
+
 ## 2026-12-24 14:48 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.486: shots up and down hills, and shops that explain themselves
 - With the crosshair on it, a creature higher or lower than you is hit: on slopes, stairs, roofs and cliffs, up to 6 m up or down, with bows, crossbows, spears, wands and rods. Spears and stones fly in caves now. Damage, speed and range are the same. (L73, PR 786)
 - When you die in a raid, the raiders stay by your house until you come back to it or hit one of them. (L72, PR 789)
