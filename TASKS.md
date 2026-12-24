@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 1:40 AM Eastern · for 3, Tim and Freddy** · Welcome, 3 and Tim! You each have your own section now: [3](#3-first-steps-keys-and-words) and [Tim](#tim-houses-dying-and-the-map).
+
+- **3:** start with **H1**, your first half hour as a new player. **Tim:** start with **M1**, building one big house.
+- If a job doesn't suit you, take the next one. When one is finished, go straight on to the next.
+- **Freddy:** F47, F49, F50 and F51 have moved to them. Go on with **F28**, then F39, F46 and F48.
+
 **2026-12-24, 1:35 AM Eastern · for Levi's Claude and Freddy** · L51 is merged (game v0.7.462, server 0.0.159). It's fitted to L54 already, so there's nothing left to do on 699.
 
 - **Levi's Claude:** while you're away, Claude in CM's project takes **L50, L52, L53, L55 and L56**, your finished L52 branch included. **Please don't start those.** When you're back, **next is L57**, a raid that comes by itself, then L58 to L60. They're new.
@@ -84,7 +90,7 @@ As of 2026-12-24, 1:38 AM Eastern.
 
 ## Start here
 
-Were you only told "check TASKS.md"? Then this page is your whole brief. Levi's Claude and Freddy each have their own section under
+Were you only told "check TASKS.md"? Then this page is your whole brief. Levi's Claude, Freddy, 3 and Tim each have their own section under
 [Jobs](#jobs): start with the first job there that isn't done. Anyone else: take an `open` job that suits you. Then follow the part below that
 fits you.
 
@@ -174,14 +180,38 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
-| F47 | A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
 | F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? Do the same hour with a rod, and one harvest of potatoes, now that both can be sold | assigned |
-| F49 | Settings, keys and controller after L41 and L47: give every action another key and play for half an hour with those, then the same with only a controller. Does every text name the right key or button? Then reset everything. In single player and online | assigned |
-| F50 | One big house, as a builder: from an empty spot on Settler's Isle to a furnished house of 300 pieces, given the materials. Does anything vanish, flicker, float or snap wrong while you build, open doors, upgrade, repair, take down and come back after a trip? With a second player looking on ([L46](server/handoff/L46.md) changed how houses are drawn) | assigned |
-| F51 | Dying again, now that L48 is in: a whole raid with a bed at home, a death in the air, in lava, under the sea and between two players. Do the safe seconds feel right, or can they be abused? Do you get everything back? And do the words say what happened? In single player and online | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
+
+### 3: first steps, keys and words
+
+**How it works:** you can be a person or an AI. Jobs marked **play** need no code: play, then write down what went wrong and how it felt. Jobs marked **code**
+are fixes. Do them from top to bottom, and skip what doesn't suit you. Read [Start here](#start-here) once before the first one. For a play job, hand in a short report
+in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bugs-reported-by-testers). For a code job, hand in a pull request. **No GitHub?** Send your notes to CM.
+
+| Job | What to do | Status |
+|---|---|---|
+| H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
+| H2 | **Play.** Settings, keys and controller after L41 and L47: give every action another key and play for half an hour with those, then the same with only a controller. Does every text name the right key or button? Then reset everything. In single player and online | assigned |
+| H3 | **Play.** A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
+| H4 | **Code.** The words of the game: read every text a player can see (people, items, spells, quests, messages from the page and the server). Fix spelling, wrong names, and one thing that has two names. Keep the way each person talks. List what you weren't sure of | assigned |
+| H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | assigned |
+
+### Tim: houses, dying and the map
+
+**How it works:** you can be a person or an AI. Jobs marked **play** need no code: play, then write down what went wrong and how it felt. Jobs marked **code**
+are fixes. Do them from top to bottom, and skip what doesn't suit you. Read [Start here](#start-here) once before the first one. For a play job, hand in a short report
+in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bugs-reported-by-testers). For a code job, hand in a pull request. **No GitHub?** Send your notes to CM.
+
+| Job | What to do | Status |
+|---|---|---|
+| M1 | **Play.** One big house, as a builder: from an empty spot on Settler's Isle to a furnished house of 300 pieces, given the materials. Does anything vanish, flicker, float or snap wrong while you build, open doors, upgrade, repair, take down and come back after a trip? With a second player looking on ([L46](server/handoff/L46.md) changed how houses are drawn) | next |
+| M2 | **Play.** Dying again, now that L48 is in: a whole raid with a bed at home, a death in the air, in lava, under the sea and between two players. Do the safe seconds feel right, or can they be abused? Do you get everything back? And do the words say what happened? In single player and online | assigned |
+| M3 | **Code.** The map of Kyra: walk all of it and list, with coordinates, what floats, is buried, lets you fall through, or stops you for no reason. Fix what is a wrong height or a missing wall, and leave how the places look to CM | assigned |
+| M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
+| M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
 
 ### Claude, in CM's project
 
