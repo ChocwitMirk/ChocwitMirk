@@ -3,7 +3,8 @@
 // cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
 // See server/WIRING.md.
 
-import { giveMoves, moveOn } from './creature-moves.mjs';
+import { giveMoves, hasBody, moveOn } from './creature-moves.mjs';
+import { CreatureGround, newCreature } from './creature-ground.mjs';
 import { guardWait } from './combat.mjs';
 import { soon, trail } from './late.mjs';
 import { nearby, safe } from './players.mjs';
@@ -42,6 +43,18 @@ export function spawnPlan(game, area) {
   }
   return { plan, unknown };
 }
+
+// quick looks for _separate and _avoid below: is there anybody at all for them to do something about?
+const standsIn = (b, j, a, i) => {
+  if (j <= i || Math.abs(a.y - b.y) > 1.5 || b.dead || b.carried || b.ridden) return false;
+  const dx = b.x - a.x, dz = b.z - a.z, min = a.radius + b.radius + 0.04;
+  return Math.abs(dx) <= min && Math.abs(dz) <= min && Math.hypot(dx, dz) < min;
+};
+const inTheWay = (c, i, r, nx, nz) => {
+  if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) return false;
+  const min = r.radius + c.radius, dx = nx - c.x, dz = nz - c.z;
+  return Math.abs(dx) <= min && Math.abs(dz) <= min && Math.hypot(dx, dz) < min;
+};
 
 /**
  * The game's CreatureSim with two of its checks made fast for hundreds of creatures. The game compares every creature with
@@ -83,13 +96,34 @@ export function fastSim(CreatureSim) {
       r.kx *= k; r.kz *= k;
       return lost;
     }
+    // The same questions to the world as in the game, answered faster (creature-ground.mjs, L74)
+    set world(w) { this._world = w; this.looks = CreatureGround.fits(w) ? new CreatureGround(w) : null; }
+    get world() { return this._world; }
+    spawnData(type, x, z, facing = 0, atY = null) {
+      if (!hasBody(type)) return super.spawnData(type, x, z, facing, atY);
+      const r = newCreature();
+      this._initRecord(r, type, x, z, facing, atY);
+      this.list.push(r);
+      return r;
+    }
+    solidAt(x, z, y) { return this.looks ? this.looks.solid(x, z, y) : super.solidAt(x, z, y); }
+    _deep(x, z, y) { return this.looks && this.looks.dry(x, z) ? false : super._deep(x, z, y); }
+    _wet(x, z, y) { return this.looks && this.looks.dry(x, z) ? false : super._wet(x, z, y); }
+    /** most steps go over open ground: nothing near enough to walk through, nor a crack to slip into */
+    _through(r, x, z) {
+      const m = 0.0801;   // the game looks 0.08 to each side
+      if (this.looks && this.looks.open(Math.min(r.x, x) - m, Math.min(r.z, z) - m, Math.max(r.x, x) + m, Math.max(r.z, z) + m, r.y)) return true;
+      return super._through(r, x, z);
+    }
     /** the same spot asked for again within half a second has the same ground: most creatures stand still, and moving ones ask
      *  for the same spot two or three times a tick (L10) */
     known = new Float64Array(KNOWN * 5).fill(NaN);
     ground(x, z, y) {
       const K = this.known, i = (((x * 7919 + z * 104729 + y * 1299) | 0) & (KNOWN - 1)) * 5;
       if (K[i] === x && K[i + 1] === z && K[i + 2] === y && this.clock < K[i + 4]) return K[i + 3] === NOTHING ? null : K[i + 3];
-      const h = super.ground(x, z, y);
+      const G = this.looks;
+      let h;
+      if (G) { h = G.height(x, z, y + 0.4); if (h === -Infinity) h = null; } else h = super.ground(x, z, y);
       K[i] = x; K[i + 1] = z; K[i + 2] = y; K[i + 3] = h ?? NOTHING; K[i + 4] = this.clock + 0.5;
       return h;
     }
@@ -103,6 +137,15 @@ export function fastSim(CreatureSim) {
         let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push(i);
       }
       return { cs, cells, refs: L.slice() };
+    }
+    /** does anybody in the 3 x 3 cells round x, z pass `test`? In no order */
+    _anyAround(G, x, z, test, a, b, c) {
+      const cx = Math.floor(x / G.cs), cz = Math.floor(z / G.cs);
+      for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) {
+        const C = G.cells.get((cx + p) * 65536 + cz + q);
+        if (C) for (const i of C) if (test(G.refs[i], i, a, b, c)) return true;
+      }
+      return false;
     }
     /** indexes of creatures in the 3 x 3 cells round x, z, in list order */
     _around(G, x, z) {
@@ -119,7 +162,8 @@ export function fastSim(CreatureSim) {
         for (let i = 0; i < L.length; i++) {
           const a = L[i];
           if (a.dead || a.carried || a.ridden) continue;
-          for (const j of this._around(G, a.x, a.z)) {
+          // nearly always it stands in nobody, and then nothing below happens (L74)
+          if (this._anyAround(G, a.x, a.z, standsIn, a, i)) for (const j of this._around(G, a.x, a.z)) {
             if (j <= i) continue;
             const b = L[j];
             if (b.dead || b.carried || b.ridden || Math.abs(a.y - b.y) > 1.5) continue;
@@ -148,6 +192,7 @@ export function fastSim(CreatureSim) {
     _avoid(r, nx, nz) {
       const G = this._avoidGrid;
       if (this.list.length < 60 || !G) return super._avoid(r, nx, nz);
+      if (!this._anyAround(G, nx, nz, inTheWay, r, nx, nz)) return [nx, nz];
       for (const i of this._around(G, nx, nz)) {
         const c = G.refs[i];   // the list can lose a body mid-tick, so not L[i]
         if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) continue;

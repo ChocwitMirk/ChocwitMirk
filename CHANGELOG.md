@@ -1,3 +1,15 @@
+## 2026-12-24 14:48 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.486: shots up and down hills, and shops that explain themselves
+- With the crosshair on it, a creature higher or lower than you is hit: on slopes, stairs, roofs and cliffs, up to 6 m up or down, with bows, crossbows, spears, wands and rods. Spears and stones fly in caves now. Damage, speed and range are the same. (L73, PR 786)
+- When you die in a raid, the raiders stay by your house until you come back to it or hit one of them. (L72, PR 789)
+- Grizzly Adams sends you to the safe rats first and warns about the others. The Quest Log no longer covers "You died". "Recall all" can be reached when all your pets wait in another area. (L72, PR 789)
+- Every shop says what a thing does, with its level and class, before you pay. (H8, PR 793)
+- After a lost connection haste, shields, Stealth and disguises go on for the time that is left, a new class arrives, and an open shop opens again. (L76, PR 788)
+- The Ranger's hood stays off the face while you sneak on the spot and swim, and the Alt Sorcerer's hat while you swim. (L75, PR 785)
+- Creatures cost the server about a third less work. (L74, PR 787)
+- Reports: the newest changes as a player (F57, PR 792), first person in pictures (F58, PR 791), what still looks plain (F59, PR 790).
+- Server 0.0.183. Update the page and the server together.
+- Rollback revision: `e8ffb98`
+
 ## 2026-12-24 13:04 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.485: shops open at once again
 - A shop or a full backpack with many pieces of the new armor opens at once, and the pictures come in one after another. Before, the game stood still for up to 3 seconds on a slow phone. New pictures no longer scroll an open shop back to the top. (L70, PR 780)
 - Many pieces of armor landing at once lie there as sacks for a moment, instead of stopping the game. (L70, PR 780)

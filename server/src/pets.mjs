@@ -439,9 +439,9 @@ function npcInfo(ctx, session, name, topic) {
 
 function watch(ctx, key, C) {
   const { sim } = C;
-  sim.onHitBy = (r, { by } = {}) => {
+  sim.onHitBy = (r, { by } = {}, x, z) => {
     if (by?.pet) (r.petHits ||= new Set()).add(by);
-    else if (by?.character) { r.youHit = true; ownerOf(by).hits.set(r, sim.clock); }
+    else if (by?.character) { r.youHit = true; ownerOf(by).hits.set(r, sim.clock); if (r.raid) ctx.raids?.struck(by, r, x, z); }
   };
   sim.onDeath = (r, { by } = {}) => {
     if (r.pet && r.owner) return died(ctx, key, r);

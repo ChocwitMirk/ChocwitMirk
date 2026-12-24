@@ -427,6 +427,25 @@ function burnt(ctx, C, r, d) {
   if (r.dead) { r.burnBy = null; reward(ctx, s, r, {}); }
 }
 
+/** What spells and runes left on somebody whose connection drops: it goes on counting, and they get back what is left of it (L76).
+ *  Without this the mana or the rune was gone, and a page that still showed haste ran ahead of the server and was pulled back. */
+const KEEP_MS = 120000, KEPT = ['buffs', 'stealth', 'hot', 'magic', 'disguise', 'disguiseOk'];
+function keep(ctx, kept, session) {
+  const now = Date.now();
+  for (const [id, k] of kept) if (now - k.at > KEEP_MS) kept.delete(id);
+  if (!session.dead && session.character.hp > 0) kept.set(session.character.id, { at: now, area: session.area, ...Object.fromEntries(KEPT.filter((key) => session[key]).map((key) => [key, session[key]])) });
+}
+function giveBack(ctx, kept, session) {
+  const id = session.character.id, k = kept.get(id), now = ctx.tick.now / 1000;
+  kept.delete(id);
+  if (!k || Date.now() - k.at > KEEP_MS || k.area !== session.area || !(session.character.hp > 0)) return;
+  for (const key of KEPT) if (k[key]) session[key] = k[key];
+  for (const [kind, b] of Object.entries(session.buffs || {})) if (b.until > now) session.send({ t: 'buff', kind, secs: r2(b.until - now), ...(b.mul && { mul: b.mul }), name: b.name });
+}
+
 export function start(ctx) {
+  const kept = new Map();   // character id -> what was on them, and when they left
+  ctx.on('player:leave', (session) => { keep(ctx, kept, session); });
+  ctx.on('player:enter', (session) => { giveBack(ctx, kept, session); });
   for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
 }

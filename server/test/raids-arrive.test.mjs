@@ -107,6 +107,37 @@ test('raiders: when they can’t see you they still come to the house', () => {
   assert.ok(run(M, you({ alive: false }), 40, () => Math.hypot(R.live.list[0].x, R.live.list[0].z) < 6));
 });
 
+test('raiders: when you die they stay by the house until you come back to it or hit one of them (L72)', () => {
+  const beach = { x: 36, z: 4 }, far = (R) => Math.max(...R.live.list.map((r) => Math.hypot(r.x, r.z)));
+  for (const [how, spots] of [['at the house', ring(5, 5)], ['still coming', ring(5, 30)]]) {
+    const M = map(), p = you(), R = raid(M, 'zombie', spots); let dead = false;
+    Object.assign(R.ctx, { player: () => p, dead: () => dead });
+    run(M, p, 3, () => false);
+    // the death screen: you lie where you fell, then wake up at the beach
+    R.fell(); dead = true; p.alive = false; run(M, p, 4.5, () => false);
+    dead = false; p.alive = true; Object.assign(p, beach); p.hits = 0;
+    const stands = M.build.pieces.length;
+    run(M, p, 30, () => false);
+    assert.equal(run(M, p, 120, () => p.hits || far(R) > 14), null, `${how}: nobody came after you`);
+    assert.ok(M.build.pieces.length >= stands - 1, `${how}: and they don't pull the house down meanwhile`);
+    // an old fire burning one of them is not you coming back; your arrow is
+    M.C.onHitBy = (r, o, x, z) => R.struck(x, z);
+    const z = R.live.list[0]; M.C.hit(z, 1, z.x, z.z, {});
+    assert.equal(run(M, p, 15, () => p.hits), null, `${how}: a burn`);
+    if (how === 'at the house') M.C.hit(z, 1, p.x, p.z, {}); else Object.assign(p, { x: 9, z: 9 });
+    assert.ok(run(M, p, 60, () => p.hits), `${how}: they come for you again`);
+  }
+});
+
+test('raiders: who wakes up in the bed of that house is back at once, and who has their house at the beach comes back by walking up to it (L72)', () => {
+  const M = map(), p = you(), R = raid(M, 'zombie', [[6, 6]]);
+  R.ctx.player = () => p;
+  R.fell(); assert.equal(R._away(), false, 'in the bed');
+  Object.assign(p, { x: 10, z: 0 }); R.fell(); assert.equal(R._away(), true, 'woke up 8 m from it');
+  p.x = 8; assert.equal(R._away(), true); p.x = 5; assert.equal(R._away(), false);
+  p.x = 30; assert.equal(R._away(), false, 'only a new death counts');
+});
+
 test('creatures: neither bite nor cast through a closed wall, only past a fence or through the open door', () => {
   const play = (M, kind, spot, p, secs = 60) => {
     const got = { bites: 0, spells: 0 };

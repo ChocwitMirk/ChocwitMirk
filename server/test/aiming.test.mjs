@@ -1,0 +1,54 @@
+// L73: shots up and down slopes, on roofs and in caves. What the page does with a shot is cut out of its main script; how it
+// all plays was measured in the real page (handoff/L73.md).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+import { createWorld } from '../src/world/index.mjs';
+import { tooSteep } from '../src/arrows.mjs';
+
+const page = readFileSync(GAME_PAGE, 'utf8'), game = loadGameModules().modules;
+const cut = (name) => { const at = page.indexOf(`\nfunction ${name}(`); assert.ok(at > 0, name); return page.slice(at, page.indexOf('\n}\n', at) + 3); };
+const run = (name, more = {}) => vm.runInNewContext(`${cut(name)}\n${name}`, { Math, NaN, Infinity, ...more });
+
+test('an arrow hits the body it flies through, also steeply up or down', () => {
+  const meets = run('meetsBody'), c = { x: 0, z: 0 }, at = (a, b) => meets(a, b, c, 0.5, 0, 2), p = (x, y, z = 0) => ({ x, y, z });
+  assert.ok(Math.abs(at(p(-2, 1), p(2, 1)) - 0.375) < 1e-6, 'level: at its edge');
+  assert.equal(at(p(-2, 1, 0.6), p(2, 1, 0.6)), 2, 'beside it');
+  assert.equal(at(p(-2, 2.1), p(2, 2.1)), 2, 'over it');
+  // down onto its feet: by its middle the arrow would be in the ground. Up through its chest: by then it is over its head
+  assert.ok(at(p(-1.4, 3), p(0.2, -1)) < 1);
+  assert.ok(at(p(-1.2, -1), p(0.4, 5)) < 1);
+  assert.ok(at(p(0, 4), p(0, 1)) < 1, 'straight down'); assert.equal(at(p(0.7, 4), p(0.7, 1)), 2);
+  assert.equal(at(p(-2, 1), p(-1, 1)), 2, 'not there yet');
+});
+
+test('a shot lands on what is under it, not on the floor or lintel over it, nor on the hill over a cave', async () => {
+  const { world } = (await createWorld({ game, keys: ['lootalulu'] })).get('lootalulu');
+  const below = run('groundBelow', { world });
+  let x = -30, z = 30; while (world.surfaceAt(x, z, 99).h !== world.terrainHeight(x, z)) x += 3;   // nothing built there
+  const h = world.terrainHeight(x, z);
+  world.addBox(x - 2, h + 2.4, z - 2, x + 2, h + 2.65, z + 2, { color: 'none', tag: 'build' });
+  assert.equal(world.surfaceAt(x, z, h + 1.8 + 1).h, h + 2.65, 'what it took for the ground before');
+  assert.ok(Math.abs(below(x, z, h + 1.8) - h) < 0.01); assert.equal(below(x, z, h + 3), h + 2.65);
+  let caves = 0;
+  for (let i = -100; i < 100 && caves < 5; i += 3) for (let j = -100; j < 100 && caves < 5; j += 3) {
+    const top = world.terrainHeight(i, j), f = world.caves?.floorBelow(i, j, top - 4);
+    if (!Number.isFinite(f) || f === null || top - f < 6 || !world.isUnder(i, j, f + 1)) continue;
+    caves++; assert.ok(below(i, j, f + 1.3) <= f + 1.3, `${i} ${j}`);
+  }
+  assert.equal(caves, 5);
+  for (const name of ['updateSpears', 'updateStones', 'updateArrows', 'traceRay']) { assert.match(cut(name), /groundBelow\(/, name); assert.doesNotMatch(cut(name), /ground = world\.terrainHeight/, name); }
+});
+
+test('the server takes a steep shot that is near enough and in sight', () => {
+  let wall = false;
+  const ctx = { world: { hidden: () => wall } }, session = { area: 'island', pos: { x: 0, y: 0, z: 0 } }, troll = (y, d = 3) => ({ x: d, y, z: 0, radius: 0.4, height: 2 });
+  const no = (r, far) => tooSteep(ctx, session, r, Math.hypot(r.x, r.z), far);
+  assert.equal(no(troll(7), 8), false); assert.equal(no(troll(-7), 8), false);
+  assert.equal(no(troll(12), 8), true, 'too far'); assert.equal(no(troll(-30), 16), true);
+  wall = true; assert.equal(no(troll(7), 8), true, 'a floor between'); assert.equal(no(troll(5), 8), false, 'the shot itself looks for walls there');
+  // the same numbers in the page
+  assert.match(page, /const SHOT_RISE = 6;/); assert.match(page, /crosshair\(SPEAR\.range \+ 6\)/);
+});

@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.183 (2026-12-24)
+
+- Creatures' thinking takes about a third less time, with exactly the same result. (L74, PR 787)
+- Raiders no longer hunt the owner of the house from their death until they come back to it or hit one. (L72, PR 789)
+- Shots more than 6 m up or down count when they are near enough and in sight. (L73, PR 786)
+- What spells and runes left on you goes on for up to 2 minutes after a lost connection. `tools/lost-line.mjs` tries 34 kinds of change. (L76, PR 788)
+
 ## 0.0.182 (2026-12-24)
 
 - No change to the server itself; it hands out game v0.7.485. (L70, PR 780; L71, PR 779)

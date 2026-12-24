@@ -21,6 +21,17 @@ test('all kinds of spiders count', () => {
   for (const n of ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider']) assert.ok(PREY.spider.names.includes(n), n);
 });
 
+test('a beginner survives the places he names for the first mission, or he warns (L72)', async () => {
+  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), hard = /ghoul|dwarf|spider|bonelord|minotaur|scarab|mummy|nomad|lion/i;
+  const by = (area, x, z, r) => mapSpawnList({ areaKey: area, ...W.get(area) }).filter((s) => s.type && Math.hypot(s.pos[0] - x, s.pos[2] - z) < r);
+  const cave = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-desert-cave').a, there = by('newisland', cave[0], cave[1], 40);
+  assert.ok(there.some((s) => s.type === 'Cave Rat' && s.count >= 3 && s.respawn <= 120));
+  assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
+  assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('Mainland'), 'the safe one first');
+  assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
+  assert.match(PREY.spider.where, /^Poison spiders.*Tarantulas count too, but they are much stronger/);
+});
+
 test('Registrar Quill, Gully and the map say where things really are (L27)', async () => {
   const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), { NPCS, MAP_PLACES, TRAINERS } = game['app/data/npcs.js'];
   const says = (who, word) => NPCS[who].keywords.find((k) => k.keywords.includes(word)).text;
