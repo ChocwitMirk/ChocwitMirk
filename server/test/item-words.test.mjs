@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGameModules } from '../shared/game-modules.mjs';
 
-const G = loadGameModules().modules, { countName, CATALOG } = G['app/game/inventory.js'];
+const G = loadGameModules().modules, { countName, countNames, CATALOG } = G['app/game/inventory.js'];
 
 test('item names: one, some and many', () => {
   const say = (n, name, want) => assert.equal(countName(n, name), want);
@@ -13,6 +13,15 @@ test('item names: one, some and many', () => {
   say(2, 'piece of iron', '2 pieces of iron'); say(2, 'torch', '2 torches'); say(2, 'potato', '2 potatoes');
   say(2, 'blueberry', '2 blueberries'); say(1, 'leather boots', 'leather boots'); say(2, 'compass', '2 compasses');
   for (const { name } of CATALOG) assert.doesNotMatch(countName(2, name).split(' of ')[0], /[^s]ss$|shs$|chs$/, name);
+});
+
+test('Summon Food: two of the same are counted together', () => {
+  const [meat, ham, grapes] = [2666, 2671, 2681];
+  assert.equal(countNames([[ham, 1], [ham, 1]]), '2 hams');
+  assert.equal(countNames([[ham, 1]]), 'a ham');
+  assert.equal(countNames([[ham, 1], [grapes, 1]]), 'a ham and grapes');
+  assert.equal(countNames([[meat, 1], [meat, 1]]), '2 meat');
+  assert.equal(countNames([[2696, 2]]), '2 cheeses');
 });
 
 test('the magic shops say "an" where they should', () => {

@@ -38,6 +38,19 @@ export function hazardAt(list, P, ground) {
   return null;
 }
 
+/** Where the things of someone who died at `at` come to rest (L48): straight down on the ground or whatever is there, on the
+ *  water if there is any, and out of lava to the nearest edge (the game's app/game/lava-edge.js). */
+export function restsAt(ctx, area, at) {
+  const { world, meta } = ctx.world.get(area), top = world.surfaceAt(at.x, at.z, at.y + 0.5), P = { x: at.x, y: at.y, z: at.z };
+  if (top.src?.tag === 'trunk') return ctx.world.standSpot(area, at.x, at.z, { maxR: 5 });   // not up in a tree
+  if (top.h > -1e3) P.y = top.h;
+  const sea = world.waterAt?.(P.x, P.z, P.y);
+  if (sea !== undefined && P.y < sea) P.y = Math.max(P.y, Math.min(at.y, sea));   // it floats
+  const list = meta?.hazards;
+  if (!list?.length) return P;
+  return ctx.game['app/game/lava-edge.js'].lavaEdge(world, area, P, (p) => hazardAt(list, p, (x, z) => world.terrainHeight(x, z))?.kind === 'lava') ?? P;
+}
+
 /** how much of your speed is left at P: 1 on dry land, less in swamp water or tar */
 export function slowAt(ctx, area, P) {
   const a = ctx.world.areas.get(area), list = a?.meta?.hazards;
