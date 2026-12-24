@@ -5,6 +5,15 @@
 - **First person.** Hands are one smooth piece, and the sleeves match what you wear. Every gun has more detail on the side that faces you, scopes have an eyepiece, and the M4 sight has a red dot. The bat, grenades, C4 and your fists now show in first person. Before, you saw a bit of bat or nothing. Your character's own arms no longer show under the first-person ones.
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Tested headless in Chrome: a new save and an old one, finding and picking up the bat, Battle Royale, Slayer and Team Deathmatch against bots, swings in both views, and pictures of every weapon. Not tested: a real online match, a phone or a controller.
+- Rollback revision: `4f31e74`
+
+## 2026-12-24 15:10 ET · Claude · GCA V1 v1.0.124: a natural sprint, hands clear of the body, and everyone starts fresh
+- Sprinting is 8.2 m/s (was 11), the same as with a gun out. You run upright and lean in instead of lying flat with your head in your arms, and the legs no longer spin.
+- A slide starts at 10.6 m/s (was 14.6) and tops out at 14; down a steep hill it had no limit.
+- On the first screen the hands no longer go through the body.
+- The first time each browser opens this version, its GCA save starts over like a new player: level, money, guns, look, homes and records. Name, sound, camera and button settings stay, and it happens once. The old save is kept in the browser under `gca1-before-day1`. Looting Legends saves are untouched.
+- "Start over" now really clears the GCA save. Before, it looked for the wrong names and left the game as it was.
+- Files: `games/gca-v1/index.html`, `CHANGELOG.md`
 - Rollback revision: `c5e5d14`
 
 ## 2026-12-24 15:04 ET · Claude · What the Deck?!: a glow for whose turn it is, and clearer bombs
