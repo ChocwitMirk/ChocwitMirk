@@ -6,7 +6,13 @@
 - You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
 - The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
 - Files: `games/gca-v1/index.html`.
-- Rollback revision: `5bae5e18`
+- Rollback revision: `f0c7faad`
+
+## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
+- When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
+- A sleeping bag comes down to the ground when the floor under it is smashed. (L51)
+- Server 0.0.159. Page and server belong together: the raid message has new parts.
+- Rollback revision: `5bae5e1`
 
 ## 2026-12-24 01:32 ET · Claude · GCA V1 v1.0.121: a home screen with your character, and game modes
 
