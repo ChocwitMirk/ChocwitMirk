@@ -50790,7 +50790,7 @@ combat.onSwing = (move) => {
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
   const want = intendedYaw();
   // shots look for a target at range; blows only close by
-  const best = move.shot ? (lockTarget() || spellTarget(shotRange(move))) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
+  const best = move.shot ? shotTarget(shotRange(move)) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
   if (!best && !move.shot && !move.tool) build.gather(ctrl.pos.x, ctrl.pos.z, want, inv.equipped('weapon'));
   if (!move.shot) scytheSwing(want);   // v0.7.74: a scythe or sickle harvests ripe crops
@@ -50896,7 +50896,7 @@ function updateLock(f, real) {
     for (const c of creatures.list) {
       if (c.dead || c.friend) continue;
       const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
-      if (d > 12 || Math.abs(c.y - ctrl.pos.y) > 3) continue;
+      if (d > 12 || (Math.abs(c.y - ctrl.pos.y) > 3 && !shotReaches(c))) continue;
       let a = Math.atan2(dx, dz) - rig.yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       if (a > 1.1) continue;
       const sc = d + a * 6;
@@ -51329,7 +51329,7 @@ function syncKit() {
 }
 function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height, ctrl.pos.z); }
 // the locked creature if there is one, else the nearest living creature within range, favouring the way you face / look
-function spellTarget(range) {
+function spellTarget(range, shot = false) {
   const L = lockTarget(range + 0.5);
   if (L) return L;
   let best = null, bs = 1e9;
@@ -51337,7 +51337,7 @@ function spellTarget(range) {
   for (const c of creatures.list) {
     if (c.dead || c.friend) continue;
     const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
-    if (d - (c.radius || 0.2) > range + 0.5 || Math.abs(c.y - ctrl.pos.y) > 2.5) continue;
+    if (d - (c.radius || 0.2) > range + 0.5 || (Math.abs(c.y - ctrl.pos.y) > 2.5 && !(shot && shotReaches(c)))) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
@@ -51353,6 +51353,30 @@ function spellTarget(range) {
   }
   return best;
 }
+// L73: what a shot is meant for when the view is behind you: the creature under the crosshair while you aim, then the one you're
+// locked on to, then the nearest you face. On a slope or a roof it may stand higher or lower than a spell's 2.5 m
+function shotTarget(range) {
+  if (lastInput && lastInput.aim && rig.mode === 'third') {
+    const { creature: c, point } = crosshair();   // as near as spellTarget wants it, and no farther up or down than in first person
+    if (c && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2) <= range + 0.5 && chestPos(1.3).distanceTo(point) <= range + 2) return c;
+  }
+  return lockTarget() || spellTarget(range, true);
+}
+// up to 6 m higher or lower (the server's limit too), with no ground, wall or floor between
+const SHOT_RISE = 6;
+function shotReaches(c) {
+  if (Math.abs(c.y - ctrl.pos.y) > SHOT_RISE) return false;
+  return !shotBlocked(chestPos(1.3), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z));
+}
+function shotBlocked(a, b) {
+  const d = b.clone().sub(a), len = d.length(); if (len < 1e-3) return false;
+  if (world.raycast(a.toArray(), d.multiplyScalar(1 / len).toArray(), len) < len) return true;
+  for (let t = 0.1; t < len; t += 0.15) { const y = a.y + d.y * t; if (y <= groundBelow(a.x + d.x * t, a.z + d.z * t, y)) return true; }
+  return false;
+}
+// a shot leaves from p, the bow or the hand. On a steep slope, or up against a wall, that is inside the ground, and the arrow
+// was gone before it flew: then it leaves from your body. The same if the hill hides `to` from the bow, held low, but not from you
+function shotFrom(p, body = chestPos(1.3), to = null) { return shotBlocked(body, p) || (to && shotBlocked(p, to) && !shotBlocked(body, to)) ? body : p; }
 function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
@@ -51831,18 +51855,28 @@ function groundY(x, z, hint = ctrl.pos.y + 2) {
   const h = world.surfaceAt(x, z, hint + 1).h;
   return h === -Infinity ? ctrl.pos.y : h;
 }
+// L73: the ground under something in the air at y. groundY also takes what is up to a metre over it, so a shot that passed under
+// a floor or a lintel "landed" on it, and a spear or stone thrown in a cave on the hill over your head (terrainHeight). The 1 m is for steep ground, which rises that much from one step to the next
+function groundBelow(x, z, y) {
+  for (let m = y + 1, i = 0; i < 4; i++) {
+    const s = world.surfaceAt(x, z, m);
+    if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
+    return s.h === -Infinity ? NaN : s.h;
+  }
+  return NaN;
+}
 // march along a ray: the first creature or the ground it meets
-function traceRay(o, d, max, players = false) {
+function traceRay(o, d, max, players = false, foes = false) {
   const p = new THREE.Vector3();
   for (let t = 0.3; t < max; t += 0.15) {
     p.copy(o).addScaledVector(d, t);
     for (const c of creatures.list) {
-      if (c.dead) continue;
+      if (c.dead || (foes && c.friend)) continue;
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
       if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
     }
     if (players) for (const c of netFoes()) if (Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
-    const g = groundY(p.x, p.z, p.y);
+    const g = groundBelow(p.x, p.z, p.y);
     if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
   }
   return { creature: null, point: p.clone(), miss: true };
@@ -63942,8 +63976,9 @@ function updateStones(dt) {
     if (S.shot) net.shot = S.shot;
     const sub = 4, h = dt / sub;
     for (let k = 0; k < sub && !done; k++) {
+      const was = S.p.y;
       S.v.y -= STONE_G * h; S.p.addScaledVector(S.v, h); S.t += h;
-      const x = S.p.x, z = S.p.z, ground = world.terrainHeight(x, z), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
+      const x = S.p.x, z = S.p.z, ground = groundBelow(x, z, was), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // a creature in the way
       for (const c of creatures.list) {
@@ -64040,12 +64075,13 @@ function throwSpear(power, move) {
   const w = inv.equipped('weapon'); if (!isThrowSpear(w)) return;
   const sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level, fp = rig.mode === 'first';
   const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power;
-  const from = handPos().add(new THREE.Vector3(0, 0.3, 0));   // from over the shoulder
+  const from = shotFrom(handPos().add(new THREE.Vector3(0, 0.3, 0)));   // from over the shoulder
   const look = rig.forward(new THREE.Vector3());
-  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), SPEAR.range + 6) : null;
-  const target = fp ? (tr && tr.creature) : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(SPEAR.range));
-  let v = null;
-  if (target && !fp) {
+  // L73: a creature under the crosshair gets the spear thrown at it, if it's near enough. Steeply down it used to fly far over it
+  const at0 = fp || (lastInput && lastInput.aim) ? crosshair(SPEAR.range + 6) : null, on = at0 && at0.creature && from.distanceTo(at0.point) < SPEAR.range + 6 ? at0.point : null;
+  const target = fp || on ? at0.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(SPEAR.range, true));
+  let v = on ? ballisticVel(from, on, speed) : null;
+  if (target && !v && !fp) {
     // third person: thrown at the creature, true if the hit roll says so, else wide
     const dist = Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
     const at = new THREE.Vector3(target.x, target.y + (target.hitH || 0.25), target.z);
@@ -64056,7 +64092,7 @@ function throwSpear(power, move) {
   if (!v) {
     // where you look (first person: the crosshair), a little above it, like the stones
     const d = fp ? camera.getWorldDirection(new THREE.Vector3()) : look;
-    const yaw = Math.atan2(d.x, d.z), elev = Math.max(-0.5, Math.min(1.0, Math.asin(Math.max(-1, Math.min(1, d.y))) + (fp ? 0.05 : 0.14)));
+    const yaw = Math.atan2(d.x, d.z), elev = Math.max(fp ? -1.4 : -0.5, Math.min(1.0, Math.asin(Math.max(-1, Math.min(1, d.y))) + (fp ? 0.05 : 0.14)));
     v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(speed);
   }
   ctrl.facing = Math.atan2(v.x, v.z);
@@ -64161,8 +64197,9 @@ function updateSpears(dt) {
     const S = flyingSpears[i]; let done = false;
     const sub = 4, h = dt / sub;
     for (let k = 0; k < sub && !done; k++) {
+      const was = S.p.y;
       S.v.y -= STONE_G * h; S.v.multiplyScalar(1 - 0.02 * h); S.p.addScaledVector(S.v, h); S.t += h;
-      const x = S.p.x, z = S.p.z, ground = world.terrainHeight(x, z), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
+      const x = S.p.x, z = S.p.z, ground = groundBelow(x, z, was), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // the point meets a creature
       for (const c of creatures.list) {
@@ -64228,7 +64265,7 @@ function fireShot(move) {
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
-  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range));
+  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range, true));
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
   let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
   // v0.7.347 (CM: "you should be able to shoot the bow at whatever you want not just creatures"): no creature, so the arrow
@@ -64342,9 +64379,13 @@ function fireShot(move) {
   if (move.shot === 'bow' && ammo) {
     const spd = move.heavy ? ARROW_FLY.heavy : xb ? ARROW_FLY.xbow : ARROW_FLY.bow[0] + (ARROW_FLY.bow[1] - ARROW_FLY.bow[0]) * power;
     const g = xb ? ARROW_FLY.gXbow : ARROW_FLY.g, aimed = fp || !!(lastInput && lastInput.aim);
-    const from = fp ? fpMuzzle() : (bowNock() || handPos());
+    const cross = aimed ? crosshair() : null;
+    // L73: locked on, the crosshair is beside the creature (the camera looks over your shoulder), so the arrow goes to the creature
+    const held = cross && !fp && !cross.creature && target && target === lockTarget(14);
+    const from = shotFrom(fp ? fpMuzzle() : (bowNock() || handPos()), fp ? camera.getWorldPosition(new THREE.Vector3()) : chestPos(1.3), held ? to : cross && cross.creature ? cross.point : target && !aimed ? to : null);
     let v = null;
-    if (aimed) v = crosshairPoint().sub(from).normalize().multiplyScalar(spd);   // first person, or aiming over the shoulder: at the crosshair
+    if (held) v = ballisticVel(from, to, spd, g);
+    else if (aimed) v = cross.point.clone().sub(from).normalize().multiplyScalar(spd);   // first person, or aiming over the shoulder: at the crosshair
     else if (target) v = ballisticVel(from, aim, spd, g);                          // third person, not aiming: lobbed at the creature (wide if the hit roll missed)
     if (!v) { const d = rig.forward(new THREE.Vector3()), yaw = target ? Math.atan2(aim.x - from.x, aim.z - from.z) : Math.atan2(d.x, d.z), el = Math.max(-0.45, Math.min(0.7, Math.asin(Math.max(-1, Math.min(1, d.y))) + 0.06));
       v = new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(spd); }
@@ -64501,12 +64542,24 @@ function blastAt(at, phys, first = null) {
 const ARROW_FLY = { bow: [26, 60], xbow: 68, heavy: 72, g: 9.8 * 0.55, gXbow: 9.8 * 0.3, life: 5, far: 150 };
 const flyingArrows = [];
 // where the crosshair points (the middle of the screen): the first creature, wall or ground on that line, or far away
-function crosshairPoint(max = ARROW_FLY.far) {
+function crosshairPoint(max) { return crosshair(max).point; }
+// L73: { point, creature }. From behind you it looks past what stands beside or behind you (the camera is back there), and past
+// your own pets, as arrows fly. On a creature the point is its middle along that line, not the edge of it: the arrow comes from
+// the bow, a little to the side of the camera, and flew past the edge
+function crosshair(max = ARROW_FLY.far) {
   const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
-  const tr = traceRay(o, d, Math.min(max, 90));
-  let best = tr.miss ? max : o.distanceTo(tr.point);
-  const wt = world.raycast(o.toArray(), d.toArray(), best); if (wt < best) best = wt;
-  return o.addScaledVector(d, best);
+  if (rig.mode === 'third') o.addScaledVector(d, Math.max(0, chestPos(1.3).sub(o).dot(d) - 0.3));
+  const tr = traceRay(o, d, Math.min(max, 90), true, true);
+  let best = tr.miss ? max : o.distanceTo(tr.point), creature = tr.creature;
+  const wt = world.raycast(o.toArray(), d.toArray(), best); if (wt < best) { best = wt; creature = null; }
+  const point = o.addScaledVector(d, best);
+  if (creature) {
+    const flat = d.x * d.x + d.z * d.z, tall = creature.height || 0.3;
+    let on = flat > 1e-4 ? Math.max(0, ((creature.x - point.x) * d.x + (creature.z - point.z) * d.z) / flat) : 0;
+    if (d.y < 0) on = Math.min(on, Math.max(0, (point.y - creature.y - tall * 0.2) / -d.y)); else if (d.y > 0) on = Math.min(on, Math.max(0, (creature.y + tall * 0.9 - point.y) / d.y));
+    point.addScaledVector(d, on);
+  }
+  return { point, creature };
 }
 function launchArrow(from, v, g, ammo, phys, elem, move, xb, how = {}) {
   const mesh = makeArt('arrow');
@@ -64563,6 +64616,15 @@ function updateSeenShots(dt) {
 }
 net.ctx.shotMesh = shotMesh; net.ctx.shotFlies = shotFlies;
 const _ap = new THREE.Vector3(), _ad = new THREE.Vector3();
+// L73: how far along the way from a to b (0 to 1) it goes into an upright body, or 2 if it doesn't. It used to look only at the
+// point nearest the body's middle, and an arrow flying steeply up or down was over its head or in the ground by then
+function meetsBody(a, b, c, r, lo, hi) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, ox = a.x - c.x, oz = a.z - c.z, A2 = dx * dx + dz * dz, C2 = ox * ox + oz * oz - r * r;
+  let t0 = 0, t1 = 1;
+  if (A2 > 1e-9) { const B = ox * dx + oz * dz, D = B * B - A2 * C2; if (D < 0) return 2; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A2); t1 = Math.min(t1, (-B + q) / A2); } else if (C2 > 0) return 2;
+  if (Math.abs(dy) > 1e-9) { const u = (lo - a.y) / dy, v = (hi - a.y) / dy; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } else if (a.y < lo || a.y > hi) return 2;
+  return t0 <= t1 ? t0 : 2;
+}
 function updateArrows(dt) {
   for (let i = flyingArrows.length - 1; i >= 0; i--) {
     const A = flyingArrows[i], other = net.shot; let done = false;
@@ -64571,15 +64633,12 @@ function updateArrows(dt) {
     for (let k = 0; k < n && !done; k++) {
       _ap.copy(A.p); A.v.y -= A.g * h; A.p.addScaledVector(A.v, h); A.t += h;
       _ad.copy(A.p).sub(_ap); const len = _ad.length(); if (len < 1e-6) continue; _ad.multiplyScalar(1 / len);
-      // a creature (or another player) on this stretch: the closest point of the stretch to its middle
+      // a creature (or another player) on this stretch: where it goes into its body
       let hitC = null, hitU = 2;
       for (const c of [...creatures.list, ...netFoes()]) {
         if (c.dead || c.friend) continue;
         const r = (c.radius || 0.3) + 0.08, top = c.y + Math.max(c.height || 0, (c.hitH || 0.3) * 2) + 0.1;
-        const dx = A.p.x - _ap.x, dz = A.p.z - _ap.z, L2 = dx * dx + dz * dz;
-        const u = L2 > 1e-9 ? Math.max(0, Math.min(1, ((c.x - _ap.x) * dx + (c.z - _ap.z) * dz) / L2)) : 1;
-        const qx = _ap.x + dx * u, qz = _ap.z + dz * u, qy = _ap.y + (A.p.y - _ap.y) * u;
-        if (Math.hypot(c.x - qx, c.z - qz) > r || qy < c.y - 0.1 || qy > top) continue;
+        const u = meetsBody(_ap, A.p, c, r, c.y - 0.1, top);
         if (u < hitU) { hitU = u; hitC = c; }
       }
       // a wall, rock or roof
@@ -64591,7 +64650,7 @@ function updateArrows(dt) {
         done = true; break;
       }
       if (wt < len) { arrowImpact(A, _ap.clone().addScaledVector(_ad, Math.max(0, wt - 0.02)), 'wall'); done = true; break; }
-      const x = A.p.x, z = A.p.z, ground = groundY(x, z, _ap.y + 0.05), wl = world.waterAt ? world.waterAt(x, z, A.p.y) : undefined;
+      const x = A.p.x, z = A.p.z, ground = groundBelow(x, z, _ap.y + 0.05), wl = world.waterAt ? world.waterAt(x, z, A.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       if (wet && A.p.y <= wl) {
         if (waterFx) { waterFx.splash(x, wl, z, 8, 0.4); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.7, life: 1.4, a: 0.5 }); }
@@ -65364,7 +65423,7 @@ function frameBody(now) {
     const now = performance.now() / 1000;
     if (!chargeShot && (pressed || f.attackHeld) && now >= fighter.shotReady && !combat.cur) {
       chargeShot = { t: 0, kind: fighter.weaponKind() };
-      if (chargeShot.kind === 'bow') chargeShot.target = lockTarget() || spellTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
+      if (chargeShot.kind === 'bow') chargeShot.target = shotTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
     }
     if (chargeShot) {
       // L32: let go while a hard blow has you reeling, and the string stays back until you stand again. It used to throw the draw away:
