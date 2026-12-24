@@ -17706,14 +17706,15 @@ function serverBuild({ build, trees, net, toast }) {
       trees.recover();
       if (build.active) build.renderCost();
     },
-    /** decorations: [id, decor, x, y, z, yaw, item, hpPct, mine]; gone ones are in `pieces` */
+    /** decorations: [id, decor, x, y, z, yaw, item, hpPct, mine, fire, burnt]; gone ones are in `pieces` */
     decor(m) {
-      for (const [id, d, x, y, z, a, it, pct, mine] of m.add || []) {
+      for (const [id, d, x, y, z, a, it, pct, mine, fire, burnt] of m.add || []) {
         let q = build.pieces.find((p) => p.id === id);
         if (!q) {
           try { q = build.addPiece({ id, kind: 'decor', tier: 'wood', d, x, y, z, a, it: it || undefined, owner: mine ? MINE : OTHERS }, false); } catch (e) { console.warn('server decoration', d, e); continue; }
         }
-        const look = build.matFor(q); q.hp = q.maxHp * pct / 100;
+        const look = build.matFor(q); q.hp = q.maxHp * pct / 100; q.burnt = !!burnt;
+        q.fire = fire ? q.fire || { emit: 0 } : null;      // L60: it burns and is charred for all to see, as a wall does
         if (look !== build.matFor(q)) build.restyle(q);   // L54: a battered one shows it, as in single player
       }
     },
@@ -26535,7 +26536,7 @@ const CSS = `
 #swheel .mid .tell:empty { display: none; }
 #swheel .mid .why { color: #a3301c; font-weight: 800; }
 #swheel .ptr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-left: -9px; transform-origin: 9px 0; opacity: 0; transition: opacity .1s;
-  border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 96px solid rgba(122,80,20,.55); }
+  border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 22px solid rgba(122,80,20,.9); }   /* L61: a short arrow at the slot, outside the words (it was a needle across them) */
 #swheel .page { position: absolute; top: -34px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 16px; color: #ffe9b8; text-shadow: 0 1px 3px #000; letter-spacing: .03em; }
 #swheel .page:empty { display: none; }
 #swheel .hint { position: absolute; bottom: -30px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 13px; color: #f3e3bd; text-shadow: 0 1px 3px #000; }
@@ -26618,7 +26619,7 @@ class SpellWheel {
     const n = this.slots.length || 1;
     const i = ((Math.round(a / (Math.PI * 2 / n)) % n) + n) % n;
     this.ptr.style.opacity = 1;
-    this.ptr.style.transform = `rotate(${a - Math.PI}rad)`;
+    this.ptr.style.transform = `rotate(${a - Math.PI}rad) translateY(104px)`;
     if (i !== this.sel) { this.sel = i; this.refresh(this.entries); }
   }
 
@@ -42711,9 +42712,12 @@ function mats() {
 const WORN = { Burnt: new THREE.Color(0x3b2f27), Hurt: new THREE.Color(0x9a8f86) }, wornMats = new WeakMap();
 /** a material as it looks burnt or hurt; made once for each */
 function worn(m, how) {
-  if (!how || !m.color || Object.hasOwn(m, 'onBeforeCompile')) return m;
+  if (!how || !m.color) return m;
   let W = wornMats.get(m); if (!W) wornMats.set(m, (W = {}));
-  if (!W[how]) { W[how] = m.clone(); W[how].color.multiply(WORN[how]); }
+  if (!W[how]) {
+    const w = W[how] = m.clone(); w.color.multiply(WORN[how]);
+    if (Object.hasOwn(m, 'onBeforeCompile')) { w.onBeforeCompile = m.onBeforeCompile; w.customProgramCacheKey = m.customProgramCacheKey; }   // L60: fur and a rare blade's shine, which a copy leaves out
+  }
   return W[how];
 }
 
@@ -43704,6 +43708,8 @@ class Build {
     p.mesh.traverse((o) => { if (!o.isMesh || Array.isArray(o.material) || o.geometry.type.startsWith('Sphere')) return; o.userData.own = o.userData.own || o.material; o.material = worn(o.userData.own, how); });
     this.draw(p);
   }
+  /** L60: a part of this piece only finished loading now (a trophy's head, the thing on a stand): it looks as worn or burnt as the rest */
+  late(p, g) { if (p.mesh === g) this.restyle(p); }      // (not when it was taken down meanwhile, or drawn anew)
   nearestPiece(x, z, maxD = 3, filter = null, y = null) {
     let best = null, bd = maxD;
     for (const q of this.pieces) {
@@ -55794,7 +55800,7 @@ function decorCanvas(kind) {
   const t = new THREE.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 var decorArtTex = {};
-function decorTrophyHead(holder, D) {
+function decorTrophyHead(holder, D, p) {
   const CTs = __M["app/view/creature-models.js"].CREATURE_TYPES, T = CTs[D.creature]; if (!T) return;
   const size = D.gold ? 0.8 : 0.55;
   const fit = (root, extra = 0) => {
@@ -55820,6 +55826,7 @@ function decorTrophyHead(holder, D) {
     }
     if (hb) { let top = hb; while (top.parent && top.parent.isBone) top = top.parent; if (top !== hb) { top.scale.multiplyScalar(1e-3); hb.scale.multiplyScalar(1e3); } }
     if (D.tilt) { const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); } else fit(root);   // spiders: lift the face, the body into the wall
+    build.late(p, holder);
   }).catch(() => { /* the model didn't load: the plaque stays bare */ });
 }
 // the model of a decoration: origin at the back centre for wall ones (facing +z), at the bottom centre for floor ones
@@ -55837,7 +55844,7 @@ function decorMesh(p, ghostMat) {
     const pl = new THREE.Mesh(new THREE.CylinderGeometry(D.h * 0.42, D.h * 0.45, 0.06, 24), D.gold ? M.gold : M.wood); pl.rotation.x = Math.PI / 2; pl.position.z = 0.03; g.add(pl);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(D.h * 0.43, 0.025, 6, 28), D.gold ? M.dark : M.gold); rim.position.z = 0.06; g.add(rim);
     if (D.gold) { const pq = decorBox(g, 0.4, 0.1, 0.02, 0, -D.h * 0.36, 0.07, M.dark); pq.material = M.gold; }
-    decorTrophyHead(g, D);
+    decorTrophyHead(g, D, p);
     return g;
   }
   if (D.art) {
@@ -55920,11 +55927,23 @@ function decorMesh(p, ghostMat) {
     case 'stand': {
       decorBox(g, 0.7, 0.12, 0.7, 0, 0.06, 0, M.stone); decorBox(g, 0.4, 0.75, 0.4, 0, 0.49, 0, M.stone); decorBox(g, 0.6, 0.08, 0.6, 0, 0.9, 0, M.wood);
       const it = p.it && itemById(p.it);
+      // L60: it waits for the models as long as a slow line needs (it gave up after 3 s and the stand stayed bare), and an item
+      // whose own model comes later than the stand-in for it gets that one
       if (it) (async () => {
-        for (let k = 0; k < 8; k++) {
-          const m = itemModel(it, 1);
-          if (m) { const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), s = Math.min(3, 0.7 / Math.max(sz.x, sz.y, sz.z, 0.05)); m.scale.multiplyScalar(s); m.position.y = 0.94 - b.min.y * s; g.add(m); return; }
-          await new Promise((r) => setTimeout(r, 400));
+        let shown = null, as = '';
+        for (let k = 0; k < 60; k++) {
+          const own = it.model || it.art || '';
+          if (!shown || own !== as) {
+            const m = itemModel(it, 1);
+            if (m) {
+              const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), s = Math.min(3, 0.7 / Math.max(sz.x, sz.y, sz.z, 0.05)); m.scale.multiplyScalar(s); m.position.y = 0.94 - b.min.y * s;
+              if (shown) g.remove(shown);
+              g.add(m); shown = m; as = own; build.late(p, g);
+            }
+          }
+          if (shown && (own || !hasBundledItem(it.id))) return;
+          await new Promise((r) => setTimeout(r, k < 8 ? 400 : 3000));
+          if (!g.parent) return;      // taken down
         }
       })();
       break;
@@ -61417,7 +61436,9 @@ function trainBar(T) {
   const vit = document.getElementById('vitals'); if (!vit) return;
   if (!training.barEl) {
     const st = document.createElement('style');
-    st.textContent = '.vbar.tr { height: 15px; } .vbar.tr > i { background: linear-gradient(90deg, #8a5a12, #e0a83a); } .vbar.tr.on { box-shadow: 0 0 0 2px rgba(240, 190, 80, .75); }';
+    st.textContent = '.vbar.tr { height: 15px; } .vbar.tr > i { background: linear-gradient(90deg, #8a5a12, #e0a83a); } .vbar.tr.on { box-shadow: 0 0 0 2px rgba(240, 190, 80, .75); }'
+      // L61: what stands on the bars moves up by this one, or the health bar covers it
+      + ' body:not(.touch):has(#v-tr:not([hidden])) #hints { bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); } body:not(.touch):has(#v-tr:not([hidden])) #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); } body:not(.touch):has(#v-tr:not([hidden])) #swheel .ring { translate: 0 -20px; }';
     document.head.appendChild(st);
     const el = document.createElement('div'); el.className = 'vbar tr'; el.id = 'v-tr'; el.hidden = true;
     el.innerHTML = '<i></i><span class="vl">Training</span><b></b>'; vit.appendChild(el);
