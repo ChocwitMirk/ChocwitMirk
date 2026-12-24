@@ -3,9 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.155 (2026-12-24)
+
+- Summon Food says "2 hams", not "ham and ham" (`countNames`, game v0.7.458). ([PR 685](https://github.com/ChocwitMirk/ChocwitMirk/pull/685))
+- Test only: the rune test failed now and then when a wild deer turned up nearer than its bear.
+
 ## 0.0.154 (2026-12-24)
 
-- Summon Food says "2 hams", not "ham and ham" (`countNames`, game v0.7.457). ([PR 685](https://github.com/ChocwitMirk/ChocwitMirk/pull/685))
+- The game page v0.7.457: playing with a controller (L41), the crafting bench and the Decor bar (L44). The server itself is as before.
 
 ## 0.0.153 (2026-12-24)
 

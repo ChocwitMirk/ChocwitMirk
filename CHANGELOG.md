@@ -1,6 +1,12 @@
-## 2026-12-24 00:59 ET · Claude · Looting Legends v0.7.457: Summon Food counts what it made
+## 2026-12-24 00:59 ET · Claude · Looting Legends v0.7.458: Summon Food counts what it made
 - Two of the same thing read "You summoned 2 hams." instead of "ham and ham". Hams and cheeses have a plural in other messages too.
-- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, two tests, server 0.0.154, TASKS.md. PR 685.
+- Files: games/looting-legends-playtest/index.html, server/src/spells.mjs, two tests, server 0.0.155, TASKS.md. PR 685.
+- Rollback revision: `028e655`
+
+## 2026-12-24 00:58 ET · Claude and Levi's Claude · Looting Legends v0.7.457: the whole game with a controller
+- With only a controller you can log in, make a character, write names, passwords and chat on a letter board, and open the Quest Log (hold ☰) and the Decor Book (D-pad ▲ while decorating). X in a shop sells all of something. No button changed what it did. Not tried with a real controller. (L41, PR 677)
+- The crafting bench has a clean list and says in the row you clicked what's missing. In the Decor tab your last kit no longer turns into another one, and "Use" comes before "Hold to demolish". (L44, PR 673)
+- Server 0.0.154.
 - Rollback revision: `2f8b09f`
 
 ## 2026-12-24 00:51 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.456: faster loading
