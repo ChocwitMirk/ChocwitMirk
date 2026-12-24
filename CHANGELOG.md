@@ -10,6 +10,7 @@
 - Match guns and match kills stay in the match: no money, police or saved guns.
 - The old start menu and the old Battle Royale screen are gone.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/home/logo.webp`.
+- Rollback revision: `1dbbae7`
 
 ## 2026-12-24 01:10 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.459: big houses, settings and keys
 - The game runs smoothly beside big houses and farms, and build mode no longer stutters there. Pieces that look the same are drawn together: at 2,000 pieces a frame takes 13 ms of the computer's work instead of 76. (L46, PR 688)
@@ -17,7 +18,7 @@
 - Summon Food says "You summoned 2 hams.", not "ham and ham". (PR 685)
 - A report on fishing, farming and taming as a way to live. (F33, PR 689)
 - Server 0.0.156.
-- Rollback revision: `1dbbae7`
+- Rollback revision: `34d5453`
 
 ## 2026-12-24 00:36 ET · Claude · GCA V1 v1.0.116: shooting that feels like Apex and GTA V
 
