@@ -17676,7 +17676,8 @@ function serverBuild({ build, trees, net, toast }) {
         if (!q) {
           try { q = build.addPiece({ id, kind: 'decor', tier: 'wood', d, x, y, z, a, it: it || undefined, owner: mine ? MINE : OTHERS }, false); } catch (e) { console.warn('server decoration', d, e); continue; }
         }
-        q.hp = q.maxHp * pct / 100;
+        const look = build.matFor(q); q.hp = q.maxHp * pct / 100;
+        if (look !== build.matFor(q)) build.restyle(q);   // L54: a battered one shows it, as in single player
       }
     },
     nodes(m) {
@@ -42566,8 +42567,16 @@ function mats() {
     ghostOk: new THREE.MeshBasicMaterial({ color: 0x5cff7a, transparent: true, opacity: 0.42, depthWrite: false }),
     ghostBad: new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.42, depthWrite: false }) };
   // scorched and battered looks for damaged pieces
-  for (const t of ['thatch', 'wood', 'stone']) { MATS[t + 'Burnt'] = MATS[t].clone(); MATS[t + 'Burnt'].color = new THREE.Color(0x3b2f27); MATS[t + 'Hurt'] = MATS[t].clone(); MATS[t + 'Hurt'].color = new THREE.Color(0x9a8f86); }
+  for (const t of ['thatch', 'wood', 'stone']) for (const how in WORN) MATS[t + how] = worn(MATS[t], how);
   return MATS;
+}
+const WORN = { Burnt: new THREE.Color(0x3b2f27), Hurt: new THREE.Color(0x9a8f86) }, wornMats = new WeakMap();
+/** a material as it looks burnt or hurt; made once for each */
+function worn(m, how) {
+  if (!how || !m.color || Object.hasOwn(m, 'onBeforeCompile')) return m;
+  let W = wornMats.get(m); if (!W) wornMats.set(m, (W = {}));
+  if (!W[how]) { W[how] = m.clone(); W[how].color.multiply(WORN[how]); }
+  return W[how];
 }
 
 // ---- piece shapes. Local frame: x along the piece, z across, y up from the anchor.
@@ -42832,10 +42841,10 @@ class Build {
     p.maxHp = Math.round((TIER_HP[p.tier] || 1000) * (KIND_HP[p.kind] || 1));
     p.hp = p.hp != null ? Math.min(p.hp, p.maxHp) : p.maxHp;
     if (p.fire && !FIRE[p.tier]) p.fire = null;
-    const M = mats(), mat = M[p.tier + (p.burnt ? 'Burnt' : p.hp < p.maxHp * 0.5 ? 'Hurt' : '')] || M[p.tier] || M.wood;
-    p.mesh = this.meshFor(p, mat);
+    const M = mats();
+    p.mesh = this.meshFor(p, M[p.tier] || M.wood);
     p.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    this.root.add(p.mesh); this.draw(p);
+    this.root.add(p.mesh); this.restyle(p);
     p.boxes = []; p.ramps = [];
     this.collide(p);
     if (fresh) { p.t = performance.now() / 1000; p.rep = Date.now(); }
@@ -43193,7 +43202,7 @@ class Build {
     // anything placed before the catalogue was ready (the first area loads early) gets its real model and collision now
     for (const p of this.pieces) if (p.kind === 'decor' && this.root) {
       if (this.together) this.together.remove(p.mesh);
-      this.root.remove(p.mesh); p.mesh = this.meshFor(p, null); this.root.add(p.mesh); this.draw(p); this.collide(p);
+      this.root.remove(p.mesh); p.mesh = this.meshFor(p, null); this.root.add(p.mesh); this.restyle(p); this.collide(p);
     }
     if (this.active) this.render();
   }
@@ -43509,12 +43518,7 @@ class Build {
     if (q.kind === 'decor') { k = 1; if (q.it) this.inv.give(q.it, 1); }
     if (q.kind === 'decor' && q.kit && !this.inv.give(q.kit, 1)) { const C = this.inv.data; if (C.chest.includes(q.kit)) { C.chestStack = C.chestStack || {}; C.chestStack[q.kit] = (C.chestStack[q.kit] || 1) + 1; } else C.chest.push(q.kit); this.inv.changed(); this.toast('Your backpack is full: the kit went to your chest'); }   // v0.7.363   // v0.7.330: decorations come back whole, with what was on show
     const back = this.free ? '' : this.refund(c, k);
-    // anything left without support falls down (no refund, as in ARK)
-    let fell = 0;
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const p of [...this.pieces]) if (!this.supported(p)) { this.removePiece(p); fell++; changed = true; }
-    }
+    const fell = this.fallAround(q);   // anything left without support falls down (no refund, as in ARK)
     if (this.trees) this.trees.recover();   // v0.7.351: a stump that was under a foundation comes back
     this.save();
     this.toast((picked || q.kind === 'decor' ? 'Picked up ' : 'Demolished ') + (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase() + (back ? ': ' + back : '') + (fell ? ' · ' + fell + ' piece' + (fell > 1 ? 's' : '') + ' collapsed' : ''));
@@ -43538,7 +43542,12 @@ class Build {
   }
   // ---------------------------------------------------------------- damage and fire
   matFor(p) { const M = mats(); return M[p.tier + (p.burnt ? 'Burnt' : p.hp < p.maxHp * 0.5 ? 'Hurt' : '')] || M[p.tier]; }
-  restyle(p) { const m = this.matFor(p); p.mesh.traverse((o) => { if (o.isMesh && !o.geometry.type.startsWith('Sphere')) o.material = m; }); this.draw(p); }
+  /** L54: every part keeps its own colour and light, darker when it's battered and nearly black when burnt */
+  restyle(p) {
+    const how = p.burnt ? 'Burnt' : p.hp < p.maxHp * 0.5 ? 'Hurt' : '';
+    p.mesh.traverse((o) => { if (!o.isMesh || Array.isArray(o.material) || o.geometry.type.startsWith('Sphere')) return; o.userData.own = o.userData.own || o.material; o.material = worn(o.userData.own, how); });
+    this.draw(p);
+  }
   nearestPiece(x, z, maxD = 3, filter = null, y = null) {
     let best = null, bd = maxD;
     for (const q of this.pieces) {
@@ -43661,13 +43670,25 @@ class Build {
     if (!this.pieces.includes(p)) return;
     if (this.fx) this.breakFx(p);
     this.removePiece(p);
-    let fell = 0;
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const q of [...this.pieces]) if (!this.supported(q)) { this.removePiece(q); fell++; changed = true; }
-    }
+    const fell = this.fallAround(p);
     this.save();
     if (this.onDestroyed) this.onDestroyed(p, why, fell);
+  }
+  /** L54: after piece p is gone, whatever it held up falls, and what that held up. Returns how many. Only what p can have held is
+   *  asked: a ceiling hangs on things up to 3 cells away and a storey up or down, everything else on what it touches. */
+  fallAround(p) {
+    let fell = 0; const all = this.pieces;
+    for (let last = [p]; last.length;) {
+      const near = (q, d) => last.some((r) => Math.hypot(q.x - r.x, q.z - r.z) < d && Math.abs(q.y - r.y) < 4), close = all.filter((q) => near(q, 11));
+      const gone = close.filter((q) => {
+        if (!CEILS.has(q.kind) && !near(q, 4.5)) return false;
+        this.pieces = all.filter((o) => Math.abs(o.x - q.x) < 11 && Math.abs(o.z - q.z) < 11);
+        try { return !this.supported(q); } finally { this.pieces = all; }
+      });
+      for (const q of gone) this.removePiece(q);
+      fell += gone.length; last = gone;
+    }
+    return fell;
   }
   // whatever lost its support while the area wasn't loaded (an offscreen raid) comes down now
   settle() {
