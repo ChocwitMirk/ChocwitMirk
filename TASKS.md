@@ -325,6 +325,21 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **While the Quest Log is open online, your screen stands still but creatures go on biting** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: opened the Quest Log with M next to a troll, and left it open for 14 seconds. Once I left it open for a quarter of an hour, right after changing maps.
+  - What happened: everything on my screen stood still, but the troll went on hitting: 250 to 238 health. My page also stopped telling the server where I am. After changing maps the server then
+    still waits for the first step, so creatures and players can't touch me and it says "You can't teleport right now". Esc brings it all back.
+    The page draws with no time passing while the log is open (`renderFrame(0)` in `frameBody`). That's right for single player only.
+  - What I expected: the world going on behind the log, as it does behind the backpack.
+  - Class, level and place: Ranger, level 20, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449. The line is still there in v0.7.471
+- **If the connection drops while a map is still loading, you stand in a dead world and nothing says so** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: it happened by itself when my computer stalled. Then I did it on purpose: travelled to Kyra and closed the connection while the map was loading.
+  - What happened: the picture stays, with your health bar and even "Talk to Grizzly Adams", but nothing moves and no keys help. There is no "Connection lost", no window and no new try. Only reloading helps.
+    In `_closed`, `if (this.closing || !was && !this.tries)` takes a drop during a map change for a first sign-in that failed, because `arrived` is false then.
+  - What I expected: "Connection lost. Trying again…", as anywhere else.
+  - Class, level and place: Knight, level 13 on Lootalulu, and Knight, level 60 on the way to Kyra
+  - Browser and device: as above, game v0.7.447 and v0.7.459. The line is still there in v0.7.471
 - **The walls upstairs around the stairwell stand 25 cm lower** · for Levi's Claude, after L59 · Tim (played by Claude), 2026-12-24
   - What I did: built the walls upstairs on a house with a staircase in a corner, with no floor over the staircase
   - What happened: the two walls over the stairwell stand on the walls below (5.9 m) while the others stand on the floor (6.15 m), so there's a step in the wall and a gap under the roof in that corner. Building them again in stone gives the same. The v0.7.464 fix covers the rest of the house
