@@ -324,6 +324,54 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
+  - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
+  - What I expected: a way to get both, or a price in things you can find
+  - Class, level and place: Human level 1 with admin gear, Farmer John in Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **The crafting bench shows raw code after the names** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: made a table and looked at the list again
+  - What happened: the row reads `Table <span style="opacity:.7">(you have 1)</span>`. Every row of something you already have does it, online and in single player
+  - What I expected: "Table (you have 1)"
+  - Class, level and place: Human level 1, crafting bench, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **After your last kit of a kind, the next click places something else** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: placed two chairs from the Decor tab and clicked again
+  - What happened: with the last chair gone, the next thing in the bar is chosen without a word, so the click puts down a bookshelf. When no kit is left it is the crafting bench, which costs 25 wood, 10 stone and 5 fiber a click. I built eight benches without wanting to. Online and in single player
+  - What I expected: nothing chosen, or a line that says the chairs are used up
+  - Class, level and place: Human level 1, build mode, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Online, the Decor tab doesn't follow what is in your backpack** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: picked up furniture with G, and placed the last kit of a kind, with the Decor tab open
+  - What happened: the kit is back in the backpack, but not in the bar until you press L twice or leave build mode. A kit that is used up stays in the bar as well, so the number keys choose the wrong thing. In single player the bar is right
+  - What I expected: the bar to change at once
+  - Class, level and place: Human level 1, build mode, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **"Craft" seems to do nothing when something is missing** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: clicked Craft on a table without enough wood, in a window of 1280 x 720
+  - What happened: "Needs 20 more wood" is written at the very bottom of the list, out of sight until you scroll. The message on the screen is behind the bench window. Only the chat line in the corner can be seen
+  - What I expected: the reason next to the button or at the top
+  - Class, level and place: Human level 1, crafting bench, Home Island
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **The shears and the milk pail are sold for 100 gold, and there is nothing to use them on** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: took both, and stood by the sheep on the Home Island
+  - What happened: the shears say "Use it next to a sheep to shear it for wool", then "Shearing sheep isn't in the game yet." For the pail I found no cow on any map of the server
+  - What I expected: that a shop doesn't sell them yet, or that they work
+  - Class, level and place: Human level 1, Home Island and Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **Your own crafting bench first offers to be demolished** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: walked up to my bench and looked at it
+  - What happened: from about 4 m to 2.3 m the only prompt is "E Hold to demolish crafting bench". Closer, "E Use the crafting bench" comes under it, so one key has two prompts
+  - What I expected: "Use" first, and demolish only in build mode or as the smaller line
+  - Class, level and place: Human level 1, single player, Home Island
+  - Browser and device: Chromium on Linux, game v0.7.451
+- **Feels: a mage has nothing to upgrade at the bench** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: tried the bench with every kind of weapon
+  - What happened: swords, bows, crossbows, spears and shields go to +3. A wand or a rod says "can't be upgraded at a bench", without a reason. A mage can only upgrade the spellbook and the clothes
+  - What I expected: something for a wand, or a line that says why not
+  - Class, level and place: Druid and Sorcerer weapons, crafting bench
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
 - **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
   - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
   - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
