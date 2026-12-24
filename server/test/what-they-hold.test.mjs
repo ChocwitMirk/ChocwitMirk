@@ -44,3 +44,12 @@ test('a thrown spear or stone has left the hand till the arm is back, a thrust h
     assert.equal(seen[0], true); assert.equal(seen.includes(false), leaves, id); assert.equal(seen.at(-1), true, 'and there is one again');
   }
 });
+
+test("the ribbon of somebody else's blade is no white sheet before your eyes", { skip: !Combat && 'the fighting needs a screen here' }, () => {
+  const at = (x) => { const p = { x, y: 0, z: 0, distanceTo: (e) => Math.abs(x - e.x) }; return p; };
+  const strength = (eyes, x) => {
+    const attr = (n) => ({ array: new Float32Array(n) }), F = Object.assign(Object.create(Combat.prototype), { N: 3, eyes, pts: [0, 1, 2].map(() => ({ a: at(x), b: at(x), age: 0 })), trail: { geometry: { attributes: { position: attr(18), color: attr(24) } } } });
+    F.fadeTrail(0); return Math.max(...F.trail.geometry.attributes.color.array);
+  };
+  assert.equal(strength({ x: 0 }, 0.5), 0); assert.ok(strength({ x: 0 }, 1.2) < 0.5); assert.equal(strength({ x: 0 }, 5), 1); assert.equal(strength(undefined, 0.5), 1);
+});

@@ -16117,6 +16117,8 @@ class Combat {
 
   // L77: `trailNear` (main.js: 1 in first person). There the ribbon passes right before your eyes, where it was a hard white sheet,
   // so it is much fainter and fades out toward the hand
+  // L85: `eyes` (net/p2p.js: the camera, for the blows of others): the same white sheet stood before you when somebody beside you
+  // struck, so their ribbon fades where it comes closer than two meters to your eyes
   fadeTrail(dt) {
     const near = this.trailNear || 0;
     for (const p of this.pts) p.age += dt;
@@ -16130,7 +16132,7 @@ class Combat {
         if (!p) { P[o] = P[o + 1] = P[o + 2] = 0; C[q + 3] = 0; continue; }
         const v = k ? p.b : p.a;
         P[o] = v.x; P[o + 1] = v.y; P[o + 2] = v.z;
-        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) * (k ? 1 - 0.6 * near : 1 - near) : 0;
+        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) * (k ? 1 - 0.6 * near : 1 - near) * (this.eyes ? clamp((v.distanceTo(this.eyes) - 0.6) / 1.4, 0, 1) : 1) : 0;
         C[q] = 0.8 * a; C[q + 1] = 0.95 * a; C[q + 2] = 1.0 * a; C[q + 3] = a;
       }
     }
@@ -16544,6 +16546,7 @@ class Net {
     const view = new CharacterView(this.ctx.scene);
     view.root.visible = false;
     rp = { id, name: 'Adventurer', info: null, view, buf: [], area: null, dead: false, tag: null, look: null, clothes: null, applyLook: false, fight: new Combat(this.ctx.scene, view), draw: null };
+    rp.fight.eyes = this.ctx.camera && this.ctx.camera.position;   // L85
     rp.fight.onCastCharge = (tip, k, heavy, el) => this.fxObj && this.fxObj.s.castCharge(tip, el, k, heavy);
     this.remotes.set(id, rp);
     const hero = this.ctx.hero;
