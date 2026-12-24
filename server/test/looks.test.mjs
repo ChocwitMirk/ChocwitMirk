@@ -61,7 +61,7 @@ test('trees and plants stand on the ground', () => {
 test('walls on a slope reach the ground all along (M3)', () => {
   // kit walls are 2 m long and 3.54 m high, castle walls 4 m (asset definitions in the game page); scale and turn as placed
   const SPEC = (id) => (/^kit\.wall(_[a-z]+)?\.[a-z]+$/.test(id) ? [2, 0.4] : id === 'kit.castle.wall' ? [4, 1] : null);
-  for (const key of ['newisland']) {
+  for (const key of ['newisland', 'homestead']) {
     const area = W.get(key), hang = [];
     for (const o of area.meta.editorObjects) {
       const S = SPEC(o.assetId || ''); if (!S) continue;
