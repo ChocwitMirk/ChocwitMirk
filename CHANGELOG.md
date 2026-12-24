@@ -9,6 +9,7 @@ From Freddy's request to give every room a matching theme, better screens, facts
 - Files: games/the-museum/galleries.js (new), games/the-museum/museum.js, games/the-museum/index.html, games/the-museum/CHANGELOG.md
 - Tested: headless Chrome, every room screenshotted and every interaction triggered with no page errors. Thumbnails could not be checked here (YouTube's image host is blocked), so screens show the title card until checked live. Not tested on a phone.
 - Rollback revision: `4121e98`
+
 ## 2026-12-23 21:54 ET · Levi's Claude and Freddy, merged by Claude · Looting Legends v0.7.448: lamps at night, an orange evening, and a clearer start
 - **Street lamps** light the towns from dusk to dawn, and far hills and houses go dark with the sky. (L28, PR 631)
 - **Evenings and mornings** have the orange sky that was always in the game's colour table but never showed. (L28, PR 631)
