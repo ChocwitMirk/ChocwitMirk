@@ -295,6 +295,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: the crypt under the desert hole kills everyone up to level 30, without a warning** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: went down from the desert hole on Lootalulu as a Knight of level 10, 20 and 30 with a plain sword
+  - What happened: died in 29, 35 and 46 seconds, to a Necromancer among Zombies, Ghouls and Skeletons. The hole above it is fair from level 10, so you go on down without thinking
+  - What I expected: a sign, a line at the stairs, or a first room that shows what lives there
+  - Class, level and place: Knight, level 10, 20 and 30, Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.459. More in [F48](server/handoff/F48.md)
+- **Feels: the Orb of Enchantment doesn't say where to take it** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: looted an orb from a Zombie and took it to Cipfried
+  - What happened: the orb's text says "Cipfried on the Mainland", but he is in the dwarven city on Lootalulu. Typing "orb" to him gets no answer. After enchanting he says the name twice: "It is now your hoe of Growth. of Growth (Common): …"
+  - What I expected: the text naming the dwarven city, an answer to "orb", and the name once
+  - Class, level and place: Knight, level 60, dwarven city
+  - Browser and device: as above
 - **The health bar covers the spell wheel's keys when the Training bar shows** · for Levi's Claude (L61) · Freddy (played by Claude), 2026-12-24
   - What I did: held Tab on Lootalulu, where the Training bar is under the mana bar
   - What happened: the row "WHEEL, Point at a slot, Let go to pick, Cancel" lies behind the health bar, so you see only its top edge. On the Home Island, without the Training bar, it's fine
