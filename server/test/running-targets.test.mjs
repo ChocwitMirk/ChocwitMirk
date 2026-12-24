@@ -3,16 +3,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { SLOWEST, clearShot } from '../src/arrows.mjs';
 import { lately } from '../src/late.mjs';
 
-const page = readFileSync(GAME_PAGE, 'utf8');
+const page = readFileSync(GAME_PAGE, 'utf8'), game = loadGameModules().modules;
 const cut = (name) => { const at = page.indexOf(`\nfunction ${name}(`); assert.ok(at > 0, name); return page.slice(at, page.indexOf('\n}\n', at) + 3); };
 
 test('a shot counts where you saw the target and from where you let it fly, not longer ago', () => {
   // a high wall along x = 6, from z = 0 on
-  const ctx = { world: { hidden: (area, p, q) => { if ((p.x - 6) * (q.x - 6) >= 0) return false; const u = (6 - p.x) / (q.x - p.x); return p.z + (q.z - p.z) * u > 0; } } };
+  const ctx = { game, world: { hidden: (area, p, q) => { if ((p.x - 6) * (q.x - 6) >= 0) return false; const u = (6 - p.x) / (q.x - p.x); return p.z + (q.z - p.z) * u > 0; } } };
   const now = () => Date.now() / 1000, ago = (list) => list.map(([secs, x, z]) => ({ t: now() - secs, x, y: 0, z }));
   const shoot = ({ me = [0, -3], was = [], it = [10, 6], ran = [], rtt = 0, jitter = 0, ...more }) => clearShot(ctx, { area: 'island', rtt, jitter, pos: { x: me[0], y: 0, z: me[1] }, trail: ago(was) }, { x: it[0], y: 0, z: it[1], radius: 0.4, height: 2, trail: ago(ran), ...more });
   const ran = [[0.6, 10, -6], [0.4, 10, -2], [0.27, 10, 3], [0.14, 10, 4], [0, 10, 6]];   // round the end of the wall

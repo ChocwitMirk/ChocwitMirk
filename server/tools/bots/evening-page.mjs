@@ -33,19 +33,20 @@ function rememberShapes() {
     if (!seen.has(geo)) {
       seen.add(geo);
       const names = []; for (let q = o; q && q !== __lab.scene; q = q.parent) if (q.name && names.length < 4) names.push(q.name);
-      const row = { geo: new WeakRef(geo), what: `${names.reverse().join(' > ') || '(no name)'} ${o.type} ${geo.type}` };
+      const size = geo.parameters && Object.values(geo.parameters).filter((v) => typeof v === 'number').slice(0, 4).map((v) => +v.toFixed(3)).join('x');
+      const row = { geo: new WeakRef(geo), what: `${names.reverse().join(' > ') || '(no name)'} ${o.type} ${geo.type}`, size: size ? ` ${size}` : '' };
       all.add(row); geo.addEventListener('dispose', () => all.delete(row));
     }
     return real(cam, scene, geo, mat, o, group);
   };
 }
 /** the shapes the graphics card still has that nothing in the scene uses, how many of each. `kept`: the game has them for next time.
- *  `lost`: the game has forgotten them without dispose(), so three.js never lets go of them; these only ever get more */
+ *  `lost`: the game has forgotten them without dispose(), so three.js never lets go of them; these only ever get more (with their size, to find them in the page). `used`: what the scene draws now */
 function leftShapes() {
-  const used = new Set(), kept = {}, lost = {}, most = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 40));
+  const used = new Set(), now = {}, kept = {}, lost = {}, most = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 40));
   __lab.scene.traverse((o) => { if (o.geometry) used.add(o.geometry); });
-  for (const row of __shapes) { const g = row.geo.deref(); if (used.has(g)) continue; const k = row.what.replace(/\d+/g, '#'), o = g ? kept : lost; o[k] = (o[k] || 0) + 1; }
-  return { shapes: __shapes.size, left: { lost: most(lost), kept: most(kept) }, lost: Object.values(lost).reduce((a, b) => a + b, 0) };
+  for (const row of __shapes) { const g = row.geo.deref(), k = row.what.replace(/\d+/g, '#') + (g ? '' : row.size), o = used.has(g) ? now : g ? kept : lost; o[k] = (o[k] || 0) + 1; }
+  return { shapes: __shapes.size, left: { lost: most(lost), kept: most(kept), used: most(now) }, lost: Object.values(lost).reduce((a, b) => a + b, 0) };
 }
 
 export async function watch({ url, log, shots }) {
