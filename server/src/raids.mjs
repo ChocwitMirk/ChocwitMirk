@@ -77,7 +77,8 @@ function stateOf(ctx, session) {
   raid.save = () => { S.dirty = true; };
   raid.ctx = {
     get inv() { return inventoryOf(ctx, session); },
-    build: buildFacade(ctx, session), farm: NO_FARM, fx: null, sfx: null, banner: null,
+    build: buildFacade(ctx, session), farm: NO_FARM, fx: null, banner: null,
+    sfx: () => { if (raid.live) session.send({ t: 'raid', start: true }); },   // the horn as they arrive; `warn` brings its own
     // who a raider sees: anyone right in front of it, else the one whose house it is
     foe: (r) => {
       let near = null, bd = 3.2;

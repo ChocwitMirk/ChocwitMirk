@@ -11260,11 +11260,11 @@ class Sfx {
     hit(rate, vol, 2600 + Math.random() * 9000, now);
     if (!small && (p > 0.45 || Math.random() < 0.3)) hit(rate * 0.62, vol * (0.35 + 0.3 * p), 900, now + 0.008 + Math.random() * 0.014);
   }
-  playHealing(tier) {
-    const profile = HEALING_AUDIO[tier];
+  playHealing(tier, { k = 1, pan = 0 } = {}) {   // k and pan: somebody else's, further off
+    const own = HEALING_AUDIO[tier], profile = own && { ...own, vol: own.vol * k, pan };
     if (!profile) return;
     if (!this.buf.healing_cast) {
-      this.play('heal', { vol: profile.vol });
+      this.play('heal', { vol: profile.vol, pan });
       return;
     }
     this.play('healing_cast', profile);
@@ -16362,6 +16362,8 @@ class Net {
   _show(n, ...a) { if (this.on && this.fxObj) this._broadcast({ t: 'fx', id: this.myId, ar: this.ctx.areaKey(), o: 's', n, a }); }
   /** main.js: we begin a move (data/attacks.js MOVES), aiming `pitch` up or down: the others see the same swing, shot or cast */
   swings(id, pitch) { this._show('swing', id, r2(pitch)); }
+  /** main.js: a sound we make (a swing, a spell): the players near us hear it from there */
+  sounds(name, x, z, { vol = 1, rate = 1, delay = 0 } = {}) { if (!this.replaying) this._show('sound', name, r2(x), r2(z), r2(vol), r2(rate), r2(delay)); }
   /** main.js: our fist or foot lands: a small puff */
   smokes(x, y, z, dir, power) { if (!this.replaying) this._show('smoke', [x, y, z].map(r2), r2(dir), r2(power)); }
   /** main.js: we start to draw a bow that takes `secs` to draw fully, or let it down (0) */
@@ -16381,6 +16383,7 @@ class Net {
       } else if (m.n === 'shot') { if (this.ctx.shotFlies) this.ctx.shotFlies(String(a[0]), V(a[1]), V(a[2]), +a[3]); }
       else if (STRIKES.includes(m.n)) S[m.n](V(a[0]), a[1]);
       else if (SHOWN.includes(m.n)) S[m.n](V(a[0]), a[1], a[2]);
+      else if (m.n === 'sound') this.ctx.sound(String(a[0]), +a[1], +a[2], +a[3], +a[4], +a[5]);
       else if (m.n === 'smoke') this.ctx.smoke({ x: +a[0][0], y: 0, z: +a[0][2], hitH: +a[0][1] }, +a[1], Math.min(1, +a[2] || 0));
       else if (m.n === 'swing' || m.n === 'draw') {
         const rp = this.remotes.get(m.from ?? m.id), pitch = +a[1] || 0;
@@ -17127,10 +17130,15 @@ class ServerNet extends Net {
       if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
       if (!r) return;
       if (m.miss || !dmg) this.ctx.showMiss(r, true); else this.ctx.showHit(r, dmg, Math.min(1, 0.3 + dmg / 60), at);
+      if (from.player === me) r.fightT = performance.now() / 1000;   // for the fight music: a creature here doesn't know whom it hunts
       if (m.fx) this.ctx.showFx(r, m.fx);   // what the hit did besides
       if (m.stuck && this.ctx.spearIn) this.ctx.spearIn(r, m.stuck, at);   // v0.7.421: a thrown spear stays in it
       r.flinch = Math.max(r.flinch || 0, 0.35);
-    } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked, Math.max(0, +m.soak || 0), !!m.hard);
+    } else if (to.player === me) {
+      if (wf && wf.r) wf.r.fightT = performance.now() / 1000;
+      if (pf && m.blocked !== 'parried') this.ctx.struck(dmg, at, m.blocked);
+      this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked, Math.max(0, +m.soak || 0), !!m.hard);
+    }
     else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) {
       const p = rp.view.root.position, last = rp.buf[rp.buf.length - 1];
       if (wf && wf.r) this.ctx.magicHits(wf.r, p, String(m.kind || ''));
@@ -49360,7 +49368,7 @@ combat.onSwing = (move) => {
   // v0.7.46 (owner): every melee swing whooshes as it goes through the air, hit or miss (fists, kicks, blades)
   else if (!move.tool) {
     const t = move.t || [0.08, 0.14, 0.24];
-    sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: move.heavy ? 0.85 : 0.65, rate: (move.heavy ? 0.85 : 1) * (move.twoHand ? 0.82 : 1), delay: Math.max(0, t[0] - 0.05) });   // v0.7.177: two-handers whoosh deeper
+    sfxOut('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: move.heavy ? 0.85 : 0.65, rate: (move.heavy ? 0.85 : 1) * (move.twoHand ? 0.82 : 1), delay: Math.max(0, t[0] - 0.05) });   // v0.7.177: two-handers whoosh deeper
   }
   return f;
 };
@@ -49426,7 +49434,7 @@ combat.onHit = (move) => {
   if (fist && any) {
     const final = killed || move.id === 'kick1' || move.id === 'pushKick';
     const pick = (pre, n) => pre + String(1 + Math.floor(Math.random() * n)).padStart(2, '0');
-    sfx.play(final ? 'punch_final' : move.power >= 0.5 ? pick('punch_h', 3) : pick('punch_l', 14), { vol: final ? 0.9 : 0.75 });
+    sfxOut(final ? 'punch_final' : move.power >= 0.5 ? pick('punch_h', 3) : pick('punch_l', 14), { vol: final ? 0.9 : 0.75 });
   }
   if (any) { hitStop = move.power >= 0.7 ? 0.08 : 0.05; rig.kick(0.03 + move.power * 0.1); }
   else if (move.heavy) rig.kick(0.05);
@@ -49561,7 +49569,7 @@ function inBigFight() {
   if (!hud.started || health.dead || !creatures || !creatures.list) return false;
   const p = ctrl.pos;
   for (const r of creatures.list) {
-    if (!r || r.dead || r.pet || r.friend || !r.aggro) continue;
+    if (!r || r.dead || r.pet || r.friend || !(r.aggro || performance.now() / 1000 - r.fightT < 10)) continue;   // fightT: online, when you last hit each other
     const def = MONSTERS[r.kind]; if (!def || (def.experience | 0) < BATTLE_EXP) continue;
     if (Math.hypot(r.x - p.x, r.z - p.z) < 30 && Math.abs((r.y || 0) - p.y) < 12) return true;
   }
@@ -49788,11 +49796,28 @@ for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListen
 let bigFlip = false;
 const bigBoom = () => (bigFlip = !bigFlip) ? 'atk_big1' : 'atk_big2';
 // a sound from somewhere in the world: quieter and panned the further it is from you
-function sfxAt(name, x, z, vol = 1) {
-  const dx = x - ctrl.pos.x, dz = z - ctrl.pos.z, d = Math.hypot(dx, dz);
+function sfxAt(name, x, z, vol = 1, more = {}) {
+  const dx = x - ctrl.pos.x, dz = z - ctrl.pos.z, d = Math.hypot(dx, dz), k = vol * Math.max(0.15, 1 - d / 30), pan = panTo(dx, dz);
   if (d > 30) return;
-  const side = -Math.cos(rig.yaw) * dx + Math.sin(rig.yaw) * dz;      // + = to your right
-  sfx.play(name, { vol: vol * Math.max(0.15, 1 - d / 30), pan: d > 0.5 ? Math.max(-0.8, Math.min(0.8, side / Math.max(4, d))) * -1 : 0 });
+  if (name.startsWith('healing.')) sfx.playHealing(name.slice(8), { k, pan }); else sfx.play(name, { ...more, vol: k, pan });
+}
+/** which ear hears it: -0.8 to your left .. 0.8 to your right */
+function panTo(dx, dz) {
+  const d = Math.hypot(dx, dz), side = -Math.cos(rig.yaw) * dx + Math.sin(rig.yaw) * dz;      // + = to your right
+  return d > 0.5 ? Math.max(-0.8, Math.min(0.8, side / Math.max(4, d))) : 0;
+}
+// a sound you make yourself (a swing, a punch, a spell, a rune): the players near you hear it too, from where you are, or from
+// where it goes off (at). Arrows, spears and stones aren't in here: those are heard where they are seen flying (shotFlies)
+function sfxOut(name, opts = {}, at = null) {
+  if (at) sfxAt(name, at.x, at.z, opts.vol ?? 1); else if (name.startsWith('healing.')) sfx.playHealing(name.slice(8)); else sfx.play(name, opts);
+  if (net) net.sounds(name, at ? at.x : ctrl.pos.x, at ? at.z : ctrl.pos.z, opts);
+}
+// another player's sound: only the clips of blows, spells and runes, a little softer than your own
+const HEARD = /^(whoosh_\d\d|punch_\w+|atk_\w+|boom|bomb|heal|healing\.\w+|support|haste|summon|utility|holy_light|rod_whoosh)$/;
+function heardFrom(name, x, z, vol, rate, delay) {
+  if (!HEARD.test(name) || ![x, z].every(Number.isFinite)) return;
+  const within = (v, lo, hi, or) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : or);
+  sfxAt(name, x, z, 0.7 * within(vol, 0, 1, 1), { rate: within(rate, 0.5, 2, 1), delay: within(delay, 0, 1, 0) });
 }
 // which clip a spell makes
 function spellSound(sp) {
@@ -49963,8 +49988,7 @@ function castSpell(slot) {
   const fire = () => {
   spellFx.text(chestPos(2.0), sp.name, '#ffb43a', { life: 1.6, rise: 0.25, h: 0.2 });   // the spell's name over the caster (players don't say the Tibia words)
   if (!sp.silent) {
-    if (sp.healingSound) sfx.playHealing(sp.healingSound);
-    else sfx.play(sp.sound || spellSound(sp));
+    sfxOut(sp.healingSound ? 'healing.' + sp.healingSound : sp.sound || spellSound(sp));
   }
 
   if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
@@ -50633,8 +50657,8 @@ function castChameleon(rune, T, fp) {
     if (health.dead || !runeCharges(rune)) return;
     if (!o) { hud.toast("You can't copy that.", 1.4); return; }
     spendRune(rune);
-    if (fp && T.at) throwStone(rune, T.at, 'holy', () => { sfx.play('utility'); startDisguise(o, d, T.name, secs); }, 20);
-    else { runeFlash(rune); sfx.play('utility'); startDisguise(o, d, T.name, secs); }
+    if (fp && T.at) throwStone(rune, T.at, 'holy', () => { sfxOut('utility'); startDisguise(o, d, T.name, secs); }, 20);
+    else { runeFlash(rune); sfxOut('utility'); startDisguise(o, d, T.name, secs); }
   });
 }
 function pickChameleonItem(rune) {
@@ -50763,7 +50787,7 @@ function useRune() {
   if (rune.kind === 'stealth') {
     // custom/invisible.lua: creatures can't see you until it wears off (or you attack)
     spendRune(rune); runes[cdKey] = now + 2;
-    runeFlash(rune); sfx.play('utility');
+    runeFlash(rune); sfxOut('utility');
     spellFx.burst(chestPos(0.5), 'ice', 18, 0.7);
     startStealth(rune.duration);
     return;
@@ -50771,7 +50795,7 @@ function useRune() {
   if (rune.kind === 'heal' || rune.kind === 'cure') {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.heal;
     runeFlash(rune);
-    sfx.play(rune.kind === 'cure' ? 'utility' : 'heal');
+    sfxOut(rune.kind === 'cure' ? 'utility' : 'heal');
     if (rune.kind === 'cure') { curePoison(true); return; }
     if (!creature) cureParalyze();
     const n = rollRune(rune, kit);
@@ -50783,7 +50807,7 @@ function useRune() {
   if (rune.kind === 'missile') {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     runeFlash(rune);
-    sfx.play(rune.element === 'fire' ? 'atk_bolt' : 'atk_missile');
+    sfxOut(rune.element === 'fire' ? 'atk_bolt' : 'atk_missile');
     const to = creature ? new THREE.Vector3(creature.x, creature.y + (creature.hitH || 0.2), creature.z) : point;
     const dmg = rollRune(rune, kit);
     spellFx.missile(from, to, rune.element, creature ? () => {
@@ -50809,7 +50833,7 @@ function useRune() {
     }
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     runeFlash(rune);
-    sfx.play(rune.kind === 'convince' ? 'summon' : 'utility');
+    sfxOut(rune.kind === 'convince' ? 'summon' : 'utility');
     const c = creature;
     spellFx.missile(from, new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), rune.kind === 'convince' ? 'holy' : 'earth', () => {
       if (c.dead) return;
@@ -50837,7 +50861,7 @@ function useRune() {
     corpse.risen = true;
     const cx = corpse.x, cz = corpse.z;
     throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz) + 0.1, cz), 'death', () => {
-      sfxAt('summon', cx, cz);
+      sfxOut('summon', {}, { x: cx, z: cz });
       creatures.crumble(corpse);          // the old body crumbles
       runeFx.blast([{ x: cx, z: cz, ring: 0 }], 'death', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       creatures.spawn('Skeleton', cx, cz, ctrl.facing).then((sk) => {
@@ -50851,7 +50875,7 @@ function useRune() {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     const cx = point.x, cz = point.z;
     throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), 'physical', () => {
-      sfxAt('utility', cx, cz);
+      sfxOut('utility', {}, { x: cx, z: cz });
       let n = 0;
       if (rune.kind === 'destroyfield') n = clearFields(cx, cz, 1.6);
       else if (rune.kind === 'destroywall') n = clearWalls(cx, cz, 1.8, true);
@@ -50869,7 +50893,7 @@ function useRune() {
     const cx = point.x, cz = point.z;
     if (Math.hypot(cx - ctrl.pos.x, cz - ctrl.pos.z) < 1.8) { hud.toast('Too close: the prison would close on you.', 1.3); refundRune(rune); runes[cdKey] = now; return; }
     throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), 'energy', () => {
-      sfxAt('boom', cx, cz, 0.7);
+      sfxOut('boom', { vol: 0.7 }, { x: cx, z: cz });
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) addWall(rune, cx + i, cz + j);
     });
     return;
@@ -50879,7 +50903,7 @@ function useRune() {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     const cx = point.x, cz = point.z;
     throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.kind === 'drunk' ? 'fire' : 'earth', () => {
-      sfxAt('utility', cx, cz);
+      sfxOut('utility', {}, { x: cx, z: cz });
       runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'fire' : 'earth', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       let n = 0;
       for (const c of creatures.list) {
@@ -50896,7 +50920,7 @@ function useRune() {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     const cx = point.x, cz = point.z;
     if (Math.hypot(cx - ctrl.pos.x, cz - ctrl.pos.z) < 0.9) { hud.toast('Too close: step back first.', 1.1); refundRune(rune); runes[cdKey] = now; return; }
-    throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.look === 'plant' ? 'earth' : 'energy', () => { sfxAt('boom', cx, cz, 0.7); addWall(rune, cx, cz); });
+    throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.look === 'plant' ? 'earth' : 'energy', () => { sfxOut('boom', { vol: 0.7 }, { x: cx, z: cz }); addWall(rune, cx, cz); });
     return;
   }
   // area and field runes: the stone is thrown and goes off where it lands
@@ -50906,9 +50930,9 @@ function useRune() {
   const tiles = placeTiles(rune, cx, cz, yaw);
   const el = rune.kind === 'field' ? FIELDS[rune.field].element : rune.element;
   throwStone(rune, land, el, () => {
-    if (rune.id === 'explosion') { sfxAt('boom', cx, cz); sfxAt(bigBoom(), cx, cz, 0.6); }
-    else if (rune.area === 'AREA_SQUARE1X1') sfxAt('bomb', cx, cz);          // the bomb runes
-    else sfxAt(rune.kind === 'area' ? bigBoom() : 'atk_wave', cx, cz);
+    if (rune.id === 'explosion') { sfxOut('boom', {}, { x: cx, z: cz }); sfxOut(bigBoom(), { vol: 0.6 }, { x: cx, z: cz }); }
+    else if (rune.area === 'AREA_SQUARE1X1') sfxOut('bomb', {}, { x: cx, z: cz });          // the bomb runes
+    else sfxOut(rune.kind === 'area' ? bigBoom() : 'atk_wave', {}, { x: cx, z: cz });
     if (rune.kind === 'area') {
       runeFx.blast(tiles, rune.id === 'explosion' ? 'explosion' : rune.element, (x, z) => groundY(x, z, land.y + 1));
       blastDamage(tiles, rune, kit);
@@ -51598,7 +51622,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (opts.by && !opts.by.netPlayer) {
     const dx = (opts.by.x ?? ctrl.pos.x) - ctrl.pos.x, dz = (opts.by.z ?? ctrl.pos.z) - ctrl.pos.z, d = Math.hypot(dx, dz);
     const cr = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    sfx.playHurt(amount / Math.max(20, health.max * 0.25), d > 0.2 ? (dx * cr.x + dz * cr.z) / d * 0.5 : 0, !!opts.noShield, /\brat$/i.test(opts.by.kind || ''));
+    sfx.playHurt(amount / Math.max(20, health.max * 0.25), d > 0.2 ? (dx * cr.x + dz * cr.z) / d * 0.5 : 0, opts.soft ?? !!opts.noShield, /\brat$/i.test(opts.by.kind || ''));
   }
   // magic shield: mana takes the hit first
   if (buff('manaShield') && magic.mana > 0) {
@@ -53623,7 +53647,7 @@ function startNetSwing(kind, aim) {
   const played = combat.play({ ...mv, name: 'net ' + kind, t: def.t, tool: true, trail: false, dmg: [0, 0] });
   catchNet.swing = { kind, def, t: 0, facing: aim != null ? aim : played ? null : ctrl.facing, hit: new Set() };
   catchNet.told.clear();
-  sfx.play('rod_whoosh', { vol: def.spin ? 0.75 : 0.55, rate: def.spin ? 0.8 : 1.15 + Math.random() * 0.15, delay: def.t[0] * 0.6 });
+  sfxOut('rod_whoosh', { vol: def.spin ? 0.75 : 0.55, rate: def.spin ? 0.8 : 1.15 + Math.random() * 0.15, delay: def.t[0] * 0.6 });
   if (def.spin) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.6, rate: 0.9 }), 220);
 }
 function netUpdate(dt) {
@@ -57809,8 +57833,7 @@ function updateFootsteps(dt, speed) {
     c._stepT = (c._stepT ?? Math.random() * 0.3) - dt * Math.min(3, 0.6 + c.speed * 0.5);
     if (c._stepT > 0) continue;
     c._stepT = 0.3;
-    const side = -Math.cos(rig.yaw) * dx + Math.sin(rig.yaw) * dz;
-    steps.at('spider', d, d > 0.5 ? -Math.max(-0.8, Math.min(0.8, side / Math.max(4, d))) : 0, (c.radius || 0.3) > 1 ? 1.2 : 0.6);
+    steps.at('spider', d, panTo(dx, dz), (c.radius || 0.3) > 1 ? 1.2 : 0.6);
   }
 }
 // the time of day, said once as it changes (dawn, day, dusk, night)
@@ -58350,7 +58373,11 @@ net = new (ONLINE ? ServerNet : Net)({
   smoke: (c, dir, power) => smokePuff(c, dir, power),
   dressGear: (rig, g, fight) => dressGear(rig, g, fight),
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
-  blockFx: (view, kind, toward, parry) => blockSparks(toward, parry, view.rig, kind, view.root.position),   // v0.7.179
+  blockFx: (view, kind, toward, parry) => {   // v0.7.179
+    const p = view.root.position; blockSparks(toward, parry, view.rig, kind, p);
+    sfxAt(parry ? 'punch_final' : 'punch_h0' + (1 + Math.floor(Math.random() * 3)), p.x, p.z, parry ? 0.5 : 0.42, { rate: parry ? 1.4 : 0.75 });
+  },
+  sound: heardFrom,
   onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now, dt, speed) => tickDisguise(rp, now, dt, speed),   // v0.7.241
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
   toast: (m, t) => hud.toast(m, t),
@@ -58456,6 +58483,7 @@ if (ONLINE) {
   };
   net.ctx.raid = (m) => {
     if (m.warn && RAID_TYPES[m.warn.type]) { raidWarn = { type: m.warn.type, away: !!m.warn.away, at: Date.now() + m.warn.secs * 1000 }; raids.ctx.sfx(); }
+    if (m.start) raids.ctx.sfx();                      // they are here
     if (m.stole) {
       const c = creatures.list.find((r) => r.mirror === m.stole.nid), it = itemById(m.stole.id);
       if (c) spellFx.text({ x: c.x, y: c.y + (c.height || 1) + 0.3, z: c.z }, `stole ${m.stole.n} ${it ? it.name : 'things'}`, '#ffd34a', { h: 0.16, life: 1.6 });
@@ -58486,6 +58514,7 @@ if (ONLINE) {
   };
   // a creature's spell reaches somebody (anything but a blow or a throw)
   net.ctx.magicHits = (r, p, kind) => {
+    if (kind === 'melee') bearGrowl(r);
     if (['melee', 'special', 'thrown', 'flown'].includes(kind)) return;
     sfxAt('atk_bolt', r.x, r.z, 0.8);
     spellFx.burst(new THREE.Vector3(p.x, p.y + 1, p.z), CREATURE_BOLTS.includes(kind) ? kind : 'physical', 18, 0.7);
@@ -58503,13 +58532,17 @@ if (ONLINE) {
       const toward = Math.atan2(at.x - ctrl.pos.x, at.z - ctrl.pos.z), parry = blocked === 'parried';
       rig.kick(0.05); blockSparks(toward, parry); net.blockFx(blockState.kind === 'weapon' ? 2 : 1, toward, parry);
       if (parry) { spellFx.text(chestPos(1.8), 'parried', '#ffe9a0', { h: 0.2 }); sfx.play('punch_final', { vol: 0.7, rate: 1.4 }); hitStop = 0.08; return; }
+      sfx.play('punch_h0' + (1 + Math.floor(Math.random() * 3)), { vol: 0.6, rate: 0.75 });
     }
     if (soak) spellFx.text(chestPos(1.75), String(soak), '#6a8cff', { h: 0.18 });   // v0.7.425: the magic shield took it, out of your mana
     if (!dmg) { if (!soak) spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
     health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
     const buffs = magic.buffs; magic.buffs = {};        // the server has already counted Protector and the magic shield
-    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special' || hard, noShield: true, counted: true }); } finally { magic.buffs = buffs; }
+    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special' || hard, noShield: true, soft: !!blocked, counted: true }); } finally { magic.buffs = buffs; }
     spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
+  };
+  net.ctx.struck = (dmg, at, blocked) => {              // by another player: you hear it land, as a creature's
+    if (dmg && !health.dead) sfx.playHurt(dmg / Math.max(20, health.max * 0.25), panTo(at.x - ctrl.pos.x, at.z - ctrl.pos.z) * 0.6, !!blocked);
   };
   // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did
   net.ctx.thrown = (r, to, look, secs, big) => {
@@ -58570,8 +58603,8 @@ if (ONLINE) {
     net.attack(c, 'melee', move.id);
     if (move.trail === 'fist' || move.trail === 'swipe') {
       smokePuff(c, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), move.power);
-      const n = move.power >= 0.5 ? 3 : 14;
-      sfx.play((n === 3 ? 'punch_h' : 'punch_l') + String(1 + Math.floor(Math.random() * n)).padStart(2, '0'), { vol: 0.75 });
+      const n = move.power >= 0.5 ? 3 : 14, final = move.id === 'kick1' || move.id === 'pushKick';
+      sfxOut(final ? 'punch_final' : (n === 3 ? 'punch_h' : 'punch_l') + String(1 + Math.floor(Math.random() * n)).padStart(2, '0'), { vol: final ? 0.9 : 0.75 });
     }
     hitStop = move.power >= 0.7 ? 0.08 : 0.05; rig.kick(0.03 + move.power * 0.1);
   }; }
@@ -58752,6 +58785,7 @@ if (ONLINE) {
       for (const c of creatures.pets) {
         const rec = c.serverPet && petList().find((q) => q.id === c.serverPet);
         if (!rec || rec === c.petRec) continue;
+        if (c.petRec && petLevel(rec) > petLevel(c.petRec)) sfx.play('skill_up', { vol: 0.6, exact: true });
         const f = c.hp / (c.maxHp || 1); applyPetStats(c, rec, false); c.hp = Math.max(1, Math.round(c.maxHp * f));
       }
     };
@@ -58760,8 +58794,12 @@ if (ONLINE) {
     mountTick = () => { if (mount) mountCheck(); };
     mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) ask('ride', c); };
     mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
-    mountFeed = (c) => ask('feed', c);
-    caught = (c) => ask('catch', c, { item: catchNet.item });
+    const won = () => sfx.play('skill_up', { vol: 0.7, exact: true });
+    mountFeed = (c) => net.ask({ t: 'pet', op: 'feed', nid: c.mirror }, (text) => { if (/^You tamed /.test(text)) won(); });
+    caught = (c) => net.ask({ t: 'pet', op: 'catch', nid: c.mirror, item: catchNet.item }, (text) => {
+      if (/^Gotcha!/.test(text)) won();
+      if (/ breaks!| tears apart!/.test(text)) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }), 150);
+    });
     petIntoShard = (c) => ask('shard', c);
     useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
     petOrder = (list, what, val, group) => {
@@ -58960,7 +58998,7 @@ if (ONLINE) {
     const news = () => {
       const D = inv.data, L = inv.L, was = known, q = known = {
         L, bag: !!L.seahorseBag, net: L.quests && L.quests.net && L.quests.net.s === 'done', mirn: L.mirn && L.mirn.quest === 'done', home: (L.homeQuest || {}).step || 0, chart: !!(L.homeQuest || {}).chart, cave: !!(L.homeQuest || {}).cave,
-        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0,
+        voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0, orbs: bagCount(FT.ORB),
       };
       if (!was) return;
       const say = (text, color = '#ffe27a') => { try { spellFx.text(chestPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
@@ -58968,6 +59006,7 @@ if (ONLINE) {
       if (q.trial && !was.trial) { itemSound(); say('+2 hours of training', '#ffd27a'); }
       if (q.gifts > was.gifts) itemSound();
       if (was.L !== L) return;                 // another class: its own quests
+      if (q.orbs > was.orbs && npcs.talking) itemSound();      // Cipfried's, for magical dust
       if (q.bank > was.bank && npcs.talking && npcs.talking.def.banker && npcs.bank.onDeposit) npcs.bank.onDeposit();
       for (const [k, text] of [['bag', '+1 bag'], ['net', '+1 ' + itemById(TRAINING_NET).name], ['mirn', '+1 MIRN ring'], ['chart', '+ Gully\'s sea chart'], ['cave', '+ 2 rare decorations']]) if (q[k] && !was[k]) { itemSound(); say(text); }
       if (q.home > was.home) { questSound(); const text = { 1: '+1 quest point', 2: 'Deed to Settler\'s Isle', 6: '+2 quest points' }[q.home]; if (text) say(text); }
@@ -61018,7 +61057,7 @@ function updateStones(dt) {
           const keep = 0.95 + 0.045 * Math.random() ** 0.7; S.v.x *= keep; S.v.z *= keep; S.v.y = Math.max(-S.v.y * (0.8 + 0.1 * Math.random()), vh * keep * 0.1);
           if (waterFx) { waterFx.ring(x, wl, z, { r0: 0.08, r1: 1.1 + vh * 0.05, life: 2.8, a: 0.65 }); waterFx.ring(x, wl, z, { r0: 0.04, r1: 0.55, life: 1.6, a: 0.5 }); waterFx.splash(x, wl, z, 7, 0.45); }
           // v0.7.149: the owner's rock-skip clip: the full skip for the first hops, the little tick for the quick ones at the end
-          { const dx = x - ctrl.pos.x, dz = z - ctrl.pos.z, d = Math.hypot(dx, dz); if (d < 45) sfx.play(vh > 7 ? 'stone_skip' : 'stone_skip_small', { vol: Math.max(0.12, 0.75 - d / 60), rate: 0.9 + Math.min(0.35, S.skips * 0.03), pan: d > 0.5 ? Math.max(-0.8, Math.min(0.8, -(-Math.cos(rig.yaw) * dx + Math.sin(rig.yaw) * dz) / Math.max(4, d))) : 0 }); }
+          { const dx = x - ctrl.pos.x, dz = z - ctrl.pos.z, d = Math.hypot(dx, dz); if (d < 45) sfx.play(vh > 7 ? 'stone_skip' : 'stone_skip_small', { vol: Math.max(0.12, 0.75 - d / 60), rate: 0.9 + Math.min(0.35, S.skips * 0.03), pan: panTo(dx, dz) }); }
         } else {
           // in it goes
           if (waterFx) { waterFx.splash(x, wl, z, 18, 0.85); waterFx.ring(x, wl, z, { r0: 0.1, r1: 1.3, life: 2.2, a: 0.6 }); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.7, life: 1.5, a: 0.45 }); }
