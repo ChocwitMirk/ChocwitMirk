@@ -280,8 +280,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-<<<<<<< Updated upstream
-=======
 - **The health bar covers the spell wheel's keys when the Training bar shows** · new · Freddy (played by Claude), 2026-12-24
   - What I did: held Tab on Lootalulu, where the Training bar is under the mana bar
   - What happened: the row "WHEEL, Point at a slot, Let go to pick, Cancel" lies behind the health bar, so you see only its top edge. On the Home Island, without the Training bar, it's fine
@@ -300,19 +298,6 @@ the rest to Claude in CM's project.
   - What I expected: the needle behind or outside the words
   - Class, level and place: Ranger and Druid, everywhere
   - Browser and device: as above, v0.7.460
-- **Feels: you can't see how your party is doing** · for Levi's Claude (L52) · Freddy (played by Claude), 2026-12-24
-  - What I did: hunted for an hour as a party of four, with a Druid who should heal
-  - What happened: the page never shows a friend's health, though the server sends it (`hpPct`). Nobody gets a line when a member dies, or when the lead passes to somebody else
-  - What I expected: a small list with names and health, and those two lines in the chat
-  - Class, level and place: all four classes, everywhere
-  - Browser and device: as above
-- **Below half health there is no way to plant, water or harvest, and nothing says why** · for Levi's Claude (L53) · Freddy (played by Claude), 2026-12-24
-  - What I did: farmed as a new level 1 human while rats nibbled at me, then stood in front of a dug plot with potatoes in the bag.
-  - What happened: no prompt came up on any plot. After healing above half health all prompts were back. The same happens while an enemy is within 9 meters.
-  - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
-  - Class, level and place: Human, level 1, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
->>>>>>> Stashed changes
 - **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
