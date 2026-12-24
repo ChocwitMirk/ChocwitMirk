@@ -37930,6 +37930,20 @@ function caveMouth(o, world) {
   return g;
 }
 
+// 2026-12-23 (CM: "some of the boats look like they have water inside of them"): a rowboat is an open shell that floats with its
+// floor under the sea's surface, and the sea is one flat sheet, so the sheet showed inside the boat. An unseen lid lies across
+// the rim. It is drawn after everything solid (what's in the boat shows as before) and before the sea, and only fills the
+// depth buffer, so the sea isn't drawn where you look into the boat. Model space: { y: the rim's height, rx, rz: its half sizes }.
+const OPEN_BOATS = { lootalulu_rowboat: { y: 0.42, rx: 0.72, rz: 1.75 }, newisland_rowboat: { y: 0.42, rx: 0.72, rz: 1.75 } };
+const LID_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+function boatLids(lib, mats) {
+  const b = OPEN_BOATS[lib]; if (!b) return null;
+  const im = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(b.rx, 1, b.rz).translate(0, b.y, 0), LID_MAT, mats.length);
+  mats.forEach((m, i) => im.setMatrixAt(i, m));
+  im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.renderOrder = 1; im.raycast = () => {}; im.name = lib + ' lid';
+  return im;
+}
+
 /** Draw meta.libraryObjects of the current area (async: packs load in the background). Resolves to { drawn, missing }. */
 async function attachLibraryObjects(world, group) {
   const map = world && (world.rook || world.home), M = map && map.meta;
@@ -37971,6 +37985,7 @@ async function attachLibraryObjects(world, group) {
           holder.add(im);
         }
       }
+      const lids = boatLids(lib, mats); if (lids) holder.add(lids);   // the sea stays out of rowboats
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
       // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
       const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
