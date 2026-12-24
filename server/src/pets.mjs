@@ -10,6 +10,8 @@
 
 import { lull, seen } from './late.mjs';
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { tooFast } from './chat.mjs';
+import { soldBy } from './tools.mjs';
 import { reward, tell } from './combat.mjs';
 
 /** the game's MOUNTS: speed times your own, food item ids (best first), how many feeds, wild: only while it's worn out */
@@ -148,7 +150,7 @@ function wild(ctx, session, nid, reach) {
 function caught(ctx, session, msg) {
   const G = ctx.game['app/data/capture.js'], inv = inventoryOf(ctx, session), { r, C } = wild(ctx, session, msg.nid, NET_REACH);
   const training = msg.item === G.TRAINING_NET;
-  if ((!training && msg.item !== G.NET) || inv.bagIndex(msg.item) < 0) throw new Refuse('You need a net to catch a creature.');
+  if ((!training && msg.item !== G.NET) || inv.bagIndex(msg.item) < 0) throw new Refuse(`You need a net to catch a creature.${soldBy('net')}`);
   if (!r) return;                        // it got away
   const name = low(r.def.name), chk = G.catchCheck(r);
   if (chk.why === 'big') throw new Refuse(`The net bounces off the ${name}. Only small creatures fit in a net.`);
@@ -196,7 +198,7 @@ function feed(ctx, session, msg) {
   const { r, C } = wild(ctx, session, msg.nid, MOUNT.reach), M = r && MOUNTS[r.def.name], inv = inventoryOf(ctx, session);
   if (!r) throw new Refuse('Go closer to feed it.');
   const name = low(r.def.name), me = session.character.id;
-  if (!M) throw new Refuse(`You can't tame ${an(name)} like that.`);
+  if (!M) throw new Refuse(`You can't tame ${an(name)}. Only animals you can ride are tamed with food.`);
   if (M.wild && !wornOut(C, r)) throw new Refuse(`The ${name} is too wild. Wear it down to red health first.`);
   needRoom(ctx, inv);
   const food = foodIn(inv, M);
@@ -248,11 +250,11 @@ function myPet(o, nid) { for (const r of o.here.values()) if (r.nid === nid && !
 
 function ride(ctx, session, msg) {
   const o = ownerOf(session), r = myPet(o, msg.nid), M = r && MOUNTS[r.def.name], P = session.pos;
-  if (o.ride) { if (o.ride.r === r) return; throw new Refuse('Get off first.'); }
+  if (o.ride) { if (o.ride.r === r) return; throw new Refuse('Get off the one you are riding first.'); }
   if (!M) throw new Refuse("You can't ride that.");
   if (away(session, r) > MOUNT.ride + LAG || Math.abs(r.y - P.y) > 2.5) throw new Refuse('Go closer to climb on.');
-  if (swims(ctx, session)) throw new Refuse('Not in the water.');
-  if (session.motion?.rideAt !== undefined) throw new Refuse('Not now.');
+  if (swims(ctx, session)) throw new Refuse("You can't climb on in the water. Go ashore first.");
+  if (session.motion?.rideAt !== undefined) throw new Refuse("You can't climb on right now. Wait a second and try again.");
   o.ride = { r, motion: session.motion, y: P.y };
   Object.assign(r, { goal: null, petTarget: null, petSic: false, fleeFrom: null, fpending: null });
   // it stands under its rider wherever they go
@@ -297,10 +299,10 @@ function command(ctx, session, msg) {
   let foe = null;
   if (what === 'attack') {
     foe = C.byNid(msg.foe);
-    if (!foe || foe.dead || foe.friend || foe.pet || foe.def?.flags?.attackable === 0 || away(session, foe) > FAR) throw new Refuse('Your pets see nothing to attack.');
+    if (!foe || foe.dead || foe.friend || foe.pet || foe.def?.flags?.attackable === 0 || away(session, foe) > FAR) throw new Refuse('Your pets see nothing to attack there. Aim at a creature close by.');
     foe.aggro = true;
   }
-  if (what === 'goto' && Math.hypot(msg.x - session.pos.x, msg.z - session.pos.z) > FAR) throw new Refuse('That is too far away.');
+  if (what === 'goto' && Math.hypot(msg.x - session.pos.x, msg.z - session.pos.z) > FAR) throw new Refuse('That is too far away for your pets. Pick a spot closer to you.');
   if (what === 'combat' && !COMBAT.includes(val)) wrong();
   if (what === 'group' && !GROUPS.includes(val)) wrong();
   if (what === 'dist' && !(Number.isInteger(val) && val <= 4)) wrong();
@@ -338,7 +340,7 @@ function command(ctx, session, msg) {
 /** put a pet into an empty shard from the bag, inside change(); returns what to do once that's saved */
 function intoShard(ctx, session, r) {
   const G = ctx.game['app/data/capture.js'], inv = inventoryOf(ctx, session), kind = r.petRec.kind, full = G.filledShardOf(kind), at = inv.bagIndex(G.SOUL_SHARD);
-  if (at < 0) throw new Refuse('You need an empty soul shard.');
+  if (at < 0) throw new Refuse(`You need an empty soul shard.${soldBy('soul shard')}`);
   if (!full) throw new Refuse(`Only small creatures fit in a soul shard, not ${an(low(kind))}.`);
   const L = petsOf(inv), i = L.findIndex((p) => p.id === r.petRec.id);
   if (i < 0) throw new Refuse('That is not your pet.');
@@ -359,7 +361,7 @@ function useShard(ctx, session, i, it) {
   const kind = G.kindInShard(it.id);
   if (kind) {                            // let it out; the empty shard comes back
     if (!room(ctx, inv)) throw new Refuse(`You already have ${G.MAX_FOLLOWERS} pets (some may be waiting where you told them to stay).`);
-    if (NO_PETS.has(session.area)) throw new Refuse('Not under the sea: it would drown.');
+    if (NO_PETS.has(session.area)) throw new Refuse('Not under the sea: it would drown. Let it out on land.');
     const S = list(inv, 'shardPets'), k = S.findIndex((r) => r.kind === kind), rec = k >= 0 ? S.splice(k, 1)[0] : newRecord(kind);
     Object.assign(orders(rec), { move: 'follow', go: null, stay: null });
     petsOf(inv).push(rec);
@@ -503,7 +505,7 @@ export const messages = {
     const o = ownerOf(session), now = Date.now();
     o.left = Math.min(PER_SECOND, o.left + Math.max(0, now - o.at) / 1000 * PER_SECOND);
     o.at = now;
-    if (o.left < 1) return;
+    if (o.left < 1) return tooFast(session);
     o.left--;
     if (session.dead || !(session.character.hp > 0) || !area(ctx, session)) return;
     try { acts[msg.op](ctx, session, msg); } catch (e) {

@@ -87,7 +87,7 @@ test('other pieces still get their questions', (t) => {
 
 test('the pickaxe finds things at a rock wall, the pan in shallow water, and not faster than a swing', (t) => {
   const { ctx, s, clock } = server(t), { world: w } = ctx.world.get('rookgaard'), go = (op) => s.say({ t: 'farm', op, yaw: 0 });
-  assert.equal(go('mine'), 'You need a pickaxe.');
+  assert.equal(go('mine'), 'You need a pickaxe. Farmer John sells them.');
   s.give([PICK], [PAN]);
   assert.match(go('mine'), /Face a rock wall/);
   assert.match(go('pan'), /shallow water/);

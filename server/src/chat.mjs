@@ -18,6 +18,14 @@ function allowed(session, kind) {
 }
 
 export const tell = (session, text, kind = 'info') => session.send({ t: 'sys', text, kind });
+const hurried = new WeakMap();
+/** more clicks a second than the server takes: say so, not at every one of them */
+export function tooFast(session) {
+  const now = Date.now();
+  if (now - (hurried.get(session) ?? 0) < 3000) return;
+  hurried.set(session, now);
+  tell(session, "That was too fast, so the last one didn't count. Wait a second and try again.", 'warn');
+}
 
 function find(ctx, to) {
   if (typeof to === 'number') return ctx.players.get(to);
@@ -60,16 +68,16 @@ function chat(session, msg, ctx) {
   const { id, name } = session.character, out = { t: 'chat', ch: msg.ch, from: id, name, text: msg.text };
   if (msg.ch === 'pm') {
     const to = find(ctx, msg.to);
-    if (!to) return tell(session, typeof msg.to === 'string' ? `${msg.to} is not online.` : 'That player is not online.', 'warn');
+    if (!to) return tell(session, typeof msg.to === 'string' ? `${msg.to} is not online. Type /online to see who is.` : 'That player is not online.', 'warn');
     if (to === session) return tell(session, "You can't send a message to yourself.", 'warn');
     to.send(out);
     return tell(session, `Message sent to ${to.character.name}.`);
   }
-  if (msg.ch === 'party') return ctx.party?.say(session, out) || tell(session, "You're not in a party.", 'warn');
+  if (msg.ch === 'party') return ctx.party?.say(session, out) || tell(session, "You're not in a party. Type /party invite and a name to start one.", 'warn');
   if (/^\/(help|\?)$/i.test(msg.text)) return;
   if (/^\/online$/i.test(msg.text)) return tell(session, online(ctx));
   if (msg.text.startsWith('/')) return tell(session, mistyped(msg.text), 'warn');
-  if (msg.ch === 'yell' && !allowed(session, 'yell')) return tell(session, "You can't yell again so soon.", 'warn');
+  if (msg.ch === 'yell' && !allowed(session, 'yell')) return tell(session, "You can't yell again so soon. Wait 5 seconds.", 'warn');
   session.send(out);
   for (const s of nearby(ctx, session, msg.ch === 'yell' ? YELL : SAY)) s.send(out);
 }

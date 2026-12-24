@@ -227,6 +227,8 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 /* toast */
 #toast { top: calc(env(safe-area-inset-top, 0px) + 18px); left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 7px 16px; font-weight: 800; max-width: calc(100vw - 32px); text-align: center; }
 #toast.pop { animation: pop .22s ease-out; }
+#toast { z-index: 70; width: max-content; box-sizing: border-box; }   /* L40: over every window, and beside the open inventory where there's room */
+@media (min-width: 861px) { body:has(#inv:not([hidden])) #toast { left: calc((100vw - 412px) / 2); max-width: calc(100vw - 444px); } }
 @keyframes pop { from { transform: translateX(-50%) scale(.92); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%); font-weight: 800; color: var(--cream); text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); left: 50%; transform: translateX(-50%); font-weight: 700; color: var(--cream); text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
@@ -7040,7 +7042,7 @@ class Inventory {
     this.changed(); return '';
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
-  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : ''); }
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : ' Drop something, or take it to your chest.'); }
   hasBless(i) { return (this.L.bless || []).includes(i); }
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
 
@@ -16750,6 +16752,7 @@ class ServerNet extends Net {
     for (const m of this.early.splice(0)) this._message(m);
     this._setStatus('Online · ' + this.addr.name, 'online');
     this._chatLine(null, first ? `Welcome, ${this.ctx.playerName()}! You're on ${this.addr.name}.` : 'Connected again.');
+    if (!first) this.ctx.toast('Connected again.', 3);
     this.sendLook();
   }
   /** ask the server to take us to another area (a ship, a dive). Resolves to true once we stand there, or to words for the player */
@@ -16791,9 +16794,10 @@ class ServerNet extends Net {
   }
   _again() {
     const k = this.tries || 0;
-    if (k >= RETRY.length) { this.lost('The connection to the server was lost.'); return; }
+    if (k >= RETRY.length) { this.lost('The connection to the server was lost. Check your internet connection, then log in again.'); return; }
     this.tries = k + 1;
     if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
+    if (!k) this.ctx.toast('Connection lost. Trying again: wait a moment.', 6);   // L40
     setTimeout(async () => {
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }
@@ -16909,7 +16913,7 @@ class ServerNet extends Net {
         const text = String(m.text || '').slice(0, 300), asked = this._answered(m.re);
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
-        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, text.length > 120 ? 4.5 : 3);
+        else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
         if (asked && (asked.always || m.kind !== 'warn')) asked.done(text);
         break;
       }
@@ -42119,7 +42123,7 @@ class Build {
     const Z = ZONES[this.key] || { ok: () => null };
     if (this.key === 'course') return 'No building on the test course';
     const w = this.world, h = w.terrainHeight(x, z), wl = w.waterAt ? w.waterAt(x, z) : w.waterLevel;
-    if (!(h > (wl ?? -1e9) + 0.02)) return 'Needs dry land';
+    if (!(h > (wl ?? -1e9) + 0.02)) return 'Needs dry land: move away from the water';
     return Z.ok(x, z);
   }
 
@@ -42559,10 +42563,10 @@ class Build {
     const z = this.zoneMsg(p.x, p.z); if (z) return z;
     if (p.kind === 'decor') return this.checkDecor(p);   // v0.7.330
     if (p.needSnap) return p.kind === 'door' ? 'Doors go in a doorframe' : p.kind === 'roof' ? 'Roofs go on top of walls or a ceiling' : CEILS.has(p.kind) ? 'Ceilings need walls, pillars or a foundation side to rest on' : 'Snap it to a foundation or ceiling';
-    if (FOUND.has(p.kind) && !p.snapped && p.groundOk === false) return 'The ground is too uneven';
+    if (FOUND.has(p.kind) && !p.snapped && p.groundOk === false) return 'The ground is too uneven: try a flatter spot';
     if (FOUND.has(p.kind) && p.snapped) { const [y] = this.foundationY(p.x, p.z, p.a, p.kind); if (y - 0.3 > p.y + 0.4) return 'The ground is in the way'; if (p.y - (y - 0.3) > 2.1) return 'Too far above the ground'; }
     if (this.slotTaken(p)) return 'Something is already built there';
-    if (!this.supported(p)) return 'Nothing to hold it up';
+    if (!this.supported(p)) return 'Nothing to hold it up: put it on a foundation, wall or pillar';
     // not inside you, a tree, a wall of the map...
     const boxes = this.aabbs(p);
     const me = [[pos.x - 0.3, pos.y + 0.05, pos.z - 0.3], [pos.x + 0.3, pos.y + 1.7, pos.z + 0.3]];
@@ -42586,7 +42590,7 @@ class Build {
       if (FOUND.has(p.kind) || p.kind === 'pillar' || p.kind === 'stairs') {
         const shrink = [[bb[0][0] + 0.15, bb[0][1] + 0.1, bb[0][2] + 0.15], [bb[1][0] - 0.15, bb[1][1] + 2, bb[1][2] - 0.15]];
         for (const o of this.world.nearRect(shrink[0][0], shrink[0][2], shrink[1][0], shrink[1][2]))
-          if (o.tag !== 'build' && o.tag !== 'ground' && !(stumps && stumps.has(o)) && hit(shrink, [o.min, o.max])) return 'Obstructed';
+          if (o.tag !== 'build' && o.tag !== 'ground' && !(stumps && stumps.has(o)) && hit(shrink, [o.min, o.max])) return 'A tree, rock or wall is in the way';
       }
     }
     if (!this.free) { const miss = this.missing(p); if (miss) return 'Needs ' + miss; }
@@ -47693,9 +47697,9 @@ class CropWorld {
         const why = ground.zone ? ground.zone(c.x, c.z) : null;
         if (why) return { ok: false, msg: why === 'You can\'t build in this area' ? 'You can only farm on your island.' : why };
         const g = ground.height(c.x, c.z), wl = ground.water ? ground.water(c.x, c.z) : null;
-        if (wl != null && wl > g - 0.05) return { ok: false, msg: 'Too wet to farm here.' };
+        if (wl != null && wl > g - 0.05) return { ok: false, msg: 'Too wet to farm here. Move away from the water.' };
         const hs = [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]].map(([dx, dz]) => ground.height(c.x + dx, c.z + dz));
-        if (Math.max(...hs) - Math.min(...hs) > 0.45) return { ok: false, msg: 'The ground is too steep to farm.' };
+        if (Math.max(...hs) - Math.min(...hs) > 0.45) return { ok: false, msg: 'The ground is too steep to farm. Try a flatter spot.' };
       }
       const p = P[id] = { id, x: c.x, z: c.z, owner: a.by || null, tilledAt: now, crop: 0, stage: 0, grownMs: 0, at: now, wetUntil: 0, harvests: 0 };
       if (a.boost > 0) p.boost = Math.min(0.5, a.boost);
@@ -52861,7 +52865,7 @@ function requestBundledItem(id) {
 }
 // the captain won't take you while you carry a fresh PvP fight (Tibia's protection-zone lock: "blood stains")
 npcs.travelBlock = (k) => {
-  if (pvp.isMarked('me')) return 'First get rid of those blood stains! You are not going to ruin my vehicle!';
+  if (pvp.isMarked('me')) return 'First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.';
   if (inv.data.leftTutorial && (k.route === 'hunt' || k.route === 'home')) return 'You left for the Mainland. There is no way back.';   // v0.7.306
   if (k.route === 'hunt') {
     if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return 'Take the boat from the starter island to reach the Hunting Island.';

@@ -57,7 +57,7 @@ export function tick(ctx) {
     const h = hazardAt(list, P, (x, z) => a.world.terrainHeight(x, z));
     if (!h || h.kind !== 'lava') continue;
     s.lavaAt = now + EVERY;
-    if (now - (s.lavaWarned || 0) > 3000) { s.lavaWarned = now; s.send({ t: 'sys', kind: 'warn', text: 'LAVA!' }); }
+    if (now - (s.lavaWarned || 0) > 3000) { s.lavaWarned = now; s.send({ t: 'sys', kind: 'warn', text: 'LAVA! Get out of it!' }); }
     bitten(ctx, { session: s, dmg: Math.ceil(maxHp(c, ctx) * CUT), kind: 'lava', creature: { nid: 0, x: P.x, y: P.y, z: P.z, def: { name: 'lava' } } });
   }
 }
