@@ -98,7 +98,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
-| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `summon?` | This creature is that player's pet, and whether they're riding it. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
+| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool), `foe?`, `summon?` | This creature is that player's pet, and whether they're riding it. `foe` (L63): the `nid` of the creature it's fighting, sent by itself or on your order. `summon` (L8): not a pet but a creature they convinced or raised, and the seconds it stays. Comes after its `cspawn`, and again when something here changes |
 | server → client | `soul` | `nid`, `id?`, `kind?`, `x?`, `y?`, `z?`, `secs`, `taken?` | The body of your dead pet lies there for `secs` more seconds: sent when you come back to the area. `secs: 0`, to everyone in the area: it is gone (`taken`: a soul shard took its soul) |
 
 - `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
@@ -109,7 +109,8 @@ with pets (S37). Only one character per account can be in the world at a time (`
   deep water, a ladder, being moved, the mount dying). The mount's `cs` rows go on, for others too: draw it under its rider instead.
 - `order` (`order`, `nids`: up to 3 of my pets): `follow`, `stay`, `wander`, `return`, `goto` (`x`, `y`, `z`), `attack` (`foe`: a creature's
   `nid`), and with `val`: `combat` (`passive`, `flee`, `neutral`, `assist`, `aggressive`), `dist` (0 to 4), `wanderSize` (6, 10, 16), `group`,
-  `ignore` (bool) and `name` (up to 16 letters, empty clears it). Orders are the game's own, kept in the pet's record.
+  `ignore` (bool) and `name` (up to 16 letters, empty clears it). `recall` (L63) needs no `nids`: my pets that wait in another area follow me again and come to me; `val`: only those of this
+  `group`. Orders are the game's own, kept in the pet's record.
 - `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
 - Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
   other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
