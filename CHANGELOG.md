@@ -1,3 +1,10 @@
+## 2026-12-24 02:42 ET · Claude · Looting Legends v0.7.467: clearer words and wheel, battered trophies
+- Out of arrows, the game names the two shops that sell them. "Armor", "backpack", "Home Island" and "log out" are called the same everywhere. (H4, PR 718)
+- The spell wheel's words are free: a short arrow points at the slot, and the health bar no longer covers the row of keys. (L61, PR 720)
+- A trophy's head and the item on a stand look as battered or burnt as the rest, also when they load late. Online everyone sees furniture burn, and a stand no longer stays empty on a slow line. (L60, PR 720)
+- Server 0.0.164.
+- Rollback revision: `99c34ed`
+
 ## 2026-12-24 02:32 ET · Claude · Looting Legends v0.7.466: a warning before the crypt
 - Below level 40 the game warns you before you walk into Lootalulu's crypt, at the graveyard stairs and in the tunnel from the desert hole. The fight is the same. (from F48)
 - Whoever reloads or loses the connection just after dying keeps the safe seconds. (M2, PR 715)
