@@ -18,7 +18,7 @@ const RAIN_MS = 15 * 60000;        // no shower lasts this long
 const RAIN_PLOTS = 500;            // plots the rain waters at a time, every 10 seconds
 const PER_SECOND = 4;
 const PER_AREA = 10000;
-const LEFT_MS = 30 * 86400000;     // a plot nobody has touched for this long is plain ground again after the next start
+const LEFT_MS = 30 * 86400000;     // a plot nobody has touched for this long is plain ground again
 
 const states = new WeakMap();      // ctx -> { crops: CropWorld, rows: Map plot -> row id }
 const known = new WeakMap();       // session -> { sent: Map plot -> what was sent, left, at }
@@ -230,6 +230,15 @@ function show(ctx, session) {
 
 // ---------- the piece itself
 
+const abandoned = (r) => Date.now() - (r.data.left ?? r.updatedAt) > LEFT_MS;
+/** one area's abandoned plots go. Those who see them hear it from show(). */
+function clearAbandoned(ctx, area) {
+  const { crops, rows } = states.get(ctx), gone = ctx.db.worldObjects.forArea(area).filter((r) => r.kind === ROW && abandoned(r));
+  if (!gone.length) return;
+  ctx.db.transaction(() => { for (const r of gone) ctx.db.worldObjects.remove(r.id); });
+  for (const { data: { id } } of gone) { delete crops.plots(area)[id]; rows.delete(id + area); }
+}
+
 export function start(ctx) {
   const { CropWorld, CROPS } = ctx.game['app/game/crops-core.js'], crops = new CropWorld(null), rows = new Map();
   states.set(ctx, { crops, rows });
@@ -237,7 +246,7 @@ export function start(ctx) {
   for (const area of ctx.world.areas.keys()) {
     for (const r of ctx.db.worldObjects.forArea(area)) {
       if (r.kind !== ROW) continue;
-      if (Date.now() - (r.data.left ?? r.updatedAt) > LEFT_MS) { ctx.db.worldObjects.remove(r.id); continue; }
+      if (abandoned(r)) { ctx.db.worldObjects.remove(r.id); continue; }
       if (r.data.crop && !CROPS[r.data.crop]) Object.assign(r.data, { crop: 0, stage: 0, grownMs: 0 });   // a crop an update took away
       crops.plots(area)[r.data.id] = { ...r.data, owner: r.ownerId };
       rows.set(r.data.id + area, r.id);
@@ -265,5 +274,6 @@ function rain(ctx) {
 
 export function tick(ctx) {   // once a second each, but not everyone in the same tick
   if (ctx.tick.n % 200 === 0) rain(ctx);
+  if (ctx.tick.n % 1200 === 100) { const all = [...ctx.world.areas.keys()]; clearAbandoned(ctx, all[Math.floor(ctx.tick.n / 1200) % all.length]); }   // one area a minute
   for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 20 === 0) show(ctx, session);
 }
