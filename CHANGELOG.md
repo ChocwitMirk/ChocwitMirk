@@ -1,3 +1,9 @@
+## 2026-12-24 · Claude · Plushie Punch-Out: unlockable outfits and two giant bosses
+- Three unlockable outfits for each of the 14 plushies (win 3 fights, clear the Tower, win 10 fights). Locked ones can be previewed.
+- Two new giant bosses, Warlord Ramhorn and The Huggernaut. The Tower now has nine floors; beating a boss there makes it playable. Saved progress carries over.
+- Checked headless: fights, traps, brawl, online over a local server and phone-size screens. Not tested on a real phone.
+- Rollback revision: `6dfa0751`
+
 ## 2026-12-24 17:10 ET · Claude · GCA V1 v1.0.128: smash things with the excavator
 3: "you need to be abel to move the bucket on the escavator and break cars / people / some buildings"
 - **Smash.** In the excavator, stop and click (attack): the arm rears up and slams down. It goes straight from driving to the arm. Clicking did nothing in the excavator before, because attack was switched off while driving. On a controller: D-pad down for the arm, then the right trigger.
