@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.142 (2026-12-23)
+
+- **L26** New: `point` (spend a level point), `piece` op `sleep` (make a bed your home), `farm` `swing`, and `re` and `gold` on `sys`. Torches and lamps light in the hand and go out under the sea (`src/lights.mjs`), rain waters plots by the server's clock, and farming says what it did. ([PR 625](https://github.com/ChocwitMirk/ChocwitMirk/pull/625))
+- The page's rocks have a slightly different shape to walk into, so the page and the server must have the same version. ([PR 616](https://github.com/ChocwitMirk/ChocwitMirk/pull/616))
+
 ## 0.0.141 (2026-12-23)
 
 - **L25** A server stopped by force loses and doubles nothing: a death, a shot and what raiders carry are each one save, and place, health and mana are saved every 5 seconds while they change. `test/crash.test.mjs` kills a real server to check. ([PR 620](https://github.com/ChocwitMirk/ChocwitMirk/pull/620))
