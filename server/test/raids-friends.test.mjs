@@ -61,6 +61,19 @@ function shore(ctx) {
   throw new Error('nowhere to build');
 }
 
+/** thieves are put beside the chest until each has stolen something. They were on their way already, so they forget where they were
+ *  going; and they are put back there now and then, less and less often: on a busy computer a blow can take longer than the time between */
+async function atChest(what, at, ...thieves) {
+  let placed = 0, every = 2000;
+  await until(what, () => {
+    if (Date.now() - placed > every) {
+      placed = Date.now(); every *= 1.5;
+      for (const r of thieves) if (!r.carrying) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0, aggro: false });
+    }
+    return thieves.every((r) => r.carrying);
+  });
+}
+
 test('friends in one house: the party there and whoever owns a piece of it get the raid too; others don\'t', { timeout: 90000 }, async (t) => {
   const { ctx, join, piece } = await world(t);
   const [anna, bertil, cleo, dora] = [await join('Anna'), await join('Bertil'), await join('Cleo'), await join('Dora')], spot = shore(ctx), all = [anna, bertil, cleo, dora];
@@ -88,8 +101,7 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   const C = ctx.creatures.get('island'), w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one, two] = live.list;
   for (const r of live.list) if (r !== one && r !== two) C.remove(r);
   for (const p of [anna, cleo]) p.at('island', at.x + 8, at.z);
-  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null });
-  await until('both stole', () => one.carrying && two.carrying);
+  await atChest('both stole', at, one, two);
   await until('Cleo sees both', () => cleo.raid('stole').length === 2);
   const { itemById, countName } = ctx.game['app/game/inventory.js'], thing = countName(1, itemById(one.carrying.id).name);
   // one piece of each falls: the report counts the whole house
@@ -187,13 +199,7 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   const C = ctx.creatures.get('island'), w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one] = live.list;
   for (const r of live.list) if (r !== one) C.remove(r);
   anna.at('island', at.x + 8, at.z);
-  // (it was on its way already: it forgets where it was going)
-  // (and put back there now and then, less and less often: on a busy computer a blow can take longer than the time between)
-  let placed = 0, every = 2000;
-  await until('it stole', () => {
-    if (!one.carrying && Date.now() - placed > every) { placed = Date.now(); every *= 1.5; Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0, aggro: false }); }
-    return one.carrying;
-  });
+  await atChest('it stole', at, one);
   // (held back until Anna has it, or the raid is over the moment its last raider dies)
   live.waves = 2; live.nextWave = Infinity;
   C.sim.hit(one, 1e6, anna.s.pos.x, anna.s.pos.z, { by: anna.s, blockArmor: false }); reward(ctx, anna.s, one, {});
@@ -247,6 +253,10 @@ test('from your second death in one raid you wake up at the beach, not in the be
   const raid = async () => { ctx.raids.start(anna.s, 'goblin'); ctx.raids.of(anna.s).pending.at = 0; await until('goblins', () => ctx.raids.of(anna.s).live?.list.length); };
   await raid();
   assert.deepEqual([wakes(anna), wakes(anna), wakes(anna)], ['bed', 'beach', 'beach']);
+  // L72: they don't follow her there, until she hits one from where she stands; Dora's blows don't count
+  const live = ctx.raids.of(anna.s).live, C = ctx.creatures.get('island'), hit = (p) => { const r = live.list.find((q) => !q.dead); C.sim.hit(r, 1, p.s.pos.x, p.s.pos.z, { by: p.s, blockArmor: false }); };
+  await until('they look for her', () => live.fell?.from != null);
+  hit(dora); assert.ok(live.fell); hit(anna); assert.equal(live.fell, null);
   await until('Anna is told why', () => anna.said(/raiders are still at the house/));
   assert.deepEqual([wakes(dora), wakes(dora)], ['beach', 'beach']); assert.ok(!dora.said(/raiders are still/), 'a stranger to that house hears nothing');
 });
