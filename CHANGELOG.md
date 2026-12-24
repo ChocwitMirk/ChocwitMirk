@@ -1,3 +1,8 @@
+## 2026-12-24 · Claude · Plushie Punch-Out: plushies on the factory belts
+- The Stuffing Works arena: the belts carry eight different little plushies instead of loose arms, as 3 asked. Its arena picture is updated.
+- Checked headless with screenshots and a full website-copy run. Not tested on a real phone.
+- Rollback revision: `a81aaa2f`
+
 ## 2026-12-24 20:35 ET · Claude · Rippin' Racin': ghost car
 CM: "there should be an option during races to turn on your ghost car to see where you were the last time you drove the map"
 - Each finished race records your run (10 samples/s) per track and lap count, saved in this browser.
