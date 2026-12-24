@@ -37088,7 +37088,7 @@ function inCave(world, p) {
 // the bottom part of its model (the lowest 40 %) is at or under the ground all the way round; at most three quarters of
 // its height, so it still shows. Rocks that already sit in the ground, and rocks in caves, are left where they are.
 const ROCKS = /^(rock\.|nature\.(boulder|rocks)$)/;
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _c = new THREE.Color();
 function settleRocks(world, objs, mats, parts) {
   if (typeof world.terrainHeight !== 'function') return 0;
   // the model's lower band, in model space (at most ~240 points)
@@ -37164,7 +37164,7 @@ function addEditorCollision(world, o, def, parts, M) {
     if (_b.isEmpty()) continue;
     const w = _b.max.x - _b.min.x, d = _b.max.z - _b.min.z, h = _b.max.y - _b.min.y;
     if (h < 0.3 && w < 0.7 && d < 0.7) continue; // pebbles, grass tufts: walk over them
-    world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
+    world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' }).rock = ROCKS.test(o.assetId);   // rock: grass grows right up to it
     added++;
   }
   return added;
@@ -37244,8 +37244,12 @@ function attachEditorObjects(world, group) {
         }
       } else {
         for (const part of parts) {
-          const im = new THREE.InstancedMesh(part.geo, part.mat, objs.length);
-          for (let i = 0; i < objs.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], part.rel));
+          const rock = part.mat.name === 'CM_rock_real' && world.terrainHeight ? __M["app/view/weathered-stone.js"] : null;
+          const im = new THREE.InstancedMesh(part.geo, rock ? rock.placedRockMaterial(part.mat) : part.mat, objs.length);
+          for (let i = 0; i < objs.length; i++) {
+            im.setMatrixAt(i, _m.multiplyMatrices(mats[i], part.rel));
+            if (rock) { const e = _m.elements; im.setColorAt(i, rock.groundTint(inCave(world, objs[i].position) ? null : __M["app/view/ground-tex.js"].groundMixAt(e[12], e[14]), world.terrainHeight(e[12], e[14]), e[13], _c)); }
+          }
           im.instanceMatrix.needsUpdate = true;
           im.castShadow = part.cast; im.receiveShadow = !part.glow; if (part.glow) { im.renderOrder = 6; im.onBeforeRender = (r, s, c, g, m) => { part.mat.onBeforeRender(); g.drawRange.count = m === part.mat ? Infinity : 0; }; }
           im.computeBoundingSphere();
@@ -37313,14 +37317,68 @@ function stoneGeometry(variant = 0, { detail = 2, moss = false, snow = false } =
   made.set(key, g);
   return g;
 }
+/** white (the default): rocks in the landscape, with the cliffs' stone on them. Any other colour: a plain stone, for the hand. */
 function stoneMaterial(color = 0xffffff) {
   if (color === 0xffffff && mat) return mat;
   const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.94, metalness: 0 });
-  if (color === 0xffffff) mat = m;
+  if (color === 0xffffff) mat = cliffStone(m);
   return m;
 }
 
-return { get stoneGeometry() { return stoneGeometry; }, get stoneMaterial() { return stoneMaterial; } };
+// CM: "the rocks ... still need cleaned up to match the environment better": they were smooth and nearly white beside brown,
+// cracked cliffs. Now they carry the same stone photo as the cliffs (view/ground-tex.js), laid on from three sides by where
+// they stand, and the rock's own colours only shade it: hollows, patches, moss, snow. With ground: true the mesh's instance
+// colours are not colours but what groundTint() makes, and the rock's foot takes on the ground's colour, so it sits in it.
+const U = { uStone: { value: null }, uStoneOn: { value: 0 } };
+let asked = false;
+function loadStone() {
+  if (asked) return; asked = true;
+  __M["app/view/ground-tex.js"].groundTexture('stone').then((t) => { U.uStone.value = t; U.uStoneOn.value = 1; }).catch(() => { asked = false; });
+}
+function cliffStone(m, { ground = false } = {}) {
+  m.userData.rock = true;   // for view/grass-clear.js
+  m.onBeforeCompile = (sh) => {
+    loadStone();
+    Object.assign(sh.uniforms, U);
+    const v = `varying vec3 vStoneP; varying vec3 vStoneN;${ground ? ' varying vec4 vStoneG;' : ''}\n`;
+    sh.vertexShader = v + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { mat4 sM = modelMatrix;
+      #ifdef USE_INSTANCING
+        sM = modelMatrix * instanceMatrix;
+      #endif
+        vStoneP = (sM * vec4(position, 1.0)).xyz; vStoneN = mat3(sM) * normal;
+        ${ground ? `float off = floor(instanceColor.r); vStoneG = vec4(instanceColor.r - off, instanceColor.gb, vStoneP.y - (sM[3].y + off / 32.0 - 4.0));` : ''} }`);
+    if (ground) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', 'vColor = color;');
+    sh.fragmentShader = 'uniform sampler2D uStone; uniform float uStoneOn;\n' + v + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 sW = pow(abs(normalize(vStoneN)), vec3(4.0)); sW /= sW.x + sW.y + sW.z;
+        vec3 sP = vStoneP * 0.27;
+        vec3 sT = mix(vec3(0.19, 0.16, 0.13), texture2D(uStone, sP.zy).rgb * sW.x + texture2D(uStone, sP.xz).rgb * sW.y + texture2D(uStone, sP.xy).rgb * sW.z, uStoneOn);
+        float sL = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), sK = dot(sT, vec3(0.333)) / 0.158;
+        sT = mix(sT, vec3(dot(sT, vec3(0.333))), 0.3);   // a little greyer than the cliff, so a rock still stands out
+        vec3 sC = sT * diffuseColor.rgb * 2.7;
+        sC = mix(sC, vec3(0.86, 0.90, 0.97), smoothstep(0.74, 0.9, sL));   // snow lying on it stays white
+        ${ground ? 'sC = mix(sC, vStoneG.rgb * (0.6 + 0.4 * sK), 0.7 * (1.0 - smoothstep(-0.02, 0.26, vStoneG.w + (sK - 1.0) * 0.22)));' : ''}
+        diffuseColor.rgb = sC; }`);
+  };
+  m.customProgramCacheKey = () => 'll-cliff-stone' + (ground ? '-ground' : '');
+  return m;
+}
+// the average colours of the ground photos: grass, dirt, sand, stone, snow
+const GROUND = [[0.1, 0.12, 0.03], [0.08, 0.046, 0.021], [0.62, 0.52, 0.36], [0.187, 0.158, 0.127], [0.8, 0.85, 0.93]];
+/** For cliffStone's ground: true: a colour that says what a rock whose origin is at y stands on, and how high the ground is. */
+function groundTint(mix, groundY, y, out) {
+  const w = mix ? [mix.grass, mix.dirt, mix.sand, mix.stone, mix.snow] : [0, 0, 0, 1, 0], c = [0, 1, 2].map((k) => Math.min(0.96, w.reduce((n, v, i) => n + v * GROUND[i][k], 0)));
+  const off = Number.isFinite(groundY) ? Math.round((Math.max(-4, Math.min(12, groundY - y)) + 4) * 32) : 0;
+  return out.setRGB(off + c[0], c[1], c[2]);
+}
+const grounded = new Map();
+/** The editor library's rock material, with the cliffs' stone and a foot in the colour of the ground. */
+function placedRockMaterial(m) {
+  if (!grounded.has(m)) grounded.set(m, cliffStone(m.clone(), { ground: true }));
+  return grounded.get(m);
+}
+
+return { get stoneGeometry() { return stoneGeometry; }, get stoneMaterial() { return stoneMaterial; }, get placedRockMaterial() { return placedRockMaterial; }, get groundTint() { return groundTint; } };
 })();
 
 // ===== app/view/library-objects.js
@@ -37458,7 +37516,7 @@ function candidateRoots(scene) {
 }
 // the ring of stones round the maps' campfires: the game's weathered stone instead of twelve-sided blocks
 function roundCampfireStones(scene) {
-  const { stoneGeometry, stoneMaterial } = __M["app/view/weathered-stone.js"], mat = stoneMaterial(0xa49d91); let i = 0;
+  const { stoneGeometry, stoneMaterial } = __M["app/view/weathered-stone.js"], mat = stoneMaterial(0x5a5047); let i = 0;
   scene.traverse((o) => {
     if (!o.isMesh || o.geometry.attributes.position.count !== 108) return;   // a dodecahedron
     o.geometry.computeBoundingSphere(); const r = o.geometry.boundingSphere.radius;
@@ -38141,7 +38199,7 @@ let pebbleGeo = null;
 /** one small stone (about 7 cm): for the hand, the throw and icons */
 function smallStoneMesh(scale = 1) {
   pebbleGeo = pebbleGeo || pebbleGeometry();
-  const m = new THREE.Mesh(pebbleGeo, __M["app/view/weathered-stone.js"].stoneMaterial(0xaaa398));
+  const m = new THREE.Mesh(pebbleGeo, __M["app/view/weathered-stone.js"].stoneMaterial(0x5a5047));
   m.scale.set(0.04 * scale, 0.028 * scale, 0.034 * scale); m.castShadow = true; m.name = 'small stone';
   const g = new THREE.Group(); g.add(m); g.userData.flat = true; m.position.y = 0.028 * scale * 0.5; return g;
 }
@@ -44726,7 +44784,7 @@ function patchiness(x, z) {
 
 function clumpGeometry() {
   const pos = [], col = [], hgt = [];
-  const base = new THREE.Color(0x4d7a2c), tip = new THREE.Color(0xa8c860), mid = new THREE.Color(0x6f9a3a);
+  const base = new THREE.Color(0.085, 0.112, 0.027), tip = new THREE.Color(0.27, 0.43, 0.09), mid = new THREE.Color(0.125, 0.225, 0.042);   // from the ground photo's own green up to sunlit tips
   let s = 3;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const BL = 9;
@@ -44757,6 +44815,168 @@ function clumpGeometry() {
   return g;
 }
 
+// both sides of a blade are lit like the ground (three.js turns the normal of a back face round, which made half the blades black)
+const BOTH_SIDES = 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;';
+
+// CM: "we might need to have plants / grass on top of the grass texture to help with the look of everything". Under the tall
+// grass, all grassy ground near you has short tufts in the ground's own green, with clover, broad-leaved weeds and patches of
+// wild flowers between them, right up to the rocks. The ground is worked out one TILE at a time, nearest first, a little each
+// frame, and kept, so walking never makes it stutter. Only for looks: nothing to pick, and nothing the server knows about.
+const TILE = 6, BUDGET_MS = 2, NO_TINT = [1, 1, 1];
+const PLANTS = [
+  { per: 3.1, max: 38000, geo: tuftGeometry },
+  { per: 0.24, max: 4000, geo: cloverGeometry },
+  { per: 0.15, max: 2600, geo: weedGeometry },
+  { per: 0.5, max: 5000, geo: flowerGeometry, bed: true },
+];
+const PETALS = [[0.85, 0.83, 0.74], [0.85, 0.6, 0.06], [0.42, 0.24, 0.72], [0.8, 0.28, 0.42]];
+
+/** collects triangles: flat colours a (foot) and b (tip), aH how much a corner sways, aTint 1 where the instance's colour shows */
+function plantMesh(build) {
+  const pos = [], col = [], hgt = [], tint = []; let s = 5; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const v = (p, c, h, t = 0) => { pos.push(...p); col.push(...c); hgt.push(h); tint.push(t); };
+  build({ r, tri: (a, b, c, ca, cb, cc, h = [0, 0, 0], t = 0) => { v(a, ca, h[0], t); v(b, cb, h[1], t); v(c, cc, h[2], t); } });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aH', new THREE.Float32BufferAttribute(hgt, 1));
+  g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 1));
+  return g;
+}
+function tuftGeometry() {
+  return plantMesh(({ r, tri }) => {
+    for (let b = 0; b < 11; b++) {
+      const a = b * 2.4 + r(), d = 0.03 + r() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.11 + r() * 0.13, w = 0.016 + r() * 0.012, yaw = r() * 3.14, out = 0.05 + r() * 0.1, k = 0.85 + r() * 0.3;
+      const cx = Math.cos(yaw) * w, cz = Math.sin(yaw) * w, foot = [0.09 * k, 0.115 * k, 0.027 * k], tip = [0.185 * k, 0.3 * k, 0.06 * k];
+      tri([x - cx, 0, z - cz], [x + cx, 0, z + cz], [x + Math.cos(a) * out, h, z + Math.sin(a) * out], foot, foot, tip, [0, 0, 0.35]);
+    }
+  });
+}
+// a leaf from (x, z) going out along angle a, bent over: two triangles up, two down to the tip
+function leaf(tri, x, y, z, a, len, wide, rise, c0, c1, sway = 0.1) {
+  const dx = Math.cos(a), dz = Math.sin(a), m = [x + dx * len * 0.55, y + rise, z + dz * len * 0.55], e = [x + dx * len, y + rise * 0.55, z + dz * len], f = [x, y, z];
+  const l = [m[0] - dz * wide, m[1] - wide * 0.25, m[2] + dx * wide], q = [m[0] + dz * wide, m[1] - wide * 0.25, m[2] - dx * wide];
+  tri(f, l, m, c0, c1, c0, [0, sway, sway]); tri(f, m, q, c0, c0, c1, [0, sway, sway]); tri(l, e, m, c1, c1, c0, [sway, sway, sway]); tri(m, e, q, c0, c1, c1, [sway, sway, sway]);
+}
+function cloverGeometry() {
+  return plantMesh(({ r, tri }) => {
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.4, d = 0.04 + r() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.05 + r() * 0.06, turn = r() * 6;
+      for (let q = 0; q < 3; q++) leaf(tri, x, y, z, turn + q * 2.094, 0.062, 0.027, 0.012, [0.07, 0.14, 0.035], [0.13, 0.24, 0.06], 0.05);
+    }
+  });
+}
+function weedGeometry() {
+  return plantMesh(({ r, tri }) => {
+    for (let k = 0; k < 9; k++) leaf(tri, 0, 0.01, 0, k * 2.4 + r() * 0.4, 0.2 + r() * 0.12, 0.04 + r() * 0.015, 0.09 + (k > 5 ? 0.09 : 0) + r() * 0.04, [0.06, 0.105, 0.028], [0.14, 0.215, 0.06]);
+  });
+}
+function flowerGeometry() {
+  return plantMesh(({ r, tri }) => {
+    const stem = [0.09, 0.14, 0.035], W = [1, 1, 1];
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.7 + r(), d = 0.05 + r() * 0.13, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.17 + r() * 0.16, s = 0.036 + r() * 0.012, up = 0.3;
+      tri([x - 0.006, 0, z], [x + 0.006, 0, z], [x, h, z], stem, stem, stem, [0, 0, up]);
+      leaf(tri, x, 0.01, z, a, 0.1, 0.016, 0.05, stem, [0.15, 0.23, 0.06], 0.05);
+      for (let p = 0; p < 5; p++) {
+        const b = p * 1.2566 + r() * 0.2, P = (t, l, y) => [x + Math.cos(t) * l, h + y, z + Math.sin(t) * l];
+        tri([x, h, z], P(b - 0.5, s, 0.008), P(b + 0.5, s, 0.008), W, W, W, [up, up, up], 1);
+      }
+      const m = 0.012, Y = [0.62, 0.4, 0.04];
+      tri([x - m, h + 0.009, z - m], [x + m, h + 0.009, z - m], [x, h + 0.009, z + m], Y, Y, Y, [up, up, up]);
+    }
+  });
+}
+
+class GroundCover {
+  constructor(scene, uniforms) {
+    this.reach = 0; this.uniforms = { ...uniforms, uR: { value: 1 } };
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.uniforms);
+      sh.vertexShader = 'uniform float uT; uniform vec3 uP; uniform float uR; attribute float aH; attribute float aTint;\n' + sh.vertexShader
+        .replace('#include <color_vertex>', 'vColor = color * mix(vec3(instanceColor.g), instanceColor, aTint);')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 o = instanceMatrix[3].xyz; float d = length(o.xz - uP.xz), k = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 437.58);
+          transformed *= clamp((uR * (0.55 + 0.45 * k) - d) / (uR * 0.12), 0.0, 1.0);   // each one grows in at its own distance
+          transformed.x += (sin(uT * 1.7 + o.x * 0.35 + o.z * 0.27) + 0.5 * sin(uT * 3.1 + o.x * 0.9)) * 0.05 * aH; }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', BOTH_SIDES);
+    };
+    this.kinds = PLANTS.map((P) => {
+      const im = new THREE.InstancedMesh(P.geo(), mat, P.max);
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(P.max * 3), 3);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.name = 'ground plants'; scene.add(im);
+      return im;
+    });
+    this.tiles = new Map(); this.age = 0;
+  }
+  /** forget everything (a new area) */
+  clear() { this.tiles.clear(); this.at = null; this.wait = null; for (const im of this.kinds) im.count = 0; }
+  /** something was built or removed: work every tile out again, showing the old ones until then */
+  stale() { this.age++; this.at = null; }
+  setReach(r) { this.reach = r; this.uniforms.uR.value = Math.max(1, r); this.at = null; for (const im of this.kinds) im.visible = r > 0; }
+  update(pos, W, mixAt, skip) {
+    if (!this.reach || !W) return;
+    const cx = Math.floor(pos.x / TILE), cz = Math.floor(pos.z / TILE), key = cx + ',' + cz;
+    if (key !== this.at) {   // the tiles in reach that are missing or old, the nearest last
+      this.at = key; this.wait = []; const n = Math.ceil(this.reach / TILE) + 1, near = new Set();
+      for (let i = cx - n; i <= cx + n; i++) for (let j = cz - n; j <= cz + n; j++) {
+        const d = Math.hypot((i + 0.5) * TILE - pos.x, (j + 0.5) * TILE - pos.z); if (d > this.reach + TILE * 1.5) continue;
+        const k = i + ',' + j, t = this.tiles.get(k); near.add(k);
+        if (!t || t.age !== this.age) this.wait.push([d, i, j, k]);
+      }
+      for (const k of this.tiles.keys()) if (!near.has(k)) this.tiles.delete(k);
+      this.wait.sort((a, b) => b[0] - a[0]); this.dirty = true;
+    }
+    if (this.wait.length) {
+      const t0 = performance.now();
+      while (this.wait.length && performance.now() - t0 < BUDGET_MS) {
+        const [, i, j, k] = this.wait[this.wait.length - 1], t = this.grow(i, j, W, mixAt, skip);
+        if (!t) return;                    // the ground's texture isn't ready yet
+        this.wait.pop(); this.tiles.set(k, t); this.dirty = true;
+      }
+    }
+    if (this.dirty && (!this.wait.length || (this.frame = (this.frame || 0) + 1) % 10 === 0)) this.show();
+  }
+  grow(i, j, W, mixAt, skip) {
+    const t = { age: this.age, kinds: PLANTS.map(() => ({ m: [], c: [] })) };
+    if (!mixAt) return t;
+    let known = false;
+    PLANTS.forEach((P, q) => {
+      const n = Math.round(P.per * TILE * TILE), out = t.kinds[q];
+      for (let k = 0; k < n; k++) {
+        const s = q * 500 + k, x = (i + hash(i, j, s)) * TILE, z = (j + hash(j, i, s + 0.5)) * TILE;
+        if (P.bed && vnoise(x * 0.09 + 200, z * 0.09) < 0.6) continue;      // flowers grow in patches
+        const mix = mixAt(x, z); if (!mix) continue; known = true;
+        if (mix.grass < 0.4 + hash(j, i, s + 7) * 0.4) continue;             // thinning out where the grass ends
+        const h = W.terrainHeight(x, z); if (!(h > -1e3)) continue;
+        if (W.waterAt) { const wl = W.waterAt(x, z, h + 0.5); if (wl != null && wl > h - 0.05) continue; }
+        if (skip && skip(x, z, h, true)) continue;
+        const a = hash(i, j, s + 11) * 6.283, u = 0.8 + hash(i, j, s + 13) * 0.55, c = Math.cos(a) * u, d = Math.sin(a) * u;
+        out.m.push(c, 0, -d, 0, 0, u, 0, 0, d, 0, c, 0, x, h - 0.015, z, 1);
+        const lush = 0.82 + vnoise(x * 0.12, z * 0.12 + 50) * 0.42;          // greener and paler patches, for the leaves too
+        const p = P.bed ? PETALS[Math.floor(vnoise(x * 0.05, z * 0.05 + 90) * 7.99) % 4] : NO_TINT;
+        out.c.push(p[0] * lush, P.bed ? p[1] * lush : lush, p[2] * lush);
+      }
+    });
+    return known || W.terrainHeight((i + 0.5) * TILE, (j + 0.5) * TILE) < -1e3 || this.tiles.size ? t : null;
+  }
+  show() {
+    this.dirty = false;
+    this.kinds.forEach((im, q) => {
+      let n = 0;
+      for (const t of this.tiles.values()) {
+        const K = t.kinds[q], c = K.m.length / 16; if (!c || n + c > PLANTS[q].max) continue;
+        im.instanceMatrix.array.set(K.m, n * 16); im.instanceColor.array.set(K.c, n * 3); n += c;
+      }
+      im.count = n; if (!n) return;
+      for (const b of [im.instanceMatrix, im.instanceColor]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * b.itemSize); b.needsUpdate = true; }   // send only what's in use
+    });
+  }
+}
+
 class Grass {
   constructor(scene) {
     this.scene = scene;
@@ -44764,6 +44984,7 @@ class Grass {
     this.uniforms = { uT: { value: 0 }, uP: { value: new THREE.Vector3(0, -999, 0) }, uR: { value: 40 } };
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', BOTH_SIDES);
       sh.uniforms.uT = this.uniforms.uT; sh.uniforms.uP = this.uniforms.uP; sh.uniforms.uR = this.uniforms.uR;
       sh.vertexShader = 'uniform float uT; uniform vec3 uP; uniform float uR; attribute float aH; attribute float aKeep;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         // v0.7.144: grow in with distance (the same density rule as the layout, so nothing pops)
@@ -44790,13 +45011,17 @@ class Grass {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(this.mesh);
     this.at = null; this.world = null; this.mixAt = null; this.skip = null;
+    this.cover = new GroundCover(scene, this.uniforms);
   }
   /** a new area: where the ground is, how grassy it is, and spots to keep clear (buildings, crops, water) */
-  setWorld(world, mixAt, skip) { this.world = world; this.mixAt = mixAt; this.skip = skip; this.at = null; this.mesh.count = 0; }
-  setRadius(r) { this.radius = r; this.uniforms.uR.value = r; this.at = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; }
+  setWorld(world, mixAt, skip) { this.world = world; this.mixAt = mixAt; this.skip = skip; this.at = null; this.mesh.count = 0; this.cover.clear(); }
+  setRadius(r) { this.radius = r; this.uniforms.uR.value = r; this.at = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; this.cover.setReach(Math.round(r * 0.5)); }
+  /** things were built or taken away: lay it all again around them */
+  relay() { this.at = null; this.cover.stale(); }
   update(dt, pos, t) {
     this.uniforms.uT.value = t; this.uniforms.uP.value.set(pos.x, pos.y, pos.z);
     if (!this.world || !this.radius) return;
+    this.cover.update(pos, this.world, this.mixAt, this.skip);
     if (this.at && Math.hypot(pos.x - this.at.x, pos.z - this.at.z) < MARGIN * 0.8) return;
     this.at = { x: pos.x, z: pos.z };
     this.lay(pos);
@@ -44852,9 +45077,9 @@ const box = new THREE.Box3(), m = new THREE.Matrix4(), mi = new THREE.Matrix4();
 
 class Footprints {
   constructor() { this.grid = new Map(); this.sig = -1; }
-  _add(b) {
+  _add(b, rock) {
     const x0 = b.min.x - PAD, x1 = b.max.x + PAD, z0 = b.min.z - PAD, z1 = b.max.z + PAD;
-    const r = [x0, x1, z0, z1];
+    const r = [x0, x1, z0, z1, rock];
     for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
       const k = i + ',' + j; let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); a.push(r);
     }
@@ -44865,27 +45090,29 @@ class Footprints {
   rebuild(root, groundAt, skip) {
     this.grid.clear(); this.sig = Footprints.count(root);
     root.updateMatrixWorld(true);
+    let rock = false;   // a rock hides the short grass inside it by itself
     const take = (b) => {
       if (b.isEmpty()) return;
       const w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (w > MAXW) return;
       const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, g = groundAt(cx, cz);
       if (!(g > -1e3)) return;
       if (b.min.y > g + 0.6 || b.max.y < g + 0.08) return;     // up in the air (a canopy, a roof) or flat on the ground (a decal)
-      this._add(b);
+      this._add(b, rock);
     };
     root.traverse((o) => {
       if (!o.isMesh || o.isSkinnedMesh || !o.visible || (skip && skip(o))) return;
       const geo = o.geometry; if (!geo) return;
       if (!geo.boundingBox) geo.computeBoundingBox();
+      rock = !!(o.material && o.material.userData && o.material.userData.rock);
       if (o.isInstancedMesh) {
         if (o.count > 4000) return;
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mi); m.multiplyMatrices(o.matrixWorld, mi); take(box.copy(geo.boundingBox).applyMatrix4(m)); }
       } else take(box.copy(geo.boundingBox).applyMatrix4(o.matrixWorld));
     });
   }
-  has(x, z) {
+  has(x, z, short) {
     const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
-    for (const r of a) if (x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) return true;
+    for (const r of a) if (!(short && r[4]) && x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) return true;
     return false;
   }
 }
@@ -45751,7 +45978,7 @@ const PROPS = {
     for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.16, 9), mat('ring', 0xd8b27a, { side: THREE.DoubleSide })); e.rotation.y = Math.PI / 2; e.position.set(s * 0.651, 0.17, 0); g.add(e); }
     return g; } },
   rock: { name: 'rock', weight: 16, made: { stone: 8 }, make() {
-    const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], b = new THREE.Mesh(S.stoneGeometry(2), S.stoneMaterial(0xa49d91)); b.scale.set(0.33, 0.29, 0.28); b.position.y = 0.13; g.add(b); return g; } },
+    const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], b = new THREE.Mesh(S.stoneGeometry(2), S.stoneMaterial(0x5a5047)); b.scale.set(0.33, 0.29, 0.28); b.position.y = 0.13; g.add(b); return g; } },
   statue: { name: 'small stone statue', weight: 22, made: { stone: 14 }, make() {
     const g = new THREE.Group(), s = mat('statue', 0xb2ada4, { flat: true });
     g.add(box(0.4, 0.14, 0.4, s, 0, 0.07, 0));
@@ -46234,7 +46461,7 @@ function incubatorMesh() {
   return g;
 }
 function campfireMesh() {
-  const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], stone = S.stoneMaterial(0xa49d91), log = new THREE.MeshStandardMaterial({ color: 0x6a4a2c });
+  const g = new THREE.Group(), S = __M["app/view/weathered-stone.js"], stone = S.stoneMaterial(0x5a5047), log = new THREE.MeshStandardMaterial({ color: 0x6a4a2c });
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, s = new THREE.Mesh(S.stoneGeometry(i, { detail: 1 }), stone); s.scale.setScalar(0.12); s.rotation.y = i * 1.7; s.position.set(Math.cos(a) * 0.38, 0.05, Math.sin(a) * 0.38); g.add(s); }
   for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), log); l.rotation.z = Math.PI / 2; l.rotation.y = i * Math.PI / 3; l.position.y = 0.08; g.add(l); }
   const glow = new THREE.PointLight(0xff8a3a, 1.2, 6); glow.position.y = 0.5; g.add(glow);
@@ -48116,7 +48343,7 @@ creatures.onSpell = (r, a, dmg, element) => {
   } else if ((a.range || 1) > 1) spellFx.missile(from, to, eye ? 'energy' : element, land, eye ? 15 : 13, eye ? { style: 'hmm' } : {});
   else { spellFx.burst(to, element, 18, 0.7); land(); }
 };
-const thrownStone = () => { const S = __M["app/view/weathered-stone.js"]; return new THREE.Mesh(S.stoneGeometry(1, { detail: 1 }), S.stoneMaterial()); };
+const thrownStone = () => { const S = __M["app/view/weathered-stone.js"]; return new THREE.Mesh(S.stoneGeometry(1, { detail: 1 }), S.stoneMaterial(0x5a5047)); };
 // your summons' blows, and burning (soulfire)
 creatures.onFriendHit = (r, c, lost) => {
   if (r.pet) petTry(r);   // v0.7.300: melee fighting
@@ -51003,12 +51230,12 @@ async function switchArea(key, at = null, again = false) {
   try {
     if (!grass) { grass = new Grass(scene); gfx.c.grass = grass; gfx.apply(); }
     const open = key !== 'underwater' && key !== 'course' && key !== 'arena';
-    grass.setWorld(open ? world : null, groundMixAt, (x, z, h) => {
+    grass.setWorld(open ? world : null, groundMixAt, (x, z, h, short) => {   // short: tufts and flowers, which may touch a rock
       const top = world.surfaceAt(x, z, h + 2.5);
-      if (top && top.src && top.src.kind !== 'terrain' && top.src.kind !== 'cave') return true;   // a floor, a rock, a building over it
+      if (top && !(short && top.src && top.src.rock) && top.src && top.src.kind !== 'terrain' && top.src.kind !== 'cave') return true;   // a floor, a rock, a building over it
       if (world.isUnder && world.isUnder(x, z, h + 0.3)) return true;        // under a cave roof
       if (crops.area && crops.plotAt(x, z)) return true;                     // a farm plot
-      if (grassFeet.has(x, z)) return true;                                  // v0.7.144: something stands here (a campfire, a chest, a wall)
+      if (grassFeet.has(x, z, short)) return true;                                  // v0.7.144: something stands here (a campfire, a chest, a wall)
       return false;
     });
     grassFeet.sig = -1; grassFeetIn = 0;   // v0.7.144: map the new area's footprints before the grass is laid
@@ -62199,7 +62426,7 @@ function renderFrame(dt) {
     try {
       if (Footprints.count(areaGroup) !== grassFeet.sig) {
         grassFeet.rebuild(areaGroup, (x, z) => world.terrainHeight(x, z), (o) => o.userData.sea || o === debugGroup || (debugGroup && isUnderObj(o, debugGroup)) || (o.material && o.material.transparent && o.material.depthWrite === false));
-        grass.at = null;
+        grass.relay();
       }
     } catch (e) { console.warn('grass footprints', e); }
   }
