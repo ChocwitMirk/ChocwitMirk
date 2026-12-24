@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.112</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.113</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,6 +130,26 @@ body.touch #menu #m-devcode { display: block; }
 #menu .sw { width: 48px; height: 24px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000; }
 #menu .sw::after { top: 2px; left: 2px; width: 18px; height: 18px; background: radial-gradient(circle at 35% 35%, #d8d0c4, #8a8070 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 #menu .row.check input:checked + .sw { background: #3b2a10; }
+/* v1.0.112: Cheats submenu in the pause menu, plus the GTA-style activation banner */
+#menu #m-cheats { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font: 700 16px Georgia, serif; color: #3a1d05; padding: 7px 14px; border-radius: 10px;
+  background: linear-gradient(180deg, #ffe08a, #f0b12e 50%, #c97a12 100%); border: 2px solid #fff3b8; box-shadow: 0 0 0 2px #6b3d12, 0 0 12px rgba(255, 180, 60, .4); cursor: pointer; }
+#menu #m-cheats:hover { filter: brightness(1.08); }
+body.touch #menu #m-cheats { left: 108px; }
+#menu .cheat-head { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+#menu .cheat-head .btn { flex: none; }
+#menu .cheat-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(110, 70, 30, .22); }
+#menu .cheat-row span { flex: 1; min-width: 0; font: 700 15px Georgia, serif; color: #3a2614; }
+#menu .cheat-row small { display: block; font: 600 12px Georgia, serif; color: #6e5435; }
+#menu .cheat-pill, #menu .cheat-go { flex: none; min-width: 78px; font: 800 13px Georgia, serif; padding: 6px 12px; border-radius: 999px; cursor: pointer; border: 1.5px solid #6b4a26; }
+#menu .cheat-pill { background: #2b1b10; color: #e9d6ad; }
+#menu .cheat-pill.on { background: linear-gradient(180deg, #8fd16a, #3f8a28); color: #10240a; border-color: #2f6a1c; }
+#menu .cheat-go { background: linear-gradient(180deg, #fff0a0, #f7bf3c 50%, #d9861a); color: #3a1d05; }
+#menu .cheat-reset { width: 100%; margin-top: 8px; font: 800 15px Georgia, serif; padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(180deg, #f0c0b0, #c45a3a); color: #2a0c06; border: 2px solid #7a2a18; }
+#gca-cheat-banner { position: fixed; left: 50%; top: 26%; transform: translateX(-50%); z-index: 40; pointer-events: none; padding: 10px 22px; border-radius: 8px;
+  font: 900 22px/1.15 Impact, "Arial Black", sans-serif; letter-spacing: .08em; color: #fff6c8; text-shadow: 0 2px 0 #3a1404, 0 0 12px rgba(255, 180, 40, .7);
+  background: linear-gradient(180deg, rgba(70, 28, 8, .92), rgba(28, 12, 4, .92)); border: 2px solid #f2b53a; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+#gca-cheat-banner[hidden] { display: none !important; }
 #menu .row.check input:checked + .sw::after { transform: translateX(24px); background: radial-gradient(circle at 40% 40%, #fbffb0, #d4f040 50%, #6f9a12 90%); box-shadow: 0 0 10px #d8ff5a, 0 0 3px #fff; }
 #menu .menu-body .btn { font: 700 13.5px Georgia, serif; color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; border-radius: 8px;
   box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
@@ -33973,7 +33993,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.112';   // v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
+const VERSION = '1.0.113';   // v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -34097,8 +34117,8 @@ class Menu {
 
   // the tabs: a player's settings, or (after typing "developer") the developer window's
   tabList() {
-    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls']];
-    const T = [['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
+    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls'], ['cheats', 'CHEATS']];
+    const T = [['cheats', 'CHEATS'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
     if (this.ctx.net) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
@@ -34118,7 +34138,7 @@ class Menu {
       <div class="menu-card" role="dialog" aria-label="${this.dev ? 'Developer window' : 'Settings'}">
         <header>
           <div><p class="eyebrow">${this.dev ? 'Chocwit Mirk Studios · developer window' : 'GCA V1 · Glitch City Adventure'} · v${VERSION} · ${BUILD_DATE}</p><h2>${this.dev ? 'Developer' : 'Settings'}</h2></div>
-          ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : '<input id="m-devcode" type="text" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code">'}
+          ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : '<input id="m-devcode" type="text" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code"><button class="btn" id="m-cheats" type="button">CHEATS</button>'}
           <button class="btn primary" id="m-resume">Resume</button>
         </header>
         <nav class="tabs" role="tablist">
@@ -34127,6 +34147,7 @@ class Menu {
         <section class="menu-body" id="m-body"></section>
       </div>`;
     this.root.querySelector('#m-resume').onclick = () => this.show(false);
+    const cheatsBtn = this.root.querySelector('#m-cheats'); if (cheatsBtn) cheatsBtn.onclick = () => { this.tab = 'cheats'; this.render(); };
     const off = this.root.querySelector('#m-devoff'); if (off) off.onclick = () => this.setDev(false);
     // GCA V1 1.0.71 (owner: "make the dev menu accessible on mobile"): a phone or tablet has no keyboard to type "developer" on,
     // so touch screens get a small code box in the settings header; type the word there and the developer window opens
@@ -34321,6 +34342,11 @@ class Menu {
         ]),
       ];
     }
+    if (this.tab === 'cheats') {
+      try { parts = (window.gcaCheats && gcaCheats.menuParts) ? gcaCheats.menuParts(this) : [{ html: '<div class="group"><p class="note">Cheats are still loading.</p></div>' }]; }
+      catch (e) { parts = [{ html: '<div class="group"><p class="note">Cheats could not open.</p></div>' }]; console.warn('GCA cheats menu:', e); }
+    }
+
     if (this.tab === 'controls') {
       parts = [
         this.group('Sound', [
@@ -37954,6 +37980,190 @@ function gcaWestCity(data){
   const info={blocks:units.size,objects:objs,templates:tpl.length,raised,hRoad,hBlock};window.gcaWestInfo=info;
   W.units=[...units.values()];
   return info;}
+// ===================== v1.0.112: Hip Hugger district on the south peninsula =====================
+// The Hip Hugger and Glitch Lanes sit on open grass south of the ring highway. This lays downtown-style
+// streets, sidewalks, crossings, shops and parking round them, and ties the new grid to Main St, the
+// ring highway crossing, and spur 22. Venue doors stay open. Done on the map data before the world is
+// built, like Peak City, so traffic, people, kerbs and the town map all see the new streets.
+function gcaHipDistrict(data){
+  const M=data.meta,G=data.gca,L=M&&M.libraryObjects,n=M&&M.n,cs=M&&M.cs,o=-(M&&M.half),H=data.heights,C=data.colors;
+  if(!M||!G||!L||!H||!n)return null;
+  const wl=M.water||0,idx=(i,j)=>j*n+i,vi=x=>Math.round((x-o)/cs);
+  const hAt=(x,z)=>{const i=Math.max(0,Math.min(n-1,vi(x))),j=Math.max(0,Math.min(n-1,vi(z)));return H[idx(i,j)];};
+  const dry=(x,z)=>hAt(x,z)>wl+.85;
+  const NS=[1612,1672,1732,1792,1852],EW=[86,140,230,266];
+  const ST='builtin_city-citypack-streets',TS=[.924,1,.924],K=+(G.kerbY||2.31)+.025;
+  const add=(lib,part,name,x,y,z,yaw,s,col,veh)=>L.push({lib,part,name,position:[x,y,z],rotation:[0,yaw||0,0],scale:s||[1,1,1],collision:col||'none',vehicle:!!veh});
+  function distRoad(id,x,z){
+    const r=(G.roads||[]).find(q=>q.id===id);if(!r||!r.pts||r.pts.length<2)return 1e9;
+    let best=1e9;const pts=r.pts;
+    for(let i=1;i<pts.length;i++){const ax=pts[i-1][0],az=pts[i-1][2],bx=pts[i][0],bz=pts[i][2],dx=bx-ax,dz=bz-az,LL=dx*dx+dz*dz,t=LL?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/LL)):0;
+      best=Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t));}
+    return best;}
+  const onRing=(x,z,pad)=>distRoad('ring',x,z)<8+(pad||0);
+  const onSpur=(x,z,pad)=>distRoad('spur22',x,z)<5+(pad||0)||distRoad('c22_in',x,z)<4+(pad||0)||distRoad('c22_out',x,z)<4+(pad||0);
+  const club=(x,z)=>x>1736&&x<1772&&z>164&&z<206;
+  const bowl=(x,z)=>x>1636&&x<1662&&z>196&&z<222;
+  const doorHH=(x,z)=>Math.abs(x-1754)<4.2&&z>191&&z<208;
+  const doorGL=(x,z)=>x>1655&&x<1670&&Math.abs(z-209)<4.2;
+  const lotPad=(x,z)=>(x>1688&&x<1716&&z>98&&z<126)||(x>1808&&x<1836&&z>234&&z<260)||(x>1738&&x<1786&&z>198&&z<224)||(x>1618&&x<1640&&z>198&&z<224);
+  const reserved=(x,z)=>club(x,z)||bowl(x,z)||doorHH(x,z)||doorGL(x,z)||lotPad(x,z);
+  const nearEW=z=>EW.some(e=>Math.abs(z-e)<7);
+  const nearNS=x=>NS.some(e=>Math.abs(x-e)<7);
+  const onStreet=(x,z)=>{
+    if(Math.abs(x-1612)<6.2&&z>=24&&z<=58)return true;
+    if(Math.abs(x-1612)<6.2&&z>=62&&z<=82)return true;
+    for(const xc of NS)if(Math.abs(x-xc)<6.2&&z>=80&&z<=272)return true;
+    for(const zc of EW)if(Math.abs(z-zc)<6.2&&x>=1606&&x<=1894)return true;
+    if(z>=80&&z<=92&&x>=1852&&x<=1894)return true;
+    if(z>=134&&z<=146&&x>=1852&&x<=1894)return true;
+    if(z>=224&&z<=236&&x>=1852&&x<=1870)return true;
+    if(Math.abs(x-1732)<6.2&&z>=266&&z<=308)return true;
+    if(Math.abs(x-1792)<6.2&&z>=266&&z<=296)return true;
+    return false;};
+  // ---------- downtown templates ----------
+  const GENERIC=/^(Pavement|Street light|Shop|House|Tree|Downtown building|Parking lot)$/;
+  const inR=(q,x0,z0,x1,z1)=>q.position&&q.position[0]>=x0&&q.position[0]<x1&&q.position[2]>=z0&&q.position[2]<z1;
+  const tpl=[];
+  for(let i=0;i<10;i++)for(let j=0;j<13;j++){
+    const x0=1306+60*i,z0=-706+60*j,all=L.filter(q=>inR(q,x0+12,z0+12,x0+60,z0+60));
+    if(!all.length||all.some(q=>!q.vehicle&&!GENERIC.test(q.name||'')))continue;
+    const keep=all.filter(q=>!q.vehicle&&!(q.lib==='builtin_city-cartocity-buildings'&&q.part===14));
+    if(keep.filter(q=>/^(Shop|House|Downtown building)$/.test(q.name)).length<3)continue;
+    tpl.push({x0,z0,keep});}
+  if(!tpl.length)return null;
+  let seed=112;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  let objs=0,blocks=0,roads=0;
+  const placed=[];
+  const mark=(x,z,r)=>placed.push({x,z,r});
+  const hit=(x,z,r)=>placed.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r);
+  // ---------- flatten the peninsula grid ----------
+  const hRoad=1.96,hBlock=2.31;
+  for(let x=1596;x<=1904;x+=cs)for(let z=22;z<=318;z+=cs){
+    if(!dry(x,z)&&hAt(x,z)<wl+.4)continue;
+    if(onSpur(x,z,2)|| (onRing(x,z,1)&&Math.abs(x-1612)>8))continue;
+    const i=vi(x),j=vi(z);if(i<0||j<0||i>=n||j>=n)continue;const k=idx(i,j);
+    if(onStreet(x,z)|| (Math.abs(x-1612)<8&&z>=24&&z<=86)){
+      H[k]=hRoad;if(C){C[k*3]=62;C[k*3+1]=64;C[k*3+2]=68;}
+    }else if(x>=1588&&x<=1896&&z>=80&&z<=308&&dry(x,z)&&!onRing(x,z,4)){
+      H[k]=hBlock;if(C){C[k*3]=118;C[k*3+1]=116;C[k*3+2]=110;}
+    }
+  }
+  // ---------- road tiles, crossings, kerbs, walks ----------
+  G.walk=G.walk||[];G.kerbs=G.kerbs||[];G.xwalk=G.xwalk||[];
+  const tileNS=(xc,z)=>{if(!dry(xc,z)||onSpur(xc,z,7)||reserved(xc,z))return;add(ST,2,'Road (north-south)',xc,2,z,0,TS);objs++;roads++;};
+  const tileEW=(x,zc)=>{if(!dry(x,zc)||onSpur(x,zc,7)||reserved(x,zc))return;add(ST,0,'Road (east-west)',x,2,zc,0,TS);objs++;roads++;};
+  for(const z of [32,44])tileNS(1612,z);
+  for(const xc of NS){
+    for(let z=92;z<=260;z+=12){if(nearEW(z))continue;tileNS(xc,z);}
+    G.kerbs.push([xc-6,80,xc-4,272,K],[xc+4,80,xc+6,272,K]);
+    G.walk.push([xc-6,80,xc-4,272],[xc+4,80,xc+6,272]);
+  }
+  for(const z of [272,284,296])tileNS(1732,z);
+  for(const z of [272,284])tileNS(1792,z);
+  G.kerbs.push([1606,24,1608,58,K],[1616,24,1618,58,K]);G.walk.push([1606,24,1608,58],[1616,24,1618,58]);
+  const ewEnds={86:1892,140:1892,230:1868,266:1848};
+  for(const zc of EW){
+    const x1=ewEnds[zc]||1852;
+    for(let x=1618;x<=x1;x+=12){if(nearNS(x))continue;tileEW(x,zc);}
+    G.kerbs.push([1606,zc-6,x1,zc-4,K],[1606,zc+4,x1,zc+6,K]);
+    G.walk.push([1606,zc-6,x1,zc-4],[1606,zc+4,x1,zc+6]);
+  }
+  for(const xc of NS)for(const zc of EW){
+    if(!dry(xc,zc)||onSpur(xc,zc,8)||onRing(xc,zc,2))continue;
+    add(ST,1,'Crossing',xc,2,zc,0,TS);objs++;roads++;
+    G.xwalk.push([xc-4,zc-4,xc+4,zc+4]);
+    add('builtin_city-citypack-props',5,'Traffic light',xc+5.2,2.31,zc+5.2,Math.PI,[1,1,1],'cylinder');
+    add('builtin_city-citypack-props',5,'Traffic light',xc-5.2,2.31,zc-5.2,0,[1,1,1],'cylinder');objs+=2;
+  }
+  G.xwalk.push([1608,64,1616,80]);
+  // ---------- fill the blocks ----------
+  function pave(x0,z0,x1,z1){
+    for(let x=x0+6;x<x1-2;x+=12)for(let z=z0+6;z<z1-2;z+=12){
+      if(!dry(x,z)||reserved(x,z)||onStreet(x,z)||onSpur(x,z,8))continue;
+      add(ST,7,'Pavement',x,2.33,z,0,TS);objs++;}
+    G.walk.push([x0,z0,x1,z1]);
+    for(const [x,z] of [[x0+1.5,z0+1.5],[x1-1.5,z0+1.5],[x0+1.5,z1-1.5],[x1-1.5,z1-1.5]]){
+      if(dry(x,z)&&!reserved(x,z)&&!hit(x,z,2)){add('builtin_city-citypack-nature',9,'Street light',x,2.33,z,0,[1,1,1],'cylinder');objs++;mark(x,z,1.2);}}
+  }
+  function putBuilding(name,lib,part,x,z,yaw,s){
+    if(!dry(x,z)||reserved(x,z)||onStreet(x,z)||onSpur(x,z,10)||onRing(x,z,8)||hit(x,z,8))return false;
+    if(x<1608||x>1886||z<90||z>292)return false;
+    add(lib,part,name,x,2.33,z,yaw,[s,s,s],'box');objs++;mark(x,z,9);return true;}
+  function copyBlock(x0,z0,x1,z1){
+    const t=tpl[Math.floor(rnd()*tpl.length)],cx=(x0+x1)/2,cz=(z0+z1)/2,dx=cx-(t.x0+36),dz=cz-(t.z0+36);
+    let nB=0;
+    for(const q of t.keep){
+      if(/^(Pavement|Street light)$/.test(q.name||''))continue;
+      const x=q.position[0]+dx,z=q.position[2]+dz;
+      if(x<x0+2||x>x1-2||z<z0+2||z>z1-2)continue;
+      if(/^(Shop|House|Downtown building)$/.test(q.name||'')){if(putBuilding(q.name,q.lib,q.part,x,z,q.rotation?q.rotation[1]:0,(q.scale&&q.scale[0])||1))nB++;}
+      else if(q.name==='Tree'&&!hit(x,z,3)&&!reserved(x,z)&&dry(x,z)){add(q.lib,q.part,'Tree',x,2.33,z,q.rotation?q.rotation[1]:0,q.scale||[1,1,1],'cylinder');objs++;mark(x,z,2);}
+    }
+    if(nB<2){
+      const shops=[['Shop','builtin_city-citypack-buildings',21],['Downtown building','builtin_city-citypack-buildings',15],['Downtown building','builtin_city-citypack-buildings',12],['House','builtin_city-cartocity-buildings',7]];
+      let k=0;for(const [sx,sz] of [[cx-10,cz-8],[cx+10,cz-8],[cx-10,cz+8],[cx+10,cz+8]]){const s=shops[k%shops.length];putBuilding(s[0],s[1],s[2],sx,sz,sz<cz?Math.PI:0,1);k++;}
+    }
+    pave(x0,z0,x1,z1);blocks++;
+  }
+  function parkCars(spots){
+    spots.forEach((p,i)=>{if(club(p.x,p.z)||bowl(p.x,p.z)||doorHH(p.x,p.z)||doorGL(p.x,p.z)||!dry(p.x,p.z))return;add(i%2?'builtin_city-cartocity-vehicles':'builtin_city-more-vehicles-vehicles',i%2, 'Parked car',p.x,2.33,p.z,p.yaw||0,[1,1,1],'none',true);objs++;mark(p.x,p.z,2.4);});
+  }
+  // ordinary blocks
+  for(let i=0;i<NS.length-1;i++)for(let j=0;j<EW.length-1;j++){
+    const x0=NS[i]+6,x1=NS[i+1]-6,z0=EW[j]+6,z1=EW[j+1]-6;
+    if(x1-x0<16||z1-z0<16)continue;
+    let wet=0,tot=0;for(let x=x0;x<=x1;x+=8)for(let z=z0;z<=z1;z+=8){tot++;if(!dry(x,z))wet++;}
+    if(wet>tot*.28)continue;
+    const hh=NS[i]===1732&&EW[j]===140, gl=NS[i]===1612&&EW[j]===140;
+    if(hh||gl)continue;
+    copyBlock(x0,z0,x1,z1);
+  }
+  // east strip beside spur 22
+  for(let j=0;j<EW.length-1;j++){
+    const x0=1858,x1=Math.min(1886,ewEnds[EW[j]]-8),z0=EW[j]+6,z1=EW[j+1]-6;
+    if(x1-x0<14||z1-z0<16)continue;
+    let wet=0,tot=0;for(let x=x0;x<=x1;x+=6)for(let z=z0;z<=z1;z+=6){tot++;if(!dry(x,z)||onSpur(x,z,10))wet++;}
+    if(wet>tot*.35)continue;
+    copyBlock(x0,z0,x1,z1);
+  }
+  // Hip Hugger block: shops north of the club, parking south, door kept open
+  {
+    const x0=1738,x1=1786,z0=146,z1=224;
+    pave(x0,z0,x1,z1);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,1746,156,Math.PI,1);
+    putBuilding('Downtown building','builtin_city-citypack-buildings',15,1764,156,Math.PI,.9);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,1744,176,Math.PI/2,.85);
+    add(ST,9,'Parking lot',1754,2.34,212,0,[.22,1,.22]);objs++;
+    parkCars([{x:1744,z:206,yaw:0},{x:1766,z:206,yaw:0},{x:1744,z:216,yaw:Math.PI},{x:1766,z:216,yaw:Math.PI},{x:1778,z:210,yaw:Math.PI/2}]);
+    blocks++;
+  }
+  // Glitch Lanes block: shops north, parking west of the alley, east door kept open
+  {
+    const x0=1618,x1=1666,z0=146,z1=224;
+    pave(x0,z0,x1,z1);
+    putBuilding('Downtown building','builtin_city-citypack-buildings',12,1632,158,Math.PI,1);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,1652,158,Math.PI,.9);
+    putBuilding('House','builtin_city-cartocity-buildings',7,1630,178,Math.PI/2,1);
+    add(ST,9,'Parking lot',1630,2.34,210,0,[.18,1,.18]);objs++;
+    parkCars([{x:1626,z:204,yaw:Math.PI/2},{x:1626,z:214,yaw:Math.PI/2},{x:1636,z:220,yaw:0}]);
+    blocks++;
+  }
+  // extra parking lots on the north row and south row
+  add(ST,9,'Parking lot',1702,2.34,112,0,[.22,1,.22]);objs++;
+  parkCars([{x:1694,z:108,yaw:0},{x:1706,z:108,yaw:0},{x:1694,z:118,yaw:Math.PI},{x:1706,z:118,yaw:Math.PI}]);
+  add(ST,9,'Parking lot',1822,2.34,248,0,[.22,1,.22]);objs++;
+  parkCars([{x:1814,z:244,yaw:0},{x:1826,z:244,yaw:0},{x:1814,z:254,yaw:Math.PI}]);
+  G.walk.push([1738,198,1786,224],[1618,198,1638,224],[1690,100,1714,124],[1810,236,1834,258]);
+  // west and south leftover dry ground: pave and drop a few shops so grass does not sit beside the new streets
+  for(const [x0,z0,x1,z1] of [[1588,92,1606,200],[1606,272,1726,300],[1798,272,1840,292]]){
+    let wet=0,tot=0;for(let x=x0;x<=x1;x+=6)for(let z=z0;z<=z1;z+=6){tot++;if(!dry(x,z)||onSpur(x,z,10)||onRing(x,z,6))wet++;}
+    if(!tot||wet>tot*.4)continue;
+    pave(x0,z0,x1,z1);
+    putBuilding('Shop','builtin_city-citypack-buildings',21,(x0+x1)/2,(z0+z1)/2,0,.9);
+  }
+  const info={blocks,objects:objs,roads,templates:tpl.length};window.gcaHipInfo=info;data.gcaHip=info;
+  return info;}
 async function loadCityOnly() {
   // Explicit city paths first; the original asset alias is accepted only if city contents pass validation.
   for (const url of ['assets/areas/glitch_city.cmworld','assets/areas/gca_city.cmworld','assets/areas/tutorial_home_island.cmworld']) {
@@ -37978,6 +38188,7 @@ async function loadCityOnly() {
 }
 const cityData = await loadCityOnly();
 try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
+try { gcaHipDistrict(cityData); } catch (e) { console.warn('GCA Hip Hugger district:', e); }   // v1.0.112: streets, parking and buildings round the Hip Hugger
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.109: trim empty land round the mountain and Peak City
 cityMapStatus.remove();
@@ -38739,7 +38950,7 @@ const gcaGun = (() => {
   // one round fired: ammo, recoil (gun and view, then a smooth recovery) and bloom
   function fired() {
     const d = GCA_GUN[cityEquipped]; fireT = 0; if (!d) return;
-    ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
+    if (!(window.gcaCheats && gcaCheats.infiniteAmmo)) ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
     const e = smooth(adsT);
     kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : .006 + .01 * d.kick));
     slideKick = 1;
@@ -38861,6 +39072,7 @@ const gcaGun = (() => {
   }
   return { handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
     cancelReload, canCancelReload, finishReload,
+    fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
     _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint };
 })();
 // the sound files: assets/gca-audio/gun_*.mp3 (tools: Atlas cut single shots from the realistic recordings in snd_fx; see assets/gca-audio/GUN_SOUNDS_CREDITS.md)
@@ -39054,7 +39266,8 @@ function cityAttack(){
       const hs=pop?(G&&G.head||1.75):1; const dmg0=pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2];
       hurtOne(impact.victim,Math.max(1,Math.round(dmg0*fall*hs)),to,dir,false);}
       try{gcaGun.hitmark(impact.victim.dead||pop?(pop?'head':'kill'):'hit');}catch(_){}
-    }else if(!impact.miss)gcaGun.impact(to);
+    } else if(!impact.miss)gcaGun.impact(to);
+    if (window.gcaCheats && gcaCheats.explosive && i === 0) { try { gcaCheats.boom(to); } catch (e) { console.warn('GCA explosive bullets:', e); } }
   }
   gcaGun.fired();
 }
@@ -40602,10 +40815,14 @@ async function spawnCreatures(type, n = 1) {
 }
 let deathTimer = null;
 function hurt(amount, fromAngle = null, opts = {}) {
-  if (health.dead || !hero.loaded || state.god) return;      // god mode: nothing hurts
+  if (health.dead || !hero.loaded || state.god || (window.gcaCheats && gcaCheats.god)) return;      // god mode: nothing hurts
   amount = Math.max(1, Math.round(amount));
   if (window.gcaBR && gcaBR.on && gcaBR.armor > 0 && !opts.storm) {
     const soak = Math.min(gcaBR.armor, amount); gcaBR.armor -= soak; amount -= soak;
+    if (amount <= 0) { try { hud.hurtFlash && hud.hurtFlash(.25); } catch (_) {} return; }
+  }
+  if (window.gcaCheats && gcaCheats.armor > 0 && !opts.storm) {
+    const soak = Math.min(gcaCheats.armor, amount); gcaCheats.armor -= soak; amount -= soak;
     if (amount <= 0) { try { hud.hurtFlash && hud.hurtFlash(.25); } catch (_) {} return; }
   }
   if (opts.by && !opts.by.adventurer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
@@ -43970,6 +44187,7 @@ function frameBody(now) {
     try { gcaSwim.pre(); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
     const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz, f) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
     if (window.gcaBR && gcaBR.dropping) { try { gcaBR.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA BR drop:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
+    if (window.gcaCheats && gcaCheats.skyfalling) { try { gcaCheats.dropStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA skyfall:', er); } acc -= SIM_DT; steps++; simTicks++; if (steps > 8) { acc = 0; break; } continue; }
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
       jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge && !f.crouch,   // v1.0.78: A pushes the board
@@ -52384,6 +52602,7 @@ const gcaFill=(()=>{
   function reserved(x,z){
     if(x>1624&&x<1680&&z>186&&z<234)return true;                 // Glitch Lanes and its pad
     if(x>1724&&x<1786&&z>154&&z<214)return true;                 // Hip Hugger and its lot
+    if(x>1584&&x<1904&&z>78&&z<312)return true;                  // v1.0.112: Hip Hugger district streets and blocks
     const G=GCA_FOSTER_AT;if(Math.hypot(x-G[0],z-G[1])<28)return true;
     try{const w=gcaFoster.whale;if(w&&Math.hypot(x-w.x,z-w.z)<22)return true;}catch(_){}
     try{const p=gcaFoster.park;if(p&&Math.hypot(x-p.x,z-p.z)<22)return true;}catch(_){}
@@ -52478,11 +52697,65 @@ const gcaFill=(()=>{
     try{if(window.gcaBowl&&!gcaBowl.B.ext)return;}catch(_){}
     try{if(window.gcaIsland&&!gcaIsland.I.builtFor)return;}catch(_){}
     try{if(window.gcaSewer&&gcaSewer.S&&!gcaSewer.S.built&&(gcaSewer.S.tries||0)<=6)return;}catch(_){}
+    try{if(window.gcaHipLots&&!gcaHipLots.ready)return;}catch(_){}
     const t=performance.now()/1000;if(t<F.next||F.tries>6)return;F.next=t+1.2;F.tries++;
     try{build();}catch(e){console.warn('GCA island fill:',e);F.tries=99;}}
   return {tick,build,F,get info(){return F.info;}};
 })();
 window.gcaFill=gcaFill;
+
+// ===================== v1.0.112: parking paint, wheel stops and lot lights round the Hip Hugger =====================
+const gcaHipLots=(()=>{
+  const H={builtFor:null,g:null,boxes:[],ready:false};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.82},o||{}));
+  const gy=(x,z)=>{const h=world.terrainHeight(x,z);return Number.isFinite(h)?h:2.31;};
+  function box(x0,y0,z0,x1,y1,z1,m,solid){const me=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);me.castShadow=!!solid;me.receiveShadow=true;H.g.add(me);
+    if(solid)H.boxes.push(world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'hiplot'}));return me;}
+  function lamp(x,z){const y=gy(x,z);box(x-.08,y,z-.08,x+.08,y+4.6,z+.08,M(0x3a3e44),true);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),M(0xffe8a3,{emissive:0xffc14d,emissiveIntensity:.7}));b.position.set(x,y+4.7,z);H.g.add(b);}
+  function stalls(x0,z0,x1,z1,alongX){
+    const y=gy((x0+x1)/2,(z0+z1)/2)+.03,paint=M(0xf4f1e6,{roughness:.7}),stop=M(0xc9c2b2);
+    box(x0,y-.04,z0,x1,y,z1,M(0x3a3c41,{roughness:.93}),false);
+    if(alongX){
+      const depth=Math.min(5.2,(z1-z0)*.42),gap=2.7;
+      for(const z of [z0+.35,z1-depth]){
+        for(let x=x0+.4;x<x1-.4;x+=gap){box(x,y,z,x+.08,y+.012,z+depth,paint,false);
+          box(x+.35,y,z+depth-.28,x+gap-.45,y+.12,z+depth-.08,stop,true);}
+        box(x1-.4,y,z,x1-.32,y+.012,z+depth,paint,false);}
+    }else{
+      const depth=Math.min(5.2,(x1-x0)*.42),gap=2.7;
+      for(const x of [x0+.35,x1-depth]){
+        for(let z=z0+.4;z<z1-.4;z+=gap){box(x,y,z,x+depth,y+.012,z+.08,paint,false);
+          box(x+depth-.28,y,z+.35,x+depth-.08,y+.12,z+gap-.45,stop,true);}
+        box(x,y,z1-.4,x+depth,y+.012,z1-.32,paint,false);}
+    }
+  }
+  function build(){
+    if(H.g){H.g.removeFromParent();for(const b of H.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}
+    H.g=new THREE.Group();H.g.name='GCA Hip Hugger lots';scene.add(H.g);H.boxes=[];
+    stalls(1738.4,198.2,1785.6,223.4,true);          // Hip Hugger south lot
+    stalls(1618.4,198.2,1638.6,223.4,false);         // Glitch Lanes west lot
+    {const y=gy(1648,209)+.02;box(1638,y-.03,198,1666,y,220,M(0x3a3c41,{roughness:.93}),false);}   // pave the bowling pad edge
+    const pave=(x0,z0,x1,z1)=>{const y=gy((x0+x1)/2,(z0+z1)/2)+.015;box(x0,y-.03,z0,x1,y,z1,M(0x8d8a84,{roughness:.9}),false);};
+    pave(1736,192.2,1772,198.4);          // Hip Hugger door apron, kept open
+    pave(1656.2,204,1670,214);            // Glitch Lanes door apron, kept open
+    pave(1606,24,1618,62);               // Main St shoulders up to the ring highway
+    pave(1606,82,1618,92);
+    stalls(1690.4,100.4,1713.6,123.6,true);
+    stalls(1810.4,236.4,1833.6,257.6,true);
+    lamp(1740,200);lamp(1784,200);lamp(1740,222);lamp(1784,222);
+    lamp(1620,200);lamp(1637,222);lamp(1692,102);lamp(1712,122);lamp(1812,238);lamp(1832,256);
+    world._grid=null;H.builtFor=world;H.ready=true;}
+  function tick(){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(H.builtFor===world)return;
+    if(!window.__gcaLibDone)return;
+    try{if(window.gcaIsland&&!gcaIsland.I.builtFor)return;}catch(_){}
+    try{if(window.gcaBowl&&!gcaBowl.B.ext)return;}catch(_){}
+    try{build();}catch(e){console.warn('GCA Hip Hugger lots:',e);H.ready=true;H.builtFor=world;}}
+  return {tick,build,H,get ready(){return H.ready;}};
+})();
+window.gcaHipLots=gcaHipLots;
 
 // ===================== v1.0.71: the police helicopter =====================
 // (owner: "is there planes and helicopters yet? i want to be able to steal the police helicopter off the roof of the jail")
@@ -53950,10 +54223,11 @@ const gcaFall=(()=>{
   const F={gibs:[],splatted:false,geo:null};
   const rnd=(a,b)=>a+Math.random()*(b-a);
   function land(ev){
-    if(!ev||health.dead||vehicles.driving||state.flying||state.god)return;
+    if(!ev||health.dead||vehicles.driving||state.flying||state.god||(window.gcaCheats&&(gcaCheats.god||gcaCheats.superJump||gcaCheats.skyfalling)))return;
     try{if(gcaSwim.on||ctrl.medium)return;const wl=ctrl.waterHere();if(wl!==undefined&&wl>ctrl.pos.y+.5)return;}catch(_){}
     try{if(gcaSkyDrop.D.on&&gcaSkyDrop.D.glide)return;}catch(_){}
     try{if(window.gcaBR&&gcaBR.dropping)return;}catch(_){}
+    try{if(window.gcaCheats&&gcaCheats.chute)return;}catch(_){}
     try{if(gcaSnow.on&&(ev.height||0)<60)return;}catch(_){}   // v1.0.94: snowboard landings on the slope (only huge drops still hurt)
     const h=ev.height||0,v=ev.speed||0;
     if(h>=15&&v>=17){splat();return;}
@@ -54925,9 +55199,9 @@ const gcaArms=(()=>{
   const A={shop:null,builtFor:null,tries:0,panel:null};
   const S=()=>{if(!settings.data.gcaArms){settings.data.gcaArms={bat:true};settings.data.gcaAmmo={};}if(!settings.data.gcaAmmo)settings.data.gcaAmmo={};return settings.data;};
   const has=id=>!id||id==='paintball'||id==='bat'||!!S().gcaArms[id]||!!(window.gcaBR&&gcaBR.on);
-  const reserve=id=>id==='paintball'?999:(S().gcaAmmo[id]|0);
+  const reserve=id=>id==='paintball'?999:(window.gcaCheats&&gcaCheats.infiniteAmmo?999:(S().gcaAmmo[id]|0));
   function save(){try{settings.save();}catch(_){}}
-  function takeAmmo(id,n){if(id==='paintball')return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
+  function takeAmmo(id,n){if(id==='paintball')return n;if(window.gcaCheats&&gcaCheats.infiniteAmmo)return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
   function outOfAmmo(id){hud.toast('Out of ammo for the '+cityItems[id][0]+'. Buy more at Glitch Guns & Ammo downtown, or pick up a dropped gun.',2.6);}
   function useThrowable(id){if(!THROW[id])return true;const n=reserve(id);if(n<=0){outOfAmmo(id);return false;}S().gcaAmmo[id]=n-1;
     if(n-1<=0){delete S().gcaArms[id];setTimeout(()=>{try{selectCityWeapon('bat');}catch(_){}},400);hud.toast('That was your last '+cityItems[id][0].toLowerCase()+'.',1.6);}save();refresh();return true;}
@@ -56206,9 +56480,11 @@ function renderFrame(dt) {
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
-  try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
+    try{if(window.gcaBR)window.gcaBR.tick(dt);}catch(e){console.warn('GCA BR:',e);}   // v1.0.109
+    try{if(window.gcaCheats)window.gcaCheats.tick(dt);}catch(e){console.warn('GCA cheats:',e);}   // v1.0.112
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
+  try{gcaHipLots.tick();}catch(e){console.warn('GCA Hip Hugger lots:',e);}   // v1.0.112
   try{gcaFill.tick();}catch(e){console.warn('GCA island fill:',e);}   // v1.0.110
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
   try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
@@ -56638,6 +56914,7 @@ const gcaBR = (() => {
   function start() {
     if (!hud.started || !world) { setTimeout(start, 400); return false; }
     try { gcaSkyDrop.end(); } catch(_) {}
+    try { if (window.gcaCheats) gcaCheats.reset(true); } catch(_) {}   // v1.0.112: Battle Royale stays fair
     stop(false);
     ui(); clearWorld();
     S.on = true; S.ended = false; S.armor = 0; S.kills = 0; S.feed = []; S.t = 0;
@@ -56681,6 +56958,307 @@ const gcaBR = (() => {
     get on(){ return S.on; }, get dropping(){ return S.dropping; }, get armor(){ return S.armor; }, set armor(v){ S.armor=v; }, S };
 })();
 window.gcaBR = gcaBR;
+
+// ===== GCA V1 1.0.112: pause-menu Cheats (classic GTA codes for Free Roam)
+const gcaCheats = (() => {
+  const MOVE0 = { jumpSpeed: MOVE.jumpSpeed, runSpeed: MOVE.runSpeed, sprintSpeed: MOVE.sprintSpeed, gravityUp: MOVE.gravityUp, gravityDown: MOVE.gravityDown, maxFallSpeed: MOVE.maxFallSpeed };
+  const S = { god:false, infiniteAmmo:false, noCops:false, dodo:false, superJump:false, superSprint:false, moon:false, explosive:false,
+    armor:0, skyfalling:false, chute:false, dropT:0, chuteG:null, hint:null, banner:null, bannerT:0, hooked:false, spawnN:0 };
+  const brOn = () => !!(window.gcaBR && gcaBR.on);
+  function banner(text) {
+    if (!S.banner) { S.banner = document.createElement('div'); S.banner.id = 'gca-cheat-banner'; S.banner.hidden = true; document.body.appendChild(S.banner); }
+    S.banner.textContent = text; S.banner.hidden = false; S.bannerT = 2.4;
+  }
+  function blocked() {
+    if (brOn()) { banner('CHEATS OFF IN BATTLE ROYALE'); try { hud.toast('Cheats stay off during Battle Royale.', 2); } catch (_) {} return true; }
+    return false;
+  }
+  // v1.0.113: movement is only changed while a movement cheat is on, from the values it had just before, so your saved tuning stays
+  let moveOn = false;
+  function applyMove() {
+    const want = S.superJump || S.superSprint || S.moon;
+    if (!want && !moveOn) return;
+    if (want && !moveOn) for (const k of Object.keys(MOVE0)) MOVE0[k] = MOVE[k];
+    moveOn = want;
+    MOVE.jumpSpeed = S.superJump ? MOVE0.jumpSpeed * 2.55 : MOVE0.jumpSpeed;
+    MOVE.runSpeed = S.superSprint ? MOVE0.runSpeed * 1.7 : MOVE0.runSpeed;
+    MOVE.sprintSpeed = S.superSprint ? MOVE0.sprintSpeed * 1.65 : MOVE0.sprintSpeed;
+    MOVE.gravityUp = S.moon ? MOVE0.gravityUp * 0.38 : MOVE0.gravityUp;
+    MOVE.gravityDown = S.moon ? MOVE0.gravityDown * 0.34 : MOVE0.gravityDown;
+    MOVE.maxFallSpeed = S.moon ? MOVE0.maxFallSpeed * 0.55 : MOVE0.maxFallSpeed;
+  }
+  function fillGuns() {
+    const ids = Object.keys(cityItems).filter((id) => id !== 'paintball' && id !== 'bat');
+    for (const id of ids) { try { gcaArms.give(id, 999); } catch (_) {} }
+    try { gcaGun.fillMags && gcaGun.fillMags(); } catch (_) {}
+    try { gcaArms.refresh && gcaArms.refresh(); } catch (_) {}
+    const pick = ids.includes('m4') ? 'm4' : ids[0];
+    if (pick) try { selectCityWeapon(pick); } catch (_) {}
+  }
+  function clearCops() {
+    try { gcaPolice.setWanted(0); } catch (_) {}
+    try { gcaPolice.clear && gcaPolice.clear(); } catch (_) {}
+  }
+  function allCops() {
+    if (S.noCops) { S.noCops = false; banner('CHEAT DEACTIVATED: NO COPS'); }
+    try { gcaPolice.enabled = true; } catch (_) {}
+    try { gcaPolice.setWanted(6); } catch (_) {}
+    try { gcaPolice.prepareFigure && gcaPolice.prepareFigure(); } catch (_) {}
+    try { gcaPolice.prepareCars && gcaPolice.prepareCars(); } catch (_) {}
+    try {
+      for (let i = 0; i < 6; i++) gcaPolice.spawnCop(14 + i * 3, 'chase');
+      if (!gcaPolice.cops.length) for (let i = 0; i < 4; i++) gcaPolice.spawnCop(16 + i * 3, 'chase');
+    } catch (_) {}
+    try { gcaPolice.spawnCruiser(28); gcaPolice.spawnCruiser(42); } catch (_) {}
+    try { gcaPolice.spawnHeli && gcaPolice.spawnHeli(); } catch (_) {}
+  }
+  function makeSportsMesh() {
+    const g = new THREE.Group(); g.name = 'GCA cheat sports car';
+    const paint = new THREE.MeshStandardMaterial({ color: 0xc41e3a, metalness: .55, roughness: .28 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1a2430, metalness: .25, roughness: .12 });
+    const rubber = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: .85 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.52, 4.15), paint); body.position.y = 0.48; body.castShadow = true; g.add(body);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.4, 1.65), glass); cabin.position.set(0, 0.9, -0.12); g.add(cabin);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 0.7), paint); nose.position.set(0, 0.42, 1.7); g.add(nose);
+    const wheelG = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12);
+    for (const [x, z] of [[-0.86, 1.28], [0.86, 1.28], [-0.86, -1.28], [0.86, -1.28]]) {
+      const w = new THREE.Mesh(wheelG, rubber); w.rotation.z = Math.PI / 2; w.position.set(x, 0.32, z); g.add(w);
+    }
+    return g;
+  }
+  function spawnSports() {
+    const list = (vehicles && vehicles.list) || [];
+    const src = list.find((c) => c.family === 'sport' && c.obj && !c.wrecked) || list.find((c) => c.obj && !c.moto && !c.police && !c.wrecked);
+    const obj = src && src.obj ? src.obj.clone(true) : makeSportsMesh();
+    try { (typeof areaGroup !== 'undefined' && areaGroup ? areaGroup : scene).add(obj); } catch (_) { scene.add(obj); }
+    const fx = Math.sin(ctrl.facing), fz = Math.cos(ctrl.facing), rx = Math.cos(ctrl.facing), rz = -Math.sin(ctrl.facing);
+    let x = ctrl.pos.x + fx * 7.2, z = ctrl.pos.z + fz * 7.2, y = ctrl.pos.y, placed = false;
+    for (const d of [7.2, 9, 11, 5.4]) {
+      for (const side of [0, 2.1, -2.1]) {
+        const tx = ctrl.pos.x + fx * d + rx * side, tz = ctrl.pos.z + fz * d + rz * side;
+        let ty = ctrl.pos.y;
+        try { const g = world.surfaceAt(tx, tz, ctrl.pos.y + 6); if (g && Number.isFinite(g.h)) ty = g.h; } catch (_) {}
+        let blocked = false;
+        try { blocked = vehicles._blocked(tx, tz, ty, 1.3); } catch (_) {}
+        if (!blocked) { x = tx; z = tz; y = ty; placed = true; break; }
+      }
+      if (placed) break;
+    }
+    try { const g = world.surfaceAt(x, z, ctrl.pos.y + 6); if (g && Number.isFinite(g.h)) y = g.h; } catch (_) {}
+    const axisYaw = src ? (src.axisYaw || 0) : 0;
+    const car = vehicles.add({ obj, x, y, z, yaw: ctrl.facing - axisYaw, name: 'Sports car',
+      family: 'sport', len: (src && src.len) || 4.15, wid: (src && src.wid) || 1.85, axisYaw, carId: 'gca-cheat-sport-' + (++S.spawnN),
+      ambient: false, traffic: false, noTraffic: true, path: null });
+    car.heading = ctrl.facing; car.speed = 0; car.vx = car.vz = 0; car.y = y;
+    try { vehicles._place(car); } catch (_) {}
+  }
+  function makeChute() {
+    const g = new THREE.Group(); g.name = 'GCA cheat parachute';
+    const cols = [0xff6b6b, 0xffd43b, 0x4dabf7, 0x69db7c, 0xcc5de8, 0xff922b];
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(2.15, 10, 6, i / 8 * Math.PI * 2, Math.PI * 2 / 8, 0, Math.PI * .46), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: .55, side: THREE.DoubleSide }));
+      m.scale.set(1.2, .5, .9); g.add(m);
+    }
+    g.visible = false; scene.add(g); return g;
+  }
+  function groundAt(x, z, y) {
+    try { const g = world.surfaceAt(x, z, (y == null ? ctrl.pos.y : y) + 4); return g && Number.isFinite(g.h) ? g.h : (world.terrainHeight(x, z) || 0); } catch (_) { return 0; }
+  }
+  function startSkyfall() {
+    try { menu.show(false); } catch (_) {}
+    try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
+    try { gcaSkyDrop.end(); } catch (_) {}
+    const h = groundAt(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
+    ctrl.pos.y = h + 168; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false;
+    try { prev = ctrl.snapshot(); } catch (_) {}
+    S.skyfalling = true; S.chute = false; S.dropT = 0;
+    if (!S.chuteG) S.chuteG = makeChute();
+    S.chuteG.visible = false;
+    if (!S.hint) { S.hint = document.createElement('div'); S.hint.id = 'gca-cheat-skyhint'; S.hint.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:32;pointer-events:none;font:800 16px Impact,Arial Black,sans-serif;letter-spacing:.06em;color:#fff6c8;text-shadow:0 2px 4px #000'; document.body.appendChild(S.hint); }
+    S.hint.hidden = false; S.hint.textContent = 'SKYFALL  ·  WASD to steer  ·  SPACE parachute';
+    try { rig.pitch = -0.62; } catch (_) {}
+    try { if (!TOUCH && hud.started) input.requestLock(); } catch (_) {}
+  }
+  function endSkyfall(landed) {
+    S.skyfalling = false; S.chute = false;
+    if (S.chuteG) S.chuteG.visible = false;
+    if (S.hint) S.hint.hidden = true;
+    if (landed) { ctrl.grounded = true; ctrl.vel.y = 0; try { hud.toast('Touchdown!', 1.2); } catch (_) {} }
+  }
+  function dropStep(wx, wz, f, e, dt) {
+    S.dropT += dt;
+    const above = ctrl.pos.y - groundAt(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
+    if (!S.chute && (e.jump || (f && f.jumpHeld) || above < 28)) {
+      S.chute = true;
+      if (S.chuteG) S.chuteG.visible = true;
+      try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {}
+      if (S.hint) S.hint.textContent = 'PARACHUTE  ·  steer to a landing spot';
+    }
+    const spd = S.chute ? 9.5 : 22, fall = S.chute ? 5.2 : 26;
+    const mag = Math.min(1, Math.hypot(wx, wz));
+    const tx = mag > 0.05 ? wx / Math.hypot(wx, wz) * spd * mag : 0, tz = mag > 0.05 ? wz / Math.hypot(wx, wz) * spd * mag : 0;
+    const k = 1 - Math.exp(-8 * dt);
+    ctrl.vel.x += (tx - ctrl.vel.x) * k; ctrl.vel.z += (tz - ctrl.vel.z) * k;
+    ctrl.vel.y += (-fall - ctrl.vel.y) * Math.min(1, dt * (S.chute ? 4 : 7));
+    ctrl.pos.x += ctrl.vel.x * dt; ctrl.pos.z += ctrl.vel.z * dt; ctrl.pos.y += ctrl.vel.y * dt;
+    if (mag > 0.08) ctrl.facing = Math.atan2(wx, wz);
+    try { rig.pitch += ((S.chute ? -0.42 : -0.72) - rig.pitch) * Math.min(1, dt * 4); } catch (_) {}
+    if (S.chuteG && S.chute) { S.chuteG.visible = true; S.chuteG.position.set(ctrl.pos.x, ctrl.pos.y + (hero.height || 1.7) + 2.5, ctrl.pos.z); S.chuteG.rotation.y = ctrl.facing; }
+    const g = groundAt(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
+    if (ctrl.pos.y <= g + 0.08 && S.dropT > 0.4) { ctrl.pos.y = g; endSkyfall(true); }
+    if (health.dead || S.dropT > 90) endSkyfall(false);
+  }
+  function afterDrive(c, f, dt) {
+    if (!c) return;
+    if (S.moon && c.air) { c.vy = (c.vy || 0) + 11 * dt; }
+    if (!S.dodo) { if (c.dodoAir && !c.air) c.dodoAir = false; return; }
+    const spd = Math.hypot(c.vx, c.vz);
+    const gas = Math.max(-1, Math.min(1, (f && (f.carGas ?? f.moveY)) || 0));
+    const steer = Math.max(-1, Math.min(1, (f && f.moveX) || 0));
+    let g = c.y;
+    try { const s = world.surfaceAt(c.x, c.z, c.y + 12); if (s && Number.isFinite(s.h)) g = s.h; } catch (_) {}
+    if (!c.dodoAir && spd > 10) { c.dodoAir = true; c.air = true; c.vy = 8; c.y = Math.max(c.y, g + 1.1); c.airT = 0; c.airX = c.x; c.airZ = c.z; }
+    if (!c.dodoAir) return;
+    c.air = true;
+    const targetVy = gas > .15 ? 9.2 : gas < -.15 ? -7.2 : 0.7;
+    c.vy += (targetVy - (c.vy || 0)) * Math.min(1, dt * 2.8);
+    c.y += c.vy * dt;
+    c.pitch += ((gas > .15 ? -.3 : gas < -.15 ? .24 : -.05) - (c.pitch || 0)) * (1 - Math.exp(-4 * dt));
+    c.roll += ((-steer * .42) - (c.roll || 0)) * (1 - Math.exp(-5 * dt));
+    c.heading += steer * 1.2 * dt;
+    const cruise = Math.max(16, Math.min(34, spd + gas * 10 * dt));
+    c.vx = Math.sin(c.heading) * cruise; c.vz = Math.cos(c.heading) * cruise; c.speed = cruise;
+    try { const s2 = world.surfaceAt(c.x, c.z, c.y + 12); if (s2 && Number.isFinite(s2.h)) g = s2.h; } catch (_) {}
+    if (c.y <= g + 0.45 && c.vy <= 0 && cruise < 12) {
+      c.y = g; c.vy = 0; c.air = false; c.dodoAir = false; c.pitch *= .25; c.roll *= .25;
+    } else if (c.y < g + 0.45) {
+      c.y = g + 0.45; if (c.vy < 0) c.vy = 0;
+    }
+    try { vehicles._place(c); } catch (_) {}
+    ctrl.pos.x = c.x; ctrl.pos.z = c.z; ctrl.pos.y = c.y + .25; ctrl.facing = c.heading;
+  }
+  function boom(at) {
+    if (!at) return;
+    try { gcaGun.explode(at, 3.4); } catch (_) {}
+    try { streetSound.play('6288', .42, 'blast', .25); } catch (_) {}
+    try { window.gcaBlastLight && window.gcaBlastLight(at, 1800, .35); } catch (_) {}
+    try { window.gcaCars && gcaCars.blastAt(at, 3.4, 18); } catch (_) {}
+    const people = (window.cityPedestrians && cityPedestrians.people) || [];
+    for (const t of people) {
+      if (!t || t.dead) continue;
+      const d = Math.hypot(t.x - at.x, t.y + (t.height || 1.6) * .5 - at.y, t.z - at.z);
+      if (d >= 3.6) continue;
+      try { cityPedestrians.hit(t, Math.ceil(22 * (1 - d / 3.6)), 'gun'); } catch (_) {}
+    }
+    try {
+      if (window.gcaBR && gcaBR.targets) for (const t of gcaBR.targets()) {
+        const d = Math.hypot(t.x - at.x, t.z - at.z); if (d < 3.6) gcaBR.hit(t, Math.ceil(18 * (1 - d / 3.6)));
+      }
+    } catch (_) {}
+  }
+  function hook() {
+    if (S.hooked) return; S.hooked = true;
+    try {
+      const crime0 = gcaPolice.crime.bind(gcaPolice);
+      gcaPolice.crime = function (type, at, opts) { if (S.noCops) return 'off'; return crime0(type, at, opts); };
+      const want0 = gcaPolice.setWanted.bind(gcaPolice);
+      gcaPolice.setWanted = function (n) { if (S.noCops && n > 0) { want0(0); return 0; } return want0(n); };
+    } catch (e) { console.warn('GCA cheats police hook:', e); }
+    try {
+      const step0 = vehicles.step.bind(vehicles);
+      vehicles.step = function (f, e, dt) { step0(f, e, dt); try { afterDrive(this.driving, f, dt); } catch (err) { console.warn('GCA dodo:', err); } };
+    } catch (e) { console.warn('GCA cheats drive hook:', e); }
+  }
+  function setToggle(key, on, label) {
+    if (blocked()) return;
+    S[key] = !!on;
+    if (key === 'noCops' && S.noCops) clearCops();
+    if (key === 'infiniteAmmo' && S.infiniteAmmo) { try { gcaGun.fillMags && gcaGun.fillMags(); } catch (_) {} }
+    applyMove();
+    banner((S[key] ? 'CHEAT ACTIVATED: ' : 'CHEAT DEACTIVATED: ') + label);
+    try { if (menu.open && menu.tab === 'cheats') menu.render(); } catch (_) {}
+  }
+  function act(id) {
+    if (blocked()) return;
+    if (id === 'allGuns') { fillGuns(); banner('CHEAT ACTIVATED: ALL GUNS'); }
+    else if (id === 'allCops') { allCops(); banner('CHEAT ACTIVATED: ALL COPS'); }
+    else if (id === 'skyfall') { banner('CHEAT ACTIVATED: FALL OUT THE SKY'); startSkyfall(); }
+    else if (id === 'heal') {
+      try { healFull(); } catch (_) { health.hp = health.max; health.dead = false; }
+      S.armor = 100; try { if (window.gcaBR) gcaBR.armor = 100; } catch (_) {}
+      banner('CHEAT ACTIVATED: FULL HEALTH & ARMOR');
+    }
+    else if (id === 'sports') { spawnSports(); banner('CHEAT ACTIVATED: SPAWN SPORTS CAR'); }
+    else if (id === 'money') { try { inv.addGold(100000); } catch (_) {} try { gcaBucks && gcaBucks.add && gcaBucks.add(0); } catch (_) {} banner('CHEAT ACTIVATED: MONEY BOOST'); try { hud.toast('+$100,000', 1.6); } catch (_) {} }
+    try { if (menu.open && menu.tab === 'cheats') menu.render(); } catch (_) {}
+  }
+  function reset(silent) {
+    S.god = S.infiniteAmmo = S.noCops = S.dodo = S.superJump = S.superSprint = S.moon = S.explosive = false;
+    S.armor = 0; applyMove();
+    if (S.skyfalling) endSkyfall(false);
+    try { for (const c of vehicles.list) { if (c.dodoAir) { c.dodoAir = false; } } } catch (_) {}
+    if (!silent) banner('CHEATS RESET');
+    try { if (menu.open && menu.tab === 'cheats') menu.render(); } catch (_) {}
+  }
+  function rowToggle(key, title, hint, label) {
+    const on = !!S[key];
+    return `<div class="cheat-row"><span>${title}<small>${hint}</small></span><button type="button" class="cheat-pill${on ? ' on' : ''}" data-cht="${key}" data-lab="${label}">${on ? 'ON' : 'OFF'}</button></div>`;
+  }
+  function rowAct(id, title, hint) {
+    return `<div class="cheat-row"><span>${title}<small>${hint}</small></span><button type="button" class="cheat-go" data-cha="${id}">USE</button></div>`;
+  }
+  function menuParts(menu) {
+    const html = `<div class="group"><div class="cheat-head"><button type="button" class="btn" id="ch-back">Back</button><b>Classic GTA cheats</b></div>
+      <p class="note">Free Roam only. Battle Royale turns every cheat off so the match stays fair. Esc or Resume still closes this menu.</p></div>
+      <div class="group"><h4>Weapons</h4>
+        ${rowAct('allGuns', 'All Guns', 'Unlock every weapon and fill ammo to max')}
+        ${rowToggle('infiniteAmmo', 'Infinite Ammo', 'Magazines and spare rounds never run dry', 'INFINITE AMMO')}
+        ${rowToggle('explosive', 'Explosive Bullets', 'Shots burst on impact with splash damage', 'EXPLOSIVE BULLETS')}
+      </div>
+      <div class="group"><h4>Police</h4>
+        ${rowToggle('noCops', 'No Cops', 'Clear wanted stars and stop new heat', 'NO COPS')}
+        ${rowAct('allCops', 'All Cops', 'Max wanted level and a full police response')}
+      </div>
+      <div class="group"><h4>Body</h4>
+        ${rowToggle('god', 'God Mode', 'No damage from bullets, falls, cops, or crashes', 'GOD MODE')}
+        ${rowAct('heal', 'Full Health &amp; Armor', 'Restore health and armor to 100%')}
+        ${rowToggle('superJump', 'Super Jump', 'Huge jump height with a safe landing', 'SUPER JUMP')}
+        ${rowToggle('superSprint', 'Super Sprint', 'Faster running and sprinting', 'SUPER SPRINT')}
+        ${rowToggle('moon', 'Moon Gravity', 'Floaty jumps and big car air', 'MOON GRAVITY')}
+        ${rowAct('skyfall', 'Fall Out the Sky', 'Skyfall: skydive, steer, Space for the parachute')}
+      </div>
+      <div class="group"><h4>Vehicles &amp; cash</h4>
+        ${rowToggle('dodo', 'Dodo Cars', 'Flying cars: get up to speed, then pitch and bank', 'DODO CARS')}
+        ${rowAct('sports', 'Spawn Sports Car', 'A clean sports car appears in front of you')}
+        ${rowAct('money', 'Money Boost', '+$100,000 bucks')}
+      </div>
+      <div class="group"><button type="button" class="cheat-reset" id="ch-reset">Reset All Cheats</button></div>`;
+    return [{ html, bind: () => {
+      const back = menu.d.getElementById('ch-back'); if (back) back.onclick = () => { menu.tab = 'controls'; menu.render(); };
+      const resetBtn = menu.d.getElementById('ch-reset'); if (resetBtn) resetBtn.onclick = () => reset(false);
+      menu.root.querySelectorAll('[data-cht]').forEach((b) => { b.onclick = () => setToggle(b.dataset.cht, !S[b.dataset.cht], b.dataset.lab); });
+      menu.root.querySelectorAll('[data-cha]').forEach((b) => { b.onclick = () => act(b.dataset.cha); });
+    } }];
+  }
+  function tick(dt) {
+    hook();
+    if (S.banner && S.bannerT > 0) { S.bannerT -= dt; if (S.bannerT <= 0) S.banner.hidden = true; }
+    if (brOn()) return;
+    if (S.noCops) { try { if (gcaPolice.level > 0) { gcaPolice.setWanted(0); } } catch (_) {} }
+    if (S.god) { try { if (health.hp < health.max) health.hp = health.max; health.dead = false; } catch (_) {} }
+    if (S.infiniteAmmo) { try { gcaGun.fillMags && gcaGun.fillMags(); } catch (_) {} }
+    applyMove();
+  }
+  hook();
+  return {
+    tick, dropStep, boom, reset, menuParts, act, setToggle, startSkyfall,
+    get god() { return S.god; }, get infiniteAmmo() { return S.infiniteAmmo; }, get noCops() { return S.noCops; },
+    get dodo() { return S.dodo; }, get superJump() { return S.superJump; }, get explosive() { return S.explosive; },
+    get skyfalling() { return S.skyfalling; }, get chute() { return S.chute; },
+    get armor() { return S.armor; }, set armor(v) { S.armor = v; }, S
+  };
+})();
+window.gcaCheats = gcaCheats;
 
 requestAnimationFrame(frame);
 window.__lab = { get gcaReplay() { return gcaReplay; }, get gcaHomes() { return gcaHomes; }, get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };

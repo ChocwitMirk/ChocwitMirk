@@ -153,7 +153,7 @@ test('every effect the game page shares gets through, and an arrow in flight sta
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
   const strikes = JSON.parse(page.match(/const STRIKES = (\[.*?\]);/)[1].replaceAll("'", '"')), wrapped = [...page.matchAll(/ wrap\((?:spellFx|runeFx), '[sr]', '(\w+)'/g)].map((m) => m[1]);
   assert.ok(strikes.length > 3 && wrapped.length > 5);
-  for (const n of [...strikes, ...wrapped, 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke', 'shot']) assert.equal(parse(JSON.stringify({ ...GOOD.fx, n })).ok, true, n);
+  for (const n of [...strikes, ...wrapped, 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke', 'shot', 'sound']) assert.equal(parse(JSON.stringify({ ...GOOD.fx, n })).ok, true, n);
   const shot = JSON.stringify({ t: 'fx', ar: 'rookgaard', o: 's', n: 'shot', a: ['art:enchanted-spear', [-1234.56, 12.34, -1234.56], [-59.12, 12.34, -59.12], 5.39] });
   assert.deepEqual(parse(shot).msg.a, JSON.parse(shot).a); assert.ok(shot.length < 200);
 });
