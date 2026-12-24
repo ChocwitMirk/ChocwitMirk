@@ -1,3 +1,11 @@
+## 2026-12-24 21:30 ET · Claude · Fantasy Foozball v0.12.7: cleaner fighting
+Freddy: "clean up the fighting more"
+- Spin kicks and leg sweeps no longer tip the fighter backwards mid-spin, and the roundhouse swings its arms out for balance.
+- High kicks lean back and clear the arm out of the way so the leg shows. Punches and kicks stretch a touch on contact and leave a short swoosh.
+- Getting hit looks stronger: gut hits double over with hands to the belly, head hits snap back and to a side, and heavy hits hit harder. Get-ups sit up onto a knee first, then stand.
+- Tested headless in Chrome: every move for four classes frame by frame, brawls for all five, a full AI brawl to K.O., and the replay test. Not tested on real devices, controllers or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `ec409034`
 ## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
 CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
