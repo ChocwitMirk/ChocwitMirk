@@ -124,8 +124,8 @@ function wake(ctx, id) {
 function spared(ctx, session, r) {
   const P = session.pos, level = protectedLevel(ctx);
   if (session.character.level < level) return `You can't attack sleeping players until level ${level}.`;
-  if (ctx.world.inSafeZone(session.area, P.x, P.z)) return "You can't attack from inside a protection zone.";
-  if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way.';
+  if (ctx.world.inSafeZone(session.area, P.x, P.z)) return "You can't attack from inside a protection zone. Step out of it first.";
+  if (ctx.world.hidden(session.area, { x: P.x, y: P.y + 1.3, z: P.z }, { x: r.x, y: r.y + 0.4, z: r.z })) return 'Something is in the way. Move until nothing is between you.';
   return null;
 }
 /** every blow, shot and spell ends in the game's CreatureSim.hit, so this is the one place to stop them */

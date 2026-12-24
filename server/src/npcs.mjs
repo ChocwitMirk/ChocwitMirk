@@ -4,6 +4,7 @@
 // Each player has their own conversation with an NPC. Everything said runs inside change() (inventory.mjs), so money and
 // items are saved together or not at all.
 
+import { tooFast } from './chat.mjs';
 import { trainerSpot } from './training.mjs';
 import { becomeClass, change, classChanged, inventoryOf, Refuse } from './inventory.mjs';
 import { bestLevel, captainTalk, kitnoOf, missionReward } from './quests.mjs';
@@ -78,8 +79,8 @@ const distance = (session, at) => Math.min(reach(session, at), ...(at.also || []
 
 /** Another class has its own level and things, so changing in a fight, or with marked eyes, would be a way out of losing any */
 function calm(session) {
-  if (session.eyes) throw new Refuse('The Oracle turns away from you while your eyes glow.');
-  if (Date.now() - (session.foughtAt ?? 0) < FIGHT_MS) throw new Refuse("You can't change your class while you are fighting.");
+  if (session.eyes) throw new Refuse('The Oracle turns away from you while your eyes glow. Come back when they stop.');
+  if (Date.now() - (session.foughtAt ?? 0) < FIGHT_MS) throw new Refuse("You can't change your class while you are fighting. Wait 10 seconds after the last blow.");
 }
 
 // ---------- a conversation: the game's Npcs without the parts that draw
@@ -218,7 +219,7 @@ function allowed(session) {
 
 export const messages = {
   npc(session, msg, ctx) {
-    if (!allowed(session)) return;
+    if (!allowed(session)) return tooFast(session);
     try { speak(session, msg, ctx); } catch (e) {
       talks.delete(session);   // whatever was being agreed on is off
       if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: talking to ${msg.npc} failed and was undone`, e);

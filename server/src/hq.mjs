@@ -88,7 +88,7 @@ export function hqTalk(ctx, session, name, topic) {
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
     if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
     if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
-    if (ctx.pvp?.marked?.(session)) return { text: 'First get rid of those blood stains! You are not going to ruin my vehicle!' };
+    if (ctx.pvp?.marked?.(session)) return { text: 'First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.' };
     sail(ctx, session);
     return { text: 'Hoist the sails!' };
   }

@@ -10,6 +10,9 @@ const GEMS = [2147, 2149, 2146];
 const ready = new WeakMap();              // session -> when the next go is allowed
 
 const bagCount = (inv, id) => (inv.bagIndex(id) >= 0 ? inv.count(id) : 0);
+/** who sells what a player is told they need (test/refusals.test.mjs checks it against the shops) */
+export const SELLERS = { hoe: 'Farmer John', 'watering can': 'Farmer John', pickaxe: 'Farmer John', scythe: 'Farmer John', pan: 'Farmer John', 'milk pail': 'Farmer John', shovel: 'Fickle', bucket: 'Fickle', net: 'Captain Seahorse', 'soul shard': 'Xodet' };
+export const soldBy = (name) => (SELLERS[name] ? ` ${SELLERS[name]} sells them.` : '');
 const take = (inv, id, n) => { for (let i = 0; i < n; i++) { const at = inv.bagIndex(id); if (at < 0) throw new Refuse('That is not in your backpack any more.'); inv.takeOne(at); } };
 const give = (inv, id, n) => { if (!inv.give(id, n)) throw new Refuse('Make room in your backpack first.'); };
 const list = (names) => names.join(', ');
@@ -90,7 +93,7 @@ const roll = (table) => { let r = Math.random(); for (const [p, what] of table) 
 function dig(ctx, session, { op, yaw }) {
   const FT = ctx.game['app/game/farm-tools.js'], { itemById } = ctx.game['app/game/inventory.js'], inv = inventoryOf(ctx, session), kind = op === 'pan' ? 'pan' : 'pick', { item } = FT.FARM_TOOLS[kind];
   const { world } = ctx.world.get(session.area), P = session.pos, at = (d) => [P.x + Math.sin(yaw) * d, P.z + Math.cos(yaw) * d], now = Date.now();
-  if (inv.bagIndex(item) < 0 && !Object.values(inv.L.equip).includes(item)) throw new Refuse(`You need a ${FT.FARM_TOOLS[kind].name}.`);
+  if (inv.bagIndex(item) < 0 && !Object.values(inv.L.equip).includes(item)) throw new Refuse(`You need a ${FT.FARM_TOOLS[kind].name}.${soldBy(FT.FARM_TOOLS[kind].name)}`);
   if (op === 'mine') { const v = veinAhead(ctx, session, yaw); if (v) { if (now < (ready.get(session) ?? 0)) return; ready.set(session, now + EVERY.mine); return mineVein(ctx, session, inv, v); } }
   if (op === 'pan') {
     const shallow = [0, 0.8, 1.4].some((d) => { const [x, z] = at(d), deep = (world.waterAt?.(x, z, P.y + 0.5) ?? -Infinity) - world.terrainHeight(x, z); return deep > 0.05 && deep < 1.4; });
@@ -139,8 +142,8 @@ function veinAhead(ctx, session, yaw) {
 }
 function mineVein(ctx, session, inv, v) {
   const FT = ctx.game['app/game/farm-tools.js'], { itemById } = ctx.game['app/game/inventory.js'], now = Date.now();
-  const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
-  if (v.until > now) return say('This vein is worked out. It will take a while to find more here.');
+  const say = (text, kind = 'note') => session.send({ t: 'sys', kind, text });
+  if (v.until > now) return say(`This vein is worked out. Try another, or come back in ${Math.ceil((v.until - now) / 60000)} min.`, 'warn');
   if (++v.n >= VEIN.blows) { v.n = 0; v.until = now + VEIN.back; }
   const luck = FT.pickLuck(inv.L);
   let id = null;
@@ -160,7 +163,7 @@ function mineVein(ctx, session, inv, v) {
 export const MILK = { item: 40205, every: 600, reach: 2.6 };
 function milk(ctx, session) {
   const FT = ctx.game['app/game/farm-tools.js'], inv = inventoryOf(ctx, session), P = session.pos, { item } = FT.FARM_TOOLS.pail;
-  if (inv.bagIndex(item) < 0 && !Object.values(inv.L.equip).includes(item)) throw new Refuse('You need a milk pail.');
+  if (inv.bagIndex(item) < 0 && !Object.values(inv.L.equip).includes(item)) throw new Refuse(`You need a milk pail.${soldBy('milk pail')}`);
   const C = ctx.creatures && ctx.creatures.get(session.area);
   let cow = null, bd = MILK.reach + 0.4;   // a little slack for the connection
   for (const c of C ? C.sim.list : []) { if (c.dead || !c.def || c.def.name !== 'Cow') continue; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; cow = c; } }
@@ -197,7 +200,7 @@ function grave(ctx, session, { yaw = session.pos.yaw || 0 }) {
   const FT = ctx.game['app/game/farm-tools.js'], { itemById } = ctx.game['app/game/inventory.js'], inv = inventoryOf(ctx, session), P = session.pos;
   void FT;
   const shovel = (id) => id && ['dig', 'multi'].includes(itemById(id)?.use);   // a shovel, a light shovel or a multi-tool
-  if (!inv.L.bag.some(shovel) && !Object.values(inv.L.equip).some(shovel)) throw new Refuse('You need a shovel.');
+  if (!inv.L.bag.some(shovel) && !Object.values(inv.L.equip).some(shovel)) throw new Refuse(`You need a shovel.${soldBy('shovel')}`);
   const ax = P.x + Math.sin(yaw) * 0.75, az = P.z + Math.cos(yaw) * 0.75;
   let g = null, bd = 1.4 + 0.4;
   for (const q of gravesIn(ctx, session.area)) { if (Math.abs(q.y - P.y) > 1.6) continue; const d = Math.hypot(q.x - ax, q.z - az); if (d < bd) { bd = d; g = q; } }

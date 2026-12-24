@@ -135,7 +135,7 @@ function create(req, body, ctx) {
   const account = requireAccount(req, ctx);
   if (!isObject(body)) throw badRequest('Send a name and a look.');
   const name = cleanName(body.name, ctx), vocation = 'none';
-  if (ctx.db.characters.countForAccount(account.id) >= MAX_CHARACTERS) throw fail(409, 'full', `An account can have ${MAX_CHARACTERS} characters.`);
+  if (ctx.db.characters.countForAccount(account.id) >= MAX_CHARACTERS) throw fail(409, 'full', `An account can have ${MAX_CHARACTERS} characters. Delete one to make room.`);
   const c = { accountId: account.id, name, vocation, data: { inv: structuredClone(openInventory(ctx, {}, vocation).data) }, area: ctx.config.world.start_area };
   readProgress(c, ctx);
   c.look = cleanLook(body.look, c, ctx);
@@ -143,7 +143,7 @@ function create(req, body, ctx) {
   const { x, y, z, yaw } = ctx.world.spawnPoint(c.area);
   Object.assign(c, { x, y, z, yaw });
   let made;
-  try { made = ctx.db.characters.create(c); } catch (e) { throw e.code === 'name_taken' ? fail(409, 'name_taken', 'That name is taken.') : e; }
+  try { made = ctx.db.characters.create(c); } catch (e) { throw e.code === 'name_taken' ? fail(409, 'name_taken', 'That name is taken. Pick another one.') : e; }
   ctx.db.audit.add('character_created', { accountId: account.id, characterId: made.id, detail: { name, vocation } });
   return { status: 200, json: { character: summary(made) } };
 }
@@ -207,7 +207,7 @@ export function loadForEnter(ctx, { token, characterId }) {
   const c = Number.isSafeInteger(characterId) ? ctx.db.characters.byId(characterId) : null;
   if (!c || c.accountId !== account.id) return { ok: false, code: 'bad_token', message: 'You have no such character.' };
   for (const s of ctx.players.values()) {
-    if (s.account?.id === account.id) return { ok: false, code: 'in_use', message: `${s.character?.name || 'A character'} of this account is already in the world.` };
+    if (s.account?.id === account.id) return { ok: false, code: 'in_use', message: `${s.character?.name || 'A character'} of this account is already in the world. Log out there first. If your connection was cut, wait a minute and try again.` };
   }
   readProgress(c, ctx);
   if (!(c.hp > 0)) { const { x, y, z, yaw } = ctx.world.spawnPoint(); Object.assign(c, { area: ctx.config.world.start_area, x, y, z, yaw, hp: maxHp(c, ctx) }); }

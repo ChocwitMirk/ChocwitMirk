@@ -72,9 +72,9 @@ function act(ctx, session, msg) {
     if (open && open.from !== me && open.until > now) return tell(session, 'They are answering another invitation. Try again in a minute.', 'warn');
   }
   const was = P.mine(me);
-  if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party.", 'warn');
-  if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that.', 'warn');
-  if (op === 'accept' && was) return tell(session, "You're already in a party.", 'warn');
+  if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party. Type /party invite and a name to start one.", 'warn');
+  if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that. Type /party to see who leads.', 'warn');
+  if (op === 'accept' && was) return tell(session, "You're already in a party. Type /party leave first.", 'warn');
   P.hostOp(me, { op, to: id, id, inviter: id, on: msg.on });
   if (op === 'leave') tell(session, 'You left the party.');
   update(ctx);
@@ -91,7 +91,7 @@ function command(ctx, session, text) {
   const named = (ids) => [...ids].find((id) => seen.get(id)?.name.toLowerCase() === rest.toLowerCase());
   if (op === 'invite' || op === 'kick') {
     const id = named(op === 'invite' ? ctx.players.keys() : p?.members ?? []);
-    if (id === undefined && (op === 'invite' || p)) tell(session, op === 'invite' ? `${rest} is not online.` : `${rest} is not in your party.`, 'warn');
+    if (id === undefined && (op === 'invite' || p)) tell(session, op === 'invite' ? `${rest} is not online. Type /online to see who is.` : `${rest} is not in your party. Type /party to see who is.`, 'warn');
     else act(ctx, session, { op, id });
   } else act(ctx, session, op === 'ff' ? { op, on: rest.toLowerCase() === 'on' } : { op });
   return true;

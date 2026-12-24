@@ -1,3 +1,17 @@
+## 2026-12-24 00:26 ET · Claude · Looting Legends v0.7.454: ammo spells as in Tibia, and Summon Food
+- CM: "the ranger ammo spells should be based off the tibia paladin spells as far as how much mana per spell etc". Levels, mana and amounts are Tibia's now: Summon Arrows 13 / 100 / 10 (the level was 11), Summon Bolts 17 / 140 / 5 (was 13).
+- New for Rangers: Summon Venom Arrows 16 / 130 / 7, Hawkeye Arrows 24 / 160 / 5, Blast Arrows 25 / 290 / 8, Bodkin Bolts 33 / 180 / 5, Heavy Bolts 50 / 700 / 10. Tibia's level for the last is 59; here every spell is learned by 50.
+- New for Druids and Rangers: Summon Food (level 14, 120 mana) makes one or two of meat, ham, grapes, a red apple, bread or cheese.
+- Tibia's soul points and spell prices are left out: the game has neither.
+- Server 0.0.151.
+- Rollback revision: `5bc9df4`
+
+## 2026-12-24 00:22 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.453: clearer warnings
+- Every refusal says what's wrong and what to do about it, such as who sells the tool you need. Warnings show over open windows and beside the inventory, stay long enough to read, and come when clicks were too fast or the connection is lost. (L40, PR 666)
+- "Show frames per second" shows the number again. (from F44, PR 667)
+- Server 0.0.150.
+- Rollback revision: `94f9eca`
+
 ## 2026-12-24 00:17 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.452: Rangers make their own ammo
 - New for Rangers, after CM's yes: Summon Arrows (level 11, 100 mana, 10 arrows) and Summon Bolts (level 13, 140 mana, 5 bolts). Without room in the backpack nothing is made and no mana is spent. (PR 591)
 - Every spell and rune says in one line what it does, on the wheel and in the magic shop. Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. Starting hotkeys only hold runes that shops sell. (L37, PR 665)
