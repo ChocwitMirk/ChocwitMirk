@@ -1,11 +1,21 @@
-## 2026-12-24 01:33 ET · Claude · GCA V1 v1.0.122: riders on boats and jet skis
+## 2026-12-24 01:47 ET · Claude · GCA V1 v1.0.123: riders on boats and jet skis
 
 - **You no longer sink into the water.** Climbing onto a boat, jet ski or water skis from the water left the swim running, which held you a metre under the surface for the whole ride.
 - **Swells no longer wash over you.** The ends of a swell were drawn at full height where the water was really flat, and hulls stayed level while a swell passed. Swells now taper off at the ends, hulls tilt with the water and ride over it, and the camera stays above it.
 - **You sit down.** On a jet ski you sit on the saddle with your feet in the footwells and your hands on the bars; in the speedboat you sit at the wheel. Water skiers hold the rope handle, and the ski boat's driver sits at the wheel. Guns and the bat are put away while your hands are on the bars.
 - The jet ski and the speedboat are rebuilt with a real hull, saddle, cockpit, seats, windshield and outboard. They lean into turns, and the bars and the wheel turn.
 - Online, friends sit on the same models. A friend's speedboat used to sit about a metre too low.
-- Rollback revision: `f0c7faa`
+- Rollback revision: `1946090`
+
+## 2026-12-24 01:40 ET · Claude · GCA V1 v1.0.122: carjacking redone
+
+- **Pulling the driver out** is a real move now: you walk to the door by yourself, pull it open, lean in, grab them with both hands, drag them out with their feet scraping, and throw them down the road. They tumble, get back up, and fight or run as before. Fighters and cops may take a punch first.
+- **Cars have doors.** The front door is cut out of each car's own model on the side you're on, with a seat, wheel and dark cabin behind it, and it's put back when it shuts.
+- **Empty cars**: you open the door, climb in and shut it. No crime for that, as before. Motorbikes, the tank and the digging machines are still instant.
+- You no longer have to stand right at the front door: from the nose, the tail or further along the side you walk there.
+- The camera swings to a side view while it plays (your own look input wins). In first person it steps out and goes back when you're in.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `f0c7faad`
 
 ## 2026-12-24 01:35 ET · Claude and Levi's Claude · Looting Legends v0.7.462: raids on a shared house
 - When a house you built with friends is raided, all of you get the warning, the waves and the report. A stolen thing that a friend gets back says whose it is. How often raids come stays as it is. (L51, PR 699)
