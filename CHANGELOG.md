@@ -1,3 +1,12 @@
+## 2026-12-24 15:57 ET · Claude · GCA V1 v1.0.126: find the bat, and cleaner first-person hands and weapons
+3: "the baseball bat should be something you have to find, it shouldnt always be equipped in any mode. Baseball bat also needs cleaned up so it looks better in the characters hand. The fps models need cleaned up a bit more"
+- **Find the bat.** You start with your fists in Free Roam and in Battle Royale. In Free Roam a bat lies somewhere near you until you have picked one up; then it is yours. In matches bats lie on the map with the guns. The bat everyone was given is taken back once. "Baseball bats" is still a starting weapon you can pick for a match.
+- **The bat.** A new model with wood grain, a stamp and a wrapped grip, held in a closed hand at your side. The shoulders turn with a swing and both hands stay on the handle. It hits as hard and as often as before.
+- **First person.** Hands are one smooth piece, and the sleeves match what you wear. Every gun has more detail on the side that faces you, scopes have an eyepiece, and the M4 sight has a red dot. The bat, grenades, C4 and your fists now show in first person. Before, you saw a bit of bat or nothing. Your character's own arms no longer show under the first-person ones.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: a new save and an old one, finding and picking up the bat, Battle Royale, Slayer and Team Deathmatch against bots, swings in both views, and pictures of every weapon. Not tested: a real online match, a phone or a controller.
+- Rollback revision: `94ab319`
+
 ## 2026-12-24 15:52 ET · Claude · GCA V1 v1.0.125: the darkness, and driving in Battle Royale
 3: "the storm area on the battle royale should just be called the darkness and it should just be a giant black wall that slowly caves in on the map, if you get stuck inside it everything goes black and you cant see at all, it still slowly kills you ... you need to be able to drive the cars still in the battle royale mode"
 - **The darkness.** The storm is now a solid black wall round the map. It closes in at a jog or slower. Inside it the screen goes black, and the radar, the map and the inventory are off. It takes 3 health a second at first and 7 late in the match (it was 6 a second and rising), and walking back out brings your sight back.
