@@ -424,18 +424,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Feels: a spear thrown from close up stands in your face** · new · Freddy (played by Claude), 2026-12-24
+- **Feels: a spear thrown from close up stands in your face** · for Freddy (F67) · Freddy (played by Claude), 2026-12-24
   - What I did: in first person, threw a hunting spear at a troll 2 m in front of me
   - What happened: the spear stuck in the troll with its end pointing at me, and covered up to a quarter of the screen, up to the middle, for as long as I looked (over 10 seconds). From 3 m away it didn't ([picture](server/handoff/F66.jpg), bottom left)
   - What I expected: to see the troll. A spear that sticks out toward your own eyes could be hidden or shortened in first person
   - Class, level and place: Ranger, level 60, starter island, online (v0.7.487). Level and spear were given
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: the hands on the bow have no fingers** · new, perhaps for Freddy with F65 · Freddy (played by Claude), 2026-12-24
-  - What I did: drew a bow in first person, right after playing with a sword and a rod
-  - What happened: the hand on the string is a smooth pale lump at the bottom of the screen. The new hands on every other weapon have fingers ([picture](server/handoff/F66.jpg), bottom middle)
-  - What I expected: the same hands on the bow
-  - Class, level and place: Ranger, level 20 and 60, Lootalulu and the starter island, online (v0.7.487)
+- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · for Tim (M15) · Tim (played by Claude), 2026-12-24
+  - What I did: built a foundation with three walls and a ceiling on it, then demolished the foundation first
+  - What happened: "Demolished foundation: 20 wood, 5 thatch, 4 fiber back. 4 pieces collapsed." The walls and ceiling (70 wood, 23 thatch, 17 fiber) gave nothing back. Taken down from the top, the same pieces give half back
+  - What I expected: a warning first ("4 pieces stand on this"), or half back for the pieces that fall too
+  - Class, level and place: Knight, Home Island, online (v0.7.487)
   - Browser and device: Chromium on Linux, no graphics card
 
 
