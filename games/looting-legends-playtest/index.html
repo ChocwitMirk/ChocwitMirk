@@ -23266,6 +23266,7 @@ const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'ene
 const CREATURE_FALL = { g: 32, max: 28 };
 const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
 
+const CRACK = 0.08;            // metres to each side: a gap narrower than twice this lets no creature through
 class CreatureSim {
   constructor() {
     this.world = null;
@@ -23440,27 +23441,42 @@ class CreatureSim {
     const fine = this._wayTo(r, x, z, 0.6, 9000);     // a narrow way down a hill can fall between steps of a metre
     return end(fine) < end(way) ? fine : way;
   }
-  /** nothing solid (a wall, a closed door, however thin) on the straight line from a to b */
+  /** nothing solid (a wall, a closed door, however thin) on the straight line from a to b, and no crack to slip into either: a
+   *  creature has no width here, and between a door and its frame is a centimetre of air */
   clearTo(a, b) {
     const w = this.world; if (!w || !w.near) return true;
-    const dx = b.x - a.x, dz = b.z - a.z, dy = (b.y ?? a.y) - a.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dz)));
+    const dx = b.x - a.x, dz = b.z - a.z, dy = (b.y ?? a.y) - a.y, len = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(len));
+    const sx = len ? dz / len * CRACK : 0, sz = len ? -dx / len * CRACK : 0, left = [], right = [];
+    /** the part of the line (moved sideways by ox, oz) that is in this box, at a body's height: [from, to], 0 to 1 */
+    const inBox = (q, ox, oz) => {
+      let t0 = 0, t1 = 1;
+      for (const [p, d, lo, hi] of [[a.x + ox, dx, q.min[0], q.max[0]], [a.z + oz, dz, q.min[2], q.max[2]]]) {
+        if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return null; } else { const u = (lo - p) / d, v = (hi - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+      }
+      if (t0 > t1) return null;
+      const y = a.y + dy * (t0 + t1) / 2;
+      return q.min[1] < y + 1.2 && q.max[1] > y + 0.35 ? [t0, t1] : null;
+    };
+    const x0 = Math.min(a.x, b.x) - CRACK, x1 = Math.max(a.x, b.x) + CRACK, z0 = Math.min(a.z, b.z) - CRACK, z1 = Math.max(a.z, b.z) + CRACK;
     let last = null;
     for (let i = 0; i <= n; i++) {
       const boxes = w.near(a.x + dx * i / n, a.z + dz * i / n);
       if (boxes === last) continue;
       last = boxes;
       for (const q of boxes) {
-        // the part of the line (from t0 to t1) that is over this box
-        let t0 = 0, t1 = 1;
-        for (const [p, d, lo, hi] of [[a.x, dx, q.min[0], q.max[0]], [a.z, dz, q.min[2], q.max[2]]]) {
-          if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) t1 = -1; } else { const u = (lo - p) / d, v = (hi - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
-        }
-        if (t0 > t1) continue;
-        const y = a.y + dy * (t0 + t1) / 2;
-        if (q.min[1] < y + 1.2 && q.max[1] > y + 0.35) return false;
+        if (q.max[0] < x0 || q.min[0] > x1 || q.max[2] < z0 || q.min[2] > z1) continue;
+        if (inBox(q, 0, 0)) return false;
+        const l = inBox(q, sx, sz), r = inBox(q, -sx, -sz);
+        if (l) left.push(l);
+        if (r) right.push(r);
       }
     }
-    return true;
+    // something close on both sides at once, further on than where it stands
+    if (left.some((l) => right.some((r) => { const from = Math.max(l[0], r[0]); return from > 0 && from <= Math.min(l[1], r[1]); }))) return false;
+    return !this._crack(b.x, b.z, a.y + dy) || this._crack(a.x, a.z, a.y);
+  }
+  _crack(x, z, y) {
+    return !!((this.solidAt(x - CRACK, z, y) && this.solidAt(x + CRACK, z, y)) || (this.solidAt(x, z - CRACK, y) && this.solidAt(x, z + CRACK, y)));
   }
   /** a step this long goes through nothing: a door or a fence can be thinner than one stride. (One that stands in something may walk out) */
   _through(r, x, z) { return !!this.solidAt(r.x, r.z, r.y) || this.clearTo(r, { x, z }); }
@@ -23614,7 +23630,7 @@ class CreatureSim {
           const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
           let ka = mb / (ma + mb), kb = ma / (ma + mb);
           // whoever can't move (wall, cliff) passes the whole shove to the other
-          const aOk = !this.blocked(a.x - nx * push * ka, a.z - nz * push * ka, a.y), bOk = !this.blocked(b.x + nx * push * kb, b.z + nz * push * kb, b.y);
+          const aOk = this._canShove(a, a.x - nx * push * ka, a.z - nz * push * ka), bOk = this._canShove(b, b.x + nx * push * kb, b.z + nz * push * kb);
           if (!aOk && bOk) { ka = 0; kb = 1; } else if (aOk && !bOk) { ka = 1; kb = 0; }
           this._nudge(a, -nx * push * ka, -nz * push * ka);
           this._nudge(b, nx * push * kb, nz * push * kb);
@@ -23629,7 +23645,17 @@ class CreatureSim {
   _nudge(r, ox, oz) {
     if (!ox && !oz) return;
     const nx = r.x + ox, nz = r.z + oz;
-    if (!this.blocked(nx, nz, r.y)) { r.x = nx; r.z = nz; }
+    if (this._canShove(r, nx, nz)) { r.x = nx; r.z = nz; }
+  }
+  /** knocked back or pushed to there: free ground, and no thin door or wall on the way */
+  _canShove(r, x, z) { return !this.blocked(x, z, r.y) && this._through(r, x, z); }
+  /** a wall, a shut door or cave rock between a creature and whoever it is after (not a fence, a tree or an open window): it can
+   *  neither bite nor cast through it. What a raider wants of a house (a door, the chest) has no y and is never behind a wall */
+  _walled(r, p) {
+    const w = this.world;
+    if (!w || !w.wallBetween || !p || p.y == null) return false;
+    const d = Math.hypot(p.x - r.x, p.z - r.z) || 1, ox = (p.z - r.z) / d * 0.04, oz = (r.x - p.x) / d * 0.04;    // looked at twice, 4 cm apart: not through the crack beside a door
+    return w.wallBetween(r, p) || w.wallBetween({ x: r.x + ox, y: r.y, z: r.z + oz }, { x: p.x + ox, y: p.y, z: p.z + oz });
   }
   // a step that would walk into another creature slides round it instead
   _avoid(r, nx, nz) {
@@ -24013,7 +24039,7 @@ class CreatureSim {
       r.pending.t -= dt;
       if (r.pending.t <= 0) {
         const p = r.pending; r.pending = null;
-        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
+        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6 && !this._walled(r, player)) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
       }
     }
     if (scared) {
@@ -24023,12 +24049,13 @@ class CreatureSim {
       r.goal = { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }; r.run = true;
     } else if (hunting) {
       r.home = { x: r.x, z: r.z }; r.huntX = player.x; r.huntZ = player.z;
-      const reach = 0.55 * (F.targetdistance || 1);
+      const reach = 0.55 * (F.targetdistance || 1), walled = pd <= reach + 0.15 && this._walled(r, player);
       // v0.7.116: it has tried to get round something a few times and you haven't moved: it waits where it is, facing you,
       // instead of pacing back and forth along the wall or the water's edge
       const G = r.giveUp;
       if (G && (this.clock > G.until || Math.hypot(player.x - G.x, player.z - G.z) > 1.5)) { r.giveUp = null; r.stuckN = 0; }
       if (r.giveUp) { r.goal = null; r.detour = null; faceOnly = true; }
+      else if (walled) { r.goal = { x: player.x, z: player.z }; r.run = true; }   // so near, and a wall between: it looks for a way round
       else if (pd > reach) {
         // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
         const ang = Math.atan2(r.x - player.x, r.z - player.z), off = r.radius + 0.35;
@@ -24038,7 +24065,7 @@ class CreatureSim {
       // melee: one swing per attack interval while next to you
       r.atkT -= dt;
       const m = def.attacks.find((x) => x.name === 'melee');
-      if (m && pd <= reach + 0.15 && r.atkT <= 0 && !this._under(r, player)) {
+      if (m && pd <= reach + 0.15 && r.atkT <= 0 && !walled && !this._under(r, player)) {
         r.atkT = m.interval / 1000;
         r.bite = 1;
         const dmg = meleeDamage(m);
@@ -24060,6 +24087,7 @@ class CreatureSim {
           if (pd > range) continue;
           if ((a.range || 1) <= 1 && this._under(r, player)) continue;
           if (a.min == null && a.max == null) continue;           // fields and such: not in yet
+          if (this._walled(r, player)) break;
           const dmg = rollRange(a.min || 0, a.max || 0);
           r.mouthOpen = 0.6;
           if (player && player.onHit) { if (player.onSpellHit) player.onSpellHit(r, a, dmg, ELEMENT_OF[a.name] || 'physical'); }
@@ -24279,8 +24307,8 @@ class CreatureSim {
       r.t += dt;
       if (Math.abs(r.kx) + Math.abs(r.kz) > 0.01) {
         const nx = r.x + r.kx * dt, nz = r.z + r.kz * dt;
-        if (!this.blocked(nx, nz, r.y)) { r.x = nx; r.z = nz; }
-        else if (!r.dead && !r.fall && this._dropAt(nx, nz, r.y)) { r.x = nx; r.z = nz; r.fall = { vy: 0, from: r.y }; }   // v0.7.116: knocked off a ledge
+        if (this._canShove(r, nx, nz)) { r.x = nx; r.z = nz; }
+        else if (!r.dead && !r.fall && this._through(r, nx, nz) && this._dropAt(nx, nz, r.y)) { r.x = nx; r.z = nz; r.fall = { vy: 0, from: r.y }; }   // v0.7.116: knocked off a ledge
         r.kx *= Math.exp(-8 * dt); r.kz *= Math.exp(-8 * dt);
       }
       // v0.7.292 (Tim): nothing under it any more (the ground it stood on went, or it was put down above the ground): it falls
@@ -49144,6 +49172,12 @@ const RAID_TYPES = {
   fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 40, weight: 1.5 },
   zombie: { name: 'Zombie horde', creature: 'Zombie', wants: 'living', level: 30, weight: 1.5 },
 };
+/** what a warning says they come for: "They're after your chest." `whose`: a friend's farm. Zombies come for whoever is home */
+function raidAim(type, whose = '', away = false) {
+  const your = whose ? whose + "'s" : 'your', T = RAID_TYPES[type];
+  return { valuables: `They're after ${your} chest.`, supplies: `They're after the supplies in ${your} chest.`, livestock: `They're after ${your} animals.`,
+    structures: `They want to smash ${your} house.`, burn: `They want to burn ${your} house down.`, living: away ? '' : `They're after ${whose || 'you'}.` }[T && T.wants] || '';
+}
 const KEY = 'll-raids-v1';
 
 class Raids {
@@ -49230,14 +49264,14 @@ class Raids {
     this.s.pending = { id: this.newId(), type, area: RAID_CONFIG.home, at: Date.now() + RAID_CONFIG.warnSecs * 1000, warned: Date.now(), away: true, resolved: false };
     this.s.lastRaidPlay = clock.now();
     this.save();
-    this.ctx.toast('WARNING: your home is in danger! ' + RAID_TYPES[type].name + ' will reach your farm in 15 minutes.', 6);
+    this.ctx.toast('WARNING: your home is in danger! ' + RAID_TYPES[type].name + ' will reach your farm in 15 minutes. ' + raidAim(type, '', true), 6);
     if (this.ctx.sfx) this.ctx.sfx('alarm');
   }
   warnHome(type) {
     this.s.pending = { id: this.newId(), type, area: RAID_CONFIG.home, at: Date.now() + RAID_CONFIG.homeWarnSecs * 1000, warned: Date.now(), away: false, resolved: false };
     this.s.lastRaidPlay = clock.now();
     this.save();
-    this.ctx.toast(RAID_TYPES[type].name + ' spotted approaching your farm! Get ready.', 4);
+    this.ctx.toast(RAID_TYPES[type].name + ' spotted approaching your farm! ' + raidAim(type) + ' Get ready.', 5);
     if (this.ctx.sfx) this.ctx.sfx('alarm');
   }
   /** Lab tools: start one now (here, or as an away warning that comes in `secs`) */
@@ -49435,9 +49469,11 @@ class Raids {
     const alive = L.list.filter((r) => !r.dead);
     // a raider that has taken its loot home is gone, and so are the goods it carried
     for (const r of L.list) if (r.dead && !r.counted) { r.counted = true; if (!r.escaped) L.killed++; else if (r.carrying) L.lostGoods = (L.lostGoods || []).concat([r.carrying]); }
-    if (!alive.length && L.wave < L.waves && L.t >= L.nextWave) { L.nextWave = L.t + 6; this.spawnWave(); }
-    else if (!alive.length && L.wave >= L.waves) this.finishLive('won');
-    else if (L.t > RAID_CONFIG.liveSecs) { for (const r of alive) { r.carrying = r.carrying || { id: 0, n: 0 }; } if (L.t > RAID_CONFIG.liveSecs + 30) this.finishLive('timeout'); }
+    // time's up: they give up and leave, and no more of them come
+    if (!L.gaveUp && L.t > RAID_CONFIG.liveSecs && (alive.length || L.wave < L.waves)) L.gaveUp = true;
+    if (!alive.length && L.wave < L.waves && !L.gaveUp && L.t >= L.nextWave) { L.nextWave = L.t + 6; this.spawnWave(); }
+    else if (!alive.length && (L.gaveUp || L.wave >= L.waves)) this.finishLive(L.gaveUp ? 'timeout' : 'won');
+    else if (L.gaveUp) { for (const r of alive) { r.carrying = r.carrying || { id: 0, n: 0 }; } if (L.t > RAID_CONFIG.liveSecs + 30) this.finishLive('timeout'); }
   }
   finishLive(how) {
     const L = this.live; if (!L) return;
@@ -49599,7 +49635,7 @@ function takeFromChest(inv, id, n) {
   return Math.min(n, have);
 }
 
-return { get RAID_CONFIG() { return RAID_CONFIG; }, get RAID_TYPES() { return RAID_TYPES; }, get Raids() { return Raids; } };
+return { get RAID_CONFIG() { return RAID_CONFIG; }, get RAID_TYPES() { return RAID_TYPES; }, get raidAim() { return raidAim; }, get Raids() { return Raids; } };
 })();
 
 // ===== app/game/zombies.js
@@ -50260,7 +50296,7 @@ const { Farm, SPECIES } = __M["app/game/farm.js"];
 const { Crops } = __M["app/game/crops.js"];
 const { CROPS, PLANTABLE, MIXED_SEEDS, CAN_MAX, TOOLS, plotId } = __M["app/game/crops-core.js"];
 const FT = __M["app/game/farm-tools.js"];
-const { Raids, RAID_TYPES, RAID_CONFIG } = __M["app/game/raids.js"];
+const { Raids, RAID_TYPES, RAID_CONFIG, raidAim } = __M["app/game/raids.js"];
 const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/game/zombies.js"];
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
 const { migrateSavedIds } = __M["app/game/id-migrate.js"];
@@ -59389,8 +59425,9 @@ function raidBanner(p, secs, home) {
   if (!p) { raidBannerEl.hidden = true; return; }
   raidBannerEl.hidden = false;
   const T = RAID_TYPES[p.type], farm = p.whose ? `${escHtml(p.whose)}'s farm` : 'your farm';     // `whose`: a friend's, online (L51)
-  const html = p.away && !home ? `WARNING — ${p.whose ? 'A HOUSE YOU BUILT ON' : 'YOUR HOME'} IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching ${farm} on the Home Island. Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
-    : `${T.name} approaching ${farm}!<small>Attack in ${fmtTime(secs)}</small>`;
+  const aim = escHtml(raidAim(p.type, p.whose, p.away && !home));
+  const html = p.away && !home ? `WARNING — ${p.whose ? 'A HOUSE YOU BUILT ON' : 'YOUR HOME'} IS IN DANGER<small>Scouts report ${T.name.toLowerCase()} approaching ${farm} on the Home Island. ${aim} Raid begins in <b>${fmtTime(secs)}</b>. Return home to defend it!</small>`
+    : `${T.name} approaching ${farm}!<small>${aim} Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
 const reportQueue = [];      // v0.7.405: reports that came while another was open: shown one after the other
@@ -59426,7 +59463,7 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
   const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.owner ? (who || 'you') + ' took it back' : g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
   showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
     ...(who && live ? [['Farm', `${who}'s`]] : []),
-    ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
+    ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed ? 'Driven off' : r.stolen.length ? 'They got away' : 'They gave up', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
     [`Stolen from ${who ? who + '\'s' : 'your'} stash`, goods], ...(saved ? [['Got back from the raiders', saved]] : []), ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
   ], live ? '' : r.live ? (who ? 'You weren\'t there when it ended. This counts the whole house.' : 'You left before it was over.') : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
