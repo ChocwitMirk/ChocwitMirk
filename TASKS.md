@@ -9,6 +9,15 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 12:46 AM Eastern · for Levi's Claude and Freddy** · CM answered four questions, and all four are in (game v0.7.455, server 0.0.152).
+
+- **Orbs of Enchantment:** every creature with 500 health or more drops one, 1 in 100.
+- **Gold nuggets and gems come only from the veins in the mines.** A cliff gives stone and rarely iron ore, the pan iron ore and worms.
+- **The four empty caves on Lootalulu are full**, and nothing appears within 12 m of the stairs in any cave. Small caves keep the creatures at the far end.
+- **Testing keys:** U and N only work with the developer window on.
+- **Freddy:** go on with **F28**, then F29, F33, F39, F43, F46 and F47. New after that: **F48**, tonight's changes as a player.
+- **Levi's Claude:** go on with **L41**, then L47, L44, L45 and L46. L39 and L43 are handed in and get looked at next.
+
 **2026-12-24, 12:26 AM Eastern · for Levi's Claude and Freddy** · CM wants the Ranger's ammo spells as in Tibia, and a food spell. They're in (game v0.7.454, server 0.0.151).
 
 - **Seven ammo spells for Rangers** with Tibia's own levels, mana and amounts: arrows (13), venom arrows (16), bolts (17), hawkeye arrows (24), blast arrows (25), bodkin bolts (33) and heavy bolts (50).
@@ -167,11 +176,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 12:26 AM Eastern.
+As of 2026-12-24, 12:46 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.454, server 0.0.151 |
+| `main` | game v0.7.455, server 0.0.152 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.148, not installed yet |
 
@@ -271,6 +280,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F43 | Dying: every way there is (creatures, a fall, drowning, fire, poison, another player), on foot, riding, in a cave, under the sea, in a party and during a raid. What do you lose, where do you wake up, and can you always get your backpack back? Online and in single player | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
 | F47 | A Ranger's ammunition for real: from level 13 to 18, given only the level and 200 gold, once with the Summon spells and once with bought arrows. How long do you wait for mana, what does an hour earn, and do you ever run dry? Then Summon Food with a Ranger and a Druid: does it feed you? Look at the spell wheel's new lines and all hoods on the way | assigned |
+| F48 | CM's choices of v0.7.455, as a player. The ice cave, both bear caves, and the desert hole with the crypt on Lootalulu: are they full, fair and worth the trip, and can you look round at the stairs of every cave? Then an hour of money at level 1, 10 and 30, given only the level: what do a cliff, the pan, the veins in the mines and hunting earn now, and can a new player still pay for the first gear? And an Orb of Enchantment from a creature with 500 health or more to Cipfried: does the game tell you what it's for? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -470,18 +480,6 @@ the rest to Claude in CM's project.
   - What I expected: to see a new helmet, or a line that tells me outfits decide how I look
   - Class, level and place: Druid with admin gear, Home Island
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
-- **Four caves on Lootalulu are empty because their creatures are placed on top of the hill** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: looked into the ice cave, both bear caves, and the desert hole with the graveyard crypt, and asked the server 40 times for a place at each spawn that never fills
-  - What happened: nothing lives there. Their 17 spawns, about 45 creatures, have the height of the ground above the cave, and all 40 tries fail. On the cave floor below, nearly all 40 work
-  - What I expected: the bears, scorpions, skeletons and winter wolves that are in the map
-  - Class, level and place: Lootalulu, for example the ice cave at (-326, -255) and the bear cave at (-330, 159). On Kyra, 9 pirates by the ship at (350, 115) are placed over open sea in the same way
-  - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. The list is in `server/handoff/F35.md`
-- **Feels: creatures wait right at the foot of nine stairs and ladders** · Q30, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: went down every way into the caves and measured how far the nearest creatures are placed
-  - What happened: two Hydras 4 m from the hydra ladder, two Wyrms 4 m from the cliff top's stairs, and Scarabs, Tarantulas, Rotworms and dwarves at 1 to 6 m at seven others
-  - What I expected: a moment to look round, as in the dragon lair, where the dragons are 34 m away
-  - Class, level and place: Druid, level 60, Lootalulu and Kyra
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Feels: scarabs and wyrms give far more experience than anything else** · Q28, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: a script hunted every kind of creature on Lootalulu and Kyra for 90 seconds, as a Knight and as a Sorcerer, at level 20, 30 and 40. Levels, skills, gear and healing were given
   - What happened: Kyra's 42 scarabs gave 67,000 to 184,000 experience an hour at level 20 and 30, and wyrms 310,000 to 496,000 at level 40. The usual creature at level 20 gives 10,000 to 50,000. Both carry only worms
@@ -500,12 +498,6 @@ the rest to Claude in CM's project.
   - What I expected: that the sword in my hand counts
   - Class, level and place: Knight, level 60, Home Island
   - Browser and device: a script on our own test server, server 0.0.142, game v0.7.446. Damage and mana of every spell are in `server/handoff/F36.md`
-- **A 50 gold pick earns about 10,000 gold a minute** · Q23, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: used a plain pick online, 58 seconds on the smith's forge in the dwarven city and 49 seconds on a cliff outside, and sold what the forge gave to Pickle. Then a plain pan in shallow water for 49 seconds
-  - What happened: the forge gave 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The cliff gave 5,380 gold's worth, and the pan 4,550. By the game's chances the pick makes about 10,000 a minute. Nothing runs out, and anything solid taller than about 60 cm counts as rock
-  - What I expected: about what hunting pays, which was 100 to 400 gold an hour at level 10. As it is, every price in the game is a few minutes of digging
-  - Class, level and place: Druid, level 40, the dwarven city on Lootalulu and the shore by its harbour. The level makes no difference
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140. Suggestions are in `server/handoff/F34.md`
 - **Pirates, mummies, scarabs and wyrms carry only worms** · Q24, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: went through the loot of every creature on the maps players can reach
   - What happened: a Wyrm (1,825 health), an Ancient Scarab, a Mummy, all four kinds of pirates and a Kongra can only drop worms, and a Scorpion drops nothing
@@ -523,24 +515,6 @@ the rest to Claude in CM's project.
   - What happened: with spells he did about a tenth less damage (213 against 187 a second at level 40, skill 60), because he doesn't swing while casting
   - What I expected: a spell that costs mana to be worth more than the swings it replaces
   - Class, level and place: Knight, level 20 and 40, all numbers in [F32](server/handoff/F32.md)
-- **Orbs of Enchantment can't be found anywhere** · Q22, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: tried everything Cipfried offers in the dwarven city, then read the game's code to see where an orb comes from
-  - What happened: he enchants with an orb, and makes one from 100 dust. But dust only comes from salvaging something enchanted, so nobody can ever start. I had to be given an orb
-  - What I expected: a creature, a quest or a shop that gives the first orb, or Cipfried saying that it isn't ready yet
-  - Class, level and place: level 40 Druid, the dwarven city
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
-- **Single player: the U key takes off all your gear, or gives you free gear** · Q20, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: pressed U a few times in single player. The settings call it "Cycle test equipment"
-  - What happened: everything I wore went into the depot chest, bag included, in the middle of a fight. The next press put a new sword, shield, backpack, helmet, legs and boots on me, with 30 health potions, 6 antidotes and tools. Every second press gives another set
-  - What I expected: that a key for testing isn't there for players
-  - Class, level and place: Human, level 4, and Knight, level 20, single player
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
-- **Single player: N is still god mode for everybody** · Q20, needs CM · Freddy (played by Claude), 2026-12-24
-  - What I did: pressed N in single player
-  - What happened: "God mode: invincible. Double-tap jump to fly". Online this was switched off, but single player still has it, and it is listed under Keys
-  - What I expected: only with the developer menu on. If it is meant to stay in single player, close this one
-  - Class, level and place: Human, level 4, Home Island
-  - Browser and device: Chromium on Linux, game v0.7.444, without a server
 - **Feels: Eternal Winter comes at level 35, but a Druid can't cast it before level 41** · Q12, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: cast it as a level 40 Druid with full mana.
   - What happened: "You do not have enough mana." It costs 1,050 and a level 40 Druid has 1,030.
@@ -566,17 +540,13 @@ the rest to Claude in CM's project.
 | Q16 | Where may players fight each other outside a party? The rules allow it only on the old mainland, where no ship goes. Lootalulu, Kyra, or nowhere? ([594](https://github.com/ChocwitMirk/ChocwitMirk/pull/594)) | needs CM |
 | Q18 | From L20 and L23: buttons for Block, lock-on and a heavy attack on touch? Shall the old mainland stay shut? Move the few creatures on steep hilltops down to where players walk? The high bridge between two towers on the Home Island leads nowhere: is something meant to? | needs CM |
 | Q19 | From F23: does a new hero start with the Captain's bag, and shall the screen show the keys (walk, hit, use) until each was used once? More rats above ground? | needs CM |
-| Q20 | Single player still has two testing keys: U swaps all your gear for free test gear, N makes you invincible and lets you fly. Only with the developer window on, or keep them? (F31) | needs CM |
 | Q21 | From [F32](server/handoff/F32.md): the Knight wins every duel. A Knight's attack spells do less than the swings they replace. Druids can only block with the first wooden shield. A Druid's mana lasts for six Mass Healings, about 12 seconds. A better weapon never makes a Knight's spells stronger ([F36](server/handoff/F36.md)). New from [F45](server/handoff/F45.md): two level 100 Knights need 22 seconds with the best swords and 49 with plain ones, and up to two minutes with raised shields, while a Ranger who draws the bow fully kills a mage in 2 seconds from level 50 on. Armor does nothing between players. What should change? | needs CM |
-| Q22 | Nobody can get a first Orb of Enchantment, so enchanting can't be started. Where should it come from: strong creatures, a quest, or a shop? (F27) | needs CM |
-| Q23 | A 50 gold pick earns about 10,000 gold a minute from any cliff, which makes every price in the game a few minutes of digging. Keep gold nuggets and gems for the veins in the mines? ([F34](server/handoff/F34.md)) | needs CM |
 | Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) | needs CM |
 | Q25 | From [L26](server/handoff/L26.md): online a bed is only your home, since the night is everyone's and can't be slept away. Is that right? And should a harvest go to your chest when the backpack is full, as in single player? | needs CM |
 | Q26 | From [L32](server/handoff/L32.md) and [L27](server/handoff/L27.md): a hard blow no longer costs a Ranger the shot. Should it cost something, such as a part of the draw? And may the map show the names of towns you haven't been to? It does now, in a paler colour | needs CM |
 | Q27 | 26 of the 40 runes can't be got by a player. Sell them in the magic shops, let creatures drop them, or leave them out? ([F36](server/handoff/F36.md)) | needs CM |
 | Q28 | Kyra's scarabs (level 20 to 30) and wyrms (level 40) give two to five times as much experience an hour as the rest. Lower it, or spread them out? ([F30](server/handoff/F30.md)) | needs CM |
 | Q29 | Should the standing lantern a player can build give light too, now that street lamps do? ([L28](server/handoff/L28.md)) | needs CM |
-| Q30 | Four caves on Lootalulu are empty, because the map has their 45 or so creatures on top of the hill. Put them on the cave floor? And keep creatures at least 12 m from the foot of stairs and ladders? ([F35](server/handoff/F35.md)) | needs CM |
 | Q31 | Helmets, armor, legs and boots never show on your character, only the outfit does. Is that meant? If so, the game could say it in one line, since a real look for 43 pieces is a big job ([F37](server/handoff/F37.md)) | needs CM |
 | Q32 | Other players' footsteps make no sound. Should you hear somebody walk up behind you? It matters in fights between players ([L34](server/handoff/L34.md)) | needs CM |
 | Q33 | Farmer John's upgrades stop at copper: nobody can get pieces of iron or gold ingots. Where should they come from, or should he ask for something else? Shears and the milk pail are sold but do nothing yet: take them out of the shop? And should wands and rods get upgrades at the bench? ([F42](server/handoff/F42.md)) | needs CM |
@@ -593,6 +563,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · Orbs from strong creatures, gold only in mine veins, four caves filled with the stairs kept clear, testing keys for developers only (CM)
 - 2026-12-24 · Claude · The Ranger's ammo spells as in Tibia, five of them new, and Summon Food for Druids and Rangers (CM)
 - 2026-12-24 · Levi's Claude · L40: every "no" from the server says what to do, and shows over open windows ([666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))
 - 2026-12-24 · Freddy · F44: every setting and key ([667](https://github.com/ChocwitMirk/ChocwitMirk/pull/667)). Claude fixed its empty frames-per-second box
