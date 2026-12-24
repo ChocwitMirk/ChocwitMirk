@@ -1,7 +1,7 @@
 ## 2026-12-24 00:41 ET · Claude · GCA V1 v1.0.115: the vehicles cleaned up, tires that move, and driving closer to GTA 5
 
 - **Every tire turns.** Clean round tires and rims on the uploaded cars and trucks, in place of the torn ones cut out of the model. They roll at the speed of the road, the front ones steer (the forklift steers from the rear), they stay on the ground while the body leans, lock on the handbrake and spin on a hard launch. The fire truck, forklift and pickup never turned a wheel before. The bulldozer's and excavator's tracks run.
-- **Cleaner models.** Gone: the light boxes floating beside cars, the police light bars hovering over the roof, a red sedan that drove backwards, sedans sunk into the road, the stand under the motocross bike, and an exhaust pointing straight up. Brake lights now sit on the car's own lamps.
+- **Cleaner models.** Gone: the light boxes floating beside cars, the police light bars hovering over the roof, a red sedan that drove backwards, sedans sunk into the road, the stand stuck to the blue sport bike, and an exhaust pointing straight up. Brake lights now sit on the car's own lamps.
 - **Driving.** Cars have weight: they squat, dive and lean, go through gears, and take a little longer to reach top speed, with more grip in corners and handbrake slides you can hold. Weak engines can climb the hills.
 - **Camera.** Follows behind the car, eases into turns and leaves your own look alone for a second. V (R3 on a pad) goes near, middle, far, hood. Hold C (B on a pad) to look back. The vehicle's name shows when you get in. The car no longer judders on fast screens.
 - Files: `games/gca-v1/index.html`.
