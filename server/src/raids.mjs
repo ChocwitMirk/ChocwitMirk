@@ -45,6 +45,11 @@ function buildFacade(ctx, session) {
     },
     damage: (p, dmg, how) => ctx.buildings.damage(HOME, p.id, dmg, how),
     ignite: (p) => ctx.buildings.ignite(HOME, p.id),
+    // L82: signing off ends the raid, and its fires with it, also where they spread to: what stands near the house
+    quench() {
+      const house = states.get(session)?.house?.pieces.map(([p]) => p) || mine(), all = ctx.buildings.pieces(HOME).filter((p) => p.fire);
+      ctx.buildings.quench(HOME, all.filter((p) => house.some((q) => flat(q, p.x, p.z) < 12)));
+    },
     damageSaved(area, id, dmg, how) {
       const before = (ctx.buildings.pieces(area) || []).find((p) => p.id === id);
       if (!before) return null;
@@ -233,6 +238,16 @@ function stateOf(ctx, session) {
       if (saved.length) L.saved = saved;
     }
     return Raids.prototype.finishLive.call(raid, how);
+  };
+  // L82: worked out without you, the report counts what fell with a smashed piece too, such as the door in its doorframe
+  raid.resolveOffscreen = (pend) => {
+    const rep = Raids.prototype.resolveOffscreen.call(raid, pend);
+    if (rep && S.house) {
+      const hurt = S.house.pieces.filter(([p, h]) => !p.gone && (p.hurt || 0) > h).length;
+      rep.destroyed = Math.max(rep.destroyed, S.house.pieces.filter(([p]) => p.gone).length);
+      rep.burned = Math.min(rep.burned, hurt); rep.damaged = hurt - rep.burned;
+    }
+    return rep;
   };
   // stealing takes from the chest: inside a change(), and the goods stay on the raider (not as loot until it dies)
   const steal = Raids.prototype.steal;

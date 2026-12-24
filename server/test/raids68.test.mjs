@@ -6,12 +6,13 @@ import { loadGameModules } from '../shared/game-modules.mjs';
 
 const game = loadGameModules().modules, { Raids, RAID_TYPES } = game['app/game/raids.js'];
 
-function raid(pieces) {
+let quenched = 0;
+function raid(pieces, saved = pieces) {
   const R = Object.create(Raids.prototype), toasts = [], reports = [];
   R.s = { reports: [], done: [], pending: null };
   R.save = () => {};
   R.ctx = { area: () => 'island', toast: (m) => toasts.push(m), report: (r) => reports.push(r), level: () => 20, player: () => ({ x: 0, z: 0 }),
-    build: { get pieces() { return pieces; }, savedPieces: () => pieces }, farm: { animals: [], summary: () => ({ animals: [] }) }, stash: () => null,
+    build: { get pieces() { return pieces; }, savedPieces: () => saved, quench: () => { quenched++; } }, farm: { animals: [], summary: () => ({ animals: [] }) }, stash: () => null,
     inv: { data: { chest: [] }, chestCount: () => 1 } };
   return { R, toasts, reports };
 }
@@ -29,12 +30,28 @@ test('raids: the report counts what burnt down after the raider had gone, and wh
 });
 
 test('raids: leaving the island, the count isn\'t taken from another area\'s buildings', () => {
-  const pieces = [{ id: 1, hp: 250 }], { R } = raid(pieces);
+  const pieces = [{ id: 1, hp: 250 }, { id: 2, hp: 250 }], { R } = raid(pieces, [...pieces]);
   R.startLive('fire', 'r2');
   R.ctx.area = () => 'rookgaard';
   pieces.length = 0;
   const rep = R.finishLive('left');
   assert.equal(rep.destroyed, 0);
+  assert.equal(quenched, 1, 'the fires go out with the raid you leave (L82)');
+});
+
+test('raids: single player: what fell before you left counts, and what comes down when you get home; closing the game puts the fires out (L82)', () => {
+  const pieces = [{ id: 1, hp: 250 }, { id: 2, hp: 250 }], { R, reports } = raid([...pieces], [pieces[1]]);
+  R.startLive('giant', 'r3');
+  R.ctx.area = () => 'rookgaard';
+  assert.equal(R.finishLive('left').destroyed, 1);
+  R.s.reports = [{ id: 'away', unseen: true, live: false, destroyed: 1 }];
+  R.ctx.build.fell = 1;                     // the door came down as the island loaded (Build.attach)
+  R.showUnseen();
+  assert.equal(reports.at(-1).destroyed, 2);
+  R.s.pending = { id: 'r4', resolved: true, live: true }; R._t = 0; R.over = () => false;
+  const n = quenched; R.update(0.1);
+  assert.equal(quenched, n + 1);
+  assert.equal(R.s.pending, null);
 });
 
 test('raids: "wolves"', async () => {

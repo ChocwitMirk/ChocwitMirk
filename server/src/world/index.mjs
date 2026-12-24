@@ -76,13 +76,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   const blocked = (area, x, y, z, opts) => solidAt(get(area).world, x, y, z, opts);
 
   function hidden(area, a, b) {
-    const w = get(area).world, d = [b.x - a.x, b.y - a.y, b.z - a.z], len = Math.hypot(...d);
-    if (len < 1e-3) return false;
-    const u = d.map((v) => v / len);
-    if (w.raycast([a.x, a.y, a.z], u, len) < len - 1e-6) return true;
-    if (w.isUnder && w.isUnder(a.x, a.z, a.y)) return false;             // in a cave the land above is not in the way
-    for (let t = 1; t < len; t++) if (w.terrainHeight(a.x + u[0] * t, a.z + u[2] * t) > a.y + u[1] * t) return true;
-    return false;
+    return game['app/sim/combat-rules.js'].hidden(get(area).world, a, b);   // the page's rule too
   }
 
   function step(area, from, to) {

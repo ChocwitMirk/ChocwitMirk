@@ -8,6 +8,13 @@
 - A collapsing building no longer rebuilds the whole map's collision, and its rubble is 2 meshes where it was up to 61. This helps the bulldozer too.
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Tested headless in Chrome: swings and slams on cars and people, knocking down a downtown building, tilting, grabbing and throwing a car, driving off again, and the touch buttons. Not tested: a match, online play, a real phone or a controller.
+## 2026-12-24 17:06 ET · Freddy, Levi's Claude and Claude · Looting Legends v0.7.489: walls stop magic, and every arrow has its own look
+- Walls, shut doors and cave rock stop wands, rods, attack spells and runes, as they stop arrows. The game says "Something is in the way", and you lose no rune and no mana for a spell. Windows, fences and open doors let them through, and healing works as before. This was Claude's choice: `MAGIC_STOPS_AT_WALLS = false` in the page switches it back. (PR 828)
+- Every one of the 27 arrows and bolts has its own head and feathers, in the backpack, on the string, in the crossbow, in flight and stuck in the ground. (F64, PR 827)
+- Leaving in the middle of a raid puts its fires out. The report counts a door that falls with its doorframe. "Recall all" no longer says that no pet can hear you when they are on their way. Shops and tooltips say how many metres a bow really reaches. (L82, PR 825)
+- The page lets go of everything it no longer needs: dead rats' bones, sacks, shields on the ground and the phoenix stayed in memory before. (L80, PR 797)
+- Checked: all 696 server tests pass, and the page runs without errors with a bow, a crossbow, and a sword and shield in first person. Not tested on a real graphics card or phone.
+- Page and server go together: put both on the server at the same time.
 - Rollback revision: `a3c65c9`
 
 ## GCA V1 v1.0.127: no more freezing
