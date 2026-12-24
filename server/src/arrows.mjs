@@ -43,11 +43,13 @@ export function stoneReached(ctx, session, id, r) {
   return Math.random() < STONES_KEPT ? lie(ctx, session, id, beside(r, 0.3 + Math.random() * 0.5), r.y) : null;
 }
 
-/** nothing between you and r that stops a shot: straight at its middle, its top or its sides, or over a low wall in an arc */
+/** nothing between you and r that stops a shot: straight at its middle, its top or its sides, or over a low wall in an arc. TOP: the page lets
+ *  an arrow hit that far over its head (updateArrows), which is all you see of what stands close below your rock (L79) */
+const TOP = 0.1;
 export function clearShot(ctx, session, r) {
   const P = session.pos, a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || 0.6, d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
   const free = (p, q) => !ctx.world.hidden(session.area, p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
-  if (free(a, at(0, h * 0.6)) || free(a, at(0, h)) || free(a, at(w, h * 0.6)) || free(a, at(-w, h * 0.6))) return true;
+  if (free(a, at(0, h * 0.6)) || free(a, at(0, h)) || free(a, at(0, h + TOP)) || free(a, at(w, h * 0.6)) || free(a, at(-w, h * 0.6))) return true;
   const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
   return free(a, top) && free(top, at(0, h));
 }
