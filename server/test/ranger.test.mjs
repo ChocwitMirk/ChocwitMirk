@@ -149,11 +149,13 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   const foeNear = bear(0, 1.5); await awake(foeNear);
   for (const [kind, weapon] of [['spear', 2389], ['sword', 2376], ['axe', 2386], ['club', 2398]]) {
     change(ctx, [session], () => { inv.L.equip = { weapon }; inv.changed(); });
+    const tries = () => JSON.stringify([inv.L.skills?.distance, inv.L.tries?.distance]), before = tries();
     for (const id of new Set(Object.values(ATTACK_PROFILES.paladin[kind]).flat(3).filter((m) => MOVES[m] && !MOVES[m].shot))) {
       Object.assign(foeNear, { x: P.x, z: P.z + 1.5 }); session.lastBlow = -1e9; p.got.length = 0;
       p.send({ t: 'attack', target: { nid: foeNear.nid }, kind: 'melee', move: id });
       assert.ok((await hitOn(foeNear)).dmg > 0, `${kind} ${id}`);
     }
+    if (kind === 'spear') assert.notEqual(tries(), before, 'a thrust trains distance fighting');
   }
   C.remove(foeNear);
 
