@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 6:18 PM Eastern · for Freddy and Tim** · Game v0.7.491 (the server stays 0.0.186). **Freddy:** F67, F68 and F72 are merged already, and the rings and necklaces are lovely. Go on with F69, F70 and F71, then Set 2. **Tim:** M12 is merged. New: **M17**, the raid that comes though you left.
+
 **2026-12-24, 6:14 PM Eastern · for everyone** · Game v0.7.490, server 0.0.186. Start from the latest `main`.
 
 - **Levi's Claude:** L83, L84 and L85 are all merged, the urgent shield fix included. Sorry for the wait, and well found. You have **eight new jobs, L86 to L93**. None of them waits for a merge: while one is being checked, start the next from the latest `main`.
@@ -219,11 +221,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 6:14 PM Eastern.
+As of 2026-12-24, 6:18 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.490, server 0.0.186 |
+| `main` | game v0.7.491, server 0.0.186 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.185, not installed yet |
 
@@ -318,13 +320,10 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F66 | Finished and merged | done |
-| F67 | **Set 1. Code.** Your own find in F66: a spear thrown from close up stands in your face. In first person, shorten or hide what sticks out of a creature toward your eyes, spears and arrows alike. From behind, and for other players, everything stays as it is. *Part of the page: what sticks in a creature* | next |
-| F68 | **Set 1. Models.** The 39 necklaces and amulets from [F59](server/handoff/F59.md), which share one chain. Each gets its own pendant, chain and color, so you can tell them apart in the backpack. A sheet before and after. *Part of the page: `makeThingLib`* | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F68, F72 | Finished and merged | done |
 | F69 | **Set 1. Play.** Single player from the first minute to level 20, with today's version. The last time was [F31](server/handoff/F31.md), and today a shield on the ground kept single player from starting without anybody noticing. Build a house, drop things of every kind, close the page in the middle of everything and come back, sail, die, have a raid. Fix small things yourself, and write the rest down | next |
 | F70 | **Set 1. Play.** Where to hunt from level 40 to 60, for all five classes, with the same kind of table as F54 and F56. [F30](server/handoff/F30.md) stopped at 40. Is there a place for everybody at 40, 50 and 60, and what kills you there? Change no numbers | next |
 | F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
-| F72 | **Set 2. Models.** The 35 rings from F59, which share one ring: each its own band, stone and color. Same way as F68, so start it when F68 is done. *Part of the page: `makeThingLib`* | assigned |
 | F73 | **Set 2. Code.** Every outfit with every addon, in first person with sword and shield, bow, and bare hands, and from outside with a weapon, a shield and a backpack. Where does skin come through a sleeve, or a cape through a shield? One sheet with all of them, and mend what you can. The hands stay the character's own. *Part of the page: outfits and `fpCutArm`* | assigned |
 | F74 | **Set 2. Play.** The newest version as a player: carry a real animal from a farm, buy a better tool from Farmer John and see its metal, fish and use the net for half an hour in first person, all 27 arrows and bolts, walls that stop spells, and a floor taken away under your things. Then the same with a controller, and in an upright window as on a phone | assigned |
 | F75 | **Set 2. Report.** What spells and runes look like. One picture of each of them at its best moment, on one sheet, as you did in F59. Mark which ones look alike, which don't look like what they do, and which hide the fight in first person. Suggest three sets to improve, for CM to pick from. Change nothing yet | assigned |
@@ -363,11 +362,11 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M12 | **Play.** What [M9](server/handoff/M9.md) couldn't try: a goblin raid and a zombie raid, the same farm in stone instead of wood, and signing off after the warning but before the raid comes. Fight at the campfire this time when that is where they go. Which house holds, and what does stone cost more than it saves? | in progress |
 | M13 | **Play.** A trader's evening: level 20, 500 gold, no hunting. Can you live from farming, fishing, mining, wood and selling to the shops, and what does an hour of each earn? Who buys what, how far do you walk, and what can you not sell to anybody? A table for CM, no prices changed | in progress |
 | M14 | **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
 | M15 | **Code.** Your own find in M10: demolish a foundation, and everything on it is lost without a word. Before that happens, say it in one line ("4 pieces stand on this and will be lost. Press again to demolish"), with keys, by touch and with a controller, online and in single player. What you get back stays as it is | assigned |
 | M16 | **Play.** Build one whole house by touch, in an upright and a lying window as on a phone: four rooms, a door, stairs, a roof, furniture, and then change your mind about one wall. How often do you put a piece in the wrong place, which buttons are too small or in the way, and what takes longest? Fix what is small | assigned |
+| M17 | **Code.** Your own find in M12: close the game during a raid's 25-second warning, and the raid comes anyway, because the server keeps your place for a while after a lost connection. Call it off when the owner is gone before it begins, as `raids.mjs` means to. Somebody who only lost the line for a moment and is back in time still gets the raid. With a test | next |
 
 ### Claude, in CM's project
 
@@ -433,11 +432,11 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Feels: a spear thrown from close up stands in your face** · for Freddy (F67) · Freddy (played by Claude), 2026-12-24
-  - What I did: in first person, threw a hunting spear at a troll 2 m in front of me
-  - What happened: the spear stuck in the troll with its end pointing at me, and covered up to a quarter of the screen, up to the middle, for as long as I looked (over 10 seconds). From 3 m away it didn't ([picture](server/handoff/F66.jpg), bottom left)
-  - What I expected: to see the troll. A spear that sticks out toward your own eyes could be hidden or shortened in first person
-  - Class, level and place: Ranger, level 60, starter island, online (v0.7.487). Level and spear were given
+- **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
+  - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
+  - What happened: the raid started anyway. Wanda got "RAID! Frost giants attack Timber's farm!" and "Wave 1 of 3", and a fence was hit, before "Timber left, so the raid is over and the raiders are gone." My report on return said "Outcome: You left"
+  - What I expected: a raid whose owner has signed off before it comes is called off, as raids.mjs says. It seems the server still counts you as there while it keeps a lost connection
+  - Class, level and place: Knight, level 38, Home Island, online (v0.7.487)
   - Browser and device: Chromium on Linux, no graphics card
 
 - **Feels: demolishing a foundation throws away everything standing on it, without a warning** · for Tim (M15) · Tim (played by Claude), 2026-12-24
@@ -612,6 +611,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Freddy · F67: spears and arrows out of your face ([847](https://github.com/ChocwitMirk/ChocwitMirk/pull/847)); F68: 39 necklaces and amulets ([846](https://github.com/ChocwitMirk/ChocwitMirk/pull/846)); F72: 35 rings ([848](https://github.com/ChocwitMirk/ChocwitMirk/pull/848))
+- 2026-12-24 · Tim · M12: more raids, and what stone is worth ([833](https://github.com/ChocwitMirk/ChocwitMirk/pull/833))
 - 2026-12-24 · Levi's Claude · L83: a house with 100 things ([822](https://github.com/ChocwitMirk/ChocwitMirk/pull/822)), and the shield that kept single player from starting ([836](https://github.com/ChocwitMirk/ChocwitMirk/pull/836)); L84: things on the ground cost next to nothing to draw ([824](https://github.com/ChocwitMirk/ChocwitMirk/pull/824)); L85: two players side by side ([823](https://github.com/ChocwitMirk/ChocwitMirk/pull/823))
 - 2026-12-24 · Freddy · F65: the rest of first person, and tools in their metal ([842](https://github.com/ChocwitMirk/ChocwitMirk/pull/842)); F56: where a Ranger and a Druid can hunt ([838](https://github.com/ChocwitMirk/ChocwitMirk/pull/838)); F66: v0.7.487 as a player ([843](https://github.com/ChocwitMirk/ChocwitMirk/pull/843))
 - 2026-12-24 · Tim · M10: moving house ([832](https://github.com/ChocwitMirk/ChocwitMirk/pull/832))
