@@ -125,7 +125,7 @@ class PlushBuilder {
       const a = geo.attributes.position, n = geo.attributes.normal, B = bone.bind;
       for (let i = 0; i < a.count; i++) {
         const k = v0 + i; v.fromBufferAttribute(a, i);
-        const col = typeof o.c === 'function' ? o.c(v) : o.c ?? 0xffffff; _c.set(col);
+        const col = typeof o.c === 'function' ? o.c(v) : o.c ?? 0xffffff; _c.set(o.f && this.tone ? this.tone(col) : col);
         P[k * 3] = v.x + B.x; P[k * 3 + 1] = v.y + B.y; P[k * 3 + 2] = v.z + B.z;
         N[k * 3] = n.getX(i); N[k * 3 + 1] = n.getY(i); N[k * 3 + 2] = n.getZ(i);
         C[k * 3] = _c.r; C[k * 3 + 1] = _c.g; C[k * 3 + 2] = _c.b;
@@ -149,10 +149,10 @@ const shade = (hex, k) => { const c = new THREE.Color(hex); k < 1 ? c.multiplySc
 // ---- the stuffed animals ----
 const BASE_BODY = { leg: .56, torso: .66, tw: .33, td: .29, head: .4, arm: .56, ar: .115, lr: .14, hand: .15, foot: .17, sh: .3, hip: .17, fur: .05, scale: 1 };
 
-function buildPlush(def, accent, alt, shells) {
-  const b = new PlushBuilder(), S = { ...BASE_BODY, ...def.body, snout: def.snout || 0 };
+function buildPlush(def, accent, alt, shells, c = 0) { // c: 0 for the usual clothes, or the number of an outfit in outfits.js
+  const fit = c ? OUTFITS[def.id][c - 1] : null, b = new PlushBuilder(), S = { ...BASE_BODY, ...def.body, ...fit?.body, snout: def.snout || 0 }; b.tone = fit?.tone && (h => fit.tone(h, alt));
   const tint = h => { if (!alt) return h; const c = new THREE.Color(h), k = {}; c.getHSL(k); c.setHSL((k.h + .42) % 1, k.s, k.l * .82 + (k.s < .15 ? .06 : 0)); return c.getHex(); };
-  const col = {}; for (const k in def.col) col[k] = tint(def.col[k]);
+  const col = {}, raw = { ...def.col, ...fit?.col }; for (const k in raw) col[k] = tint(raw[k]);
   const A = alt ? tint(accent) : accent, AD = shade(A, .45);
   // skeleton
   b.bone('root', null, [0, 0, 0]);
@@ -163,10 +163,12 @@ function buildPlush(def, accent, alt, shells) {
     b.bone('arm' + n, 'chest', [x * S.sh, S.torso * .4, 0]); b.bone('fore' + n, 'arm' + n, [0, -S.arm / 2, 0]);
     b.bone('leg' + n, 'hips', [x * S.hip, 0, 0]); b.bone('shin' + n, 'leg' + n, [0, -S.leg / 2, 0]);
   }
-  const main = col.main, belly = col.belly ?? main, limbC = col.limb ?? main, pawC = col.paw ?? limbC, F = S.fur;
+  b.wing = def.wing; b.bareLegs = !!def.bareLegs; const main = col.main, belly = col.belly ?? main, limbC = col.limb ?? main, pawC = col.paw ?? limbC, F = S.fur;
+  if (def.arms4) for (const [n, x] of [['L', 1], ['R', -1]]) { b.bone('arm2' + n, 'chest', [x * S.sh * .9, S.torso * .06, .05]); b.bone('fore2' + n, 'arm2' + n, [0, -S.arm * .45, 0]); }
+  if (def.weapon) b.bone('weapon', 'foreR', [0, -S.arm * .5 - S.hand * .3, .01]);
   // torso: a pear with a stitched belly
   const tc = S.torso * .43, th = S.torso * .6;
-  const bodyCol = def.paint ? v => def.paint(v, 'body', col) : v => (v.z > 0 && (v.x / (S.tw * .66)) ** 2 + ((v.y - tc * .85) / (th * .7)) ** 2 < 1) ? belly : main;
+  const paint = fit?.paint || def.paint, bodyCol = paint ? v => paint(v, 'body', col) : v => (v.z > 0 && (v.x / (S.tw * .66)) ** 2 + ((v.y - tc * .85) / (th * .7)) ** 2 < 1) ? belly : main;
   b.add('fur', G3.sph(44, 34), 'hips', {
     warp: v => { const k = 1 - .22 * sstep(-.3, 1, v.y) + .06 * Math.sin((v.y + 1) * 1.4); v.x *= S.tw * k; v.z *= S.td * k; v.y = v.y * th + tc; },
     c: bodyCol, f: F, w: v => ['chest', sstep(S.torso * .12, S.torso * .5, v.y)]
@@ -181,13 +183,18 @@ function buildPlush(def, accent, alt, shells) {
       b.add('fur', G3.limb(S.arm, S.ar * 1.1, S.ar * .8, .06), 'arm' + n, { s: [.72, 1, 1.35], c: limbC, f: F, w: v => ['fore' + n, sstep(-S.arm * .36, -S.arm * .64, v.y)] });
       if (def.wing === 'feather') for (let i = 0; i < 4; i++) b.add('fur', G3.leaf(), 'fore' + n, { p: [0, -S.arm * .28 - i * .02, -.06 + i * .055], r: [180 - 24 + i * 15, 0, 0], s: [.16, .27, .5], c: i % 2 ? pawC : shade(pawC, .8), f: F * .5 });
     } else {
-      b.add('fur', G3.limb(S.arm, S.ar, S.ar * .95), 'arm' + n, { c: def.paint ? v => def.paint(v, 'arm' + n, col) : limbC, f: F, w: v => ['fore' + n, sstep(-S.arm * .36, -S.arm * .64, v.y)] });
+      b.add('fur', G3.limb(S.arm, S.ar, S.ar * .95), 'arm' + n, { c: paint ? v => paint(v, 'arm' + n, col) : limbC, f: F, w: v => ['fore' + n, sstep(-S.arm * .36, -S.arm * .64, v.y)] });
       b.add('fur', G3.sph(20, 14), 'fore' + n, { p: [0, -S.arm * .5 - S.hand * .3, .01], s: [S.hand, S.hand * 1.05, S.hand * 1.08], c: pawC, f: F * .8 });
       b.add('fur', G3.sph(10, 8), 'fore' + n, { p: [-x * S.hand * .3, -S.arm * .5 - S.hand * .15, S.hand * .95], s: S.hand * .42, c: pawC, f: F * .6 });
       if (col.claw) for (let i = -1; i < 2; i++) b.add('shine', G3.cone(8, 2), 'fore' + n, { p: [i * S.hand * .5, -S.arm * .5 - S.hand * 1.35, S.hand * .3], r: [180, 0, 0], s: [.028, .1, .028], c: col.claw });
     }
+    if (def.arms4) { // the second pair
+      const L = S.arm * .9, h = S.hand * .92, r = S.ar * .9;
+      b.add('fur', G3.limb(L, r, r * .95), 'arm2' + n, { c: limbC, f: F, w: v => ['fore2' + n, sstep(-L * .36, -L * .64, v.y)] });
+      b.add('fur', G3.sph(20, 14), 'fore2' + n, { p: [0, -L * .5 - h * .3, .01], s: [h, h * 1.05, h * 1.08], c: pawC, f: F * .8 }); b.add('fur', G3.sph(10, 8), 'fore2' + n, { p: [-x * h * .3, -L * .5 - h * .15, h * .95], s: h * .42, c: pawC, f: F * .6 });
+    }
     const lc = def.bareLegs ?? null, lf = lc ? 'felt' : 'fur';
-    b.add(lf, G3.limb(S.leg, S.lr, S.lr * .92), 'leg' + n, { c: lc ?? (def.paint ? v => def.paint(v, 'leg' + n, col) : limbC), f: lc ? 0 : F, w: v => ['shin' + n, sstep(-S.leg * .36, -S.leg * .64, v.y)] });
+    b.add(lf, G3.limb(S.leg, S.lr, S.lr * .92), 'leg' + n, { c: lc ?? (paint ? v => paint(v, 'leg' + n, col) : limbC), f: lc ? 0 : F, w: v => ['shin' + n, sstep(-S.leg * .36, -S.leg * .64, v.y)] });
     b.add(lf, G3.sph(20, 14), 'shin' + n, { p: [0, -S.leg * .5 + S.foot * .05, S.foot * .55], s: [S.foot * .92, S.foot * .66, S.foot * 1.45], c: lc ?? pawC, f: lc ? 0 : F * .7 });
     if (!lc) for (let i = -1; i < 2; i++) b.add('felt', G3.sph(6, 5), 'shin' + n, { p: [i * S.foot * .36, -S.leg * .5 + S.foot * .2, S.foot * 1.98 - Math.abs(i) * .02], s: [.008, .045, .012], c: shade(pawC, .3) });
     b.add('felt', G3.sph(12, 8), 'shin' + n, { p: [0, -S.leg * .5 - S.foot * .55, S.foot * .55], s: [S.foot * .6, .02, S.foot * .95], c: col.pad ?? shade(pawC, .6) });
@@ -195,7 +202,7 @@ function buildPlush(def, accent, alt, shells) {
   // head: each species draws its own
   const hr = S.head, hc = hr * .86, he = def.headShape || [1, .95, .95];
   const H = {
-    b, S, col, A, AD, F, hr, hc, skinAt,
+    b, S, col, A, AD, F, hr, hc, he, skinAt, plain: !!fit?.dress, // plain: the outfit brings its own clothes, so the usual ones stay off
     skull: (c = main, o = {}) => b.add('fur', G3.sph(44, 32), 'head', { p: [0, hc, 0], s: [hr * he[0], hr * he[1], hr * he[2]], c, f: F, ...o }),
     at: (yaw, pitch, k = 1) => { const y = yaw * D2R, p = pitch * D2R; return [Math.sin(y) * Math.cos(p) * hr * he[0] * k, hc + Math.sin(p) * hr * he[1] * k, Math.cos(y) * Math.cos(p) * hr * he[2] * k]; },
     eyes(o = {}) {
@@ -230,7 +237,7 @@ function buildPlush(def, accent, alt, shells) {
       }
     }
   };
-  def.parts(H);
+  def.parts(H); H.plain = false; fit?.dress?.(H);
   // finish
   const geo = {}; for (const k in b.L) if (b.L[k].length) geo[k] = b.merge(k);
   return assemblePlush(b, geo, S, shells);
