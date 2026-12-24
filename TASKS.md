@@ -336,6 +336,36 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **On Settler's Isle the Quest Log counts other players' houses and crops as yours** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: cleared the island and lit the lighthouse with a new character, on a server where other players had built there. Opened the Quest Log
+  - What happened: it said "a foundation 1/1, walls 3/3, a door 1/1, a bed or sleeping bag 1/1, crops planted 4/4. All done: tell Hester!" I hadn't built or planted anything. Hester herself said 0 of everything
+  - What I expected: only my own pieces and crops to count, as Hester does. In the game's page, `hqTaskCounts` counts every piece on the island, and the server's `taskCounts` checks the owner
+  - Class, level and place: Knight, level 25, Settler's Isle, online
+  - Browser and device: Chromium on Linux, our own test server, game v0.7.471
+- **If you lose the MIRN ring, you can never get another, and the Quest Log says you still have it** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: finished Professor Nullius's quest, then took the ring away from my character on the server, as if it had been lost. Asked him about it
+  - What happened: "You've got your MIRN ring already. Lost it? Well, I only had the one." The Quest Log goes on saying "MIRN ring: about 48 minutes of wear left"
+  - What I expected: a way to earn a new one, or a log that says it's gone. The answer reads as if it's meant, so this may be a question for CM
+  - Class, level and place: Knight, level 25, dwarven city
+  - Browser and device: as above
+- **Harbourmaster Tobias doesn't know the ship to Kyra** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: Registrar Quill sent me to Tobias to sail to Kyra. I said "sail", "yes" and "kyra"
+  - What happened: "Need a boat? Ask me to sail", then "Settler's Isle? Nobody can find it", then "Yes to what?". He doesn't answer "kyra". The ship at the end of the pier works, but he doesn't say so
+  - What I expected: to be told that the big ship at the end of the pier goes to Kyra
+  - Class, level and place: Knight, level 10, Lootalulu's harbour
+  - Browser and device: as above
+- **Nobody says where Grizzly Adams' creatures live** · feels wrong · Freddy (played by Claude), 2026-12-24
+  - What I did: took his missions on Kyra and asked him "rats", "spiders", "orcs" and "where"
+  - What happened: no answer, and the Quest Log only counts. Orcs (missions 3 and 4) and the demon (mission 6) live only on Lootalulu, and so do nearly all rats and spiders. The Oracle's outfit hunt for 10 orcs has the same gap
+  - What I expected: a hint in the log or from him, such as "orcs camp in the west of the Mainland"
+  - Class, level and place: Knight, level 15 and 25, Rolling Hills on Kyra
+  - Browser and device: as above
+- **Captain Seahorse says "Say yes when you want to sail", but yes doesn't work** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: brought the 3 rats and 5 meat, asked "supplies", then typed "yes"
+  - What happened: "Yes to what? Ask me about something first." Greeting him again, or saying "hunting island", works
+  - What I expected: to sail
+  - Class, level and place: human, level 1, Home Island
+  - Browser and device: as above
 - **Zombies hurt you through closed stone walls** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
   - What I did: stayed in a closed stone house during a zombie raid
   - What happened: their life drain reaches 7 metres and goes through the walls: about 10 health every few seconds. I died twice in five and a half minutes, with the house undamaged
