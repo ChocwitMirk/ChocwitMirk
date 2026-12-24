@@ -58998,13 +58998,13 @@ function raidReport(r, live, whose = '') {      // whose: the friend whose farm 
   for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
   const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
   // what a killed raider had taken: a friend has it, or it was on the body (you get told if a friend takes it later)
-  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
+  const saved = (r.saved || []).map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name} (${g.owner ? (who || 'you') + ' took it back' : g.by ? escHtml(g.by) + ' took it' : 'on the raider\'s body'})`).join(', ');
   showReport(live ? 'RAID OVER' : who ? `${who.toUpperCase()}'S FARM WAS RAIDED` : 'YOUR FARM WAS RAIDED', [
     ...(who && live ? [['Farm', `${who}'s`]] : []),
-    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
+    ['Attackers', r.name], ...(live || r.live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: who ? `${who} left` : 'You left' }[r.outcome] || r.outcome]] : []),
     [`Stolen from ${who ? who + '\'s' : 'your'} stash`, goods], ...(saved ? [['Got back from the raiders', saved]] : []), ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
-  ], live ? '' : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
+  ], live ? '' : r.live ? (who ? 'You weren\'t there when it ended. This counts the whole house.' : 'You left before it was over.') : who ? `${who} wasn't there, so this is what the raiders managed against the house and ${who}'s stash.` : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
 }
 function pvpStatus() {
   const e = pvp.eyes('me');
