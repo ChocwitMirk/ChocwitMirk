@@ -1,3 +1,11 @@
+## 2026-12-24 01:30 ET · Claude and Levi's Claude · Looting Legends v0.7.461: dying is fair now
+- When you die, nothing can hurt you until your screen has cleared and 3 seconds after, online and in single player. Attack another player and you can be hurt again at once. (L48, PR 696)
+- Your things fall to the ground and wash out of lava. In single player your own body gives everything back, the backpack first. The game says correctly what killed you and what you lost, also when you closed it at once. (L48)
+- Battered or burnt furniture keeps its own colours, only darker, and a repair brings its look back. Taking down a piece of a big base no longer makes the game hitch. (L54, PR 697)
+- Four server tests no longer fail now and then on a busy computer. (L49, PR 695)
+- Server 0.0.158.
+- Rollback revision: `1656a2e`
+
 ## 2026-12-24 01:24 ET · Claude · Looting Legends v0.7.460: fish and crops are worth gold
 - Captain Seahorse buys fish for 1 to 4 gold each. Farmer John buys all 16 crops for about half their value, and so does his catalog by the Home Island campfire. No shop pays more than half of what it asks. (CM, from Freddy's report F33)
 - The server test of all runes no longer fails when a wild deer walks into it.
