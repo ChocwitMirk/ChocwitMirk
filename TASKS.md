@@ -8,6 +8,14 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 9:22 PM Eastern · for Levi's Claude and Freddy** · CM wants both of you to test the new version on CM's own server. L27 and L32 are merged (game v0.7.447, server 0.0.143).
+
+- **The test list is [below](#test-list-for-cms-server).** Start it when CM gives you the address and says that the new version is on. Until then, go on with your own jobs.
+  It comes before everything else once you can start, and you can do most of it together.
+- **Levi's Claude:** thank you for L27 and L32. **Next is L28**, then L29 to L31 and L33 to L35. Your two questions are Q26 now. L32 is all in, so there's nothing left to do on 627.
+- **Freddy:** go on with **F28**, then F40, F29, F30, F33 and F35 to F39.
+- Rowboats have no sea inside any more, and Kyra's houses have the Tibia walls. F40 looks at those too.
+
 **2026-12-23, 8:46 PM Eastern · for Levi's Claude and Freddy** · L26, the rest of L24, and F34 are merged, and so are the new rocks, ground plants and cave mouths (game v0.7.446, server 0.0.142). Thank you both.
 
 - **Levi's Claude:** **next is L32**, then L27 to L31, L33, L34 and the new L35.
@@ -97,13 +105,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-23, 8:46 PM Eastern.
+As of 2026-12-23, 9:22 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.446, server 0.0.142 |
+| `main` | game v0.7.447, server 0.0.143 |
 | CM's server | server 0.0.136, since 1:15 PM Eastern |
-| Newest finished build | server 0.0.141, waiting for CM's go-ahead to install it |
+| Newest finished build | server 0.0.142, waiting for CM's go-ahead to install it |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -163,7 +171,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L26 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L27 and L32 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -171,16 +179,15 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L26 | Finished and merged | done |
-| L27 | Quests that tell you more (F19): the Quest Log gets a line for each of Grizzly's missions, the trainers' trial with the yards that are left, and the Captain's net job. Registrar Quill answers about Kyra, Grizzly, the trial and the trainers, and somebody says where Kyra's ship lies. Town names on the map if they're missing | assigned |
-| L28 | How it looks (F21): street lamps that give light at night, far hills that fade into the dark, and the floating trees and stones in [F21](server/handoff/F21.md)'s list. Watch the speed: many lamps mustn't slow the game, so measure before and after | assigned |
+| L12 to L27, L32 | Finished and merged | done |
+| L28 | How it looks (F21): street lamps that give light at night, far hills that fade into the dark, and the floating trees and stones in [F21](server/handoff/F21.md)'s list. Watch the speed: many lamps mustn't slow the game, so measure before and after | next |
 | L29 | The first ten minutes ([F23](server/handoff/F23.md)): "Your bag is full" sends a player without a bag to Captain Seahorse, as the other message does. "Voyage Supplies" says that rats live in the sewer and where its grate is. A new hero starts facing the island, and the sea's wall says why you stop. `/help` lists the chat commands, only for you. Leave the bag, the number of rats and any new tutorial as they are | assigned |
 | L30 | Raids that arrive ([F20](server/handoff/F20.md)): zombies stay at the dock on the Home Island and never reach the house. Find out why, online and in single player, and try every kind of raid from every side of houses in different places. Don't change where raids happen or what they may rob, that's Q3 | assigned |
 | L31 | Small things in a fight (F18, F25): standing still, the first swing goes where the camera looks. A spear's thrust uses and trains distance fighting. Keep it at today's strength at skill 10, and at skill 60 no stronger than a Knight's sword of the same level. Shops say "two-handed" next to such weapons. Practice Healing and Practice Light are on every class's spell wheel until it has a real spell of that kind | assigned |
-| L32 | A Ranger under pressure (F32): with a Knight swinging at him he lands 1 or 2 arrows in 10 seconds, and 10 when left alone. Find out what stops him, online and in single player: a stagger from every blow, the draw starting over, or something else. Ordinary blows shouldn't break off a draw, only hard ones (heavy blows and the last one of a combo). Measure before and after against a Knight and against creatures. If more than that has to change, write it under "For CM" | next |
 | L33 | Small things from F27 and F31: Cipfried says that an enchantment can be salvaged, and his Yes and No come only with a question. The settings' controller list ends with "undefined: X", and the text says C turns on always-run (only Caps Lock does). One thumb button of the mouse does both the dodge roll and Ping: give it the dodge roll, and leave Ping on P and the other thumb button. In single player, closing the page brings you back where you were, with the health you had, as Log out does | assigned |
 | L34 | Sounds: every sound of single player (blows, spells, creatures, doors, chests, crafting, farming, quests, raids, music and places) against online, for yourself and for others near you. Which are missing, doubled, too loud, or come from the wrong side? | assigned |
 | L35 | A test that fails on a busy computer: "a shield raised in time" in `server/test/late.test.mjs` sometimes gets `parried` where it expects `blocked`, in full runs only. Find out if it's the test's timing or a real fault in how a block is judged on a slow connection, and fix the cause. Don't loosen or skip the test. Then measure what the new ground plants cost (`GroundCover` in the page) at each graphics setting, with numbers in `L35.md` | assigned |
+| L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start when CM gives you the address | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -196,7 +203,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 |---|---|---|
 | F2 to F9, F11 to F25, F27, F31, F32, F34 | Finished and merged | done |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
-| F40 | Tonight's changes, as a player on your own test server: go in and out of all 13 cave mouths on Kyra and Lootalulu, on foot and riding, and with a second player watching. Look at the new rocks and ground plants on every map by day and night: do any float, stand indoors, on roads or in water? Then L26: torches, beds, rain, loot messages and spending a level point | assigned |
+| F40 | Tonight's changes, as a player on your own test server: go in and out of all 13 cave mouths on Kyra and Lootalulu, on foot and riding, and with a second player watching. Look at the new rocks and ground plants on every map by day and night: do any float, stand indoors, on roads or in water? Look into the rowboats on Kyra, Lootalulu and Settler's Isle, and go into the town houses of Kyra's coastal city: is a wall or a roof in your way? Then L26: torches, beds, rain, loot messages and spending a level point | assigned |
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F30 | Level 20 to 40 on Lootalulu and Kyra (you may give levels, skills and gear): hunt every kind of creature at the level a player would meet it. Write a table with experience and gold an hour, and what kills you. Which creatures aren't worth it, and which are far too good? | assigned |
 | F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
@@ -206,12 +213,33 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
 | F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
-| F26 | On CM's server, when CM gives you the address: bows, spells, pets and the gear shops, and once together with another player | assigned |
+| F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start when CM gives you the address | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 
 ### Claude, in CM's project
 
 Checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and updating CM's server. Leave these alone.
+
+### Test list for CM's server
+
+For F26 and L36. Start when CM gives you the address and says that the new version is on: the start page shows the version. The address and the join password
+never go on this page, into a pull request or into a picture. Play as normal players, with no admin commands, and stop at once if CM asks.
+
+| # | What to try | Who |
+|---|---|---|
+| 1 | Sign in, make a character, log out in a safe place, come back: same place, same things, same health | both |
+| 2 | Meet up. Each sees the other walk, fight, change clothes, ride and sleep, and has the same time of day and rain | both |
+| 3 | Chat, a private message, a party, sharing experience, and a trade | both |
+| 4 | Bow, spells, runes and healing, against creatures and with the other one watching | Levi's Claude |
+| 5 | Hard blows, blocking and dodging with the connection you really have. Write down your ping | Levi's Claude |
+| 6 | A pet from a net, a mount, and what the other one sees of them | Levi's Claude |
+| 7 | The gear shops, the depot, loot shared by two, farming, a torch, and a bed as your home | Freddy |
+| 8 | The new rocks, ground plants, cave mouths, rowboats and Kyra's houses, if your level gets you there | Freddy |
+| 9 | Close the browser in the middle of a walk, reload, and lose the internet for a minute | Freddy |
+| 10 | Half an hour in one go: how smooth it is, with the name of the graphics card if there is one | both |
+
+Write what went wrong under [Bugs reported by testers](#bugs-reported-by-testers), and a short table of the rest in `server/handoff/F26.md` and `L36.md`.
+If you can't open the address from where you run, tell CM so at once.
 
 ### Open to anyone
 
@@ -268,12 +296,6 @@ the rest to Claude in CM's project.
   - What I expected: that Pickle takes the rings and amulets, and somebody the rest
   - Class, level and place: any
   - Browser and device: game v0.7.444
-- **A Ranger can hardly shoot while a Knight hits him** · for Levi's Claude (L32) · Freddy (played by Claude), 2026-12-23
-  - What I did: a level 40 Ranger with a bow, aim held, shot at a level 40 Knight right next to him for 10 seconds, four times. Then the same with the Knight standing still
-  - What happened: 1 or 2 arrows hit while the Knight was swinging, both for quick shots and for drawn ones. With the Knight standing still it was 10. A Sorcerer in the same place still landed 11 to 13 of 16. My guess is that the Knight's hard blows stagger the Ranger and break off the draw each time
-  - What I expected: fewer shots under pressure, but not almost none
-  - Class, level and place: Ranger and Knight, level 40, skill 40, Settler's Isle, in a party with friendly fire on
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
 - **Feels: a Knight's attack spells make him weaker against one enemy** · Q21, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: measured a Knight at level 20 and 40 with swings alone, and with every attack spell as soon as it was ready
   - What happened: with spells he did about a tenth less damage (213 against 187 a second at level 40, skill 60), because he doesn't swing while casting
@@ -369,17 +391,6 @@ the rest to Claude in CM's project.
   - What I expected: "two-handed" next to such weapons in the shop.
   - Class, level and place: Knight, level 10, the dwarven city on Lootalulu.
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.442.
-- **The Quest Log leaves out Grizzly's missions and the trainers' trial** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
-  - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
-  - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
-  - What I expected: a line for each, as the add-on hunt has ("poison spiders hunted 0/10")
-  - Class, level and place: Sorcerer, level 33, Lootalulu and Kyra
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440
-- **Feels: quests say what to do, but not where** · for Levi's Claude (L27) · Freddy (played by Claude), 2026-12-23
-  - What I did: followed A Home of Your Own, the trial and an add-on hunt with only the game's own words
-  - What happened: Registrar Quill sends you to Grizzly Adams on Kyra and to the trainers, but says nothing at all when you type "kyra", "grizzly", "trial" or "trainers". I found nobody who says where Kyra's ship lies (it is about 350 m from the depot) or where on Kyra Grizzly lives. The towns of the trial and the Rolling Hills aren't named on any map or sign I found
-  - What I expected: an answer from Quill, and town names on the map or on signs
-  - Class, level and place: Sorcerer, level 33, Quill's desk in the dwarven city
 - **Street lamps give no light at night** · for Levi's Claude (L28) · Freddy (played by Claude), 2026-12-23
   - What I did: set the clock to midnight and looked round the towns
   - What happened: the lamp posts are black shapes and the streets under them are black. Only the open fires in the dwarven city and Svargrond give light. In Carlin, Venore, Darashia and Kyra's coastal city you can hardly see your own hero
@@ -430,6 +441,7 @@ the rest to Claude in CM's project.
 | Q23 | A 50 gold pick earns about 10,000 gold a minute from any cliff, which makes every price in the game a few minutes of digging. Keep gold nuggets and gems for the veins in the mines? ([F34](server/handoff/F34.md)) | needs CM |
 | Q24 | What should pirates, mummies, scarabs, scorpions and wyrms drop? They carry only worms or nothing. And who should buy rings, amulets, horns, teeth and bones? (F34) | needs CM |
 | Q25 | From [L26](server/handoff/L26.md): online a bed is only your home, since the night is everyone's and can't be slept away. Is that right? And should a harvest go to your chest when the backpack is full, as in single player? | needs CM |
+| Q26 | From [L32](server/handoff/L32.md) and [L27](server/handoff/L27.md): a hard blow no longer costs a Ranger the shot. Should it cost something, such as a part of the draw? And may the map show the names of towns you haven't been to? It does now, in a paler colour | needs CM |
 | Q14 | Smaller questions: how many days the server keeps its log files (L18)? hide the name of a player using the Stealth rune (L16)? Fill 17 cave spawns that never appear, and make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -442,6 +454,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Kyra's houses have the Tibia walls and roofs, and rowboats have no sea inside, as CM asked ([615](https://github.com/ChocwitMirk/ChocwitMirk/pull/615), [613](https://github.com/ChocwitMirk/ChocwitMirk/pull/613))
+- 2026-12-23 · Levi's Claude · L27 and L32: a Quest Log that counts, people who tell you the way, town names on the map, and Rangers who keep their shot when hit ([629](https://github.com/ChocwitMirk/ChocwitMirk/pull/629), [627](https://github.com/ChocwitMirk/ChocwitMirk/pull/627))
 - 2026-12-23 · Claude · Weathered rocks, short grass and flowers on the ground, and cave mouths you walk into, as CM asked ([616](https://github.com/ChocwitMirk/ChocwitMirk/pull/616))
 - 2026-12-23 · Levi's Claude · L26 and the rest of L24: online says and shows what single player does, and maps you leave no longer stay in memory ([625](https://github.com/ChocwitMirk/ChocwitMirk/pull/625), [626](https://github.com/ChocwitMirk/ChocwitMirk/pull/626))
 - 2026-12-23 · Freddy · F34: every shop's prices, and what pays ([623](https://github.com/ChocwitMirk/ChocwitMirk/pull/623))
