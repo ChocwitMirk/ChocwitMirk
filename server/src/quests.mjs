@@ -112,12 +112,13 @@ export const voyageOf = (inv) => (inv.data.voyageQuest ||= { rats: 0, completed:
 const meatOf = (inv) => (inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT));
 const onStarterShore = (session) => session.area === 'island' && session.pos.z < CROSSING_Z;
 const ratHere = (creature, killer) => killer?.character && creature.def?.name === 'Rat' && !creature.friend && onStarterShore(killer);
+const hintOf = (ctx) => ctx.game['app/sim/island.js'].RAT_HINT;
 /** Captain Seahorse's 'supplies' answer (main.js suppliesText) */
-export function suppliesText(inv) {
+export function suppliesText(inv, hint) {
   const v = voyageOf(inv), rats = Math.min(3, v.rats), meat = Math.min(5, meatOf(inv));
   if (v.completed) return 'Your supplies are paid. You can sail with me any time.';
   if (rats >= 3 && meat >= 5) return 'You have everything: 3 rats slain and 5 pieces of meat. Say yes when you want to sail.';
-  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.`;
+  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.${rats < 3 ? ` ${hint}` : ''}`;
 }
 /** may the captain's boat take this player ('hunt': to the Hunting Island, 'home': back)? Takes the supplies on the first trip. */
 export function boatTrip(ctx, session, boat) {
@@ -130,7 +131,7 @@ export function boatTrip(ctx, session, boat) {
   if (ctx.pvp?.marked?.(session)) return no('First get rid of those blood stains! You are not going to ruin my vehicle!');
   if (inv.data.leftTutorial) return no('You left for the Mainland. There is no way back.');
   if (boat !== 'hunt' || v.completed) return true;
-  if (v.rats < 3 || meatOf(inv) < 5) return no(suppliesText(inv));
+  if (v.rats < 3 || meatOf(inv) < 5) return no(suppliesText(inv, hintOf(ctx)));
   change(ctx, [session], () => {
     const L = inv.L, left = meatOf(inv) - 5;
     if (left) L.stack[MEAT] = left;
@@ -163,7 +164,7 @@ export function captainTalk(ctx, session) {
   return {
     greeting(npc) {
       const inv = inventoryOf(ctx, session), gift = captainBag(inv), hello = `Ahoy, |PLAYERNAME|! ${gift && gift + ' '}`;
-      if (outbound() && missing(inv)) return { text: hello + suppliesText(inv), children: [] };
+      if (outbound() && missing(inv)) return { text: hello + suppliesText(inv, hintOf(ctx)), children: [] };
       const trip = npc.def.keywords.find((k) => k.route === (outbound() ? 'hunt' : 'home'));
       return { text: hello + (outbound() ? 'Want to sail to the Hunting Island?' : 'Want to sail back to the Home Island?'), children: trip.children };
     },
@@ -180,7 +181,7 @@ export function captainTalk(ctx, session) {
       if (route !== 'mainland' && inv.data.leftTutorial) return 'You left for the Mainland. There is no way back.';
       if (route === 'home') return outbound() ? 'You are already on the starter island.' : null;
       if (!outbound()) return route === 'hunt' ? 'Take the boat from the starter island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
-      if (route === 'hunt') return missing(inv) ? suppliesText(inv) : null;
+      if (route === 'hunt') return missing(inv) ? suppliesText(inv, hintOf(ctx)) : null;
       if (!mayLeave(ctx.game, session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
       return ctx.world.has('lootalulu') ? null : "This server doesn't have that area yet.";
     },
@@ -219,7 +220,7 @@ export function tick(ctx) {   // the ring's charge runs down while it's worn (sa
 export function start(ctx) {
   const before = ctx.npcInfo;   // pets.mjs starts first and puts Captain Seahorse's and Necromancer Mortis' answers there
   ctx.npcInfo = (session, name, topic) => (name === 'Professor Nullius' ? mirnInfo(ctx, session, topic) : null)
-    ?? (name === 'Captain Seahorse' && topic === 'supplies' ? suppliesText(inventoryOf(ctx, session)) : null)
+    ?? (name === 'Captain Seahorse' && topic === 'supplies' ? suppliesText(inventoryOf(ctx, session), hintOf(ctx)) : null)
     ?? before?.(session, name, topic) ?? null;
   ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
   // sailing to the Mainland ends the starter islands (switchArea in the main script): `leftTutorial` starts the home island quest

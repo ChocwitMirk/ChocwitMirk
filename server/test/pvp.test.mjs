@@ -47,7 +47,8 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
       p.said = (re) => p.got.find((m) => m.t === 'sys' && re.test(m.text));
       p.me = await until(name + ' enters', () => ctx.players.get(id));
       p.me.ip = ip; p.inv = inventoryOf(ctx, p.me);
-      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z) }); p.me.motion.first = false; };
+      // everyone faces away from Cecilia, so a sweep meant for one doesn't hit her too
+      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z), yaw: Math.PI }); p.me.motion.first = false; };
       p.hit = (other, kind = 'melee', move) => { p.me.lastBlow = p.me.lastShot = 0; p.send({ t: 'attack', target: { player: other.id }, kind, ...(move && { move }) }); };
       p.bye = async () => { p.me.battleAt = 0; p.send({ t: 'bye' }); await until(name + ' leaves', () => p.closed && !ctx.players.has(id)); };
       return p;
