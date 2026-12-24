@@ -920,6 +920,8 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #npc-chat .npc-shop .row button { font-size: 14px; padding: 5px 16px; box-shadow: 0 0 0 2px #6b3d12, inset 0 -2px 0 rgba(120, 60, 0, .35); }
 #npc-chat .npc-shop .row button:disabled { background: linear-gradient(180deg, #8a7a66, #5e5244); border-color: #a8987e; color: #e0d4c0; box-shadow: 0 0 0 2px #3a2e22; text-shadow: none; }
 :is(#npc-prompt,#interaction-prompt), #lock-hint { background: linear-gradient(180deg, #3e2b1d, #22160e); border: 2px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 4px 14px rgba(0, 0, 0, .45); color: #f3e3c0; font: 600 15px var(--ll-serif); }
+/* L53: a line that only says why there is no button here */
+#interaction-prompt.note, body.touch #interaction-prompt.note { pointer-events: none; cursor: default; border-color: #6d5a48; color: #cbbca0; }
 :is(#npc-prompt,#interaction-prompt) kbd { background: var(--ll-gold-btn); color: #3a1d05; font: 700 13px var(--ll-serif); }
 
 /* ---------------- quest log and reports ---------------- */
@@ -54300,9 +54302,13 @@ function holdTool(it, kind) {
   if (catchNet.out) putNetAway();
   if (fishing.mode) fishing.putAway();
   heldTool.it = it; heldTool.kind = kind; updateGear();
-  hud.toast(kind === 'hoe'
+  // L53: the first time, how a field works
+  const first = kind === 'hoe' && !seenTip('field');
+  hud.toast(first
+    ? `How a field works: dig plots with ${attackKeyName()}, plant seeds or a crop in them, water them, and harvest when they're ripe. Watered plots grow while you're away.`
+    : kind === 'hoe'
     ? `${FT.toolName(inv.L, 'hoe')} in hand. The gold squares show where it digs: walk to line them up, then ${attackKeyName()} to dig. Use it again to put it away.`
-    : `${FT.toolName(inv.L, 'axe')} in hand. Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`, 3);
+    : `${FT.toolName(inv.L, 'axe')} in hand. Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`, first ? 7 : 3);
   return null;
 }
 function putToolAway() { heldTool.it = null; heldTool.kind = null; for (const m of heldTool.marks) m.visible = false; updateGear(); }
@@ -57368,7 +57374,7 @@ function seedToPlant() {
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
-  if (crops.ripe(p)) return { label: 'Harvest the ' + CROPS[p.crop].name, run: () => {
+  if (crops.ripe(p)) return { harvest: true, label: 'Harvest the ' + CROPS[p.crop].name, run: () => {
     const r = crops.act({ type: 'harvest', id: p.id, by: playerId() });
     if (!r.ok) { if (r.msg) hud.toast(r.msg, 1.6); return; }
     giveHarvest(r);
@@ -58319,6 +58325,17 @@ function takeContext(o) {
 // v0.7.438 (Freddy): the prompt says what the button does. The person's own prompt used to stay up when something closer, or a
 // training station, had the button.
 npcs.otherFirst = () => !build.active && !health.dead && !!curAct && !curAct.talk;
+// L53 (Freddy): what keeps the button for your heal: enemies after you, or less than half your health
+function inTrouble(P) {
+  if (creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return 'enemies';
+  return health.hp < health.max * 0.5 ? 'hurt' : '';
+}
+// at a plot you could work, the line that stands where the prompt would be: why there is no button. Asked only while nothing has the button
+function plotNote(P) {
+  const why = inTrouble(P);
+  if (!why || !farmContext(P)) return '';
+  return why === 'enemies' ? 'No farming with enemies near' : 'Too badly hurt to farm. Heal to half your health first';
+}
 function interaction() {
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -58361,6 +58378,7 @@ function interaction() {
   { const sv = seaContext(P); if (sv) return sv; }   // v0.7.296: boats, ferries, ships to other islands, drawbridges
   { const ld = lockedDoor(P); if (ld) return { label: 'Try the door', run: () => hud.toast('The door is locked. Nobody answers.', 1.8) }; }
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
+  { const fc = farmContext(P); if (fc && fc.harvest && !inTrouble(P)) return fc; }   // L53: a stone or mushroom beside a ripe plant doesn't take the button
   { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (aimed) return aimed;
@@ -58368,7 +58386,7 @@ function interaction() {
   if (nearPhoenixChest()) return { label: 'Open the phoenix chest', run: () => openPhoenixChest() };   // v0.7.156
   { const sd = supplyContext(P); if (sd) return sd; }   // v0.7.352: ARK-style supply drops
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
-  if (health.hp < health.max * 0.5 || creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return null;
+  if (inTrouble(P)) return null;   // L53: a plot says why (plotNote)
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
   { const bb = build.berryAhead(P.x, P.z, ctrl.facing);   // v0.7.82: Tibia blueberry bush (2785)
     if (bb) return { label: 'Pick blueberries', run: () => { const n = build.pickBerries(bb); if (n) spellFx.text(chestPos(2.1), `+${n} blueberries`, '#7fb8ff', { h: 0.16 }); } }; }
@@ -61774,7 +61792,9 @@ function updateLoot(dt) {
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
   const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
-  lootPrompt.hidden = !act;
+  const note = !act && !curAct && !npcs.talking && !build.active && !health.dead && npcs.prompt.hidden ? plotNote(ctrl.pos) : '';   // L53
+  lootPrompt.hidden = !act && !note;
+  lootPrompt.classList.toggle('note', !!note);
   build.second = !build.demo && !(act && act.loot) && (!!act || !npcs.prompt.hidden);   // L44: this comes first, and demolishing goes small below it
   build.prompt.classList.toggle('second', build.second);
   placeBuildPanel();
@@ -61786,7 +61806,7 @@ function updateLoot(dt) {
     const key = input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
-  }
+  } else if (note && lootPrompt.dataset.t !== note) { lootPrompt.dataset.t = note; lootPrompt.textContent = note; }
 }
 
 // v0.7.146 (owner: "throwing rocks out into the waters should make a splash, if you throw it at the perfect angle you can get them
