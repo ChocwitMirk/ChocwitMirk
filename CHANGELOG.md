@@ -1,3 +1,29 @@
+## 2026-12-24 05:30 ET · Claude · Looting Legends v0.7.481: Grizzly Adams says where his creatures live
+- Ask Grizzly Adams "where", or name a creature, and he says where it lives. The Quest Log says the same for what is left. (From F53, PR 764)
+- Server 0.0.178: online, a crowd of creatures can't push one through a thin door any more. Update the page and the server together.
+- Rollback revision: `81bd66b`
+
+## 2026-12-24 05:26 ET · Freddy · Looting Legends v0.7.480: new bows, wands and shields
+- Every special bow and crossbow, spear, throwing star, throwing knife, wand, rod and spellbook has a look of its own, in the hand, in the inventory and on the ground. (F52, PR 762)
+- Shields have a raised edge and a proper back, and 16 have a new design. On the ground they look like the one you held.
+- Damage, names and prices are the same.
+- Server 0.0.177: the new page only.
+- Rollback revision: `cc643ff`
+
+## 2026-12-24 05:21 ET · Levi's Claude · Looting Legends v0.7.479: Tobias and Captain Seahorse
+- With the 3 rats and 5 meat in hand, "yes" after Captain Seahorse's supplies answer sails. (F53, PR 761)
+- Harbourmaster Tobias tells you that the big ship at the end of the pier goes to Kyra.
+- Server 0.0.176: the same answers online.
+- Rollback revision: `369fe4f`
+
+## 2026-12-24 05:16 ET · Claude · Looting Legends v0.7.478: stone houses keep raiders out
+- Creatures no longer bite or cast through walls, closed doors or cave rock. Fences, trees and open windows don't stop them. (F46, PR 757)
+- Zombies can't slip past a closed door through the crack beside it, or be pushed through it.
+- A raid warning says what they want: your chest, your animals, your house or you.
+- When time runs out no new wave comes, and the report says "They gave up".
+- Server 0.0.175: the same warning for friends. Update the page and the server together.
+- Rollback revision: `cbbebfd`
+
 ## 2026-12-24 05:09 ET · Levi's Claude · Looting Legends v0.7.477: building and dying on a phone
 - On a phone, building says "tap Repair" and "Remove" and no longer names keys, messages don't cover the talk window, and nothing stands over "You died". (L59, PR 754)
 - "Aim at one of your pieces" shows long enough to read, on every device.

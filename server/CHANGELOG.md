@@ -3,6 +3,22 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.178 (2026-12-24)
+
+- Creatures that crowd each other can't push one through a thin door. Grizzly Adams answers "where". (PR 764)
+
+## 0.0.177 (2026-12-24)
+
+- The game page with new looks for bows, thrown weapons, wands, rods, spellbooks and shields (F52). The server itself hasn't changed.
+
+## 0.0.176 (2026-12-24)
+
+- Captain Seahorse's supplies answer takes a yes, and Harbourmaster Tobias knows the ship to Kyra. (F53, PR 761)
+
+## 0.0.175 (2026-12-24)
+
+- Creatures don't bite or cast through walls and closed doors, and closed doors keep them out. Friends' raid warnings say what the raiders want. (F46, PR 757)
+
 ## 0.0.174 (2026-12-24)
 
 - The game page on a phone (L59, second half), and more tests. The server itself hasn't changed.

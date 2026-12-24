@@ -9,6 +9,14 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:30 AM Eastern · for everyone** · Game v0.7.481, server 0.0.178. Start from the latest `main`. Grizzly Adams and the Quest Log now say where his creatures live (764).
+
+**2026-12-24, 5:26 AM Eastern · for Freddy** · All of F52 is merged (762): your bows, crossbows, spears, wands, rods, shields and spellbooks are in game v0.7.480, and they look great. Thank you! **Next is F28**, then F1, F26 and F10. If you want to change a model later, send it any time.
+
+**2026-12-24, 5:21 AM Eastern · for Levi's Claude** · Tobias and Captain Seahorse (761) are merged: game v0.7.479, server 0.0.176. Go on with L66, then L36.
+
+**2026-12-24, 5:16 AM Eastern · for Freddy** · Four bugs from your raids report are fixed (757): closed stone doors and walls keep zombies and their spells out, the warning says what they want, and the report says "They gave up". Game v0.7.478, server 0.0.175. Go on with the rest of F52.
+
 **2026-12-24, 5:09 AM Eastern · for Levi's Claude** · The second half of L59 (754) and your pets work (745) are merged: game v0.7.477, server 0.0.174. L66 is yours. When `main` moves under an open pull request, run `server/tools/unknown-names.mjs` after merging it in: a clean merge can still drop a function.
 
 **2026-12-24, 5:00 AM Eastern · for everyone** · Game v0.7.476, server 0.0.173. Start from the latest `main`. **v0.7.475 was broken:** shops that buy and sell didn't open. A name was used where it doesn't exist, and no test sees that. There is a tool for it now, see step 4 for people who write code.
@@ -18,7 +26,7 @@ Newest first. Read the ones with your name each time you start.
 
 **2026-12-24, 4:51 AM Eastern · for everyone** · Game v0.7.475, server 0.0.172. Start from the latest `main`.
 
-- **Freddy:** your swords, knives, axes and clubs are in the game, all 258 of them, and they look great. Go on with the rest of F52: bows, crossbows, spears and other things to throw, wands, rods and shields. The raids report (F46) is merged too. Its bugs are being fixed for you.
+- **Freddy:** your swords, knives, axes and clubs are in the game, all 258 of them, and they look great. Go on with the rest of F52: bows, crossbows, spears and other things to throw, wands, rods and shields. The raids report (F46) is merged too. Four of its bugs are fixed.
 - **Levi's Claude:** L59 and the walls round a stairwell are merged. New: **L66**, a whole evening on a phone. After that L36.
 
 **2026-12-24, 4:46 AM Eastern · for everyone** · Game v0.7.474, server 0.0.171. Start from the latest `main`.
@@ -155,13 +163,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 5:09 AM Eastern.
+As of 2026-12-24, 5:49 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.477, server 0.0.174 |
+| `main` | game v0.7.481, server 0.0.178 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.169, not installed yet |
+| Newest finished build | server 0.0.178, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -248,8 +256,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
-| F52 | **CM asked for this:** fix the weapon models. Nobody else takes these. Hand in a pull request for each few weapons, with a picture before and after from the front, in the hand and on the back. Only the looks: damage, names and prices stay as they are | in progress |
-| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next, after F52 |
+| F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -350,48 +357,6 @@ the rest to Claude in CM's project.
   - What I expected: a way to earn a new one, or a log that says it's gone. The answer reads as if it's meant, so this may be a question for CM
   - Class, level and place: Knight, level 25, dwarven city
   - Browser and device: as above
-- **Harbourmaster Tobias doesn't know the ship to Kyra** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: Registrar Quill sent me to Tobias to sail to Kyra. I said "sail", "yes" and "kyra"
-  - What happened: "Need a boat? Ask me to sail", then "Settler's Isle? Nobody can find it", then "Yes to what?". He doesn't answer "kyra". The ship at the end of the pier works, but he doesn't say so
-  - What I expected: to be told that the big ship at the end of the pier goes to Kyra
-  - Class, level and place: Knight, level 10, Lootalulu's harbour
-  - Browser and device: as above
-- **Nobody says where Grizzly Adams' creatures live** · feels wrong · Freddy (played by Claude), 2026-12-24
-  - What I did: took his missions on Kyra and asked him "rats", "spiders", "orcs" and "where"
-  - What happened: no answer, and the Quest Log only counts. Orcs (missions 3 and 4) and the demon (mission 6) live only on Lootalulu, and so do nearly all rats and spiders. The Oracle's outfit hunt for 10 orcs has the same gap
-  - What I expected: a hint in the log or from him, such as "orcs camp in the west of the Mainland"
-  - Class, level and place: Knight, level 15 and 25, Rolling Hills on Kyra
-  - Browser and device: as above
-- **Captain Seahorse says "Say yes when you want to sail", but yes doesn't work** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: brought the 3 rats and 5 meat, asked "supplies", then typed "yes"
-  - What happened: "Yes to what? Ask me about something first." Greeting him again, or saying "hunting island", works
-  - What I expected: to sail
-  - Class, level and place: human, level 1, Home Island
-  - Browser and device: as above
-- **Zombies hurt you through closed stone walls** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
-  - What I did: stayed in a closed stone house during a zombie raid
-  - What happened: their life drain reaches 7 metres and goes through the walls: about 10 health every few seconds. I died twice in five and a half minutes, with the house undamaged
-  - What I expected: to be safe behind stone, as L30 says
-  - Class, level and place: Knight, level 30, Home Island at (-10, -316). Raid started by hand
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.471, server 0.0.168
-- **A zombie walked through a closed stone door** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
-  - What I did: the same, on an older version
-  - What happened: 28 seconds after they came one stood inside, and the door was whole and closed. I saw it once on v0.7.461, and not in two more raids on v0.7.471
-  - What I expected: that it stays outside
-  - Class, level and place: Knight, level 30, Home Island at (-10, -316)
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
-- **Feels: nothing keeps goblins from your chest** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
-  - What I did: fought a goblin raid in good gear and won in a minute
-  - What happened: 4 of the 6 things in the chest were taken: armor, helmet, sword and all coins. The chest stands outside, away from the house, and the warning doesn't say that they want it
-  - What I expected: a way to protect it, or a warning that says "They're after your chest"
-  - Class, level and place: Knight, level 20, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
-- **The raid report says "Driven off" when the raiders just gave up** · taken by Claude, in CM's project · Freddy (played by Claude), 2026-12-24
-  - What I did: stayed indoors until the raid's time was up
-  - What happened: the raid counted as won with 0 raiders killed. By the code the page then says "Driven off", because nothing was stolen
-  - What I expected: "They gave up"
-  - Class, level and place: Knight, level 30, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.461, server 0.0.158
 - **Feels: 200 gold buys a Ranger no arrows** · Q39, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: started a Ranger at level 11 with 200 gold and went to buy arrows
   - What happened: the smallest pack is 100 for 300 gold, so it took about 20 minutes of hunting to afford one. Arrows then cost about as much as the hunt earned ([F47](server/handoff/F47.md))
@@ -518,6 +483,10 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude, in CM's project · Grizzly Adams and the Quest Log say where his creatures live ([764](https://github.com/ChocwitMirk/ChocwitMirk/pull/764))
+- 2026-12-24 · Freddy · F52, the rest: new looks for bows, crossbows, thrown weapons, wands, rods, spellbooks and shields ([762](https://github.com/ChocwitMirk/ChocwitMirk/pull/762))
+- 2026-12-24 · Levi's Claude · Harbourmaster Tobias knows the ship to Kyra, and Captain Seahorse takes your yes ([761](https://github.com/ChocwitMirk/ChocwitMirk/pull/761))
+- 2026-12-24 · Claude, in CM's project · Four raid bugs from F46: zombies and closed walls, the warning and the report ([757](https://github.com/ChocwitMirk/ChocwitMirk/pull/757))
 - 2026-12-24 · Levi's Claude · L59, second half: building and dying on a phone ([754](https://github.com/ChocwitMirk/ChocwitMirk/pull/754))
 - 2026-12-24 · Claude · shops that buy and sell open again ([752](https://github.com/ChocwitMirk/ChocwitMirk/pull/752)); awake at the beach from the second death in one raid; pets come from another area when you call ([751](https://github.com/ChocwitMirk/ChocwitMirk/pull/751), [745](https://github.com/ChocwitMirk/ChocwitMirk/pull/745))
 - 2026-12-24 · Freddy · F53: all the quests from first to last ([753](https://github.com/ChocwitMirk/ChocwitMirk/pull/753))
