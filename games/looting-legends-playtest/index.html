@@ -1303,6 +1303,24 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   };
 })();
 </script>
+<script>
+/* L39: a browser opens only 6 connections to one server. On a slow line the models took them all, so logging in waited for them until
+   it gave up ("Can't reach the server"). Played from a server, 4 models load at a time. The character and the maps don't wait in line. */
+(function () {
+  if (!document.querySelector('meta[name="ll-server"]')) return;
+  const real = window.fetch.bind(window), line = [];
+  let busy = 0;
+  const done = () => { if (line.length) line.shift()(); else busy--; };   // the next in line takes the place over
+  window.fetch = async (input, init) => {
+    if (typeof input !== 'string' || !/^assets\/(?!areas\/|characters\/leafling\/leafling\.glb)/.test(input)) return real(input, init);
+    if (busy >= 4) await new Promise((go) => line.push(go)); else busy++;
+    try {
+      const r = await real(input, init);
+      return r.ok ? new Response(await r.arrayBuffer(), { status: r.status, headers: r.headers }) : r;   // all of it has to be in before the next one starts
+    } finally { done(); }
+  };
+})();
+</script>
 <!-- v0.7.17: the character model is a separate asset now (assets/characters/leafling/leafling.glb). v0.7.18: assets published plain again -->
 <script type="module">
 import * as THREE from 'three';
@@ -52060,7 +52078,7 @@ const fetchedEarly = new Set();
 function fetchMapEarly(key) {
   if (fetchedEarly.has(key)) return; fetchedEarly.add(key);
   const A = AREAS[key], files = !A ? [] : A.map ? [__M["app/sim/island.js"].HOME_MAP_FILE] : A.cmworld ? A.cmworld.slice(0, 1) : A.file ? [A.file] : [];
-  for (const f of files) heroFirst.then(() => fetch(f)).then((r) => r.arrayBuffer()).catch(() => { /* asked for again when you enter */ });
+  for (const f of files) fetch(f).then((r) => r.arrayBuffer()).catch(() => { /* asked for again when you enter */ });
 }
 function prepareArea(key) {
   const A = AREAS[key];
