@@ -60,13 +60,13 @@ class Area {
       p.hp = Math.min(p.hp ?? p.maxHp, p.maxHp);
       p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = `${p.hurt || 0}:${p.fire ? Math.round(p.fire.left) : ''}:${!!p.burnt}`;
       if (p.fire) p.fire.emit = 0;
-      b.collide(p); b.pieces.push(p);
+      b.collide(p); b.pieces.push(p); b.sills(p);
       return p;
     };
     b.removePiece = (p) => {
       for (const [list, mine] of [[this.world.boxes, p.boxes], [this.world.ramps, p.ramps]]) for (const o of mine) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }
       this.world._grid = null;
-      b.pieces.splice(b.pieces.indexOf(p), 1);
+      b.pieces.splice(b.pieces.indexOf(p), 1); b.sills(p);
       p.gone = true;
     };
     b.destroyPiece = (p, why) => { this.hits.push([p, 0]); this.destroy(p, why); };
