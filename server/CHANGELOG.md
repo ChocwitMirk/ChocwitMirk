@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.153 (2026-12-24)
+
+- Models and maps go zipped, and an update doesn't make browsers load them again. Up to about 100 MB more memory. (L39)
+- Captain Seahorse can be spoken to from 7 m, and he and Fickle sell torches for 2 gold. (L43)
+
 ## 0.0.152 (2026-12-24)
 
 - Creatures with 500 health or more drop an Orb of Enchantment, 1 in 100. Cliffs and panning give no gold nuggets or gems any more. Four empty caves on Lootalulu are filled, and cave creatures appear at least 12 m from the stairs where there's room. (CM)
