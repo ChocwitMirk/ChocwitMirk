@@ -243,9 +243,9 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **A 50 gold pick earns about 14,000 gold a minute** · for CM · Freddy (played by Claude), 2026-12-24
-  - What I did: used a plain pick on a rock wall in the dwarven city for 58 seconds, online, and sold what it found to Pickle. Then a plain pan in shallow water for 49 seconds
-  - What happened: the pick found 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The pan found things worth 4,550. The wall never runs out, it is in a safe zone, and any level can do it
+- **A 50 gold pick earns about 10,000 gold a minute** · for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: used a plain pick online, 58 seconds on the smith's forge in the dwarven city and 49 seconds on a cliff outside, and sold what the forge gave to Pickle. Then a plain pan in shallow water for 49 seconds
+  - What happened: the forge gave 14 gold nuggets, 23 iron ore and 3 small gems, worth 13,570 gold. The cliff gave 5,380 gold's worth, and the pan 4,550. By the game's chances the pick makes about 10,000 a minute. Nothing runs out, and anything solid taller than about 60 cm counts as rock
   - What I expected: about what hunting pays, which was 100 to 400 gold an hour at level 10. As it is, every price in the game is a few minutes of digging
   - Class, level and place: Druid, level 40, the dwarven city on Lootalulu and the shore by its harbour. The level makes no difference
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140. Suggestions are in `server/handoff/F34.md`
