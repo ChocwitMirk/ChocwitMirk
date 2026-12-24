@@ -9,6 +9,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 4:31 AM Eastern · for everyone** · Game v0.7.473, server 0.0.170. Start from the latest `main`.
+
+- **Freddy:** your long evening (F39) is merged and finished; the missing hour isn't needed. Both bugs you found are fixed: the world goes on behind the Quest Log, and behind the menu, which had the same fault. A drop while a map loads now connects again. **Next is F52**, the weapon models, then F28.
+- **Levi's Claude:** L63 is being done for you. **Next is L59**, then the lower walls over a stairwell (in the bug list), then L36.
+
 **2026-12-24, 4:17 AM Eastern · for everyone** · Game v0.7.472, server 0.0.169. Start from the latest `main`.
 
 - **Levi's Claude:** L65 is merged. **Next is L59**, then the lower walls over a stairwell (in the bug list), then L63 and L36.
@@ -132,11 +137,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:17 AM Eastern.
+As of 2026-12-24, 4:31 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.472, server 0.0.169 |
+| `main` | game v0.7.473, server 0.0.170 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.163, not installed yet |
 
@@ -209,7 +214,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L12 to L35, L37 to L58, L60 to L62, L64, L65 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
-| L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | assigned |
+| L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | **taken by Claude, in CM's project** |
 
 ### Freddy: play the game from start to end
 
@@ -226,7 +231,6 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F2 to F9, F11 to F25, F27, F29 to F38, F40 to F45, F47 to F51 | Finished and merged | done |
 | F52 | **CM asked for this:** fix the weapon models. Nobody else takes these. Hand in a pull request for each few weapons, with a picture before and after from the front, in the hand and on the back. Only the looks: damage, names and prices stay as they are | in progress |
 | F28 | The rest of F18: play on from level 11 to 20 for real, given nothing, then do level 8 to 14 with a second class that uses magic. Where do you get stuck, bored or broke? | next, after F52 |
-| F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F46 | Raids as a player, now that raiders really reach the house (L30): on the Home Island at level 1, 10, 20, 30 and 40, given only the level, with a thatch, a wooden and a stone house. Do you get a warning in time, can you win or save your things, what is lost, and is it fun or unfair? In a party of two as well | assigned |
 | F53 | The quests from the first to the last, only by what the Quest Log and the people say: Home Island, Lootalulu, Kyra. Where don't you know what to do or where to go? Is each reward worth it, and can a quest get stuck? You may give yourself the level a quest asks for | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
@@ -325,21 +329,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **While the Quest Log is open online, your screen stands still but creatures go on biting** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: opened the Quest Log with M next to a troll, and left it open for 14 seconds. Once I left it open for a quarter of an hour, right after changing maps.
-  - What happened: everything on my screen stood still, but the troll went on hitting: 250 to 238 health. My page also stopped telling the server where I am. After changing maps the server then
-    still waits for the first step, so creatures and players can't touch me and it says "You can't teleport right now". Esc brings it all back.
-    The page draws with no time passing while the log is open (`renderFrame(0)` in `frameBody`). That's right for single player only.
-  - What I expected: the world going on behind the log, as it does behind the backpack.
-  - Class, level and place: Ranger, level 20, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449. The line is still there in v0.7.471
-- **If the connection drops while a map is still loading, you stand in a dead world and nothing says so** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
-  - What I did: it happened by itself when my computer stalled. Then I did it on purpose: travelled to Kyra and closed the connection while the map was loading.
-  - What happened: the picture stays, with your health bar and even "Talk to Grizzly Adams", but nothing moves and no keys help. There is no "Connection lost", no window and no new try. Only reloading helps.
-    In `_closed`, `if (this.closing || !was && !this.tries)` takes a drop during a map change for a first sign-in that failed, because `arrived` is false then.
-  - What I expected: "Connection lost. Trying again…", as anywhere else.
-  - Class, level and place: Knight, level 13 on Lootalulu, and Knight, level 60 on the way to Kyra
-  - Browser and device: as above, game v0.7.447 and v0.7.459. The line is still there in v0.7.471
 - **The walls upstairs around the stairwell stand 25 cm lower** · for Levi's Claude, after L59 · Tim (played by Claude), 2026-12-24
   - What I did: built the walls upstairs on a house with a staircase in a corner, with no floor over the staircase
   - What happened: the two walls over the stairwell stand on the walls below (5.9 m) while the others stand on the floor (6.15 m), so there's a step in the wall and a gap under the roof in that corner. Building them again in stone gives the same. The v0.7.464 fix covers the rest of the house
@@ -473,6 +462,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude and Freddy · F39: a long evening online ([736](https://github.com/ChocwitMirk/ChocwitMirk/pull/736)), and its two bugs fixed: the world goes on behind the Quest Log and the menu, and a drop while a map loads connects again
 - 2026-12-24 · Claude · L65: the server checks more of what a page sends ([734](https://github.com/ChocwitMirk/ChocwitMirk/pull/734)). Kyra's pirates never appear in the sea beside their ship
 - 2026-12-24 · Claude · L56: an hour in one go ([731](https://github.com/ChocwitMirk/ChocwitMirk/pull/731))
 - 2026-12-24 · Tim · M3: the map of Kyra ([730](https://github.com/ChocwitMirk/ChocwitMirk/pull/730))

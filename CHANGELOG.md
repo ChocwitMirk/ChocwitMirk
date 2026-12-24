@@ -1,3 +1,10 @@
+## 2026-12-24 04:31 ET · Claude · Looting Legends v0.7.473: the online world no longer stops behind a window
+- Online, the picture stood still while the Quest Log or the menu was open, but creatures went on biting. Now you see them come. Alone, both still pause the game. (F39, PR 736)
+- A connection lost while a map loads, or on the death screen, is made again. Before, only reloading helped.
+- New tests: a name declared twice in the page (PR 737), and lost connections.
+- Server 0.0.170.
+- Rollback revision: `f83a158`
+
 ## 2026-12-24 04:17 ET · Claude · Looting Legends v0.7.472: the server checks more of what a page sends
 - Every kind of message is tried with impossible values, and the server refuses or corrects them. (L65, PR 734)
 - Now and then one of Kyra's pirates appeared in the sea beside the ship. They always start on deck now.

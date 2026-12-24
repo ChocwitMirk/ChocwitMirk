@@ -122,3 +122,12 @@ test('played from a server, the models leave a connection free for logging in (L
   await end(2, new Error('gone')); assert.equal(asked.length, 10, 'one that failed makes room too');
   assert.equal(await (await got[0]).text(), 'model'); assert.equal((await got[1]).status, 404); assert.equal((await got[2]).message, 'gone');
 });
+
+test('a connection that drops is made again, also while a map loads or the death screen is up', () => {
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'], ws = {};
+  const drop = (o) => { let again = 0; const net = Object.assign(Object.create(ServerNet.prototype), { ws, remotes: new Map(), mode: 'online', tries: 0, _forgetWild() {}, _renderUi() {}, _setStatus() {}, _again() { again++; } }, o); net._closed(ws); return [again, net.mode]; };
+  assert.deepEqual(drop({ welcomed: true, arrived: true }), [1, 'online']);
+  assert.deepEqual(drop({ welcomed: true, arrived: false }), [1, 'online'], 'between two maps');
+  assert.deepEqual(drop({ welcomed: false, arrived: false, tries: 2 }), [1, 'online'], 'dropped again while coming back');
+  assert.deepEqual(drop({ welcomed: false, arrived: false }), [0, 'off'], 'the first sign-in says so itself');
+});
