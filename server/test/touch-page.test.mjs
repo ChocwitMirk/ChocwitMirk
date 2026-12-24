@@ -67,3 +67,17 @@ test('the game\'s messages wait until you are in the game, the settings\' own do
 test('two fingers can\'t zoom the page on a phone, where the game couldn\'t zoom back', () => {
   assert.match(page, /body\.touch \{ touch-action: pan-x pan-y; \}/);
 });
+
+// ---------- L69
+test('the online forms keep above the keyboard, and "Tap to chat" keeps away from the left thumb', () => {
+  const from = page.indexOf('  _fit(root, vv) {'), code = page.slice(from, page.indexOf('\n  }\n', from) + 4), vars = {}, cls = {}, shown = [];
+  const field = { tagName: 'INPUT', scrollIntoView: () => shown.push(1) }, root = { style: { setProperty: (k, v) => { vars[k] = v; } }, classList: { toggle: (k, on) => { cls[k] = on; } } };
+  const form = vm.runInNewContext(`new (class { ${code} })`, { document: { activeElement: field }, Math }); form.box = { contains: (e) => e === field };
+  for (const [width, height, flat, tight] of [[750, 342, true, false], [750, 170, true, true], [390, 664, false, false], [390, 330, false, true]]) {
+    form._fit(root, { width, height, offsetTop: 40 });
+    assert.deepEqual([vars['--see'], vars['--see-top'], cls.flat, cls.tight], [height + 'px', '40px', flat, tight], `${width}x${height}`);
+  }
+  assert.equal(shown.length, 4, 'the field you type in stays in sight');
+  const badge = page.match(/@media \(max-width: 620px\) and \(orientation: portrait\) \{[^]*?body\.touch #netbadge \{([^}]*)\}/)[1];
+  assert.match(badge, /top:/); assert.doesNotMatch(badge, /bottom:/);
+});

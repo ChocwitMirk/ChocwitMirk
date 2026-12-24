@@ -158,7 +158,7 @@ function conversation(ctx, session, name) {
       topicVisible: (_, k) => oracleTopic(k, s),
       info(_, k) {
         if (!/^oracle-addons/.test(k.topic || '')) return oracleTalk(k, s);
-        const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, s.current, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask');
+        const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, s.current, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask', session.area);
         if (r.changed) inv.changed();
         return r;
       },
