@@ -1,3 +1,12 @@
+## 2026-12-24 15:47 ET · Claude · Piano Projection: 31 more songs and 8 piano sounds
+"please add more songs and more piano sounds"
+- **Songs.** 37 in all, grouped by level: more well-known tunes, plus 19 whole classical pieces such as Clair de lune, The Entertainer and Für Elise. All are out of copyright.
+- **Piano sounds.** A choice of 8 in Settings: concert grand, upright, soft felt, old saloon, electric, harpsichord, music box and organ. The first four are recordings of real pianos. The concert grand is now the usual sound.
+- The page grew from about 0.14 MB to 2.3 MB because the recordings are inside it.
+- Files: apps/piano/index.html
+- Tested headless in Chrome from the orange book on desktop, tablet and phone sizes. Not listened to by a person yet.
+- Rollback revision: `d88ef03`
+
 ## 2026-12-24 15:41 ET · Claude · What the Deck?!: a button to leave full screen
 CM: "there needs to be an option to take it out of full screen"
 - **Exit full screen.** A gold button on the menu and in the match, top right, takes the game out of full screen and back in. The match carries on. It is a picture alone on small screens, and hidden where the browser has no full screen, such as iPhone.
