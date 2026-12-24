@@ -1,7 +1,6 @@
 // S37: catching, taming, orders, fighting, soul shards and riding, over real connections with a second player watching.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,15 +26,6 @@ test("the numbers are the game's", () => {
 });
 
 const NET = 13173, TRAINING_NET = 40062, SHARD = 5944, DEAD = 40140, RAT_SHARD = 40120, MEAT = 2666;
-
-test("the page takes a sealed pet's body away, and no other", () => {
-  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'], poofs = [];
-  const body = { x: 1, y: 2, z: 3, root: {} }, net = Object.assign(Object.create(ServerNet.prototype), { wild: new Map(), bodies: new Map([[7, body]]), ctx: { creatures: { poof: (...a) => poofs.push(a) } } });
-  net._cgone({ nid: 8, dead: false }); net._cgone({ nid: 7, dead: true });
-  assert.ok(!body.removeMe);
-  net._cgone({ nid: 7, dead: false });
-  assert.ok(body.removeMe && !net.bodies.size && poofs.length === 1);
-});
 
 test('the training net works on the Home Island, and not on the Hunting Island or anywhere else', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
@@ -181,7 +171,7 @@ test('pets and mounts on a server', async (t) => {
     await until('it stands there again', () => mine(id));
   });
 
-  await t.test("whom it fights and where it waits is told, a sealed soul's body goes, and Recall all fetches it from another area", async () => {
+  await t.test("whom it fights and where it waits is told, and Recall all fetches it from another area", async () => {
     const id = pets()[0].id, rat = mine(id), foe = near('Rat', 3), line = () => anna.of('pet').filter((m) => m.nid === rat.nid).at(-1);
     foe.maxHp = foe.hp = 5000;
     rat.petTarget = foe;                    // by itself: nobody ordered it
@@ -206,18 +196,6 @@ test('pets and mounts on a server', async (t) => {
     assert.equal(pets()[0].cmd.move, 'follow');
     place(ctx, anna.s, home); anna.s.motion.first = false;
     await until('back again', () => mine(id));
-    // its body, on both screens
-    const rec = { id: 'px', kind: 'Rat', exp: 0, skill: 10, tries: 0 };
-    change(ctx, [anna.s], () => { pets().push(rec); anna.inv().changed(); });
-    const second = await until('a second rat', () => mine('px'));
-    await until('both see it', () => [anna, ben].every((p) => p.of('cspawn').some((m) => m.nid === second.nid)));
-    C.sim.hit(second, 9999, second.x, second.z, { blockArmor: false });
-    await until('dead', () => ben.of('cgone').some((m) => m.nid === second.nid && m.dead));
-    Object.assign(second, { x: P().x, z: P().z });
-    anna.give(SHARD); await wait(300);
-    anna.send({ t: 'inv', op: 'use', from: `bag:${anna.inv().bagIndex(SHARD)}`, item: SHARD });
-    await until('the body went', () => [anna, ben].every((p) => p.of('cgone').some((m) => m.nid === second.nid && !m.dead)));
-    change(ctx, [anna.s], () => { anna.inv().L.deadShards = []; anna.inv().L.bag.splice(anna.inv().bagIndex(DEAD), 1); anna.inv().changed(); });
   });
 
   let wolf;

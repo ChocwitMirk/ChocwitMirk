@@ -50,6 +50,7 @@ const GOOD_SERVER = {
   join: { t: 'join', ...player }, leave: { t: 'leave', id: 4, puff: true }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },
   cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 }, cpoly: { t: 'cpoly', nid: 9, secs: 20 }, cstun: { t: 'cstun', nid: 9, secs: 9, worn: true }, cdoes: { t: 'cdoes', nid: 9, say: 'Meep!' },
   pet: { t: 'pet', nid: 9, owner: 4, id: 'pabc12', name: 'Nibbles', level: 3, ride: false },
+  soul: { t: 'soul', nid: 9, id: 'pabc12', kind: 'Wolf', x: 1, y: 2, z: 3, secs: 600 },
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
   thrown: { t: 'thrown', from: 9, to: 4, look: 'stone', secs: 0.5 },
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },

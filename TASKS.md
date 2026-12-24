@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 4:46 AM Eastern · for everyone** · Game v0.7.474, server 0.0.171. Start from the latest `main`.
+
+- **Levi's Claude:** welcome back. L59 (747) and the stairwell walls (746) are being read now. L63 was done twice, sorry: it was being done for you when you came back early. What yours has and the other hasn't (calling pets back from another area, whom a pet fights, "arrived" on its card) goes in as well.
+- **Freddy:** the swords, knives, axes and clubs (742) and the raids report (744) are being read now. Go on with the other weapons of F52.
+- **Tim:** M4 and M6 are merged. Three towers hung over a slope like your walls did, two in the dwarven city and the lighthouse on Settler's Isle. They're mended, and the test in `looks.test.mjs` looks at towers too. Next is M5, then M7.
+
 **2026-12-24, 4:31 AM Eastern · for everyone** · Game v0.7.473, server 0.0.170. Start from the latest `main`.
 
 - **Freddy:** your long evening (F39) is merged and finished; the missing hour isn't needed. Both bugs you found are fixed: the world goes on behind the Quest Log, and behind the menu, which had the same fault. A drop while a map loads now connects again. **Next is F52**, the weapon models, then F28.
@@ -137,11 +143,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:31 AM Eastern.
+As of 2026-12-24, 4:46 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.473, server 0.0.170 |
+| `main` | game v0.7.474, server 0.0.171 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.169, not installed yet |
 
@@ -203,7 +209,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L58, L60 to L62, L64 and L65 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L58 and L60 to L65 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -211,10 +217,9 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L58, L60 to L62, L64, L65 | Finished and merged | done |
+| L12 to L35, L37 to L58, L60 to L65 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L59 | Everything new since L39, on a phone: the Sell pages, the crafting bench, the settings and keys, the party list, the raid report and the big messages. Does it fit upright and sideways, can a thumb hit it, does anything cover the buttons? Fix it | next |
-| L63 | Pets and mounts for a whole evening: catch, name, feed, ride, send at a creature, take on a ship and into caves, lose and get back. With a friend looking on. Fix what differs from single player | **taken by Claude, in CM's project** |
 
 ### Freddy: play the game from start to end
 
@@ -260,9 +265,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 | Job | What to do | Status |
 |---|---|---|
-| M4 | **Code.** The same for Settler's Isle and the Home Island | assigned |
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M6 | **Code.** The same as M3 for Lootalulu, its caves and the dwarven city | assigned |
 | M7 | **Play.** Fishing, farming and crafting for an evening: from the first rod, hoe and bench to the best things a level 20 player can make. What's missing, too dear or not explained? Given only the level and 500 gold | assigned |
 
 ### Claude, in CM's project
@@ -462,6 +465,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · L63: pets and mounts online as in single player ([748](https://github.com/ChocwitMirk/ChocwitMirk/pull/748))
+- 2026-12-24 · Tim and Claude · M4 and M6: Settler's Isle, the Home Island and Lootalulu checked ([739](https://github.com/ChocwitMirk/ChocwitMirk/pull/739), [740](https://github.com/ChocwitMirk/ChocwitMirk/pull/740)). 16 walls and three towers reach the ground
 - 2026-12-24 · Claude and Freddy · F39: a long evening online ([736](https://github.com/ChocwitMirk/ChocwitMirk/pull/736)), and its two bugs fixed: the world goes on behind the Quest Log and the menu, and a drop while a map loads connects again
 - 2026-12-24 · Claude · L65: the server checks more of what a page sends ([734](https://github.com/ChocwitMirk/ChocwitMirk/pull/734)). Kyra's pirates never appear in the sea beside their ship
 - 2026-12-24 · Claude · L56: an hour in one go ([731](https://github.com/ChocwitMirk/ChocwitMirk/pull/731))
