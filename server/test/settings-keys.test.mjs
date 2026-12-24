@@ -66,3 +66,11 @@ test('the building guide names the keys you chose', () => {
   for (const a of ['build', 'buildRotL', 'buildRotR', 'buildTier', 'buildDemolish', 'talk', 'attack']) assert.ok(html.includes(`[${a}]`), a);
   assert.deepEqual([...new Set([...html.matchAll(/<kbd>(.*?)<\/kbd>/g)].map((m) => m[1]))].sort(), ['-', '0', '1', '=', 'L', 'R', 'Y'], 'only fixed keys (and the Y of the controller) are written out');
 });
+
+test('players can read how building works, and it says what is true (H7)', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), help = page.slice(page.indexOf("if (this.tab === 'help') {"), page.indexOf("if (this.tab === 'pad') {"));
+  assert.ok(help.includes('buildGuide('), 'on the Controls page, not only in the developer window');
+  const html = modules['app/game/build.js'].buildGuide((a) => a);
+  assert.match(html, /On Settler's Isle nothing wears down/);
+  assert.ok(!/green flags|mainland town/.test(html), 'no ship goes to the old mainland');
+});
