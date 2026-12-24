@@ -1,3 +1,11 @@
+## 2026-12-24 00:17 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.452: Rangers make their own ammo
+- New for Rangers, after CM's yes: Summon Arrows (level 11, 100 mana, 10 arrows) and Summon Bolts (level 13, 140 mana, 5 bolts). Without room in the backpack nothing is made and no mana is spent. (PR 591)
+- Every spell and rune says in one line what it does, on the wheel and in the magic shop. Destroy Field, Destroy Magic Wall and Disintegrate keep the rune when there is nothing there. Starting hotkeys only hold runes that shops sell. (L37, PR 665)
+- Hoods and wizard hats stay off the face when you sneak, ride or swim. (L42, PR 662)
+- On an unsteady connection a shield that was already up blocks and no longer parries. (L35, PR 660)
+- Server 0.0.149.
+- Rollback revision: `7e9aa80`
+
 ## 2026-12-23 23:30 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.451: sounds online, and back where you were
 - Single player: after closing the page you come back to the very spot, with the health and mana you had. The back thumb button only rolls and the forward one pings. Cipfried's and the settings' texts are right. (L33, PR 651)
 - Sounds from your right come from the right (they came from the left). Online you hear other players' swings, punches, spells and runes, your shield, the raid horn and the music of a big fight. (L34, PR 653)
