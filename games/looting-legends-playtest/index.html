@@ -24673,7 +24673,7 @@ function makeSkeleton(mg, parts) {
     sk.userData.legs = (sk.userData.legs || []).concat(s2);
   }
   const all = [sk, ...(sk.userData.legs || [])];
-  for (const g of all) g.visible = false;
+  for (const g of all) { g.visible = false; g.traverse((o) => { if (o.isMesh) o.userData.made = true; }); }   // L80: this rat's own, let go with it (Creatures._remove)
   return all;
 }
 
@@ -48275,10 +48275,11 @@ const PROPS = {
     for (const s of [-1, 1]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 14), d); wh.position.set(0.1, 0.24, s * 0.34); g.add(wh); }
     return g; } },
   sack: { name: 'sack', weight: 3, made: {}, make() {
-    const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), mat('sack', 0xc9b07a)); b.scale.set(1, 0.8, 1); b.position.y = 0.16; g.add(b);
-    const t = cyl(0.05, 0.08, 0.1, mat('sack', 0xc9b07a), 8); t.position.y = 0.36; g.add(t); return g; } },
+    const g = new THREE.Group(), [ball, neck] = sackShapes || (sackShapes = [new THREE.SphereGeometry(0.2, 10, 8), new THREE.CylinderGeometry(0.05, 0.08, 0.1, 8)]), b = new THREE.Mesh(ball, mat('sack', 0xc9b07a)); b.scale.set(1, 0.8, 1); b.position.y = 0.16; g.add(b);
+    const t = new THREE.Mesh(neck, mat('sack', 0xc9b07a)); t.position.y = 0.36; g.add(t); return g; } },
 };
 
+let sackShapes = null;   // L80: one for every sack; a thing whose model is still being made lies there as one, so many come and go
 class Carry {
   constructor({ scene, toast, artFor }) {
     this.scene = scene; this.toast = toast || (() => {}); this.artFor = artFor || (() => null);   // artFor(item) -> a model or null
@@ -54070,7 +54071,7 @@ const ROD_TONES = { 2580: 0xb07a42, 10223: 0x9aa3ae, 40060: 0xd8c090, 40061: 0x5
 const BOLT = 2543;
 // v0.7.253 (Freddy: "the backpacks should look more like the pack thats on your back"): every backpack, in the slot, on the ground
 // and worn, is the worn pack's model (rig.js backpack): [leather color, what's on the flap, bedroll color]
-const WORN = new Map();   // worn1()
+const WORN = new Map();   // worn1(): one for each item, so it can't outgrow the list of items
 const PACK_TONES = { 1988: [0], 1998: [0x4f8f45, '', 0x8a6a3c], 1999: [0xd9b23c], 2000: [0xb4342e], 2001: [0x7a44a8], 2002: [0x3668b0], 2003: [0x85888e], 2004: [0xe0a02a], 10519: [0xdd7426],
   // v0.7.255 (Freddy: "make the special backpacks look a little better"): after their Tibia sprites
   2365: [0x4a1410, 'holding', 0x7a2a14], 3940: [0x3c5a26, 'camo', 0x4a4a22], 3960: [0x9a2038, 'old', 0x6a5a4a], 5801: [0x4fa8c4, 'jewels', 0x2c7c98], 5926: [0x3a3634, 'pirate', 0x6a3c22], 5949: [0x1c8aa4, 'beach', 0xd8c08a],
@@ -54948,24 +54949,29 @@ const pvp = new PvP();
 const adventurers = new Adventurers({ creatures, pvp, toast: (m) => hud.toast(m, 2) });
 adventurers.protectedPlayer = () => pvpLocked();
 const corpses = new Corpses({ creatures, world, scene, camera, toast: (m) => hud.toast(m, 2) });
+// L80: what the game makes itself (a melon, a rake, a ring) is made once for each item, however many are dropped. L71 did so for backpacks.
+function lyingMade(it) {
+  const key = 'made' + it.id; if (WORN.has(key)) return worn1(key);
+  const m = madeModel(it); return m && worn1(key, () => m);   // none: what it's made of is still loading
+}
 function itemModel(it, n = 1) {
   if (pileRoots[it.id]) return meatModel(it.id, n);   // v0.7.244
   if (isCoin(it.id)) return coinModel(it.id, n);   // v0.7.140
   { const ml = mushLib(); if (ml && ml.info[it.id]) { const g = ml.make(it.id); if (g) { g.userData.flat = true; g.scale.setScalar(1.4); } return g; } }   // v0.7.141
   if (it.id === SMALL_STONE) return smallStoneMesh(2.5);   // v0.7.145
   if (it.id === 2111) return snowballMesh(2.2);   // v0.7.315
-  if (it.id === MIRN) { const g = makeMirnRing(THREE); g.userData.flat = true; g.scale.setScalar(1.6); g.rotation.x = Math.PI / 2; return g; }   // v0.7.152
+  if (it.id === MIRN) { const g = worn1('mirn', () => makeMirnRing(THREE)); g.userData.flat = true; g.scale.setScalar(1.6); g.rotation.x = Math.PI / 2; return g; }   // v0.7.152
   if (it.id === DIVING_HELMET) return makeDivingHelmet();   // v0.7.87: drawn by the game (models/5461.glb in the shared folder is the same model)
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) { const g = packModel(it); g.children[0].position.y = 0.18; return g; }   // v0.7.252
   if (hasMelee(it)) { const g = new THREE.Group(), m = meleeLib().model(it.name); if (m.userData.headY) m.rotation.z = Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; }   // lies on its side
   { const k = rangedKind(it); if (k) { const g = new THREE.Group(), m = rangedLib().model(it.name); if (k === 'book') m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // lies flat
-  if (it.weaponType === 'shield' && (it.id === DEMON_SHIELD || cleanShieldShape(it))) { const g = new THREE.Group(), m = it.id === DEMON_SHIELD ? demonShieldModel() : cleanShieldModel(it); if (m) { m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // the same shield as in the hand, on its back
+  if (it.weaponType === 'shield' && (it.id === DEMON_SHIELD || cleanShieldShape(it))) { const g = new THREE.Group(), m = it.id === DEMON_SHIELD ? worn1('demon shield', demonShieldModel) : worn1('lying shield' + it.id + (pileRoots[2671] ? 'h' : ''), () => cleanShieldModel(it)); if (m) { m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; } }   // the same shield as in the hand, on its back
   if (hasThing(it)) return thingLib().ground(it.id);
   if (hasArmour(it)) { const g = new THREE.Group(), m = armourLib().model(it.name); if (/^(body|legs)$/.test(it.slot)) m.rotation.x = -Math.PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.01; return g; }   // armour and legs lie on their back, a helmet and boots stand
   requestBundledItem(it.id);
   const key = it.art || it.model || (it.weaponType === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
   try {
-    const m = (key ? gearArt(it, key) : madeModel(it)) || null;
+    const m = (key ? gearArt(it, key) : lyingMade(it)) || null;
     if (!m) return null;
     // v0.7.251: things lie on the ground (weapons stood in it up to the handle)
     if (/^shield_/.test(key || '')) m.rotation.x = -Math.PI / 2;
@@ -57514,7 +57520,7 @@ function phoenixDrop(k) {
   return d;
 }
 function clearPhoenix() {
-  if (phx.bird) { scene.remove(phx.bird); phx.bird = null; }
+  if (phx.bird) phx.bird.visible = false;   // L80: the same bird next time (each map had a new one, and the old one's shapes stayed)
   if (phx.chest) { scene.remove(phx.chest); phx.chest = null; phx.chestK = null; }
   phx.drops.clear(); phx.area = areaKey;
 }
@@ -61713,7 +61719,7 @@ function demonShieldModel() {
   return g;
 }
 // in the off hand: the socket's way round (its top is -Y while the arm hangs, its face +Z)
-function heldDemonShield() { const o = new THREE.Group(), m = demonShieldModel(); m.rotation.z = Math.PI; o.add(m); return o; }
+function heldDemonShield() { const o = new THREE.Group(), m = worn1('demon shield', demonShieldModel); m.rotation.z = Math.PI; o.add(m); return o; }
 // v0.7.283 (L: "clean up the shield models a bit so they match the rest of everything"): the shared scanned shield models
 // (shield_neutral / _rare / _legendary, recoloured per shield) were grainy and noisy next to the smooth, rounded characters.
 // Every shield except the demon shield (its own model) and the spellbooks is now built here, smooth and rounded like the rest
@@ -62367,7 +62373,7 @@ function fireBlade(model) {
 // around you most of the picture's pieces. Now one for each look, joined once and shared by everyone who wears that one.
 function worn1(key, make) {
   let o = WORN.get(key);
-  if (!o) { if (WORN.size > 60) WORN.clear(); const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
+  if (!o) { const g = new THREE.Group(); g.add(make()); WORN.set(key, o = joinWorn(g)); }
   const c = o.clone(true), from = []; o.traverse((m) => from.push(m));
   c.traverse((m) => {   // its own materials: being invisible or in disguise changes them
     m.onBeforeRender = from.shift().onBeforeRender;   // L71: a copy leaves it behind, and the lantern on a pack stopped flickering
