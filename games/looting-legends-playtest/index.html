@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.454 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.455 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5788,6 +5788,8 @@ __M["app/game/farm-tools.js"] = (() => {
 // v0.7.137, the owner's rules (DESIGN_enchanting.md): orbs are earned over time or bought in game later (not designed yet,
 // so no gold price); creatures never drop orbs or dust; dust comes from quests or breaking down enchanted items; enchanted
 // items come only from boss creatures or quests; enchanting happens only on the Mainland.
+// v0.7.455 (CM: "strong creatures all have a very small chance of dropping enchanted items should be like 1 in every 100 if
+// that"): every creature with ORB_HEALTH health or more drops an Orb of Enchantment, 1 in 100 (data/monsters.js loot lists).
 //
 // Pure data and rules, no three.js and no DOM, so a server can use it later.
 
@@ -5811,15 +5813,22 @@ const KIND_OF_ITEM = Object.fromEntries(Object.entries(FARM_TOOLS).map(([k, v]) 
 const FARM_TOOL_GOODS = [
   { id: 40200, name: 'axe', kind: 'tool', icon: '🪓', use: 'chop', weight: 30, desc: 'Use it facing a tree to chop it. Upgrade it with Farmer John for fewer hits and more wood.' },
   { id: 40201, name: 'scythe', kind: 'tool', icon: '🌾', use: 'reap', weight: 25, desc: 'Use it to harvest every ripe crop in front of you and cut grass and ferns for fiber.' },
-  { id: 40202, name: 'pan', kind: 'tool', icon: '🥘', use: 'pan', weight: 12, desc: 'Use it standing in shallow water to pan for ore, gold nuggets and gems.' },
+  { id: 40202, name: 'pan', kind: 'tool', icon: '🥘', use: 'pan', weight: 12, desc: 'Use it standing in shallow water to pan for iron ore and worms.' },
   { id: 40203, name: 'milk pail', kind: 'tool', icon: '🪣', use: 'milk', weight: 10, desc: 'Use it next to a cow to milk it.' },
   { id: 40204, name: 'shears', kind: 'tool', icon: '✂️', use: 'shear', weight: 6, desc: 'Use it next to a sheep to shear it for wool.' },
   { id: 40205, name: 'milk', kind: 'food', icon: '🥛', eat: 6, weight: 1.0, desc: 'Fresh from the cow.' },
   { id: 40206, name: 'wool', kind: 'material', icon: '🧶', weight: 0.4 },
   { id: 40207, name: 'magical dust', kind: 'material', icon: '✨', weight: 0.01, desc: 'Left over from salvaging an enchantment. Cipfried swaps 100 for an Orb of Enchantment.' },
-  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Earned over time. Cipfried on the Mainland enchants with it.' },
+  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Strong creatures drop one now and then. Cipfried on the Mainland enchants with it.' },
 ];
 const DUST = 40207, ORB = 40208, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
+// v0.7.455 (CM: gold nuggets and gems "only in mine veins"): what any cliff and the shallows give, [chance, item]. A 50 gold pick
+// earned 10,000 gold a minute before. Ore sells for 40, so it is rare here too; the veins in the mines give the real finds.
+const CLIFF_FINDS = (luck) => [[0.05 + luck * 0.05, 5880], [0.4, 90012]];
+const PAN_FINDS = (luck) => [[0.08 + luck * 0.08, 5880], [0.2, 3976]];
+const ORB_HEALTH = 500, ORB_CHANCE = 1000;   // out of 100000, like the loot lists
+for (const m of Object.values(__M["app/data/monsters.js"].MONSTERS))
+  if (m.health >= ORB_HEALTH && m.experience > 0 && !m.loot.some((l) => l.id === ORB)) m.loot.push({ id: ORB, chance: ORB_CHANCE });
 
 // Stardew's upgrade costs; bars → Looting Legends stand-ins (PROVISIONAL)
 const UPGRADE_COST = {
@@ -5911,7 +5920,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -7565,7 +7574,7 @@ const FARM_SHOP = () => [
   // (upgradable, game/farm-tools.js); the hand axe and the old scythe weapon are still for sale for fighting
   shopItem(['axe', 'farm axe'], 'An axe for 40 gold? Use it facing a tree to chop it. I can upgrade it later.', 40200, 1, 40, 'an axe'),
   shopItem(['scythe'], 'A scythe for 50 gold? Use it to harvest every ripe crop in front of you, and cut grass for fiber.', 40201, 1, 50, 'a scythe'),
-  shopItem(['pan', 'copper pan'], 'A copper pan for 100 gold? Stand in shallow water and use it to pan for ore and gems.', 40202, 1, 100, 'a copper pan'),
+  shopItem(['pan', 'copper pan'], 'A copper pan for 100 gold? Stand in shallow water and use it to pan for iron ore and worms.', 40202, 1, 100, 'a copper pan'),
   shopItem(['milk pail', 'pail'], 'A milk pail for 100 gold? Use it next to a cow.', 40203, 1, 100, 'a milk pail'),
   shopItem(['shears'], 'Shears for 100 gold? These are for shearing sheep, but that isn\'t in the game yet.', 40204, 1, 100, 'shears'),
   shopItem(['hand axe'], 'A hand axe for 40 gold? A weapon that also chops wood.', 2380, 1, 40, 'a hand axe'),
@@ -41887,6 +41896,43 @@ function wildlifeSpawns(list, { areaKey, world, meta, spawn }) {
   }
   return out;
 }
+// v0.7.455 (Freddy, CM: "fill them, stairs kept clear"): 17 cave spawns of Lootalulu's map stand on the hilltop, where a cave
+// creature finds no floor, so four caves were empty. A cave spawn that isn't in a cave goes down to the first cave floor below it.
+function caveFloor(world, s) {
+  const C = world.caves, [x, y, z] = s.pos;
+  if (!s.cave || !C || !C.box || !C.inBox || C.under(x, (y || 0) + 0.6, z)) return s;
+  for (let rr = 0; rr <= (s.r || 10); rr += 2) for (let i = 0, n = rr ? 12 : 1; i < n; i++) {
+    const px = x + Math.cos((i / n) * Math.PI * 2) * rr, pz = z + Math.sin((i / n) * Math.PI * 2) * rr;
+    for (let q = Math.min(y, world.terrainHeight(px, pz)) - 1; q > C.box.min[1]; q--) {
+      if (!C.under(px, q, pz)) continue;
+      const f = C.floorBelow(px, pz, q, 12);
+      if (Number.isFinite(f) && C.under(px, f + 0.6, pz)) return { ...s, pos: [px, f, pz] };
+    }
+  }
+  return s;
+}
+// where the stairs, ladders and holes let you out in a cave: nothing appears within STAIRS_CLEAR metres of them
+const STAIRS_CLEAR = 12;
+const stairFeet = (world, meta) => ((world.caves && world.caves.under && meta && meta.caveWays) || []).flatMap((w) => [w.a, w.b]).filter(Boolean)
+  .map(([x, z, y]) => ({ x, y, z })).filter((p) => world.caves.under(p.x, p.y + 0.6, p.z));
+const fromStairs = (feet, x, y, z) => feet.reduce((d, p) => (Math.abs(p.y - y) < 4 ? Math.min(d, Math.hypot(p.x - x, p.z - z)) : d), Infinity);
+/** a cave spawn with { feet, clear }: caveSpawnBlocked keeps `clear` metres from the feet. A circle right at the stairs grows until a
+ *  quarter of it is far enough away; in a cave too small for that the creatures keep to the far end */
+function awayFromStairs(world, feet, s) {
+  const [x, y, z] = s.pos, r0 = s.r || 10, C = world.caves, near = feet.filter((p) => Math.abs(p.y - y) < 4 && Math.hypot(p.x - x, p.z - z) < r0 + 12 + STAIRS_CLEAR);
+  if (!near.some((p) => Math.hypot(p.x - x, p.z - z) < r0 + STAIRS_CLEAR)) return s;
+  let ds = [], r = r0;
+  for (; r <= r0 + 12; r += 4) {
+    ds = [];
+    for (let i = 0; i < 60; i++) {   // the same spots every time, spread evenly over the circle
+      const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 60) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      if (C.under(px, y + 0.8, pz)) ds.push(fromStairs(near, px, y, pz));
+    }
+    if (ds.length && ds.filter((d) => d >= STAIRS_CLEAR).length >= ds.length / 4) return { ...s, r, feet: near, clear: STAIRS_CLEAR };
+  }
+  ds.sort((a, b) => b - a);
+  return ds.length ? { ...s, r: r0 + 12, feet: near, clear: Math.min(STAIRS_CLEAR, ds[Math.floor(ds.length * 0.3)]) } : s;
+}
 /** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
 function mapSpawnList({ areaKey, world, meta, spawn }) {
   const list = [...((meta && meta.spawns) || [])];
@@ -41928,8 +41974,10 @@ function mapSpawnList({ areaKey, world, meta, spawn }) {
   // v0.7.353 (CM: "there needs to be more creatures on the maps"): the map's own spawn areas of animals and small monsters
   // (WILDLIFE.roam: no bosses, people or sewer rats) hold half as many again, rounded up (2 becomes 3, 3 becomes 5)
   const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
-  return list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
-    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }));
+  const feet = stairFeet(world, meta);
+  return list.map((s) => (s.pos ? caveFloor(world, s) : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
+    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }))
+    .map((s) => (s.inCave && !s.sewer ? awayFromStairs(world, feet, s) : s));
 }
 
 // v0.7.124 (owner: "Deer spawns need to be distributed more evenly throughout the island instead of being concentrated in
@@ -41961,7 +42009,8 @@ function spreadSpot(s, { areaKey, world, stand, others, near, wet, built }) {
 }
 // v0.7.369 (CM: "the creatures are also spawning on top of them and getting stuck"): in a cave a creature appears on the
 // cave floor only: not on top of an ore vein, a crate or a rock (more than a step above the floor), and not right beside a vein
-function caveSpawnBlocked(world, veins, spot) {
+function caveSpawnBlocked(world, veins, spot, spawn) {
+  if (spawn && spawn.feet && fromStairs(spawn.feet, spot.x, spot.y, spot.z) < spawn.clear) return true;   // v0.7.455: the foot of the stairs stays clear
   const C = world.caves;
   if (C) { const f = C.floorBelow(spot.x, spot.z, spot.y + 0.2, 4); if (Number.isFinite(f) && spot.y - f > 0.3) return true; }
   return veins.some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
@@ -44203,7 +44252,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.454';   // v0.7.454: the Ranger's ammunition spells with Tibia's numbers, Summon Food (CM)
+const VERSION = '0.7.455';   // v0.7.455: orbs from strong creatures, gold only in mine veins, four caves filled, testing keys for developers (CM)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -44770,7 +44819,8 @@ class Menu {
 
     if (this.tab === 'keys') {
       const B = S.bindings;
-      const rows = Object.keys(ACTION_LABELS).map((a) => {
+      const testing = document.body.classList.contains('dev') ? [] : ['equip', 'god'];   // v0.7.455: two testing keys that only work with the developer window on
+      const rows = Object.keys(ACTION_LABELS).filter((a) => !testing.includes(a)).map((a) => {
         const slots = [0, 1].map((i) => `<button class="key" data-a="${a}" data-i="${i}">${(B[a] || [])[i] ? keyName(B[a][i]) : '<em>none</em>'}</button>`).join('');
         return `<div class="row keyrow"><span>${ACTION_LABELS[a]}</span><span class="slots">${slots}</span></div>`;
       }).join('');
@@ -51434,9 +51484,8 @@ function useTool(it) {
       spellFx.burst(p, 'dust', 14, 0.6);
       // v0.7.135: an upgraded or Lucky pickaxe finds more; "of Plenty" sometimes doubles it
       const luck = FT.pickLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pick', 'plenty') ? 2 : 1;
-      const got = findLoot([[0.35 + luck * 0.4, 5880], [0.12 + luck * 0.25, 2157], [0.06 + luck * 0.2, 'gem']]);
-      if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], two);
-      else if (got) giveFind(got, two);
+      const got = findLoot(FT.CLIFF_FINDS(luck));   // v0.7.455 (CM): gold nuggets and gems only come from the veins in the mines
+      if (got) giveFind(got, two);
       else hud.toast('Only dust. Try again.', 0.9);
     }, 300);
     return null;
@@ -53617,7 +53666,7 @@ function updateMapSpawns(dt) {
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
-    if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
+    if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
@@ -54833,9 +54882,8 @@ function usePan(it) {
   const luck = FT.panLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pan', 'plenty') ? 2 : 1;
   spellFx.burst(new THREE.Vector3(water.x, ctrl.pos.y + 0.15, water.z), 'ice', 8, 0.4);
   setTimeout(() => {
-    const got = findLoot([[0.32 + luck * 0.3, 5880], [0.14 + luck * 0.25, 2157], [0.07 + luck * 0.2, 'gem'], [0.1, 3976]]);
-    if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], two);
-    else if (got) giveFind(got, got === 3976 ? 1 : two);
+    const got = findLoot(FT.PAN_FINDS(luck));
+    if (got) giveFind(got, got === 3976 ? 1 : two);
     else hud.toast('Only silt and pebbles.', 0.9);
   }, 600);
   return null;
@@ -54891,7 +54939,7 @@ function toolTalk(k) {
     if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
     if (s.b.length) return { text: `Your ${name} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
     if (!yes) return { text: `Enchant your ${name} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed, only salvaged for magical dust.`, ask: true };
-    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. They are earned, not sold; I can also swap one for ${FT.DUST_PER_ORB} magical dust.` };
+    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. Nobody sells them: strong creatures carry one now and then. I can also swap one for ${FT.DUST_PER_ORB} magical dust.` };
     takeN(FT.ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
     inv.changed(); syncTools();
@@ -55353,7 +55401,7 @@ function renderCraft() {
   const pad = input.device === 'gamepad';
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
     + `<div>${tabs}</div>${body}`
-    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore comes from mining rock with a pick; gold nuggets from mining and loot.</p>' : '')
+    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
     + `<p style="min-height:18px;margin:8px 0 0;color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg || '')}</p>`
     + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : 'Click Craft / Upgrade · E or Esc closes'}</p>`;
   el.hidden = false;
@@ -62469,11 +62517,12 @@ function frameBody(now) {
     } else { rig.toggle(); hud.toast(rig.mode === 'first' ? 'First person' : 'Third person', 1.2); }
   }
   if (input.takeUiEdge('debug') && (isDev() || state.debug)) { state.debug = !state.debug; hud.showDebug(state.debug); }
-  if (input.takeUiEdge('equip')) setLoadout(state.loadout + 1);
+  // v0.7.455 (CM): the two testing keys, U (test gear) and N (god mode), only with the developer window on. God mode can always be left
+  if (input.takeUiEdge('equip') && isDev()) setLoadout(state.loadout + 1);
   if (input.takeUiEdge('outfit') && hero.loaded) cycleOutfit(1);
   if (input.takeUiEdge('inventory')) toggleInventory();
   if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) { if (!ONLINE) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); } else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
-  if (input.takeUiEdge('god')) setGod(!state.god);
+  if (input.takeUiEdge('god') && (isDev() || state.god)) setGod(!state.god);
   // ---- hotkeys and the wheel: hold LB / a D-pad direction / Tab. Taps: LB quick heal, D-pad equip.
   // (v0.7.158: only the classic controller layout still uses the hotkey wheel; the standard layout and the keyboard use the paged wheels)
   if (input.device === 'gamepad' && !padLayout().spellWheel) {
