@@ -13,7 +13,7 @@ import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
 import { lands, seen, shaky, soon, waitFor } from './late.mjs';
-import { DRAW, FAR, arrowKept, arrowReached, clearShot, comesDown, drawn, stoneReached } from './arrows.mjs';
+import { DRAW, FAR, arrowKept, arrowReached, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -399,7 +399,7 @@ function shoot(ctx, session, msg, r, C) {
   const P = session.pos, there = seen(session, r, now), dist = Math.hypot(there.x - P.x, there.z - P.z), bow = move.shot === 'bow';
   // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
   const aimed = bow && !!msg.aimed;
-  if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && Math.abs(r.y - P.y) > 6)) return;
+  if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && tooSteep(ctx, session, r, dist, shotRange(G, move, weapon) + SLACK))) return;
   if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way. Move until nothing is between you.');
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
   if (from === null) return;
