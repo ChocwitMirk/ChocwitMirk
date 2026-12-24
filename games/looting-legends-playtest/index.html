@@ -6635,7 +6635,7 @@ function countName(n, name) {
   if (n > 1) return n + ' ' + (NO_PLURAL.test(one) ? /[^s]ss$/.test(one) ? one + 'es' : one : /(ch|sh|x|z|potato|tomato)$/i.test(one) ? one + 'es' : /[^aeiou]y$/i.test(one) ? one.slice(0, -1) + 'ies' : one + 's') + rest;
   return (NO_PLURAL.test(one) && !/([^s]ss|fish|perch|pike|trout|salmon|shrimp|cheese|ham)$/i.test(one) ? '' : /^[aeiou]/i.test(one) ? 'an ' : 'a ') + name;
 }
-/** v0.7.457: what a list of [id, how many] is in words, the same things counted together: "2 hams", "a ham and grapes" */
+/** v0.7.458: what a list of [id, how many] is in words, the same things counted together: "2 hams", "a ham and grapes" */
 function countNames(list) {
   const got = new Map(); for (const [id, n] of list) got.set(id, (got.get(id) || 0) + n);
   return [...got].map(([id, n]) => countName(n, itemById(id).name)).join(' and ');
