@@ -5,7 +5,7 @@ This file is the copy to work from. CM's copy is a Claude Doc, https://claude.ai
 CM, so you may not be able to open or edit it; then just keep this file up to date).
 
 - **Status:** in progress (stays open while the server and online work goes on)
-- **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-23
+- **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-24
 - **Unfinished code:** none. Everything below is merged.
 
 ## Next steps
@@ -17,6 +17,13 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Every change of outfit stayed in the game's memory, about 2 to 3 MB each, online too (731)
+- The bows, quivers, axes and shields of creatures that were gone stayed in the game's memory, online too (731)
+- A farm plot didn't say why you couldn't use it when you were badly hurt or enemies were near, online too (707)
+- Kyra's pirate ship had no crew, online too (709)
+- Holding LB in the Classic controller layout froze the game (712)
+- Furniture stayed in the air when its floor was gone, and beds went to the middle of the square (729)
+- Arriving on Lootalulu or Kyra stopped the picture for 4 to 6 seconds (729)
 - Summon Food said "You summoned ham and ham" when it made two of the same, online too (685)
 - The Ranger's hoods hung over the whole face when you sneaked, rode or swam, and the Sorcerers' hats covered the eyes, online too (found by Freddy, 662)
 - The dwarven halls' front door, the crater stairs, the mine, and houses in Venore, Carlin and the dwarven city couldn't be entered, and two piers ended short of the shore, online too (found by Freddy and Levi's Claude, 577)
@@ -72,6 +79,11 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Every player who left stayed in the memory of everyone who had seen them, about 8 MB each (731)
+- When you died over deep water, your things floated where nobody could reach them (711)
+- Reloading or losing the connection just after dying took away the safe seconds (715)
+- Burning and battered furniture looked new to other players (720)
+- Stopping the server during a raid lost what the raiders carried (723)
 - A new Ranger never got the 100 starting arrows, a private message without its colon was said out loud, and you couldn't see that a creature was stunned (found by Freddy, 592)
 - The game forgot Grizzly Adams' missions, your calling card and the uncovered map after signing in, and could stop telling the server where you are (found by Freddy, 579)
 - A short break in the connection threw you off or pulled you back, and bites couldn't be parried (583)
