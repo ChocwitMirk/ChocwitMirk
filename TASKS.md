@@ -377,6 +377,24 @@ the rest to Claude in CM's project.
   - What I expected: something for a wand, or a line that says why not
   - Class, level and place: Druid and Sorcerer weapons, crafting bench
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
+- **With a controller you can't log in, choose a character or enter the game** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: opened the game with a controller only, and pressed every button on the home screen, the login page and the character list.
+  - What happened: the left stick moves the highlight, but no button does anything. I think the buttons are remembered as already pressed (`prev = now`) just before the page asks which are new.
+  - What I expected: A to press the highlighted button and B to go back. Only the name and password should need a keyboard.
+  - Class, level and place: before entering the world
+  - Browser and device: Chromium on Linux with a pretend Xbox controller, on our own test server, game v0.7.447
+- **The Quest Log and the Decor Book have no controller button, and texts still name keys** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: played a new hero with a controller only.
+  - What happened: nothing opens the Quest Log or the Decor Book, so there is no furniture and no crafting bench. The screen says "Quest log [M]" and "Enter to chat", the build panel shows 1 to 9, Tab and L, and items say "(click: use)". The whole list is in [F38](server/handoff/F38.md).
+  - What I expected: a way to open both, such as two more tabs next to Map and Skills, and the controller's buttons in every text.
+  - Class, level and place: Human, level 1 to 5, Home Island
+  - Browser and device: as above
+- **With a controller, the Captain's question has the highlight on "hunting island" instead of Yes** · for Levi's Claude · Freddy (played by Claude), 2026-12-24
+  - What I did: talked to Captain Seahorse with Y and chose "hunting island" with A.
+  - What happened: he asks "Sail to the Hunting Island now?", but the highlight stays where it was. Another A asks the same again. You have to go left twice to Yes.
+  - What I expected: the highlight on Yes when somebody asks a question.
+  - Class, level and place: Human, level 5, Home Island
+  - Browser and device: as above
 - **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L42) · Freddy (played by Claude), 2026-12-24
   - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
   - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
