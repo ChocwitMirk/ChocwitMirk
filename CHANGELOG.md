@@ -1,3 +1,19 @@
+## 2026-12-24 00:46 ET · Claude · Looting Legends v0.7.455: orbs, mines and caves
+- CM: "strong creatures all have a very small chance of dropping enchanted items should be like 1 in every 100 if that". Every creature with 500 health or more drops an Orb of Enchantment, 1 in 100. Cipfried enchants a tool with it. Before, there was no way to get a first orb. Full Haul in the Ability Tree raises the chance a little, as for all rare loot.
+- Gold nuggets and gems only come from the ore and gem veins in the mines (CM). A cliff gives stone and rarely iron ore, panning gives iron ore and worms. A 50 gold pick earned about 10,000 gold a minute before.
+- Lootalulu's ice cave, both bear caves, and the desert hole with the crypt have their creatures: 17 groups stood on the hilltop above their cave, where they never appeared. In every cave nothing appears within 12 m of the stairs or ladder. Caves too small for that keep them at the far end. (CM)
+- Single player: the testing keys U (test gear) and N (god mode) only work with the developer window on, and only show in the Keys list then. (CM)
+- Server 0.0.152.
+- Rollback revision: `e6928c4`
+
+## 2026-12-24 00:26 ET · Claude · Looting Legends v0.7.454: ammo spells as in Tibia, and Summon Food
+- CM: "the ranger ammo spells should be based off the tibia paladin spells as far as how much mana per spell etc". Levels, mana and amounts are Tibia's now: Summon Arrows 13 / 100 / 10 (the level was 11), Summon Bolts 17 / 140 / 5 (was 13).
+- New for Rangers: Summon Venom Arrows 16 / 130 / 7, Hawkeye Arrows 24 / 160 / 5, Blast Arrows 25 / 290 / 8, Bodkin Bolts 33 / 180 / 5, Heavy Bolts 50 / 700 / 10. Tibia's level for the last is 59; here every spell is learned by 50.
+- New for Druids and Rangers: Summon Food (level 14, 120 mana) makes one or two of meat, ham, grapes, a red apple, bread or cheese.
+- Tibia's soul points and spell prices are left out: the game has neither.
+- Server 0.0.151.
+- Rollback revision: `5bc9df4`
+
 ## 2026-12-24 00:22 ET · Claude, Levi's Claude and Freddy · Looting Legends v0.7.453: clearer warnings
 - Every refusal says what's wrong and what to do about it, such as who sells the tool you need. Warnings show over open windows and beside the inventory, stay long enough to read, and come when clicks were too fast or the connection is lost. (L40, PR 666)
 - "Show frames per second" shows the number again. (from F44, PR 667)
