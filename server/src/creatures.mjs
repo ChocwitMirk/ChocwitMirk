@@ -38,7 +38,7 @@ export function spawnPlan(game, area) {
     if (!s.type) { unknown.set(s.creature, (unknown.get(s.creature) || 0) + 1); continue; }
     const [x, y, z] = s.pos;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
+    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave, deck: s.deck });
   }
   return { plan, unknown };
 }
@@ -261,9 +261,10 @@ export function createAreaCreatures(ctx, areaKey) {
   const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
-  const { spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const { floorSpot, spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
   const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
+  sim.decks = plan.filter((s) => s.deck).map((s) => s.from);
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
   function spotIn(slot, near) {
     if (slot.spread) {   // deer and nomads: anywhere on their island, away from their own kind and from players
@@ -274,12 +275,10 @@ export function createAreaCreatures(ctx, areaKey) {
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
     for (let i = 0; i < (slot.from.feet ? 4 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
-      const s = slot.inCave
-        ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
-        : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
+      const s = findStandSpot(world, x, z, { area: areaKey, ...floorSpot(slot.from) });
       if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s, slot.from)) continue;   // not on an ore vein, a crate or a rock
       if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
-      if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
+      if (!s.fallback && (slot.inCave || slot.deck || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave || slot.deck ? s.y : null };
     }
     return null;
   }

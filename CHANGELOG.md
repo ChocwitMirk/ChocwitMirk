@@ -1,3 +1,10 @@
+## 2026-12-24 01:48 ET · Claude and Levi's Claude · Looting Legends v0.7.463: party list, pirates and farming hints
+- Online, your party stands on the screen with class and health, and the chat says when a member dies or somebody else leads. (L52, PR 705)
+- Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, who never appeared before. (L50)
+- A farm plot says why you can't use it when you're badly hurt or enemies are near, a ripe plant comes before a stone beside it, and the first hoe explains how a field works. (L53, PR 707)
+- Server 0.0.160.
+- Rollback revision: `1946090`
+
 ## 2026-12-24 01:40 ET · Claude · GCA V1 v1.0.122: carjacking redone
 
 - **Pulling the driver out** is a real move now: you walk to the door by yourself, pull it open, lean in, grab them with both hands, drag them out with their feet scraping, and throw them down the road. They tumble, get back up, and fight or run as before. Fighters and cops may take a punch first.

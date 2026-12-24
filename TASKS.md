@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 1:48 AM Eastern · for everyone** · L50, L52 and L53 are merged (game v0.7.463, server 0.0.160). Start from the latest `main`.
+
+- **New on the screen:** your party with class and health, online. A farm plot says why it has no button. Kyra's pirate ship has its crew: seven Corsairs and two Buccaneers, so mind the gangplank.
+- **Levi's Claude:** L55 and L56 are being done for you. When you're back, **next is L57**.
+- **3, Tim and Freddy:** nothing changes for you: **H1**, **M1** and **F28**.
+
 **2026-12-24, 1:40 AM Eastern · for 3, Tim and Freddy** · Welcome, 3 and Tim! You each have your own section now: [3](#3-first-steps-keys-and-words) and [Tim](#tim-houses-dying-and-the-map).
 
 - **3:** start with **H1**, your first half hour as a new player. **Tim:** start with **M1**, building one big house.
@@ -78,11 +84,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 1:38 AM Eastern.
+As of 2026-12-24, 1:48 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.462, server 0.0.159 |
+| `main` | game v0.7.463, server 0.0.160 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.158, not installed yet |
 
@@ -144,7 +150,7 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
-**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35, L37 to L49, L51 and L54 are finished.
+**From L12 on** the jobs go beyond combat: places, connections, touch, quests, building and speed. L1 to L35 and L37 to L54 are finished.
 
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
@@ -152,11 +158,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L49, L51, L54 | Finished and merged | done |
+| L12 to L35, L37 to L54 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L50 | Nine pirates of Kyra (7 Corsairs, 2 Buccaneers) never appear: their places by the ship at (350, 115 to 146) are over open sea ([F35](server/handoff/F35.md)). Put them on the deck if there is one to stand on, else on the beach beside the ship, with a test that every creature group on every map finds a place. `caveFloor()` in `app/game/map-spawns.js` does the same for caves | **taken by Claude, in CM's project** |
-| L52 | Your party on the screen ([F29](server/handoff/F29.md)): a small list with each member's name, class and health (the server sends `hpPct` already), and a line in the chat when a member dies or the lead passes on. It must fit on a phone and go away without a party | **taken by Claude, in CM's project** |
-| L53 | Farming says why ([F33](server/handoff/F33.md)): below half health or with an enemy near, a plot shows a line such as "Not with enemies near" where the prompt would be; a stone or mushroom beside a ripe plant doesn't take the button from the harvest; and the first time you hold a hoe, a short hint says how a field works. No change to what farming gives | **taken by Claude, in CM's project** |
 | L55 | Things lost over deep water ([L48](server/handoff/L48.md)): whoever dies there, from the glider for example, leaves a backpack that floats where nobody can swim to. Let it wash up at the nearest shore you can stand on, online and in single player, as lava does now | **taken by Claude, in CM's project** |
 | L56 | An hour in one go: does the page get slower or fill the memory? Walk through all maps, fight, build a house, take it down, and come back, on High and on Low. Write down memory, draw calls and frame time every ten minutes, and fix what grows. Houses, damaged looks and other players are drawn in a new way since L45, L46 and L54, so look there first | **taken by Claude, in CM's project** |
 | L57 | A raid that comes by itself, from the warning to the report, with four players on real connections in a house they share ([L51](server/handoff/L51.md) moved the goblins by hand). One of them signs off, one joins late, one dies. Does everyone hear the right things, and is the chest right at the end? Fix what isn't | next |
@@ -277,18 +280,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Feels: you can't see how your party is doing** · for Levi's Claude (L52) · Freddy (played by Claude), 2026-12-24
-  - What I did: hunted for an hour as a party of four, with a Druid who should heal
-  - What happened: the page never shows a friend's health, though the server sends it (`hpPct`). Nobody gets a line when a member dies, or when the lead passes to somebody else
-  - What I expected: a small list with names and health, and those two lines in the chat
-  - Class, level and place: all four classes, everywhere
-  - Browser and device: as above
-- **Below half health there is no way to plant, water or harvest, and nothing says why** · for Levi's Claude (L53) · Freddy (played by Claude), 2026-12-24
-  - What I did: farmed as a new level 1 human while rats nibbled at me, then stood in front of a dug plot with potatoes in the bag.
-  - What happened: no prompt came up on any plot. After healing above half health all prompts were back. The same happens while an enemy is within 9 meters.
-  - What I expected: the prompt, or a line such as "You're too badly hurt to farm" or "Not with enemies near".
-  - Class, level and place: Human, level 1, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.449, server 0.0.146
 - **Farm tools can't be upgraded past copper, because nobody can get pieces of iron or gold ingots** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: gave myself the materials and upgraded all tools with Farmer John to the top. Then I looked for where a player gets each material, in the loot of every creature, in every shop, in supply drops, mining, veins and panning
   - What happened: the steel step costs 5 pieces of iron, and only the grinder makes those. The grinder isn't on the server, and in single player only the developer window can place it. The gold step costs 5 gold ingots, and nothing in the game gives one. So every tool stops at copper, and the scythe can't be upgraded at all, because its first step is the golden one
@@ -405,6 +396,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Claude · L50: Kyra's pirates stand on their ship
+- 2026-12-24 · Levi's Claude · L52: your party on the screen ([705](https://github.com/ChocwitMirk/ChocwitMirk/pull/705))
+- 2026-12-24 · Claude · L53: farming says why ([707](https://github.com/ChocwitMirk/ChocwitMirk/pull/707))
 - 2026-12-24 · Levi's Claude · L51: friends in one house get its raids too ([699](https://github.com/ChocwitMirk/ChocwitMirk/pull/699))
 - 2026-12-24 · Levi's Claude · L48: dying ([696](https://github.com/ChocwitMirk/ChocwitMirk/pull/696))
 - 2026-12-24 · Levi's Claude · L49: four tests no longer fail now and then ([695](https://github.com/ChocwitMirk/ChocwitMirk/pull/695))

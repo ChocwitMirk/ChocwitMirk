@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.160 (2026-12-24)
+
+- Creatures can live on a ship's deck (`deck` in a spawn, `floorSpot()` in the game's `map-spawns.js`): Kyra's pirates (L50). The `party` list says 0 health while a member lies dead, and the chat who died and who leads (L52).
+
 ## 0.0.159 (2026-12-24)
 
 - Friends in one house hear of its raids: `whose`, `off` and `saved` in the `raid` message. Beds come down with their floor (`adrift()` in the game's `build.js`). (L51)
