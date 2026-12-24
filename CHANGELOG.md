@@ -5,7 +5,13 @@
 - Cops, gangs, soldiers, bots and other players use the same files, so they change too. The rocket launcher and reload sounds are as before.
 - Files: games/gca-v1/index.html, games/gca-v1/assets/gca-audio/gun_*.mp3 (20 files) and its credits, tools/gca-gunshots/bake.py, CHANGELOG.md
 - Tested headless in Chrome: every gun loads and plays its new shots, automatic fire drops none, and the mix never clips. Not tested: by ear, on a phone, or online.
-- Rollback revision: `13a3cb2`
+- Rollback revision: `eb6a5b32`
+
+## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
+- Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.
+- Nothing else changed.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `13a3cb28`
 
 ## 2026-12-24 · Claude · Plushie Punch-Out: recorded animal voices
 - All 14 fighters use recorded voices cut from the sound files 3 supplied, in place of the computer-made ones. Toy squeaks, a gallop and an alien song are in too.
