@@ -59,7 +59,7 @@ export function toolTalk(ctx, session, topic) {
     take(inv, ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
     inv.changed();
-    return { text: `The orb shatters into light! It is now your ${name(kind)}. ${s.b.map(FT.attrLine).join('. ')}.` };
+    return { text: `The orb shatters into light! It is now your ${name(kind)}. ${s.b.map(FT.attrSays).join('. ')}.` };
   }
   if (what === 'salvage') {
     if (!s.b.length) return { text: `Your ${had} has no enchantment to salvage.` };

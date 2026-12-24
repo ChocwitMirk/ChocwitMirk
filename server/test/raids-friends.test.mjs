@@ -24,10 +24,10 @@ async function world(t) {
   const server = await startServer({ config, areas: ['island', 'rookgaard'], log: { info() {}, warn() {}, error(m, e) { errors.push(`${m} ${e?.stack ?? ''}`); } } }), { ctx } = server;
   t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
   const post = async (url, body, token) => (await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } })).json();
-  const join = async (name) => {
+  const join = async (name, back = null) => {       // back: the same player as before, signing in again
     const who = { account: name.toLowerCase(), password: 'a long password' };
-    await post('/api/register', who);
-    const { token } = await post('/api/login', who), made = asClass(ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
+    if (!back) await post('/api/register', who);
+    const { token } = await post('/api/login', who), made = back ? { character: { id: back.id } } : asClass(ctx, await post('/api/characters', { name, look: {} }, token), 'knight');
     const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { ws, name, got: [], send: (m) => ws.send(JSON.stringify(m)) };
     ws.on('message', (d) => { const m = JSON.parse(d), r = checkServer(m); if (!r.ok) errors.push(`${m.t}: ${r.error}`); p.got.push(m); });
     ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
@@ -155,4 +155,80 @@ test('friends: a warning is called off when the owner leaves; a raid while the o
   await until('warned again', () => cleo.raid('warn').length === 2);
   anna.ws.close();
   await until('off', () => cleo.raid('off')[0]?.whose === 'Anna' && cleo.said(/^Anna left, so the raid on Anna's farm is off\.$/));
+});
+
+// L57
+test('friends: who comes in the middle of a raid is told, and who signs off before its end finds the report later', { timeout: 90000 }, async (t) => {
+  const { ctx, join, piece } = await world(t), anna = await join('Anna'), spot = shore(ctx), rook = ctx.world.spawnPoint('rookgaard');
+  let cleo = await join('Cleo'); const dora = await join('Dora');
+  for (const p of [anna, cleo, dora]) p.at('island', spot.x, spot.z);
+  await party(anna, cleo, dora);
+  const f = await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4); await piece(cleo, 'foundation', f.x + 3, f.y, f.z);
+  change(ctx, [anna.s], () => { const inv = inventoryOf(ctx, anna.s); inv.data.chest = [2400]; inv.changed(); });
+  dora.at('rookgaard', rook.x, rook.z);
+  ctx.raids.start(anna.s, 'goblin');
+  await until('Cleo is warned', () => cleo.raid('warn').length);
+  ctx.raids.of(anna.s).pending.at = 0;
+  const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && L; });
+  live.waves = 1;
+  await until('the horn', () => cleo.raid('start').length);
+  assert.equal(dora.raid('start').length, 0);
+  // Dora comes home while they are here
+  dora.at('island', spot.x, spot.z);
+  await until('Dora hears it', () => dora.raid('start').length && dora.said(/^RAID! Goblin raiding party attack Anna's farm! Wave 1 of 1, \d raiders? left\.$/));
+  // Cleo signs off, and back on: a new page has heard nothing yet
+  cleo.ws.close(); await until('Cleo is gone', () => !ctx.players.has(cleo.id));
+  cleo = await join('Cleo', cleo);
+  await until('Cleo hears it again', () => cleo.raid('start').length && cleo.said(/^RAID! .* Anna's farm!/));
+  await sleep(1200);
+  assert.deepEqual([anna, cleo, dora].map((p) => p.raid('start').length), [1, 1, 1], 'once each');
+  // ... and off for good. Anna kills the thief and takes her sword back
+  cleo.ws.close(); await until('Cleo is gone again', () => !ctx.players.has(cleo.id));
+  const C = ctx.creatures.get('island'), w = ctx.world.get('island').world, at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one] = live.list;
+  for (const r of live.list) if (r !== one) C.remove(r);
+  anna.at('island', at.x + 8, at.z);
+  // (it was on its way already: it forgets where it was going)
+  Object.assign(one, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 });
+  await until('it stole', () => one.carrying);
+  // (held back until Anna has it, or the raid is over the moment its last raider dies)
+  live.waves = 2; live.nextWave = Infinity;
+  C.sim.hit(one, 1e6, anna.s.pos.x, anna.s.pos.z, { by: anna.s, blockArmor: false }); reward(ctx, anna.s, one, {});
+  await until('dead, with the sword on it', () => one.dead && one.loot?.length);
+  anna.at('island', one.x, one.z);
+  anna.send({ t: 'loot', corpse: one.nid, all: true });
+  await until('looted', () => anna.said(/^You loot .*magic sword/));
+  live.waves = 1;
+  const { report } = await until('the report', () => anna.raid('report')[0]);
+  assert.deepEqual([report.stolen, report.saved], [[], [{ id: 2400, n: 1, owner: true }]]);
+  assert.ok(!anna.said(/back from a raider/), 'not told about herself');
+  // Cleo owns a piece of that house: the report is there when she is
+  cleo = await join('Cleo', cleo);
+  const late = await until('Cleo\'s report', () => cleo.raid('report')[0]);
+  assert.deepEqual([late.whose, late.live, late.report.live, late.report.outcome, late.report.saved], ['Anna', false, true, 'won', report.saved]);
+  await sleep(1200);
+  assert.equal(cleo.raid('report').length, 1, 'once');
+});
+
+test('friends: the owner goes away or drops out in the middle of a raid, and everyone hears why the raiders are gone', { timeout: 60000 }, async (t) => {
+  const { ctx, join, piece } = await world(t), cleo = await join('Cleo'), spot = shore(ctx), rook = ctx.world.spawnPoint('rookgaard');
+  let anna = await join('Anna');
+  for (const p of [anna, cleo]) p.at('island', spot.x, spot.z);
+  await party(anna, cleo);
+  await piece(anna, 'foundation', spot.x, spot.y, spot.z + 4);
+  const raid = async () => {
+    assert.equal(ctx.raids.start(anna.s, 'cyclops'), null);
+    ctx.raids.of(anna.s).pending.at = 0;
+    await until('cyclopes', () => ctx.raids.of(anna.s).live?.list.length);
+  };
+  await raid();
+  anna.at('rookgaard', rook.x, rook.z);
+  await until('Cleo hears it', () => cleo.said(/^Anna went away, so the raiders have gone too\./) && cleo.raid('report').length === 1);
+  anna.at('island', spot.x, spot.z);
+  await until('Anna\'s report', () => anna.raid('report').length === 1);
+  // her connection breaks for a moment, before anything is lost: she still learns that it's over
+  await raid();
+  anna.ws.terminate(); await until('gone', () => !ctx.players.has(anna.id));
+  anna = await join('Anna', anna);
+  const m = await until('the report', () => anna.raid('report')[0]);
+  assert.deepEqual([m.live, m.report.live, m.report.outcome], [false, true, 'left']);
 });
