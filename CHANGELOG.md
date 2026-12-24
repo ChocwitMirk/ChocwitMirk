@@ -1,8 +1,23 @@
+## 2026-12-24 02:42 ET · Claude · Looting Legends v0.7.467: clearer words and wheel, battered trophies
+- Out of arrows, the game names the two shops that sell them. "Armor", "backpack", "Home Island" and "log out" are called the same everywhere. (H4, PR 718)
+- The spell wheel's words are free: a short arrow points at the slot, and the health bar no longer covers the row of keys. (L61, PR 720)
+- A trophy's head and the item on a stand look as battered or burnt as the rest, also when they load late. Online everyone sees furniture burn, and a stand no longer stays empty on a slow line. (L60, PR 720)
+- Server 0.0.164.
+- Rollback revision: `99c34ed`
+
 ## 2026-12-24 02:32 ET · Claude · Looting Legends v0.7.466: a warning before the crypt
 - Below level 40 the game warns you before you walk into Lootalulu's crypt, at the graveyard stairs and in the tunnel from the desert hole. The fight is the same. (from F48)
 - Whoever reloads or loses the connection just after dying keeps the safe seconds. (M2, PR 715)
 - Server 0.0.163.
 - Rollback revision: `706a78b`
+
+## 2026-12-24 02:37 ET · Claude · Plushie Punch-Out added under the orange book (code "plushie")
+3: "Can we get this on to my website ... under the orange book and just have it hidden under plushie"
+- New game Plushie Punch-Out at `games/plushie-punch-out/`: a 3D fighting game where every fighter is a stuffed animal. Orange book code: `plushie`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.
+- Tower, versus, two players on one device, training, four-player brawls, and online games with a four-letter code (PeerJS, like the other online games). Three.js, PeerJS and the fonts are in the game's folder with their licences.
+- Checked headless in Chrome at phone sizes: the orange book opens it, a wrong code still says so, and three browsers played one online match through a local PeerJS server. Not played on a real phone, and not tried through the public PeerJS server.
+- Files: `index.html` (one code), `games/plushie-punch-out/**` (new), `CHANGELOG.md`
+- Rollback revision: `307b435`
 
 ## 2026-12-24 02:26 ET · Claude · Looting Legends v0.7.465: raids on a shared house
 - Friends who arrive in the middle of a raid hear the horn and how far it is, and whoever signs off early finds the report later. (L57, PR 714)

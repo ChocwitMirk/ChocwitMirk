@@ -255,7 +255,7 @@ const SERVER = {
   dis: { id, d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })), l: int(0, 1e6) },
   airdrops: { add: list(row(str(1, 80, /^[A-Za-z0-9_:-]+$/), oneOf('phoenix', 'supply'), int(0, 5), coord, height, coord, yaw, num(0, Number.MAX_SAFE_INTEGER, 0)), 40), gone: list(str(1, 80), 200), now: num(0, Number.MAX_SAFE_INTEGER, 0) },
   raid: { warn: opt(shape({ type: word, secs: num(0, 1e6), away: bool })), stole: opt(shape({ nid: id, id, n: int(1, 1e9) })), report: opt(json({ depth: 4, entries: 200, text: 100 })), live: opt(bool), start: opt(bool), off: opt(bool), whose: opt(str(1, 40)) },
-  decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool), 500) },
+  decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool, bool, bool), 500) },
   nodes: { down: spots, up: spots },
   plants: { down: spots, up: spots },
   cleared: { what: oneOf('field', 'wall'), x: coord, z: coord, r: num(0, 20) },
