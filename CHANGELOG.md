@@ -1,3 +1,13 @@
+## 2026-12-24 15:35 ET · Claude · What the Deck?!: play as any character, and pick who you play against
+CM: "you should be able to play as the bot characters and choose specific bots to play against"
+- **Choose characters** on the menu opens a new screen. Play as your own jester, any of the seven bots or any of the seven other jesters, and tap who sits at the table, bots and jesters mixed. It replaces "Swap bots for jesters", and that old setting carries over.
+- Your character sits by your cards. The choice is remembered, and a rematch or a continued match keeps the same people.
+- **With friends.** Everyone can pick a character, and the host picks the bots for the empty seats. Photos put on other jesters stay in the host's browser.
+- Bots all play equally well; the characters differ only in looks.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new: crew.js)
+- Tested headless in Chrome: desktop, phone and no-3D screens, tables of 3 and 8, saved matches, and an online match between two browsers through a local matchmaking server. Not tested on a real phone or in Safari.
+- Rollback revision: `4f31e74`
+
 ## 2026-12-24 15:10 ET · Claude · GCA V1 v1.0.124: a natural sprint, hands clear of the body, and everyone starts fresh
 - Sprinting is 8.2 m/s (was 11), the same as with a gun out. You run upright and lean in instead of lying flat with your head in your arms, and the legs no longer spin.
 - A slide starts at 10.6 m/s (was 14.6) and tops out at 14; down a steep hill it had no limit.

@@ -2,7 +2,7 @@
    and draws the views it returns. All waiting happens on one pausable clock, so pausing freezes everything. */
 (function (root) {
   'use strict';
-  const W = root.WTD, E = W.engine, A = W.art, T = W.table, D = W.dialogs, { $, esc } = T;
+  const W = root.WTD, E = W.engine, A = W.art, C = W.crew, T = W.table, D = W.dialogs, { $, esc } = T;
   const ME = 0, rnd = Math.random;
   const store = {
     get(k, d) { try { const v = JSON.parse(localStorage.getItem('wtd.' + k)); return v === null ? d : v; } catch (e) { return d; } },
@@ -10,7 +10,8 @@
     del(k) { try { localStorage.removeItem('wtd.' + k); } catch (e) { /* storage unavailable */ } },
   };
   const opts = Object.assign({ sound: true, volume: 50, music: true, musicVolume: 35, crowd: true, calm: false, size: 'm', speed: '1', react: '3000' }, store.get('opts', {}));
-  const setup = Object.assign({ mode: 'classic', players: 4, custom: {}, world: 'moon', cast: 'bots' }, store.get('setup', {}));
+  const setup = Object.assign({ mode: 'classic', players: 4, custom: {}, world: 'moon' }, store.get('setup', {}));
+  C.fix(setup);
   const calm = () => opts.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let G = null;
 
@@ -27,15 +28,15 @@
   const drawLogo = () => { $('logo').innerHTML = '<b aria-hidden="true">What the</b><span aria-hidden="true">' + [['red', 'D'], ['blue', 'E'], ['green', 'C'], ['yellow', 'K']].map(([color, value], i) => `<i style="--i:${i - 2}">${A.card({ kind: 'number', color, value })}</i>`).join('') + `<i style="--i:2">${A.back()}</i></span>`; };
   let shown = '';
   function renderMenu() {
-    const jest = setup.cast === 'jesters', n = setup.players;
+    const n = setup.players, foes = C.next(setup, 7);
     if (!$('modeChips').children.length) $('modeChips').innerHTML = W.MODES.map((m, i) => `<button type="button" class="mode" style="--i:${i - (W.MODES.length - 1) / 2}" data-mode="${m.id}" aria-label="${m.name}">${A.mode(m.id, m.name)}</button>`).join('');
     for (const b of $('modeChips').children) b.setAttribute('aria-pressed', b.dataset.mode === setup.mode);
     const mode = W.MODES.find(m => m.id === setup.mode) || W.MODES[0]; $('modeText').innerHTML = `<b>${mode.name}</b> ${mode.text}`;
-    $('playersText').innerHTML = `<b>${n} players</b> You and ${T.plural(n - 1, jest ? 'jester' : 'bot')}`;
-    const sig = [jest, W.booth.who.map(j => j.hat + j.name + (j.src || '').length).join()].join();
-    if (sig !== shown) { shown = sig; $('playerChips').innerHTML = Array.from({ length: 8 }, (_, i) => (i ? `<button type="button" class="token" data-players="${i + 1}" aria-label="${i + 1} players">${jest ? W.booth.pic(i) : A.face(i - 1, 'idle')}</button>` : `<button type="button" class="token you" data-you aria-label="Your jester: change face or hat">${A.me('happy')}</button>`)).join(''); }
+    $('playersText').innerHTML = `<b>${n} players</b> You${setup.you === 'j0' ? '' : ` as ${esc(C.name(setup.you))}`} and ${T.plural(n - 1, 'bot')}`;
+    const sig = [setup.you, foes, W.booth.who.map(j => j.hat + j.name + (j.src || '').length).join()].join();
+    if (sig !== shown) { shown = sig; $('playerChips').innerHTML = Array.from({ length: 8 }, (_, i) => (i ? `<button type="button" class="token" data-players="${i + 1}" title="${esc(C.name(foes[i - 1]))}" aria-label="${i + 1} players, up to ${esc(C.name(foes[i - 1]))}">${C.pic(foes[i - 1], 'idle')}</button>` : `<button type="button" class="token you" data-you title="You" aria-label="You: choose your character">${A.me('happy')}</button>`)).join(''); }
     [...$('playerChips').children].forEach((b, i) => { b.classList.toggle('lit', i < n); if (i) b.setAttribute('aria-pressed', i + 1 === n); });
-    $('btnCast').textContent = jest ? 'Bring back the bots' : 'Swap bots for jesters';
+    $('btnCast').textContent = 'Choose characters';
     $('worldRow').hidden = !W.scene;
     if (W.scene) $('worldRow').innerHTML = W.WORLDS.map(w => `<button type="button" class="orb" data-world="${w.id}" aria-pressed="${w.id === setup.world}" style="background:radial-gradient(circle at ${w.sunDir[0] > 0 ? 68 : 32}% 40%,${w.sun} 0 ${w.sunSize * 300}%,transparent ${w.sunSize * 300 + 5}%),linear-gradient(${w.top},${w.mid} 45%,${w.low} 63%,${w.sea} 65%)"><span>${w.name}</span></button>`).join('');
     const c = $('custom'); $('btnCustom').hidden = setup.mode !== 'custom';
@@ -76,8 +77,8 @@
     const again = q => { const f = $('menu').querySelector(q); if (f) f.focus({ preventScroll: true }); };
     if (b.dataset.mode) { const same = setup.mode === b.dataset.mode; setup.mode = b.dataset.mode; if (!same) W.sound.play('play'); renderMenu(); if (setup.mode === 'custom') $('customDlg').showModal(); }
     else if (b.dataset.players) { setup.players = +b.dataset.players; W.sound.play('turn'); renderMenu(); menuScene(); }
-    else if (b.dataset.you !== undefined || b.id === 'btnBooth') W.booth.open(0, recast);
-    else if (b.id === 'btnCast') { setup.cast = setup.cast === 'jesters' ? 'bots' : 'jesters'; W.sound.play('play'); recast(); }
+    else if (b.id === 'btnBooth') W.booth.open(0, recast);
+    else if (b.dataset.you !== undefined || b.id === 'btnCast') C.open({ setup, change: renderMenu, done: recast, table: { count: () => setup.players - 1, set: k => { setup.players = k + 1; }, min: () => 1, max: () => 7, taken: () => [] } });
     else if (b.id === 'btnCustom') $('customDlg').showModal();
     else if (b.dataset.world) { setup.world = b.dataset.world; if (W.scene) W.scene.world(setup.world); renderMenu(); again(`[data-world="${setup.world}"]`); }
     else if (b.id === 'btnPlay') start();
@@ -88,13 +89,16 @@
     else if (b.id === 'btnSettings') D.settings(opts);
   });
   $('custom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'btnReset') { setup.custom = {}; renderMenu(); $('btnReset').focus(); } else if (b.dataset.custom) $('customDlg').close(); });
-  /* Bots, or the jesters from the booth, in the other seats. */
-  let castNow = 'bots', table = null; // table: who sits where in a match with friends
-  function applyTable(looks) { table = looks; if (W.scene) W.scene.cast(false, looks.map((l, p) => (p ? l : W.booth.who[0])), looks.map(l => (l.bot === undefined ? null : l.bot))); }
-  function applyCast(c) { table = null; castNow = c === 'jesters' ? c : 'bots'; if (W.scene) W.scene.cast(castNow === 'jesters', W.booth.who); }
-  function recast() { applyCast(setup.cast); shown = ''; renderMenu(); menuScene(); }
+  let sitting = []; // the look of whoever is in each seat, you first
+  function seat(looks) { sitting = looks; if (W.scene) W.scene.cast(looks); }
+  function applyTable(looks) { seat(looks.map((l, p) => (p ? Object.assign({}, l, { color: l.color || W.JESTERS[p].color }) : C.look(C.valid(l.char) ? l.char : setup.you)))); }
+  /* c: { you, foes }. Matches saved before you could choose have only 'bots' or 'jesters'. */
+  function applyCast(c) { if (!c || !c.foes) { c = { cast: c }; C.fix(c); } seat([c.you, ...c.foes].slice(0, 8).map(C.look)); }
+  const chosen = n => ({ you: setup.you, foes: C.next(setup, n) });
+  /* After a change of characters. Changing your own jester (0) in the booth means you want to be it. */
+  function recast(i) { if (i === 0) setup.you = 'j0'; if (G) return; applyCast(chosen(7)); shown = ''; renderMenu(); menuScene(); }
   function showMenu() {
-    G = null; W.sound.scene(false); applyCast(setup.cast);
+    G = null; W.sound.scene(false); applyCast(chosen(7));
     $('game').hidden = true; $('menu').hidden = false;
     renderMenu(); menuScene();
   }
@@ -108,7 +112,8 @@
 
   /* ---------- match ---------- */
   function start() {
-    begin(E.create(makeCfg(), ['You', ...(setup.cast === 'jesters' ? W.booth.who.slice(1) : W.BOTS).map(b => b.name)], (Math.random() * 2 ** 31) | 0), setup.cast);
+    const c = chosen(setup.players - 1);
+    begin(E.create(makeCfg(), ['You', ...c.foes.map(C.name)], (Math.random() * 2 ** 31) | 0), c);
   }
   /* online: null, or { host, looks, clock } for a match with friends. A guest's S is only a mirror of what the host sent. */
   function begin(S, cast, online) {
@@ -440,8 +445,9 @@
       W.scene.world(setup.world);
       const pics = W.scene.portraits(); const bot = (i, mood) => `<img class="face" alt="" src="${pics[(i + 7) % 7][mood === 'happy' ? 'happy' : 'idle']}">`; A.bot = bot;
     } else A.bot = A.face;
-    A.face = (i, mood) => (table && table[i + 1] ? (table[i + 1].bot === undefined ? W.booth.picOf(table[i + 1], mood) : A.bot(table[i + 1].bot, mood)) : castNow === 'jesters' ? W.booth.pic(i + 1, mood) : A.bot(i, mood));
-    drawLogo(); applyOpts(); applyCast(setup.cast); renderMenu(); menuScene();
+    A.face = (i, mood) => { const l = sitting[i + 1]; return !l ? A.bot(i, mood) : l.id ? C.pic(l.id, mood) : l.bot !== undefined ? A.bot(l.bot, mood) : W.booth.picOf(l, mood); };
+    A.me = mood => C.pic(sitting[0] && G ? sitting[0].id : setup.you, mood);
+    drawLogo(); applyOpts(); applyCast(chosen(7)); renderMenu(); menuScene();
     document.body.classList.add('ready');
     W.room.resume(forRoom);
   });
