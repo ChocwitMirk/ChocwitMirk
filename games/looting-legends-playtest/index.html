@@ -42742,7 +42742,7 @@ const BERRY_PICK = 3, BERRY_REGROW = 300;
 // rocks (stone) and bushes (fiber), with your bare hands or a weapon - an axe
 // gives far more wood, a pick in the bag far more stone. Saved per area.
 
-const CELL = 3, WALL_H = 3, SLAB = 0.4, CEIL = 0.25;
+const CELL = 3, WALL_H = 3, SLAB = 0.4, CEIL = 0.25, STOREY = WALL_H + CEIL;
 const MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012 };
 const MAT_NAME = { wood: 'Wood', thatch: 'Thatch', fiber: 'Fiber', stone: 'Stone' };
 const TIERS = ['thatch', 'wood', 'stone'];
@@ -42782,6 +42782,7 @@ const decorKey = (D) => D.id + (D.it ? ':' + D.it : '');   // L44: each item for
 BY_K.decor = { k: 'decor', name: 'Decoration', cost: { thatch: {}, wood: {}, stone: {} } };
 const WALLISH = new Set(['wall', 'doorframe', 'window', 'fence', 'gate']);
 const FENCES = new Set(['fence', 'gate']);
+const WALLS = new Set(['wall', 'doorframe', 'window']);
 const FOUND = new Set(['foundation', 'tri']);
 const CEILS = new Set(['ceiling', 'triceil']);
 const TRIS = new Set(['tri', 'triceil']);
@@ -42968,6 +42969,8 @@ function parts(p) {
       break;
     }
   }
+  // over a stairwell: a strip as thick as the ceiling that isn't there, down to the wall or pillar below (Build.sill)
+  if (p.sill) { const post = p.kind === 'pillar'; add(post ? 0.4 : CELL, CEIL, post ? 0.4 : 0.25, 0, -CEIL / 2, 0); }
   return P;
 }
 
@@ -43153,15 +43156,37 @@ class Build {
     p.maxHp = Math.round((TIER_HP[p.tier] || 1000) * (KIND_HP[p.kind] || 1));
     p.hp = p.hp != null ? Math.min(p.hp, p.maxHp) : p.maxHp;
     if (p.fire && !FIRE[p.tier]) p.fire = null;
+    this.model(p);
+    p.boxes = []; p.ramps = [];
+    this.collide(p);
+    if (fresh) { p.t = performance.now() / 1000; p.rep = Date.now(); }
+    this.pieces.push(p); this.sills(p);
+    return p;
+  }
+  model(p) {
     const M = mats();
     p.mesh = this.meshFor(p, M[p.tier] || M.wood);
     p.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.root.add(p.mesh); this.restyle(p);
-    p.boxes = []; p.ramps = [];
-    this.collide(p);
-    if (fresh) { p.t = performance.now() / 1000; p.rep = Date.now(); }
-    this.pieces.push(p);
-    return p;
+  }
+  unmodel(p) {
+    if (this.together) this.together.remove(p.mesh);
+    this.root.remove(p.mesh); p.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+  /** Walls and pillars upstairs all stand a ceiling's thickness above the ones below. Is there no ceiling under this one, so that a strip has to fill the gap? */
+  sill(p) {
+    const post = p.kind === 'pillar';
+    if ((!post && !WALLS.has(p.kind)) || !this.at(post ? 'pillar' : WALLS, p.x, p.y - STOREY, p.z)) return false;
+    return !(post ? this.isOnCorner(p) : this.isOnCell(p));
+  }
+  /** piece p came or went: the walls and pillars it touches get or lose their strip */
+  sills(p) {
+    if (!this.isCell(p) && !WALLS.has(p.kind) && p.kind !== 'pillar') return;
+    const all = this.pieces, near_ = (q, d) => Math.abs(q.x - p.x) < d && Math.abs(q.z - p.z) < d && Math.abs(q.y - p.y) < 4;
+    let turned;
+    this.pieces = all.filter((q) => near_(q, 4.4));      // what holds a wall that p touches is no further away
+    try { turned = this.pieces.filter((q) => near_(q, 2.2) && q.y - p.y > -0.5 && q.y - p.y < 3.5 && this.sill(q) !== !!q.sill); } finally { this.pieces = all; }
+    for (const q of turned) { q.sill = !q.sill; if (q.mesh) { this.unmodel(q); this.model(q); } this.collide(q); }
   }
   /** L46: draw a piece with those that look like it (view/cull.js); call it after changing its mesh */
   draw(p) { if (this.together) this.together.add(p.mesh); }
@@ -43207,6 +43232,7 @@ class Build {
         g.add(new THREE.Mesh(geo, mat));
       }
       for (const [w, h, d, x, y, z] of P) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); }
+      if (p.sill) { const uv = g.children[g.children.length - 1].geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) - 1) * CEIL / WALL_H); }   // the strip goes on with the wall's pattern
     }
     if (p.kind === 'gate') {   // v0.7.141: the gate swings on the left post; the posts stay put
       const pivot = new THREE.Group(); pivot.position.x = -1.33;
@@ -43269,9 +43295,8 @@ class Build {
     for (const b of p.boxes) { const i = w.boxes.indexOf(b); if (i >= 0) w.boxes.splice(i, 1); }
     for (const r of p.ramps) { const i = w.ramps.indexOf(r); if (i >= 0) w.ramps.splice(i, 1); }
     w._grid = null;
-    if (this.together) this.together.remove(p.mesh);
-    this.root.remove(p.mesh); p.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    this.pieces.splice(this.pieces.indexOf(p), 1);
+    this.unmodel(p);
+    this.pieces.splice(this.pieces.indexOf(p), 1); this.sills(p);
   }
   top(p) { return FOUND.has(p.kind) ? p.y : CEILS.has(p.kind) ? p.y + CEIL : WALLISH.has(p.kind) || p.kind === 'pillar' ? p.y + WALL_H : p.y; }
   // a cell's edges (with their outward normals) and corners, in local space
@@ -43293,6 +43318,7 @@ class Build {
   isCell(p) { return FOUND.has(p.kind) || CEILS.has(p.kind); }
   // a wall-like piece standing on a foundation or ceiling edge (not out on the ground)
   isOnCell(q) { return this.pieces.some((c) => this.isCell(c) && near(this.top(c), q.y) && this.edges(c).some((e) => near(e.x, q.x) && near(e.z, q.z))); }
+  isOnCorner(q) { return this.pieces.some((c) => this.isCell(c) && near(this.top(c), q.y) && this.corners(c).some((e) => near(e.x, q.x) && near(e.z, q.z))); }
   /** v0.7.141: the bed or sleeping bag next to you, if any */
   nearBed(pos) { let best = null, bd = 1.8; for (const q of this.pieces) if (SLEEP_KINDS.has(q.kind) && Math.abs(pos.y - q.y) < 1.4) { const d = Math.hypot(q.x - pos.x, q.z - pos.z); if (d < bd) { bd = d; best = q; } } return best; }
   /** v0.7.351: is (x, z) under one of the foundations (square or triangle, at any turn)? A tree stump there stays hidden. */
@@ -43327,12 +43353,12 @@ class Build {
         for (const e of this.edges(q)) { const off = k === 'tri' ? TRI_IN : CELL / 2; out.push({ x: e.x + e.nx * off, y: q.y, z: e.z + e.nz * off, a: e.a }); }
       if (WALLISH.has(k)) {
         if (this.isCell(q)) for (const e of this.edges(q)) out.push({ x: e.x, y: e.y, z: e.z, a: e.a + flip, cy: e.y + 1.5 });
-        // on the wall below, unless there's a floor on it: then the walls upstairs all stand on that
-        if (WALLISH.has(q.kind) && q.kind !== 'fence' && !this.isOnCell({ x: q.x, y: q.y + WALL_H + CEIL, z: q.z })) out.push({ x: q.x, y: q.y + WALL_H, z: q.z, a: q.a, cy: q.y + WALL_H + 1.5 });
+        // over the wall below, as high as if there were a floor on it (sill); with one, the floor's own edge is the spot. A fence goes right on the wall
+        if (WALLS.has(q.kind) && !this.isOnCell({ x: q.x, y: q.y + STOREY, z: q.z })) { const y = q.y + (FENCES.has(k) ? WALL_H : STOREY); out.push({ x: q.x, y, z: q.z, a: q.a, cy: y + 1.5 }); }
       }
       if (k === 'pillar') {
         if (this.isCell(q)) for (const c of this.corners(q)) out.push({ ...c, cy: c.y + 1.5 });
-        if (q.kind === 'pillar') out.push({ x: q.x, y: q.y + WALL_H, z: q.z, a: q.a, cy: q.y + WALL_H + 1.5 });
+        if (q.kind === 'pillar') out.push({ x: q.x, y: q.y + STOREY, z: q.z, a: q.a, cy: q.y + STOREY + 1.5 });
       }
       if (k === 'ceiling') {
         if (WALLISH.has(q.kind) || q.kind === 'pillar') for (const c of cellsAbove(q)) out.push(c);
@@ -43427,18 +43453,18 @@ class Build {
   supported(p, gone) {
     const live = (q) => q !== p && !(gone && gone.has(q));
     const has = (kind, x, y, z) => this.pieces.some((q) => live(q) && (typeof kind === 'string' ? q.kind === kind : kind.has(q.kind)) && near(q.x, x) && near(q.y, y) && near(q.z, z));
-    const walls = new Set(['wall', 'doorframe', 'window']);
+    const walls = WALLS;
     const onCellEdge = (x, y, z) => this.pieces.some((q) => live(q) && this.isCell(q) && near(this.top(q), y) && this.edges(q).some((e) => near(e.x, x) && near(e.z, z)));
     const onCellCorner = (x, y, z) => this.pieces.some((q) => live(q) && this.isCell(q) && near(this.top(q), y) && this.corners(q).some((c) => near(c.x, x) && near(c.z, z)));
     switch (p.kind) {
       case 'foundation': case 'tri': return true;
       case 'wall': case 'doorframe': case 'window': case 'fence': case 'gate':
-        if (onCellEdge(p.x, p.y, p.z) || has(walls, p.x, p.y - WALL_H, p.z)) return true;
+        if (onCellEdge(p.x, p.y, p.z) || has(walls, p.x, p.y - WALL_H, p.z) || (WALLS.has(p.kind) && has(walls, p.x, p.y - STOREY, p.z))) return true;
         return FENCES.has(p.kind) && Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.6;
       case 'bed': case 'sleepbag':
         return this.pieces.some((q) => live(q) && this.carries(q, p)) || Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
       case 'pillar':
-        if (has('pillar', p.x, p.y - WALL_H, p.z) || onCellCorner(p.x, p.y, p.z)) return true;
+        if (has('pillar', p.x, p.y - WALL_H, p.z) || has('pillar', p.x, p.y - STOREY, p.z) || onCellCorner(p.x, p.y, p.z)) return true;
         return Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
       case 'ceiling': case 'triceil': return this.ceilingHeld(p, live, 0, new Set());
       case 'stairs': return has('foundation', p.x, p.y, p.z) || has('ceiling', p.x, p.y - CEIL, p.z) || Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
@@ -43507,6 +43533,7 @@ class Build {
   slotTaken(p) {
     // a wall on the floor and one straight on the wall below it are a ceiling's thickness apart: the same spot
     if (WALLISH.has(p.kind)) return this.pieces.some((q) => WALLISH.has(q.kind) && near(q.x, p.x) && near(q.z, p.z) && Math.abs(q.y - p.y) < 1);
+    if (p.kind === 'pillar') return this.pieces.some((q) => q.kind === 'pillar' && near(q.x, p.x) && near(q.z, p.z) && Math.abs(q.y - p.y) < 1);
     if (CEILS.has(p.kind) || p.kind === 'roof') {
       if (p.kind === 'ceiling' && this.at('foundation', p.x, p.y, p.z)) return true;
       // v0.7.359: not over a foundation at the same height (a ceiling off a foundation's side can't overlap the one next to it)
@@ -43524,6 +43551,7 @@ class Build {
   check(p, pos) {
     const z = this.zoneMsg(p.x, p.z); if (z) return z;
     if (p.kind === 'decor') return this.checkDecor(p);   // v0.7.330
+    p.sill = this.sill(p);
     if (p.needSnap) return p.kind === 'door' ? 'Doors go in a doorframe' : p.kind === 'roof' ? 'Roofs go on top of walls or a ceiling' : CEILS.has(p.kind) ? 'Ceilings need walls, pillars or a foundation side to rest on' : 'Snap it to a foundation or ceiling';
     if (FOUND.has(p.kind) && !p.snapped && p.groundOk === false) return 'The ground is too uneven: try a flatter spot';
     if (FOUND.has(p.kind) && p.snapped) { const [y] = this.foundationY(p.x, p.z, p.a, p.kind); if (y - 0.3 > p.y + 0.4) return 'The ground is in the way'; if (p.y - (y - 0.3) > 2.1) return 'Too far above the ground'; }
@@ -43813,7 +43841,7 @@ class Build {
     p.tier = TIERS[this.tier];
     const why = this.check(p, pos);
     this.plan = { p, why };
-    const key = [p.kind, p.tier, p.d, p.it, why ? 1 : 0].join();
+    const key = [p.kind, p.tier, p.d, p.it, why ? 1 : 0, p.sill ? 1 : 0].join();
     if (!this.ghost || this.ghostKey !== key) {
       this.clearGhost();
       const M = mats();
