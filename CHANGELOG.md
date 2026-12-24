@@ -7,6 +7,14 @@
 - Page and server go together: put both on the server at the same time.
 - Rollback revision: `a3c65c9`
 
+## GCA V1 v1.0.127: no more freezing
+
+- The big freeze: near a shop, gas station or bank, the game checks where the building's walls are. In v1.0.126 that check crashed on every frame, so each frame stopped halfway. The game then drew the picture again with all its lights switched on, which made the graphics card rebuild every shader on screen. In a test that froze the game for 6 seconds, and it could happen again and again. The check works now. It's also spread out (one ray a frame) and only looks at nearby walls.
+- Every picture of the town now uses the fixed set of light slots from v1.0.83, including the phone camera and the recovery after an error. A change in the number of lights is what makes everything rebuild.
+- Planting the island's trees, bushes and rocks at the start no longer stalls for over a second (same trees in the same places). The Foster Park check for highways is faster too.
+- Tested headless: free roam (80 s walk) and a Battle Royale against bots. Not tested on a real graphics card or a phone.
+
+Rollback revision: `76e72b9`
 ## 2026-12-24 17:00 ET · Claude · Looting Legends v0.7.488: your character's own hands in first person
 CM: "the sword and shield look find infront of you like that but those hand models dont look like the characters hands"
 - In first person the hands, arms, sleeves and gloves are the character's own: the same model, skin colour, build and outfit as in third person. The made-up hands with fingers are gone. Weapon and shield stay where they were.
