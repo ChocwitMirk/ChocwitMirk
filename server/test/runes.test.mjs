@@ -54,6 +54,7 @@ test('every rune: missiles, areas, fields, bombs, walls and the ones that change
   }
   clear(); const beside = add(2, 3);
   use('sd', at(0, 8)); await until('it flew past', () => left('sd') === 2); assert.equal(beside.hp, 1e5);
+  for (const r of [...C.sim.list]) if (r !== beside) C.remove(r);   // a wild deer that has just turned up nearer would take it
   use('sd'); await until('without an aim, the nearest', () => beside.hp < 1e5);
 
   // areas: everything on their tiles, up to 18 m away in first person
