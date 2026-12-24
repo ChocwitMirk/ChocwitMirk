@@ -1,4 +1,4 @@
-## 2026-12-24 16:45 ET · Claude · GCA V1 v1.0.128: smash things with the excavator
+## 2026-12-24 17:10 ET · Claude · GCA V1 v1.0.128: smash things with the excavator
 3: "you need to be abel to move the bucket on the escavator and break cars / people / some buildings"
 - **Smash.** In the excavator, stop and click (attack): the arm rears up and slams down. It goes straight from driving to the arm. Clicking did nothing in the excavator before, because attack was switched off while driving. On a controller: D-pad down for the arm, then the right trigger.
 - **Cars** are shoved and dented by a swing and flattened by a slam. Flattened cars catch fire and blow up; the cab protects you from that.
@@ -8,8 +8,40 @@
 - A collapsing building no longer rebuilds the whole map's collision, and its rubble is 2 meshes where it was up to 61. This helps the bulldozer too.
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Tested headless in Chrome: swings and slams on cars and people, knocking down a downtown building, tilting, grabbing and throwing a car, driving off again, and the touch buttons. Not tested: a match, online play, a real phone or a controller.
-- Rollback revision: `5d6c4d6`
+- Rollback revision: `a3c65c9`
 
+## GCA V1 v1.0.127: no more freezing
+
+- The big freeze: near a shop, gas station or bank, the game checks where the building's walls are. In v1.0.126 that check crashed on every frame, so each frame stopped halfway. The game then drew the picture again with all its lights switched on, which made the graphics card rebuild every shader on screen. In a test that froze the game for 6 seconds, and it could happen again and again. The check works now. It's also spread out (one ray a frame) and only looks at nearby walls.
+- Every picture of the town now uses the fixed set of light slots from v1.0.83, including the phone camera and the recovery after an error. A change in the number of lights is what makes everything rebuild.
+- Planting the island's trees, bushes and rocks at the start no longer stalls for over a second (same trees in the same places). The Foster Park check for highways is faster too.
+- Tested headless: free roam (80 s walk) and a Battle Royale against bots. Not tested on a real graphics card or a phone.
+
+Rollback revision: `76e72b9`
+## 2026-12-24 17:00 ET · Claude · Looting Legends v0.7.488: your character's own hands in first person
+CM: "the sword and shield look find infront of you like that but those hand models dont look like the characters hands"
+- In first person the hands, arms, sleeves and gloves are the character's own: the same model, skin colour, build and outfit as in third person. The made-up hands with fingers are gone. Weapon and shield stay where they were.
+- What is held up in front of you gets the light of the place you are in: darker at night and in caves, lit by a light you carry.
+- Checked in the real page with seven looks (no outfit, Knight, Ranger, Sorcerer, Druid, Monk, Necromancer), swings, Block, a torch and an upright phone window. All 685 server tests pass. Not tested on a real graphics card or phone.
+- Only the page changed. The server stays 0.0.184.
+- Rollback revision: `76e72b9`
+
+## 2026-12-24 17:15 ET · Claude · Simply Tech Service Works v0.22: price table, appointments, Terms and Conditions
+- One clear price table, appointment times on the home and pricing pages, and a simpler menu and footer.
+- New Terms and Conditions page, marked as a draft until booking opens.
+- Booking is still a preview: it takes no payments and books nothing.
+- The bookshelf, games and accounts are unchanged.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `a045922`
+
+## 2026-12-24 21:30 ET · Claude · Fantasy Foozball v0.12.7: cleaner fighting
+Freddy: "clean up the fighting more"
+- Spin kicks and leg sweeps no longer tip the fighter backwards mid-spin, and the roundhouse swings its arms out for balance.
+- High kicks lean back and clear the arm out of the way so the leg shows. Punches and kicks stretch a touch on contact and leave a short swoosh.
+- Getting hit looks stronger: gut hits double over with hands to the belly, head hits snap back and to a side, and heavy hits hit harder. Get-ups sit up onto a knee first, then stand.
+- Tested headless in Chrome: every move for four classes frame by frame, brawls for all five, a full AI brawl to K.O., and the replay test. Not tested on real devices, controllers or online.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`, `CHANGELOG.md`
+- Rollback revision: `ec409034`
 ## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
 CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
@@ -25,6 +57,13 @@ CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - Reports: v0.7.486 as a player (F62, PR 810), a farm in a raid (M9, PR 819).
 - Server 0.0.184. Update the page and the server together.
 - Rollback revision: `ec40903`
+
+## 2026-12-24 16:31 ET · Claude · Plushie Punch-Out: theme song
+3 sent the song and approved putting it on the website.
+- The song plays on the title screen and menus of `games/plushie-punch-out/`, starting with the first tap. It fades out when a fight starts and follows the game's music setting.
+- Checked headless in Chrome: it starts, loops, fades for fights, comes back on the menus and stops when music is off. Not listened to by Claude, and not played on a real phone.
+- Files: `games/plushie-punch-out/**`, `CHANGELOG.md`
+- Rollback revision: `2803f830`
 
 ## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
 CM: "it needs to be on the website under the oragne book with the code whodundidit"

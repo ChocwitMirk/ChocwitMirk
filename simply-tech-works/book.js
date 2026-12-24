@@ -124,7 +124,6 @@ function finish(heading, lines, again) {
   $('done').hidden = false;
   $('doneTitle').textContent = heading;
   $('summary').replaceChildren(...lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
-  $('demoAccount').hidden = LIVE;
   $('again').textContent = again;
   $('again').focus();
 }
@@ -197,7 +196,7 @@ async function start() {
   $('again').onclick = () => { location.href = 'book.html'; };
   if (LIVE) {
     for (const el of document.querySelectorAll('[data-live]')) el.textContent = el.dataset.live;
-    $('policyNote').innerHTML = '<span></span> If no one is home for a confirmed visit, the $99 trip charge is not refunded. You can reschedule for a $49 trip charge, or cancel and get the rest back. Please read the <a href="policies.html" target="_blank">service policies</a>.';
+    $('policyNote').innerHTML = '<span></span> All visits are final, with no free return or redo visits. We are not liable for damage to property, equipment or data, as far as the law allows. If you miss your visit, the $99 trip charge is not refunded. Please read the <a href="terms.html" target="_blank">Terms and Conditions</a>.';
   }
   try {
     info = LIVE ? await server('/api/services') : demo.load();

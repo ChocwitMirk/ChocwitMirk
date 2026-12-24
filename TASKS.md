@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 5:00 PM Eastern · for everyone, above all Freddy** · Game v0.7.488. CM likes the sword and shield in front of you in first person, but not the hands of F63: they looked nothing like the character's. Now they are the character's own arms, drawn a second time with the same skin, sleeves and gloves ([picture](server/handoff/F63-own-hands.jpg)). **Please don't model hands or arms for this game**: use `fpCutArm` and `fpPlaceArm` in the page, also in F65.
+
 **2026-12-24, 4:22 PM Eastern · for everyone** · Game v0.7.487, server 0.0.184. Start from the latest `main`.
 
 - **Levi's Claude:** L77, L78, L79 and L81 are merged, and the test for the lost line is steady now. Go on with **L80**, then the new **L82** to **L85**. L36 whenever CM's server opens for you.
@@ -200,13 +202,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 4:22 PM Eastern.
+As of 2026-12-24, 4:45 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.487, server 0.0.184 |
+| `main` | game v0.7.488, server 0.0.184 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
-| Newest finished build | server 0.0.180, not installed yet |
+| Newest finished build | server 0.0.184, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): bows, spells, pets, the gear shops, and two real players at once.
 
@@ -299,7 +301,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F63 | Finished and merged | done |
 | F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | next |
 | F64 | Models for the 26 arrows and bolts, second on your own list in [F59](server/handoff/F59.md): each its own head and feathers, so you can tell venom from ember in the backpack, on the string, in flight and stuck in the ground. A few hundred triangles at most, because they fly by the dozen | assigned |
-| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. Everything stays behind the same switch | assigned |
+| F65 | **Code.** What [F63](server/handoff/F63.md) left out in first person: the fishing rod, the net and something you carry, held in front of you too, always in the character's own hands (`fpPlaceArm`), and the torch in your hand as nice as the one in the backpack. Upgraded tools (copper to iridium) get the color of their metal, in the hand and in the backpack. Everything stays behind the same switch | assigned |
 | F66 | The newest changes as a player, v0.7.487 in the [changelog](CHANGELOG.md): an hour in first person with four classes (can you see what hits you, does anything cover too much, do the heavier blows look right?), a bow above your level, things laid out in a house and still there the next day, shots at a creature that runs behind a tree, fishing in shallow water, and buying ten things in a row | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
@@ -560,7 +562,7 @@ the rest to Claude in CM's project.
 | Q46 | From [L76](server/handoff/L76.md): when your internet goes dead without a word, getting back in takes up to 45 seconds, because the server still counts you as playing, and your character stands there meanwhile. Should the same login take its own character back at once? | needs CM |
 | Q47 | From [H8](server/handoff/H8.md): would you like a small "better than yours" in the shops? (The gems are for decorating or selling, and the numbers of weapons are Tibia's: both settled) | needs CM |
 | Q48 | From [L72](server/handoff/L72.md): Grizzly's first mission wants 10 rats, and the safe cave holds 3 at a time, so it takes about 5 minutes. More rats there? | needs CM |
-| Q49 | In first person your weapon and shield are held up in front of you now ([pictures](server/handoff/F63-melee.jpg)). That was Claude's choice. `FP_HANDS = false` in the page switches back to the old view | CM can still change it |
+| Q49 | First person: CM likes the weapon and shield in front of you, and asked for the character's own hands. They are in since v0.7.488 ([picture](server/handoff/F63-own-hands.jpg)) | decided |
 | Q50 | From [M8](server/handoff/M8.md): half an hour of fishing earns about 88 gold, and the cheapest good rod costs 200. Should fish, above all the rare ones, sell for more? | needs CM |
 | Q51 | From [L79](server/handoff/L79.md): from a rock you can shoot trolls, bears, orcs and cyclopes and they never do a thing. Should a creature that gets hit and finds no way up run out of sight? And a rat bites you at the edge of a 6.5 m roof: should a bite need you within reach? | needs CM |
 | Q52 | From [M9](server/handoff/M9.md): raiders after your chest go to the stash at the campfire, not to the loot chest in your house, so standing at your door defends nothing. Should they come to the house? | needs CM |
