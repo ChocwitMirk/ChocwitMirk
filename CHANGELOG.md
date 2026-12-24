@@ -1,3 +1,12 @@
+## 2026-12-24 00:57 ET · Claude · GCA V1 v1.0.117: riders on boats and jet skis
+
+- **You no longer sink into the water.** Climbing onto a boat, jet ski or water skis from the water left the swim running, which held you a metre under the surface for the whole ride.
+- **Swells no longer wash over you.** The ends of a swell were drawn at full height where the water was really flat, and hulls stayed level while a swell passed. Swells now taper off at the ends, hulls tilt with the water and ride over it, and the camera stays above it.
+- **You sit down.** On a jet ski you sit on the saddle with your feet in the footwells and your hands on the bars; in the speedboat you sit at the wheel. Water skiers hold the rope handle, and the ski boat's driver sits at the wheel. Guns and the bat are put away while your hands are on the bars.
+- The jet ski and the speedboat are rebuilt with a real hull, saddle, cockpit, seats, windshield and outboard. They lean into turns, and the bars and the wheel turn.
+- Online, friends sit on the same models. A friend's speedboat used to sit about a metre too low.
+- Rollback revision: `e6928c4`
+
 ## 2026-12-24 00:26 ET · Claude · Looting Legends v0.7.454: ammo spells as in Tibia, and Summon Food
 - CM: "the ranger ammo spells should be based off the tibia paladin spells as far as how much mana per spell etc". Levels, mana and amounts are Tibia's now: Summon Arrows 13 / 100 / 10 (the level was 11), Summon Bolts 17 / 140 / 5 (was 13).
 - New for Rangers: Summon Venom Arrows 16 / 130 / 7, Hawkeye Arrows 24 / 160 / 5, Blast Arrows 25 / 290 / 8, Bodkin Bolts 33 / 180 / 5, Heavy Bolts 50 / 700 / 10. Tibia's level for the last is 59; here every spell is learned by 50.
