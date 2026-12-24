@@ -1,4 +1,4 @@
-// Hoods and wizard hats stay off the face when the head bows (L42), measured on the outfits' own models.
+// Hoods and wizard hats stay off the face when the head bows (L42, L75), measured on the outfits' own models.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,11 +44,18 @@ function rimOverEyes(pts, m) {
 test('the rim of a hood or wizard hat hangs no lower over the eyes with the head bowed than standing', () => {
   for (const file of Object.keys(HOOD_TILT)) {
     const pts = piece(file), stand = rimOverEyes(pts, bowed(file, 0));
-    for (const deg of [16, 24, 32]) {      // sneaking, riding and swimming bow it this much
+    for (const deg of [16, 24, 32, 41, 47]) {      // sneaking, riding and swimming bow it this much; 41 is the look around while sneaking, 47 the swim stroke (L75)
       const m = bowed(file, deg), now = rimOverEyes(pts, m), before = rimOverEyes(pts, { hood: m.head, head: m.head });
       assert.ok(now > stand - 0.03, `${file}, bowed ${deg} degrees: ${now.toFixed(2)} m over the eyes, ${stand.toFixed(2)} standing`);
       assert.ok(now > before + 0.04, `${file}, bowed ${deg} degrees: higher than without the turn (${before.toFixed(2)})`);
     }
+  }
+});
+
+test('a Ranger\'s hood stays nearly upright as far as sneaking and swimming bow the head (L75)', () => {
+  for (const file of ['ranger_hood', 'evilranger_hood']) for (const deg of [16, 32, 41, 47]) {
+    const front = new THREE.Vector3(0, 0, 1).transformDirection(bowed(file, deg).hood), down = Math.asin(-front.y) / DEG;
+    assert.ok(down < 8, `${file} hangs ${down.toFixed(0)} degrees down with the head bowed ${deg}`);
   }
 });
 
