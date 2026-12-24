@@ -16582,7 +16582,7 @@ const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
 // most (the nearest; the game itself keeps 40 creatures: view/creatures.js MAX_CREATURES)
 const FELL_S = 4.5;   // another player who died lies there as long as their own death screen lasts (net.ctx.died)
 const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
-const RETRY = [1000, 2000, 4000, 8000, 15000];      // a lost connection is tried again this often, then we give up
+const RETRY = [1000, 2000, 4000, 8000, ...Array(40).fill(15000)];   // a lost connection is tried again this often, for ten minutes: a server that died has to be started again first (L25)
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
 const wrap = (a) => r2(Math.atan2(Math.sin(a), Math.cos(a)));
 
@@ -16729,7 +16729,7 @@ class ServerNet extends Net {
     const k = this.tries || 0;
     if (k >= RETRY.length) { this.lost('The connection to the server was lost.'); return; }
     this.tries = k + 1;
-    this._chatLine(null, k ? 'Still no answer from the server, trying again…' : 'Connection lost. Trying again…');
+    if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
     setTimeout(async () => {
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }

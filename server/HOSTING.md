@@ -32,7 +32,7 @@ Type these in the server's window and press Enter:
 | `unban <character>` | Lift a ban |
 | `goto <area> [x z]` or `goto <character>` | Only in the game's chat: teleport yourself |
 | `account <name> <password>` | Make an account, or give a player who forgot theirs a new password. Players can change their own with **Change Password** at their characters |
-| `save` | Save everyone now (it also happens every minute) |
+| `save` | Save everyone now (it also happens by itself, all the time) |
 | `backup` | Copy the database now |
 | `backups` | List the copies, newest first |
 | `restore <number>` | Go back to a copy. It says what that means first, and asks you to confirm |

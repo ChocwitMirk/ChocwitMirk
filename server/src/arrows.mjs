@@ -9,7 +9,7 @@
 
 import { lull } from './late.mjs';
 import { busySince } from './swings.mjs';
-import { lay, beside, stickIn } from './spears.mjs';
+import { lay, beside, holds, stickIn } from './spears.mjs';
 
 export const ARROW = { keep: 0.8, inCreature: 10 };
 export const STONES_KEPT = 0.7;
@@ -19,27 +19,28 @@ const EYE = 1.4, LEAN = 0.35;                   // where a shot leaves the body;
 
 export const arrowKept = (ammo) => !!ammo && ammo.fx !== 'blast' && Math.random() < ARROW.keep;
 const FLAT = () => [Math.random() * Math.PI * 2, 0];
-const lie = (ctx, session, id, at, y, lean = null) => lay(ctx, session.area, id, 0, at, y, lean)();
+const lie = (ctx, session, id, at, y, lean = null) => lay(ctx, session.area, id, 0, at, y, lean);
 
-/** it came down at `at` and hit nobody. In deep water it is gone */
+/** it came down at `at` and hit nobody. In deep water it is gone. Returns the function that shows it, as dropAt */
 export function comesDown(ctx, session, id, at) {
   const P = session.pos;
   if (at.x === undefined || at.z === undefined || Math.hypot(at.x - P.x, at.z - P.z) > FAR * 1.5) return;
   const { world } = ctx.world.get(session.area), ground = ctx.world.heightAt(session.area, at.x, at.z), water = world.waterAt?.(at.x, at.z, P.y);
   if (ground === null || (Number.isFinite(water) && water - ground >= 0.5)) return;
-  lie(ctx, session, id, at, P.y, ctx.game['app/data/ammo.js'].AMMO_BY_ID.has(id) ? [Math.atan2(at.x - P.x, at.z - P.z), LEAN] : null);
+  return lie(ctx, session, id, at, P.y, ctx.game['app/data/ammo.js'].AMMO_BY_ID.has(id) ? [Math.atan2(at.x - P.x, at.z - P.z), LEAN] : null);
 }
 
-/** an arrow or bolt reached r. Returns true when it stays in it (the page shows it there) */
+/** an arrow or bolt reached r. `stuck`: it stays in it (the page shows it there). `lands()` writes down where it is, in the same
+ *  save that takes it from the quiver, so it is never lost or doubled (L25) */
 export function arrowReached(ctx, session, ammo, r, hit) {
-  if (!arrowKept(ammo)) return false;
-  if (!hit) { lie(ctx, session, ammo.id, beside(r, 0.7 + Math.random() * 0.6), r.y, [Math.atan2(r.x - session.pos.x, r.z - session.pos.z), LEAN]); return false; }
-  if (r.dead) { lie(ctx, session, ammo.id, beside(r, (r.radius || 0.4) + 0.2), r.y, FLAT()); return false; }
-  if (r.player || r.asleep) return false;
-  return stickIn(ctx, r, session.area, { id: ammo.id, shot: true }, ARROW.inCreature);
+  if (!arrowKept(ammo)) return {};
+  if (!hit) return { lands: () => lie(ctx, session, ammo.id, beside(r, 0.7 + Math.random() * 0.6), r.y, [Math.atan2(r.x - session.pos.x, r.z - session.pos.z), LEAN]) };
+  if (r.dead) return { lands: () => lie(ctx, session, ammo.id, beside(r, (r.radius || 0.4) + 0.2), r.y, FLAT()) };
+  if (r.player || r.asleep || !holds(r, true, ARROW.inCreature)) return {};
+  return { stuck: true, lands: () => stickIn(ctx, r, session.area, { id: ammo.id, shot: true }) };
 }
 export function stoneReached(ctx, session, id, r) {
-  if (Math.random() < STONES_KEPT) lie(ctx, session, id, beside(r, 0.3 + Math.random() * 0.5), r.y);
+  return Math.random() < STONES_KEPT ? lie(ctx, session, id, beside(r, 0.3 + Math.random() * 0.5), r.y) : null;
 }
 
 /** nothing between you and r that stops a shot: straight at its middle, its top or its sides, or over a low wall in an arc */

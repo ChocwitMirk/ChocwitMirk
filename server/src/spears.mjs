@@ -9,7 +9,7 @@
 // backpack, `wear` on the ground). power (0 to 1): how far it was wound up; never more than there was time for.
 // The numbers are the game's; test/spears.test.mjs fails if they change there.
 
-import { inventoryOf, change, dropAt } from './inventory.mjs';
+import { inventoryOf, change, dropAt, dropUnseen } from './inventory.mjs';
 import { reward, tell, whom } from './combat.mjs';
 import { clearShot } from './arrows.mjs';
 import { early, seen } from './late.mjs';
@@ -52,47 +52,54 @@ export function throwSpear(ctx, session, msg, { r = null, C = null, at = null })
   let lost = 0, stuck = false;
   if (hits) {
     lost = C.sim.hit(r, dmg, P.x, P.z, { element: 'physical', blockArmor: true, by: session });
-    stuck = !breaks && !r.dead && !r.player && !r.asleep && (r.stuck?.filter((s) => !s.shot).length || 0) < STUCK;
+    stuck = !breaks && !r.dead && !r.player && !r.asleep && holds(r, false, STUCK);
   } else if (r) r.aggro = true;
 
   // where it lies: beside what it hit, wide of what it missed, or where it came down
-  let show = null;
-  change(ctx, [session], () => {
+  const show = change(ctx, [session], () => {
     const pool = L.spearWear?.[w.id]; if (pool?.length) pool.shift();
     delete L.equip.weapon;
     const next = inv.bagIndex(w.id); if (next >= 0) inv.equipFromBag(next);
     inv.changed();
   }, () => {
-    if (breaks || stuck) return;
-    show = lay(ctx, session.area, w.id, wear, r ? beside(r, hits ? (r.radius || 0.4) + 0.2 : 0.8 + Math.random() * 0.6) : at, r ? r.y : P.y, hits ? null : [Math.atan2(to.x - P.x, to.z - P.z), LEAN]);
+    if (breaks) return null;
+    return stuck ? stickIn(ctx, r, session.area, { id: w.id, wear }) : lay(ctx, session.area, w.id, wear, r ? beside(r, hits ? (r.radius || 0.4) + 0.2 : 0.8 + Math.random() * 0.6) : at, r ? r.y : P.y, hits ? null : [Math.atan2(to.x - P.x, to.z - P.z), LEAN]);
   });
   show?.();
-  if (stuck) stickIn(ctx, r, session.area, { id: w.id, wear });
   if (breaks) session.send({ t: 'sys', kind: 'note', text: `Your ${w.name} broke (after ${wear} throw${wear > 1 ? 's' : ''}).` });
   if (!r) return;
   tell(ctx, session, { t: 'hit', from: { player: session.character.id }, to: whom(r), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }), ...(stuck && { stuck: w.id }) });
   if (hits) reward(ctx, session, r, { skill: 'distance', tries: triesFor(lost > 0) });
 }
 
-/** a spear or arrow stays in a creature: { id, wear?, shot? }. False when it holds `most` of that kind already */
-export function stickIn(ctx, r, area, it, most = STUCK) {
-  if ((r.stuck?.filter((s) => !s.shot === !it.shot).length || 0) >= most) return false;
-  (r.stuck ||= []).push(it);
-  known.get(ctx).set(r, area);
-  return true;
+/** has it room for one more spear, or arrow (`shot`)? */
+export const holds = (r, shot, most) => (r.stuck?.filter((s) => !s.shot === !shot).length || 0) < most;
+/** A spear or arrow stays in a creature: { id, wear?, shot? }. Creatures aren't kept when the server stops, so it is written down
+ *  as lying there, and nobody sees that one: fall() puts another in its place. A server that dies finds it on the ground (L25).
+ *  Returns a function, as dropAt: call it once the save has worked */
+export function stickIn(ctx, r, area, it) {
+  it.row = dropUnseen(ctx, area, it.id, 1, ...spot(ctx, area, it.wear, r, r.y));
+  return () => { (r.stuck ||= []).push(it); known.get(ctx).set(r, area); };
 }
 export const beside = (r, d) => { const a = Math.random() * Math.PI * 2; return { x: r.x + Math.cos(a) * d, z: r.z + Math.sin(a) * d }; };
 /** put a spear (or an arrow, with wear 0) on the ground there, on deep water it floats, as dropAt; lean: [yaw, pitch] when it sticks in the ground */
 export function lay(ctx, area, id, wear, { x, z }, y, lean) {
+  return dropAt(ctx, area, id, 1, ...spot(ctx, area, wear, { x, z }, y, lean));
+}
+function spot(ctx, area, wear, { x, z }, y, lean) {
   const { world } = ctx.world.get(area), ground = ctx.world.heightAt(area, x, z, y + 1) ?? ctx.world.heightAt(area, x, z) ?? y;
   const water = world.waterAt?.(x, z, y), deep = Number.isFinite(water) && water - ground >= 0.7;
-  return dropAt(ctx, area, id, 1, { x, y: deep ? water - 0.03 : ground, z }, { ...(wear ? { wear } : { shot: 1 }), ...(lean && !deep && { lean }) });
+  return [{ x, y: deep ? water - 0.03 : ground, z }, { ...(wear ? { wear } : { shot: 1 }), ...(lean && !deep && { lean }) }];
 }
 /** the spears and arrows in a creature fall beside it */
 function fall(ctx, r, area) {
   const stuck = r.stuck || [];
   r.stuck = null;
-  for (const s of stuck) lay(ctx, area, s.id, s.wear || 0, beside(r, (r.radius || 0.4) + 0.25), r.y, s.shot ? [Math.random() * Math.PI * 2, 0] : null)();
+  const shows = ctx.db.transaction(() => stuck.map((s) => {
+    if (s.row) ctx.db.worldObjects.remove(s.row);
+    return lay(ctx, area, s.id, s.wear || 0, beside(r, (r.radius || 0.4) + 0.25), r.y, s.shot ? [Math.random() * Math.PI * 2, 0] : null);
+  }));
+  for (const show of shows) show();
 }
 
 export function start(ctx) { known.set(ctx, new Map()); }

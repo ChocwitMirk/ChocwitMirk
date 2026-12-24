@@ -222,3 +222,19 @@ export function start(ctx) {
   ctx.on('save', () => saveAll(ctx));   // main.mjs sends it every minute and when the server stops
 }
 export function stop(ctx) { saveAll(ctx); }
+
+// What someone earns, spends, finds or loses is saved at once (inventory.mjs change()). Where they stand and their health and
+// mana are saved here: every SAVE_MS while they change, a few players a tick, so a server that is stopped by force puts
+// everyone back within a few steps of where they were (L25).
+export const SAVE_MS = 5000;
+const A_TICK = 3, last = new WeakMap();   // session -> what was saved
+const where = ({ character: c, area, pos: p }) => `${area} ${p.x} ${p.y} ${p.z} ${c.hp} ${c.mana}`;
+export function tick(ctx) {
+  let n = 0;
+  for (const s of ctx.players.values()) {
+    if (!s.character || !s.pos || ctx.tick.now - s.character.lastSeen < SAVE_MS || last.get(s) === where(s)) continue;
+    last.set(s, where(s));
+    saveSession(s, ctx);
+    if (++n >= A_TICK) return;
+  }
+}
