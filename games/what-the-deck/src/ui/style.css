@@ -395,3 +395,8 @@ dialog .over .row { justify-self: stretch; position: sticky; bottom: -24px; marg
 @media (max-width: 560px) { .seat .tag.bomb i { display: none; } .seat .tag.bomb { font-size: 12px; padding: 3px 2px; } .throws div { font-size: 14px; } }
 .how { list-style: none; padding: 0; display: grid; gap: 12px; } .how li { display: flex; gap: 14px; align-items: center; line-height: 1.35; } .how svg { width: 52px; flex: none; } .how b, .throws b { display: block; font: 400 19px/1.2 var(--show); color: #ffd879; }
 .throws { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .throws div { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 15px; line-height: 1.25; } .throws .card { width: 62px; }
+/* full screen button: the picture alone where the row is short of room */
+.medal[hidden] { display: none; }
+@media (max-width: 1080px), (max-height: 520px) { .medal[data-full] span { display: none; } #menu .medal[data-full], #game .medal[data-full] { padding: 3px 4px; } }
+.medal span { white-space: nowrap; }
+@media (max-width: 760px) and (min-height: 521px) { #menu .medal[data-full] { position: absolute; right: 0; top: 54px; } }
