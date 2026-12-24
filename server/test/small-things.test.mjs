@@ -23,8 +23,11 @@ test('every line of the controller list has a name', () => {
   const { PAD_LAYOUTS, ACTION_LABELS } = modules['app/input/input.js'], line = page.split('\n').find((l) => l.includes('const layout = Object.entries(padLayout())'));
   const social = new Function(`return ${page.slice(page.indexOf('const SOCIAL_LABEL = ') + 21, page.indexOf('};', page.indexOf('const SOCIAL_LABEL = ')) + 1)}`)();
   for (const [name, L] of Object.entries(PAD_LAYOUTS)) {
-    const html = new Function('padLayout', 'SOCIAL_LABEL', 'ACTION_LABELS', `${line}\nreturn layout;`)(() => L, social, ACTION_LABELS);
-    assert.ok(html.includes('<tr>')); assert.doesNotMatch(html, /undefined/, name);
+    for (const dev of [false, true]) {
+      const html = new Function('padLayout', 'SOCIAL_LABEL', 'ACTION_LABELS', 'document', `${line}\nreturn layout;`)(() => L, social, ACTION_LABELS, { body: { classList: { contains: () => dev } } });
+      assert.ok(html.includes('<tr>')); assert.doesNotMatch(html, /undefined/, name);
+      assert.equal(/test equipment/.test(html), dev && name === 'classic', 'only the developer window has the testing buttons');
+    }
   }
 });
 

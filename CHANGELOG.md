@@ -1,3 +1,12 @@
+## 2026-12-24 02:01 ET · Claude · Looting Legends v0.7.464: houses that snap right, things washed ashore, Classic controller layout
+- Building: walls upstairs all stand on the floor, a second row of roof goes on easily, a piece takes the nearest free spot, and furniture stands on the floor right into the corners.
+- Whoever dies over deep water finds their things on the nearest beach. (L55, PR 711)
+- Classic controller layout: holding LB opens the wheel again instead of freezing the game, Y opens the chat online, and the texts name the right buttons.
+- Texts name the keys you chose for the camera, the hotkeys and the attack button. The keys that can't be changed can be read.
+- No sand in three rowboats on Settler's Isle and Kyra. (PR 635)
+- Server 0.0.161.
+- Rollback revision: `d37f32d`
+
 ## 2026-12-24 01:47 ET · Claude · GCA V1 v1.0.123: riders on boats and jet skis
 
 - **You no longer sink into the water.** Climbing onto a boat, jet ski or water skis from the water left the swim running, which held you a metre under the surface for the whole ride.
