@@ -66,6 +66,9 @@ const ATK = {
   lowkick: { s: 9, a: 3, r: 13, R: 1.16, m: .012, part: 'shinR', w: pz({ yaw: -6, rt: [10, 0, -30], rk: 60 }), h: pz({ yaw: 56, tor: [6, -20, 10], rt: [-34, 0, -34], rk: 2, sr: 1.47, lt: [-10, 0, 6], lk: 34 }) },
   sweep: { s: 13, a: 5, r: 21, R: 1.36, m: .012, part: 'shinR', spin: 360, w: pz({ tor: [30, 0, 0], lt: [-92, 0, 18], lk: 126, rt: [-40, 0, -30], rk: 100 }), h: pz({ yaw: 40, tor: [36, -20, 0], hed: [-20, 0, 0], lt: [-88, 0, 18], lk: 128, rt: [-74, 0, -14], rk: 2, sr: 1.57, la: [-20, 0, 60], le: -10, ra: [20, 0, -30] }) },
   stomp: { s: 17, a: 4, r: 19, R: 1.06, m: .03, part: 'shinR', w: pz({ yaw: 20, tor: [-14, 0, 0], rt: [-120, 0, -6], rk: 100, la: [-120, 0, 40], ra: [-120, 0, -40] }), h: pz({ yaw: 26, tor: [30, 0, 0], hed: [-14, 0, 0], rt: [-46, 0, -4], rk: 40, sr: 1.12, lt: [10, 0, 8], lk: 50, la: [-20, 0, 60], ra: [-20, 0, -60] }) },
+  hammer: { s: 20, a: 4, r: 21, R: 1.4, m: .03, part: 'foreR', ext: .42, w: pz({ yaw: -14, tor: [-24, -14, 0], hed: [10, 14, 0], ra: [-196, 0, -8], re: -40, la: [-184, 0, 4], le: -56, lt: [-30, 0, 8], lk: 30 }), h: pz({ yaw: 26, tor: [46, 20, 0], hed: [-36, -10, 0], ra: [-98, 0, 10], re: -4, sb: 1.4, la: [-102, 0, -10], le: -24, sa: 1.2, lt: [-62, 0, 7], lk: 68, rt: [42, 0, -7], rk: 12 }) },
+  hammerswing: { s: 15, a: 4, r: 18, R: 1.4, m: .026, part: 'foreR', ext: .36, w: pz({ yaw: -36, tor: [4, -44, 6], hed: [0, 40, 0], ra: [-70, 0, -84], re: -40, la: [-60, 0, 0], le: -90 }), h: pz({ yaw: 40, tor: [18, 56, -6], hed: [-8, -46, 0], ra: [-92, 0, -4], re: -14, sb: 1.42, la: [-20, 0, 40], le: -100, lt: [-46, 0, 8], lk: 50, rt: [38, 0, -8], rk: 12 }) },
+  quad: { s: 15, a: 4, r: 17, R: 1.2, m: .03, part: 'foreL', w: pz({ yaw: 14, tor: [-20, 0, 0], hed: [8, 0, 0], la: [-150, 0, 40], le: -60, ra: [-150, 0, -40], re: -60 }), h: pz({ yaw: 28, tor: [30, 0, 0], hed: [-20, 0, 0], jaw: 30, la: [-116, 0, 6], le: -4, ra: [-116, 0, 0], re: -4, sa: 1.5, sb: 1.5, lt: [-56, 0, 8], lk: 56, rt: [42, 0, -8], rk: 8 }) },
   tailwhip: { s: 15, a: 5, r: 19, R: 1.36, m: .02, part: 'hips', w: pz({ yaw: 60, tor: [20, 30, 0] }), h: pz({ yaw: -160, tor: [40, 20, 0], hed: [-30, 50, 0], la: [-40, 0, 60], ra: [-40, 0, -60], lt: [-40, 0, 12], lk: 60, rt: [-10, 0, -12], rk: 50 }) },
   cjab: { s: 7, a: 3, r: 10, R: 1.1, m: 0, part: 'foreL', w: mkPose({ la: [-40, 0, 20], le: -130 }, POSE.crouch), h: mkPose({ yaw: 18, la: [-104, 0, 12], le: -2, sa: 1.57 }, POSE.crouch) },
   ckick: { s: 9, a: 3, r: 12, R: 1.2, m: 0, part: 'shinR', w: mkPose({ rt: [-60, 0, -14], rk: 130 }, POSE.crouch), h: mkPose({ yaw: 34, rt: [-78, 0, 2], rk: 2, sr: 1.47, tor: [10, 0, 0] }, POSE.crouch) },
@@ -84,6 +87,10 @@ function applyPose(M, v, dir, off) {
   one('fore' + lead, g('le')); one('fore' + rear, g('re')); one('shin' + lead, g('lk')); one('shin' + rear, g('rk'));
   if (B.jaw) B.jaw.rotation.x = Math.max(-.05, g('jaw') * D2R);
   if (!B['arm' + lead].loose) B['arm' + lead].scale.set(1, g('sa'), 1); if (!B['arm' + rear].loose) B['arm' + rear].scale.set(1, g('sb'), 1); B['leg' + lead].scale.y = g('sl'); B['leg' + rear].scale.y = g('sr');
+  if (B.arm2L) for (const [n, a, e, s] of [[lead, 'la', 'le', 'sa'], [rear, 'ra', 're', 'sb']]) { // the lower arms copy the upper pair, held lower and wider
+    const i = PK[a][0], x = n === 'L' ? 1 : -1, k = .55 + .35 * clamp((g(s) - 1) / .5, 0, 1), A = B['arm2' + n]; A.rotation.set(lerp(-34, v[i], k) * D2R, v[i + 1] * D2R * m * k, (lerp(20, v[i + 2] * m * x, k) + 6) * x * D2R); B['fore2' + n].rotation.set(lerp(-74, g(e), k) * D2R, 0, 0); A.scale.set(1, 1 + (g(s) - 1) * .8, 1);
+  }
+  if (B.weapon) { const h = B['fore' + (B['arm' + rear].loose ? lead : rear)]; if (B.weapon.parent !== h) h.add(B.weapon); B.weapon.rotation.x = clamp((g('sb') - 1) / .4, 0, 1) * 62 * D2R; B.weapon.scale.setScalar(off.toss > 0 ? .001 : 1); if (off.toss > 0) off.toss--; }
   const sq = g('sq') * (off.squash || 1); B.root.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
   // plant the lowest foot on the floor
   let hy = S.leg + .06; const free = g('free');

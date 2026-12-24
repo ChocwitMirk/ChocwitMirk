@@ -117,9 +117,14 @@ test('raids: a fire raid at home burns your base; signing off ends it', async (t
   const r = raiders[0];
   r.x = piece.x + 1.8; r.z = piece.z;
   await until('alight', () => piece.fire || piece.burnt || piece.gone, 1500);
-  // signing off: the raid ends and the raiders go
+  // signing off: the raid ends, the raiders go, and the fires go out (L82), those on the same house only
+  const add = (id, dx, owner) => { const q = { ...piece, id, owner, x: piece.x + dx, hp: 1e6, maxHp: 1e6, hurt: 0, gone: false, fire: null, burnt: false, boxes: [], ramps: [] }; ctx.buildings.pieces('island').push(q); ctx.buildings.ignite('island', id); return q; };
+  const near = add('near', 6, a.session.character.id), far = add('far', 40, 'somebody else');
+  assert.ok(near.fire && far.fire);
   a.ws.close();
   await until('raiders gone', () => raiders.every((q) => q.gone || q.dead), 300);
+  await until('the fires are out', () => !near.fire && !piece.fire, 50);
+  assert.ok(far.fire, 'the other one burns on');
 });
 
 test('raids: an away raid is called off when you sign off before it comes', async (t) => {
@@ -196,6 +201,23 @@ test('raids: one that was worked out without you is reported when you get home',
   const m = await until('the report', () => a.of('raid').find((q) => q.report));
   assert.equal(m.live, false);
   assert.ok(m.report.stolen.length > 0);
+});
+
+test('raids: worked out without you, a door that falls with its doorframe is in the report (L82)', async (t) => {
+  const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
+  const a = await join('Frida'), s = a.session, { piece } = await base(ctx, a, until), all = () => ctx.buildings.pieces('island');
+  const build = async (kind) => { a.send({ t: 'build', kind, tier: 'wood', x: piece.x, y: piece.y, z: piece.z - 1.5, yaw: Math.PI }); return until(kind, () => all().find((q) => q.kind === kind), 300); };
+  const frame = await build('doorframe'), leaf = await build('door');
+  place(ctx, s, { area: 'rookgaard', ...ctx.world.spawnPoint('rookgaard'), yaw: 0 });
+  // giants, whose one blow brings the doorframe down
+  const damage = ctx.buildings.damage;
+  ctx.buildings.damage = (area, id, d, how) => (id === frame.id ? damage(area, id, 1e6, how) : null);
+  assert.equal(ctx.raids.start(s, 'giant', { away: true }), null);
+  ctx.raids.of(s).pending.at = 0;
+  const rep = await until('raided', () => ctx.raids.of(s).reports.at(-1));
+  assert.ok(frame.gone && leaf.gone, 'both are gone');
+  assert.equal(rep.destroyed, 2);
+  assert.equal(rep.damaged + rep.burned, 0);
 });
 
 test('raids: signing off mid-raid, you are told what was stolen when you are next home', async (t) => {
