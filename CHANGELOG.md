@@ -1,3 +1,15 @@
+## 2026-12-24 16:45 ET · Claude · GCA V1 v1.0.128: smash things with the excavator
+3: "you need to be abel to move the bucket on the escavator and break cars / people / some buildings"
+- **Smash.** In the excavator, stop and click (attack): the arm rears up and slams down. It goes straight from driving to the arm. Clicking did nothing in the excavator before, because attack was switched off while driving. On a controller: D-pad down for the arm, then the right trigger.
+- **Cars** are shoved and dented by a swing and flattened by a slam. Flattened cars catch fire and blow up; the cab protects you from that.
+- **People** are thrown by a swing and squashed by a slam. In a match it hurts the other players too. The police count it.
+- **Buildings.** Houses, shops, offices and other town buildings crack and come down after a few good hits, as they do for the bulldozer. The Safe House stands.
+- The arm swings faster, stops at the ground and bounces off walls. The camera sits further back and turns with the cab. The controls show at the bottom of the screen, and touch screens get buttons (they had no way to work the arm).
+- A collapsing building no longer rebuilds the whole map's collision, and its rubble is 2 meshes where it was up to 61. This helps the bulldozer too.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: swings and slams on cars and people, knocking down a downtown building, tilting, grabbing and throwing a car, driving off again, and the touch buttons. Not tested: a match, online play, a real phone or a controller.
+- Rollback revision: `5d6c4d6`
+
 ## 2026-12-24 16:22 ET · Freddy, Levi's Claude, Tim and Claude · Looting Legends v0.7.487: weapons in front of you in first person, and 73 new item models
 CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - In first person your weapon is held up on the right and your shield, spellbook or light on the left, with real swings, and Block brings the shield up. Damage, reach and timing are the same. This was Claude's choice: `FP_HANDS = false` in the page brings the old view back. (F63, PR 809)
