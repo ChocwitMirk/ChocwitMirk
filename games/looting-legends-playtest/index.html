@@ -17156,7 +17156,7 @@ class ServerNet extends Net {
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
         else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
-        if (asked && (asked.always || m.kind !== 'warn')) asked.done(text);
+        if (asked && (asked.always || m.kind !== 'warn')) asked.done(text, m.kind);
         break;
       }
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
@@ -42291,6 +42291,7 @@ const BY_K = Object.fromEntries(PIECES.map((p) => [p.k, p]));
 // catalogue (what each one is, costs, how it's unlocked and its model) through setDecorApi.
 let DECOR_API = null;
 const decorDef = (id) => (DECOR_API && id ? DECOR_API.def(id) : null);
+const decorKey = (D) => D.id + (D.it ? ':' + D.it : '');   // L44: each item for a display stand is a choice of its own
 BY_K.decor = { k: 'decor', name: 'Decoration', cost: { thatch: {}, wood: {}, stone: {} } };
 const WALLISH = new Set(['wall', 'doorframe', 'window', 'fence', 'gate']);
 const FENCES = new Set(['fence', 'gate']);
@@ -42310,6 +42311,9 @@ const ZONES = {
   rookgaard: { ok: (x, z) => (!plotAt('rookgaard', x, z) && Math.hypot(x, z) < 48 ? 'No building inside the mainland town' : null) },
 };
 const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
+// L44: things you use offer that first: they can only be demolished with the interact key from where you can also use them
+// (main.js benchNear and lootChestNear, nearBed below)
+const USE_REACH = { w_bench: 2.3, c_wood: 2.0, c_iron: 2.0, bed: 1.8, sleepbag: 1.8 };
 const DEMO_HOLD = 1.2, DEMO_REACH = 6;   // v0.7.356: hold the interact key this long to demolish one of your pieces outside build mode, from this close
 // decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
 // as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
@@ -43012,11 +43016,20 @@ class Build {
     if (this.active) this.render();
   }
   decorList() { return DECOR_API ? DECOR_API.list().filter((D) => !D.locked) : []; }
-  decorSel() { const L = this.decorList(); return L.length ? L[((this.dsel || 0) % L.length + L.length) % L.length] : null; }
+  // L44: what you chose stays chosen when the list changes. Once it's used up nothing is chosen, rather than the next in line.
+  decorSel(L = this.decorList()) { if (this.dkey == null) this.decorPick(0, L); return L.find((D) => decorKey(D) === this.dkey) || null; }
+  decorPick(i, L = this.decorList()) { const D = L[i]; if (D) { this.dsel = i; this.dkey = decorKey(D); this.dname = D.it ? 'item' : (decorDef(D.id) || D).name.toLowerCase(); } }
+  decorStep(d) {   // the one before or after; after a used-up one, whatever now stands in its place
+    const L = this.decorList(), n = L.length; if (!n) return;
+    const i = L.findIndex((D) => decorKey(D) === this.dkey);
+    this.decorPick(((i >= 0 ? i + d : (this.dsel || 0) - (d < 0 ? 1 : 0)) + n) % n, L);
+  }
+  /** your backpack changed (main.js): the open Decor bar shows it at once */
+  followBag() { if (this.active && this.decorOn && this.decorList().map((D) => D.name).join() !== this.barHas) this.render(); }
   planDecor(aim) {
     const D = this.decorSel(), a = (this.drot || 0) * Math.PI / 4;
     const base = { kind: 'decor', d: D ? D.id : undefined, it: D && D.it ? D.it : undefined, kit: D && D.useKit ? D.useKit : undefined, tier: 'wood' };   // v0.7.363: kit
-    if (!D) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Nothing to place yet: see the Decor Book' };
+    if (!D) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: this.dkey == null ? 'Nothing to place yet: see the Decor Book' : this.dname ? 'No ' + this.dname + ' left: choose something else' : 'Choose a decoration first' };
     if (D.wall) {   // on the face of one of your walls, turned to face the side you're on
       let best = null, bd = 0.6;
       for (const q of this.pieces) {
@@ -43072,7 +43085,7 @@ class Build {
     document.body.classList.toggle('building', on);
     if (this.tBtn) this.tBtn.classList.toggle('active', on);
     if (!on) { this.clearGhost(); this.gHold = -1; }
-    else this.render();
+    else { if (!this.decorSel()) this.dname = ''; this.render(); }
   }
   zoneOk() { return this.key !== 'course' && !!this.key; }
   /** v0.7.130: build mode on / off from the controller (hold View), same checks as the B key */
@@ -43087,10 +43100,9 @@ class Build {
     let used = true;
     if (e.code === 'KeyL') { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330: the Decor tab
     else if (this.decorOn && (/^Digit[0-9]$/.test(e.code) || e.code === 'BracketLeft' || e.code === 'BracketRight' || is('buildRotL') || is('buildRotR'))) {
-      const n = Math.max(1, this.decorList().length);
-      if (/^Digit/.test(e.code)) { const d = +e.code.slice(5); this.dsel = d === 0 ? 9 : d - 1; }
-      else if (e.code === 'BracketLeft') this.dsel = ((this.dsel || 0) + n - 1) % n;
-      else if (e.code === 'BracketRight') this.dsel = ((this.dsel || 0) + 1) % n;
+      if (/^Digit/.test(e.code)) { const d = +e.code.slice(5); this.decorPick(d === 0 ? 9 : d - 1); }
+      else if (e.code === 'BracketLeft') this.decorStep(-1);
+      else if (e.code === 'BracketRight') this.decorStep(1);
       else this.drot = ((this.drot || 0) + (is('buildRotL') ? 7 : 1)) % 8;   // 45° steps
       this.render();
     }
@@ -43118,9 +43130,8 @@ class Build {
       if (e('RT')) this.place();
       if (this.decorOn && e('UP') && DECOR_API) DECOR_API.book();   // L41: the Decor Book
       if (e('DOWN')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330
-      const dn = Math.max(1, this.decorList().length);
-      if (e('RIGHT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + 1) % dn; else this.sel = (this.sel + 1) % PIECES.length; this.render(); }
-      if (e('LEFT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + dn - 1) % dn; else this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
+      if (e('RIGHT')) { if (this.decorOn) this.decorStep(1); else this.sel = (this.sel + 1) % PIECES.length; this.render(); }
+      if (e('LEFT')) { if (this.decorOn) this.decorStep(-1); else this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
       if (e('UP')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
       if (e('LB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 7) % 8; else this.rot = (this.rot + 3) % 4; }
       if (e('RB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 1) % 8; else this.rot = (this.rot + 1) % 4; }
@@ -43190,7 +43201,7 @@ class Build {
     else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.aimedOwn(pos); }
     const look = this.look, g = this.glyph('talk');
     const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
-      : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
+      : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : this.second ? 'Hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
     this.prompt.hidden = !ptxt;
     if (ptxt && this.prompt.dataset.o !== ptxt) { this.prompt.dataset.o = ptxt; this.prompt.innerHTML = ptxt; }
     if (!this.active || !this.world) return;
@@ -43256,7 +43267,7 @@ class Build {
     if (!near.length) return null;
     const q = this.aimed(near);
     if (!q || (q.owner && q.owner !== this.owner)) return null;
-    if (Math.hypot(q.x - pos.x, q.z - pos.z) > DEMO_REACH || Math.abs(q.y - pos.y) > 5) return null;
+    if (Math.hypot(q.x - pos.x, q.z - pos.z) > (USE_REACH[q.kind === 'decor' ? q.d : q.kind] || DEMO_REACH) || Math.abs(q.y - pos.y) > 5) return null;
     return q;
   }
   // ...and hold the interact key (E, Y on a controller) to demolish it, like ARK's hold-E wheel. A tap still does what the
@@ -43519,6 +43530,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
 #t-build { width: 40px; height: 40px; border-radius: 12px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); background: rgba(90, 140, 50, .8); font-size: 18px; font-family: var(--f-body, sans-serif); }
 #build-cross { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #c9f0a8; z-index: 21; pointer-events: none; }
 #build-prompt { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 20; padding: 8px 16px; border-radius: 999px; background: rgba(30,22,50,.75); border: 2px solid #f2c45a; color: #fff6e0; font: 700 15px var(--f-body, sans-serif); pointer-events: none; }
+#build-prompt.second { bottom: 118px; padding: 3px 12px; border-width: 1px; font-size: 12.5px; }
 #build-prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: #f2c45a; color: #3a2410; font: 800 13px var(--f-body, sans-serif); text-align: center; }`;
     document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'build-bar'; el.hidden = true;
@@ -43531,7 +43543,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     el.addEventListener('click', (e) => {
       if (e.target.closest('.dtab')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); return; }   // v0.7.330
       if (e.target.closest('.dbook')) { if (DECOR_API) DECOR_API.book(); return; }
-      const pc = e.target.closest('.pc'); if (pc && pc.dataset.d != null) { this.dsel = +pc.dataset.d; this.render(); return; }
+      const pc = e.target.closest('.pc'); if (pc && pc.dataset.d != null) { this.decorPick(+pc.dataset.d); this.render(); return; }
       if (pc) { this.sel = +pc.dataset.i; this.render(); return; }
       if (e.target.closest('.tier')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
     });
@@ -43557,7 +43569,9 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const pad = this.pad = !!(this.onPad && this.onPad()), num = (t) => (pad ? '' : `<b>${t}</b>`);   // L41: no keys on the panel with a controller
     const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">${pad ? 'D-pad ▼' : 'L'}</b></span>`;   // v0.7.330
     if (this.decorOn) {
-      const L = this.decorList(), cur = this.decorSel();
+      const L = this.decorList(), cur = this.decorSel(L);
+      if (cur) this.dsel = L.indexOf(cur);
+      this.barHas = L.map((D) => D.name).join();
       this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
         + `<span class="pc dbook">📖 Decor Book</span>`;
       this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : 'Decorate · Q / E turn 45°';
@@ -43577,7 +43591,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
   }
   renderCost() {
     const c = this.decorOn ? this.cost('decor', 0, { d: this.decorSel() && this.decorSel().id, kit: this.decorSel() && this.decorSel().useKit }) : this.cost(PIECES[this.sel].k, this.tier);   // v0.7.330
-    const html = this.free ? '<span class="ok">Free building</span>' : this.decorOn && !Object.keys(c).length ? '<span class="ok">Free</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
+    const html = this.decorOn && !this.decorSel() ? '<span class="no">Nothing chosen</span>' : this.free ? '<span class="ok">Free building</span>' : this.decorOn && !Object.keys(c).length ? '<span class="ok">Free</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
     if (html !== this.lastCost) { this.el.querySelector('.cost').innerHTML = html; this.lastCost = html; }
   }
   status(t, bad) { const s = this.el.querySelector('.st'); if (s.textContent !== t) s.textContent = t; s.classList.toggle('bad', !!bad); }
@@ -52741,6 +52755,7 @@ inv.onChange = ((orig) => () => {
   if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id && inv.L.equip.safe2 !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
   updateGear();
   try { outfits.refreshArrows(); } catch (e) { console.warn('quiver', e); }   // v0.7.216
+  try { build.followBag(); } catch (e) { console.warn('decor bar', e); }   // L44
 })(inv.onChange);
 syncQuestPerks();
 health.hp = health.max;
@@ -55621,15 +55636,17 @@ function renderCraft() {
   const rows = craftRows(); craftUI.sel = Math.max(0, Math.min(rows.length - 1, craftUI.sel));
   const btn = 'border:0;border-radius:10px;padding:5px 12px;font-weight:800;cursor:pointer;';
   const tabs = CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
-  const line = (i, icon, name, sub, cost, label, ok) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
-    <span style="font-size:24px;width:30px;text-align:center">${icon}</span><span style="flex:1"><b>${craftEsc(name)}</b><br><small style="opacity:.85">${sub}</small>${cost ? '<br><small>' + cost + '</small>' : ''}</span>
+  // L44: what came of the last click stands in its own row, by the button
+  const said = (i) => (craftUI.msg && i === craftUI.msgSel ? `<br><span class="said" style="color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg)}</span>` : '');
+  const line = (i, icon, name, sub, cost, label, ok, have) => `<div${i === craftUI.sel ? ' class="on"' : ''} style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
+    <span style="font-size:24px;width:30px;text-align:center">${icon}</span><span style="flex:1"><b>${craftEsc(name)}${have ? ` <span style="opacity:.7">(you have ${have})</span>` : ''}</b><br><small style="opacity:.85">${sub}</small>${cost ? '<br><small>' + cost + '</small>' : ''}${said(i)}</span>
     ${label ? `<button data-a="do" data-v="${i}" style="${btn}background:${ok ? '#6fbf5a' : '#6a5a48'};color:${ok ? '#122a0c' : '#d8ccb8'}">${label}</button>` : ''}</div>`;
   const body = rows.map((row, i) => {
     if (row.r) {
       const r = row.r, it = itemById(r.id), have = (inv.L.bag.includes(r.id) ? inv.count(r.id) : 0);
       const owned = r.one && (have || inv.data.chest.includes(r.id));
       const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab (B, then L).';
-      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()) + (have ? ` <span style="opacity:.7">(you have ${have})</span>` : ''), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost));
+      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost), have);
     }
     const u = row.up, nm = { weapon: 'Weapon', shield: 'Shield', head: 'Helmet', body: 'Armour', legs: 'Legs', feet: 'Boots' }[u.slot];
     if (u.none) return line(i, '▫️', nm + ': nothing worn', 'Wear or hold something to upgrade it.', '', '', false);
@@ -55643,7 +55660,6 @@ function renderCraft() {
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
     + `<div>${tabs}</div>${body}`
     + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore and gold nuggets come from the ore veins in the mines. A cliff gives stone, and rarely iron ore.</p>' : '')
-    + `<p style="min-height:18px;margin:8px 0 0;color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg || '')}</p>`
     + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : 'Click Craft / Upgrade · E or Esc closes'}</p>`;
   el.hidden = false;
 }
@@ -55653,7 +55669,7 @@ function craftDo() {
   if (row.r) { why = craftItem(row.r); done = 'Made: ' + itemById(row.r.id).name + '.' + (row.r.id === GLIDER_ID ? ' Jump off something high and press jump again to fly.' : ' It\'s in your backpack.'); }
   else if (row.up && !row.up.none) { why = upgradeItem(row.up.slot); done = 'Upgraded.'; }
   else return;
-  craftUI.msg = why || done; craftUI.msgBad = !!why;
+  craftUI.msg = why || done; craftUI.msgBad = !!why; craftUI.msgSel = craftUI.sel;
 }
 function openCraft() {
   if (craftUI.open) return;
@@ -55678,7 +55694,7 @@ function craftFrame() {
   if (lb) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
   if (rb) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
   if (a) { craftDo(); ch = true; }
-  if (ch) renderCraft();
+  if (ch) { renderCraft(); const on = craftUI.el.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
 }
 // ---- the glider in flight: a delta wing over your head, banking into turns
 let gliderObj = null;
@@ -59417,18 +59433,23 @@ if (ONLINE) {
   {
     let made = null;      // what we asked for: shown over your head once it's there, as in single player
     const levels = (id) => (inv.L.upg && inv.L.upg[id]) || 0;
+    // L44: the server's answer stands in the row you clicked, as in single player
+    const ask = (m) => {
+      const { tab, sel } = craftUI;
+      net.ask(m, (text, kind) => { if (craftUI.open && craftUI.tab === tab) { craftUI.msg = text; craftUI.msgBad = kind === 'warn'; craftUI.msgSel = sel; renderCraft(); } }, true);
+    };
     craftItem = (r) => {
       if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
       const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
       made = { id: r.id, n: inv.L.bag.includes(r.id) ? inv.count(r.id) : 0 };
-      net.ask({ t: 'craft', id: r.id }); return null;
+      ask({ t: 'craft', id: r.id }); return null;
     };
     upgradeItem = (slot) => {
       const u = upgradeInfo(slot), miss = u.cost ? craftMissing(u.cost) : ''; if (miss) return 'Needs ' + miss;
       made = u.it ? { id: u.it.id, lv: levels(u.it.id) } : null;
-      net.ask({ t: 'craft', slot }); return null;
+      ask({ t: 'craft', slot }); return null;
     };
-    const act = craftDo; craftDo = () => { act(); if (!craftUI.msgBad) craftUI.msg = ''; };    // the server's answer shows on screen
+    const act = craftDo; craftDo = () => { act(); if (!craftUI.msgBad) craftUI.msg = ''; };    // the server's answer comes
     const show = items._show; items._show = function () {
       show.call(this);
       const m = made, name = m && itemById(m.id).name;
@@ -61345,6 +61366,8 @@ function updateLoot(dt) {
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
   const act = !npcs.talking && !build.active && !health.dead && curAct && !curAct.door && !curAct.talk ? curAct : null;
   lootPrompt.hidden = !act;
+  build.second = !build.demo && !(act && act.loot) && (!!act || !npcs.prompt.hidden);   // L44: this comes first, and demolishing goes small below it
+  build.prompt.classList.toggle('second', build.second);
   placeBuildPanel();
   if(act?.loot && !TOUCH){
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
