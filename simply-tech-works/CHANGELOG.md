@@ -10,6 +10,7 @@
 - Assumed, awaiting owner: 6-9 PM emergency window, 2 hours' emergency notice, ZIP codes.
 - Owner decision: full price is paid at booking. If no one is home for a confirmed visit, keep $99 and refund everything above it. Replaces the old $50 refund / $49 retained rule. The refund amount is shown on the calendar event.
 - Tested: 31 server tests against simulated Stripe and Google; demo, regular and emergency booking in headless Chromium. The page is published as a demo. The booking server is not deployed or tested with real accounts.
+- Stylesheet and script links carry `?v=21` so returning visitors get the new files. Raise the number when one of them changes.
 - Rollback: 456726f.
 
 # v0.20 — 2026-12-23
