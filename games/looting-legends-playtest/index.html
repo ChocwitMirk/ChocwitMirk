@@ -8710,9 +8710,37 @@ class Controller {
     if (w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return;
     const bad = (x, z) => this.cliffToWater(x, z) && this.onLand(x, z);
     if (!bad(this.pos.x, this.pos.z) || bad(px, pz)) return;     // fine there, or you were already on it (let you off)
+    if (this.smallLedge(px, pz, bad)) return;   // v0.7.450: caught on a ledge in the cliff: let you down
     if (!bad(this.pos.x, pz)) { this.pos.z = pz; this.vel.z = 0; return; }
     if (!bad(px, this.pos.z)) { this.pos.x = px; this.vel.x = 0; return; }
     this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
+  }
+
+  // v0.7.450 (found by Freddy): is (x, z) a ledge in the middle of a cliff, with the guarded slope all round it? The guard is
+  // for the top of a cliff; on such a ledge it was a cage you could never leave. True if you can't walk 3 m away from it over
+  // land that isn't guarded (going up a slope too steep to stand on doesn't count). Kept per half-metre square for each map.
+  smallLedge(x, z, bad) {
+    const w = this.world, S = 0.4, FAR = 3, maxS = Math.tan((this.t.maxSlopeDeg * Math.PI) / 180);
+    const C = w._ledges || (w._ledges = new Map());
+    const key = Math.round(x * 2) * 100003 + Math.round(z * 2), got = C.get(key);
+    if (got !== undefined) return got;
+    if (C.size > 100000) C.clear();
+    const seen = new Set(['0,0']), todo = [[0, 0, w.terrainHeight(x, z)]];
+    let res = true;
+    while (todo.length && res) {
+      const [i, j, h] = todo.pop();
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        const k = a + ',' + b;
+        if (seen.has(k)) continue;
+        const nx = x + a * S, nz = z + b * S, nh = w.terrainHeight(nx, nz);
+        if (!Number.isFinite(nh) || (nh > h && Math.tan(w._tSlope || 0) > maxS) || bad(nx, nz)) continue;
+        seen.add(k);
+        if (Math.hypot(a, b) * S >= FAR) { res = false; break; }
+        todo.push([a, b, nh]);
+      }
+    }
+    C.set(key, res);
+    return res;
   }
 
   // v0.7.361: would you be standing on the open land at (x, z) (not on a bridge, a floor or stairs above it)?
@@ -52781,6 +52809,7 @@ function requestBundledItem(id) {
       bundledBasicModels.add(id);
       applyCatalogModel(id);
       refreshItemsShown();
+      if (net) for (const rp of net.remotes.values()) { const g = rp.info && rp.info.gear; if (g && (g.w === id || g.s === id)) rp.applyLook = true; }   // v0.7.450: and in the hands of the players around you
     }
   }).catch((error) => console.warn('Map item #' + id, error));
   bundledModelRequests.set(id, request);
@@ -60027,6 +60056,9 @@ function fireBlade(model) {
 function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // fight: the Combat that holds the bow or wand (another player's has its own)
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
+  // v0.7.450 (found by Freddy): ask for the models of what's in the hands. Only the inventory's pictures did, so a mace was a
+  // plain grey hammer, or nothing, until you opened your inventory (and stayed one on other players)
+  for (const it of [w, sh, g.tool && itemById(g.tool)]) if (it) requestBundledItem(it.id);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
   else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = (ti.art && makeArt(ti.art)) || madeModel(ti); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
   else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = makeRod(); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
