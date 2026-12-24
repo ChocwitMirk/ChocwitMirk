@@ -7,7 +7,7 @@ import { createWorld } from '../src/world/index.mjs';
 import { spawnPlan } from '../src/creatures.mjs';
 
 const game = loadGameModules().modules;
-const { ADDON_HUNTS, addonHunts, huntBook, huntKill, huntTalk } = game['app/data/addon-hunts.js'];
+const { ADDON_HUNTS, addonHunts, huntBook, huntKill, huntTalk, huntWhere } = game['app/data/addon-hunts.js'];
 
 test('everything the Oracle asks for lives on the starter islands', async () => {
   const W = await createWorld({ game, keys: ['island'], startArea: 'island' });
@@ -30,4 +30,32 @@ for (const key of ['knight', 'paladin', 'sorcerer', 'druid']) test(`a ${key} can
   }
   assert.deepEqual([...huntBook(L).done].sort(), hunts.map((h) => h.tag).sort());
   assert.ok(!huntTalk(L, key, 'ask').ask, 'nothing left to offer');
+});
+
+test('she says where each of them lives, and it is right (L69)', async () => {
+  const W = await createWorld({ game, keys: ['island', 'lootalulu', 'newisland'], startArea: 'island' }), { mapSpawnList } = game['app/game/map-spawns.js'], { MAP_PLACES } = game['app/data/npcs.js'];
+  const { HUNT_PORT } = game['app/sim/island.js'], I = 'island', M = 'lootalulu', K = 'newisland', dock = HUNT_PORT.arrive;
+  const place = (area, name) => { const [x, z] = MAP_PLACES.find(([a, n]) => a === area && n === name)[2]; return { x, z }; };
+  const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], 'south-west': [-0.71, 0.71], 'south-east': [0.71, 0.71], 'north-west': [-0.71, -0.71] };
+  const kinds = new Set(Object.values(ADDON_HUNTS).flat().map((h) => h[2])), told = { island: new Set(), mainland: new Set() };
+  // [creature, words she uses, area, from, metres, direction, the way in]
+  for (const [kind, words, area, from, metres, dir, link] of [
+    ['Orc', "315 metres south of the captain's dock", I, dock, 315, 'south'], ['Minotaur', "255 metres south of the captain's dock", I, dock, 255, 'south'], ['Troll', "150 metres south of the captain's dock", I, dock, 150, 'south'],
+    ['Skeleton', "340 metres south-west of the captain's dock", I, dock, 340, 'south-west'], ['Wolf', "250 metres south of the captain's dock", I, dock, 250, 'south'], ['Snake', "125 metres south-east of the captain's dock", I, dock, 125, 'south-east'],
+    ['Poison Spider', "220 metres south-west of the captain's dock", I, dock, 220, 'south-west'], ['Rotworm', "300 metres south-west of the captain's dock", I, dock, 300, 'south-west'],
+    ['Orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['Minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['Troll', '130 metres north-west of its harbour', M, 'Harbour', 130, 'north-west'],
+    ['Skeleton', '210 metres south of Darashia', M, 'Darashia', 210, 'south'], ['Wolf', '140 metres east of the Rolling Hills', K, 'Rolling Hills', 140, 'east'], ['Snake', '65 metres south-east of Carlin', M, 'Carlin', 65, 'south-east'],
+    ['Poison Spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['Rotworm', '125 metres west of the Rolling Hills', K, 'Rolling Hills', 125, 'west', 'ni-green-cave'],
+  ]) {
+    assert.ok(huntWhere({ kind }, area).includes(words), `${kind}: ${words}`); told[area === I ? 'island' : 'mainland'].add(kind);
+    const a = typeof from === 'string' ? place(area, from) : from, here = W.get(area), live = mapSpawnList({ areaKey: area, ...here }).filter((s) => s.type === kind).map((s) => ({ x: s.pos[0], z: s.pos[2] }));
+    const way = link && Object.values(here.meta.caveWays).find((w) => w.link === link), spots = way ? [{ x: way.a[0], z: way.a[1] }] : live;
+    if (way) assert.ok(live.some((b) => Math.hypot(b.x - way.b[0], b.z - way.b[1]) < 30), `${kind} near the way in`);
+    assert.ok(spots.some((b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [x, z] = toward[dir]; return Math.abs(d - metres) <= 15 && ((b.x - a.x) * x + (b.z - a.z) * z) / d > 0.85; }), `${kind}: ${words}`);
+  }
+  for (const k of kinds) assert.ok(told.island.has(k) && told.mainland.has(k), k);
+  const L = {}; huntTalk(L, 'knight', 'ask', I);
+  assert.ok(huntTalk(L, 'knight', 'yes', I).text.endsWith(huntWhere({ kind: 'Orc' }, I)), 'when you say yes');
+  assert.ok(huntTalk(L, 'knight', 'ask', I).text.endsWith(huntWhere({ kind: 'Orc' }, I)), 'and when you ask again');
+  assert.ok(huntTalk(L, 'knight', 'ask', 'homestead').text.endsWith(huntWhere({ kind: 'Orc' }, M)), 'after you sailed: the Mainland\'s');
 });
