@@ -358,6 +358,44 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **In a crowded fight a living creature disappears from the screen and keeps biting** · new, serious · Freddy (played by Claude), 2026-12-24
+  - What I did: four players fought in one spot, at the orc camp and in a home raid. Then a test: a troll next to the Ranger, with 18 orcs added by hand, and nine of them killed at once
+  - What happened: the page keeps 40 creatures, and bodies count. One more makes the oldest go, even when it's alive and next to you, and it's never drawn again while you stay. In the test the troll vanished on all four screens and bit the Ranger 41 times in about 80 seconds. Eight swings at it did nothing. It was still invisible when the bodies were gone. A reload brings it back
+  - What I expected: that far creatures or old bodies go first, and that a creature that was taken away comes back
+  - Where to look: `_common` in `view/creatures.js` takes the first of the list, and `_wildBodies` in `net/server-net.js` still believes it's drawn, because `w.r` is set
+  - Class, level and place: all four classes, level 20 to 22, Home Island and the orc camp on Lootalulu
+  - Browser and device: four Chromium browsers on Linux, on our own test server, game v0.7.451, server 0.0.148. The code is the same in v0.7.455
+- **Everyone who grabs the same thing is told they got it** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: the Knight dropped a sword, then 100 gold, and the three others picked it up at the same moment
+  - What happened: one gets it, which is right. The other two read "Someone else was faster." and then "You take sword." or "You take 100 × gold coin."
+  - What I expected: only the first line
+  - Where to look: `take()` in `net/server-items.js` remembers what you asked for, and a refusal doesn't clear it
+  - Class, level and place: all four classes, Home Island
+  - Browser and device: as above
+- **Friends in the same house aren't told about a raid** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: four players in one party built one house together. Raids came for the Knight's pieces while all four stood in it
+  - What happened: only the Knight got the warning, "Wave 2 of 2", what was stolen and the report. The other three just saw trolls come and smash the house. By the code each owner also has their own raids, so a shared house can be raided once for every owner
+  - What I expected: that everyone in the party who is there, or who owns a piece of that house, gets the warning and the waves
+  - Class, level and place: all four classes, level 22, Home Island. The raids were started by hand
+  - Browser and device: as above
+- **Feels: a friend who gets your stolen things back isn't told whose they are** · new, for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: raiders stole a ham from the Knight's chest, and the Druid killed the thief and looted it
+  - What happened: she read "You loot 8 gold coins, a spear, a ham" and kept the Knight's ham. The Knight's report doesn't count it as stolen, so the Knight thinks it's still in the chest
+  - What I expected: "a ham (stolen from Anna)", or a line in the report that a friend has it
+  - Class, level and place: Knight and Druid, level 22, Home Island
+  - Browser and device: as above
+- **Feels: you can't see how your party is doing** · new, for CM · Freddy (played by Claude), 2026-12-24
+  - What I did: hunted for an hour as a party of four, with a Druid who should heal
+  - What happened: the page never shows a friend's health, though the server sends it (`hpPct`). Nobody gets a line when a member dies, or when the lead passes to somebody else
+  - What I expected: a small list with names and health, and those two lines in the chat
+  - Class, level and place: all four classes, everywhere
+  - Browser and device: as above
+- **A sleeping bag hangs in the air when the floor under it is smashed** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: the Druid signed off in her sleeping bag, which stood on a foundation, and the foundation was then smashed
+  - What happened: the bag stays 30 cm above the ground, and she lies on the ground under it
+  - What I expected: that both come down
+  - Class, level and place: Druid, level 22, Home Island
+  - Browser and device: as above
 - **Online, you're killed again and again in your own bed during a raid** · for Levi's Claude (L48) · Freddy (played by Claude), 2026-12-24
   - What I did: built a wooden house with a bed as my home on the Home Island, and died to a zombie raid outside
   - What happened: I woke up in bed. When the zombies were through the door they killed me there every 6 to 8 seconds, 50 times in 7 minutes. The server counts you as awake while your screen still says you're dead, so you can't do anything. Level 20 down to 9, all gear gone, and the report says the raid was won
