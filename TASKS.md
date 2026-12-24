@@ -384,6 +384,27 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: three ponds west of the dwarven city let you cast, but nothing ever bites** · Tim (played by Claude), 2026-12-24
+  - What I did: took out a fishing rod with worms and cast into the pond about 150 m west of the dwarven city (near -125 -60), five times
+  - What happened: "Nothing bites. Try another spot." every time, after 25 seconds. The ponds near -179 0, -132 -56 and -120 0 are at most 0.45 m deep. The game lets you cast in 0.3 m of water, but a fish only comes in 0.5 m, so none ever does
+  - What I expected: a bite now and then, or "too shallow to fish" when you cast. Deep water south of the city works
+  - Class, level and place: Knight, level 20, Lootalulu, online (v0.7.485)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: half an hour of fishing earns about 88 gold** · needs CM · Tim (played by Claude), 2026-12-24
+  - What I did: bought Fickle's rod (200) and ten worms (10), fished deep water south of the dwarven city for 30 minutes and sold the catch to Fickle
+  - What happened: 66 fish landed. Fickle pays 1 gold for a fish or shrimp, 2 for a green perch, 3 for a rainbow trout, 4 for a northern pike: 88 gold in all. The ten worms lasted about ten minutes
+  - What I expected: fishing to pay back the rod in less than two hours, at least for the rarer fish
+  - Class, level and place: Knight, level 20, Lootalulu, online (v0.7.485). The bites were played by a script at 60 frames a second, so a person lands fewer
+  - Browser and device: as above
+
+- **Bug: picking up a loose stone sometimes gives the fern or mushroom beside it** · Tim (played by Claude), 2026-12-24
+  - What I did: stood at loose stones south of the dwarven city and picked them up, 14 times
+  - What happened: twice I got what grew next to the stone instead: "You gather the fern: 3 fiber." and "You gather the wood mushroom: 1 wood mushroom." The stone stayed
+  - What I expected: the stone I'm facing
+  - Class, level and place: Knight, level 20, Lootalulu, near 9 -225 and 19 -182, online (v0.7.485)
+  - Browser and device: as above
+
 - **Bug: when all your pets wait on another island, "Recall all" can't be reached** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
   - What I did: told both my pets to stay on Lootalulu, went to the starter island and wanted to call them with "Recall all"
   - What happened: the paw button is hidden, and holding E opens no wheel, because both only look for pets in the area you're in. With one pet beside me, "Recall all" did bring the other
