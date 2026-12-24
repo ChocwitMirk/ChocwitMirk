@@ -50779,7 +50779,7 @@ creatures.onSpell = (r, a, dmg, element) => {
   // thrown things fly as themselves: a goblin's stone, an orc's spear
   const thrown = a.shootEffect === 'smallstone' || a.shootEffect === 'largerock' ? 'stone' : a.shootEffect === 'spear' ? 'spear' : a.shootEffect === 'arrow' || a.shootEffect === 'bolt' ? 'arrow' : '';
   if (thrown && (a.range || 1) > 1) {
-    let obj = thrown === 'stone' ? thrownStone() : makeArt(thrown);
+    let obj = thrown === 'stone' ? thrownStone() : thrown === 'arrow' ? ammoMesh(a.shootEffect === 'bolt' ? 2543 : 2544) : makeArt(thrown);
     if (thrown === 'stone') obj.scale.setScalar(a.shootEffect === 'largerock' ? 0.16 : 0.07);
     spellFx.missile(from, to, 'physical', land, thrown === 'stone' ? 11 : 18, obj ? { obj, spin: thrown === 'stone' ? 12 : 0, align: thrown !== 'stone', arc: thrown === 'stone' ? 0.5 : 0.25, trail: false, burst: false, style: 'plain' } : { style: 'plain' });
   } else if ((a.range || 1) > 1) spellFx.missile(from, to, eye ? 'energy' : element, land, eye ? 15 : 13, eye ? { style: 'hmm' } : {});
@@ -53963,7 +53963,7 @@ inv.onChange = ((orig) => () => {
   if (typeof catchNet !== 'undefined' && catchNet.out && !inv.L.bag.includes(catchNet.item) && inv.L.equip.safe !== catchNet.item && inv.L.equip.safe2 !== catchNet.item) { catchNet.out = false; catchNet.swing = null; catchNet.queued = null; }
   if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id && inv.L.equip.safe2 !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
   updateGear();
-  try { outfits.refreshArrows(); } catch (e) { console.warn('quiver', e); }   // v0.7.216
+  try { outfits.refreshArrows(); nockLoaded(); } catch (e) { console.warn('quiver', e); }   // v0.7.216, F64
   try { build.followBag(); } catch (e) { console.warn('decor bar', e); }   // L44
 })(inv.onChange);
 syncQuestPerks();
@@ -61289,10 +61289,32 @@ function updateGear() {
 // can be drawn as a line through the fingers instead.
 const BOW_SCALE = 0.86, XBOW_SCALE = 0.9 * 0.85 * 1.2;   // v0.7.317 (Tim: "very slightly smaller"): the crossbow 15% smaller; v0.7.347 (CM: "a little bit bigger"): 20% bigger again
 const XBOW_REST_YAW = 0.12, XBOW_REST_PITCH = -0.3;   // v0.7.317: radians: outward from your side, and its nose down to level (tested)
-function heldBow(m, xb) {
+// F64: an arrow or bolt as it is held, flies and sticks (makeThingLib), its point to +Z: made once and in one piece, all of a kind share it
+var ammoArt = null;
+function ammoMesh(id) {
+  if (!ammoArt) ammoArt = new Map();
+  if (!thingLib().has(id) || !AMMO_BY_ID.has(id)) id = 2544;
+  if (!ammoArt.has(id)) { const g = onePiece(thingLib().model(id)); g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); ammoArt.set(id, g); }
+  return ammoArt.get(id).clone(true);
+}
+// what your bow or crossbow would shoot next (loadedAmmo, without giving you any)
+function loadedLook(kind) {
+  const L = inv.L, pick = L.ammoPick && L.ammoPick[kind], have = (id) => { const a = AMMO_BY_ID.get(id); return a && a.ammo === kind && inv.coins(id) > 0; };
+  return (pick && have(pick) && inv.bagIndex(pick) >= 0 && pick) || L.bag.find(have) || (kind === 'bolt' ? 2543 : 2544);
+}
+// that one on the string, or in the groove of the crossbow: the one in your hands and the one in front of you in first person
+function nockLoaded() {
+  for (const hb of [combat.bowObj, fpView && fpView.hb]) {
+    const ar = hb && (hb.userData.arrow || hb.userData.bolt); if (!ar) continue;
+    const id = loadedLook(hb.userData.xbow ? 'bolt' : 'arrow'); if (ar.userData.ammo === id) continue;
+    ar.clear(); ar.add(ammoMesh(id)); ar.userData.ammo = id; ar.traverse((o) => { o.frustumCulled = false; });
+  }
+}
+function heldBow(m, xb, mine) {   // mine: yours, which shows what it is loaded with
   const hb = new THREE.Group();
   hb.add(m); m.scale.multiplyScalar(xb ? XBOW_SCALE : BOW_SCALE);
   hb.userData.xbow = xb;
+  if (xb && mine && (m.userData.bare || !m.userData.ownWeapon)) { const bo = new THREE.Group(); bo.scale.setScalar(XBOW_SCALE); bo.position.set(0, m.userData.bare ? 0.05 * XBOW_SCALE : 0.078, m.userData.bare ? 0.43 * XBOW_SCALE : 0.37); hb.add(bo); hb.userData.bolt = bo; }   // F64: the bolt you have loaded (nockLoaded)
   // v0.7.317 (Tim: "the crossbow needs lined up with the body better"): how it rests in your hand: rolled right way up (the hand
   // holds it upside down otherwise) and turned a little outward, so it lies along your side and no limb crosses your belly
   if (xb) { hb.userData.restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(XBOW_REST_PITCH, XBOW_REST_YAW, Math.PI, 'YXZ')); hb.quaternion.copy(hb.userData.restQ); return hb; }
@@ -61308,8 +61330,8 @@ function heldBow(m, xb) {
   hb.userData.stringMesh = stringMesh;
   hb.userData.stringX = sb ? (sb.min.x + sb.max.x) / 2 : box.min.x;
   hb.userData.tipZ = sb ? sb.max.z : box.max.z * 0.95;
-  const ar = makeArt('arrow');      // nocked while you draw (Combat._bowString)
-  if (ar) { ar.scale.multiplyScalar(BOW_SCALE); ar.visible = false; hb.add(ar); hb.userData.arrow = ar; hb.userData.arrowHalf = 0.35 * BOW_SCALE; }
+  const ar = new THREE.Group(); ar.add(ammoMesh(2544)); ar.userData.ammo = 2544;      // nocked while you draw (Combat._bowString)
+  { ar.scale.multiplyScalar(BOW_SCALE); ar.visible = false; hb.add(ar); hb.userData.arrow = ar; hb.userData.arrowHalf = 0.35 * BOW_SCALE; }
   if (!stringMesh) return hb;      // the string is part of the model: it stays straight (a second, drawn string would show twice)
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
   const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf0e8d0, visible: false }));
@@ -61347,9 +61369,9 @@ function setFpWeapon(w) {
   if (fpView && fpView.id === id) return;
   if (fpView) { fpScene.remove(fpView.obj); fpView = null; }
   if (!id) return;
-  const xb = isCrossbow(w), m = (rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
+  const xb = isCrossbow(w), m = (rangedKind(w) ? rangedLib().model(w.name, xb) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
   if (!m) return;
-  const hb = heldBow(m, xb), C = xb ? FPV.xbow : FPV.bow;
+  const hb = heldBow(m, xb, true), C = xb ? FPV.xbow : FPV.bow;
   if (xb) hb.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // its front (+z) away from you (-z)
   else {
     // the bow's own frame: +x toward the target, +z along the limbs: target ahead (-z), limbs up, canted a little
@@ -62859,7 +62881,8 @@ function makeRangedLib(THREE, kit) {
     both((s) => { b.rod([[0, y, z], [s * half * 0.45, y, z - back * 0.12], [s * half * 0.85, y, z - back * 0.6], [s * half, y, z - back]], r, p, { n: 24, s: 10, f: (t) => 1.15 - 0.55 * t, ...o.rod });
       b.ball([s * half, y, z - back], r * 0.95, tip, [1, 1, 1], 10); b.rod([[s * half, y, z - back], [s * 0.012, y + 0.014, 0.19]], 0.0035, wd(c), { s: 5, n: 2 }); });
     b.box([0, y - 0.008, z], [0.072, 0.066, 0.05], o.lash || DARK, 0.01); };
-  const bolt = (b, p = STEEL, f = wd(0xb03a2a), sh = wd(0x9a6a3c)) => { const y = 0.05; b.rod([[0, y, 0.19], [0, y, 0.62]], 0.0075, sh, { s: 6, n: 2 }); b.spike([0, y, 0.61], [0, 0, 1], 0.017, 0.06, p, 4); both((s) => b.box([s * 0.012, y + 0.004, 0.225], [0.018, 0.003, 0.06], f, 0.001)); };
+  let bare = false;   // true: without its bolt, for the one you hold (main.js puts the bolt you have loaded there)
+  const bolt = (b, p = STEEL, f = wd(0xb03a2a), sh = wd(0x9a6a3c)) => { if (bare) { bare = 'yes'; return; } const y = 0.05; b.rod([[0, y, 0.19], [0, y, 0.62]], 0.0075, sh, { s: 6, n: 2 }); b.spike([0, y, 0.61], [0, 0, 1], 0.017, 0.06, p, 4); both((s) => b.box([s * 0.012, y + 0.004, 0.225], [0.018, 0.003, 0.06], f, 0.001)); };
   const stirrup = (b, p, z = 0.6) => b.rod([[-0.03, 0, z - 0.02], [-0.038, 0, z + 0.04], [0, 0, z + 0.075], [0.038, 0, z + 0.04], [0.03, 0, z - 0.02]], 0.007, p, { s: 6 });
 
   // ---- spears: the shaft from z0 to z1, a wrap where the hand is
@@ -62995,13 +63018,14 @@ function makeRangedLib(THREE, kit) {
     has: (name) => clean(name) in W,
     kind: (name) => KIND[clean(name)] || '',   // bow, xbow (also those not called a crossbow), spear, small, wand, rod or book
     names: () => Object.keys(W),
-    model(name) {
+    model(name, noBolt) {
       const n = clean(name); if (!(n in W)) return null;
-      if (!made.has(n)) { const b = bench(null); W[n](b); const g = b.done();
+      const key = noBolt ? n + ' bare' : n;
+      if (!made.has(key)) { const b = bench(null); bare = !!noBolt; W[n](b); const g = b.done(); g.userData.bare = bare === 'yes'; bare = false;
         if (b.cord) { const { x, z, c } = b.cord, s = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, z * 2, 6).rotateX(PI / 2).translate(x, 0, 0), cordMat(c)); s.name = 'bowstring'; g.add(s); }
-        made.set(n, g); }
-      const g = new THREE.Group(); for (const m of made.get(n).children) { const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name; c.castShadow = true; g.add(c); }
-      g.userData.ownWeapon = n; return g;
+        made.set(key, g); }
+      const g = new THREE.Group(); for (const m of made.get(key).children) { const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name; c.castShadow = true; g.add(c); }
+      g.userData.ownWeapon = n; if (made.get(key).userData.bare) g.userData.bare = true; return g;
     },
   };
 }
@@ -63678,11 +63702,61 @@ function makeThingLib(THREE, kit, shapes) {
   T[40042] = { pose: 'thing', b: (b) => b.put(new THREE.Matrix4().makeRotationY(PI), () => { const N = 9, F = (k, y) => Array.from({ length: N * 2 + 1 }, (_, i) => { const a = PI * (0.1 + 0.8 * (i / (N * 2))), o = i % 2 ? 0 : 1; return V(cos(a) * k * (0.1 + o * 0.006), y + o * 0.0075 * min(1, k * 1.6), 0.07 - sin(a) * k * (0.134 + o * 0.008)); }), R = [F(1, 0.004), F(0.82, 0.032), F(0.52, 0.045), F(0.12, 0.028)], p = [0xf8f0dc, 0xe6cda6, 0xf8f0dc]; for (let i = 0; i < 3; i++) b.band(R[i], R[i + 1], wd(p[i]), V(0, 1, 0));
     b.band(R[0], R[0].map((v) => V(v.x, 0, v.z)), wd(0xd8b88c), (u) => V(u.x, 0, u.z - 0.07)); plate(b, [[-0.05, 0.034], [0, 0.026], [0.05, 0.034], [0.044, 0.07], [-0.044, 0.07]], 0.014, wd(0xe6cda6), [0, 0.012, 0]); b.ball([0, 0.021, 0.058], 0.018, wd(0xd8b88c), [1.3, 0.9, 1], 8); }) };
 
+  // ================================================ F64: arrows and bolts, each with its own head and feathers.
+  // The point to +Z, the middle at the origin; an arrow is 0.7 m long, a bolt 0.44 and stouter
+  const shot = (o) => ({ pose: 'blade', shot: true, b: (b, short) => {   // short: for its picture, or you'd see only the shaft
+    const B = !!o.bolt, H = short ? (B ? 0.145 : 0.17) : B ? 0.22 : 0.35, r = (B ? 0.0085 : short ? 0.0078 : 0.0068) * (o.r || 1), hl = o.hl || (B ? 0.075 : 0.09), z1 = H - hl, [wood, wrap] = [wd(o.wood || 0xb98a54), wd(o.wrap || 0x5b3a22)];
+    b.lathe([[0, -H], [r * 1.25, -H], [r * 1.25, -H + 0.016], [r, -H + 0.02], [r, z1]], o.shaft || wood, { hard: true, s: 6 });
+    b.lathe([[r * 1.05, z1 - 0.03], [r * 1.5, z1 - 0.024], [r * 1.5, z1 - 0.006], [r * 1.05, z1]], o.band || wrap, { hard: true, s: 6 });
+    // the feathers: [along from the nock 0..1, out 0..1] round each one; `c` one colour for each, `t` the colour of its tip
+    const F = o.f || {}, L = min(F.len || (B ? 0.1 : 0.135), short ? 0.115 : 1), W = F.w || (B ? 0.028 : 0.031), z0 = -H + 0.022, P = F.shape || [[0, 0.75], [0.12, 1], [0.6, 0.85], [1, 0]], n = B ? 3 : F.n || 3;
+    for (let i = 0; i < n; i++) {
+      const a = B ? [PI, 0, PI / 2][i] : 0.35 + (i / n) * TAU, tw = F.twist || 0, at = (t, u) => { const q = a + tw * t; return V(cos(q) * (r * 0.8 + W * u), sin(q) * (r * 0.8 + W * u), z0 + t * L); }, C = F.c[i % F.c.length];
+      for (let k = 0; k < P.length - 1; k++) { const [t0, u0] = P[k], [t1, u1] = P[k + 1], out = V(-sin(a), cos(a), 0), p = F.t && k % 2 === (F.odd || 0) ? F.t : C;
+        for (const s of [1, -1]) b.band([at(t0, 0), at(t1, 0)], [at(t0, u0), at(t1, u1)], p, out.clone().multiplyScalar(s)); }
+    }
+    o.head(b, z1, hl, H, r);
+  } });
+  // heads: a flat leaf with a ridge, a square needle, a cluster of crystals
+  const broad = (b, z, l, w, p, th = 0.3) => b.at([0, 0, z], [0, 0, 1], () => b.lathe([[0.007, 0], [w, l * 0.24], [w * 0.62, l * 0.6], [0, l]], p, { hard: true, s: 4, sc: [1, th, 1] }));
+  const barbs = (b, z, w, l, p) => both((s) => b.at([s * w * 0.45, 0, z], [s * 0.45, 0, -1], () => b.lathe([[w * 0.32, 0], [0, l]], p, { hard: true, s: 4, sc: [1, 0.4, 1] })));
+  const needle = (b, z, l, w, p) => b.lathe([[0.006, z], [w, z + l * 0.12], [w * 0.75, z + l * 0.5], [0, z + l]], p, { hard: true, s: 4 });
+  const drop = (b, at, k, p) => b.at(at, [0, 0, -1], () => b.lathe([[0, -k * 0.9], [k * 0.8, 0], [0, k * 2.2]], p, { hard: true, s: 6 }));
+  const zig = [[-0.1, -0.5], [0.34, -0.02], [0.06, 0.02], [0.2, 0.5], [-0.34, 0.06], [-0.04, 0.0]];
+  const horn4 = (b, pts, r, p) => b.rod(pts, r, p, { n: 5, s: 5, f: (t) => 1.05 - t });
+  const VENOM = gl(0x58d42a), FIRE = gl(0xff7a1a), HOT = gl(0xffd24a), ZAP = gl(0xffe64a), FROST = gl(0x9fe2ff), SNOW = wd(0xeef8ff), QUILL = wd(0xf3efe4);
+  const kinds = {
+    plain: (B) => ({ f: { c: B ? [wd(0xa8693a), wd(0x7d4a26)] : [wd(0xd8432f), QUILL, QUILL] }, head: (b, z, l) => B ? needle(b, z, l, 0.017, st(0xaab3c0)) : broad(b, z, l, 0.025, st(0xc3ccd8)) }),
+    venom: () => ({ wood: 0x5d5a34, wrap: 0x2c3a1c, f: { c: [VENOM, wd(0x3f7a2a), wd(0x3f7a2a)], t: wd(0x2a5420) }, head: (b, z, l) => { broad(b, z, l * 0.7, 0.026, st(0x47553c), 0.45); broad(b, z + l * 0.34, l * 0.66, 0.021, VENOM, 0.62); both((s) => drop(b, [s * 0.021, 0, z + 0.004], 0.007, VENOM)); drop(b, [0, 0.011, z + 0.012], 0.006, VENOM); } }),
+    blast: () => ({ wood: 0x6b4a34, band: st(0xd9a03a), f: { c: [wd(0xe8621c), wd(0x2b2624), wd(0x2b2624)] }, head: (b, z, l) => { const m = z + l * 0.42; b.ball([0, 0, m], 0.029, wd(0xc62f22), [1, 1, 1], 9); for (const q of [-0.012, 0.012]) b.lathe([[0.027, m + q - 0.004], [0.031, m + q], [0.027, m + q + 0.004]], st(0xe0ad42), { hard: true, s: 9 }); b.spike([0, 0, m + 0.024], [0, 0, 1], 0.012, l * 0.58 - 0.024, st(0x4a4d55), 4); b.rod([[0.012, 0.02, m - 0.014], [0.026, 0.03, m - 0.03], [0.022, 0.036, m - 0.046]], 0.003, wd(0xd8c8a0), { n: 3, s: 4 }); b.stone([0.022, 0.037, m - 0.05], 0.008, HOT); } }),
+    hawkeye: () => ({ wood: 0xd9b67c, band: st(0xf0b83a), f: { c: [wd(0xf1e2c0)], t: wd(0x6b4423), len: 0, shape: [[0, 0.9], [0.18, 1], [0.36, 0.98], [0.54, 0.9], [0.74, 0.7], [1, 0]] }, head: (b, z, l) => { broad(b, z, l, 0.017, st(0xf0b83a), 0.5); b.lathe([[0.007, z - 0.004], [0.014, z + 0.002], [0.007, z + 0.008]], st(0xffe08a), { hard: true, s: 6 }); b.gems(0, z + l * 0.26, 0.006, gl(0x2fb8e8), 0.008); } }),
+    storm: () => ({ wood: 0x4a4270, band: st(0xc9cfe0), f: { c: [ZAP, wd(0x6a3fc0), wd(0x6a3fc0)], shape: [[0, 0.6], [0.2, 1], [0.32, 0.55], [0.55, 0.9], [0.68, 0.4], [1, 0]] }, head: (b, z, l) => { b.put(new THREE.Matrix4().makeTranslation(0, 0, z + l * 0.5).multiply(new THREE.Matrix4().makeRotationX(PI / 2)), () => cut(b, [0, 0, 0], [0, 0, 1], zig.map(([x, y]) => [x * 0.085, y * l * 1.02]), 0.012, ZAP, 0.002)); b.stone([0, 0, z + 0.004], 0.013, gl(0x8a5cff)); } }),
+    rime: () => ({ wood: 0x9fb9cc, band: FROST, f: { c: [gl(0x5fb8f0), SNOW, SNOW] }, head: (b, z, l) => { b.shard([0, 0, z - 0.006], [0, 0, 1], 0.017, l + 0.006, FROST, 6); both((s) => b.shard([s * 0.006, 0, z], [s * 0.75, 0, 1], 0.01, l * 0.55, gl(0xd6f4ff), 5)); b.shard([0, 0.006, z], [0, 0.8, 1], 0.008, l * 0.42, gl(0x5fb8f0), 5); } }),
+    ember: () => ({ wood: 0x4b3328, band: wd(0x1e1a18), f: { c: [HOT, wd(0xd8401c), wd(0xd8401c)], t: FIRE, odd: 1 }, head: (b, z, l) => { broad(b, z, l, 0.024, wd(0x2a2322), 0.55); b.gems(0, z + l * 0.3, 0.012, FIRE, 0.008); both((s) => { lf(b, [s * 0.012, 0, z + 0.022], [s * 0.6, 0, -1], 0.042, FIRE, 0.22, 0.6); lf(b, [s * 0.005, 0.008, z + 0.016], [s * 0.25, 0.3, -1], 0.03, HOT, 0.24, 0.6); }); } }),
+    thorn: () => ({ wood: 0x6d5a30, band: wd(0x4f8a34), f: { c: [wd(0x7cc24a), wd(0x4a9436), wd(0x4a9436)], shape: [[0, 0], [0.3, 1], [0.65, 0.8], [1, 0]] }, head: (b, z, l, H) => { b.rod([[0, 0, z - 0.004], [0.004, 0, z + l * 0.4], [0, 0, z + l]], 0.016, wd(0x8a5a2c), { n: 4, s: 5, f: (t) => 1.02 - t }); for (let i = 0; i < 6; i++) { const a = i * 2.2, q = z + l * 0.35 - i * 0.034; b.spike([cos(a) * 0.006, sin(a) * 0.006, q], [cos(a), sin(a), -0.35], 0.006, 0.024, wd(0xa8743a), 4); } } }),
+  };
+  const both2 = (a, c, k) => { T[a] = shot({ ...kinds[k](false) }); T[c] = shot({ ...kinds[k](true), bolt: true }); };
+  both2(2544, 2543, 'plain'); both2(2545, 90801, 'venom'); both2(2546, 90802, 'blast'); both2(7364, 90803, 'hawkeye'); both2(7838, 90804, 'storm'); both2(7839, 90805, 'rime'); both2(7840, 90806, 'ember'); both2(7850, 90807, 'thorn');
+  // obsidian: a big flaked black glass head. bonespur: a claw. blight: rotten, with blisters. quartz: a clear crystal
+  T[7365] = shot({ wood: 0x3a3436, wrap: 0xb02a2a, hl: 0.11, f: { c: [wd(0xb02a2a), wd(0x3d3b45), wd(0x3d3b45)] }, head: (b, z, l) => { broad(b, z, l, 0.036, st(0x241f30), 0.34); barbs(b, z + l * 0.24, 0.034, 0.03, st(0x4a4066)); b.gems(0.008, z + l * 0.34, 0.009, st(0x7a6ca6), 0.007); } });
+  T[15648] = shot({ wood: 0xd8c9a2, wrap: 0x7a3428, hl: 0.1, f: { c: [wd(0x8c3b2c), wd(0xcdbd98), wd(0xcdbd98)], shape: [[0, 0.5], [0.15, 1], [0.3, 0.6], [0.45, 0.95], [0.6, 0.45], [0.8, 0.6], [1, 0]] }, head: (b, z, l) => { b.rod([[0, 0, z - 0.004], [0.014, 0, z + l * 0.35], [0.012, 0, z + l * 0.7], [-0.012, 0, z + l]], 0.017, wd(0xf0e6cc), { n: 6, s: 6, f: (t) => 1.05 - t }); b.ball([-0.006, 0, z + 0.004], 0.014, wd(0xd9caa4), [1, 1, 0.8], 7); b.spike([-0.01, 0, z + 0.014], [-1, 0, -0.5], 0.008, 0.028, wd(0xf0e6cc), 5); } });
+  T[18437] = shot({ wood: 0x4a4038, wrap: 0x6a2f6e, hl: 0.1, f: { c: [wd(0x8a4a9a), wd(0x5c5a34), wd(0x5c5a34)], shape: [[0, 0.4], [0.12, 0.95], [0.26, 0.3], [0.42, 1], [0.56, 0.35], [0.74, 0.7], [1, 0]] }, head: (b, z, l) => { broad(b, z, l, 0.03, st(0x5a4a5e), 0.5); barbs(b, z + l * 0.22, 0.03, 0.036, st(0x6a5a3c)); [[0.012, 0.3], [-0.01, 0.42], [0.002, 0.58], [-0.016, 0.2]].forEach(([x, t], i) => b.stone([x, 0.009 - t * 0.004, z + l * t], 0.0085 - i * 0.001, gl(i % 2 ? 0xc86ae0 : 0xb4d83a))); } });
+  T[18304] = shot({ shaft: st(0xd4dbe6), band: st(0xf0b83a), hl: 0.12, f: { c: [gl(0xf07ac0), SNOW, SNOW] }, head: (b, z, l) => { b.shard([0, 0, z - 0.004], [0, 0, 1], 0.023, l + 0.004, gl(0xf6dcf6), 6); both((s) => b.shard([s * 0.008, 0, z - 0.002], [s * 0.6, 0, 1], 0.012, l * 0.48, gl(0xf09ad6), 6)); b.shard([0, 0.01, z], [0, 0.55, 1], 0.009, l * 0.4, gl(0xc8b0ff), 6); } });
+  // the bolts that have no arrow like them
+  const own = (o) => shot({ ...o, bolt: true });
+  T[18303] = own({ wood: 0xc9a873, band: st(0x9fb0b8), f: { c: [wd(0x8fd8cc), wd(0xe8f4f0)] }, head: (b, z, l) => { b.shard([0, 0, z - 0.004], [0, 0, 1], 0.019, l + 0.004, gl(0x7fd8cc), 4); b.shard([0, 0.004, z + 0.004], [0, 0.05, 1], 0.011, l * 0.72, gl(0xe4fffa), 4); } });
+  T[15649] = own({ wood: 0x3d6e8e, band: st(0xe8edf4), f: { c: [wd(0x37b0d8), wd(0xf2f6f8), wd(0xf2f6f8)], twist: 1.5, len: 0.13, shape: [[0, 0.8], [0.2, 1], [0.4, 1], [0.6, 0.85], [0.8, 0.55], [1, 0]] }, head: (b, z, l) => { needle(b, z, l, 0.016, st(0xb8c6d8)); b.rod(Array.from({ length: 9 }, (_, i) => { const t = i / 8, a = t * TAU * 1.5; return [cos(a) * 0.0105, sin(a) * 0.0105, z - 0.03 - t * 0.09]; }), 0.003, wd(0xf2f6f8), { n: 14, s: 3 }); } });
+  T[18436] = own({ wood: 0x5a4a3e, band: st(0xc08a3c), hl: 0.1, f: { c: [wd(0xc87f2c), wd(0x5e6670)] }, head: (b, z, l) => { b.lathe([[0.012, z], [0.014, z + 0.01], [0, z + l]], st(0x8d97a4), { hard: true, s: 6 }); b.rod(Array.from({ length: 19 }, (_, i) => { const t = i / 18, a = t * TAU * 3, q = 0.0185 * (1 - t * 0.92); return [cos(a) * q, sin(a) * q, z + 0.004 + t * l * 0.9]; }), 0.0042, st(0xe6ebf2), { n: 26, s: 4, f: (t) => 1.1 - t * 0.7 }); } });
+  T[18435] = own({ shaft: st(0xe4e8f0), band: st(0xf0b83a), hl: 0.1, f: { c: [wd(0xe83a4a), wd(0x35b04a), wd(0x3a7ae8)], t: wd(0xf6c832) }, head: (b, z, l) => { const C = [0xf0445a, 0xff9a2a, 0xffe04a, 0x52d860, 0x44a8ff, 0xa86aff], R = [0.008, 0.021, 0.0185, 0.0145, 0.0105, 0.006, 0], Z = [0, 0.2, 0.36, 0.52, 0.68, 0.84, 1]; C.forEach((c, i) => b.lathe([[R[i], z + Z[i] * l], [R[i + 1], z + Z[i + 1] * l]], gl(c), { hard: true, s: 5 })); } });
+  T[6529] = own({ shaft: st(0x2c2629), band: FIRE, r: 1.15, hl: 0.1, f: { c: [FIRE, wd(0x8e1518), wd(0x8e1518)], shape: [[0, 1], [0.18, 0.55], [0.36, 0.95], [0.55, 0.45], [0.75, 0.6], [1, 0]] }, head: (b, z, l) => { broad(b, z, l, 0.024, st(0x3a2a2e), 0.75); b.gems(0, z + l * 0.32, 0.013, FIRE, 0.012); b.gems(0, z + l * 0.55, 0.008, HOT, 0.007); both((s) => horn4(b, [[s * 0.012, 0, z + 0.012], [s * 0.034, 0, z + 0.014], [s * 0.036, 0, z + 0.05]], 0.008, st(0xb02020))); } });
+  T[7363] = own({ wood: 0x8a8f98, band: st(0x4a5260), hl: 0.13, f: { c: [wd(0x3a5a8e), wd(0xaeb8c6)], len: 0.085 }, head: (b, z, l) => { needle(b, z, l, 0.0115, st(0xdfe6ef)); b.box([0, 0, z + 0.004], [0.024, 0.024, 0.01], st(0x4a5260), 0.002); } });
+  T[2547] = own({ wood: 0x4e3524, band: st(0x6a717c), r: 1.3, hl: 0.08, f: { c: [wd(0x3b3f47), wd(0x8a2f24)], w: 0.03 }, head: (b, z, l) => { b.lathe([[0.012, z], [0.03, z + 0.012], [0.03, z + 0.052], [0.02, z + 0.062], [0, z + 0.062]], st(0x737b88), { hard: true, s: 6 }); b.lathe([[0.03, z + 0.024], [0.034, z + 0.027], [0.034, z + 0.037], [0.03, z + 0.04]], st(0xc08a3c), { hard: true, s: 6 }); b.spike([0, 0, z + 0.058], [0, 0, 1], 0.013, l - 0.058, st(0xc3ccd8), 4); } });
+
   const cache = new Map();
   /** a new Group with the thing's own model (its shapes and materials shared with every other one of its kind) */
   function model(id) { if (!T[id]) return null; if (!cache.has(id)) { const b = bench(); T[id].b(b); const g = b.done(); delete g.userData.headY; cache.set(id, g); } return cache.get(id).clone(); }
   /** the same for its picture: posed */
-  function icon(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
+  function icon(id) { let m = null; if (T[id] && T[id].shot) { const b = bench(); T[id].b(b, true); m = b.done(); } else m = model(id); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
   /** lying on the ground (or standing on it) */
   function ground(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); if (T[id].stand) m.rotation.x = -PI / 2; if (T[id].pose === 'axehead' && id !== 40062) m.rotation.z = PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.005; return g; }
   return { model, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number) };
@@ -63709,13 +63783,13 @@ function dressGear(rig, g, fight = rig === hero.rig ? combat : null) {   // figh
       : t === 'distance' ? (isCrossbow(w) ? GEAR.crossbow : isBow(w) ? GEAR.bow : GEAR.spear)
       : /rod/.test(w.name) ? () => GEAR.rod(el) : () => GEAR.wand(el);
     // the uploaded weapon models when they're loaded (orc blades, tools pack bow, spears, knives); else the built-in ones
-    const m = w.id === SMALL_STONE ? handStone() : w.id === SNOWBALL ? handStone(true) : hasMelee(w) ? meleeLib().model(w.name) : rangedKind(w) ? rangedLib().model(w.name) : gearArt(w, weaponArt(w)) || make();   // v0.7.145: a small stone in the hand (v0.7.315: or a snowball)
+    const m = w.id === SMALL_STONE ? handStone() : w.id === SNOWBALL ? handStone(true) : hasMelee(w) ? meleeLib().model(w.name) : rangedKind(w) ? rangedLib().model(w.name, fight === combat && isCrossbow(w)) : gearArt(w, weaponArt(w)) || make();   // v0.7.145: a small stone in the hand (v0.7.315: or a snowball)
     // v0.7.182 (distance): a bow goes in the left hand, sized to you, and the combat view holds and draws it
     if (fight && isBow(w)) {
-      const xb = isCrossbow(w), hb = heldBow(m, xb);
+      const xb = isCrossbow(w), hb = heldBow(m, xb, fight === combat);
       rig.attach(xb ? 'main_hand' : 'off_hand', hb);
       fight.bowObj = hb;
-      if (fight === combat) try { setFpWeapon(w); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
+      if (fight === combat) try { setFpWeapon(w); nockLoaded(); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
     } else rig.attach('main_hand', m && FLAMING.test(w.name) ? fireBlade(m) : m);
     // Fred's Claude (M121): a wand or rod: the combat view casts with it (its own pose, the charge at its tip)
     if (fight && t === 'wand') { fight.castObj = m; fight.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; fight.castEl = el; }
@@ -65040,8 +65114,7 @@ function fireShot(move) {
     if (fpView) fpView.kick = 1;
     return;
   }
-  const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : makeArt('arrow');
-  if (proj && xb) proj.scale.setScalar(0.6);                                    // bolts are short arrows
+  const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : ammoMesh(ammo && ammo.id);
   const el = ammo && ammo.el ? ammo.el : ammo && ammo.fx === 'venom' ? 'earth' : ammo && ammo.fx === 'blast' ? 'fire' : 'physical';
   const launch = (move.shot === 'bow' && bowNock()) || handPos();
   spellFx.missile(launch, aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move, launch) : ammo ? () => { shotAtNothing(move.id); arrowLands(ammo, aim, aim.clone().sub(launch), 'stick'); } : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
@@ -65085,15 +65158,8 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
 const ARROW = { keep: 0.8, bury: 0.3, inCreature: 10 };
 const _az = new THREE.Vector3(0, 0, 1);
 // the arrow (or bolt) model, point to +Z, its middle at the origin; userData.half = half its length
-let arrowArt = null;   // L64: its six pieces have three looks; joined once, all arrows share it
 function stuckArrowMesh(ammo) {
-  if (!arrowArt) { const a = makeArt('arrow'); if (!a) return null; arrowArt = joinWorn(a, true); }
-  const art = arrowArt.clone(true);
-  if (ammo.ammo === 'bolt') art.scale.setScalar(0.6);   // bolts are short arrows (as in flight)
-  const g = new THREE.Group(); g.add(art); g.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(art), c = b.getCenter(new THREE.Vector3());
-  art.position.sub(c); g.userData.half = Math.max(0.05, (b.max.z - b.min.z) / 2);
-  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  const m = ammoMesh(ammo.id), g = new THREE.Group(); g.add(m); g.userData.half = ammo.ammo === 'bolt' ? 0.22 : 0.35;
   return g;
 }
 const arrowKept = (ammo) => !!ammo && ammo.fx !== 'blast' && Math.random() < ARROW.keep;
@@ -65206,9 +65272,9 @@ function crosshair(max = ARROW_FLY.far) {
   return { point, creature };
 }
 function launchArrow(from, v, g, ammo, phys, elem, move, xb, how = {}) {
-  const mesh = makeArt('arrow');
-  if (mesh) { if (xb) mesh.scale.setScalar(0.6); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(_az, v.clone().normalize()); scene.add(mesh); }
-  net.shows(xb ? 'bolt' : 'arrow', from, v, g);
+  const mesh = ammoMesh(ammo.id);
+  if (mesh) { mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(_az, v.clone().normalize()); scene.add(mesh); }
+  net.shows((xb ? 'bolt:' : 'arrow:') + ammo.id, from, v, g);
   flyingArrows.push({ mesh, p: from.clone(), v: v.clone(), g, t: 0, ammo, phys, elem, move, from: from.clone(), shot: ONLINE ? { kind: 'ranged', move: move.id, flies: true, ...how } : null });
   sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: xb ? 0.45 : 0.35, rate: xb ? 1.3 : 1.5 });
 }
@@ -65219,7 +65285,7 @@ function shotMesh(look) {
   const [kind, id] = look.split(':'), S = spellFx;
   if (kind === 'rune') { const st = runeStone(id); if (st) st.scale.setScalar(1.3); return st || null; }
   if (kind === 'art') return spearMesh(null, id);
-  if (kind === 'arrow' || kind === 'bolt') { const m = makeArt('arrow'); if (m && kind === 'bolt') m.scale.setScalar(0.6); return m; }
+  if (kind === 'arrow' || kind === 'bolt') return ammoMesh(+id || (kind === 'bolt' ? 2543 : 2544));
   if (kind === 'stone') return smallStoneMesh(1.4);
   if (kind === 'snowball') return snowballMesh(1.6);
   const m = kind === 'air' ? S.airSlashObj() : kind === 'spirit' || kind === 'spirit2' ? S.spearObj(kind === 'spirit2') : kind === 'holy' ? S.holyObj() : ['sword', 'axe', 'club'].includes(kind) ? S.swordObj(kind) : null;
