@@ -12,6 +12,12 @@ export const LIMITS = {
 };
 const BEFORE_ENTER = new Set(['enter', 'ping', 'bye']);
 
+/** Which game page is calling: 'here' when this server sent it to the browser, 'elsewhere' (?server=), or null for a program without a page */
+function pageFrom(req) {
+  if (!req.headers.origin) return null;
+  try { return new URL(req.headers.origin).host === String(req.headers.host).toLowerCase() ? 'here' : 'elsewhere'; } catch { return 'elsewhere'; }   // 'null': a page opened as a file
+}
+
 /** handlers: Map t -> function(session, msg, ctx). check: from shared/protocol.mjs, or null (then every message is refused). */
 export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: limits.messageBytes, perMessageDeflate: false });
@@ -27,12 +33,12 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     let waiting = 0;
     for (const s of sessions) if (!s.character && s.ip === ip) waiting++;
     if (waiting >= limits.waitingPerIp) return refuse(socket, '429 Too Many Requests');
-    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip));
+    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, pageFrom(req)));
   });
 
-  function connect(ws, ip) {
+  function connect(ws, ip, page) {
     const session = {
-      id: nextId++, ws, ip, account: null, character: null, area: null, pos: null,
+      id: nextId++, ws, ip, page, account: null, character: null, area: null, pos: null,
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;

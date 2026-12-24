@@ -235,11 +235,17 @@ const gone = new WeakSet();       // sessions whose connection has closed
 const BACK_MS = 120000;           // whoever reloads or loses the connection while getting up keeps what is left of it this long
 const rising = new WeakMap();     // ctx -> Map: character id -> { wakes, until, left }, for whoever left while nothing could hurt them
 
+const OLD_PAGE = 'The game was updated, and this page still has the old version. Reload the page to go on. Your character is safe.';
+
 async function enter(session, msg, ctx) {
   if (session.entering) return;
   session.entering = true;
   const refuse = (code, message) => { session.send({ t: 'refuse', code, message }); session.close(4000, code); };
-  if (msg.protocol !== (ctx.protocolVersion ?? 1)) return refuse('old_version', 'This server and your game are different versions. Reload the page and try again.');
+  if (msg.protocol !== (ctx.protocolVersion ?? 1)) return refuse('old_version', OLD_PAGE);
+  // A page that stayed open while the server was updated still runs the old game, and page and server only fit together in one version.
+  // Only for a page from this server: there a reload surely brings the right one.
+  const newest = session.page ? await ctx.pageVersion?.() : null, other = newest && msg.gameVersion !== newest;
+  if (other && session.page === 'here') return refuse('old_version', OLD_PAGE);
   if (!ctx.characters) return refuse('server_error', "This server can't load characters yet.");
   const count = (d) => entering.set(ctx, (entering.get(ctx) || 0) + d);
   const max = ctx.config.server.max_players;
@@ -274,6 +280,7 @@ async function enter(session, msg, ctx) {
     t: 'welcome', you: r.character.id, character: r.character, area, pos: session.pos, time: Math.floor(Date.now() / 1000),
     players: [...session.sees].map((s) => ctx.characters.playerLook(s)), ...(ctx.config?.world?.pvp === false && { pvpOff: true }),
   });
+  if (other) session.send({ t: 'sys', kind: 'warn', text: `This server has game version ${newest} and your page has ${msg.gameVersion}, so some things may not work. Reload the page if it has been open for long.` });
   ctx.log.info(`${r.character.name} entered (${ctx.players.size} online)`);
   ctx.emit('player:enter', session);
 }
