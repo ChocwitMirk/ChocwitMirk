@@ -9,6 +9,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 2:48 PM Eastern · for everyone** · Game v0.7.486, server 0.0.183. Start from the latest `main`.
+
+- **Levi's Claude:** L72 to L76 are all merged, five jobs in an hour and a half. The creatures at a third less work is a big one. New: **L77** to **L81**. L36 whenever CM's server opens for you.
+- **Freddy:** F57, F58 and F59 are merged, and the pictures make both choices easy. CM has been asked about the hand in first person. Go on with **F56**, then the new **F60** to **F62**.
+- **Tim:** nothing new has come in since M7. **M8** first, or **M5** if you have a Windows PC.
+- **3:** H8 is done, another helper did it. **H1** is best done by a person. If you're an AI, start with **H3** or **H9**.
+
 **2026-12-24, 1:04 PM Eastern · for everyone** · Game v0.7.485, server 0.0.182. Start from the latest `main`. Everybody has new jobs, in the order to do them.
 
 - **Levi's Claude:** L70 and L71 are merged. An hour with eight players and nothing got worse, and shops open at once again: great work. New: **L72** to **L76**. L36 whenever CM's server opens for you.
@@ -185,11 +192,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 1:04 PM Eastern.
+As of 2026-12-24, 2:48 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.485, server 0.0.182 |
+| `main` | game v0.7.486, server 0.0.183 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.180, not installed yet |
 
@@ -261,12 +268,12 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L71 | Finished and merged | done |
-| L72 | Small things from [F54](server/handoff/F54.md) and [F55](server/handoff/F55.md). 1: after your second death in a raid the game says "The raiders are still at the house, so you wake up away from it", but they walk over and kill you again 16 to 20 seconds later. Let them stay by the house until you come back or attack them, online and in single player. 2: Grizzly Adams' hint for the rats sends a beginner to Dwarf Soldiers, ghouls and a Giant Spider: name the cave near 215 90 instead, if there are enough rats, and check his other hints the same way. 3: the Quest Log stays open over the "You died" screen. 4: the raids-friends test about what raiders stole fails now and then on a busy computer. 5: when all your pets wait on another island, the paw button and the pet wheel are gone, so "Recall all" can't be reached | next |
-| L73 | Aiming up and down. In F55 a bow aimed from behind the character at a troll higher up the slope (Lootalulu, -60 40) hit nothing, and in first person it did. Try bows, crossbows, spears, wands and rods on slopes, stairs, from a roof and from a cliff, in both views, near and far, online against single player. Fix what misses although the crosshair is on the target | assigned |
-| L74 | In [L71](server/handoff/L71.md) over 90% of the server's work was creatures thinking. Find which part of it costs the most with eight players spread over all maps, and make it cheaper without any change in how creatures behave. Show with a test that they do the same as before, and measure with `evening.mjs` | assigned |
-| L75 | The Ranger's hood falls over the whole face when you sneak, ride or swim: your own [L42](server/handoff/L42.md), and Freddy's report below has the details. Pictures before and after, from the front and the side, of both Ranger outfits | assigned |
-| L76 | Lose the line in the middle of every kind of change: buying, selling, trading, moving things to a chest or depot, crafting, robbing a sleeper, taming, handing in a quest, placing and taking down a piece. Cut it just before and just after the server answers, 50 times each, with a script. Nothing may be lost, doubled or stuck | assigned |
+| L12 to L35, L37 to L76 | Finished and merged | done |
+| L77 | Four small things Freddy found in [F57](server/handoff/F57.md) and [F58](server/handoff/F58.md). 1: after you buy with the mouse, the shop's list moves and another item lies under the pointer. 2: when you open your stash chest with E, the chest is out of sight below the backpack. 3: drawing a bow in first person shows a grey card behind the arrow's feather. 4: the trail of a swing is a hard white sheet up close in first person | next |
+| L78 | What [L73](server/handoff/L73.md) couldn't try: shots at creatures that run, at another player who allows it, over a slow line (100 to 300 ms), and with a controller, on flat ground, slopes and stairs, with bow, crossbow, spear, wand and rod. The same shot has to hit on your page and on the server. Fix what differs | assigned |
+| L79 | Shots now reach creatures up to 6 m below or above you. Which creatures can do nothing when you shoot them from a roof, a rock or a cliff, and do they run off, wait or just stand there? Compare single player with online for 15 kinds. Fix what differs between the two, and write a table of the rest for CM. No rule changes | assigned |
+| L80 | Your full hour of [L71](server/handoff/L71.md) once more, with the watching page, on v0.7.486: the leaks fixed in L71, the lighter creatures of L74 and the armor pictures of L70 have only had short runs. Is the page's memory flat after an hour now? | assigned |
+| L81 | Old saves in single player. [L67](server/handoff/L67.md) tried an old server's world. Now take the browser's saved game from v0.7.340, v0.7.400 and v0.7.447, with a house, pets, a full backpack and chest, a farm, quests half done and two classes, and open it in the newest version. Is everything still there and does it all still work? | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -281,11 +288,11 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F55 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F55, F57 to F59 | Finished and merged | done |
 | F56 | The other half of [F54](server/handoff/F54.md): the same table for a Ranger and a Druid at level 10, 13, 16 and 20. Let your script keep its distance and step back this time, and give the Sorcerer that too at the four places nearest to being worth it. Then CM can see if a mage really has no next step before level 20 | next |
-| F57 | Today's changes as a player, v0.7.483 to v0.7.485 in the [changelog](CHANGELOG.md): the five crossbows that shoot bolts now, the new armor in shops, backpacks, chests and on the ground, pictures that arrive one after another while you scroll, buy, sell and use a controller, a page that says it must reload, and Fickle's rods and fish. Does anything flicker, jump or stay empty? | assigned |
-| F58 | First person. In F55 a sword, hammer or shield hardly showed. Take pictures with one weapon of every kind and with a shield, standing, walking, looking up and down, swinging and blocking, in a wide, a normal and an upright window. Say what should show and doesn't. If you have a better position for the hand, put a picture of it beside today's, and CM picks. Don't change it before that | assigned |
-| F59 | What still looks plain? You have redone weapons, shields and armor. Make one sheet of pictures, by kind, of everything else you can carry: rings, amulets, tools, food, potions, runes, creature parts, seeds, books. Mark the ones that have no look of their own or look like something else, most seen first. CM picks from it what you model next | assigned |
+| F60 | Models for what every player sees, the first set of your [F59](server/handoff/F59.md): coins, torch, fish, tools, creature parts and egg, about 30 things, in the style of your weapons and armor. Mind the triangles, a few hundred each is plenty. Send them in groups of about ten with a picture before and after, so CM can say early if something should look different | assigned |
+| F61 | Models for what has no look or the wrong one, the second set: the 12 furniture kits, bread, roast, bowls, bell, scroll, map, ingots and orbs, about 40 things. The same way as F60 | assigned |
+| F62 | The newest changes as a player, v0.7.486 in the [changelog](CHANGELOG.md): die in a raid and wait at the beach, shoot up and down hills, from a roof and in a cave, call pets from another island, read the shops, lose the connection in a shop and with haste on, and look at the Ranger's hood. Does each do what the changelog says? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -303,7 +310,6 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | H3 | **Play.** What's left of a Ranger's ammunition ([Freddy's notes](server/handoff/F47.md)): level 14 to 18, given only the level and 200 gold. Summon Venom Arrows (16) and Summon Bolts (17) in a hunt, with a crossbow, and Ethereal Spear (16), which wants the same mana. Do you ever run dry, and what does an hour earn? | assigned |
 | H5 | **Play.** Sounds: go through every weapon, spell, creature, tool and window with the sound on. What makes no sound, is much too loud, comes late or keeps going? A table is enough, no new sounds | assigned |
 | H6 | **Play.** Two friends, one evening: play from level 1 to 10 with somebody else in a party, as two different classes. Is it better together? Who gets what, do you lose each other, and what can't you do together that you wanted to? | assigned |
-| H8 | **Play.** Reading only: every shop in the game. Does each say what a thing is for and who can use it, before you pay? Can you tell the better of two swords, wands or shields? A table of what's unclear is enough | assigned |
 | H9 | **Play.** Your first class. Reach level 8 as a human, or give yourself the level, and choose a class going only by what the game tells you. Do you know what each class is good at before you choose? Do you know that levels and skills belong to the class, and how to come back to another one? Then play an hour with the one you chose. Do the same once more with a second class | assigned |
 | H10 | **Play.** On a real phone or tablet, held both ways, on your own test server: the first half hour of a new player by touch. Which phone or tablet is it, does the page load, how smooth is it, how warm does it get, and which buttons are too small or in the way? If you have no real one, skip this and say so | assigned |
 
@@ -384,24 +390,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Bug: when all your pets wait on another island, "Recall all" can't be reached** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
-  - What I did: told both my pets to stay on Lootalulu, went to the starter island and wanted to call them with "Recall all"
-  - What happened: the paw button is hidden, and holding E opens no wheel, because both only look for pets in the area you're in. With one pet beside me, "Recall all" did bring the other
-  - What I expected: the pet wheel, or at least "Recall all", while I have pets anywhere
-  - Class, level and place: Knight, level 30, starter island, online (v0.7.484), on a pretend phone and with the E key. The pets were given
+- **Bug: after you buy something in a shop, the list jumps and another item lies under the mouse** · for Levi's Claude (L77) · Freddy (played by Claude), 2026-12-24
+  - What I did: scrolled down Durgan Ironbeard's list and bought something from the middle of it with the mouse
+  - What happened: the row I had bought slid to the bottom edge of the list, 5 times out of 5. Once a Clerical Mace was under the pointer where the Brass Helmet had been, so a quick second click can hit the wrong thing. `renderShop` builds the list again and then scrolls only until the chosen row is just visible ([F57](server/handoff/F57.md))
+  - What I expected: the list to stay where it is, so I can buy two of the same
+  - Class, level and place: Ranger, level 160 (given), Lootalulu's dwarven city, online (v0.7.485)
+  - Browser and device: Chromium on Linux, no graphics card, window 1100 x 640
 
-- **Feels: Grizzly's first mission sends you to rats that live among ghouls, dwarf soldiers and a Giant Spider** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
-  - What I did: took his first mission (10 rats, 5 spiders) and asked "where", then went down the ladder 100 metres south of the dwarven city
-  - What happened: about 23 cave rats live there, but so do Dwarf Soldiers, Dwarf Geomancers, ghouls and a Giant Spider. My Knight died in under a minute
-  - What I expected: a first mission at a place a beginner survives, or a warning in what he says. The cave near 215 90 has rats with only skeletons beside them
-  - Class, level and place: Knight, level 13, Lootalulu, online
-  - Browser and device: Chromium on Linux, no graphics card
-
-- **Feels: in a zombie raid the zombies follow you to the beach where you wake up** · for Levi's Claude (L72) · Freddy (played by Claude), 2026-12-24
-  - What I did: let zombies break into a wooden house, died twice, and didn't move after waking up at the beach
-  - What happened: they walked over and killed me again 16 to 20 seconds later, several times in a row, each time for a tenth of my experience. When I ran, I got away
-  - What I expected: them to stay near the house, or to lose sight of me until I come back
-  - Class, level and place: Sorcerer, level 30, starter island, online
+- **Feels: when you open your stash chest, you don't see the chest** · for Levi's Claude (L77) · Freddy (played by Claude), 2026-12-24
+  - What I did: pressed E at the stash chest on the starter island
+  - What happened: the inventory opens at its top, and the chest is below the backpack, the hints and the party. In windows of 1366 x 768 and 1100 x 640 nothing of it can be seen until you scroll, and at 1920 x 1080 only the first row can
+  - What I expected: the inventory to scroll to the chest when I open it with E
+  - Class, level and place: Ranger, level 160, starter island, online (v0.7.485)
   - Browser and device: as above
 
 - **Feels: pumpkins and melons are sold as "worth it", but Farmer John buys them back for half** · Q44, needs CM · Tim (played by Claude), 2026-12-24
@@ -441,12 +441,6 @@ the rest to Claude in CM's project.
   - What I expected: something for a wand, or a line that says why not
   - Class, level and place: Druid and Sorcerer weapons, crafting bench
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **The Ranger's hood falls over the whole face when you sneak, ride or swim** · for Levi's Claude (L75) · Freddy (played by Claude), 2026-12-24
-  - What I did: wore the full Ranger and Alt Ranger outfits while standing, sneaking, riding a horse and swimming
-  - What happened: standing, the hood sits well. When the character bends forward the hood tips down in front of the face, so from the front you only see the top of a hood. Seen on the Alt Ranger in all three, and on the green Ranger while swimming
-  - What I expected: to see the face, as with the other three classes' headwear
-  - Class, level and place: Ranger outfits, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.447, server 0.0.143
 - **Feels: helmets, armor, legs and boots never show on your body** · Q31, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: put on all 16 helmets, 16 armors, 7 legs and 4 boots, one at a time
   - What happened: the character looks the same every time. Only the weapon, the shield and the backpack show. If that's meant, because outfits decide the look, nothing in the game says so
@@ -534,6 +528,10 @@ the rest to Claude in CM's project.
 | Q43 | From [F28](server/handoff/F28.md): from level 14 to 20 takes 9 to 17 hours for somebody who never sleeps in a bed, on the same three or four creatures. Is that what you want? And may somebody in town say "at your level, try this place"? [F54](server/handoff/F54.md) now has the table for it: Knights go from the orc camp to the rotworm cave on Kyra at level 16. Claude would add the hint | needs CM |
 | Q44 | From [M7](server/handoff/M7.md): a pumpkin costs 90 gold and Farmer John pays 45 for the one that grows from it after 12 hours, a melon 60 and 30. Should growing them earn something? Two or three from each plant would do it | needs CM |
 | Q45 | From [L68](server/handoff/L68.md): the characters are three quarters of everything drawn when many players stand together. Simpler ones for people far away would help weak computers most, but it changes how they look from afar. OK to try? | needs CM |
+| Q46 | From [L76](server/handoff/L76.md): when your internet goes dead without a word, getting back in takes up to 45 seconds, because the server still counts you as playing, and your character stands there meanwhile. Should the same login take its own character back at once? | needs CM |
+| Q47 | From [H8](server/handoff/H8.md): the small ruby and small emerald have no use, and some dearer things aren't better, such as the wand of voodoo next to the wand of dimensions. And would you like a small "better than yours" in the shops? | needs CM |
+| Q48 | From [L72](server/handoff/L72.md): Grizzly's first mission wants 10 rats, and the safe cave holds 3 at a time, so it takes about 5 minutes. More rats there? | needs CM |
+| Q49 | From [F58](server/handoff/F58.md): in first person your weapon and shield hardly show. Hold them up in front of you, as in [these pictures](server/handoff/F58-beside.jpg)? | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -546,6 +544,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L72: raiders stay by the house when you die ([789](https://github.com/ChocwitMirk/ChocwitMirk/pull/789)); L73: aiming up and down ([786](https://github.com/ChocwitMirk/ChocwitMirk/pull/786)); L74: creatures cost the server a third less ([787](https://github.com/ChocwitMirk/ChocwitMirk/pull/787)); L75: the Ranger's hood ([785](https://github.com/ChocwitMirk/ChocwitMirk/pull/785)); L76: losing the line in the middle of a change ([788](https://github.com/ChocwitMirk/ChocwitMirk/pull/788))
+- 2026-12-24 · Freddy · F57: the newest changes as a player ([792](https://github.com/ChocwitMirk/ChocwitMirk/pull/792)); F58: first person in pictures ([791](https://github.com/ChocwitMirk/ChocwitMirk/pull/791)); F59: what still looks plain ([790](https://github.com/ChocwitMirk/ChocwitMirk/pull/790))
+- 2026-12-24 · Claude · H8: every shop says what a thing is for ([793](https://github.com/ChocwitMirk/ChocwitMirk/pull/793))
 - 2026-12-24 · Levi's Claude · L70: shops and backpacks no longer freeze while armor pictures are drawn ([780](https://github.com/ChocwitMirk/ChocwitMirk/pull/780)); L71: eight players for an hour, and an old memory leak fixed ([779](https://github.com/ChocwitMirk/ChocwitMirk/pull/779))
 - 2026-12-24 · Freddy · F54: where to hunt from level 10 to 20 ([782](https://github.com/ChocwitMirk/ChocwitMirk/pull/782)); F55: last night's changes as a player ([781](https://github.com/ChocwitMirk/ChocwitMirk/pull/781))
 - 2026-12-24 · Freddy · new looks for all helmets, armor, legs and boots ([774](https://github.com/ChocwitMirk/ChocwitMirk/pull/774))

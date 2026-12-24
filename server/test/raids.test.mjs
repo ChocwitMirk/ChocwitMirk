@@ -160,7 +160,7 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   // a raid can bring a third goblin, which would take one of the two things first
   for (const r of live.list) if (r !== one && r !== two) C.remove(r);
   // and one that had walked into the base goes back to break its wall before it steals, so both forget that
-  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null });
+  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 });
   await until('both have something', () => one.carrying && two.carrying);
   assert.equal(chest().length, 0, 'gone from the chest');
   await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));

@@ -52,6 +52,13 @@ export function clearShot(ctx, session, r) {
   return free(a, top) && free(top, at(0, h));
 }
 
+/** L73: r is too far up or down for a shot of `far` metres that you didn't aim an arrow at yourself. 6 m is as far as the page looks for
+ *  a target of its own; what is under the crosshair may be higher, as long as it is near enough (+ 1: you aim at any part of it, from your eyes) and in sight */
+export function tooSteep(ctx, session, r, dist, far) {
+  const rise = Math.abs(r.y - session.pos.y);
+  return rise > 6 && (Math.hypot(dist, rise) - (r.radius || 0.2) > far + 1 || !clearShot(ctx, session, r));
+}
+
 /**
  * How far this shot was drawn (0 to 1), or null when it comes too soon. The page tells of a shot when it lands, and a far one
  * lands later than a near one, so two may come together after a pause; over time nobody shoots faster than drawing allows.

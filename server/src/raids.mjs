@@ -122,6 +122,7 @@ function diedAgain(ctx, session) {
   for (const owner of ctx.players.values()) {
     const S = states.get(owner);
     if (!S?.raid.live || (owner !== session && !friends(ctx, owner, S).includes(session))) continue;
+    if (owner === session) S.raid.fell();      // L72: they don't follow you to where you wake up
     if (S.fallen.has(id)) again = true; else S.fallen.add(id);
   }
   return again;
@@ -386,6 +387,8 @@ const startPiece = (ctx) => {
   ctx.raids = {
     start: (session, type, opts) => start(ctx, session, type, opts),
     diedAgain: (session) => diedAgain(ctx, session),
+    /** `by` hit the raider r with a blow from (x, z) */
+    struck: (by, r, x, z) => { if (r.raidOwner === by.character?.id) states.get(by)?.raid.struck(x, z); },
     of: (session) => { const S = stateOf(ctx, session); return { ...S.raid.s, live: S.raid.live }; },
   };
   // what a raider stole is on its body (the game's r.loot)

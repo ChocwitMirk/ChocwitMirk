@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.485 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.486 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6841,6 +6841,32 @@ function describe(it) {
   return p.join(' · ');
 }
 
+// H8: what a shop row says a thing is for, when the row has no words of its own. Level and class come from main.js (npcs.needOf)
+const TELL_USE = { rope: 'climbs a ledge', dig: 'digs', mine: 'mines rock' };
+// too long, missing or not true yet in the item's own words
+const TELL_ITEM = {
+  13173: 'catches small creatures that are nearly dead, breaks after 3 catches', 2050: 'a light to hold in your shield hand', 3976: 'fish bite sooner while you carry worms',
+  5880: 'for tool upgrades and crafting', 2146: 'for the best tool upgrades', 8838: 'food, or plant it in a farm plot', 2685: 'food, or plant it in a farm plot',
+  2681: 'food, or plant it in a farm plot', 2682: 'food, or plant it in a farm plot', 2683: 'food, or plant it in a farm plot',
+  40203: 'does nothing yet: there are no cows to milk', 40204: 'does nothing yet: there are no sheep to shear',
+};
+function shopTell(it) {
+  if (!it || it.kind === 'rune') return '';   // runes tell it themselves (combat/runes.js)
+  if (TELL_ITEM[it.id]) return TELL_ITEM[it.id];
+  const p = [];
+  if (it.attack) p.push('Atk ' + it.attack);
+  if (it.defense) p.push('Def ' + it.defense);
+  if (it.armor) p.push('Arm ' + it.armor);
+  if (it.heal) p.push(`heals ${it.heal[0]}–${it.heal[1]} health`);
+  if (it.mana) p.push(`gives ${it.mana[0]}–${it.mana[1]} mana`);
+  if (it.cure) p.push('cures poison');
+  if (it.eat) p.push('food: restores health over time');
+  if (it.slot === 'weapon' && it.weaponType === 'distance' && it.range) p.push('range ' + it.range);
+  if (it.kind === 'tool' && !it.desc && TELL_USE[it.use]) p.push(TELL_USE[it.use]);
+  if (it.desc) p.push(it.desc.replace(', more with your magic level,', ',').replace(/^(Wand|Rod): /, '').replace(' Always hits.', '').replace(/ Use it to load it\.$/, '').replace(/\.$/, ''));
+  return p.join(' · ');
+}
+
 // ---- levels (Tibia's experience table)
 const expForLevel = (L) => Math.round((50 / 3) * (L ** 3 - 6 * L ** 2 + 17 * L - 12));
 function levelFor(exp) { let L = 1; while (expForLevel(L + 1) <= exp) L++; return L; }
@@ -7274,7 +7300,7 @@ class Inventory {
   }
 }
 
-return { get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get countNames() { return countNames; }, get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get countName() { return countName; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get shopTell() { return shopTell; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -7757,8 +7783,8 @@ captain.shopList = [
   { item: 3976, n: 10, price: 10, what: 'ten worms' },
   { item: 40060, n: 1, price: 100, what: 'a training rod' },
   { item: 2580, n: 1, price: 200, what: 'a fishing rod' },
-  { item: 40061, n: 1, price: 700, what: 'a fiberglass rod', note: 'needs fishing 20' },
-  { item: 10223, n: 1, price: 2000, what: 'a mechanical fishing rod', note: 'needs fishing 35' },
+  { item: 40061, n: 1, price: 700, what: 'a fiberglass rod' },
+  { item: 10223, n: 1, price: 2000, what: 'a mechanical fishing rod' },
 ];
 
 // v0.7.116 (owner): "There should be another character that's dressed in a classic farmer outfit with straw hat etc called
@@ -17963,7 +17989,7 @@ const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))
 const NOT_YET = 'You can\'t collect things this way on this server yet.';
 
 class ServerItems {
-  /** ctx: { net, inv, invUI, npcs, carry, toast, used(item), coins(gold), earned(class, hunt) } */
+  /** ctx: { net, inv, invUI, npcs, carry, toast, used(item), coins(gold), earned(class, hunt), otherClass(message `class`) } */
   constructor(ctx) {
     Object.assign(this, ctx);
     this.mine = this.shared = null;     // what the server last said we have
@@ -18020,6 +18046,17 @@ class ServerItems {
     if (again && legends) Object.assign(inv.data, shared, { legends });
     this.mine = (legends && legends[this.voc]) || {}; this.shared = shared;
     this._show();
+    if (!again) return;
+    if (this.voc !== (inv.current || 'none')) this.otherClass({ vocation: this.voc, legend: this.mine, look: c.look });   // L76: the Oracle's answer was lost with the connection
+    this._talkAgain();
+  }
+  /** connected again: whoever you were talking to has forgotten it, so say hi once more, and open their shop again if it was (L76) */
+  _talkAgain() {
+    const { npcs } = this, n = npcs.talking, shop = npcs.shopping;
+    if (!n) return;
+    n.focused = false; npcs.words = npcs.trade = npcs.sold = null; npcs.shopping = false; npcs.fresh = true;
+    npcs.playerSay('hi');
+    if (shop) npcs.playerSay('shop');
   }
   /** v0.7.413: another class: from now on `mine` is that class's own record */
   become(voc, legend) {
@@ -21516,13 +21553,14 @@ function helmetHead(body, file) {
 // (metres, standing model) and at most how far (radians). The Alt Sorcerer's hat turns about the back of its brim: about the
 // middle, the mantle's collar came through it.
 const HOOD_TILT = {
-  ranger_hood: { at: [0, 1.3, 0], max: 0.6 },
-  evilranger_hood: { at: [0, 1.3, 0], max: 0.6 },
+  ranger_hood: { at: [0, 1.3, 0], max: 0.85 },
+  evilranger_hood: { at: [0, 1.3, 0], max: 0.85 },
   sorcerer_hat: { at: [0, 1.3, 0], max: 0.35 },
-  evilsorcerer_hood: { at: [0, 1.42, -0.4], max: 0.3 },
+  evilsorcerer_hood: { at: [0, 1.42, -0.4], max: 0.5 },
 };
 /** how far a hood turns back for a head whose face points this far down (radians; standing = 0) */
-const hoodTilt = (bow, max) => max * Math.tanh(Math.max(0, bow) / max);
+// (L75: it follows the head closely and only slows down near the limit; before, a look around while sneaking and the swim stroke still hid the eyes)
+const hoodTilt = (bow, max) => { const b = Math.max(0, bow); return b / (1 + (b / max) ** 4) ** 0.25; };
 /** The skeleton a head piece is bound to: the body's own, or for a hood in HOOD_TILT one that shares the body's bones and turns the hood. */
 function hoodSkeleton(body, file) {
   const fit = HOOD_TILT[file], own = body.skeleton, hi = fit ? own.bones.findIndex((b) => /^spine\.?005$/i.test(b.name)) : -1;
@@ -23642,7 +23680,7 @@ class CreatureSim {
     if (r.cur && /^dance/.test(r.cur)) r.onceT = 0;      // no more dancing once you're hit
     if (r.dead) return 0;
     // whoever was hit knows who did it (PvP marks, raiders turning on you, stand-in players fighting back)
-    if (this.onHitBy) this.onHitBy(r, opts);
+    if (this.onHitBy) this.onHitBy(r, opts, fromX, fromZ);
     // element resistances from the monster file (earth 25 = takes 25% less; ice -10 = 10% more)
     const el = opts.element || 'physical';
     // v0.7.129 (owner: "fire spells do 50% damage underwater")
@@ -42260,7 +42298,7 @@ class Npcs {
         const poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
-          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${r.note || (this.needOf && this.needOf(r.item)) ? `<small>${esc([r.note, this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</small>` : ''}</span>
+          <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${((t) => (t ? `<small>${esc(t)}</small>` : ''))([r.note || (this.tellOf && this.tellOf(r.item)), this.needOf && this.needOf(r.item)].filter(Boolean).join(' · '))}</span>
           <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
@@ -42378,9 +42416,9 @@ const KEY = 'll-kitno-v1';
 // (+x is east, +z is south; server/test/missions.test.mjs measures it on the maps)
 const PREY = {
   rat: { one: 'rat', many: 'rats', names: ['Rat', 'Cave Rat'],
-    where: 'A few cave rats live in a cave 235 metres west of the Rolling Hills. Many more are on the Mainland: go down the ladder 100 metres south of the dwarven city.' },
+    where: 'Cave rats live in a cave 235 metres west of the Rolling Hills. There are only a few at a time, but nothing else is near them, and new ones come every minute or two. Many more are on the Mainland, down the ladder 100 metres south of the dwarven city, but ghouls, dwarf soldiers and a giant spider live there too: only go if you are strong.' },
   spider: { one: 'spider', many: 'spiders', names: ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider'],
-    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
+    where: 'Poison spiders crawl about 100 metres east of Carlin, on the Mainland. Tarantulas count too, but they are much stronger. They sit deep in the caves under the Rolling Hills, and the way in is 215 metres south of the top.' },   // v0.7.400: all spiders count
   wolf: { one: 'wolf', many: 'wolves', names: ['Wolf'],
     where: 'A pack of wolves runs 140 metres east of the Rolling Hills.' },
   goblin: { one: 'goblin', many: 'goblins', names: ['Goblin'],
@@ -42392,7 +42430,7 @@ const PREY = {
   minotaur: { one: 'minotaur', many: 'minotaurs', names: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'],
     where: "Minotaurs roam the Mainland's desert, 125 metres west of Darashia and 135 metres south of it." },   // v0.7.314: all minotaurs count
   cyclops: { one: 'cyclops', many: 'cyclopes', names: ['Cyclops'],
-    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city.' },
+    where: 'Cyclopes live on the Mainland, 120 metres south-west of Darashia. More of them are deep under the mountain south of the dwarven city, past ghouls and dwarf soldiers.' },
   demon: { one: 'demon', many: 'demons', names: ['Demon'],
     where: "One demon lives in the north-east of the Mainland, 300 metres east of Carlin. Don't go there unprepared." },
   dragon: { one: 'dragon', many: 'dragons', names: ['Dragon'],
@@ -45374,7 +45412,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.485';   // v0.7.485: shops open at once again, armor pictures come one at a time
+const VERSION = '0.7.486';   // v0.7.486: shots up and down hills, and shops that explain themselves
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -45399,7 +45437,7 @@ const TOUCH_HELP = [
   ['Block', 'hold it to block; it shows when you carry a shield or a two-handed weapon'],
   ['Spell · Heal', 'cast your attack spell or your healing spell'], ['Rune · ▸', 'use your rune; ▸ takes the next one'],
   ['Hold Spell, Heal or Rune', 'choose another spell or rune, a potion or a callout'],
-  ['🐾', 'orders for your pets, or for the one you look at; it shows while a pet is with you'],
+  ['🐾', 'orders for your pets, or for the one you look at; it shows while you have a pet that can hear you, or one that waits in another area'],
   ['Camera · View', 'near, middle or far; third or first person'], ['🔨 · 🎒', 'build mode; your backpack'], ['Quest box', 'tap it for your Quest Log'],
 ];
 const { padKeys, isText } = __M["app/ui/pad-ui.js"];   // L41
@@ -49508,6 +49546,22 @@ class Raids {
     const T = this.after(r, player, dt);
     return this.live && !r.dead ? this.route(r, T, player) : T;
   }
+  /** L72: the one whose house it is has died. The raiders stay by the house until they come back to it, or hit one of them */
+  fell() { if (this.live) this.live.fell = { from: null }; }
+  /** a raider was hit by a blow that came from (x, z). Your own blows come from where you stand; an old fire or poison doesn't */
+  struck(x, z) {
+    const L = this.live, P = this.ctx.player();
+    if (L && L.fell && L.fell.from != null && Math.hypot(P.x - x, P.z - z) < 1) L.fell = null;
+  }
+  /** they fell and aren't back yet: back is within 15 m of the house, or nearer to it than where they woke up when that is close */
+  _away() {
+    const L = this.live, c = this.ctx, F = L.fell; if (!F) return false;
+    if (c.dead && c.dead()) return true;
+    const P = c.player(), q = c.build.nearestPiece(P.x, P.z, 60) || L.centre, d = Math.hypot(P.x - q.x, P.z - q.z);
+    if (F.from == null) F.from = d;
+    if (d < Math.max(3, Math.min(15, F.from - 4))) { L.fell = null; return false; }
+    return true;
+  }
   /** Creatures walk straight at what they want. A raider comes from far off, with hills, rocks and fences in between, so it works
    *  out a way round first (and again when it gets stuck) and walks that, a stretch at a time */
   route(r, T, player) {
@@ -49562,7 +49616,8 @@ class Raids {
       r.shut = false;
       r.breach = c.build.nearestPiece(r.x, r.z, 14, (p) => (WALLISH.has(p.kind) || p.kind === 'door') && Build.breakable(p, L.T.smasher || 0));
     }
-    if (r.breach && !c.build.pieces.includes(r.breach)) r.breach = null;
+    const away = this._away();
+    if (r.breach && (!c.build.pieces.includes(r.breach) || (away && L.T.wants === 'living'))) r.breach = null;
     if (me && L.T.wants !== 'livestock') return me;             // you're in its face: it fights you
     const W = L.T.wants;
     if (r.breach) return this.pieceTarget(r, r.breach);
@@ -49582,9 +49637,9 @@ class Raids {
       const prey = c.farm.preyFor(r, 30);
       if (prey && (!player || !player.alive || Math.hypot(prey.r.x - r.x, prey.r.z - r.z) < Math.hypot(player.x - r.x, player.z - r.z))) return this.preyTarget(prey);
     }
-    if (player && player.alive) return { ...player, always: true, onHit: player.onHit };
-    // nobody to see (dead, invisible, or still loading the map): it comes to the house all the same
-    const { x, z } = L.centre;
+    if (player && player.alive && !away) return { ...player, always: true, onHit: player.onHit };
+    // nobody to see (dead, not back yet, invisible, or still loading the map): it comes to the house all the same
+    const { x, z } = (away && c.build.nearestPiece(r.x, r.z, 200)) || L.centre;     // (the middle can be far from it: it counts the chest too)
     return Math.hypot(x - r.x, z - r.z) > 5 ? { x, z, alive: true, always: true, onHit: () => {} } : null;
   }
   // the near face of a building piece, so a raider can reach it from outside
@@ -50442,7 +50497,7 @@ const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { Inventory, findItem, itemById, countName, countNames, LEGENDS, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, shopTell, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -50762,9 +50817,9 @@ const blockBtn = document.getElementById('t-block'), petBtn = document.getElemen
 function updateBlock(f) {
   const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
-  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while a pet is with you
+  if (TOUCH) {   // L66: Block shows while you hold something to block with, the paw while you have pets to call
     if (blockBtn.hidden !== !kind) blockBtn.hidden = !kind;
-    const none = !myPets().length; if (petBtn.hidden !== none) petBtn.hidden = none;
+    const none = !petsToCall(); if (petBtn.hidden !== none) petBtn.hidden = none;
   }
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
@@ -50789,7 +50844,7 @@ combat.onSwing = (move) => {
   if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
   const want = intendedYaw();
   // shots look for a target at range; blows only close by
-  const best = move.shot ? (lockTarget() || spellTarget(shotRange(move))) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
+  const best = move.shot ? shotTarget(shotRange(move)) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
   if (!best && !move.shot && !move.tool) build.gather(ctrl.pos.x, ctrl.pos.z, want, inv.equipped('weapon'));
   if (!move.shot) scytheSwing(want);   // v0.7.74: a scythe or sickle harvests ripe crops
@@ -50895,7 +50950,7 @@ function updateLock(f, real) {
     for (const c of creatures.list) {
       if (c.dead || c.friend) continue;
       const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
-      if (d > 12 || Math.abs(c.y - ctrl.pos.y) > 3) continue;
+      if (d > 12 || (Math.abs(c.y - ctrl.pos.y) > 3 && !shotReaches(c))) continue;
       let a = Math.atan2(dx, dz) - rig.yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       if (a > 1.1) continue;
       const sc = d + a * 6;
@@ -51328,7 +51383,7 @@ function syncKit() {
 }
 function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height, ctrl.pos.z); }
 // the locked creature if there is one, else the nearest living creature within range, favouring the way you face / look
-function spellTarget(range) {
+function spellTarget(range, shot = false) {
   const L = lockTarget(range + 0.5);
   if (L) return L;
   let best = null, bs = 1e9;
@@ -51336,7 +51391,7 @@ function spellTarget(range) {
   for (const c of creatures.list) {
     if (c.dead || c.friend) continue;
     const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
-    if (d - (c.radius || 0.2) > range + 0.5 || Math.abs(c.y - ctrl.pos.y) > 2.5) continue;
+    if (d - (c.radius || 0.2) > range + 0.5 || (Math.abs(c.y - ctrl.pos.y) > 2.5 && !(shot && shotReaches(c)))) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
@@ -51352,6 +51407,30 @@ function spellTarget(range) {
   }
   return best;
 }
+// L73: what a shot is meant for when the view is behind you: the creature under the crosshair while you aim, then the one you're
+// locked on to, then the nearest you face. On a slope or a roof it may stand higher or lower than a spell's 2.5 m
+function shotTarget(range) {
+  if (lastInput && lastInput.aim && rig.mode === 'third') {
+    const { creature: c, point } = crosshair();   // as near as spellTarget wants it, and no farther up or down than in first person
+    if (c && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2) <= range + 0.5 && chestPos(1.3).distanceTo(point) <= range + 2) return c;
+  }
+  return lockTarget() || spellTarget(range, true);
+}
+// up to 6 m higher or lower (the server's limit too), with no ground, wall or floor between
+const SHOT_RISE = 6;
+function shotReaches(c) {
+  if (Math.abs(c.y - ctrl.pos.y) > SHOT_RISE) return false;
+  return !shotBlocked(chestPos(1.3), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z));
+}
+function shotBlocked(a, b) {
+  const d = b.clone().sub(a), len = d.length(); if (len < 1e-3) return false;
+  if (world.raycast(a.toArray(), d.multiplyScalar(1 / len).toArray(), len) < len) return true;
+  for (let t = 0.1; t < len; t += 0.15) { const y = a.y + d.y * t; if (y <= groundBelow(a.x + d.x * t, a.z + d.z * t, y)) return true; }
+  return false;
+}
+// a shot leaves from p, the bow or the hand. On a steep slope, or up against a wall, that is inside the ground, and the arrow
+// was gone before it flew: then it leaves from your body. The same if the hill hides `to` from the bow, held low, but not from you
+function shotFrom(p, body = chestPos(1.3), to = null) { return shotBlocked(body, p) || (to && shotBlocked(p, to) && !shotBlocked(body, to)) ? body : p; }
 function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
@@ -51830,18 +51909,28 @@ function groundY(x, z, hint = ctrl.pos.y + 2) {
   const h = world.surfaceAt(x, z, hint + 1).h;
   return h === -Infinity ? ctrl.pos.y : h;
 }
+// L73: the ground under something in the air at y. groundY also takes what is up to a metre over it, so a shot that passed under
+// a floor or a lintel "landed" on it, and a spear or stone thrown in a cave on the hill over your head (terrainHeight). The 1 m is for steep ground, which rises that much from one step to the next
+function groundBelow(x, z, y) {
+  for (let m = y + 1, i = 0; i < 4; i++) {
+    const s = world.surfaceAt(x, z, m);
+    if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
+    return s.h === -Infinity ? NaN : s.h;
+  }
+  return NaN;
+}
 // march along a ray: the first creature or the ground it meets
-function traceRay(o, d, max, players = false) {
+function traceRay(o, d, max, players = false, foes = false) {
   const p = new THREE.Vector3();
   for (let t = 0.3; t < max; t += 0.15) {
     p.copy(o).addScaledVector(d, t);
     for (const c of creatures.list) {
-      if (c.dead) continue;
+      if (c.dead || (foes && c.friend)) continue;
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
       if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
     }
     if (players) for (const c of netFoes()) if (Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
-    const g = groundY(p.x, p.z, p.y);
+    const g = groundBelow(p.x, p.z, p.y);
     if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
   }
   return { creature: null, point: p.clone(), miss: true };
@@ -53021,6 +53110,7 @@ const deathScreen = (() => {
       document.body.append(el, el.txt);
     }
     if (!el) return;
+    if (on && reportEl.dataset.kind === 'quest') reportEl.hidden = true;      // L72: the Quest Log covered it
     if (on) { el.style.transition = 'none'; el.style.opacity = 0; el.style.visibility = 'visible'; void el.offsetWidth; el.style.transition = `opacity ${DEATH_SECS}s linear`; el.style.opacity = 1; }
     else { el.style.transition = `opacity ${CLEAR_SECS}s ease, visibility 0s ${CLEAR_SECS}s`; el.style.opacity = 0; el.style.visibility = 'hidden'; }
     el.txt.classList.toggle('on', !!on);
@@ -54413,7 +54503,7 @@ function questRows() {
   ];
 }
 function openQuestLog() {
-  if (!hud.started || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
+  if (!hud.started || health.dead || !reportEl.hidden || menu.open || invUI.open || npcs.talking || voyage) return;
   showReport('Quest Log', questRows());
 }
 hud.createQuestLog(openQuestLog);
@@ -54618,11 +54708,18 @@ npcs.info = (npc, k) => {
 invUI.lootList = lootListApi;   // v0.7.320: the item options' Add to / Remove from loot list
 npcs.iconFor = (id) => { const it = itemById(id); if (!it) return null; return invUI.iconFor(it) || it.icon || null; };
 npcs.itemName = (id) => { const it = itemById(id); return it ? it.name : '?'; };
+npcs.tellOf = (id) => shopTell(itemById(id));   // H8
 // v0.7.415 (Freddy): the shop says what you need to use a potion or a rune, before you buy it
 const potionClasses = (it) => (it.voc || []).map((v) => (LEGENDS.find((l) => l.key === v) || { name: v }).name + 's');
 npcs.needOf = (id) => {
   const it = itemById(id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === id) : null, kit = syncKit();
   if (rn) return [rn.tell, rn.lvl > 1 && 'level ' + rn.lvl, rn.maglv > 0 && 'magic level ' + rn.maglv].filter(Boolean).join(' · ') + (kit.level < (rn.lvl || 0) || kit.magic < rn.maglv ? ' (too high for you)' : '');
+  // H8: wands are for one class, rods for the other, and each has its level: said before you pay
+  if (it && it.weaponType === 'wand' && it.voc) {
+    const mine = it.voc.includes((LEGENDS.find((l) => l.key === classKey()) || {}).name), who = it.voc.filter((v) => !LEGENDS.some((l) => l.name === v && !canUseClass(l.key))).map((v) => v + 's');
+    return [`level ${it.level}`, who.join(', ')].join(' · ') + (!mine ? ' (not for your class)' : kit.level < it.level ? ' (too high for you)' : '');
+  }
+  if (it && it.kind === 'ammo') return [it.level && `level ${it.level}`].filter(Boolean).join('') + (!fighter.profile().bow ? (it.level ? ' (not for your class)' : 'not for your class') : kit.level < (it.level || 0) ? ' (half damage until then)' : '');
   if (it && it.kind !== 'potion') return [it.slot === 'weapon' && it.slotType === 'two-handed' && 'two-handed', !(fighter.canUse(it) && !mageOnlyGear(it)) && 'not for your class'].filter(Boolean).join(' · ');   // v0.7.438 (Freddy): a Knight bought a rod
   if (!it || !(it.level || it.voc)) return '';
   return [it.level && 'level ' + it.level, potionClasses(it).join(', ')].filter(Boolean).join(' · ') + (it.voc && !it.voc.includes(vocOf()) ? ' (not for your class)' : kit.level < (it.level || 0) ? ' (too high for you)' : '');
@@ -54895,7 +54992,7 @@ if (HOL.HOLIDAY) setTimeout(() => hud.toast(HOL.GREETING[HOL.HOLIDAY], 4.5), 700
 const raids = new Raids({
   creatures, build, farm, inv, fx: spellFx, toast: (m, t) => hud.toast(m, t || 3),
   sfx: () => sfxAt('summon', ctrl.pos.x, ctrl.pos.z, 0.8),
-  player: () => ctrl.pos, area: () => areaKey, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
+  player: () => ctrl.pos, area: () => areaKey, dead: () => health.dead, level: () => inv.level, maxLevel, world: () => world, stash: () => stash,
   banner: (p, secs, home) => raidBanner(p, secs, home),
   report: (r, live) => raidReport(r, live),
 });
@@ -55407,6 +55504,8 @@ function petTitle(c) { const rec = c.petRec || c; return rec.name || cap1((rec.k
 function petSpot(rec) { const C = petCmd(rec); return C.move === 'goto' ? C.go : (C.move === 'stay' || C.move === 'wander') ? C.stay : null; }
 function petHere(rec) { const sp = petSpot(rec); return !sp || !sp.area || sp.area === areaKey; }
 const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && (!c.mirror || c.serverPet) && !c.ridden);   // v0.7.344: not the mount you sit on
+// L72: is there a pet an order can reach? One out here, or one that waits in another area ("Recall all" brings it)
+const petsToCall = () => myPets().length > 0 || (areaKey !== 'underwater' && areaKey !== 'arena' && petList().some((r) => !petHere(r)));
 // ---- what you look at: a pet of yours under the crosshair (or just in front of you), within reach
 const _pv1 = new THREE.Vector3(), _pv2 = new THREE.Vector3();
 function lookedPet(far = PETCMD.range, loose = false) {
@@ -55791,18 +55890,18 @@ function petMenuEntries(menuId, c) {
   const back = E('@main', '↩', 'Back', '', 'Back to the first page');
   if (menuId === 'group') {
     const one = petUi.st && petUi.st.pet, oneName = one ? petTitle(one) : 'no pet in sight';
-    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets';
+    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets', none = { lock: !G, block: 'No pets in range' };
     return [
       E('g:follow1', '🐾', 'Follow one', oneName, 'The pet you look at follows you.', { lock: !one, block: 'Look toward a pet' }),
-      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', { lock: !G, block: 'No pets in range' }),
+      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', none),
       E('g:stay1', '✋', 'Stay one', oneName, 'The pet you look at stays where it is.', { lock: !one, block: 'Look toward a pet' }),
-      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', { lock: !G, block: 'No pets in range' }),
-      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.'),
-      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.'),
-      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2]),
-      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2]),
-      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2]),
-      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2]),
+      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', none),
+      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.', none),
+      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.', none),
+      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2], none),
+      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2], none),
+      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2], none),
+      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2], none),
       E('g:recall', '📣', 'Recall all', '', 'Every pet drops what it is doing and comes back to you (pets waiting in other areas too).'),
       E('@gfilter', '⚑', 'Which group ▸', f, 'Group orders go to this group only.'),
     ];
@@ -55865,7 +55964,7 @@ const petUi = {
   // there was mostly no prompt to hold
   tap() {
     if (this.st && this.st.phase === 'aim') { input.latched.talk = true; return; }
-    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !myPets().length) return;
+    if (this.st || this.renaming || wheel.isOpen || menu.open || invUI.open || npcs.talking || build.active || !hero.loaded || health.dead || carry.held || corpses.dragging || !petsToCall()) return;
     const pet = lookedPet();
     this.st = { phase: 'hold', t: 0, pet: pet || lookedPet(PETCMD.groupRange, true), group: !pet };
     wheel.tap = { choose: () => this.pick(wheel.sel), close: () => this.cancel(), turn() {} };
@@ -55933,7 +56032,7 @@ const petUi = {
     const now = performance.now();
     if (!this.st && (build.active || !hero.loaded || health.dead || carry.held || corpses.dragging)) { this._look(null); return false; }
     // a press of the interact button while you own a pet out here: a tap still does what it always did, a hold opens a wheel
-    if (!this.st && input.peekEdge('talk') && myPets().length) {
+    if (!this.st && input.peekEdge('talk') && petsToCall()) {
       const pet = lookedPet();
       input.swallow('talk');
       this.st = { phase: 'hold', t: 0, pet, act: interaction(), group: !pet };
@@ -58322,8 +58421,9 @@ function attachWorldSystems(key) {
 }
 
 // ---- the stand-in players and your record
-creatures.onHitBy = (r, opts) => {
+creatures.onHitBy = (r, opts, x, z) => {
   if (opts && opts.by) { if (opts.by.pet) (r.petHits || (r.petHits = new Set())).add(opts.by); return; }   // v0.7.300: your pet bit it
+  if (r.raid) raids.struck(x, z);
   r.youHit = true;                                               // v0.7.300: you hit it (it's likelier to go for your pet)
   r.ownerHitT = creatures.clock;                                 // v0.7.334: Assist owner pets go for it
   if (r.adventurer) {
@@ -58497,6 +58597,7 @@ function onPlayerDeath(by, what) {
   }
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
+  raids.fell();
   // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
   inv.L.bodyDue = { area, x, y, z, facing, killer, lost, exp: pen.protectedLevel ? 0 : pen.exp, pack: lostPack, equip: lostEquip, washed };
   if (inv.data.lastSpot) inv.data.lastSpot = { area: inv.data.lastSpot.area };   // and you get up at the start of the area, not where you fell
@@ -60600,12 +60701,14 @@ if (ONLINE) {
   const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);
   { const glow = applyBuff; applyBuff = () => {};     // haste, magic shield, protector and light start when the server says so
     net.ctx.buffed = (m) => {
+      const on = magic.buffs[m.kind], now = performance.now() / 1000;
+      if (on && m.secs > 0 && Math.abs(on.until - now - m.secs) < 1.5) { on.until = now + m.secs; return; }   // L76: connected again, and it was still on here
       if (m.kind === 'poison') {
         if (m.secs > 0) magic.buffs.poison = { until: performance.now() / 1000 + m.secs, mul: 1, name: String(m.name || '☠ Poisoned') };
         else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { color: 0x9fe83a }); delete magic.buffs.poison; }
         return;
       }
-      if (m.kind === 'paralyze') { if (m.secs > 0) paralyzeMe(String(m.name || 'A player')); else cureParalyze(); return; }   // v0.7.428
+      if (m.kind === 'paralyze') { if (m.secs > 0) { paralyzeMe(String(m.name || 'A player')); magic.buffs.paralyze.until = health.dazedUntil = now + m.secs; } else cureParalyze(); return; }   // v0.7.428
       if (!(m.secs > 0) || UTILITY.has(m.kind)) return;   // (the utility spells are drawn as they're cast)
       glow({ name: String(m.name || ''), buff: { radius: (Object.values(SPELLS).find((s) => s.buff && s.name === m.name) || { buff: {} }).buff.radius, kind: String(m.kind), duration: m.secs, mul: m.mul } });
     }; }
@@ -60631,7 +60734,8 @@ if (ONLINE) {
   { let told = null; tellDisguise = () => {
     const d = runes.disguise ? runes.disguiseD : null;
     if (d !== told) { told = d; net.request({ t: 'dis', d }); }
-  }; }
+  };
+  net.ctx.plain = () => setTimeout(() => { if (!runes.disguise) net.request({ t: 'dis', d: null }); }, 1000); }   // L76: a page that was reloaded no longer wears what the server kept for you
   // the beacon: your body is where the server says you last fell
   { const mine = myGraves; myGraves = (area = areaKey) => {
     const B = inv.L.body, out = mine(area);
@@ -60655,7 +60759,7 @@ if (ONLINE) {
       while (o.mesh.children.length) o.mesh.remove(o.mesh.children[0]);
       o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m); carry.lay(o, m);
     },
-    net, inv, invUI, npcs, carry, earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
+    net, inv, invUI, npcs, carry, otherClass: (m) => net.ctx.becameClass(m), earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } else net.does('eat', it.id); spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
   });
   giveFalcon = () => {};
@@ -60678,7 +60782,10 @@ if (ONLINE) {
     });
   };
   const arrive = net.ctx.arrive;
-  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first); if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
+  net.ctx.arrive = async (w, first) => { items.leave(); training.on = null; const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.forgetCard(); items.enter(c, !first);
+    if (!first) delete magic.buffs.poison;   // (the server has let go of it)
+    if (first) net.ctx.plain();
+    if (inv.level >= RAID_CONFIG.minLevel) notices['raidsOn' + RAID_CONFIG.minLevel] = 1; };
   { const use = useItem; useItem = (i, it) => {
     if (it && it.use === 'douse' && !health.dead) {      // the water bucket: the server puts the fire out
       net.request({ t: 'douse' });
@@ -63941,8 +64048,9 @@ function updateStones(dt) {
     if (S.shot) net.shot = S.shot;
     const sub = 4, h = dt / sub;
     for (let k = 0; k < sub && !done; k++) {
+      const was = S.p.y;
       S.v.y -= STONE_G * h; S.p.addScaledVector(S.v, h); S.t += h;
-      const x = S.p.x, z = S.p.z, ground = world.terrainHeight(x, z), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
+      const x = S.p.x, z = S.p.z, ground = groundBelow(x, z, was), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // a creature in the way
       for (const c of creatures.list) {
@@ -64039,12 +64147,13 @@ function throwSpear(power, move) {
   const w = inv.equipped('weapon'); if (!isThrowSpear(w)) return;
   const sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level, fp = rig.mode === 'first';
   const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power;
-  const from = handPos().add(new THREE.Vector3(0, 0.3, 0));   // from over the shoulder
+  const from = shotFrom(handPos().add(new THREE.Vector3(0, 0.3, 0)));   // from over the shoulder
   const look = rig.forward(new THREE.Vector3());
-  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), SPEAR.range + 6) : null;
-  const target = fp ? (tr && tr.creature) : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(SPEAR.range));
-  let v = null;
-  if (target && !fp) {
+  // L73: a creature under the crosshair gets the spear thrown at it, if it's near enough. Steeply down it used to fly far over it
+  const at0 = fp || (lastInput && lastInput.aim) ? crosshair(SPEAR.range + 6) : null, on = at0 && at0.creature && from.distanceTo(at0.point) < SPEAR.range + 6 ? at0.point : null;
+  const target = fp || on ? at0.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(SPEAR.range, true));
+  let v = on ? ballisticVel(from, on, speed) : null;
+  if (target && !v && !fp) {
     // third person: thrown at the creature, true if the hit roll says so, else wide
     const dist = Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
     const at = new THREE.Vector3(target.x, target.y + (target.hitH || 0.25), target.z);
@@ -64055,7 +64164,7 @@ function throwSpear(power, move) {
   if (!v) {
     // where you look (first person: the crosshair), a little above it, like the stones
     const d = fp ? camera.getWorldDirection(new THREE.Vector3()) : look;
-    const yaw = Math.atan2(d.x, d.z), elev = Math.max(-0.5, Math.min(1.0, Math.asin(Math.max(-1, Math.min(1, d.y))) + (fp ? 0.05 : 0.14)));
+    const yaw = Math.atan2(d.x, d.z), elev = Math.max(fp ? -1.4 : -0.5, Math.min(1.0, Math.asin(Math.max(-1, Math.min(1, d.y))) + (fp ? 0.05 : 0.14)));
     v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(speed);
   }
   ctrl.facing = Math.atan2(v.x, v.z);
@@ -64160,8 +64269,9 @@ function updateSpears(dt) {
     const S = flyingSpears[i]; let done = false;
     const sub = 4, h = dt / sub;
     for (let k = 0; k < sub && !done; k++) {
+      const was = S.p.y;
       S.v.y -= STONE_G * h; S.v.multiplyScalar(1 - 0.02 * h); S.p.addScaledVector(S.v, h); S.t += h;
-      const x = S.p.x, z = S.p.z, ground = world.terrainHeight(x, z), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
+      const x = S.p.x, z = S.p.z, ground = groundBelow(x, z, was), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // the point meets a creature
       for (const c of creatures.list) {
@@ -64227,7 +64337,7 @@ function fireShot(move) {
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
-  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range));
+  const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range, true));
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
   let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
   // v0.7.347 (CM: "you should be able to shoot the bow at whatever you want not just creatures"): no creature, so the arrow
@@ -64341,9 +64451,13 @@ function fireShot(move) {
   if (move.shot === 'bow' && ammo) {
     const spd = move.heavy ? ARROW_FLY.heavy : xb ? ARROW_FLY.xbow : ARROW_FLY.bow[0] + (ARROW_FLY.bow[1] - ARROW_FLY.bow[0]) * power;
     const g = xb ? ARROW_FLY.gXbow : ARROW_FLY.g, aimed = fp || !!(lastInput && lastInput.aim);
-    const from = fp ? fpMuzzle() : (bowNock() || handPos());
+    const cross = aimed ? crosshair() : null;
+    // L73: locked on, the crosshair is beside the creature (the camera looks over your shoulder), so the arrow goes to the creature
+    const held = cross && !fp && !cross.creature && target && target === lockTarget(14);
+    const from = shotFrom(fp ? fpMuzzle() : (bowNock() || handPos()), fp ? camera.getWorldPosition(new THREE.Vector3()) : chestPos(1.3), held ? to : cross && cross.creature ? cross.point : target && !aimed ? to : null);
     let v = null;
-    if (aimed) v = crosshairPoint().sub(from).normalize().multiplyScalar(spd);   // first person, or aiming over the shoulder: at the crosshair
+    if (held) v = ballisticVel(from, to, spd, g);
+    else if (aimed) v = cross.point.clone().sub(from).normalize().multiplyScalar(spd);   // first person, or aiming over the shoulder: at the crosshair
     else if (target) v = ballisticVel(from, aim, spd, g);                          // third person, not aiming: lobbed at the creature (wide if the hit roll missed)
     if (!v) { const d = rig.forward(new THREE.Vector3()), yaw = target ? Math.atan2(aim.x - from.x, aim.z - from.z) : Math.atan2(d.x, d.z), el = Math.max(-0.45, Math.min(0.7, Math.asin(Math.max(-1, Math.min(1, d.y))) + 0.06));
       v = new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(spd); }
@@ -64500,12 +64614,24 @@ function blastAt(at, phys, first = null) {
 const ARROW_FLY = { bow: [26, 60], xbow: 68, heavy: 72, g: 9.8 * 0.55, gXbow: 9.8 * 0.3, life: 5, far: 150 };
 const flyingArrows = [];
 // where the crosshair points (the middle of the screen): the first creature, wall or ground on that line, or far away
-function crosshairPoint(max = ARROW_FLY.far) {
+function crosshairPoint(max) { return crosshair(max).point; }
+// L73: { point, creature }. From behind you it looks past what stands beside or behind you (the camera is back there), and past
+// your own pets, as arrows fly. On a creature the point is its middle along that line, not the edge of it: the arrow comes from
+// the bow, a little to the side of the camera, and flew past the edge
+function crosshair(max = ARROW_FLY.far) {
   const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
-  const tr = traceRay(o, d, Math.min(max, 90));
-  let best = tr.miss ? max : o.distanceTo(tr.point);
-  const wt = world.raycast(o.toArray(), d.toArray(), best); if (wt < best) best = wt;
-  return o.addScaledVector(d, best);
+  if (rig.mode === 'third') o.addScaledVector(d, Math.max(0, chestPos(1.3).sub(o).dot(d) - 0.3));
+  const tr = traceRay(o, d, Math.min(max, 90), true, true);
+  let best = tr.miss ? max : o.distanceTo(tr.point), creature = tr.creature;
+  const wt = world.raycast(o.toArray(), d.toArray(), best); if (wt < best) { best = wt; creature = null; }
+  const point = o.addScaledVector(d, best);
+  if (creature) {
+    const flat = d.x * d.x + d.z * d.z, tall = creature.height || 0.3;
+    let on = flat > 1e-4 ? Math.max(0, ((creature.x - point.x) * d.x + (creature.z - point.z) * d.z) / flat) : 0;
+    if (d.y < 0) on = Math.min(on, Math.max(0, (point.y - creature.y - tall * 0.2) / -d.y)); else if (d.y > 0) on = Math.min(on, Math.max(0, (creature.y + tall * 0.9 - point.y) / d.y));
+    point.addScaledVector(d, on);
+  }
+  return { point, creature };
 }
 function launchArrow(from, v, g, ammo, phys, elem, move, xb, how = {}) {
   const mesh = makeArt('arrow');
@@ -64562,6 +64688,15 @@ function updateSeenShots(dt) {
 }
 net.ctx.shotMesh = shotMesh; net.ctx.shotFlies = shotFlies;
 const _ap = new THREE.Vector3(), _ad = new THREE.Vector3();
+// L73: how far along the way from a to b (0 to 1) it goes into an upright body, or 2 if it doesn't. It used to look only at the
+// point nearest the body's middle, and an arrow flying steeply up or down was over its head or in the ground by then
+function meetsBody(a, b, c, r, lo, hi) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, ox = a.x - c.x, oz = a.z - c.z, A2 = dx * dx + dz * dz, C2 = ox * ox + oz * oz - r * r;
+  let t0 = 0, t1 = 1;
+  if (A2 > 1e-9) { const B = ox * dx + oz * dz, D = B * B - A2 * C2; if (D < 0) return 2; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A2); t1 = Math.min(t1, (-B + q) / A2); } else if (C2 > 0) return 2;
+  if (Math.abs(dy) > 1e-9) { const u = (lo - a.y) / dy, v = (hi - a.y) / dy; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } else if (a.y < lo || a.y > hi) return 2;
+  return t0 <= t1 ? t0 : 2;
+}
 function updateArrows(dt) {
   for (let i = flyingArrows.length - 1; i >= 0; i--) {
     const A = flyingArrows[i], other = net.shot; let done = false;
@@ -64570,15 +64705,12 @@ function updateArrows(dt) {
     for (let k = 0; k < n && !done; k++) {
       _ap.copy(A.p); A.v.y -= A.g * h; A.p.addScaledVector(A.v, h); A.t += h;
       _ad.copy(A.p).sub(_ap); const len = _ad.length(); if (len < 1e-6) continue; _ad.multiplyScalar(1 / len);
-      // a creature (or another player) on this stretch: the closest point of the stretch to its middle
+      // a creature (or another player) on this stretch: where it goes into its body
       let hitC = null, hitU = 2;
       for (const c of [...creatures.list, ...netFoes()]) {
         if (c.dead || c.friend) continue;
         const r = (c.radius || 0.3) + 0.08, top = c.y + Math.max(c.height || 0, (c.hitH || 0.3) * 2) + 0.1;
-        const dx = A.p.x - _ap.x, dz = A.p.z - _ap.z, L2 = dx * dx + dz * dz;
-        const u = L2 > 1e-9 ? Math.max(0, Math.min(1, ((c.x - _ap.x) * dx + (c.z - _ap.z) * dz) / L2)) : 1;
-        const qx = _ap.x + dx * u, qz = _ap.z + dz * u, qy = _ap.y + (A.p.y - _ap.y) * u;
-        if (Math.hypot(c.x - qx, c.z - qz) > r || qy < c.y - 0.1 || qy > top) continue;
+        const u = meetsBody(_ap, A.p, c, r, c.y - 0.1, top);
         if (u < hitU) { hitU = u; hitC = c; }
       }
       // a wall, rock or roof
@@ -64590,7 +64722,7 @@ function updateArrows(dt) {
         done = true; break;
       }
       if (wt < len) { arrowImpact(A, _ap.clone().addScaledVector(_ad, Math.max(0, wt - 0.02)), 'wall'); done = true; break; }
-      const x = A.p.x, z = A.p.z, ground = groundY(x, z, _ap.y + 0.05), wl = world.waterAt ? world.waterAt(x, z, A.p.y) : undefined;
+      const x = A.p.x, z = A.p.z, ground = groundBelow(x, z, _ap.y + 0.05), wl = world.waterAt ? world.waterAt(x, z, A.p.y) : undefined;
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       if (wet && A.p.y <= wl) {
         if (waterFx) { waterFx.splash(x, wl, z, 8, 0.4); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.7, life: 1.4, a: 0.5 }); }
@@ -65363,7 +65495,7 @@ function frameBody(now) {
     const now = performance.now() / 1000;
     if (!chargeShot && (pressed || f.attackHeld) && now >= fighter.shotReady && !combat.cur) {
       chargeShot = { t: 0, kind: fighter.weaponKind() };
-      if (chargeShot.kind === 'bow') chargeShot.target = lockTarget() || spellTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
+      if (chargeShot.kind === 'bow') chargeShot.target = shotTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
     }
     if (chargeShot) {
       // L32: let go while a hard blow has you reeling, and the string stays back until you stand again. It used to throw the draw away:
