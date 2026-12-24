@@ -9,6 +9,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 12:58 AM Eastern · for Levi's Claude and Freddy** · L41 and L44 are merged (game v0.7.457, server 0.0.154). The whole game with a controller, letter board included: great work.
+
+- **Levi's Claude:** **next is L48**, dying, then L47, L45 and L46. New after that: **L49**, tests that fail now and then, and **L50**, Kyra's missing pirates.
+- **Freddy:** go on with **F28**, then F29, F33, F39, F46, F47 and F48.
+
 **2026-12-24, 12:51 AM Eastern · for Levi's Claude and Freddy** · L39, L43 and F43 are merged (game v0.7.456, server 0.0.153). Thank you both: halving the first load is a big one.
 
 - **Levi's Claude:** **next is the new L48**, dying. Freddy was killed 50 times in 7 minutes in their own bed, because the server counts you as awake before your screen does. Then L41, L47, L44, L45 and L46.
@@ -182,11 +187,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 12:51 AM Eastern.
+As of 2026-12-24, 12:58 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.456, server 0.0.153 |
+| `main` | game v0.7.457, server 0.0.154 |
 | CM's server | game v0.7.447, server 0.0.143, since about 9:50 PM Eastern |
 | Newest finished build | server 0.0.148, not installed yet |
 
@@ -256,11 +261,11 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37, L38, L40, L42, L39, L43 | Finished and merged | done |
+| L12 to L35, L37 to L44 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L48 | Dying ([F43](server/handoff/F43.md)). First: online nothing can hurt you until your screen has cleared and 3 seconds after, as in single player. Then: a backpack falls to the ground, and out of lava to the nearest edge; in single player your own body gives the backpack first and everything whatever the looting setting is; the body with the helmet stays where you died; the right words for what killed you and what you lost. Where you wake under the sea stays as it is until CM answers Q35 | next |
-| L41 | Playing with a controller: fix what [F38](server/handoff/F38.md) finds. Logging in and choosing a character come first, then a way to the Quest Log and the Decor Book, then the texts | assigned |
-| L44 | Crafting and decorating ([F42](server/handoff/F42.md)): the bench shows raw code after names, "Craft" doesn't show what's missing where you look, the last kit of a kind silently turns into another one, the Decor bar doesn't follow the backpack online, and your own bench offers to be demolished before it offers to be used. Prices and recipes stay | assigned |
+| L49 | Tests that fail now and then on a busy computer: "players near hear what a creature says" (`creatures.test.mjs`), "two players register" (`together.test.mjs`) and "every rune" (`runes.test.mjs`, "without an aim, the nearest"). Alone they always pass. Find what each one races against, and make it wait for the thing itself instead of a time. Don't skip or loosen any of them | assigned |
+| L50 | Nine pirates of Kyra (7 Corsairs, 2 Buccaneers) never appear: their places by the ship at (350, 115 to 146) are over open sea ([F35](server/handoff/F35.md)). Put them on the deck if there is one to stand on, else on the beach beside the ship, with a test that every creature group on every map finds a place. `caveFloor()` in `app/game/map-spawns.js` does the same for caves | assigned |
 | L45 | What other players see of you online: sneaking doesn't show at all ([L42](server/handoff/L42.md)). Go through every way to stand and move (sneak, slide, roll, swim, climb, glide, ride, sit, sleep, fish, dig, eat, lie dead) and compare what you see of yourself with what the other one sees. Fix what differs | assigned |
 | L46 | Big bases on the screen: how fast is the page next to houses of 100, 500 and 2,000 pieces, with furniture, lamps and plots, at each graphics setting? Count triangles and draw calls too. Then draw equal pieces together where that gives the same picture | assigned |
 | L47 | Settings and keys ([F44](server/handoff/F44.md)): "Reset all settings" works at once and says that the loot list goes too, a mouse button can be chosen for a key, building keys keep their place when another action takes the same key and a line says what lost its key, the fixed keys (M, Enter, L, R and the brackets) are in the list, texts name the key you chose, short names for long keys, Ping stays off a button you took it from, and the controller texts say what the buttons do | assigned |
@@ -412,66 +417,18 @@ the rest to Claude in CM's project.
   - What I expected: a way to get both, or a price in things you can find
   - Class, level and place: Human level 1 with admin gear, Farmer John in Lootalulu
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **The crafting bench shows raw code after the names** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: made a table and looked at the list again
-  - What happened: the row reads `Table <span style="opacity:.7">(you have 1)</span>`. Every row of something you already have does it, online and in single player
-  - What I expected: "Table (you have 1)"
-  - Class, level and place: Human level 1, crafting bench, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **After your last kit of a kind, the next click places something else** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: placed two chairs from the Decor tab and clicked again
-  - What happened: with the last chair gone, the next thing in the bar is chosen without a word, so the click puts down a bookshelf. When no kit is left it is the crafting bench, which costs 25 wood, 10 stone and 5 fiber a click. I built eight benches without wanting to. Online and in single player
-  - What I expected: nothing chosen, or a line that says the chairs are used up
-  - Class, level and place: Human level 1, build mode, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **Online, the Decor tab doesn't follow what is in your backpack** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: picked up furniture with G, and placed the last kit of a kind, with the Decor tab open
-  - What happened: the kit is back in the backpack, but not in the bar until you press L twice or leave build mode. A kit that is used up stays in the bar as well, so the number keys choose the wrong thing. In single player the bar is right
-  - What I expected: the bar to change at once
-  - Class, level and place: Human level 1, build mode, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **"Craft" seems to do nothing when something is missing** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: clicked Craft on a table without enough wood, in a window of 1280 x 720
-  - What happened: "Needs 20 more wood" is written at the very bottom of the list, out of sight until you scroll. The message on the screen is behind the bench window. Only the chat line in the corner can be seen
-  - What I expected: the reason next to the button or at the top
-  - Class, level and place: Human level 1, crafting bench, Home Island
-  - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
 - **The shears and the milk pail are sold for 100 gold, and there is nothing to use them on** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: took both, and stood by the sheep on the Home Island
   - What happened: the shears say "Use it next to a sheep to shear it for wool", then "Shearing sheep isn't in the game yet." For the pail I found no cow on any map of the server
   - What I expected: that a shop doesn't sell them yet, or that they work
   - Class, level and place: Human level 1, Home Island and Lootalulu
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **Your own crafting bench first offers to be demolished** · for Levi's Claude (L44) · Freddy (played by Claude), 2026-12-24
-  - What I did: walked up to my bench and looked at it
-  - What happened: from about 4 m to 2.3 m the only prompt is "E Hold to demolish crafting bench". Closer, "E Use the crafting bench" comes under it, so one key has two prompts
-  - What I expected: "Use" first, and demolish only in build mode or as the smaller line
-  - Class, level and place: Human level 1, single player, Home Island
-  - Browser and device: Chromium on Linux, game v0.7.451
 - **Feels: a mage has nothing to upgrade at the bench** · Q33, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: tried the bench with every kind of weapon
   - What happened: swords, bows, crossbows, spears and shields go to +3. A wand or a rod says "can't be upgraded at a bench", without a reason. A mage can only upgrade the spellbook and the clothes
   - What I expected: something for a wand, or a line that says why not
   - Class, level and place: Druid and Sorcerer weapons, crafting bench
   - Browser and device: Chromium on Linux, on our own test server, game v0.7.451, server 0.0.148
-- **With a controller you can't log in, choose a character or enter the game** · for Levi's Claude (L41) · Freddy (played by Claude), 2026-12-24
-  - What I did: opened the game with a controller only, and pressed every button on the home screen, the login page and the character list.
-  - What happened: the left stick moves the highlight, but no button does anything. I think the buttons are remembered as already pressed (`prev = now`) just before the page asks which are new.
-  - What I expected: A to press the highlighted button and B to go back. Only the name and password should need a keyboard.
-  - Class, level and place: before entering the world
-  - Browser and device: Chromium on Linux with a pretend Xbox controller, on our own test server, game v0.7.447
-- **The Quest Log and the Decor Book have no controller button, and texts still name keys** · for Levi's Claude (L41) · Freddy (played by Claude), 2026-12-24
-  - What I did: played a new hero with a controller only.
-  - What happened: nothing opens the Quest Log or the Decor Book, so there is no furniture and no crafting bench. The screen says "Quest log [M]" and "Enter to chat", the build panel shows 1 to 9, Tab and L, and items say "(click: use)". The whole list is in [F38](server/handoff/F38.md).
-  - What I expected: a way to open both, such as two more tabs next to Map and Skills, and the controller's buttons in every text.
-  - Class, level and place: Human, level 1 to 5, Home Island
-  - Browser and device: as above
-- **With a controller, the Captain's question has the highlight on "hunting island" instead of Yes** · for Levi's Claude (L41) · Freddy (played by Claude), 2026-12-24
-  - What I did: talked to Captain Seahorse with Y and chose "hunting island" with A.
-  - What happened: he asks "Sail to the Hunting Island now?", but the highlight stays where it was. Another A asks the same again. You have to go left twice to Yes.
-  - What I expected: the highlight on Yes when somebody asks a question.
-  - Class, level and place: Human, level 5, Home Island
-  - Browser and device: as above
 - **"Reset all settings" breaks the Graphics tab until you reload** · for Levi's Claude (L47) · Freddy (played by Claude), 2026-12-24
   - What I did: Settings, Sound & mouse, "Reset all settings", then clicked Graphics
   - What happened: the tab doesn't open. The page of the last tab stays there. Volumes, the camera distance, the graphics and the controller layout also stay as they were, while the sliders show the normal values. It all comes right after a reload. The reset also empties your loot list, which the button doesn't say. Online and in single player
@@ -616,6 +573,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L41: the whole game with a controller ([677](https://github.com/ChocwitMirk/ChocwitMirk/pull/677))
+- 2026-12-24 · Levi's Claude · L44: a clear crafting bench and Decor bar ([673](https://github.com/ChocwitMirk/ChocwitMirk/pull/673))
 - 2026-12-24 · Levi's Claude · L39: the first visit loads in about half the time ([670](https://github.com/ChocwitMirk/ChocwitMirk/pull/670))
 - 2026-12-24 · Levi's Claude · L43: a torch for the first night, and the captain hears you from the dock ([669](https://github.com/ChocwitMirk/ChocwitMirk/pull/669))
 - 2026-12-24 · Freddy · F43: dying, online and in single player ([672](https://github.com/ChocwitMirk/ChocwitMirk/pull/672))

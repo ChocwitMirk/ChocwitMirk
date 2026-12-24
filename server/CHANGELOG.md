@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.154 (2026-12-24)
+
+- The game page v0.7.457: playing with a controller (L41), the crafting bench and the Decor bar (L44). The server itself is as before.
+
 ## 0.0.153 (2026-12-24)
 
 - Models and maps go zipped, and an update doesn't make browsers load them again. Up to about 100 MB more memory. (L39)
