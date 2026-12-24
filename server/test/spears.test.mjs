@@ -45,8 +45,9 @@ test('spears: thrown, stuck, dropped, taken back, worn and broken', async (t) =>
   t.after(() => { clearInterval(alive); ws.close(); });
   const welcome = await until('welcome', () => p.of('welcome')[0]);
   const { ctx } = server, session = [...ctx.players.values()][0], inv = inventoryOf(ctx, session), C = ctx.creatures.get(welcome.area), P = session.pos;
-  const ID = 2389, onGround = () => ctx.db.worldObjects.forArea(session.area).filter((o) => o.kind === 'item' && o.data.item === ID);
+  const ID = 2389, onGround = () => ctx.db.worldObjects.forArea(session.area).filter((o) => o.kind === 'item' && o.data.item === ID && !o.data.unseen);
   C.sim._behave = () => {};
+  const pull = (r) => { for (const s of r.stuck || []) ctx.db.worldObjects.remove(s.row); r.stuck = null; };
   const held = () => (inv.L.equip.weapon === ID ? 1 : 0) + inv.coins(ID);
   const give = (n) => change(ctx, [session], () => { inv.L.spearWear = {}; delete inv.L.equip.weapon; inv.give(ID, n); inv.equipFromBag(inv.bagIndex(ID)); inv.changed(); });
   const throwIt = async (m, roll) => { session.lastShot = -1e9; p.got.length = 0; Math.random = () => roll; p.send(m); };
@@ -62,12 +63,12 @@ test('spears: thrown, stuck, dropped, taken back, worn and broken', async (t) =>
   assert.equal(bear.stuck.length, 1); assert.equal(onGround().length, 0);
 
   // wound up all the way hurts more than a tap, but only if there was time to
-  const dmg = async (power, since) => { bear.stuck = null; give(1); Math.random = () => 0.5; p.got.length = 0; session.lastShot = ctx.tick.now / 1000 - since; p.send(at(bear, power)); return (await until('a hit', () => p.of('hit').find((m) => m.to.nid === bear.nid))).dmg; };
+  const dmg = async (power, since) => { pull(bear); give(1); Math.random = () => 0.5; p.got.length = 0; session.lastShot = ctx.tick.now / 1000 - since; p.send(at(bear, power)); return (await until('a hit', () => p.of('hit').find((m) => m.to.nid === bear.nid))).dmg; };
   const full = await dmg(1, 60), soft = await dmg(0, 60), hasty = await dmg(1, 0.95);
   assert.ok(full > soft * 1.5, `${full} ${soft}`); assert.ok(hasty < full, `${hasty} ${full}`);
 
   // a miss lies beside it; a throw at nothing lies where it came down, leaning; too far is refused
-  bear.stuck = null; give(1);
+  pull(bear); give(1);
   await throwIt(at(bear), 0.99);
   await until('a miss', () => p.of('hit').some((m) => m.miss));
   await until('it lies there', () => onGround().length === 1);

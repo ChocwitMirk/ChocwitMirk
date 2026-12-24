@@ -105,14 +105,18 @@ export function openDb(file, opts = {}) {
   let depth = 0;
   /** Run fn with everything it writes saved together, or nothing if it throws. fn must not be async. */
   function transaction(fn) {
-    if (depth) return fn();
+    if (depth) {   // one inside another: when only this one fails, only this one is undone
+      const name = `inner${depth++}`;
+      sql.exec(`SAVEPOINT ${name}`);
+      try { const r = fn(); sql.exec(`RELEASE ${name}`); return r; } catch (e) { if (sql.isTransaction !== false) sql.exec(`ROLLBACK TO ${name}; RELEASE ${name}`); throw e; } finally { depth--; }
+    }
     sql.exec('BEGIN IMMEDIATE'); depth = 1;
     try {
       const r = fn();
       if (r && typeof r.then === 'function') throw new TypeError('a transaction function must not be async');
       sql.exec('COMMIT');
       return r;
-    } catch (e) { sql.exec('ROLLBACK'); throw e; } finally { depth = 0; }
+    } catch (e) { if (sql.isTransaction !== false) sql.exec('ROLLBACK'); throw e; } finally { depth = 0; }
   }
 
   const accounts = {

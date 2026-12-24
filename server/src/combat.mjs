@@ -169,17 +169,22 @@ export function die(ctx, session, by) {
   session.dead = true;
   // whoever sees them sees them fall: to the server they are in their bed at once
   for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send({ t: 'fell', id: c.id, ...at, yaw: session.pos.yaw || 0 });
+  // your bed (S32) if you have one in this area, else the area's spawn
+  const bed = ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(area, c.id) : null, sp = bed || ctx.world.spawnPoint(area);
   let lost = { exp: 0, items: [], blessings: 0 }, show = null;
   try {
     const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
-    show = change(ctx, [session], () => { lost = deathLosses(ctx, inv, { wanted }); c.hp = Math.max(1, c.hp); return lost; },
-      (l) => dropAll(ctx, area, l.items, c.name, at));
-  } catch (e) { ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
+    show = change(ctx, [session], () => {
+      lost = deathLosses(ctx, inv, { wanted });
+      // all in one save, so a server that stops right now finds them awake in their bed, not where they fell with nothing left (L25)
+      inv.L.body = { area, ...at, time: Date.now() }; inv.changed();   // for the beacon (spells.mjs)
+      c.hp = maxHp(c, ctx);
+      Object.assign(session.pos, { x: sp.x, y: sp.y, z: sp.z });
+      return lost;
+    }, (l) => dropAll(ctx, area, l.items, c.name, at));
+  } catch (e) { Object.assign(session.pos, at); ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
   if (typeof show === 'function') show();
   session.send({ t: 'died', by: String(by).slice(0, 80), lost });
-  // your bed (S32) if you have one in this area, else the area's spawn
-  const bed = ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(session.area, c.id) : null;
-  const sp = bed || ctx.world.spawnPoint(session.area);
   c.hp = maxHp(c, ctx);
   try { place(ctx, session, sp); } catch (e) { ctx.log.warn(`${c.name} died but couldn't be moved to the spawn: ${e.message}`); }
   // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
@@ -254,9 +259,10 @@ function shaken(C, r, move, fistStun) {
 
 /**
  * After a hit: skill tries (and mana spent, for wands) in one save with the experience for a kill, shared by ctx.xpShares,
- * then `creature:death` for loot. `spend(inv)` may take ammo or mana inside the same save.
+ * then `creature:death` for loot. `spend(inv)` may take ammo or mana inside the same save, and `lands()` put the ammo
+ * down where it fell; what lands() returns is called once that worked.
  */
-export function reward(ctx, session, r, { skill, tries = 0, spend = null, kills = [r] }) {
+export function reward(ctx, session, r, { skill, tries = 0, spend = null, lands = null, kills = [r] }) {
   const inv = inventoryOf(ctx, session), rate = Number(ctx.config?.world?.xp_rate) || 1;
   const dead = kills.filter((k) => k.dead && !k.rewarded);
   for (const k of dead) k.rewarded = true;   // a body is only paid for once (splash damage can hit it twice)
@@ -266,8 +272,9 @@ export function reward(ctx, session, r, { skill, tries = 0, spend = null, kills 
   });
   const who = [session];
   for (const { shares } of all) for (const [s] of shares) if (!who.includes(s)) who.push(s);
-  change(ctx, who, () => {
+  const show = change(ctx, who, () => {
     if (spend) spend(inv);
+    const landed = lands?.();
     if (tries) {
       const up = inv.addSkillTry(skill, tries);
       if (up) session.send({ t: 'skill', skill, level: up, pct: 0 });
@@ -279,7 +286,9 @@ export function reward(ctx, session, r, { skill, tries = 0, spend = null, kills 
       }
       ctx.emit('creature:death', k, session);
     }
+    return landed;
   });
+  show?.();
   for (const s of who) sendStats(ctx, s);
   for (const s of who) if (s !== session) ctx.emit('party:share', s);
 }
@@ -440,8 +449,7 @@ function shoot(ctx, session, msg, r, C) {
     const dmg = Math.max(1, Math.round((1 + Math.random() * (4 + lvl * 0.15)) * (1 + 0.04 * (sk - 10)) * (0.5 + 0.5 * power)));
     const lost = C.sim.hit(r, dmg, P.x, P.z, { element: 'physical', blockArmor: true, by: session });
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }) });
-    reward(ctx, session, r, { skill: 'distance', tries: 1, spend: (iv) => iv.takeOne(iv.bagIndex(stoneId)) });
-    stoneReached(ctx, session, stoneId, r);
+    reward(ctx, session, r, { skill: 'distance', tries: 1, spend: (iv) => iv.takeOne(iv.bagIndex(stoneId)), lands: () => stoneReached(ctx, session, stoneId, r) });
     return;
   }
 
@@ -464,11 +472,11 @@ function shoot(ctx, session, msg, r, C) {
     if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
   } else r.aggro = true;
   const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
-  const stuck = arrowReached(ctx, session, ammo, r, hits);
+  const { stuck, lands } = arrowReached(ctx, session, ammo, r, hits);
   tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }), ...(fx && { fx }), ...(stuck && { stuck: ammo.id }) });
   const also = hits ? ammoSplash(ctx, C, session, r, ammo, phys, elem) : [];
   const ammoId = ammo.id;
-  reward(ctx, session, r, { kills: [r, ...also.map((h) => h.r)], skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0 || also.some((h) => h.lost > 0)) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
+  reward(ctx, session, r, { lands, kills: [r, ...also.map((h) => h.r)], skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0 || also.some((h) => h.lost > 0)) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }
 
 /** how a shot is timed: what the page says of how far it was drawn or wound up, and the game's times */
@@ -491,8 +499,8 @@ function shootAir(session, msg, ctx) {
   else { ammo = ammoOrGift(ctx, session, inv, weapon); if (!ammo) return; id = ammo.id; }
   const i = inv.bagIndex(id);
   if (i < 0 || drawn(session, now, drawOf(G, move, weapon, msg)) === null) return;
-  change(ctx, [session], () => { inv.takeOne(i); inv.changed(); });
-  if (ammo ? arrowKept(ammo) : id === SMALL_STONE) comesDown(ctx, session, id, msg);
+  const kept = ammo ? arrowKept(ammo) : id === SMALL_STONE;
+  change(ctx, [session], () => { inv.takeOne(i); inv.changed(); }, () => (kept ? comesDown(ctx, session, id, msg) : null))?.();
 }
 /** a wand or rod fired at nothing, or at something that died before it got there: the mana is used up and trains magic level (L5) */
 function castAir(ctx, session, inv, weapon, move, now) {

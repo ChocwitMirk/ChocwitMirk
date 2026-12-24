@@ -166,7 +166,7 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   // the first is killed: what it took is on its body
   const loot = [];
   ctx.emit('creature:loot', one, s, loot);
-  assert.deepEqual(loot, [{ id: one.carrying.id, n: 1 }]);
+  assert.deepEqual(loot.map(({ id, n }) => ({ id, n })), [{ id: one.carrying.id, n: 1 }]);
   one.dead = true;
   // the second gets home with it
   Object.assign(two, two.exit);
