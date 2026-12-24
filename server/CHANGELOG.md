@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.144 (2026-12-23)
+
+- **L29** `/help` lists the chat commands, only for the one who asks. A full bag points to Captain Seahorse, and he says where the rats are. ([PR 634](https://github.com/ChocwitMirk/ChocwitMirk/pull/634))
+- **L28** 28 trees, stones and obelisks moved on Lootalulu and Kyra, so the server needs the new maps. `test/looks.test.mjs` finds plants that hang in the air. ([PR 631](https://github.com/ChocwitMirk/ChocwitMirk/pull/631))
+
 ## 0.0.143 (2026-12-23)
 
 - **L27** Registrar Quill says that you can ask for the way, and the page counts more jobs. Tests check every distance he gives. ([PR 629](https://github.com/ChocwitMirk/ChocwitMirk/pull/629))
