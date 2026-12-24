@@ -42173,6 +42173,32 @@ function outsideZone(world, area, x, z, opts = {}) {
 return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get resumeSpot() { return resumeSpot; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
+// ===== app/game/lava-edge.js
+__M["app/game/lava-edge.js"] = (() => {
+// L48: whoever dies in lava leaves their things at its edge, where they can be reached. The page and the server
+// (server/src/hazards.mjs) both use this.
+const { findStandSpot } = __M["app/game/zones.js"];
+
+const FAR = 60, ROOM = 0.6;   // metres: how far to look, and how far from the lava you can stand to pick things up
+
+/** the nearest place to stand beside the lava at `at`, or null if `at` isn't in lava. inLava(P): is this point in it? */
+function lavaEdge(world, area, at, inLava) {
+  if (!inLava(at)) return null;
+  const dry = (s) => !s.fallback && !inLava(s) && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => !inLava({ x: s.x + Math.cos(i * Math.PI / 4) * ROOM, y: s.y, z: s.z + Math.sin(i * Math.PI / 4) * ROOM }));
+  // the bank at about the lava's height first; where there is none, whatever land is nearest
+  for (const y of [at.y + 1.5, undefined]) for (let r = 0.5; r <= FAR; r += 0.5) {
+    const n = Math.max(8, Math.round(r * Math.PI * 2 / 0.8));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, s = findStandSpot(world, at.x + Math.cos(a) * r, at.z + Math.sin(a) * r, { y, area, allowRoof: true, maxR: 0.01 });
+      if (dry(s)) return { x: s.x, y: s.y, z: s.z };
+    }
+  }
+  return null;
+}
+
+return { get lavaEdge() { return lavaEdge; } };
+})();
+
 // ===== app/game/map-spawns.js
 __M["app/game/map-spawns.js"] = (() => {
 // Which creatures live where: the map's own spawn areas, the spots added by hand (sewer rats, sheep and so on) and the
@@ -47271,6 +47297,13 @@ class Corpses {
     this.save();
     return c;
   }
+  /** a body in an area you aren't in: it lies there when you come (L48) */
+  leave(area, type, x, y, z, yaw, info, loot) {
+    const now = Date.now();
+    (this.data[area] = this.data[area] || []).push({ id: 'corpse-' + now.toString(36) + '-' + (seq++), type, victimId: info.victimId, victim: info.victim, killerId: info.killerId || null, killer: info.killer || 'unknown',
+      time: now, area, state: 'intact', expires: now + CORPSE_CONFIG.decayMs, own: !!info.own, x, y, z, yaw, loot });
+    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
+  }
   async spawnBody(type, x, y, z, yaw) {
     try {
       return await this.creatures.spawn(type, x, z, yaw, y);
@@ -49702,6 +49735,7 @@ const { convertCmworld } = __M["app/sim/cmworld.js"];
 const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
+const { lavaEdge } = __M["app/game/lava-edge.js"];
 const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
 const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
@@ -49817,7 +49851,7 @@ let net = null;   // v0.7.131: test multiplayer (net/p2p.js, set up further down
 // ---------- blood-drop health: every hit point is one drop of blood
 const HP_MAX = maxHpFor('none', 1);
 const isDazed = () => !health.dead && performance.now() / 1000 < (health.dazedUntil || 0);   // v0.7.239
-const health = { max: HP_MAX, hp: HP_MAX, dead: false, stunUntil: 0, lastHit: -1e9 };
+const health = { max: HP_MAX, hp: HP_MAX, dead: false, stunUntil: 0, lastHit: -1e9, safeUntil: 0 };
 const blood = new Blood(scene);
 blood.world = world;
 const creatures = new Creatures(scene);
@@ -51740,7 +51774,7 @@ function updateWalls(dt) {
 // ---- poison (poison fields, poison spiders); antidote rune and antidote potion cure it
 const poison = { left: 0, t: 0 };
 function poisonPlayer(total) {
-  if (state.god || health.dead) return;
+  if (state.god || health.dead || performance.now() / 1000 < health.safeUntil) return;
   const was = poison.left > 0;
   poison.left = Math.max(poison.left, total); poison.t = Math.min(poison.t || 2, 2);
   if (!was) hud.toast('You are poisoned.', 1.4);
@@ -52131,7 +52165,7 @@ function updateRunes(dt) {
       damageCreature(c, f.def.damage, { element: f.def.element, blockArmor: false }, 0.3);
     }
     if (playerFieldCd <= 0 && !health.dead && Math.hypot(ctrl.pos.x - f.x, ctrl.pos.z - f.z) < 0.6 && Math.abs(ctrl.pos.y - f.y) < 1) {
-      playerFieldCd = 2; hurt(f.def.damage, null, { field: true });
+      playerFieldCd = 2; hurt(f.def.damage, null, { field: true, what: `a ${f.kind} field` });
       if (f.kind === 'poison') poisonPlayer(8);
     }
   }
@@ -52239,6 +52273,7 @@ hero.isDead = () => health.dead;
 // v0.7.248 (Freddy: "I want the screen to say "You died" and slowy fade to black over 15 seconds after you die"): black comes up
 // over DEATH_SECS with the words on top, then you get up and it clears
 const DEATH_SECS = 15;
+const CLEAR_SECS = 1.6, SAFE_SECS = 3;   // L48: the black clears in this long, and nothing can hurt you until then and a moment after (online: server/src/players.mjs)
 const deathScreen = (() => {
   let el = null;
   return (on) => {
@@ -52254,13 +52289,14 @@ const deathScreen = (() => {
     }
     if (!el) return;
     if (on) { el.style.transition = 'none'; el.style.opacity = 0; el.style.visibility = 'visible'; void el.offsetWidth; el.style.transition = `opacity ${DEATH_SECS}s linear`; el.style.opacity = 1; }
-    else { el.style.transition = 'opacity 1.6s ease, visibility 0s 1.6s'; el.style.opacity = 0; el.style.visibility = 'hidden'; }
+    else { el.style.transition = `opacity ${CLEAR_SECS}s ease, visibility 0s ${CLEAR_SECS}s`; el.style.opacity = 0; el.style.visibility = 'hidden'; }
     el.txt.classList.toggle('on', !!on);
   };
 })();
 function hurt(amount, fromAngle = null, opts = {}) {
   if (opts.by && opts.by.def && !opts.by.netPlayer && !opts.by.friend) creatures.ownerHurt = { by: opts.by, t: creatures.clock };   // v0.7.334: your pets defend you
   if (health.dead || !hero.loaded || state.god) return;      // god mode: nothing hurts
+  if (performance.now() / 1000 < health.safeUntil) return;   // L48: just up again
   // v0.7.134 (owner: "If you get attacked anytime in build mode you automatically go out of build mode")
   if (build.active) { build.setActive(false); hud.toast('You were attacked: build mode off'); }
   amount = Math.max(1, Math.round(amount));
@@ -52342,7 +52378,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
     updateGear();
     health.stunUntil = now + 1e9;
     clearTimeout(deathTimer);
-    onPlayerDeath(opts.by || null);
+    onPlayerDeath(opts.by || null, opts.what);
   } else if (opts.special) {
     // only special moves (a minotaur's kick...) stagger you; if you're already weak they knock you down
     if (health.hp / health.max < 0.3) { hero.playPreview('Shot_and_Blown_Back', false, false, true); health.stunUntil = now + 1.6; }
@@ -52558,6 +52594,8 @@ const lootListApi = {
     return (k >= 0 ? `Removed ${nm} from your loot list.` : `Added ${nm} to your loot list.`) + tip;
   },
 };
+// L48: smart looting is for creatures: your own body gives everything back
+function lootFrom(c, id) { const b = corpses.ofCreature(c); return (b && b.rec.own) || lootWanted(id); }
 function lootWanted(id) {
   const m = settings.data.lootMode || 'all';
   if (m === 'gold') return isCoin(id);
@@ -57387,7 +57425,12 @@ function attachWorldSystems(key) {
   corpses.world = world; corpses.attach(key, world).then(() => {
     // v0.7.248: the game was closed while you lay dead: your body, with what you dropped
     const d = inv.L && inv.L.bodyDue;
-    if (d && d.area === key && !health.dead) { delete inv.L.bodyDue; inv.save(); return makePlayerCorpse(d.x, d.y, d.z, d.facing, d.killer, d.lost); }
+    if (d && !health.dead) {
+      delete inv.L.bodyDue; inv.save();
+      const tell = () => (hud.started ? hud.toast(`Just before you left you were killed by ${d.killer.name}.${d.exp ? ` You lost ${d.exp} experience.` : ''} ${wakeUpLosses(d.pack, d.equip, key, d.area)}`, 10) : setTimeout(tell, 1500));
+      if (d.equip) setTimeout(tell, 1500);   // L48: nobody has told you yet
+      return makePlayerCorpse(d.area, d.x, d.y, d.z, d.facing, d.killer, d.lost);
+    }
   }).catch((e) => console.warn('corpses', e));
   carry.attach(world, areaGroup, key);
   const home = key === RAID_CONFIG.home;
@@ -57550,9 +57593,9 @@ function faceEyes(model) {
 
 // ---- dying: Tibia-style losses from level 10, blessings soften them, wanted players lose everything
 const PACK_GOLD_WITH_BACKPACK = true;      // your purse is in your backpack: lose the backpack, lose the gold
-function onPlayerDeath(by) {
+function onPlayerDeath(by, what) {
   if (by && by.netPlayer && net && net.on) net.sendTo(by.netPlayer, { t: 'pkill', name: playerName() });   // v0.7.158: they get the kill (and its PvP record)
-  const killer = by ? (by.netPlayer ? { id: 'net:' + by.netPlayer, name: by.name } : by.adventurer ? { id: by.advId, name: by.advName } : { id: 'creature', name: aName(by.def ? by.def.name : 'creature') }) : { id: null, name: 'something unseen' };
+  const killer = by ? (by.netPlayer ? { id: 'net:' + by.netPlayer, name: by.name } : by.adventurer ? { id: by.advId, name: by.advName } : { id: 'creature', name: aName(by.def ? by.def.name : 'creature') }) : { id: null, name: what || 'something unseen' };
   if (areaKey === 'arena' && zmatch.on) {
     const up = zmatch.down();
     deathTimer = setTimeout(() => { getUp(); if (up) { health.hp = Math.round(health.max * 0.6); } }, up ? 2200 : 2600);
@@ -57574,10 +57617,10 @@ function onPlayerDeath(by) {
     if (pen.exp) L.exp = Math.max(0, L.exp - pen.exp);
     const backpack = pen.all || Math.random() * 100 < pen.containerPct;
     if (backpack) {
-      lostPack = { things: L.bag.length, gold: L.gold || 0, pack: L.equip.pack || null };   // v0.7.293 (Tim)
+      if (L.bag.length || L.gold || L.equip.pack) lostPack = { things: L.bag.length, gold: L.gold || 0, pack: L.equip.pack || null };   // v0.7.293 (Tim); L48: not when there was nothing to lose
       L.bag.forEach((id, i) => lost.push({ id, n: inv.slotCount(i) }));   // v0.7.140: per slot (a coin slot holds up to 100)
       L.bag = []; L.stack = {};
-      if (L.equip.pack) { lost.push({ id: L.equip.pack, n: 1 }); delete L.equip.pack; }
+      if (L.equip.pack) { lost.push({ id: L.equip.pack, n: 1, pack: true }); delete L.equip.pack; }
       if (PACK_GOLD_WITH_BACKPACK && L.gold) { lost.push({ id: 2148, n: L.gold }); L.gold = 0; }   // (a record from before v0.7.140)
     }
     for (const slot of Object.keys(L.equip)) {
@@ -57590,7 +57633,8 @@ function onPlayerDeath(by) {
     if (bless) L.bless = [];
     inv.changed(); updateGear();
   }
-  const {x,y,z} = ctrl.pos, facing=ctrl.facing;
+  // L48: out of lava your body ends up at the edge, where you can reach it
+  const {x,y,z} = lavaEdge(world, areaKey, ctrl.pos, (P) => hazardAt(P)?.kind === 'lava') || ctrl.pos, facing=ctrl.facing, area=areaKey;
   const lines = [`You were killed by ${killer.name}.${pvpLine}`];
   if (pen.protectedLevel) lines.push(`Below level ${PROTECT_LEVEL} you lose nothing.`);
   else {
@@ -57600,37 +57644,38 @@ function onPlayerDeath(by) {
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
   // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
-  inv.L.bodyDue = { area: areaKey, x, y, z, facing, killer, lost };
+  inv.L.bodyDue = { area, x, y, z, facing, killer, lost, exp: pen.protectedLevel ? 0 : pen.exp, pack: lostPack, equip: lostEquip };
   if (inv.data.lastSpot) inv.data.lastSpot = { area: inv.data.lastSpot.area };   // and you get up at the start of the area, not where you fell
   inv.save();
   const due = inv.L;
   deathTimer = setTimeout(async () => {
     // your body stays where you fell, with what you dropped in it; you get up somewhere safe
     delete due.bodyDue;
-    await makePlayerCorpse(x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
+    await makePlayerCorpse(area, x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
     inv.save();
     const at = SPAWN;
     const S = safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
     ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
     getUp();
-    if (!pen.protectedLevel) setTimeout(() => hud.toast(wakeUpLosses(lostPack, lostEquip, areaKey), 10), 1200);
+    health.safeUntil = performance.now() / 1000 + CLEAR_SECS + SAFE_SECS;
+    if (!pen.protectedLevel) setTimeout(() => hud.toast(wakeUpLosses(lostPack, lostEquip, areaKey, area), 10), 1200);
   }, DEATH_SECS * 1000);
 }
 // v0.7.293 (Tim, L: "when you die, it needs to tell you what you lost when you spawn back in/ wake up in the temple. it doesnt say
 // every time in your bag/backpack it just says you lost your backpack. if you lost an armor piece or anything else on your
 // equipment list it will tell you and say to hurry back to your body to retrieve your stuff"): said when you get up
-function wakeUpLosses(pack, equip, area) {
+function wakeUpLosses(pack, equip, area, fell = area) {
   const where = area === 'rookgaard' || area === 'mainland' ? 'You wake up in the temple.' : 'You wake up.';
   const things = [];
   if (pack) {
     const extra = [pack.things ? `${pack.things} thing${pack.things > 1 ? 's' : ''}` : '', pack.gold ? `${pack.gold} gold` : ''].filter(Boolean).join(' and ');
-    things.push(`your ${pack.pack ? (itemById(pack.pack) || { name: 'backpack' }).name : 'backpack'}${extra ? ` and everything in it (${extra})` : ''}`);
+    things.push(pack.pack ? `your ${(itemById(pack.pack) || { name: 'backpack' }).name}${extra ? ` and everything in it (${extra})` : ''}` : `everything you carried (${extra})`);   // L48: no backpack on, none lost
   }
   for (const id of equip) { const it = itemById(id); things.push(it ? (/^(a|an|the) /i.test(it.name) ? it.name : `your ${it.name}`) : 'a piece of your equipment'); }
   if (!things.length) return `${where} You kept all your things.`;
   const list = things.length === 1 ? things[0] : things.slice(0, -1).join(', ') + ' and ' + things[things.length - 1];
   if (ONLINE) return `${where} You lost ${list}. Hurry back to where you fell: ${things.length > 1 || pack ? 'they lie' : 'it lies'} on the ground, and anyone can take ${things.length > 1 || pack ? 'them' : 'it'}.`;
-  return `${where} You lost ${list}. Hurry back to your body to get ${things.length > 1 || pack ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
+  return `${where} You lost ${list}. Hurry back to your body${fell === area ? '' : ` (it lies where you fell: ${AREAS[fell].name})`} to get ${things.length > 1 || pack ? 'them' : 'it'} back: it rots in ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes.`;
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
@@ -57638,14 +57683,15 @@ function getUp() {
   health.stunUntil = performance.now() / 1000 + 2.2;
   deathScreen(false); updateGear();
 }
-const aName = (n) => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n.toLowerCase();
+const aName = (n) => (/^(an?|the) /i.test(n) ? '' : /^[aeiou]/i.test(n) ? 'an ' : 'a ') + n.toLowerCase();
 const CORPSE_TYPE = { knight: 'Adventurer Knight', paladin: 'Adventurer Ranger', sorcerer: 'Adventurer Sorcerer', druid: 'Adventurer Druid', monk: 'Adventurer Monk', necromancer: 'Necromancer' };
-async function makePlayerCorpse(x, y, z, facing, killer, loot) {
-  const type = CORPSE_TYPE[state.outfit] || 'Adventurer Knight';
+async function makePlayerCorpse(area, x, y, z, facing, killer, loot) {
+  const type = CORPSE_TYPE[state.outfit] || 'Adventurer Knight', info = { victimId: 'me', victim: playerName(), killerId: killer.id, killer: killer.name, own: true };
+  if (area !== corpses.area) return corpses.leave(area, type, x, y, z, facing, info, loot);   // L48: you were pulled up from under the sea meanwhile
   const r = await corpses.spawnBody(type, x, y, z, facing);
   r.dead = true; r.hp = 0; r.deadT = 0; r.rollDir = 1; r.loot = loot; r.persistent = true;
   if (r.model && r.actions.die) creatures._play(r, 'die', 0.05, true); else r.procDie = !r.fallbackRemains;
-  corpses.adopt(r, { victimId: 'me', victim: playerName(), killerId: killer.id, killer: killer.name, own: true });
+  corpses.adopt(r, info);
 }
 
 // ---- protection zones: marked players (white or red eyes) can't get in, and wanted ones are put outside
@@ -61660,7 +61706,7 @@ function rollLoot(c) {
 function lootable() {
   const list = [];
   for (const c of creatures.list) {
-    if (!c.dead || !c.loot || !c.loot.some((l) => lootWanted(l.id))) continue;   // v0.7.320: smart looting: only what you'd take
+    if (!c.dead || !c.loot || !c.loot.some((l) => lootFrom(c, l.id))) continue;   // v0.7.320: smart looting: only what you'd take
     if (Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.3) < LOOT_RANGE && Math.abs(c.y - ctrl.pos.y) < 1.8 && !world.wallBetween(ctrl.pos, c)) list.push(c);
   }
   return list;
@@ -61671,14 +61717,18 @@ function lootAll() {
   let gold = 0, full = false, skipped = 0;
   const got = new Map();
   for (const c of bodies) {
-    const left = [];
+    const left = [], own = corpses.ofCreature(c)?.rec.own;
+    // L48: your own backpack first, back on your back, so there is room for the rest
+    const pack = own && !inv.L.equip.pack ? c.loot.find((l) => l.pack) || c.loot.findLast((l) => itemById(l.id)?.slot === 'pack') : null;
+    if (pack) { inv.L.equip.pack = pack.id; inv.changed(); updateGear(); got.set(pack.id, 1); c.loot = c.loot.filter((l) => l !== pack); }
     for (const l of c.loot) {
-      if (!lootWanted(l.id)) { left.push(l); skipped++; continue; }   // v0.7.320: smart looting leaves it in the body
+      if (!lootFrom(c, l.id)) { left.push(l); skipped++; continue; }   // v0.7.320: smart looting leaves it in the body
       // v0.7.140: coins go in the backpack like any item (100 to a slot); the "+N gold" shows what they're worth
       if (inv.give(l.id, l.n)) { if (isCoin(l.id)) gold += l.n * COIN_VALUE[l.id]; got.set(l.id, (got.get(l.id) || 0) + l.n); }
       else { left.push(l); full = true; }
     }
     c.loot = left;
+    if (own) corpses.save();
     spellFx.burst(new THREE.Vector3(c.x, c.y + 0.2, c.z), 'holy', 8, 0.4);
   }
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
@@ -61698,7 +61748,7 @@ function updateLoot(dt) {
   if (glintT <= 0) regrowPlants();
   if (glintT <= 0) {
     glintT = 0.7;
-    for (const c of creatures.list) if (c.dead && c.loot && c.loot.some((l) => lootWanted(l.id)) && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 25)
+    for (const c of creatures.list) if (c.dead && c.loot && c.loot.some((l) => lootFrom(c, l.id)) && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 25)
       spellFx.spark({ x: c.x + (Math.random() - 0.5) * c.radius, y: c.y + 0.25, z: c.z + (Math.random() - 0.5) * c.radius }, 0xffd34a, { size: 0.035, vel: [0, 0.6, 0], life: 0.5 });
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
@@ -64103,7 +64153,7 @@ function updateHazards(dt) {
       hazards.lavaAt = t + 0.25;
       if (t - hazards.warned > 3) { hazards.warned = t; hud.toast('LAVA!', 0.8); }
       spellFx.burst(chestPos(0.4), 'fire', 12, 0.5);
-      hurt(Math.ceil(health.max * 0.34), null, { noShield: true });
+      hurt(Math.ceil(health.max * 0.34), null, { noShield: true, what: 'lava' });
     }
   }
   return h;
