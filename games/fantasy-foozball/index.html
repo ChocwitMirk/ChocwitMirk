@@ -3661,7 +3661,7 @@ const NET={peer:null,conn:null,role:null,rtt:0,timer:0,onData:null,match:false,w
   hostVer:null,hostOld:false,hiT:0,gOver:false,rin:Array.from({length:8},()=>blankIn()),gdevs:Array(8).fill('pad'),gStart:false,fromGuest:false,
   lastF:0,lastUi:0,lastSt:'',lastIn:'',lastInT:0,urls:{},rsrc:null,rgain:null,full:false};
 NET.rin.forEach((o,i)=>o.dev='net'+i);
-const GAME_VER='2026.12.15k';
+const GAME_VER='2026.12.24';
 const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[Math.random()*CODE_CH.length|0];return c;};
 const onSay=t=>{$('onStat').textContent=t;};
@@ -4237,7 +4237,7 @@ function landHit(f,o,m,juggle){
   f.combo=reeling&&f.comboT>0?f.combo+1:1;f.comboT=0.9;
   let dmg=m.dmg*(counter?1.2:1)*Math.max(0.5,1-0.09*(f.combo-1));
   o.hp-=dmg;o.act=null;o.cmb=null;o.bq.length=0;o.block=false;o.running=false;o.crouch=m.kd?false:o.crouch;
-  o.stun=Math.max(o.stun*0.5,m.stun);o.rx=m.rx||'head';o.rxT=0;o.p.squash=0.55;o.streak=0;
+  o.stun=Math.max(o.stun*0.5,m.stun);o.rx=m.rx||'head';o.rxT=0;o.rxH=heavy?1.3:(m.dmg>=9?1.12:1);o.rxS=Math.random()<0.5?-1:1;o.p.squash=0.55;o.streak=0;
   if(juggle){o.vy=Math.max(o.vy,Math.max(3,6.5-1.6*o.juggle));o.vx=f.face*Math.max(1.6,m.kb*0.45);o.juggle++;o.down=9;}
   else if(m.launch){o.vy=m.launch;o.vx=f.face*m.kb;o.air=true;o.down=9;o.juggle=1;o.rx='launch';}
   else if(m.kd){o.vy=m.rx==='trip'?3.2:4.5;o.vx=f.face*m.kb;o.air=true;o.down=9;o.juggle=1;}
@@ -4350,6 +4350,9 @@ const legH=(th,kn)=>0.31*(Math.cos(th)+Math.cos(th+kn));
 function brawlAnim(f,rdt){
   const p=f.p,P=p.parts,rig=P.rig,m=p.mesh;if(p.state==='ko')return;
   rdt=rdt||1/60;
+  // yaw outermost: a spinning kick keeps leaning the way the body faces instead of tipping backwards halfway round
+  if(rig.rotation.order!=='YXZ')rig.rotation.order='YXZ';
+  f.rxT=(f.rxT||0)+rdt;
   p.pos.set(f.x,f.y,brawl.cz);m.position.copy(p.pos);m.rotation.y=f.face>0?Math.PI/2:-Math.PI/2;m.scale.setScalar(p.S.scale);p.fx.disc.visible=false;
   const S=FSTANCE[p.cls]||FSTANCE.knight,ti=T*S.bf+p.id,br=Math.sin(ti);
   const tg={y:null,bob:br*S.bob+(S.hop?Math.abs(Math.sin(ti))*0.06:0),rx:S.rx+br*0.02,ry:0,rz:Math.sin(T*S.bf*0.5+p.id)*S.sway,
@@ -4379,11 +4382,11 @@ function brawlAnim(f,rdt){
       case 'hp':punch('R',-1.2,-1.66,-0.08);tg.ry=L(0.15,-0.55,ext);tg.rx=S.rx*0.5+0.08*ext;tg.kL+=0.15*ext;tg.fz=0.24*ext;tg.hd=[0.1*ext,0,0];break;
       case 'lp':punch('R',-1.0,-1.35,-0.05);tg.ry=L(0.12,-0.4,ext);tg.rx=0.22;tg.kL+=0.2;tg.kR+=0.2;tg.fz=0.16*ext;break;
       case 'hs':tg.rx=L(0.05,0.62,ext);tg.hd=[L(0,0.45,ext),0,0];tg.aL=[-0.9,0,0.6];tg.aR=[-0.9,0,-0.6];tg.eL=tg.eR=-1.7;break;
-      case 'hk':kick(-1.5,-2.45,2.1);tg.lL=[0.2,0,-0.08];tg.kL=0.15;tg.rx=L(0.05,-0.38,ext);tg.aL=[-1.2,0,0.45];tg.eL=-1.7;tg.aR=[0.45,0,-0.45];tg.eR=-0.4;break;
+      case 'hk':kick(-1.6,-2.75,2.2);tg.lL=[0.25,0,-0.08];tg.kL=0.2;tg.rx=L(0.05,-0.55,ext);tg.fz=-0.1*ext;tg.aL=[-1.2,0,0.45];tg.eL=-1.7;tg.aR=[L(0.1,0.6,ext),0,0.4];tg.eR=-0.4;break;
       case 'lk':kick(-0.9,-1.4,1.7);tg.lL=[0.15,0,-0.08];tg.kL=0.4;tg.rx=L(0.08,-0.12,ext);break;
       case 'knee':tg.lR=[L(-0.6,-1.65,ext),0,0];tg.kR=L(1.2,2.3,ext);tg.rx=L(0.1,0.38,ext);tg.fz=0.18*ext;tg.aL=[-1.3,0,0.25];tg.aR=[-1.3,0,-0.25];tg.eL=tg.eR=-0.9;break;
       case 'bhk':tg.ry=-Math.PI*2*clamp(ph(t,M.s*0.4,M.s+M.a),0,1);kick(-1.0,-1.95,1.6);tg.lL=[0.1,0,-0.08];tg.kL=0.25;tg.rx=L(0.05,-0.42,ext);
-        tg.aL=[-0.8,0,0.9];tg.aR=[-0.8,0,-0.9];tg.eL=tg.eR=-0.5;snap=true;break;
+        tg.aL=[-0.6,0,-1.0];tg.aR=[-0.6,0,1.0];tg.eL=tg.eR=-0.5;snap=true;break;
       case 'blk':crouchPose();tg.y=0.52;tg.rx=0.38;tg.ry=-Math.PI*clamp(ph(t,M.s*0.3,M.s+M.a),0,1);tg.lR=[L(-0.8,-1.6,ext),0,L(0,0.3,ext)];tg.kR=L(1.4,0.05,ext);
         tg.aL=[-0.3,0,0.5];tg.aR=[-0.3,0,-0.5];tg.eL=tg.eR=-0.3;snap=true;break;
       case 'dhp':if(up){crouchPose();tg.aR=[-0.35,0,-0.1];tg.eR=L(S.eR,-2.3,wu);tg.rx=0.38;}
@@ -4418,11 +4421,20 @@ function brawlAnim(f,rdt){
   else if(f.down>0||(brawl.phase==='ko'&&brawl.winner&&f!==brawl.winner)){
     if(!g){tg.rx=(f.rx==='launch'?-1.2-f.vy*0.08:-0.9-f.vy*0.04);tg.aL=[-2.8,0,-0.7];tg.aR=[-2.8,0,0.7];tg.eL=-0.45;tg.eR=-0.25;tg.lL=[-0.5,0,-0.3];tg.lR=[0.2,0,0.3];tg.kL=0.9;tg.kR=0.35;tg.y=0.9;}
     else{tg.rx=-1.48;tg.y=0.42;tg.aL=[-2.6,0,-0.6];tg.aR=[-2.6,0,0.6];tg.eL=-0.5;tg.eR=-0.2;tg.lL=[-0.6,0,-0.2];tg.kL=1.3;tg.lR=[-0.15,0,0.2];tg.kR=0.2;}}
-  else if(f.getup>0){const u=1-f.getup/0.32;tg.rx=lerp(-1.48,0.08,u);tg.y=lerp(0.42,0.92,u);tg.aL=[-1.2,0,0.3];tg.aR=[-1.2,0,-0.3];tg.eL=tg.eR=-0.8;
-    tg.lL=[L(-1.2,S.lL,u),0,-0.1];tg.kL=L(1.9,S.kL,u);tg.lR=[L(-0.3,S.lR,u),0,0.1];tg.kR=L(0.9,S.kR,u);}
-  else if(f.stun>0&&!f.act){const k=Math.min(1,f.stun/0.3);
-    if(f.rx==='gut'){tg.fz=-0.18*k;tg.rx=0.62*k;tg.hd=[0.3*k,0,0];tg.aL=[-0.55,0,0.45];tg.aR=[-0.55,0,-0.45];tg.eL=tg.eR=-1.5;tg.kL+=0.35*k;tg.kR+=0.35*k;}
-    else{tg.fz=-0.22*k;tg.rx=-0.48*k;tg.hd=[-0.45*k,0,0];tg.aL=[-0.4,0,-0.7];tg.aR=[-0.3,0,0.7];tg.eL=tg.eR=-0.3;tg.kL+=0.2*k;tg.kR+=0.1*k;tg.rz=Math.sin(T*30)*0.05;}}
+  else if(f.getup>0){const u=1-f.getup/0.32;
+    if(u<0.5){// sit up and tuck onto one knee, a hand pushing off the floor
+      const v=u/0.5;tg.rx=L(-1.48,0.3,v);tg.y=L(0.42,0.72,v);tg.lL=[L(-0.6,-1.5,v),0,-0.1];tg.kL=L(1.3,1.7,v);tg.lR=[L(-0.15,0.35,v),0,0.1];tg.kR=L(0.2,2.2,v);
+      tg.aL=[L(-2.6,-1.0,v),0,0.3];tg.aR=[L(-2.6,0.35,v),0,-0.35];tg.eL=-1.0;tg.eR=L(-0.2,-0.1,v);tg.hd=[0.2*v,0,0];}
+    else{// drive up off the front foot back into the guard
+      const v=(u-0.5)/0.5,e=v*v*(3-2*v);tg.rx=L(0.3,S.rx,e);tg.lL=[L(-1.5,S.lL,e),0,-0.1];tg.kL=L(1.7,S.kL,e);tg.lR=[L(0.35,S.lR,e),0,0.1];tg.kR=L(2.2,S.kR,e);
+      tg.aL=[L(-1.0,S.aL[0],e),0,0.3];tg.aR=[L(0.35,S.aR[0],e),0,-0.3];tg.eL=L(-1.0,S.eL,e);tg.eR=L(-0.1,S.eR,e);}
+    snap=u<0.12;}
+  else if(f.stun>0&&!f.act){const k=Math.min(1,f.stun/0.3),H=f.rxH||1,sd=f.rxS||1;if(f.rxT<0.07)snap=true;
+    if(f.rx==='gut'){// doubles over, both hands to the belly
+      tg.fz=-0.2*k*H;tg.rx=Math.min(0.8,0.62*k*H);tg.hd=[0.32*k,0,0];tg.aL=[-0.8,0,0.3];tg.aR=[-0.8,0,-0.3];tg.eL=tg.eR=-1.95;tg.kL+=0.4*k;tg.kR+=0.4*k;tg.lL[0]+=0.12*k;}
+    else{// head snaps back and to one side, arms fly out, back foot catches the weight
+      tg.fz=-0.24*k*H;tg.rx=-0.5*k*H;tg.ry=0.28*sd*k;tg.rz=0.1*sd*k+Math.sin(T*30)*0.04*k;tg.hd=[-0.5*k,0.35*sd*k,0.22*sd*k];
+      tg.aL=[-0.5,0,-0.75*H];tg.aR=[-0.4,0,0.75*H];tg.eL=tg.eR=-0.35;tg.kL+=0.25*k;tg.kR+=0.12*k;tg.lR[0]+=0.25*k;}}
   // K.O. winner: each class celebrates its own way
   if(brawl.phase==='ko'&&brawl.winner===f){const w=Math.sin(T*10);tg.rx=0;tg.ry=0;tg.hd=[0,0,0];tg.lL=[-0.2,0,-0.1];tg.kL=0.15;tg.lR=[0.15,0,0.1];tg.kR=0.1;tg.bob=0;
     switch(p.cls){
@@ -4445,10 +4457,35 @@ function brawlAnim(f,rdt){
   rig.rotation.x+=(tg.rx-rig.rotation.x)*k;rig.rotation.z+=(tg.rz-rig.rotation.z)*k;rig.position.y+=(tg.y-rig.position.y)*k;rig.position.z+=(tg.fz-rig.position.z)*k;
   lr(P.armL,tg.aL);lr(P.armR,tg.aR);lr(P.legL,tg.lL);lr(P.legR,tg.lR);if(P.head)lr(P.head,tg.hd);
   lj(P.foreL,tg.eL);lj(P.foreR,tg.eR);lj(P.shinL,tg.kL);lj(P.shinR,tg.kR);
+  strikeFx(f);
   p.fx.shield.visible=f.block;if(f.block)p.fx.shield.scale.setScalar(f.crouch?0.7:1);
   p.fx.stars.visible=(f.stun>0.25&&!f.act)||(f.down>0.3&&grounded(f));if(p.fx.stars.visible)p.fx.stars.rotation.y+=0.15;p.fx.fire.visible=false;
   const sq=p.squash=Math.max(0,p.squash-0.05);rig.scale.set(1+sq*0.3,1-sq*0.38,1+sq*0.3);
 }
+// strikes: the hitting limb stretches a touch on contact and leaves a short swoosh, so a white boot on a white knight still reads
+const SFX_KICK={hk:1,lk:1,bhk:1,blk:1,dhk:1,dlk:1,fk:1},SFX_PUNCH={hp:1,lp:1,dlp:1,dhp:1,ap:1},_stT=new THREE.Vector3(),_stR=new THREE.Vector3(),TRAIL_N=8;
+function strikeFx(f){
+  const p=f.p,P=p.parts,M=f.mv,a=f.act,kick=!!SFX_KICK[a];
+  const live=!!(a&&M&&(kick||SFX_PUNCH[a])&&f.actT>=M.s*0.45&&f.actT<M.s+M.a+M.r*0.3&&f.stun<=0);
+  const limb=live?P[(kick?'leg':'arm')+(f.nearR===false?'L':'R')]:null,hit=live&&f.actT>=M.s&&f.actT<M.s+M.a;
+  for(const k of ['armL','armR','legL','legR']){const o=P[k];if(!o)continue;const b=P.orig&&P.orig[k]?P.orig[k].scale.y:1,w=o===limb?b*(hit?1.12:1.04):b;o.scale.y+=(w-o.scale.y)*0.5;}
+  let tr=f.trail;
+  if(!tr){const g=new THREE.BufferGeometry(),N=TRAIL_N;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*6),3));
+    const idx=[];for(let i=0;i<N-1;i++){const q=i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2);}g.setIndex(idx);
+    const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,side:THREE.DoubleSide,fog:false}));
+    mesh.frustumCulled=false;mesh.renderOrder=6;mesh.visible=false;scene.add(mesh);
+    tr=f.trail={mesh,pts:[],pool:[]};for(let i=0;i<N+1;i++)tr.pool.push([new THREE.Vector3(),new THREE.Vector3()]);}
+  const pts=tr.pts;
+  if(limb&&limb.userData.lo){p.mesh.updateMatrixWorld(true);const lo=limb.userData.lo,jy=limb.userData.jy;
+    _stT.set(0,jy*(kick?1.0:0.92),0);lo.localToWorld(_stT);_stR.set(0,jy*0.05,0);lo.localToWorld(_stR);
+    const last=pts[pts.length-1];
+    if(!last||last[0].distanceToSquared(_stT)>0.0004){const e=pts.length>=TRAIL_N?pts.shift():tr.pool.find(q=>!pts.includes(q));e[0].copy(_stT);e[1].copy(_stR);pts.push(e);}}
+  else if(pts.length)pts.shift();
+  const n=pts.length;tr.mesh.visible=n>=2;if(n<2)return;
+  const pa=tr.mesh.geometry.attributes.position,ca=tr.mesh.geometry.attributes.color;
+  for(let i=0;i<TRAIL_N;i++){const q=pts[Math.min(i,n-1)],al=i<n?Math.pow((i+1)/n,1.3):0;
+    pa.setXYZ(i*2,q[0].x,q[0].y,q[0].z);pa.setXYZ(i*2+1,q[1].x,q[1].y,q[1].z);ca.setXYZ(i*2,al,al*0.95,al*0.8);ca.setXYZ(i*2+1,al*0.45,al*0.43,al*0.36);}
+  pa.needsUpdate=true;ca.needsUpdate=true;}
 function updateBrawl(dt,rdt){
   const B=brawl;const fs=[B.a,B.b];
   if(B.stop>0){B.stop-=rdt;if(B.phase==='fight')for(const f of fs)if(isHumanTeam(f.p.team)){IN=fightIn(f.p);const I=humanFightInput(f);IN=INALL;for(const b of ['hp','lp','hk','lk'])if(I[b]){if(f.bq.length<3)f.bq.push({b,D:{...I},t:0.32});break;}}
@@ -4542,7 +4579,8 @@ function endBrawl(){
   fightTags.forEach(sp=>sp.visible=false);for(const i of [0,1]){const c=$('bcm'+i);if(c)c.classList.remove('on');}
   const B=brawl,w=B.winner.p;brawl=null;if(B.arena)scene.remove(B.arena);scene.fog.near=fogSave.near;scene.fog.far=fogSave.far;torchGlows.forEach(g=>g.visible=true);fire('brawl',{winnerTeam:w.team,interceptTeam:B.icpTeam});$('brawl').hidden=true;
   if(!game.attract){$('scorebug').hidden=false;showCards(true);showHint(true);}
-  for(const f of [B.a,B.b]){f.p.parts.rig.rotation.set(0,0,0);f.p.parts.rig.position.y=1;f.p.vel.set(0,0,0);f.p.fx.shield.visible=false;f.p.fx.shield.scale.setScalar(1);f.p.fx.stars.visible=false;}
+  for(const f of [B.a,B.b]){f.p.parts.rig.rotation.set(0,0,0);f.p.parts.rig.rotation.order='XYZ';if(f.trail){scene.remove(f.trail.mesh);f.trail.mesh.geometry.dispose();f.trail.mesh.material.dispose();f.trail=null;}
+    for(const k of ['armL','armR','legL','legR']){const o=f.p.parts[k],or=f.p.parts.orig&&f.p.parts.orig[k];if(o&&or)o.scale.y=or.scale.y;}f.p.parts.rig.position.y=1;f.p.vel.set(0,0,0);f.p.fx.shield.visible=false;f.p.fx.shield.scale.setScalar(1);f.p.fx.stars.visible=false;}
   for(const p of players)p.fx.disc.visible=true;camera.fov=camera.aspect<1?70:52;camera.updateProjectionMatrix();
   if(B.proj){for(const pr of B.proj)scene.remove(pr.mesh);B.proj.length=0;}
   for(const f of [B.a,B.b]){if(f.weapon&&f.weapon!==f.p.parts.club){f.weapon.parent&&f.weapon.parent.remove(f.weapon);}if(f.p.parts.club)f.p.parts.club.visible=true;}
