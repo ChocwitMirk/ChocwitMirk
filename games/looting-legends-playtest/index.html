@@ -7655,6 +7655,7 @@ const yesNo = (topic) => [
   { keywords: ['yes'], action: 'info', topic: topic + '-yes', text: '', children: [] },
   { keywords: ['no'], action: 'say', reset: true, text: 'Another time, then.', children: [] },
 ];
+NPCS.Cipfried.answerOnlyWhenAsked = true;   // Yes and No come with his questions
 NPCS.Cipfried.keywords.unshift(
   TOOL_TOPIC('enchant', ['enchant tool', 'enchant', 'bless tool', 'enchantment'], 'tool-bless'),
   TOOL_TOPIC('salvage', ['salvage'], 'tool-salvage'),
@@ -10723,7 +10724,7 @@ const DEFAULT_BINDINGS = {
   heavy: ['Mouse1', 'KeyH'],
   wheel: ['Tab'],
   // v0.7.158: pings (tag what you aim at for your party) and the callout wheel (hold)
-  ping: ['KeyP', 'Mouse3', 'Mouse4'], emote: ['KeyJ'],   // 2026-12-08: Mouse3 = the thumb button most mice call "mouse 4" (browser Back)
+  ping: ['KeyP', 'Mouse4'], emote: ['KeyJ'],   // Mouse3, the back thumb button, is the dodge roll
   // v0.7.69 (owner): turn the camera from the keyboard too
   lookLeft: ['Comma'], lookRight: ['Period'], lookUp: ['PageUp'], lookDown: ['PageDown'],
   hot1: ['Digit1'], hot2: ['Digit2'], hot3: ['Digit3'], hot4: ['Digit4'],
@@ -11573,7 +11574,7 @@ const DEFAULTS = {
   rtCastsSpells: false,    // v0.7.346: Sorcerers and Druids: the attack button (RT) casts the attack spell instead of punching
   southpaw: false,
   padLayout: 'standard',    // 'standard' (X light, Y heavy, D-pad hotkeys) or 'classic' (the original)
-  layoutV: 5,
+  layoutV: 6,
   dayNight: false,         // day and night cycle
   dayMinutes: 12,          // real minutes for a whole day
   dayCycle: true,          // v0.7.25: the game's day: 3 real hours (2 h day, 15 min dusk, 30 min night, 15 min dawn)
@@ -11622,6 +11623,16 @@ class Settings {
             b.walk = (b.walk || []).filter((c) => c !== 'KeyC');
             const cTaken = Object.entries(b).some(([a, v]) => a !== 'block' && !/^build/.test(a) && (v || []).includes('KeyC'));
             b.block = cTaken ? [] : ['KeyC'];
+          }
+        }
+        // layout v6: the back thumb button was both the dodge roll and Ping. Ping lets go of it where something else has it,
+        // and takes the other thumb button if that is free
+        if (!(saved.layoutV >= 6)) {
+          this.data.layoutV = 6;
+          const b = this.data.bindings, taken = (k) => Object.entries(b).some(([a, v]) => a !== 'ping' && (v || []).includes(k));
+          if ((b.ping || []).includes('Mouse3') && taken('Mouse3')) {
+            b.ping = b.ping.filter((c) => c !== 'Mouse3');
+            if (!b.ping.includes('Mouse4') && !taken('Mouse4')) b.ping.push('Mouse4');
           }
         }
       }
@@ -41459,6 +41470,14 @@ function findStandSpot(world, x, z, opts = {}) {
   return { x, y: h > -1e3 ? h : 0, z, moved: false, fallback: true };
 }
 
+/** Back where you were when the page was closed: that very spot, under a roof or in a cave too, or right next to it. null when
+ *  nobody can stand there any more. */
+function resumeSpot(world, at, area) {
+  const inCave = !!(world.caves && world.caves.inBox(at.x, at.z, 0.5) && world.caves.under(at.x, at.y + 0.6, at.z));
+  const s = findStandSpot(world, at.x, at.z, { y: at.y + 0.2, area, keepY: true, allowRoof: true, inCave, maxR: 3 });
+  return s.fallback || Math.abs(s.y - at.y) > 1.5 ? null : { x: s.x, y: s.y, z: s.z, facing: at.facing ?? 0 };
+}
+
 /** A point just outside a protection zone, on the side you came from. */
 function outsideZone(world, area, x, z, opts = {}) {
   const s = inSafeZone(area, x, z);
@@ -41468,7 +41487,7 @@ function outsideZone(world, area, x, z, opts = {}) {
   return findStandSpot(world, s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, { ...opts, area, notSafe: true, maxR: 40 });
 }
 
-return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
+return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get resumeSpot() { return resumeSpot; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
 // ===== app/game/map-spawns.js
@@ -44315,7 +44334,7 @@ class Menu {
         ], 'Left thumb walks. Tap Run to run; it turns off when you let go of the stick. Drag on the right side to look.'),
         this.group('Movement', [
           this.toggle('s-st', 'Run is a toggle (press once)', () => S.sprintToggle, (v) => { S.sprintToggle = v; save(); }),
-        ], 'You walk by default. Hold Shift (keyboard), click L3 (controller) or tap Run (touch) to run. C or Caps Lock turns always-run on or off.'),
+        ], 'You walk by default. Hold Shift (keyboard), click L3 (controller) or tap Run (touch) to run. Caps Lock turns always-run on or off.'),
         this.group('Reset', [this.button('s-reset', 'Reset all settings (keeps key bindings)', () => { settings.reset(); this.render(); })]),
       ];
     }
@@ -44430,7 +44449,7 @@ class Menu {
     }
 
     if (this.tab === 'pad') {
-      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'dpadSocial').map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : a === 'dodge' ? 'Dodge roll (tap) · block with a shield or two-hander (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
+      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'healWheel' && a !== 'dpadSocial').map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : a === 'dodge' ? 'Dodge roll (tap) · block with a shield or two-hander (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
       parts = [
         this.group('Look stick', [
           this.slider('p-ls', 'Look speed', 90, 420, 5, () => S.padLookSens, (v) => { S.padLookSens = v; save(); }, '°/s'),
@@ -48816,7 +48835,7 @@ const { convertCmworld } = __M["app/sim/cmworld.js"];
 const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
-const { findStandSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
+const { findStandSpot, resumeSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
 const { mapSpawnList, caveSpawnBlocked, spreads, spreadSpot: spreadSpotOf } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
@@ -51916,7 +51935,7 @@ async function switchArea(key, at = null, again = false) {
   ctrl.world = world; rig.world = world;
   // arriving somewhere in particular (off a ship): stand on whatever is there, else the area's spawn
   // never inside a building, a wall or a roof: the nearest clear outdoor spot to where you should arrive
-  const S = safeSpawn(at || SPAWN);
+  const S = (at && at.resume && resumeSpot(world, at, key)) || safeSpawn(at || SPAWN);
   ctrl.reset(S, S.facing); prev = ctrl.snapshot();
   rig.yaw = S.facing; rig.pivotInit = false;
   if (key === 'arena') zmatch.start();
@@ -54484,7 +54503,7 @@ function toolTalk(k) {
     if (bless) {
       const can = owned.filter((x) => FT.blessable(x) && !FT.toolState(L, x).b.length);
       if (!can.length) return { text: 'All your tools are enchanted already, and an enchantment can never be redone. Salvage one if you want to start again.' };
-      return { text: `With an Orb of Enchantment I can give a tool one or two magical attributes, each from Common to Legendary. It can never be changed after. You have ${bagCount(FT.ORB)} orb${bagCount(FT.ORB) === 1 ? '' : 's'}. Which tool? ${can.map((x) => FT.toolName(L, x)).join(', ')}.`, ask: true };
+      return { text: `With an Orb of Enchantment I can give a tool one or two magical attributes, each from Common to Legendary. It can't be changed after, only salvaged: you keep the tool and get ${FT.DUST_FROM_SALVAGE} magical dust. You have ${bagCount(FT.ORB)} orb${bagCount(FT.ORB) === 1 ? '' : 's'}. Which tool? ${can.map((x) => FT.toolName(L, x)).join(', ')}.`, ask: true };
     }
     if (salvage) {
       const can = owned.filter((x) => FT.toolState(L, x).b.length);
@@ -54500,7 +54519,7 @@ function toolTalk(k) {
   if (bless) {
     if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
     if (s.b.length) return { text: `Your ${name} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
-    if (!yes) return { text: `Enchant your ${name} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed.`, ask: true };
+    if (!yes) return { text: `Enchant your ${name} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed, only salvaged for magical dust.`, ask: true };
     if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. They are earned, not sold; I can also swap one for ${FT.DUST_PER_ORB} magical dust.` };
     takeN(FT.ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
@@ -56567,7 +56586,9 @@ function onPlayerDeath(by) {
   hud.toast(lines.join(' '), 8);
   deathScreen(true);
   // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
-  inv.L.bodyDue = { area: areaKey, x, y, z, facing, killer, lost }; inv.save();
+  inv.L.bodyDue = { area: areaKey, x, y, z, facing, killer, lost };
+  if (inv.data.lastSpot) inv.data.lastSpot = { area: inv.data.lastSpot.area };   // and you get up at the start of the area, not where you fell
+  inv.save();
   const due = inv.L;
   deathTimer = setTimeout(async () => {
     // your body stays where you fell, with what you dropped in it; you get up somewhere safe
@@ -63243,20 +63264,36 @@ try { window.__lab.camLab = {
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
-// (saved every few seconds; the arena and the developer window's places don't count)
+// (saved every few seconds and when the page closes; the arena and the developer window's places don't count). Closing the page
+// is no way out of a fight: your health and mana are kept as well
 function homeArea() { const a = inv.data.lastSpot && inv.data.lastSpot.area; return inv.data.leftTutorial ? (a === 'newisland' ? 'newisland' : 'lootalulu') : 'island'; }
-setInterval(() => {
-  if (!inv.data.leftTutorial || !hud.started || health.dead || tride || seat || voyage || areaLoading) return;
-  if (areaKey !== 'lootalulu' && areaKey !== 'newisland') return;
-  inv.data.lastSpot = { area: areaKey, x: +ctrl.pos.x.toFixed(2), y: +ctrl.pos.y.toFixed(2), z: +ctrl.pos.z.toFixed(2), facing: +ctrl.facing.toFixed(3) };
+let resumed = false;   // the spot below is only written once you're back on it
+function saveSpot() {
+  if (ONLINE || !resumed || !hud.started || health.dead || tride || seat || voyage || areaLoading) return;
+  const at = (inv.data.leftTutorial ? ['lootalulu', 'newisland'] : ['island']).includes(areaKey);
+  if (!at && areaKey !== 'underwater') return;
+  const f = (v, n = 2) => +v.toFixed(n), P = ctrl.pos;
+  const spot = at ? { area: areaKey, x: f(P.x), y: f(P.y), z: f(P.z), facing: f(ctrl.facing, 3) } : inv.data.lastSpot || { area: 'island' };   // under the sea: you wake up where you dived
+  inv.data.lastSpot = { ...spot, cls: inv.current, hp: Math.ceil(health.hp), mana: Math.floor(magic.mana) };
   inv.save();
-}, 5000);
+}
+async function resumeWhereYouWere() {
+  const L = inv.data.lastSpot || {}, key = homeArea(), at = L.area === key && Number.isFinite(L.x) ? { x: L.x, y: L.y, z: L.z, facing: L.facing, resume: true } : null;
+  try { if (key === 'island') { await prepareArea(key); if (areaKey !== key) return; } await switchArea(key, at, key === 'island'); }
+  finally {
+    if (L.cls === inv.current && L.hp > 0 && !health.dead) { health.hp = Math.min(health.max, L.hp); magic.mana = Math.min(magic.max, Math.max(0, L.mana || 0)); }
+    resumed = true;
+  }
+}
+setInterval(saveSpot, 5000);
+window.addEventListener('pagehide', saveSpot);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (ONLINE) { /* v0.7.373: the server says where you are */ }
-else if (inv.data.leftTutorial && !location.hash) { const L_ = inv.data.lastSpot, k_ = homeArea(); switchArea(k_, L_ && L_.area === k_ ? safeSpawn({ x: L_.x, y: L_.y + 0.2, z: L_.z, facing: L_.facing }) : null); }
-else if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
+else if (inv.data.leftTutorial && !location.hash) resumeWhereYouWere();
+else if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard').finally(() => { resumed = true; });
 // the Home Island from the map replaces the stand-in as soon as it has loaded
-else if (areaKey === 'island') prepareArea('island').then(() => { if (areaKey === 'island') switchArea('island', null, true); }).catch((e) => console.warn('Home Island map', e));
+else if (areaKey === 'island') resumeWhereYouWere().catch((e) => console.warn('Home Island map', e));
 
 // ---------------------------------------------------------------- map import
 // A .cmworld from the map editor (Tibia map conversions) becomes a new area in the "Go to" list.

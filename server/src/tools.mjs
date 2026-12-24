@@ -35,7 +35,7 @@ export function toolTalk(ctx, session, topic) {
     if (what === 'bless') {
       const can = owned.filter((k) => FT.blessable(k) && !enchants(k).length), orbs = bagCount(inv, ORB);
       if (!can.length) return { text: 'All your tools are enchanted already, and an enchantment can never be redone. Salvage one if you want to start again.' };
-      return { text: `With an Orb of Enchantment I can give a tool one or two magical attributes, each from Common to Legendary. It can never be changed after. You have ${orbs} orb${orbs === 1 ? '' : 's'}. Which tool? ${list(can.map(name))}.`, ask: true };
+      return { text: `With an Orb of Enchantment I can give a tool one or two magical attributes, each from Common to Legendary. It can't be changed after, only salvaged: you keep the tool and get ${DUST_FROM_SALVAGE} magical dust. You have ${orbs} orb${orbs === 1 ? '' : 's'}. Which tool? ${list(can.map(name))}.`, ask: true };
     }
     if (what === 'salvage') {
       const can = owned.filter((k) => enchants(k).length);
@@ -52,7 +52,7 @@ export function toolTalk(ctx, session, topic) {
   if (what === 'bless') {
     if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
     if (s.b.length) return { text: `Your ${had} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
-    if (!yes) return { text: `Enchant your ${had} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed.`, ask: true };
+    if (!yes) return { text: `Enchant your ${had} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed, only salvaged for magical dust.`, ask: true };
     if (!bagCount(inv, ORB)) return { text: `You need an Orb of Enchantment in your bag. They are earned, not sold; I can also swap one for ${DUST_PER_ORB} magical dust.` };
     take(inv, ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
