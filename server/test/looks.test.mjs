@@ -57,3 +57,22 @@ test('trees and plants stand on the ground', () => {
     assert.deepEqual(hang, [], key);
   }
 });
+
+test('walls on a slope reach the ground all along (M3)', () => {
+  // kit walls are 2 m long and 3.54 m high, castle walls 4 m (asset definitions in the game page); scale and turn as placed
+  const SPEC = (id) => (/^kit\.wall(_[a-z]+)?\.[a-z]+$/.test(id) ? [2, 0.4] : id === 'kit.castle.wall' ? [4, 1] : null);
+  for (const key of ['newisland']) {
+    const area = W.get(key), hang = [];
+    for (const o of area.meta.editorObjects) {
+      const S = SPEC(o.assetId || ''); if (!S) continue;
+      const [x, y, z] = o.position, a = (o.rotation || [0, 0, 0])[1], [sx, , sz] = o.scale || [1, 1, 1];
+      let lo = Infinity;
+      for (let u = -1; u <= 1.001; u += 0.25) for (const v of [-1, 1]) {
+        const lx = (u * S[0] / 2) * sx, lz = (v * S[1] / 2) * sz;
+        lo = Math.min(lo, area.world._hf(x + lx * Math.cos(a) + lz * Math.sin(a), z - lx * Math.sin(a) + lz * Math.cos(a)));
+      }
+      if (lo > 0.3 && y - lo > 0.3) hang.push(`${o.name} at ${x}, ${y}, ${z} is ${(y - lo).toFixed(2)} m off the ground at one end`);
+    }
+    assert.deepEqual(hang, [], key);
+  }
+});
