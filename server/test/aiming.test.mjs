@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { createWorld } from '../src/world/index.mjs';
-import { tooSteep } from '../src/arrows.mjs';
+import { clearShot, tooSteep } from '../src/arrows.mjs';
 
 const page = readFileSync(GAME_PAGE, 'utf8'), game = loadGameModules().modules;
 const cut = (name) => { const at = page.indexOf(`\nfunction ${name}(`); assert.ok(at > 0, name); return page.slice(at, page.indexOf('\n}\n', at) + 3); };
@@ -51,4 +51,17 @@ test('the server takes a steep shot that is near enough and in sight', () => {
   wall = true; assert.equal(no(troll(7), 8), true, 'a floor between'); assert.equal(no(troll(5), 8), false, 'the shot itself looks for walls there');
   // the same numbers in the page
   assert.match(page, /const SHOT_RISE = 6;/); assert.match(page, /crosshair\(SPEAR\.range \+ 6\)/);
+});
+
+test('L79: from a rock you hit the head that shows over its edge, and nothing that is out of sight', async () => {
+  const W = await createWorld({ game, keys: ['lootalulu'] }), { world } = W.get('lootalulu');
+  const x = 0, z = 0, y = world.terrainHeight(x, z) + 40;   // up in the air, away from everything else
+  world.addBox(x - 1.7, y - 3, z - 1.7, x + 1.7, y, z + 1.7, { color: 'none', tag: 'editor' });
+  const ctx = { world: W }, session = { area: 'lootalulu', pos: { x, y, z } }, below = (d, down, height) => ({ x, z: z + d, y: y - down, height, radius: 0.36 });
+  // right against the rock, its head 5 cm under the edge: all you see is what the page lets an arrow hit over its head
+  assert.equal(clearShot(ctx, session, below(1.72, 1.69, 1.64)), true);
+  assert.equal(clearShot(ctx, session, below(1.72, 1.84, 1.64)), false, '20 cm under it: hidden by the rock');
+  assert.equal(clearShot(ctx, session, below(4, 2.4, 1.64)), true, 'further off: all of it shows');
+  // the page's side of it
+  assert.match(cut('updateArrows'), /top = c\.y \+ Math\.max\(c\.height \|\| 0, \(c\.hitH \|\| 0\.3\) \* 2\) \+ 0\.1;/);
 });
