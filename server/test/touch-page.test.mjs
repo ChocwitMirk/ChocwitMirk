@@ -81,3 +81,16 @@ test('the online forms keep above the keyboard, and "Tap to chat" keeps away fro
   const badge = page.match(/@media \(max-width: 620px\) and \(orientation: portrait\) \{[^]*?body\.touch #netbadge \{([^}]*)\}/)[1];
   assert.match(badge, /top:/); assert.doesNotMatch(badge, /bottom:/);
 });
+
+test('H10: on a phone the quest box, chat line and party stand below the Training bar', () => {
+  const top = (from, what) => { const at = page.indexOf(from); assert.ok(at >= 0, from); const m = new RegExp(what + ' \\{[^}]*top: calc\\(env\\(safe-area-inset-top, 0px\\) \\+ (\\d+)px\\)').exec(page.slice(at)); assert.ok(m, what); return +m[1]; };
+  // the bars are 20 + 5 + 20 + 5 + 17 high: they start at 58 upright and at 10 sideways
+  const upright = '@media (max-width: 620px) and (orientation: portrait) {\n  body.touch #vitals';
+  for (const w of ['body\\.touch #quest-hud', 'body\\.touch #netchat\\.open', 'body\\.touch #netbadge']) {
+    if (w.includes('netbadge')) { assert.match(page.replace(/\r/g, ''), /body\.touch #netbadge \{ position: fixed;[^}]*top: calc\(env\(safe-area-inset-top, 0px\) \+ 131px\)/); continue; }
+    assert.ok(top(page.includes(upright) ? upright : upright.replace('\n', '\r\n'), w) >= 125, w);
+  }
+  assert.ok(top('@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud', 'body\\.touch #party-hud') >= 125);
+  assert.ok(top('@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud', 'body\\.touch #party-hud') >= 77);
+  assert.match(page, /touchUi\(\) \? 'Tap a star to see what it does/);
+});

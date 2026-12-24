@@ -70,3 +70,16 @@ test('the Classic layout: every text names what its buttons do, and the wheel ha
   assert.equal(glyphFor('hotkeys', 'keyboard', { ...DEFAULT_BINDINGS, hot1: ['KeyZ'] }).match(/<kbd>(.*?)<\/kbd>/)[1], 'Z');
   assert.match(page, /const \{ [^}]*lendSlots[^}]* \} = __M\["app\/data\/hotkeys\.js"\]/, 'the wheel asks for it at every opening');
 });
+
+test('H2: a mouse message without movement leaves the hints on the controller', () => {
+  const heard = {}, i = Object.assign(Object.create(Input.prototype), { locked: true, device: 'gamepad', mouseDX: 0, mouseDY: 0, _on: (el, ev, fn) => { heard[ev] = fn; } });
+  i._bind();
+  const move = (x, y) => heard.mousemove({ movementX: x, movementY: y, buttons: 0 });
+  move(0, 0); assert.equal(i.device, 'gamepad', 'the browser sends these when the page changes');
+  move(3, 0); assert.equal(i.device, 'keyboard', 'the mouse really moved'); assert.equal(i.mouseDX, 3);
+});
+
+test('H2: on the pet wheel only one line of help is drawn', () => {
+  assert.match(page, /if \(wheel\.isOpen && wheel\.pet && input\.device === 'gamepad'\) return \{\};/);
+  assert.match(page, /body:has\(#swheel:not\(\[hidden\]\)\) #fishui \.fhint\{visibility:hidden\}/);
+});
