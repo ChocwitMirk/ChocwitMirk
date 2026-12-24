@@ -14,6 +14,13 @@ CM: "yes" (things in a house stay, and bows and crossbows need their level)
 - Server 0.0.184. Update the page and the server together.
 - Rollback revision: `ec40903`
 
+## 2026-12-24 16:31 ET · Claude · Plushie Punch-Out: theme song
+3 sent the song and approved putting it on the website.
+- The song plays on the title screen and menus of `games/plushie-punch-out/`, starting with the first tap. It fades out when a fight starts and follows the game's music setting.
+- Checked headless in Chrome: it starts, loops, fades for fights, comes back on the menus and stops when music is off. Not listened to by Claude, and not played on a real phone.
+- Files: `games/plushie-punch-out/**`, `CHANGELOG.md`
+- Rollback revision: `2803f830`
+
 ## 2026-12-24 16:01 ET · Claude · WhoDunDidIt? v0.4.1: new game behind the orange book
 CM: "it needs to be on the website under the oragne book with the code whodundidit"
 - New game WhoDunDidIt? at `games/whodundidit/`: a 3D murder mystery where rival detectives race to solve the case. Orange book code: `whodundidit`. It isn't on the shelf or the More Games list, and the page asks search engines not to index it.

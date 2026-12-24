@@ -3,7 +3,7 @@
 const Snd = {
   ctx: null, sfx: .8, mus: .5, on: false,
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    this.themeTick(true); if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     try {
       const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.connect(C.destination);
       this.S = C.createGain(); this.M = C.createGain(); this.S.connect(comp); this.M.connect(comp); this.vol();
@@ -63,11 +63,24 @@ const Snd = {
     else if (k === 'trumpet') { this.tone(f, f * 2.4, .18, .28, 'sawtooth'); this.tone(f * 2.4, f * 1.9, .5, .28, 'sawtooth', .17); }
     else { this.tone(f * 1.6, f * .7, .7, .4, 'sawtooth'); this.tone(f * 2.45, f, .6, .22, 'square'); this.hiss(500, .6, .3, .8); }
   },
+  // --- theme song: streams on the title screen and menus, fades out when a fight starts, picks up where it left off ---
+  song0: null, themeBad: false, wait0: 0, wantTheme: () => false,
+  // True while the theme is in charge of the music. Browsers only let it start from a tap or key press.
+  themeTick(tap) {
+    const want = this.wantTheme() && this.mus > 0 && !document.hidden && !this.themeBad; let a = this.song0;
+    if (!a) { if (!want || !tap) return want && !this.themeBad; a = this.song0 = new Audio('music/theme.mp3'); a.loop = true; a.volume = 0; a.addEventListener('error', () => { this.themeBad = true; }); }
+    if (want) {
+      if (a.paused && (tap || performance.now() > this.wait0)) { this.wait0 = performance.now() + 1500; a.play().catch(() => { }); }
+      a.volume = clamp(a.volume + clamp(this.mus * 1.1 - a.volume, -.05, .03), 0, 1); return true;
+    }
+    if (!a.paused) { const v = a.volume - .05; if (document.hidden || v <= 0) { a.volume = 0; a.pause(); } else a.volume = v; } return false;
+  },
   // --- music: bar-based drum and bass pattern, one key per arena ---
   song: null, step: 0, next: 0,
   play(root, bpm, scale, bright) { this.song = { root, spb: 60 / bpm / 4, scale, bright }; this.step = 0; this.next = this.ctx ? this.ctx.currentTime + .1 : 0; }, stop() { this.song = null; },
   tick() {
-    const C = this.ctx, s = this.song; if (!C || !s || document.hidden) { if (C) this.next = C.currentTime + .05; return; } if (this.next < C.currentTime - .3) this.next = C.currentTime + .05;
+    const theme = this.themeTick(), C = this.ctx, s = this.song; if (C) this.S.gain.value = this.sfx * (theme ? .35 : 1); // the fight behind the menu stays under the song
+    if (!C || !s || document.hidden || theme) { if (C) this.next = C.currentTime + .05; return; } if (this.next < C.currentTime - .3) this.next = C.currentTime + .05;
     while (this.next < C.currentTime + .18) {
       const at = this.next - C.currentTime, i = this.step % 16, bar = this.step >> 4, f = n => s.root * 2 ** (n / 12), sc = s.scale, M = this.M;
       if ('x..x..x.x..x..x.'[i] === 'x') this.tone(i % 8 ? 88 : 120, 40, .24, i % 8 ? .4 : .7, 'sine', at, M);
