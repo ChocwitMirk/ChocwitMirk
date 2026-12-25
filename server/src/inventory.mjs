@@ -6,6 +6,7 @@
 //   inventoryOf(ctx, session)          the game's Inventory of a player in the world. Change it only inside change()
 //   change(ctx, sessions, fn, also?)   run fn (it may change those players' inventories) and save them, all or nothing.
 //                                      also() can write other rows in the same save. Throw Refuse('why') in fn to undo it all.
+//   undoWith(fn)                       inside a change(): fn puts back what isn't in a character, if none of it is saved after all
 //   dropAt(ctx, area, item, n, pos)    put items on the ground, inside a change()'s `also`; returns what announces them
 //   dropAll(ctx, area, lost, by, pos)  what a dead player lost, their backpack as one thing with everything in it
 //   becomeClass(ctx, session, key)     another class, inside a change(); call classChanged(ctx, session) once that's saved
@@ -87,16 +88,13 @@ export function sendStats(ctx, session) {
 
 // ---------- changing it safely
 
+let undo = null;   // what to put back if the change() under way isn't saved: a list of functions, or null outside one
+export function undoWith(fn) { undo?.push(fn); }
 export function change(ctx, sessions, fn, also = null) {
+  const outer = undo, mine = undo = [];
   const before = sessions.map((s) => ({ s, b: bagOf(ctx, s), c: s.character, inv: structuredClone(s.character.data.inv), hp: s.character.hp, mana: s.character.mana, rev: s.character.rev, seen: s.character.lastSeen, vocation: s.character.vocation, look: s.character.look, dresses: s.character.data.dresses }));
-  try {
-    return ctx.db.transaction(() => {
-      const result = fn();
-      const more = also ? also(result) : undefined;
-      ctx.db.characters.saveMany(sessions.map((s) => syncSession(s, ctx)));
-      return also ? more : result;
-    });
-  } catch (e) {
+  const back = () => {
+    for (const f of mine.reverse()) f();
     for (const o of before) {
       Object.assign(o.c, { hp: o.hp, mana: o.mana, rev: o.rev, lastSeen: o.seen, vocation: o.vocation, look: o.look });
       if (o.dresses) o.c.data.dresses = o.dresses; else delete o.c.data.dresses;
@@ -106,8 +104,17 @@ export function change(ctx, sessions, fn, also = null) {
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
-    throw e;
-  }
+  };
+  try {
+    const done = ctx.db.transaction(() => {
+      const result = fn();
+      const more = also ? also(result) : undefined;
+      ctx.db.characters.saveMany(sessions.map((s) => syncSession(s, ctx)));
+      return also ? more : result;
+    });
+    outer?.push(back);   // one inside another: it's only saved once the outer one is
+    return done;
+  } catch (e) { back(); throw e; } finally { undo = outer; }
 }
 
 // ---------- classes: each is a character of its own (setOutfit in the game's main script)
