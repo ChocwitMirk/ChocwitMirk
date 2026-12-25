@@ -17,8 +17,10 @@ test('it refuses to flood a server that is not its own', async () => {
 });
 
 test('bots that hunt: every class lands its blows, and creatures die', async () => {
-  const r = await loadTest({ count: 4, seconds: 6, hunt: true });
+  // L116: how long the walk to the next creature takes is luck, so they get the time they need. It took 1 to 7 seconds in 30 runs
+  const r = await loadTest({ count: 4, seconds: 1, hunt: true, all: 60 });
   assert.equal(r.online, 4);
-  assert.ok(r.hits > 3 && r.kills > 0, `${r.hits} hits, ${r.kills} kills`);
+  assert.deepEqual(Object.keys(r.hitsBy).sort(), ['druid', 'knight', 'paladin', 'sorcerer'], `${r.hits} hits, ${r.kills} kills, ${JSON.stringify(r.refused)}`);
+  assert.ok(r.kills > 0, `${r.hits} hits, ${r.kills} kills`);
   assert.match(report(r), /hits, \d+ spells and \d+ kills/);
 });

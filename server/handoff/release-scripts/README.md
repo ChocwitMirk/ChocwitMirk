@@ -16,6 +16,7 @@ computer, with fixed paths, and nothing in the game needs them. The accounts and
 |---|---|
 | `release2.sh <n>` | From the latest `main`: tests, build, zip, a visit to the running `.exe`, `tools/smoke.mjs`, two new players, and the zip's sha256. It makes the branch `my-release` anew, so have nothing unsaved |
 | `winrun.sh`, `exerun.sh`, `srv.py`, `srvlong.py` | Start the `.exe` with Wine, run a script against it, and stop it properly with `shutdown` |
+| `window.py <folder>` | Types into the running `.exe`'s window as CM would: help, backup, restore, shutdown, and a crash in between |
 | `new2.mjs`, `web2.cjs` | Two new players sign up on the running `.exe`, one whose map comes early and one whose map comes late. `npm run first-visit` does the same without the `.exe` |
 | `it2.mjs` | One player's bag, chest and equipment, on the page and on the server: are they the same, also after a lost line? |
 

@@ -62,8 +62,8 @@ export function parseConfig(ini = '') {
     if (section === null) { errors.push(`line ${i + 1}: "${key}" comes before any [section]`); return; }
     if (!Object.hasOwn(SETTINGS, section)) return;
     if (!Object.hasOwn(SETTINGS[section], key)) { warnings.push(`line ${i + 1}: unknown setting "${key}" in [${section}]`); return; }
-    // "password = blue #1 dragon" would quietly be "blue". The value itself stays out of the log
-    if (key === 'password' && value && after) warnings.push(`line ${i + 1}: the join password ends before "${after[0]}", because a ${after[0]} after a space starts a comment. Pick one without that if you meant it as part of the password`);
+    // "password = blue #1 dragon" would quietly be "blue". The value itself stays out of the log. (The example file's own comment is no part of it)
+    if (key === 'password' && value && after && !/^; empty: no join password\s*$/.test(after)) warnings.push(`line ${i + 1}: the join password ends before "${after[0]}", because a ${after[0]} after a space starts a comment. Pick one without that if you meant it as part of the password`);
     try { config[section][key] = SETTINGS[section][key].read(value); }
     catch (e) { errors.push(`line ${i + 1}: ${key} ${e.message} (got "${value}")`); }
   });
