@@ -292,12 +292,20 @@ const gone = new WeakSet();       // sessions whose connection has closed
 const BACK_MS = 120000;           // whoever reloads or loses the connection while getting up keeps what is left of it this long
 const rising = new WeakMap();     // ctx -> Map: character id -> { wakes, until, left }, for whoever left while nothing could hurt them
 
+const ALIVE_MS = 5000;             // a page answers every 2 seconds (ws.mjs): heard from this lately, somebody is there
+/** why nobody else can come in with the account that `s` plays: { code, message, playing }. playing: that page still answers, so it's no lost connection (L118) */
+export function inUse(s) {
+  const name = s.character?.name || 'A character of this account', playing = Date.now() - (s.lineAt ?? 0) < ALIVE_MS;
+  return { code: 'in_use', playing, message: playing ? `${name} is being played right now, in another window or on another device. Log out there first.`
+    : `${name}'s connection was cut a moment ago, and the server keeps the place for half a minute. Try again then.` };
+}
+
 const OLD_PAGE = 'The game was updated, and this page still has the old version. Reload the page to go on. Your character is safe.';
 
 async function enter(session, msg, ctx) {
   if (session.entering) return;
   session.entering = true;
-  const refuse = (code, message) => { session.send({ t: 'refuse', code, message }); session.close(4000, code); };
+  const refuse = (code, message, playing) => { session.send({ t: 'refuse', code, message, ...(playing && { playing }) }); session.close(4000, code); };
   if (msg.protocol !== (ctx.protocolVersion ?? 1)) return refuse('old_version', OLD_PAGE);
   // A page that stayed open while the server was updated still runs the old game, and page and server only fit together in one version.
   // Only for a page from this server: there a reload surely brings the right one.
@@ -315,9 +323,9 @@ async function enter(session, msg, ctx) {
   } finally { count(-1); }
   if (gone.has(session)) return;
   if (r.ok || r.code === 'in_use') session.known = true;   // someone with an account here, such as after a lost line, and no stranger (ws.mjs)
-  if (!r.ok) return refuse(r.code, r.message);
+  if (!r.ok) return refuse(r.code, r.message, r.playing);
   // someone may have come in with the same character or account while this one was loading
-  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing. Log out there first. If your connection was cut, wait a minute and try again.');
+  for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) { const u = inUse(s); return refuse(u.code, u.message, u.playing); }
 
   const { area, ...at } = arrival(ctx, r.character);
   session.account = r.account;

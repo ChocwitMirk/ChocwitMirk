@@ -17418,7 +17418,7 @@ const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
 // WOKE_S: the same right after the phone woke up or changed its network. A tick of the page is counted, not the clock: after it stood
 // still, what the server sent meanwhile is read first
 const SAY_S = 6, CUT_S = 15, WOKE_S = 5;
-const BUSY_MS = 3000, BUSY_MAX = 25;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
+const BUSY_MS = 3000, BUSY_MAX = 25, ELSEWHERE_MS = 8000;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
 const away = () => typeof document !== 'undefined' && document.hidden;
 const RETRY = [1000, 2000, 4000, 8000, ...Array(40).fill(15000)];   // a lost connection is tried again this often, for ten minutes: a server that died has to be started again first (L25)
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
@@ -17445,6 +17445,8 @@ class ServerNet extends Net {
       const wake = () => this._wake();
       document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('online', wake);
       const line = navigator.connection; if (line && line.addEventListener) line.addEventListener('change', wake);
+      // L118: a laptop that was closed doesn't always say that it woke up, but its clock has jumped
+      let at = Date.now(); setInterval(() => { const slept = Date.now() - at > 15000; at = Date.now(); if (slept) wake(); }, 2000);
     }
     this.party.invitedBy = (m) => {
       this.party.invited = { from: m.from, name: String(m.name || 'Someone').slice(0, 24), until: Date.now() + 60e3 };
@@ -17489,7 +17491,7 @@ class ServerNet extends Net {
     return new Promise((res, rej) => {
       let ws, done = false, opened = false;
       this.openAt = Date.now(); this.giveUp = () => fail('The connection to the server was lost.', 'network');
-      const fail = (msg, code) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
+      const fail = (msg, code, playing) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.playing = !!playing; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
       // counted second by second: while a slow device builds the world its page stands still, and the answer is waiting behind that
       let waited = 0; const to = setInterval(() => { if (++waited >= 15) fail('The server did not answer.', 'timeout'); }, 1000);
       this._setStatus('Connecting…', 'connecting');
@@ -17499,7 +17501,7 @@ class ServerNet extends Net {
         let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
         if (!m || typeof m !== 'object') return;
         if (done) { if (this.ws === ws) this._message(m); return; }
-        if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code);
+        if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code, m.playing);
         else if (m.t === 'kick') fail(String(m.message || 'Removed by the server.').slice(0, 300), 'kick');
         else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', n: m.n }));
         else if (m.t === 'welcome') { done = true; clearInterval(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
@@ -17587,14 +17589,16 @@ class ServerNet extends Net {
     this._forgetWild();
     if (this.closing || !was && !this.tries) { this.mode = 'off'; this._renderUi(); return; }
     this._setStatus('Connection lost', 'connecting');
+    this.brokeAt = Date.now();
     this._again();
   }
-  /** `why`: 'in_use' when the server answers, but hasn't noticed yet that the old connection broke */
-  _again(why, words) {
+  /** `why`: 'in_use' when the server answers, but hasn't noticed yet that the old connection broke. `playing`: whoever plays there still answers.
+   *  That can be our own old connection for some 5 seconds; after that it's another window or device, and waiting for it is no use (L118) */
+  _again(why, words, playing) {
     let ms;
     if (why === 'in_use') {
       this.busy = (this.busy || 0) + 1; ms = BUSY_MS;
-      if (this.busy > BUSY_MAX) { this.lost(words, why); return; }      // no: somebody plays with this account elsewhere
+      if (this.busy > BUSY_MAX || playing && Date.now() - this.brokeAt > ELSEWHERE_MS) { this.lost(words, why); return; }      // no: somebody plays with this account elsewhere
       if (this.busy === 1) {
         const text = 'The server hasn\'t noticed yet that your connection broke, so your character still stands there. It lets you back in within half a minute.';
         this._chatLine(null, text); this.ctx.toast(text, 8);
@@ -17611,7 +17615,7 @@ class ServerNet extends Net {
       clearTimeout(this.againT); this.retry = null;
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }
-      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(e.code, e.message); else this.lost(e.message, e.code); }
+      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(e.code, e.message, e.playing); else this.lost(e.message, e.code); }
     };
     // L92: with the phone asleep or another app in front it waits until you look again (_wake), so your character isn't put back into a fight alone
     this.retry = go; this.againT = setTimeout(() => { if (!away()) go(); }, ms);

@@ -45,10 +45,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     const session = {
       id: nextId++, ws, ip, home, page, account: null, character: null, area: null, pos: null,
       lineAt: Date.now(),   // the last sign of life: a message, or the browser's own answer to a ping (M17)
+      dropped: false,   // the line was lost instead of closed (L118)
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
-        if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
+        if (ws.bufferedAmount > limits.bufferedBytes) { session.dropped = true; end(); ws.terminate(); return; }
         ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
       /** Ask the browser for a sign of life now; the pace of the files hangs on it (pace.mjs). Returns the ping's name. */
@@ -83,11 +84,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       const now = Date.now();
       if (now - pingAt >= (limits.pingMs ?? 2000) && ws.readyState === ws.OPEN) { pingAt = now; asked.add(String(now)); if (asked.size > 30) asked.delete(asked.values().next().value); ws.ping(String(now)); }
       if (!session.character && now - since > limits.enterMs) session.close(1008, 'No character entered in time');
-      else if (now - lastHeard > limits.silentMs) session.close(1001, 'No message for too long');
+      else if (now - lastHeard > limits.silentMs) { session.dropped = true; session.close(1001, 'No message for too long'); }
     }, Math.min(1000, limits.enterMs, limits.silentMs));
 
     sessions.add(session);
-    ws.on('close', end);
+    ws.on('close', (code) => { if (!ended && code === 1006) session.dropped = true; end(); });   // 1006: nobody said goodbye
     ws.on('pong', (data) => {   // only what was asked, once
       session.lineAt = Date.now();
       const at = data.toString('latin1');
