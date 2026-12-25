@@ -2,7 +2,7 @@
 3: "give the players realistic eyes that blink and some modifiable facial features"
 - **Eyes.** The two painted ovals are gone. Every character has real eyes with lids and lashes: they blink, look around, and close when somebody dies.
 - **Faces.** Brows, a sculpted nose, lips and ears on you, other players, people in town, gangs and cops. People in town each get a face of their own.
-- **Face tab in the Locker.** Eye shape and colour, eyelashes, eyebrows, nose, mouth, ears, facial hair and skin (freckles, scar and more), sliders for eye size, eye spacing, nose size and mouth width, and a Surprise me button. It is saved and sent to other players.
+- **Face tab in the Locker.** Eye shape and colour, eyelashes, eyebrows, nose, mouth, ears, facial hair and skin (freckles, scar and more), sliders for eye size, eye spacing, eyelash length, nose size and mouth width, and a Surprise me button. It is saved and sent to other players.
 - Costumes with a face of their own (panda, reaper, ninja, unicorn, Grumble) keep it.
 - Hair on people in town fits their heads now. It used to be too small and mostly inside.
 - Santa hats are twice as big, sit down on the head, and fold over in one soft piece (3: "santa hats need to be 2x bigger").

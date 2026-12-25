@@ -39026,7 +39026,7 @@ const gcaBody = (() => {
 const gcaFace = (() => {
   const OPTIONS = {
     eyes: ['Eye shape', [['almond', 'Almond'], ['round', 'Round'], ['wide', 'Wide open'], ['sleepy', 'Sleepy'], ['up', 'Upturned'], ['down', 'Downturned']]],
-    lashes: ['Eyelashes', [['short', 'Short'], ['long', 'Long'], ['none', 'None']]],
+    lashes: ['Eyelashes', [['short', 'Natural'], ['long', 'Full'], ['none', 'None']]],
     brows: ['Eyebrows', [['soft', 'Soft'], ['straight', 'Straight'], ['arched', 'Arched'], ['thick', 'Thick'], ['thin', 'Thin'], ['angry', 'Angry'], ['none', 'None']]],
     nose: ['Nose', [['straight', 'Straight'], ['button', 'Button'], ['wide', 'Wide'], ['long', 'Long'], ['hooked', 'Hooked'], ['small', 'Small']]],
     mouth: ['Mouth', [['smile', 'Soft smile'], ['calm', 'Calm'], ['full', 'Full lips'], ['grin', 'Big grin'], ['smirk', 'Smirk'], ['frown', 'Frown']]],
@@ -39034,7 +39034,7 @@ const gcaFace = (() => {
     beard: ['Facial hair', [['none', 'None'], ['stubble', 'Stubble'], ['moustache', 'Moustache'], ['goatee', 'Goatee'], ['full', 'Full beard'], ['strap', 'Chin strap']]],
     marks: ['Skin', [['none', 'Clear'], ['freckles', 'Freckles'], ['blush', 'Rosy cheeks'], ['mole', 'Beauty mark'], ['scar', 'Scar']]],
   };
-  const SLIDERS = { eyeSize: 'Eye size', eyeGap: 'Eye spacing', noseSize: 'Nose size', mouthSize: 'Mouth width' };   // each -1 .. 1
+  const SLIDERS = { eyeSize: 'Eye size', eyeGap: 'Eye spacing', lashSize: 'Eyelash length', noseSize: 'Nose size', mouthSize: 'Mouth width' };   // each -1 .. 1
   const EYE_COLORS = ['#6b4023', '#3d2514', '#8e6b2e', '#4f7a3f', '#3f7fae', '#7fb2cf', '#7b8794', '#7a4fb0'];
   const HEX = /^#[0-9a-f]{6}$/i, HAIR = '#3b2a1e';
   function clean(f) {
@@ -39240,13 +39240,13 @@ const gcaFace = (() => {
           for (let k = 0; k <= K; k++) { const t = k / K; put(s, b, e0 + (top ? 2.5 : -2.5) + (far - e0 - (top ? 2.5 : -2.5)) * t, r1 - (top ? .006 : .012) * ss(.15, 1, t) + .0012 * Math.sin(Math.min(1, t * 4) * Math.PI), top ? [.97, .9 + .1 * t, .88 + .1 * t] : [.98, .92, .9]); } }
         for (let i = 0; i < M; i++) for (let k = 0; k < rows - 1; k++) { const a = id + i * rows + k, c = a + rows; (s > 0) === !!top ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); }
         if (p.f.lashes === 'none') continue;
-        const long = p.f.lashes === 'long', n = top ? long ? 17 : 13 : long ? 11 : 0, len = (top ? long ? .024 : .0125 : .008);
+        const long = p.f.lashes === 'long', n = top ? long ? 17 : 13 : long ? 11 : 0, len = (top ? long ? .024 : .0125 : .008) * 2.2 ** p.f.lashSize;
         // a dark line along the edge, and the lashes
         if (top) { const q = o.p.length / 3; for (let i = 0; i <= M; i++) { const b = -B + 2 * B * i / M, [u, l] = edge(b), e0 = u + (l + (u - l) * .12 - u) * shut, w = (long ? 3.4 : 2) * (1 - (b / B) ** 6 * .8); put(s, b, e0 - .3, r1 * 1.004, [.03, .02, .02]); put(s, b, e0 + w * .5, r1 * 1.03, [.03, .02, .02]); put(s, b, e0 + w, r1 * 1.006, [.03, .02, .02]); }
           for (let i = 0; i < M; i++) for (let k = 0; k < 2; k++) { const a = q + i * 3 + k, c = a + 3; s > 0 ? o.i.push(a, c, c + 1, a, c + 1, a + 1) : o.i.push(a, c + 1, c, a, a + 1, c + 1); } }
         for (let j = 0; j < n; j++) { const t = (j + .5) / n, b = -B * .82 + 1.74 * B * t, [u, l] = edge(b), low = l + (u - l) * .12, e0 = top ? u + (low - u) * shut : l + (low - l) * shut, q = o.p.length / 3, L = len * (.6 + .6 * t), sg = top ? 1 : -1, curl = top ? 13 - 30 * shut : -9, fan = (t - .35) * 16;
-          for (let h = 0; h < 3; h++) { const v = h / 2, w = 1.25 * (1 - v * .95); for (const side of [-1, 1]) put(s, b + fan * v * L / .024 + side * w, e0 + sg * .8 + curl * v * v * (L / .02), r1 + L * v * (1 - .18 * v), [.03, .02, .02]); }
-          for (let h = 0; h < 2; h++) { const a = q + h * 2; o.i.push(a, a + 1, a + 3, a, a + 3, a + 2, a, a + 3, a + 1, a, a + 2, a + 3); } }
+          for (let h = 0; h < 5; h++) { const v = h / 4, w = 1.25 * (1 - v * .95); for (const side of [-1, 1]) put(s, b + fan * v * L / .024 + side * w, e0 + sg * .8 + curl * v * v * (L / .02), r1 + L * v * (1 - .18 * v), [.03, .02, .02]); }
+          for (let h = 0; h < 4; h++) { const a = q + h * 2; o.i.push(a, a + 1, a + 3, a, a + 3, a + 2, a, a + 3, a + 1, a, a + 2, a + 3); } }
       }
       return o;
     };
@@ -39296,7 +39296,7 @@ const gcaFace = (() => {
   function make(f, h, fine, mode) {
     f = under(f, mode); const p = plan(f, mode), shape = [mode, f.nose, f.mouth, f.eyes, f.eyeSize, f.eyeGap, f.noseSize, f.mouthSize].join() + fine;
     return { es: p.es, eye: eyeAt(p), skin: memo('skin' + shape + f.ears, () => skinGeo(p, fine)), tex: memo('tex' + shape + f.marks + (f.beard === 'stubble'), () => skinTex(p, fine)),
-      lids: memo('lid' + shape + f.lashes, () => lidGeo(p)), hair: memo('hair' + shape + f.brows + f.beard + h, () => hairGeo(p, h, fine) || 1) };
+      lids: memo('lid' + shape + f.lashes + f.lashSize, () => lidGeo(p)), hair: memo('hair' + shape + f.brows + f.beard + h, () => hairGeo(p, h, fine) || 1) };
   }
   function dress(model, face, color, { fine = false, hair = null, mode = '' } = {}) {
     const bone = model.getObjectByName('spine005'); if (!R || !bone) return null;
@@ -44722,7 +44722,7 @@ function faceMenu(list){
   for(const k in gcaFace.OPTIONS){
     const [title,choices]=gcaFace.OPTIONS[k];head(title);
     for(const [id,name] of choices){const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed',String(F[k]===id));b.onclick=()=>{change({[k]:id});again();};list.appendChild(b);}
-    for(const s of {eyes:['eyeSize','eyeGap'],nose:['noseSize'],mouth:['mouthSize']}[k]||[])slide(s);
+    for(const s of {eyes:['eyeSize','eyeGap'],lashes:F.lashes==='none'?[]:['lashSize'],nose:['noseSize'],mouth:['mouthSize']}[k]||[])slide(s);
   }
   head('Eyebrow and beard colour');colours('hairColor',true,['#111111','#2a1c14','#5a3620','#8a5a2e','#c0392b','#d9aa62','#e8c36a','#bbc0cb'],'Eyebrow and beard colour');
 }
