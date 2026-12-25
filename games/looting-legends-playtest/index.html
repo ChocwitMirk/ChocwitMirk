@@ -11707,10 +11707,8 @@ const NAMES = ['atk_big1', 'atk_big2', 'atk_wave', 'atk_missile', 'atk_strike', 
   'punch_h01', 'punch_h02', 'punch_h03', 'punch_final',
   // v0.7.46: swing whooshes (the owner's short-whoosh-13x clip), for punches, kicks and blades
   ...Array.from({ length: 13 }, (_, i) => 'whoosh_' + String(i + 1).padStart(2, '0')),
-  // v0.7.94: under the sea (the owner's clips): the plunge on arrival and a distant rumble now and then
-  'uw_explosion', 'uw_rumble',
-  // v0.7.141 (owner's clips): a distant rumble and roar deep in a cave (mavopix), and the bear's growl (universfield)
-  'cave_distant', 'bear_growl',
+  // v0.7.141 (owner's clip): the bear's growl (universfield). (The distant rumble in caves is amb_cave_deep in ambience.js now.)
+  'bear_growl',
   // v0.7.149 (owner's clips): a small stone landing on the ground (freesound kicking-a-stone, 4 hits), its last plunk into the
   // water (alex_jauk), and the toadstool's boing (freesound boing_sounds, 4 boings)
   'stone_land_1', 'stone_land_2', 'stone_land_3', 'stone_land_4', 'stone_plunk', 'stone_skip', 'stone_skip_small', 'boing_1', 'boing_2', 'boing_3', 'boing_4',
@@ -11718,8 +11716,8 @@ const NAMES = ['atk_big1', 'atk_big2', 'atk_wave', 'atk_missile', 'atk_strike', 
   'level_up',
   // v0.7.100: a skill going up (fishing, shielding, magic level...): the owner's universfield clip
   'skill_up',
-  // v0.7.101: fishing (the owner's clips): the rod's whoosh on the cast, and the reel (a loop) while you reel a fish in
-  'rod_whoosh', 'fishing_reel',
+  // v0.7.101: fishing (the owner's clip): the rod's whoosh on the cast
+  'rod_whoosh',
   // v0.7.101: magic level going up (the owner's tommasomotteran stinger)
   'magic_up',
   // v0.7.225 (Freddy's clips): gold you loot (one clip cut by amount, see playCoins), gold put in the bank, an item from an NPC
@@ -11727,6 +11725,28 @@ const NAMES = ['atk_big1', 'atk_big2', 'atk_wave', 'atk_missile', 'atk_strike', 
   'coins_1a', 'coins_1b', 'coins_2', 'coins_3', 'coins_4', 'coins_5', 'coins_6', 'bank_deposit', 'item_received', 'quest_complete',
   // v0.7.228 (Freddy's clip): a creature's blow landing on you (see playHurt)
   'creature_hit'];
+
+// L114: big ones that few players hear on their first day, loaded when they are first wanted: under the sea (v0.7.94, the owner's clips: the
+// plunge on arrival, a distant rumble now and then), and the reel (v0.7.101, a loop) while you reel a fish in
+const RARE = new Set(['uw_explosion', 'uw_rumble', 'fishing_reel']);
+
+// L114: the music and the long sounds have a smaller copy, .ogg with Opus, made from the .mp3 by server/tools/small-sounds.mjs. A browser
+// that can't play it (an older iPhone) loads the .mp3 as before. Which it is shows on a tiny one of 0.04 seconds.
+const SMALL = 'music_title music_forest music_cave music_battle music_jungle music_desert music_cemetery music_egypt amb_wind amb_birds amb_crickets amb_underwater amb_underwater_move amb_ocean amb_cave_deep uw_explosion uw_rumble healing_cast level_up magic_up coins_6'.split(' ');
+const TINY = 'T2dnUwACAAAAAAAAAAAAAAAAAAAAAAIotXIBE09wdXNIZWFkAQE4AYC7AAAAAABPZ2dTAAAAAAAAAAAAAAAAAAABAAAASZW+VAEuT3B1c1RhZ3MGAAAAZmZtcGVnAQAAABQAAABlbmNvZGVyPUxhdmMgbGlib3B1c09nZ1MABLgIAAAAAAAAAAAAAAIAAAD3Tf/gAxcVEAiC4jRFRViat+CJQ2RKCDDjIyAQCU7OCKNBHn7A96fz4E07oSv1m5GvN3ceCAZXqsEuUAkmE5XxLokU4A==';
+let ogg = null;
+const playsOgg = (C) => (ogg = ogg || Promise.race([
+  new Promise((r) => setTimeout(r, 2000, false)),      // no answer is a no
+  (async () => { try { return (await C.decodeAudioData(Uint8Array.from(atob(TINY), (c) => c.charCodeAt(0)).buffer)).length > 0; } catch (e) { return false; } })(),
+]));
+/** a sound of assets/sfx/, ready to play, or null */
+async function loadSound(C, name) {
+  const usual = /^coins_/.test(name) ? ['.wav'] : ['.mp3', '.mp3.wasm'];
+  for (const end of SMALL.includes(name) && await playsOgg(C) ? ['.ogg', ...usual] : usual) {
+    try { const r = await fetch(`assets/sfx/${name}${end}`); if (!r.ok) continue; return await C.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* try the next name */ }
+  }
+  return null;
+}
 
 class Sfx {
   constructor() {
@@ -11748,16 +11768,13 @@ class Sfx {
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
   load() {
     if (this.loading) return this.loading;
-    this.loading = Promise.all(NAMES.map(async (n) => {
-      for (const u of /^coins_/.test(n) ? [`assets/sfx/${n}.wav`] : [`assets/sfx/${n}.mp3`, `assets/sfx/${n}.mp3.wasm`]) {
-        try {
-          const r = await fetch(u); if (!r.ok) continue;
-          this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer());
-          return;
-        } catch (e) { /* try the next name */ }
-      }
-    }));
+    this.loading = Promise.all(NAMES.map((n) => this.get(n)));
     return this.loading;
+  }
+  /** loads one sound, once */
+  get(n) {
+    this.coming = this.coming || {};
+    return this.coming[n] = this.coming[n] || loadSound(this.ctx, n).then((b) => { if (b) this.buf[n] = b; });
   }
   // v0.7.225 (Freddy): the gold you pick up: one coin clinks, a few jingle, a lot pours
   playCoins(gold) {
@@ -11806,7 +11823,10 @@ class Sfx {
   play(name, opts = {}) {
     if (!this.ctx || this.volume <= 0) return;
     const b = this.buf[name];
-    if (!b) return;
+    if (!b) {   // L114: a rare one comes when it's wanted, and is played if that didn't take long
+      if (RARE.has(name) && !(this.coming && this.coming[name])) { const t = performance.now(); this.get(name).then(() => { if (this.buf[name] && performance.now() - t < 3000) this.play(name, opts); }); }
+      return;
+    }
     const now = this.ctx.currentTime;
     if (this.last[name] && now - this.last[name] < 0.05) return;
     this.last[name] = now;
@@ -11931,7 +11951,7 @@ class Sfx {
   }
 }
 
-return { get Sfx() { return Sfx; } };
+return { get Sfx() { return Sfx; }, loadSound };
 })();
 
 // ===== app/view/ambience.js
@@ -11944,6 +11964,8 @@ __M["app/view/ambience.js"] = (() => {
 // a stronger wind high up the mountain. Rain is layered on top when it rains (no weather yet: a developer
 // toggle). The title screen plays "Rolling Green Hills". "Thick Forest" is ready for forest areas.
 // Each layer fades toward its target level, so day turning to night crossfades birds into crickets.
+
+const { loadSound } = __M["app/view/sfx.js"];   // L114
 
 const PRE = 0.1;
 // name -> [file, loop period (s), level that makes it sit right next to the others]
@@ -12024,9 +12046,7 @@ class Ambience {
     L.loading = true;
     const [file, period] = LOOPS[name];
     let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
-    if (!buf) for (const u of [`assets/sfx/${file}.mp3`, `assets/sfx/${file}.mp3.wasm`]) {
-      try { const r = await fetch(u); if (!r.ok) continue; buf = await C.decodeAudioData(await r.arrayBuffer()); break; } catch (e) { /* next */ }
-    }
+    if (!buf) buf = await loadSound(C, file);
     L.loading = false;
     if (!buf) { L.failed = true; return; }
     L.buf = buf;
@@ -53690,7 +53710,7 @@ function openWater(p) {
 let uwWas = false, uwRumbleIn = 12;
 function underwaterSounds(dt) {
   const under = areaKey === 'underwater' && hud.started;
-  if (under && !uwWas) { sfx.play('uw_explosion', { vol: 0.5 }); uwRumbleIn = 14 + Math.random() * 16; }
+  if (under && !uwWas) { sfx.play('uw_explosion', { vol: 0.5 }); if (sfx.ctx) sfx.get('uw_rumble'); uwRumbleIn = 14 + Math.random() * 16; }
   uwWas = under;
   if (!under) return;
   uwRumbleIn -= dt;
@@ -56221,7 +56241,7 @@ const inv = new Inventory();
 let fishWas = 'off', reelSrc = null;
 function fishingSounds() {
   const s = fishing.state;
-  if (s !== fishWas) { if (s === 'cast') sfx.play('rod_whoosh', { vol: 0.8 }); fishWas = s; }
+  if (s !== fishWas) { if (s === 'cast') { sfx.play('rod_whoosh', { vol: 0.8 }); if (sfx.ctx) sfx.get('fishing_reel'); } fishWas = s; }
   const C = sfx.ctx, want = s === 'reel' && !!C && sfx.volume > 0;
   if (want && !reelSrc && sfx.buf.fishing_reel) {
     const src = C.createBufferSource(), g = C.createGain();
