@@ -64651,6 +64651,7 @@ const FPV = {
   // F111: in an upright window half the crossbow was outside the picture. There it is held nearer the middle and further off (all of it at 1 wide to 2 high)
   xbowUp: { hip: [0.045, -0.24, -0.72], ads: [0, -0.15, -0.62] },
   bow: { hip: [-0.17, -0.07, -0.56], ads: [-0.09, -0.04, -0.52], scale: 0.85, cant: 0.32, pull: 0.3 },
+  bowUp: { hip: [-0.06, -0.09, -0.74], ads: [0, -0.05, -0.7] },   // F115: the same for the bow
 };
 let fpView = null;
 const fpScene = new THREE.Scene();
@@ -64681,7 +64682,7 @@ function setFpWeapon(w) {
 function fpMuzzle() {
   const ads = fpView ? fpView.ads : 0, xb = fpView && fpView.xb;
   const off = xb ? new THREE.Vector3(0.15 * (1 - ads), -0.12 + 0.05 * ads, -0.6) : new THREE.Vector3(-0.06, -0.05, -0.5);
-  if (xb) off.lerp(new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95), fpUpright());
+  off.lerp(xb ? new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95) : new THREE.Vector3(-0.04 * (1 - ads), -0.08 + 0.03 * ads, -0.7), fpUpright());
   return camera.getWorldPosition(new THREE.Vector3()).add(off.applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())));
 }
 // 0: the window is at least as wide as high, 1: twice as high as wide or more
@@ -64700,7 +64701,7 @@ function updateFpView(dt) {
   const a = fpView.ads, k = fpView.kick, bob = rig.bobAmp * (1 - 0.7 * a), ph = rig.bobPhase || fpView.t * 6;
   const draw = chargeShot && chargeShot.kind === 'bow' ? chargePower() : 0;
   const at = (K) => new THREE.Vector3(...K.hip).lerp(new THREE.Vector3(...K.ads), a);
-  _fpo.copy(at(C)); if (fpView.xb) _fpo.lerp(at(FPV.xbowUp), fpUpright());
+  _fpo.copy(at(C)); _fpo.lerp(at(fpView.xb ? FPV.xbowUp : FPV.bowUp), fpUpright());
   _fpo.x += Math.sin(fpView.t * 1.3) * 0.002 + Math.sin(ph) * 0.006 * bob;
   _fpo.y += Math.sin(fpView.t * 1.7) * 0.002 - Math.abs(Math.cos(ph)) * 0.008 * bob;
   _fpo.z += 0.06 * k + (fpView.xb ? 0 : -0.02 * draw);
@@ -64774,7 +64775,7 @@ const FPH = {
   fish: { elbow: [0.62, -0.62, -0.3], ready: [[0.25, -0.29, -0.55], [-0.12, 0.62, -0.75], [-1, 0, 0]], charge: [[0.3, -0.2, -0.42], [0.12, 0.95, 0.5], [-1, 0, 0]], cast: [[0.2, -0.26, -0.6], [-0.1, 0.12, -1], [-1, 0, 0]], wait: [[0.25, -0.29, -0.56], [-0.14, 0.42, -0.9], [-1, 0, 0]], reel: [[0.24, -0.27, -0.55], [-0.12, 0.72, -0.7], [-1, 0, 0]] },
   carry: { top: -0.13, near: -0.56, most: 0.42, turn: 0.42, across: 1.2, tip: 0.2, hand: 0.55, palm: [-0.05, 0.08, 0] },   // what you carry: its top edge, how far off its near side is, the largest it is shown, how it is turned to you (a long one lies across) and tipped, the hands' size and where the palm is
   // a bow and a crossbow, in the weapon's own frame (a bow: +x to the target, +z up its limbs; a crossbow: +z to the target, +y up): where the hands are and what they close round. On a bow both are a little under the arrow, so you see it
-  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0] },
+  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0], upL: [-0.75, -0.82, -0.12], upR: [1.08, -0.55, -0.1] },
   xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15], up: { apart: 2.8, low: 0.2 } },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
   arm: { fore: 1, upper: 1.5, reach: 1.2 },   // the forearm and the upper arm beside the hand, and how far on the arm runs past the edge of the picture
@@ -64988,14 +64989,15 @@ function fpBowHands(A, B, place, dt) {
   const K = B.xb ? FPH.xbow : FPH.bow, turn = B.turn, at = (x, y, z) => new THREE.Vector3(x, y, z).multiply(B.hb.scale).applyQuaternion(B.hb.quaternion).add(B.hb.position).applyQuaternion(turn).add(B.at);
   const way = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(B.hb.quaternion).applyQuaternion(turn), elbow = (q) => place(new THREE.Vector3(...q), 1);
   const put = (arm, p, z, el, off = SOCK_R, size = K.hand) => fpPlaceArm(arm, p, fpHold(z, p.clone().sub(el)), off, el, size);
+  const up = fpUpright();
   if (B.xb) {
-    const up = fpUpright(), far = (q) => { const p = elbow(q); p.x *= 1 + (K.up.apart - 1) * up; p.y -= K.up.low * up; return p; };   // upright: the arms further apart, or the sleeves cover the stock
+    const far = (q) => { const p = elbow(q); p.x *= 1 + (K.up.apart - 1) * up; p.y -= K.up.low * up; return p; };   // upright: the arms further apart, or the sleeves cover the stock
     put(A.armR, at(...K.R), way(...K.Rz), far(K.elbowR)); put(A.armL, at(...K.L), way(...K.Lz), far(K.elbowL)); return;
   }
-  put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL));
+  put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL).lerp(elbow(K.upL), up));   // upright: the elbows out to the sides, or the sleeves cover the bow
   // the other hand waits low, goes to the string as you begin to draw, and falls back when the arrow is off
   const want = B.nock == null ? 0 : 1; A.draw = (A.draw || 0) + (want - (A.draw || 0)) * (1 - Math.exp(-(want ? 26 : 12) * dt));
-  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), hold = at(B.nock == null ? B.hb.userData.stringX : B.nock, 0, K.under), e = fpEase(A.draw), er = elbow(K.elbowR);
+  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), hold = at(B.nock == null ? B.hb.userData.stringX : B.nock, 0, K.under), e = fpEase(A.draw), er = elbow(K.elbowR).lerp(elbow(K.upR), up);
   put(A.armR, rest.lerp(hold, e), new THREE.Vector3(...K.restZ).lerp(way(0, 0, 1), e), er, K.fingers, K.handR);
 }
 // ---- the rod: it goes from one way of holding it to the next
