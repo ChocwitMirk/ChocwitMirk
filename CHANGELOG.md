@@ -1,3 +1,27 @@
+## 2026-12-25 00:00 ET · Claude · GCA V1 v1.0.139: real faces with eyes that blink, and a Face tab
+3: "give the players realistic eyes that blink and some modifiable facial features"
+- **Eyes.** The two painted ovals are gone. Every character has real eyes with lids and lashes: they blink, look around, and close when somebody dies.
+- **Faces.** Brows, a sculpted nose, lips and ears on you, other players, people in town, gangs and cops. People in town each get a face of their own.
+- **Face tab in the Locker.** Eye shape and colour, eyelashes, eyebrows, nose, mouth, ears, facial hair and skin (freckles, scar and more), sliders for eye size, eye spacing, eyelash length, nose size and mouth width, and a Surprise me button. It is saved and sent to other players.
+- Costumes with a face of their own (panda, reaper, ninja, unicorn, Grumble) keep it.
+- Hair on people in town fits their heads now. It used to be too small and mostly inside.
+- Santa hats are twice as big, sit down on the head, and fold over in one soft piece (3: "santa hats need to be 2x bigger"). People in town wear them too, December 18 to 25 ("only the week before and on christmas").
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Looked at headless in Chrome: every option group, five skin colours, hairstyles, costumes, a cop, a soldier, gang members, another player's model loading, the locker on a computer and a phone size, first person. Not tested: a real online match, a real phone, by hand.
+- Rollback revision: `63578ed`
+
+## 2026-12-24 22:30 ET · Claude · GCA V1 v1.0.137: smaller heads, new arms, and the first-person hands on every character
+3: "also make the characters heads slightly smaller and make their hands match the hands they have in first person mode", then on the first picture: "Fix the arms and the weird way he is holding the gun, also shrink his head a little more and remove the weird dot on his crotch"
+- **Heads** are 20% smaller on you, other players, people in town, gangs and cops. Hair, hats and eyes shrink with them, and the headshot area matches.
+- **Arms** are rebuilt: slimmer, with an elbow and a wrist that bend smoothly. Skin no longer comes through the sleeves, and sleeves no longer tear when the arm bends.
+- **Hands.** The mittens are gone: everyone has the sculpted hands from first person, in their own skin colour. They are open when empty, fists in a fight, and closed round guns, bats, batons and handlebars.
+- **Holding guns.** The shoulders turn behind a long gun, the right hand is on the grip and the left on the front, and guns are a little smaller in third person. Stocks are shorter in third person, so the butt rests on the shoulder and no longer goes through him, and the hands stay in front of the body. Pistols are held out in both hands. In a bat swing both hands stay on the handle and the arms clear the chest. Cops' and gang members' pistols point along the arm.
+- The dot on the trousers (a bit of the body's leaf showing through) is gone.
+- The Hip Hugger dancers use a different model and are unchanged.
+- The mode pictures are remade with the new characters.
+- Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
+- Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
+
 ## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
 L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
 - Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
@@ -47,7 +71,7 @@ L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 
 ## 2026-12-24 23:47 ET · Claude · Looting Legends: build steps in HANDOVER.md corrected
 - Zip the server folder before starting it, so that no `data` or `server.ini` gets into the zip. The right folder, and what a build behind a proxy needs.
 - Documents only.
-- Rollback revision: `b0d0feb`
+- Rollback revision: `f2c4365`
 
 ## 2026-12-24 23:27 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.498, server 0.0.190: looks for healing and shields, and fewer unfair moments in caves
 - **Every healing, haste, shield and conjuring spell has a look of its own.** Magic Shield and Protector stay visible as long as they last, for others too. (F84, PR 902)
