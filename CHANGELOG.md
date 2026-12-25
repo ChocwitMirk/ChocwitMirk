@@ -1,3 +1,11 @@
+## 2026-12-25 03:59 ET · Claude · Looting Legends server 0.0.194: an evening with friends, from the server's window
+- The server's window uses this computer's time, says when a friend tries a wrong join password, says after a crash that it was cut off, and stays open after `restore` or an error (L115).
+- `ban Bob 2 h` bans for two hours. It used to ban for good.
+- `server/HOSTING.md` has a table of what to do when something comes up, and what friends see.
+- Checked: all 863 server tests pass. Not checked: the window on Windows itself.
+- The game page is unchanged.
+- Rollback revision: `de83d98`.
+
 ## 2026-12-25 03:50 ET · Claude · Looting Legends v0.7.503: smaller music
 - **The first ten minutes load 5 MB less** (L114). The songs and long sounds have a smaller copy. A browser that can't play it gets the old file.
 - Checked: all 860 server tests pass, and all 41 odd saves start. Loudness, length and loops were measured by the helper.
