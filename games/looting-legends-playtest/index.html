@@ -9188,6 +9188,81 @@ const CAVE = { kind: 'cave', down: [0, 0] };   // v0.7.106: standing on a cave f
 const EMPTY = [];
 
 const NO_WALL = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge', 'npc', 'crate', 'pillar']);   // for wallBetween()
+
+// L124: what a shot meets. A round boulder or a leaning tree has a square, upright box: right for walking, but a shot stopped in the air
+// beside it. Such a box carries a `shape`, the model's own triangles, and raycast(), wallBetween() and groundBelow() go by those.
+// They are kept in small groups, each with a box of its own, so that only a few have to be looked at.
+const GROUP = 12;
+const slab = (B, k, o, d, t0, t1) => {   // the way through box k of B (6 numbers each) between t0 and t1, or false
+  for (let i = 0; i < 3; i++) {
+    const lo = B[k + i], hi = B[k + i + 3];
+    if (Math.abs(d[i]) < 1e-12) { if (o[i] < lo || o[i] > hi) return false; continue; }
+    let a = (lo - o[i]) / d[i], b = (hi - o[i]) / d[i];
+    if (a > b) { const t = a; a = b; b = t; }
+    if (a > t0) t0 = a;
+    if (b < t1) t1 = b;
+    if (t0 > t1) return false;
+  }
+  return true;
+};
+/** a model's triangles, 9 numbers each, ready for shapeHit */
+function shapeOf(tris) {
+  const n = tris.length / 9, order = [], out = new Float32Array(tris.length), at = (i, a) => tris[i * 9 + a] + tris[i * 9 + a + 3] + tris[i * 9 + a + 6];
+  const split = (list) => {   // near each other: halved across the longest side until a group is left
+    if (list.length <= GROUP) { order.push(list); return; }
+    let axis = 0, most = -1;
+    for (let a = 0; a < 3; a++) { let lo = Infinity, hi = -Infinity; for (const i of list) { const v = at(i, a); if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > most) { most = hi - lo; axis = a; } }
+    list.sort((i, j) => at(i, axis) - at(j, axis) || i - j);
+    const half = list.length >> 1;
+    split(list.slice(0, half)); split(list.slice(half));
+  };
+  split(Array.from({ length: n }, (_, i) => i));
+  const boxes = new Float64Array(order.length * 6), ends = [];
+  let k = 0;
+  order.forEach((list, g) => {
+    for (let a = 0; a < 3; a++) { boxes[g * 6 + a] = Infinity; boxes[g * 6 + a + 3] = -Infinity; }
+    for (const i of list) for (let c = 0; c < 9; c++) {
+      const v = out[k++] = tris[i * 9 + c], a = g * 6 + c % 3;
+      if (v - 1e-4 < boxes[a]) boxes[a] = v - 1e-4;
+      if (v + 1e-4 > boxes[a + 3]) boxes[a + 3] = v + 1e-4;
+    }
+    ends.push(k);
+  });
+  return { tris: out, boxes, ends };
+}
+const _so = [0, 0, 0], _sd = [0, 0, 0];
+/** where the line o + d * t first meets the model between t0 and t1, or Infinity. shape: () => [{ of: shapeOf(...), inv: world to model, 12 numbers in rows }] */
+function shapeHit(shape, o, d, t0, t1) {
+  let best = Infinity;
+  for (const { of: S, inv: m } of shape()) {
+    for (let i = 0; i < 3; i++) {
+      const r = i * 4;
+      _so[i] = m[r] * o[0] + m[r + 1] * o[1] + m[r + 2] * o[2] + m[r + 3];
+      _sd[i] = m[r] * d[0] + m[r + 1] * d[1] + m[r + 2] * d[2];
+    }
+    const [ox, oy, oz] = _so, [dx, dy, dz] = _sd, T = S.tris;
+    for (let g = 0, k = 0; g < S.ends.length; g++) {
+      const end = S.ends[g];
+      if (!slab(S.boxes, g * 6, _so, _sd, t0, Math.min(t1, best))) { k = end; continue; }
+      for (; k < end; k += 9) {
+        const ax = T[k], ay = T[k + 1], az = T[k + 2], ux = T[k + 3] - ax, uy = T[k + 4] - ay, uz = T[k + 5] - az, vx = T[k + 6] - ax, vy = T[k + 7] - ay, vz = T[k + 8] - az;
+        const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, det = ux * px + uy * py + uz * pz;
+        if (Math.abs(det) < 1e-14) continue;
+        const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * px + sy * py + sz * pz) / det;
+        if (u < -1e-5 || u > 1.00001) continue;
+        const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det;
+        if (v < -1e-5 || u + v > 1.00001) continue;
+        const t = (vx * qx + vy * qy + vz * qz) / det;
+        if (t >= t0 && t <= t1 && t < best) best = t;
+      }
+    }
+  }
+  return best;
+}
+
+/** the shape of a tree of the map (kind and entry as in its lists), as view/tree-models.js draws it. Made at the first shot past it */
+const treeShape = (kind, t, own) => { let made = null; return () => (made ||= [__M["app/view/tree-models.js"].treeStem(kind, t, own)]); };
+
 class World {
   constructor() {
     this.boxes = [];
@@ -9363,11 +9438,12 @@ class World {
   }
 
   // Highest walkable surface at (x,z) whose top is at or below maxY.
-  surfaceAt(x, z, maxY) {
+  // shapes: on a boulder or a tree what a shot would land on (L124), not the top of its box
+  surfaceAt(x, z, maxY, shapes = false) {
     let best = -Infinity, slope = 0, src = null;
     for (const b of this.near(x, z)) {
       if (x < b.min[0] || x > b.max[0] || z < b.min[2] || z > b.max[2] || b.tag === 'ceiling') continue;
-      const h = b.max[1];
+      const h = shapes && b.shape && b.max[1] > best ? b.max[1] - shapeHit(b.shape, [x, b.max[1], z], [0, -1, 0], 0, b.max[1] - b.min[1]) : b.max[1];
       if (h <= maxY && h > best) { best = h; slope = 0; src = b; }
     }
     for (const r of this.ramps) {
@@ -9417,7 +9493,7 @@ class World {
   // pad inflates every shape, approximating a sphere cast for the camera.
   raycast(o, d, maxDist, pad = 0) {
     let best = maxDist;
-    const test = (mn, mx) => {
+    const test = (mn, mx, shape) => {
       let t0 = -Infinity, t1 = Infinity;
       for (let i = 0; i < 3; i++) {
         const lo = mn[i] - pad, hi = mx[i] + pad;
@@ -9431,10 +9507,11 @@ class World {
           if (t0 > t1) return;
         }
       }
+      if (shape) { if (t1 >= 0 && t0 < best) best = Math.min(best, shapeHit(shape, o, d, Math.max(0, t0), Math.min(t1, best))); return; }   // L124
       if (t0 >= 0 && t0 < best) best = t0;
     };
     const ex = d[0] * maxDist, ez = d[2] * maxDist;
-    for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max);
+    for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max, pad ? null : b.shape);   // the camera (pad) goes by the box
     for (const r of this.ramps) for (const p of this.rampProxies(r)) test(p.min, p.max);
     if (this.caves && this.caves.inBox(o[0], o[2], maxDist)) best = Math.min(best, Math.max(0, this.caves.raycast(o[0], o[1], o[2], d[0], d[1], d[2], best) - pad));   // v0.7.106: cave rock
     return best;
@@ -9453,6 +9530,7 @@ class World {
         const u = (b.min[i] - o[i]) / d[i], v = (b.max[i] - o[i]) / d[i];
         t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
       }
+      if (b.shape && t0 <= t1) { if (shapeHit(b.shape, o, d, t0, t1) <= t1) return true; continue; }   // L124
       if (t0 > 0 && t0 <= t1) return true;   // t0 0: you stand in it already
     }
     const C = this.caves, len = Math.hypot(...d);
@@ -9477,7 +9555,7 @@ class World {
   }
 }
 
-return { get World() { return World; } };
+return { get World() { return World; }, get shapeOf() { return shapeOf; }, get shapeHit() { return shapeHit; }, get treeShape() { return treeShape; } };
 })();
 
 // ===== app/sim/lab.js
@@ -10075,7 +10153,7 @@ __M["app/sim/island.js"] = (() => {
 // of trees, the pond and the dock with the boat. Building spots from the
 // plan (house, coop, barn, farm, stables) are kept in PLAN for later.
 const { attachCaves } = __M["app/sim/caves.js"];
-const { World } = __M["app/sim/world.js"];
+const { World, treeShape } = __M["app/sim/world.js"];
 const { ISLAND_SDF, PLAN } = __M["app/sim/island-data.js"];
 const { gunzipMaybe } = __M["app/sim/gz.js"];
 
@@ -10264,14 +10342,14 @@ function buildHomeIsland(data) {
     const y = w.terrainHeight(x, z);
     if (y > M.water + 0.15) w.trees.push({ x, z, s: 1, y });
   }
-  for (const t of w.trees) w.addBox(t.x - 0.32, t.y, t.z - 0.32, t.x + 0.32, t.y + 4, t.z + 0.32, { color: 'none', tag: 'trunk' });
+  for (const t of w.trees) w.addBox(t.x - 0.32, t.y, t.z - 0.32, t.x + 0.32, t.y + 4, t.z + 0.32, { color: 'none', tag: 'trunk' }).shape = treeShape('tree', [t.x, t.z, t.y, t.s, t.id], true);
   // v0.7.123: a map read straight from the editor: its trees, bushes, rocks, posts, props and walls block you (as on imported maps)
   if (M.fromMap) {
     const add = (x0, y0, z0, x1, y1, z1, tag) => w.addBox(x0, y0, z0, x1, y1, z1, { color: 'none', tag });
     for (const b of M.walls || []) add(b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
-    for (const t of M.trees || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk');
-    for (const t of M.firs || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk');
-    for (const t of M.dead || []) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk');
+    for (const t of M.trees || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('tree', t);
+    for (const t of M.firs || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('fir', t);
+    for (const t of M.dead || []) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk').shape = treeShape('dead', t);
     for (const b of M.bushes || []) add(b[0] - 0.45 * b[3], b[2], b[1] - 0.45 * b[3], b[0] + 0.45 * b[3], b[2] + 0.9 * b[3], b[1] + 0.45 * b[3], 'bush');
     for (const r of M.rocks || []) add(r[0] - 0.6 * r[3], r[2] - 0.3, r[1] - 0.6 * r[3], r[0] + 0.6 * r[3], r[2] + 0.85 * r[3], r[1] + 0.6 * r[3], 'rock');
     for (const p of M.posts || []) add(p[0] - 0.2, p[2], p[1] - 0.2, p[0] + 0.2, p[2] + 3.2, p[1] + 0.2, 'post');
@@ -10853,7 +10931,7 @@ const { attachCaves } = __M["app/sim/caves.js"];
 // (Rookgaard_Remastered.cmworld), converted offline into assets/areas/rookgaard.bin:
 // the painted heightmap and ground colours, plus the Tibia map's trees, walls,
 // floors, roofs, rocks and furniture placed on 2 m tiles.
-const { World } = __M["app/sim/world.js"];
+const { World, treeShape } = __M["app/sim/world.js"];
 const { addLevels } = __M["app/sim/levels.js"];
 const { gunzipMaybe } = __M["app/sim/gz.js"];
 
@@ -10942,9 +11020,9 @@ function buildRookgaard(data) {
   // collision, all drawn separately (instanced) so the box list stays invisible
   const add = (x0, y0, z0, x1, y1, z1, tag) => w.addBox(x0, y0, z0, x1, y1, z1, { color: 'none', tag });
   for (const b of M.walls) add(b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
-  for (const t of M.trees) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk');
-  for (const t of M.firs) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk');
-  for (const t of M.dead) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk');
+  for (const t of M.trees) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('tree', t);
+  for (const t of M.firs) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('fir', t);
+  for (const t of M.dead) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk').shape = treeShape('dead', t);
   for (const b of M.bushes) add(b[0] - 0.45 * b[3], b[2], b[1] - 0.45 * b[3], b[0] + 0.45 * b[3], b[2] + 0.9 * b[3], b[1] + 0.45 * b[3], 'bush');
   for (const r of M.rocks) add(r[0] - 0.6 * r[3], r[2] - 0.3, r[1] - 0.6 * r[3], r[0] + 0.6 * r[3], r[2] + 0.85 * r[3], r[1] + 0.6 * r[3], 'rock');
   for (const p of M.posts) add(p[0] - 0.2, p[2], p[1] - 0.2, p[0] + 0.2, p[2] + 3.2, p[1] + 0.2, 'post');
@@ -19168,6 +19246,19 @@ function treeGeometry(id, variant) {
   }
   return geos.get(key);
 }
+// how a tree of a map stands (addMapScenery in view/scene.js, L124). own: the Home Island's own few, which turn by where they are
+const mapTree = (kind, p, own) => (own ? { id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2] || 0, z: p[1], s: p[3], a: p[0], seed: Math.abs(p[0] * 13.7 + p[1] * 7.1) }
+  : { id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2], z: p[1], s: p[3] || 1, a: turnAt(p[0] * 7 + p[1]) });
+const turnAt = (i) => { const v = Math.sin(i * 12.9898 + 9 * 78.233) * 43758.5453; return (v - Math.floor(v)) * 6.283; };
+const mapTreeVariant = (t) => Math.abs(Math.floor(t.x * 3.7 + t.z * 5.3)) % TREE_VARIANTS;
+const stems = new Map();
+/** L124: its trunk and branches for shots (treeShape in sim/world.js), without the leaves */
+function treeStem(kind, p, own) {
+  const t = mapTree(kind, p, own), look = treeLook(t.id) || 2701, v = own ? Math.abs(Math.floor(t.seed)) % TREE_VARIANTS : mapTreeVariant(t), key = look + ':' + v;
+  if (!stems.has(key)) { const { pos, idx } = treeArrays(look, v).bark; stems.set(key, __M["app/sim/world.js"].shapeOf(idx.flatMap((i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]))); }
+  const c = Math.cos(t.a) / t.s, n = Math.sin(t.a) / t.s;
+  return { of: stems.get(key), inv: [c, 0, -n, n * t.z - c * t.x, 0, 1 / t.s, 0, -t.y / t.s, n, 0, c, -n * t.x - c * t.z] };
+}
 const treeMaterials = () => ({ bark: BARK_MAT, leaf: LEAF_MAT });
 /** One tree as a Group (for a few trees: the Home Island). It keeps its Tibia id; view/trees.js shakes and fells it. */
 function makeTibiaTree(id, seed) {
@@ -19185,7 +19276,7 @@ function makeTibiaTree(id, seed) {
 function addTreeInstances(group, list) {
   const buckets = new Map();
   for (const t of list) {
-    const look = treeLook(t.id) || 2701, v = Math.abs(Math.floor(t.x * 3.7 + t.z * 5.3)) % TREE_VARIANTS, k = look + ':' + v;
+    const look = treeLook(t.id) || 2701, v = mapTreeVariant(t), k = look + ':' + v;
     if (!buckets.has(k)) buckets.set(k, []);
     buckets.get(k).push(t);
   }
@@ -19238,7 +19329,7 @@ function addBushInstances(group, list) {
   return out;
 }
 
-return { get BUSH_SPECIES() { return BUSH_SPECIES; }, get bushGeometry() { return bushGeometry; }, get addBushInstances() { return addBushInstances; }, get TREE_SPECIES() { return TREE_SPECIES; }, get TREE_MIX() { return TREE_MIX; }, get TREE_VARIANTS() { return TREE_VARIANTS; }, get treeLook() { return treeLook; }, get treeIdAt() { return treeIdAt; }, get treeArrays() { return treeArrays; }, get treeGeometry() { return treeGeometry; }, get treeMaterials() { return treeMaterials; }, get makeTibiaTree() { return makeTibiaTree; }, get addTreeInstances() { return addTreeInstances; } };
+return { get mapTree() { return mapTree; }, get treeStem() { return treeStem; }, get BUSH_SPECIES() { return BUSH_SPECIES; }, get bushGeometry() { return bushGeometry; }, get addBushInstances() { return addBushInstances; }, get TREE_SPECIES() { return TREE_SPECIES; }, get TREE_MIX() { return TREE_MIX; }, get TREE_VARIANTS() { return TREE_VARIANTS; }, get treeLook() { return treeLook; }, get treeIdAt() { return treeIdAt; }, get treeArrays() { return treeArrays; }, get treeGeometry() { return treeGeometry; }, get treeMaterials() { return treeMaterials; }, get makeTibiaTree() { return makeTibiaTree; }, get addTreeInstances() { return addTreeInstances; } };
 })();
 
 // ===== app/sim/underwater.js
@@ -21398,7 +21489,7 @@ return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWo
 __M["app/view/scene.js"] = (() => {
 // Builds the visible Movement Lab from the collision world data.
 
-const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt } = __M["app/view/tree-models.js"];
+const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt, mapTree } = __M["app/view/tree-models.js"];
 const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
@@ -21670,7 +21761,7 @@ function addMapScenery(group, world, M) {
   // view/trees.js can shake and fell them. A tree keeps its Tibia server id (5th field, from the map importer); trees
   // from older maps have none and get one picked by where they stand.
   const treeList = [];
-  const pushTrees = (list, kind) => { for (const p of list) treeList.push({ id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2], z: p[1], s: p[3] || 1, a: rnd(p[0] * 7 + p[1], 9) * 6.283 }); };
+  const pushTrees = (list, kind) => { for (const p of list) treeList.push(mapTree(kind, p)); };
   pushTrees(M.trees, 'tree'); pushTrees(M.firs, 'fir'); pushTrees(M.dead, 'dead');
   addTreeInstances(group, treeList);
   // bushes, rocks. v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"):
@@ -24718,7 +24809,7 @@ function blastReaches(hid, w, P, r) {
 /** the highest ground at or below y, or NaN. What hangs above y doesn't count */
 function groundBelow(w, x, z, y) {
   for (let m = y + 1, i = 0; i < 4; i++) {
-    const s = w.surfaceAt(x, z, m);
+    const s = w.surfaceAt(x, z, m, true);
     if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
     return s.h === -Infinity ? NaN : s.h;
   }
@@ -41061,8 +41152,26 @@ function settleRocks(world, objs, mats, parts) {
   return moved;
 }
 
-/** Collision for one placed object, from the parts of its model (world-space boxes). */
-function addEditorCollision(world, o, def, parts, M) {
+// L124: things that aren't square carry their own shape, which shots go by (shapeHit in app/sim/world.js). Made at the first shot past one
+const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_vein(#|$)|lava_rock(#|$)/;
+const shapes = new WeakMap();   // geometry -> its triangles, for all that have this model
+function shotShape(parts, M) {
+  const at = M.clone();
+  let made = null;
+  return () => (made ||= parts.map(({ geo, rel }) => {
+    let of = shapes.get(geo);
+    if (!of) {
+      const a = geo.attributes.position, ix = geo.index, n = ix ? ix.count : a.count, tris = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { _v.fromBufferAttribute(a, ix ? ix.getX(i) : i); tris[i * 3] = _v.x; tris[i * 3 + 1] = _v.y; tris[i * 3 + 2] = _v.z; }
+      shapes.set(geo, of = __M["app/sim/world.js"].shapeOf(tris));
+    }
+    const e = new THREE.Matrix4().multiplyMatrices(at, rel).invert().elements;
+    return { of, inv: [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]] };
+  }));
+}
+
+/** Collision for one placed object, from the parts of its model (world-space boxes). drawn: the parts you see, when those are others. */
+function addEditorCollision(world, o, def, parts, M, drawn = null) {
   const mode = o.collision || (def && def.collision) || 'box';
   if (mode === 'none' || mode === 'trigger') return 0;
   const tags = ((def && def.tags) || []).join(' ') + ' ' + o.assetId;
@@ -41075,7 +41184,9 @@ function addEditorCollision(world, o, def, parts, M) {
     const sx = Math.hypot(M.elements[0], M.elements[1], M.elements[2]), sz = Math.hypot(M.elements[8], M.elements[9], M.elements[10]);
     const r = Math.min(0.6, Math.max(0.18, 0.22 * (sx + sz) / 2)), h = Math.max(1, (_b.max.y - _b.min.y) * 0.6);
     const x = o.position[0], z = o.position[2], y = _b.min.y;
-    world.addBox(x - r, y, z - r, x + r, y + h, z + r, { color: 'none', tag: 'trunk' });
+    const box = world.addBox(x - r, y, z - r, x + r, y + h, z + r, { color: 'none', tag: 'trunk' });
+    const wood = TREE.test(tags) ? parts.filter((p) => !/leaves/i.test(p.mat && p.mat.name || '')) : [];
+    if (wood.length) box.shape = shotShape(wood, M);
     return 1;
   }
   // a wall with an open door, a gateway or an archway: one box round the whole piece would shut the hole, so it gets a box on
@@ -41100,7 +41211,9 @@ function addEditorCollision(world, o, def, parts, M) {
     if (_b.isEmpty()) continue;
     const w = _b.max.x - _b.min.x, d = _b.max.z - _b.min.z, h = _b.max.y - _b.min.y;
     if (h < 0.3 && w < 0.7 && d < 0.7) continue; // pebbles, grass tufts: walk over them
-    world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' }).rock = ROCKS.test(o.assetId);   // rock: grass grows right up to it
+    const box = world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
+    box.rock = ROCKS.test(o.assetId);   // rock: grass grows right up to it
+    if (ROUND.test(o.assetId)) box.shape = shotShape(drawn || [{ geo, rel }], M);
     added++;
   }
   return added;
@@ -41785,7 +41898,7 @@ async function attachLibraryObjects(world, group) {
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
       // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
       const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i]);
+      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i], own && parts);
       result.drawn += os.length;
     }
   }));
