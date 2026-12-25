@@ -666,10 +666,16 @@ body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px;
 body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 106px); bottom: auto; width: min(480px, calc(100vw - 28px)); z-index: 25; }
 body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
 body.touch.building :is(#netchat, #netbadge) { display: none; }
-body.touch #build-bar .pcs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; touch-action: pan-x; }   /* one line you swipe along */
-body.touch #build-bar .pcs .pc { flex: none; font-size: 13px; padding: 8px 12px; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
-body.touch #build-bar .tier { padding: 8px 14px; font-size: 13px; }
-body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; min-height: 44px; font-size: 12.5px; }
+/* M16: the pieces in two lines you swipe along, Decor beside the material, and what is wrong on a pill above the panel: a low panel, for the floor in front of you */
+body.touch #build-bar .pcs { flex-flow: column wrap; align-items: stretch; align-content: flex-start; justify-content: flex-start; height: 74px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+body.touch #build-bar :is(.pcs, .tab) .pc { flex: none; display: block; box-sizing: border-box; height: 34px; line-height: 17px; font-size: 13px; padding: 7px 10px; text-align: center; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
+body.touch #build-bar .mid { gap: 6px 8px; margin: 6px 0 0; } body.touch #build-bar .cost { flex: 1 1 100%; text-align: center; font-size: 12px; } body.touch #build-bar .cost span { margin: 0 4px; }
+body.touch #build-bar .tier { padding: 8px 12px; font-size: 13px; } body.touch #build-bar :is(.tier, .tab):empty { display: none; }
+body.touch #build-bar .st { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 100%; box-sizing: border-box; min-height: 0; padding: 4px 12px; border-radius: 999px; background: rgba(24,20,38,.86); pointer-events: none; }
+body.touch #build-bar .st:empty { display: none; }
+body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 40px; padding-inline: 2px; min-height: 44px; font-size: 12.5px; } body.touch #build-bar .tbtns :is([data-b="l"], [data-b="r"]) { font-size: 20px; padding-block: 0; }
+@media (max-width: 380px) { body.touch #build-bar .tbtns button { font-size: 11px; } body.touch #build-bar .mid { gap: 6px; } body.touch #build-bar .mid :is(.tab .pc, .tier, .fix) { padding-inline: 7px; } }
+body.touch.building #quest-hud { display: none; }   /* it took the finger that turns the view */
 body.touch #netchat.open #netbadge, body.touch:has(#netchat.open) #quest-hud { display: none; }
 body.touch #inv .inv-opts button { min-height: 42px; } body.touch #inv button[data-a^="party:kick"] { min-height: 36px; min-width: 76px; }
 body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -691,8 +697,10 @@ body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }
   body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }
   body.touch #t-sprint { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 214px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
   body.touch.building #t-sprint { display: none; }
-  body.touch #build-bar:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 5px 8px; } body.touch #build-bar :is(.pcs, .tbtns) { flex: 0 0 100%; margin: 0; }
-  body.touch #build-bar .mid { margin: 0; } body.touch #build-bar .pcs .pc { padding: 5px 10px; } body.touch #build-bar .tbtns button { min-height: 36px; padding: 4px 6px; }
+  /* M16: on its side one line of pieces, with what it costs at the end, and everything else on one line below it */
+  body.touch #build-bar:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 6px 8px; } body.touch #build-bar .mid { display: contents; }
+  body.touch #build-bar .pcs { flex: 0 0 calc(100% - 100px); flex-flow: row nowrap; height: auto; } body.touch #build-bar .cost { order: 1; flex: 0 0 92px; font-size: 10.5px; line-height: 1.15; text-align: left; white-space: nowrap; } body.touch #build-bar .cost span { display: block; margin: 0; }
+  body.touch #build-bar :is(.tab, .tier, .fix) { order: 2; } body.touch #build-bar .tbtns { order: 3; flex: 1 1 236px; gap: 5px; margin: 0; }
   body.touch #quest-hud { max-width: 38vw; font-size: .7rem; padding: .4rem .6rem; }
   body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); width: min(420px, 44vw); }
   body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 58px); bottom: auto; }
@@ -46219,7 +46227,7 @@ class Build {
       }
       if (k === 'stairs' && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 1 });
       if (k === 'roof') {
-        if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, cy: c.y + 0.7 });
+        if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, by: [(c.x + q.x) / 2, c.y + 0.35, (c.z + q.z) / 2] });   // M16: it slopes up from the wall you aim at; on a corner it was always the wall built first
         if (q.kind === 'ceiling') out.push({ x: q.x, y: q.y + CEIL, z: q.z, a: q.a + quarter, cy: q.y + 1 });
         if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, by: [q.x + x / 2, q.y + CELL / 2, q.z + z / 2] }); }   // the next row: aimed at by the upper edge of this one
       }
@@ -47058,13 +47066,12 @@ class Build {
 #build-bar .help { text-align: center; opacity: .7; font-weight: 600; font-size: 12px; margin-top: 2px; }
 #build-cross[hidden] { display: none; }
 #build-bar .pc, #build-bar .tier { cursor: pointer; }
-#build-bar .fix { display: none; } body.touch #build-bar .fix { display: inline-block; min-height: 34px; padding: 3px 12px; border-radius: 999px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 12.5px var(--f-body, sans-serif); }
+#build-bar :is(.fix, .tab:empty) { display: none; } body.touch #build-bar .fix { display: inline-block; min-height: 34px; padding: 3px 12px; border-radius: 999px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 12.5px var(--f-body, sans-serif); }
 #build-bar .tbtns { display: none; gap: 6px; justify-content: center; margin-top: 6px; }
 #build-bar .tbtns button { flex: 1; max-width: 110px; padding: 8px 6px; border-radius: 12px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 13px var(--f-body, sans-serif); touch-action: none; }
 #build-bar .tbtns .place { background: #8fd06a; color: #1d2a12; } #build-bar .tbtns .rm { background: rgba(255,120,100,.25); border-color: rgba(255,150,130,.6); }
 body.touch #build-bar { left: max(10px, env(safe-area-inset-left, 0px)); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: calc(100vw - 120px - max(10px, env(safe-area-inset-left, 0px))); max-width: 640px; padding: 6px 8px; }
 body.touch #build-bar .help { display: none; } body.touch #build-bar .tbtns { display: flex; }
-body.touch #build-bar .mid { margin: 4px 0 2px; } body.touch #build-bar .pc { font-size: 11px; padding: 3px 6px; }
 body.building #t-attack, body.building #t-block, body.building #t-pet, body.building #t-spell, body.building #t-heal, body.building #t-rune, body.building #t-runenext, body.building #t-roll { display: none; }
 #t-build { width: 40px; height: 40px; border-radius: 12px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); background: rgba(90, 140, 50, .8); font-size: 18px; font-family: var(--f-body, sans-serif); }
 #build-cross { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #c9f0a8; z-index: 21; pointer-events: none; }
@@ -47073,7 +47080,7 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
 #build-prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: #f2c45a; color: #3a2410; font: 800 13px var(--f-body, sans-serif); text-align: center; }`;
     document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'build-bar'; el.hidden = true;
-    el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tier"></span><button class="fix">🔧 Repair</button><span class="cost"></span></div><div class="st"></div>'
+    el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tab"></span><span class="tier"></span><button class="fix">🔧 Repair</button><span class="cost"></span></div><div class="st"></div>'
       + '<div class="tbtns"><button data-b="l">⟲</button><button data-b="r">⟳</button><button class="place" data-b="place">Place</button><button class="rm" data-b="rm">Remove</button><button data-b="done">Done</button></div>'
       + '<div class="help"></div>';
     document.body.appendChild(el); this.el = el;
@@ -47091,7 +47098,8 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
       const k = b.dataset.b;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
-        if (k === 'l') this.rot = (this.rot + 3) % 4; else if (k === 'r') this.rot = (this.rot + 1) % 4;
+        if ((k === 'l' || k === 'r') && this.decorOn) this.drot = ((this.drot || 0) + (k === 'l' ? 7 : 1)) % 8;   // M16: they turned only walls, never furniture
+        else if (k === 'l') this.rot = (this.rot + 3) % 4; else if (k === 'r') this.rot = (this.rot + 1) % 4;
         else if (k === 'place') this.place(); else if (k === 'rm') this.gDown(); else if (k === 'done') this.setActive(false);
       });
       if (k === 'rm') { b.addEventListener('pointerup', () => this.gUp()); b.addEventListener('pointercancel', () => this.gUp()); }
@@ -47110,13 +47118,15 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
     const k = (a) => keyOf(this.bindings(), a), turn = k('buildRotL') + ' / ' + k('buildRotR'), put = k('attack') === 'LMB' ? 'Left click' : k('attack');   // L47: the keys you chose
     const own = ['buildRotL', 'buildRotR', 'buildTier', 'buildDemolish'].flatMap((a) => this.bindings()[a] || []), still = (code, t) => (own.includes(code) ? '' : ` · ${t}`);   // a fixed key you gave another job isn't named
     const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">${pad ? 'D-pad ▼' : 'L'}</b></span>`;   // v0.7.330
+    const touch = touchUi(), row = touch ? '' : tab;   // M16: on touch it stands still beside the material: in the row you swipe it was out of sight
+    this.el.querySelector('.tab').innerHTML = touch ? tab : '';
     if (this.decorOn) {
       const L = this.decorList(), cur = this.decorSel(L);
       if (cur) this.dsel = L.indexOf(cur);
       this.barHas = L.map((D) => D.name).join();
-      this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
+      this.el.querySelector('.pcs').innerHTML = row + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
         + `<span class="pc dbook">📖 Decor Book</span>`;
-      this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : `Decorate · ${turn} turn 45°`;
+      this.el.querySelector('.tier').textContent = touch ? '' : `Decorate · ${turn} turn 45°`;
       this.el.querySelector('.help').textContent = `${put} place · ${turn} turn · 1–0, [ ] = decoration · tap ${k('buildDemolish')} pick up${still('KeyL', 'L back to building')} · ${k('build')} done`;
       if (pad) {   // L41: the controller's buttons instead of the keys
         this.el.querySelectorAll('.pc[data-d] > b').forEach((b) => b.remove());
@@ -47127,7 +47137,7 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
       return;
     }
     this.el.querySelector('.help').textContent = `${put} place · ${turn} rotate · 1–0, - = piece · ${k('buildTier')} tier · tap ${k('buildDemolish')} pick up (30 s) · hold ${k('buildDemolish')} demolish${still('KeyR', 'R repair')}${still('KeyL', 'L decorate')} · ${k('build')} done`;
-    this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}">${num(i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']')}${p.short || p.name}</span>`).join('');
+    this.el.querySelector('.pcs').innerHTML = row + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}">${num(i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']')}${p.short || p.name}</span>`).join('');
     this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + (touchUi() ? '' : pad ? ' (D-pad ▲)' : ` (${k('buildTier')})`);
     this.lastCost = ''; this.renderCost();
   }

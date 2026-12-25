@@ -516,6 +516,18 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: put a staircase in the last square of a room, with its lowest step against the outer wall
+  - What happened: it went on in green, and then I couldn't get on it from the front or the side. Nothing said so
+  - What I expected: a word about it while I aim, such as "No room to step on: turn it"
+  - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
+  - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
+- **Feels: at home, "Hold to demolish wall" lies over the middle of a phone's screen** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: walked through my own house with an upright phone, not building
+  - What happened: beside almost every wall the wide button came up in front of my character, also joined to the door: "Close door · hold to demolish window wall"
+  - What I expected: the door's button, and taking walls down only while building
+  - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
+  - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
 - **Bug, in first person, whoever attacks you has their head round your eyes** · fixed, v0.7.499 · Freddy (played by Claude), 2026-12-25
   - What I did: stood still in first person and let a pirate come and hit me, then an Orc, a Troll and a Minotaur
   - What happened: the pirate stood 0.69 metres away and I looked at the inside of their head. The Orc and Troll filled half the view
