@@ -23,25 +23,17 @@ The numbers change several times a day, so they are kept in one place each:
 the client of the server in `server/`. The server cuts the rules out of that page, so a change to the rules in the page is a change to the server too.
 All of it works on test servers. CM's server is open to friends since December 25; what is still to try is at the end of this page.
 
-## Tonight, December 25, 3:27 AM Eastern
+## Tonight, December 25, 3:38 AM Eastern
 
-**Done:** game v0.7.501 and server 0.0.192 are on `main`, on the website and on CM's server. All 827 tests pass. Nothing is half done.
+**Done:** game v0.7.502 and server 0.0.193 are on `main` and on the website. CM's server runs v0.7.501 and 0.0.192. All 856 tests pass. Nothing is half done.
 
-**Waiting for you to read, test and merge.** Nobody has read these yet. None of them has a version number, that comes from you:
-
-| Pull request | What | Look out for |
-|---|---|---|
-| [956](https://github.com/ChocwitMirk/ChocwitMirk/pull/956) F104, [960](https://github.com/ChocwitMirk/ChocwitMirk/pull/960) F105 | New Centipede, Sheep and Black Sheep; dead creatures lie flat | Both are about how creatures lie when dead, so look at them together. CM wants the black sheep tidy |
-| [958](https://github.com/ChocwitMirk/ChocwitMirk/pull/958) F106 | Looks for three runes | looks only, no rule may change |
-| [957](https://github.com/ChocwitMirk/ChocwitMirk/pull/957) F111 | First person leftovers | CM was very unhappy with arms that aren't the character's own. Look closely |
-| [961](https://github.com/ChocwitMirk/ChocwitMirk/pull/961) L113 | Playing goes before loading, on one upload | touches the server, so its version goes up |
-| [963](https://github.com/ChocwitMirk/ChocwitMirk/pull/963) L112 | Rune and item models in fewer bytes | compare pictures of items before and after |
-| [962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962) L116, [967](https://github.com/ChocwitMirk/ChocwitMirk/pull/967) L114, [968](https://github.com/ChocwitMirk/ChocwitMirk/pull/968) L115 | Levi's drafts | not finished, leave them until they're marked ready |
+**Waiting:** only Levi's drafts [962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962) L116, [967](https://github.com/ChocwitMirk/ChocwitMirk/pull/967) L114 and
+[968](https://github.com/ChocwitMirk/ChocwitMirk/pull/968) L115. Leave them until they're marked ready. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
 **What comes next, in this order:**
 
 1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
-2. The waiting pull requests above, as one release. Then a new build, and CM's yes to install it.
+2. A build of 0.0.193 for CM's server, and CM's yes to install it. It keeps the game smooth for those who play while a friend is still loading (L113), and a first visit loads 5 MB less.
 3. L111, the rehearsal of a whole evening on Levi's own server. Its finds belong in the same release if they're ready.
 4. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 
@@ -115,6 +107,10 @@ the folder, the commands, backups and the network.
    there, and those must never be in the zip: they would replace CM's own. Already started it? Build again. Never put a build in this repository.
 4. Try it on a copy of the folder: let the version that CM has now make a world with a character and a house, stop it, and open that world with the new build. Everything must still be
    there. Without Windows, Wine works for this. The scripts for it are in [release-scripts](server/handoff/release-scripts/README.md).
+   Take the version CM really has ("What runs where"), not the build before this one. Characters of level 8 and up get a page of information at their first sign-in that takes every click: a test presses Escape.
+   Then the `.exe` itself: `node tools/smoke.mjs http://localhost:7171`, and a new account in a browser that never opened the game. Look at the picture.
+   Last, a group, with `behind_proxy = true` and through `tools/tunnel.mjs`: `npm run bots -- --url <tunnel> --count 10`, also with `--lag`. The bots can't give a join password, so leave it empty in that copy. If a fresh server says
+   too many failed logins, run it again. "No game creature for Cat/Bat" is a known warning.
 5. Write it in "What runs where" as the newest finished build.
 
 **Install it**, on that PC, once CM has said yes to this version:

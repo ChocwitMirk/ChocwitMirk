@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
 import { addressKey, Limiter } from './limiter.mjs';
+import { atHome, createPace } from './pace.mjs';
 
 export const MAX_BODY = 16 * 1024;
 const TYPES = {
@@ -33,12 +34,10 @@ const fail = (status, code, message) => Object.assign(new Error(message), { stat
 /** Does the browser have this file already? It may name several, and a tunnel that packs a page anew marks its name as "weak": W/"..." */
 const has = (req, names) => String(req.headers['if-none-match'] || '').split(',').map((t) => t.trim().replace(/^W\//, '')).find((t) => names.includes(t));
 
-const NEARBY = /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/i;   // this computer and the home network
-
 /** The caller's address. Behind a proxy it's the last X-Forwarded-For entry, the one our own proxy wrote. The proxy runs at home: a line from elsewhere speaks for itself. */
 export function clientIp(req, behindProxy) {
   const direct = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
-  if (!behindProxy || !NEARBY.test(direct)) return direct;
+  if (!behindProxy || !atHome(direct)) return direct;
   return String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || direct;
 }
 
@@ -80,6 +79,7 @@ export function resolveFile(root, pathname) {
 /** Create (not start) the HTTP server. routes: every piece's routes together. */
 export function createHttp(ctx, { routes, gameDir, version, limits }) {
   const most = { ...WEB_LIMITS, ...limits }, asked = new Limiter(most.apiPer10Seconds, 10000), busy = new Map();   // busy: address -> requests being answered
+  const pace = ctx.pace = createPace(() => ctx.players.values(), { settings: most.pace });   // files wait for the game's own messages (L113)
   let zipping = 0;
   const table = [
     {
@@ -209,7 +209,9 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     const send = (data, coded, full) => {
       if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; headers['X-Full-Size'] = full; } // the page says how far a file is, and counts unzipped (L107)
       delete headers['Accept-Ranges'];
-      res.writeHead(200, { ...headers, 'Content-Length': data.length }).end(req.method === 'HEAD' ? undefined : data);
+      res.writeHead(200, { ...headers, 'Content-Length': data.length });
+      if (req.method === 'HEAD') { res.end(); return null; }
+      return pace.send(res, data, req.ip);
     };
 
     if (text) { // from memory, zipped if the browser can
@@ -220,12 +222,12 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
         hit.data.catch(() => texts.delete(real));
       }
       const { plain, small } = await hit.data;
-      send(zip ? small : plain, zip, plain.length);
+      await send(zip ? small : plain, zip, plain.length);
       return;
     }
     if (packable && zip && !req.headers.range) {
       const small = await zipped(real, tag);
-      if (small) { send(small, true, stat.size); return; }
+      if (small) { await send(small, true, stat.size); return; }
     }
     let status = 200, start = 0, end = stat.size - 1;
     const whole = req.headers['if-range'] && req.headers['if-range'] !== etag; // the rest of another version is no use
@@ -239,7 +241,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     }
     res.writeHead(status, { ...headers, 'Content-Length': end - start + 1 });
     if (req.method === 'HEAD' || !stat.size) { res.end(); return; }
-    await pipeline(fs.createReadStream(name, { start, end }), res);
+    await pace.send(res, fs.createReadStream(name, { start, end }), req.ip);
   }
 
   const proxied = ctx.config.server.behind_proxy;
