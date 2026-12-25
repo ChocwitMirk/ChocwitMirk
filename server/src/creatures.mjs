@@ -86,6 +86,15 @@ export function fastSim(CreatureSim) {
         this.owner = this.ownerHurt = null;
       }
     }
+    /** which pet it goes for: the game asks all pets, each creature, each tick. Only one within 5 m can turn its head (L90) */
+    _petPrey(r, dt) {
+      if (r.huntPet) return super._petPrey(r, dt);
+      for (const q of this.petsHere) {
+        const m = 5.01 + (r.radius || 0.3) + (q.radius || 0.3), dx = q.x - r.x, dz = q.z - r.z;
+        if (dx * dx + dz * dz < m * m) return super._petPrey(r, dt);
+      }
+      return null;
+    }
     // its moves: a bite lands part of the way through the attack (creature-moves.mjs)
     _initRecord(r, ...a) { const y = super._initRecord(r, ...a); giveMoves(r); return y; }
     _play(r, name, fade, once, dur) { return (r.model && !r.actions[name]) ? false : super._play(r, name, fade, once, dur || (name === 'flyup' ? r.flyS : 0)); }

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as THREE from 'three';
 import { loadGameModules, GAME_PAGE } from '../shared/game-modules.mjs';
 
 const page = fs.readFileSync(GAME_PAGE, 'utf8');
@@ -18,28 +19,34 @@ function stage() {
   return S;
 }
 
+/** the page's own row of pictures, with a graphics card that takes S.card milliseconds for each thing it's given */
 function pictures(S) {
-  Object.assign(S.box, { icons: new Map(), queue: [], src: {}, drawIcon: (k) => { S.work('draw ' + k, 9); S.box.icons.set(k, 'data:' + k); } });
-  vm.runInNewContext('let pumping = false, made = null, iconVersion = 0;\n' + cut('function pump() {', 'const runeIcon = ') + '\nglobalThis.iconFor = iconFor;', S.box);
+  S.card = 0; S.fresh = new Set();
+  const flag = () => ({ at: S.now + S.card });
+  Object.assign(S.box, { icons: new Map(), queue: [], src: {}, passed: (f) => S.now >= f.at,
+    stageIcon: (k) => { S.work('stage ' + k, 0); return S.fresh.has(k) ? flag() : null; }, drawIcon: (k) => { S.work('draw ' + k, 5); return flag(); }, readIcon: (k) => { S.work('read ' + k, 4); S.box.icons.set(k, 'data:' + k); } });
+  vm.runInNewContext('let pumping = false, made = null, iconVersion = 0;\n' + cut('let shot = null;', 'const runeIcon = ') + '\nglobalThis.iconFor = iconFor;', S.box);
   return S.box.iconFor;
 }
 
-test('40 pictures of armor asked for at once: one step a frame, and all of them come', () => {
+test('40 pictures of armor asked for at once: a little each frame, and all of them come', () => {
   const S = stage(), iconFor = pictures(S);
   const ask = () => Array.from({ length: 40 }, (_, i) => iconFor('armour-' + i, () => { S.work('make ' + i, 12); return {}; }));
   assert.ok(ask().every((u) => u === null));
   assert.equal(S.frames.length, 1, 'one run for all of them, not one each');
-  let n = 0, longest = 0;
-  while (S.frames.length) { longest = Math.max(longest, S.frame().length); if (++n === 7) ask(); assert.ok(n < 200); }      // the window asks again while they come
-  assert.equal(longest, 1);
-  assert.equal(n, 80, 'made and drawn once each');
+  let n = 0, longest = 0; const did = [];
+  while (S.frames.length) { const t = S.now; for (const w of S.frame()) did.push(w); longest = Math.max(longest, S.now - 16 - t); if (++n === 7) ask(); assert.ok(n < 200); }      // the window asks again while they come
+  assert.ok(longest <= 5 + 12, `a frame took ${longest} ms: at most a short step and one more`);
+  for (const w of ['make ', 'draw armour-', 'read armour-']) assert.equal(new Set(did.filter((d) => d.startsWith(w))).size, 40, w);
+  assert.equal(did.filter((d) => /^(make|draw|read)/.test(d)).length, 120, 'made, drawn and read once each');
   assert.ok(ask().every((u) => u));
   assert.equal(S.frames.length, 0);
 });
 
 test('small pictures still come several a frame, and one that fails or is not there yet holds nobody up', () => {
   const S = stage(), iconFor = pictures(S);
-  S.box.drawIcon = (k) => { S.work(k, 1); if (k === 'bad') throw new Error('no'); S.box.icons.set(k, 'data:' + k); };
+  S.box.drawIcon = (k) => { S.work(k, 0.5); if (k === 'bad') throw new Error('no'); return { at: 0 }; };
+  S.box.readIcon = (k) => { S.work(k, 0.5); S.box.icons.set(k, 'data:' + k); };
   let there = false;
   iconFor('later', () => (there ? {} : null)); iconFor('bad', () => ({}));
   for (let i = 0; i < 6; i++) iconFor('coin-' + i, () => ({}));
@@ -50,6 +57,59 @@ test('small pictures still come several a frame, and one that fails or is not th
   assert.equal(S.frames.length, 0, 'a bad one is not tried again');
   there = true; iconFor('later', () => ({})); S.frame();
   assert.equal(iconFor('later'), 'data:later');
+});
+
+test('L89: while the graphics card prepares a new material or draws, the page makes the next model and never waits', () => {
+  const S = stage(), iconFor = pictures(S); S.card = 200; S.fresh.add('a');
+  const ask = () => ['a', 'b'].map((k) => iconFor(k, () => { S.work('make ' + k, 12); return {}; }));
+  ask(); const did = []; let n = 0;
+  while (S.frames.length) { const t = S.now; did.push(...S.frame()); assert.ok(S.now - 16 - t <= 17, 'no long frame'); ask(); assert.ok(++n < 200); }
+  assert.deepEqual(did, ['make a', 'stage a', 'draw a', 'make b', 'read a', 'stage b', 'draw b', 'read b']);
+  assert.ok(n * 16 > 600, 'three things to wait for, 200 ms each');
+  assert.deepEqual(ask(), ['data:a', 'data:b']);
+});
+
+test('L89: a model made ahead goes in short steps, and one that fails there holds nobody up', () => {
+  const S = stage(), iconFor = pictures(S); let left = 10; const did = [];
+  const steps = { step(until) { do { left--; S.work('step', 3); } while (left && S.now < until); return !left; } };
+  iconFor('helmet', () => { assert.equal(left, 0, 'whole before its picture'); return {}; }, () => steps);
+  iconFor('bad', () => ({}), () => ({ step() { throw new Error('no'); } })); iconFor('there', () => ({}), () => null);
+  let n = 0; while (S.frames.length) { const t = S.now; did.push(...S.frame()); assert.ok(S.now - 16 - t <= 11); assert.ok(++n < 40); }
+  assert.equal(did.filter((d) => d === 'step').length, 10);
+  assert.deepEqual([iconFor('helmet'), iconFor('bad'), iconFor('there')], ['data:helmet', null, 'data:there']);
+});
+
+/** the page's four workshops for models */
+function workshops() {
+  const src = ['makeMeleeLib', 'makeRangedLib', 'makeArmourLib', 'makeThingLib'].map((n) => cut('\nfunction ' + n + '(', '\n}\n') + '\n}\n').join('');
+  return new Function('THREE', src + 'const m = makeMeleeLib(THREE), r = makeRangedLib(THREE, m.kit), a = makeArmourLib(THREE, m.kit), t = makeThingLib(THREE, m.kit, a.kit); return { m, r, a, t };')(THREE);
+}
+const shapes = (g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o.name, o.material.roughness, ...['position', 'normal', 'color'].map((k) => o.geometry.attributes[k] && Buffer.from(o.geometry.attributes[k].array.buffer).toString('base64'))); }); return out; };
+
+test('L89: a model made a little at a time is the same as one made at once', () => {
+  const A = workshops(), B = workshops(), some = (l, n) => l.filter((_, i) => i % n === 0); let steps = 0;
+  const run = (job) => { assert.ok(job); let n = 1; while (!job.step(0)) n++; steps += n; return job; };
+  for (const n of [...some(A.m.names(), 12), 'fiery ' + A.m.names().find((x) => A.m.has('fiery ' + x)), 'sword']) {
+    const job = B.m.ahead(n); if (!job) continue;      // had it already
+    job.step(0); assert.deepEqual(shapes(B.m.model(n)), shapes(A.m.model(n)), n + ', wanted in your hand meanwhile'); run(job);
+    assert.deepEqual(shapes(B.m.model(n)), shapes(A.m.model(n)), n); assert.equal(B.m.ahead(n), null, 'made once');
+  }
+  for (const n of some(A.r.names(), 6)) { run(B.r.ahead(n)); assert.deepEqual(shapes(B.r.model(n)), shapes(A.r.model(n)), n); }
+  for (const n of some(A.a.names(), 12)) assert.deepEqual(shapes(run(B.a.ahead(n)).made), shapes(A.a.make(n)), n);
+  for (const n of some(A.t.ids(), 12)) { const job = B.t.ahead(n); if (job) run(job); assert.deepEqual(shapes(B.t.icon(n)), shapes(A.t.icon(n)), String(n)); }
+  assert.ok(steps > 500, steps + ' steps');
+  assert.equal(B.m.ahead('no such sword'), null); assert.equal(B.a.ahead('no such hat'), null);
+});
+
+test('L89: pictures that arrive go into the open backpack without drawing the window again', () => {
+  const have = {}, body = cut('  /** a picture of the model when one has been drawn', '\n  render() {');
+  const InventoryUI = new Function('SMALL_ICON', 'itemById', `return class { ${body} };`)(new Set(), (id) => ({ id, icon: '🗡️' }));
+  const cell = (id, n) => { let html = ''; const e = { dataset: { pic: id + ':' + n }, sets: 0, querySelector: () => { const m = /src="([^"]*)"/.exec(html); return m && { getAttribute: () => m[1] }; } }; Object.defineProperty(e, 'innerHTML', { get: () => html, set: (h) => { html = h; e.sets++; } }); return e; };
+  const cells = [cell(2400, 1), cell(2148, 50)], P = Object.assign(Object.create(InventoryUI.prototype), { el: { querySelectorAll: () => cells }, iconFor: (it, n) => have[it.id + ':' + n] || null, render() { assert.fail('drawn again'); } });
+  P.showPics(); assert.deepEqual(cells.map((c) => c.sets), [0, 0], 'the emoji stays until there is a picture');
+  have['2148:50'] = 'data:image/png;base64,AA'; P.showPics(); P.showPics();
+  assert.deepEqual(cells.map((c) => c.sets), [0, 1]); assert.match(cells[1].innerHTML, /<img class="ico-img" src="data:image\/png;base64,AA"/);
+  have['2148:50'] = 'data:image/png;base64,BB'; P.showPics(); assert.match(cells[1].innerHTML, /BB/, 'a new picture for the same thing');
 });
 
 test('50 pieces of armor landing at once lie there as sacks and get their looks one a frame', () => {
