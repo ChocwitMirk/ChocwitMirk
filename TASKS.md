@@ -526,6 +526,11 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Bug, a frightened animal in a corner stands still until you get it** · fixed in M21 · Freddy (played by Claude), 2026-12-25
+  - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
+  - What happened: at 17 of them it kept pushing at the wall and stood there
+  - What I expected: it runs along the wall or finds the way out
+  - Class, level and place: Ranger, level 15, Settler's Isle, single player
 - **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · job M18 · Freddy (played by Claude), 2026-12-25
   - What I did: put a staircase in the last square of a room, with its lowest step against the outer wall
   - What happened: it went on in green, and then I couldn't get on it from the front or the side. Nothing said so

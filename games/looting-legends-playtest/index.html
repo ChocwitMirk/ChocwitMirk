@@ -25687,7 +25687,7 @@ class CreatureSim {
     // v0.7.116: a way round (_unstick) overrides the goal for a moment
     if (r.detour) {
       if (this.clock > r.detour.until || Math.hypot(r.detour.x - r.x, r.detour.z - r.z) < 0.3) r.detour = null;
-      else if (!scared) r.goal = { x: r.detour.x, z: r.detour.z };
+      else r.goal = { x: r.detour.x, z: r.detour.z };   // M21: a frightened animal in a corner looks for the way out too (it kept pushing at the wall until you got it)
     }
     if (r.goal) {
       const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
@@ -25736,7 +25736,7 @@ class CreatureSim {
         const gd = r.goal ? Math.hypot(r.goal.x - r.x, r.goal.z - r.z) : null;
         if (!slid) r.stuckT = (r.stuckT || 0) + dt;
         else if (gd != null && (r.bestD == null || gd < r.bestD - 0.03)) r.bestD = gd;
-        else r.stuckT = (r.stuckT || 0) + dt * 0.8;
+        else if (!scared) r.stuckT = (r.stuckT || 0) + dt * 0.8;   // M21: running along a wall is getting away
         if (!slid) r.speed *= 0.5;
         if (r.stuckT > 0.45) this._unstick(r, hunting);
         if (slid) { const h = this.ground(r.x, r.z, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
