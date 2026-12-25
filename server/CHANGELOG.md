@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.191 (2026-12-25)
+
+- Limits on what one address may ask before and after signing in, and a new join password ends every login. With a join password set, everybody signs in once more after this update. (L109, PR 922)
+- Friends through a tunnel or proxy: own addresses, lines that stay open, pages not sent twice, a warning when `behind_proxy` is missing. `tools/tunnel.mjs` is a small tunnel for testing. (L106, PR 928)
+- Zipped files say how big they are unzipped, so that the page can show how far it is. (L107, PR 925)
+- Creatures stop 0.5 m from you instead of 0.35 m, still within their reach. (F96, PR 938)
+
 ## 0.0.190 (2026-12-24)
 
 - Lava streams don't burn people in a cave below them. (F90, PR 907)
