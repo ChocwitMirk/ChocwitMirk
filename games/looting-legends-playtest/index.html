@@ -24703,6 +24703,15 @@ function loadCreatureModel(file) {
 const STAND = {
   bear: { secs: 9, breaths: 3, sit: 0.075, legs: [['clavicleL', 'frontLwrL', 'frontHorselinkL', -0.075, 0.071], ['clavicleR', 'frontLwrR', 'frontHorselinkR', -0.135, 0.068], ['rearUprL', 'rearLwrL', 'rearHorselinkL', 0.03, 0.062], ['rearUprR', 'rearLwrR', 'rearHorselinkR', -0.02, 0.06]],
     breathe: [['spine_03', 'x', 1.3], ['neck_01', 'x', -2.2], ['head', 'x', 0.8]], look: [['neck_01', 'y', 7], ['neck1', 'y', 8], ['head', 'y', 9]], hold: [['jaw_01', 'x', -16], ['neck_01', 'x', 3]] },
+  // F125: these stopped in the middle of a step and didn't stir until they walked on
+  goblin: { secs: 8, breaths: 3, sit: 0.03, legs: [['thighL', 'shinL', 'footL', 0, 0.012], ['thighR', 'shinR', 'footR', 0.05, 0.012]],
+    breathe: [['spine001', 'x', 1], ['spine003', 'x', 1.6], ['upper_armL', 'z', 1.5], ['upper_armR', 'z', -1.5], ['spine005', 'x', -1.6]], look: [['spine003', 'y', 7], ['spine004', 'y', 10], ['spine005', 'y', 17]], hold: [['spine002', 'x', 3], ['forearmL', 'x', -10], ['forearmR', 'x', -10]] },
+  skeleton: { secs: 8, breaths: 2, sit: 0.06, legs: [['thighL', 'shinL', 'footL', 0, 0.04], ['thighR', 'shinR', 'footR', 0.05, 0.04]],   // it doesn't breathe, but its bones sway a little
+    breathe: [['spine001', 'x', 1.4], ['spine003', 'z', 1.6], ['spine005', 'z', -2], ['upper_armL', 'x', 2.5], ['upper_armR', 'x', -2.5]], look: [['spine003', 'y', 5], ['spine004', 'y', 8], ['spine005', 'y', 15]],
+    hold: [['spine001', 'x', 3], ['spine003', 'x', 5], ['spine005', 'x', 2], ['upper_armL', 'z', -62], ['upper_armR', 'z', 62], ['forearmL', 'x', -16], ['forearmR', 'x', -16]] },
+  dummy: { secs: 6, breaths: 2, sit: 0, legs: [['thighL', 'shinL', 'footL', 0, -0.01], ['thighR', 'shinR', 'footR', 0, -0.01]], breathe: [['spine001', 'z', 0.8], ['spine005', 'z', -1.6]], look: [], hold: [['upper_armL', 'z', -52], ['upper_armR', 'z', 52]] },
+  // the spiders: built folded up, so they stand as in one moment of their walk, with the hind legs put down. The back breathes, a front leg feels its way
+  spider: { secs: 7, breaths: 3, from: 0.125, sit: 0.045, legs: [], breathe: [['tailstart', 'x', 2.6], ['chest', 'x', 0.8]], look: [['head', 'y', 5]], feel: [['frontleg0', 'x', -13]], hold: [['backleg0', 'x', -10], ['R_backleg0', 'x', -7]] },
 };
 // F117: a walk of its own, for a model whose own walk slides (the orc's was a slow lurch). A foot that is down goes back evenly, as fast as the
 // body goes forward, so it stays put on the ground. stride: how far one full round of steps goes, in body heights (GAIT plays the clip to fit);
@@ -24729,14 +24738,17 @@ const STRIDE = {
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
 /** makes a clip out of the pose a model was built in. S: how; h: its height; root: the model, already scaled; draw(K, t): sets one moment (t 0 to 1) with the tools in K */
-function drawClip(name, S, root, h, N, draw) {
+function drawClip(name, S, root, h, N, draw, walk) {
   const B = {}, all = []; let sk = null;
   root.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; if (o.isBone) { B[o.name] = o; all.push({ b: o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }); } });
   if (!sk || S.legs.some((l) => !B[l[0]] || !B[l[1]] || !B[l[2]])) return null;
   const v = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), at = (b) => b.getWorldPosition(v());
   const turn = (b, q) => { const p = b.parent.getWorldQuaternion(Q()); b.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); b.updateMatrixWorld(true); };   // q: a turn as seen from outside
   const aim = (b, from, to) => turn(b, Q().setFromUnitVectors(from.normalize(), to.normalize()));
-  root.updateMatrixWorld(true); sk.skeleton.pose(); root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true);
+  if (S.from != null) { const m = new THREE.AnimationMixer(root), a = m.clipAction(walk); a.play(); m.setTime(S.from * walk.duration); }   // F125: from a moment of its walk (0 to 1)
+  else sk.skeleton.pose();
+  root.updateMatrixWorld(true);
   const base = all.map(({ b }) => [b, b.position.clone(), b.quaternion.clone()]), top = all[0].b;
   const K = {
     feet: S.legs.map(([, , c]) => ({ at: at(B[c]), q: B[c].getWorldQuaternion(Q()) })),
@@ -24759,18 +24771,20 @@ function drawClip(name, S, root, h, N, draw) {
   }
   const tracks = base.map(([b], j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, rot[j]));
   for (const [b, p] of base) tracks.push(b === top ? new THREE.VectorKeyframeTrack(b.name + '.position', times, pos) : new THREE.VectorKeyframeTrack(b.name + '.position', [0], p.toArray()));
+  if (S.from != null) for (const o of all) tracks.push(new THREE.VectorKeyframeTrack(o.b.name + '.scale', [0], o.b.scale.toArray()));
   for (const o of all) { o.b.position.copy(o.p); o.b.quaternion.copy(o.q); o.b.scale.copy(o.s); }
   root.updateMatrixWorld(true);
   return new THREE.AnimationClip(name, S.secs, tracks).optimize();
 }
 /** the standing clip of a model, once for all animals of that model */
-function standClip(file, root, h) {
+function standClip(file, root, h, walk) {
   const S = STAND[file];
   return madeClips['stand ' + file] ||= drawClip('stand', S, root, h, 36, (K, t) => {
     const air = Math.sin(t * S.breaths * Math.PI * 2), look = soft(t, 0.3, 0.38) - 2 * soft(t, 0.52, 0.64) + soft(t, 0.8, 0.9);   // to one side, across to the other, and back
     K.move(0, -S.sit + 0.004 * air, 0); K.turns(S.hold, 1); K.turns(S.breathe, air); K.turns(S.look, look);
+    if (S.feel) K.turns(S.feel, soft(t, 0.4, 0.45) - 0.6 * soft(t, 0.46, 0.49) + 0.6 * soft(t, 0.5, 0.53) - soft(t, 0.56, 0.6));   // up, two taps in the air, and down
     S.legs.forEach(([, , , fwd, down], n) => K.leg(n, K.feet[n].at.clone().add(new THREE.Vector3(0, -down * h, fwd * h)), K.feet[n].q));   // the paws stay flat, where they are
-  });
+  }, walk);
 }
 /** the walking clip of a model, once for all creatures of that model */
 function strideClip(file, root, h) {
@@ -24894,7 +24908,7 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
-  const stand = STAND[T.file] && standClip(T.file, root, height);   // F116: made after measuring, so the size stays what it was
+  const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
   if (stride) actions.walk = mixer.clipAction(stride);
@@ -27002,15 +27016,15 @@ const PROC_BUILD = {
     // curls spread evenly over a round shape: n of them, r big
     const curls = (n, x, y, z, rx, ry, rz, r) => { const L = [[x, y, z, rx, ry, rz]]; for (let i = 0; i < n; i++) { const h = 1 - (2 * i + 1) / n, a = i * 2.39996, q = Math.sqrt(1 - h * h), k = r * (0.92 + 0.16 * ((i * 7) % 5) / 4); L.push([x + Math.cos(a) * q * rx, y + Math.sin(a) * q * ry, z + h * rz, k, k, k]); } return L; };
     const B = pile(); blob(B, curls(68, 0, 0.67, -0.03, 0.27, 0.235, 0.43, 0.083), 0.02, fleece, -0.62, 0.56, 0.67, 0.67, 62, 58);
-    // the head: a long face, cheeks, a brow, a soft nose
-    const head = blob(B, [[0, 0.86, 0.5, 0.098, 0.1, 0.12], [0, 0.8, 0.615, 0.07, 0.066, 0.1], [0, 0.785, 0.675, 0.062, 0.052, 0.048], [0.062, 0.898, 0.56, 0.036, 0.026, 0.046], [-0.062, 0.898, 0.56, 0.036, 0.026, 0.046]], 0.028, (p, n, open) => hide(p, n, 0.5 + 0.5 * open).lerp(lit(c.pale.clone().multiplyScalar(1.25), n), 0.8 * sm(0.64, 0.7, p.z)), 0.36, 0.76, 0.84, 0.79, 30, 30);
+    // the head, a part of its own so that it can graze (F125): a long face, cheeks, a brow, a soft nose
+    const H = pile(), head = blob(H, [[0, 0.86, 0.5, 0.098, 0.1, 0.12], [0, 0.8, 0.615, 0.07, 0.066, 0.1], [0, 0.785, 0.675, 0.062, 0.052, 0.048], [0.062, 0.898, 0.56, 0.036, 0.026, 0.046], [-0.062, 0.898, 0.56, 0.036, 0.026, 0.046]], 0.028, (p, n, open) => hide(p, n, 0.5 + 0.5 * open).lerp(lit(c.pale.clone().multiplyScalar(1.25), n), 0.8 * sm(0.64, 0.7, p.z)), 0.36, 0.76, 0.84, 0.79, 30, 30);
     head.line(black ? 0x0b0808 : 0x1c1210, 0.6, 1.25, 0.0036, (a) => 0.763 + 0.012 * sm(0.3, 1.2, a));
     for (const s of [-1, 1]) {
-      orb(B, [s * 0.022, 0.806, 0.717], 0.0085, [s * 0.35, 0.25, 1], () => c.hoof, 5, 8, 0.6);
-      eye(B, [s * 0.083, 0.873, 0.583], 0.027, [s * 0.84, 0.04, 0.54], K.iris, K.lid, { wide: 1.5, shut: 0.75, pupil: 0.17 });
-      limb(B, [[s * 0.075, 0.905, 0.49, 0.026, 0.018], [s * 0.15, 0.9, 0.485, 0.05, 0.02], [s * 0.215, 0.862, 0.49, 0.046, 0.017], [s * 0.255, 0.815, 0.5, 0.014, 0.01]], (p, n) => hide(p, n, 1).lerp(lit(c.ear.clone(), n), sm(0.15, 0.6, n.z) * sm(0.1, 0.14, Math.abs(p.x))), 12, 12);
+      orb(H, [s * 0.022, 0.806, 0.717], 0.0085, [s * 0.35, 0.25, 1], () => c.hoof, 5, 8, 0.6);
+      eye(H, [s * 0.083, 0.873, 0.583], 0.027, [s * 0.84, 0.04, 0.54], K.iris, K.lid, { wide: 1.5, shut: 0.75, pupil: 0.17 });
+      limb(H, [[s * 0.075, 0.905, 0.49, 0.026, 0.018], [s * 0.15, 0.9, 0.485, 0.05, 0.02], [s * 0.215, 0.862, 0.49, 0.046, 0.017], [s * 0.255, 0.815, 0.5, 0.014, 0.01]], (p, n) => hide(p, n, 1).lerp(lit(c.ear.clone(), n), sm(0.15, 0.6, n.z) * sm(0.1, 0.14, Math.abs(p.x))), 12, 12);
     }
-    blob(B, curls(17, 0, 0.955, 0.475, 0.07, 0.036, 0.075, 0.04), 0.012, fleece, 0.33, 0.64, 0.955, 0.955, 24, 26);
+    blob(H, curls(17, 0, 0.955, 0.475, 0.07, 0.036, 0.075, 0.04), 0.012, fleece, 0.33, 0.64, 0.955, 0.955, 24, 26);
     // legs: a woolly top, a shin with a knee, a hoof of two toes
     const leg = (s, front) => {
       const M = pile(), z = front ? 0.012 : -0.022;
@@ -27022,7 +27036,7 @@ const PROC_BUILD = {
       return done(M);
     };
     const tail = pile(); blob(tail, curls(12, 0, -0.03, -0.035, 0.045, 0.075, 0.04, 0.04), 0.012, fleece, -0.16, 0.1, -0.03, -0.03, 14, 18);
-    return { kind: 'walk', h: 1.0, smooth: true, body: done(B), parts: [['aL', leg(-1, 1), -0.16, 0.4, 0.3], ['aR', leg(1, 1), 0.16, 0.4, 0.3], ['lL', leg(-1, 0), -0.16, 0.4, -0.3], ['lR', leg(1, 0), 0.16, 0.4, -0.3], ['tail', done(tail), 0, 0.74, -0.52]] };
+    return { kind: 'walk', h: 1.0, smooth: true, body: done(B), parts: [['aL', leg(-1, 1), -0.16, 0.4, 0.3], ['aR', leg(1, 1), 0.16, 0.4, 0.3], ['lL', leg(-1, 0), -0.16, 0.4, -0.3], ['lR', leg(1, 0), 0.16, 0.4, -0.3], ['tail', done(tail), 0, 0.74, -0.52], ['face', done(H).translate(0, -0.84, -0.42), 0, 0.84, 0.42]] };
   },
   // tortoise, and the thornback tortoise (look: 'thorn'): F98: a high shell of thick plates with growth rings, a wrinkled neck, a head
   // with a beak and a heavy brow, four legs like an elephant's. The thornback is darker, with a horn on each plate
@@ -28310,6 +28324,16 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.mixer.update(dt);
   }
 
+  /** F125: a bird that stands about pecks at the ground now and then: it tips over its hips, its feet stay where they are */
+  _peck(r, dt, w) {
+    if (w > 0.06 || r.bite > 0) r.peckT = Math.max(r.peckT || 0, 1 + Math.random() * 2); else r.peckT = (r.peckT ?? Math.random() * 5) - dt;
+    const t = -r.peckT, up = 1.9; if (t <= 0) return;
+    if (t > up) { r.peckT = 1.5 + Math.random() * 6; return; }
+    const k = (a, b) => THREE.MathUtils.smoothstep(t, a, b), a = (k(0, 0.3) - k(up - 0.3, up)) * (1.24 - 0.34 * Math.abs(Math.sin((t - 0.3) * 6.4))), P = r.parts, h = P.lL.position.y;
+    r.body.rotation.x += a; r.body.position.y += h * (1 - Math.cos(a)); r.body.position.z -= h * Math.sin(a);
+    P.lL.rotation.x -= a; P.lR.rotation.x -= a;
+  }
+
   // F86: seconds since it last bit (a big number: long ago), for the strikes that are not made of bones
   _biteT(r, dt) {
     if (r.bite > (r.biteWas || 0) + 0.3) { r.biteT = 0; r.biteN = (r.biteN || 0) + 1; }
@@ -28417,6 +28441,12 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       P.aL.rotation.x = q; P.lR.rotation.x = q; P.aR.rotation.x = -q; P.lL.rotation.x = -q;
       y = Math.abs(q) * 0.02; rz += Math.sin(r.phase * 1.2) * 0.035 * w;
       if (P.tail) P.tail.rotation.y = Math.sin(r.t * 2) * 0.3;
+      const rest = r.rest = Math.max(0, Math.min(1, (r.rest || 0) + (w < 0.06 ? dt : -dt * 3))), up = THREE.MathUtils.smoothstep, t = r.t * 0.9, breath = Math.sin(r.t * 1.9) * rest;   // F125: standing still it breathes and looks about
+      if (P.face) {                              // the sheep lowers its head and chews, then looks to one side and the other
+        const c = (t / 11) % 1, low = (up(c, 0.08, 0.16) - up(c, 0.52, 0.6)) * rest, side = (up(c, 0.66, 0.71) - 2 * up(c, 0.78, 0.84) + up(c, 0.92, 0.97)) * rest;
+        P.face.rotation.x = 0.62 * low + 0.05 * low * Math.sin(r.t * 9) + 0.02 * breath; P.face.rotation.y = 0.45 * side; P.face.position.y = P.face.userData.home[1] - 0.06 * low;
+        r.body.children[0].scale.set(1 + 0.012 * breath, 1 + 0.008 * breath, 1);
+      } else if (P.head) { P.head.rotation.y = 0.16 * Math.sin(t * 0.7) * rest; r.headIn = (0.05 * Math.sin(t * 1.3) - 0.03) * rest; }
     } else if (kind === 'hop') {                 // hops along; sits and breathes when still
       const c = (r.phase * 0.8) % Math.PI, s = Math.sin(c) * w;
       y = s * 0.22; rx = -Math.cos(c) * 0.3 * w;
@@ -28445,7 +28475,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (kind === 'crawl' || kind === 'hop' || kind === 'fly' || kind === 'hover' || (kind === 'walk' && P.head)) {   // F92, F103: strikes of their own, furthest at CM.HIT
       const t = this._biteT(r, dt), K = CM.between(t), wind = K(0, 0.09) - K(0.09, CM.HIT), out = K(0.09, CM.HIT) - K(0.28, 0.6);
       if (kind === 'walk') {                     // the tortoise pulls its head in and snaps, its shell lurching after it
-        P.head.position.z = -0.2 * wind + 0.2 * out; P.head.position.y = 0.05 * out; P.head.rotation.x = 0;
+        P.head.position.z = -0.2 * wind + 0.2 * out + (r.headIn || 0) * (1 - Math.min(1, wind + out)); P.head.position.y = 0.05 * out; P.head.rotation.x = 0;
         rx += 0.05 * wind - 0.1 * out; r.body.position.z = -0.05 * wind + 0.14 * out;
         P.lL.rotation.x += 0.35 * out; P.lR.rotation.x += 0.35 * out; P.aL.rotation.x -= 0.3 * out; P.aR.rotation.x -= 0.3 * out;
       } else if (kind === 'hop') {               // the frog ducks, jumps up and lashes out with its tongue
@@ -28523,6 +28553,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         if (P.aL) P.aL.rotation.x = -1.5 * k; if (P.aR) P.aR.rotation.x = -1.5 * k;
         r.body.rotation.x = -0.25 * k; r.body.position.z = 0.06 * k;
       } else r.body.position.z = 0;
+      if (r.bird) this._peck(r, dt, w);
       return;
     }
     // F86: the rat crouches, leaps at your leg with its front paws out, hangs on and shakes its head, and drops back
@@ -51754,7 +51785,7 @@ class Corpses {
         r.dead = true; r.deadT = 5; r.hp = 0; r.loot = s.loot || [];
         r.x = s.x; r.y = s.y; r.z = s.z; r.yaw = s.yaw || 0;
         if (r.model && r.actions.die) { this.creatures._play(r, 'die', 0, true); r.mixer.update(10); }
-        else r.procDie = !r.fallbackRemains;
+        else { r.procDie = !r.fallbackRemains; this.creatures._freeze(r); }   // F125: a dead spider doesn't breathe
         if (r.plate) r.plate.visible = false;
         r.persistent = true;
         pending.delete(s.id);
