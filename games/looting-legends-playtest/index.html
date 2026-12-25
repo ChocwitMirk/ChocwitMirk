@@ -6026,6 +6026,14 @@ const DUST = 40207, ORB = 40208, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
 // v0.7.455 (CM: gold nuggets and gems "only in mine veins"): what any cliff and the shallows give, [chance, item]. A 50 gold pick
 // earned 10,000 gold a minute before. Ore sells for 40, so it is rare here too; the veins in the mines give the real finds.
 const CLIFF_FINDS = (luck) => [[0.05 + luck * 0.05, 5880], [0.4, 90012]];
+// M24: digging, mining and panning for nothing is said at the first try and again after ten minutes, not at every blow: the dust and
+// the splash show that the tool works. `said` remembers it for one player, `what` is the kind of digging, `now` is in milliseconds.
+const NOTHING_AGAIN = 600000;
+function nothingNews(said, what, now) {
+  if (now - (said[what] ?? -Infinity) < NOTHING_AGAIN) return false;
+  said[what] = now;
+  return true;
+}
 const PAN_FINDS = (luck) => [[0.08 + luck * 0.08, 5880], [0.2, 3976]];
 const ORB_HEALTH = 500, ORB_CHANCE = 1000;   // out of 100000, like the loot lists
 for (const m of Object.values(__M["app/data/monsters.js"].MONSTERS))
@@ -6122,7 +6130,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { attrSays, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { attrSays, nothingNews, get CLIFF_FINDS() { return CLIFF_FINDS; }, get PAN_FINDS() { return PAN_FINDS; }, get ORB_HEALTH() { return ORB_HEALTH; }, get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/tokens.js
@@ -18210,6 +18218,7 @@ class ServerNet extends Net {
       case 'chat': this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
       case 'sys': {
         const text = String(m.text || '').slice(0, 300), asked = this._answered(m.re);
+        if (m.kind === 'quiet') { if (asked) asked.done(text, m.kind); break; }   // M24: what you were told a moment ago, only for the page
         this._chatLine(null, text);
         if (m.kind === 'loot') this.ctx.looted(text, +m.gold || 0);
         else if (m.kind === 'warn' || m.kind === 'note' || asked) this.ctx.toast(text, Math.min(8, Math.max(3, text.length / 18)));   // L40: long enough to read
@@ -56390,7 +56399,7 @@ function useTool(it) {
     }
     if (worn && worn.use !== 'fish') inv.L.rodSwap = worn.id; else if (!worn) delete inv.L.rodSwap;
     const msg = inv.equipFromBag(inv.bagIndex(it.id));
-    if (!msg) hud.toast(`${it.name[0].toUpperCase() + it.name.slice(1)} out. Hold ${attackKeyName()} to cast, let go to throw.`, 2.2);
+    if (!msg) hud.toast(toolLine('rod', `${it.name[0].toUpperCase() + it.name.slice(1)} out.`, `Hold ${attackKeyName()} to cast, let go to throw.`), 2.2);
     return msg;
   }
   if (it.use === 'net') return toggleNet(it);
@@ -56437,7 +56446,7 @@ function useTool(it) {
     const got = sandFind(Math.random());
     if (got === 'gold') { inv.addGold(1); sfx.playCoins(1); hud.toast('You find a gold coin!',1.5); }
     else if (got) giveFind(got === 'bone' ? 2230 : 3976,1);
-    else hud.toast('You sift through the sand and find nothing.',0.9);
+    else foundNothing('sand','You sift through the sand and find nothing.');
     return null;
   }
   if (it.use === 'mine') {
@@ -56454,7 +56463,7 @@ function useTool(it) {
       const luck = FT.pickLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pick', 'plenty') ? 2 : 1;
       const got = findLoot(FT.CLIFF_FINDS(luck));   // v0.7.455 (CM): gold nuggets and gems only come from the veins in the mines
       if (got) giveFind(got, two);
-      else hud.toast('Only dust. Try again.', 0.9);
+      else foundNothing('mine', 'Only dust. Try again.');
     }, 300);
     return null;
   }
@@ -56570,17 +56579,19 @@ function veinMine(it) {
     const luck = FT.pickLuck(inv.L);
     if (best.kind === 'iron') {
       const got = findLoot([[0.5 + luck * 0.3, 5880], [0.05 + luck * 0.05, 2157], [0.015 + luck * 0.02, 5892]]);
-      if (got) giveFind(got, 1); else hud.toast('Only rock dust. Keep at it.', 0.9);
+      if (got) giveFind(got, 1); else foundNothing('iron', 'Only rock dust. Keep at it.');
     } else {
       const got = findLoot([[0.22 + luck * 0.2, 'small'], [0.012 + luck * 0.02, 'big']]);
       if (got === 'small') giveFind(pickW(VEIN_SMALL), 1);
       else if (got === 'big') { const id = pickW(VEIN_BIG); giveFind(id, 1); hud.toast(`A ${itemById(id).name}! What a find!`, 2.2); }
-      else hud.toast('Chips of stone. The glitter is in there somewhere.', 0.9);
+      else foundNothing('gem', 'Chips of stone. The glitter is in there somewhere.');
     }
     if (last) setTimeout(() => hud.toast('That was the last of this vein for now.', 1.4), 900);
   }, 300);
   return null;
 }
+const nothingSaid = {};
+function foundNothing(what, text) { if (FT.nothingNews(nothingSaid, what, performance.now())) hud.toast(text, 0.9); }   // M24: not at every blow
 function giveFind(id, n) {
   const it = itemById(id);
   if (!inv.give(id, n)) { inv.data.chest.push(id); inv.changed(); hud.toast(`Backpack full: ${it.name} → chest`, 1.4); return; }
@@ -58889,6 +58900,9 @@ const PLOT_MARK_GEO = (() => {
 })();
 const PLOT_MARK_MAT = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
 const PLOT_MARK_DIM = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
+// M24: how a tool works is said the first two times you take it in hand, then only its name
+const toolSaid = {};
+function toolLine(kind, name, how) { const n = toolSaid[kind] = (toolSaid[kind] || 0) + 1; return n > 2 ? name : `${name} ${how}`; }
 function holdTool(it, kind) {
   if (heldTool.it && heldTool.it.id === it.id) { putToolAway(); return `You put the ${it.name} away.`; }
   if (catchNet.out) putNetAway();
@@ -58899,8 +58913,8 @@ function holdTool(it, kind) {
   hud.toast(first
     ? `How a field works: dig plots with ${attackKeyName()}, plant seeds or a crop in them, water them, and harvest when they're ripe. Watered plots grow while you're away.`
     : kind === 'hoe'
-    ? `${FT.toolName(inv.L, 'hoe')} in hand. The gold squares show where it digs: walk to line them up, then ${attackKeyName()} to dig. Use it again to put it away.`
-    : `${FT.toolName(inv.L, 'axe')} in hand. Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`, first ? 7 : 3);
+    ? toolLine(kind, `${FT.toolName(inv.L, 'hoe')} in hand.`, `The gold squares show where it digs: walk to line them up, then ${attackKeyName()} to dig. Use it again to put it away.`)
+    : toolLine(kind, `${FT.toolName(inv.L, 'axe')} in hand.`, `Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`), first ? 7 : 3);
   return null;
 }
 function putToolAway() { heldTool.it = null; heldTool.kind = null; for (const m of heldTool.marks) m.visible = false; updateGear(); }
@@ -60061,7 +60075,7 @@ function usePan(it) {
   setTimeout(() => {
     const got = findLoot(FT.PAN_FINDS(luck));
     if (got) giveFind(got, got === 3976 ? 1 : two);
-    else hud.toast('Only silt and pebbles.', 0.9);
+    else foundNothing('pan', 'Only silt and pebbles.');
   }, 600);
   return null;
 }
