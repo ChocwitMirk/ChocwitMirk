@@ -1,11 +1,21 @@
-## 2026-12-24 19:15 ET · Claude · GCA V1 v1.0.131: twenty new multiplayer maps
+## 2026-12-24 22:25 ET · Claude · GCA V1 v1.0.134: twenty new multiplayer maps
 - Twenty maps for Battle Royale, Team Deathmatch, Slayer and Oddball, each with a picture in the game mode screen: Nuketown, Amsterdam Drift, Megapolis, Sandy, Western, Base, Desert Town 2, City, House, Mine, Town 2, Military Base 2, Office 2, RVP Track 2, Technical Difficulties, Backrooms, Port Base, Big House, Town3f2 and Ancient Town. The places in Glitch City and the whole island are still there.
 - A map loads only when a match on it starts and is thrown away afterwards, so the city is no heavier than before. Friends who join load the same map first.
 - Walls, floors, stairs and roofs are solid for players, bots and bullets. Fall in the water on one of these maps and you are back on land after three seconds.
 - Authors, licences and links: `games/gca-v1/CITY_PACKS_CREDITS.md`. The licence of Town3f2, Ancient Town, Big House and Port Base does not allow changed copies; the owner says they have permission.
 - Checked headless: a bot match on every map, a random sprint and jump run on every map with a check that no wall lets you through, the map picker at 1280x720, 390x844 and 844x390, city and island matches, going back to the city, and joining as a friend with a simulated host. Not tested: two real machines online, a real phone, a real controller, play by hand.
 - The maps need the website: there are no `assets-js` copies for opening the page straight from a drive.
-- Rollback revision: `0a1a3c708ad4523354e66447774b99bf1392cf45`
+- Rollback revision: `e3776196bb73449f1e859c5bd30b0b78de3fc054`
+
+## 2026-12-24 21:01 ET · Claude · GCA V1 v1.0.133: shots that count at a distance
+
+- **Bullets reach as far as you can see someone.** They used to vanish after 22 m (pistol), 28 (SMG), 30 to 34 (rifles) and 48 (sniper), so a shot dead on past that did nothing, while bots could hit you from farther away.
+- **Guns hit people harder.** Through a full shield an M4 now takes about 12 body shots (it took 19), an AK 10 (16) and a sniper rifle 2. Damage fades slowly with distance. Rockets and grenades do more in matches. Cars take the same damage as before.
+- **The whole head counts.** The top of the head used to let shots through, and the body is a touch wider to match what you see.
+- Tighter hip fire, and every hit shows a marker in matches in third person too.
+- Aim assist for controllers and touch reaches farther (60 to 70 m).
+- Files: `games/gca-v1/index.html`
+- Rollback revision: `a5842303`
 
 ## 2026-12-24 22:20 ET · Claude · Plastic Bag: new game under the orange book, code "bag"
 CM: "this one needs to go on the chocwitmirkgames website under the orange book with the code "bag""

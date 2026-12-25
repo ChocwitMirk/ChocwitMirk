@@ -79,7 +79,7 @@ Sent by the owner for the Glitch Dogs hot dog carts; optimized with gltf-transfo
 | assets/food/hot_dog.glb | Hot Dog (https://sketchfab.com/3d-models/hot-dog-f6049d197e3a42abaf446cedffbff778) | Leon Da Kimchi (https://sketchfab.com/dakimchi) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 | assets/food/corn_dog.glb | Corn Dog (https://sketchfab.com/3d-models/corn-dog-f8adf147d5a94cecb6022d65c7638f9f) | kropaman (https://sketchfab.com/kropaman) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 
-## GCA V1 match maps (v1.0.131)
+## GCA V1 match maps (v1.0.134)
 
 Sent by the owner for the multiplayer modes. Changed for the game: resized, cropped, meshes merged and simplified, textures as webp up to 1024 px, meshopt compression, spawn points added (`asset.extras.gca`). Each file still carries its author, licence and source in `asset.extras`. The pictures beside them (`<name>.webp`) are renders of the same maps.
 
