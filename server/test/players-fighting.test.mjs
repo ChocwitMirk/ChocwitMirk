@@ -83,6 +83,9 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
 
   // party members can't hurt each other until the leader allows it
   b.me.character.hp = 150; a.hit(b); await until('Anna hears why', () => a.said(/Friendly fire is off/)); assert.ok(hp(b) >= 150);
+  const heard = () => a.got.filter((m) => /Friendly fire is off/.test(m.text)).length, before = heard();   // M20: once, not at every blow
+  for (let i = 0; i < 4; i++) { await sleep(1100); a.hit(b); }
+  await sleep(200); assert.equal(heard(), before); assert.ok(hp(b) >= 150);
   a.send({ t: 'party', op: 'ff', on: true }); await until('friendly fire', () => ctx.party.friendlyFire(a.id, b.id));
   a.hit(b); await until('it hurts', () => hp(b) < 150);
   a.send({ t: 'party', op: 'ff', on: false }); await until('no more', () => !ctx.party.friendlyFire(a.id, b.id));
