@@ -13585,7 +13585,8 @@ function aim(b, child, dir) { b.getWorldPosition(a3); child.getWorldPosition(a4)
 
 /** the animal's back: a spot on it that moves with its skin, how it slopes, and how wide it is further down */
 function fitSaddle(r, R) {
-  const root = r.root; root.updateMatrixWorld(true);
+  const root = r.root, tilt = [root.rotation.x, root.rotation.z]; root.rotation.x = root.rotation.z = 0;   // F130: measured as if it stood level
+  root.updateMatrixWorld(true);
   const yaw = root.rotation.y, f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), o = root.position;
   // its shape as it stands right now, once, for all the rays (a ray through a skinned mesh works out every bone again)
   const meshes = [], p = V(), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -13610,14 +13611,16 @@ function fitSaddle(r, R) {
     return { b, at: b.worldToLocal(h.point.clone()) };
   };
   const s = down(R.at), a = down(R.at + 0.16), c = down(R.at - 0.16);
-  if (!s) return null;
+  if (!s) { [root.rotation.x, root.rotation.z] = tilt; return null; }
   const wide = [];
   for (let d = 0; d <= 0.5; d += 0.1) {
     let w = 0;
     for (const k of [1, -1]) { const h = cast(p.copy(s.point).addScaledVector(side, k * 1.5).addScaledVector(f, 0.05).addScaledVector(UP, -d - 0.02), a1.copy(side).multiplyScalar(-k)); if (h) w += Math.abs(a2.copy(h.point).sub(s.point).dot(side)) / 2; }
     wide.push(Math.max(w, wide.length ? wide[wide.length - 1] * 0.9 : 0));
   }
-  return { r, seat: pin(s), fore: a && pin(a), aft: c && pin(c), wide };
+  const fit = { r, seat: pin(s), fore: a && pin(a), aft: c && pin(c), wide };
+  [root.rotation.x, root.rotation.z] = tilt; root.updateMatrixWorld(true);
+  return fit;
 }
 
 class Rider {
@@ -24333,7 +24336,10 @@ function bound(r, dt) {
   const p = r.bp = ((r.bp || 0) + dt * v / (B.far * h)) % 1, u = (p - PUSH) / (1 - PUSH), tip = B.tip * D2R * r.bw;
   return { w: r.bw, p, u, clip: B.clip, y: u > 0 ? B.up * h * 4 * u * (1 - u) * r.bw : 0, rx: tip * (u > 0 ? -cos(PI * u) : cos(PI * p / PUSH)) };
 }
-const leaps = (r) => { const B = r.type && BOUND[r.type.file || r.type.proc]; return !!B && (r.height || 0.3) <= (B.below || 99); };
+/** F130: what goes on four legs or more, or on its belly, lies along a slope (_onSlope in app/view/creatures.js). The number: how much of a slope it runs across it leans with, sideways;
+    wide, low bodies all of it, tall ones on narrow feet a part */
+const LIES = { rabbit: 0.5, rat: 0.7, spider: 1, bug: 1, quara_pincher: 1, wolf_grey: 0.4, dog: 0.4, hyena: 0.4, bear: 0.5, deer: 0.3, fawn: 0.3, horse: 0.3, cow: 0.4, pig: 0.5, sheep: 0.4, tortoise: 1, frog: 1, centipede: 1, snake: 1, rotworm: 1, dragon: 0.6 };
+const lies = (r) => (r.type && LIES[r.type.file || r.type.proc]) || 0;
 /** plays clip a in step with the leap */
 function inStep(a, J) { const [t0, t1] = J.clip || [0, a.getClip().duration]; a.timeScale = 0; a.time = t0 + (t1 - t0) * J.p * 0.999; }
 /** how far a strike at t seconds is through the time from a to b, 0 to 1, starting and ending softly */
@@ -24378,7 +24384,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get GAIT() { return GAIT; }, get bound() { return bound; }, get leaps() { return leaps; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get bound() { return bound; }, get lies() { return lies; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -28165,7 +28171,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewCarried(r, dt) {
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
     if (r.parts && r.parts.aL) { r.parts.aL.rotation.x = Math.sin(r.t * 14) * 0.5; r.parts.aR.rotation.x = -Math.sin(r.t * 14) * 0.5; }
-    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw; if (r.slope) { r.root.rotation.x = 0; r.slope = null; }
+    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw; if (r.slope) { r.root.rotation.x = r.root.rotation.z = 0; r.slope = null; }
   }
   _viewAnimate(r, dt) {
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
@@ -28173,20 +28179,29 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewPose(r) {
     r.root.position.set(r.x, r.y, r.z);
     r.root.rotation.y = r.yaw;
-    if (CM.leaps(r)) this._onSlope(r);
+    const lean = CM.lies(r); if (lean) this._onSlope(r, lean);
   }
-  /** F127: what leaps lies along a slope or a flight of stairs. It stayed level, so uphill it dived into the ground with its nose, and downhill it came down in the air */
-  _onSlope(r) {
-    const S = r.slope || (r.slope = { t: -1, x: 0, up: 0, wx: 0, wup: 0, at: r.t }), dt = Math.max(0, Math.min(0.1, r.t - S.at)); S.at = r.t;
-    if (r.t - S.t > 0.06 || r.t < S.t) {      // looks at the ground in front and behind, about 15 times a second
+  /** F127, F130: it lies along a slope or a flight of stairs. It stayed level, so uphill its front went into the ground, and downhill it hung in the air. Only how it's drawn: x, y and z stay */
+  _onSlope(r, lean = 0) {
+    const S = r.slope || (r.slope = { t: -1, x: 0, z: 0, up: 0, wx: 0, wz: 0, wup: 0, at: r.t }), dt = Math.max(0, Math.min(0.1, r.t - S.at)); S.at = r.t;
+    if (r.t - S.t > 0.06 || r.t < S.t) {      // looks at the ground around it, about 15 times a second
       S.t = r.t;
-      const L = Math.max(0.35, r.radius * 1.2), s = Math.sin(r.yaw) * L, c = Math.cos(r.yaw) * L, at = (x, z) => { const h = this.ground(x, z, r.y); return h == null || Math.abs(h - r.y) > L + 0.1 || this.solidAt(x, z, r.y) ? null : h; };
-      const F = at(r.x + s, r.z + c), B = at(r.x - s, r.z - c), ok = F != null && B != null && !r.air && !r.ridden;
-      S.wx = ok ? Math.max(-0.7, Math.min(0.7, Math.atan2(B - F, 2 * L))) : 0;
-      S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.12, Math.min(0.12, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down
+      const L = Math.max(0.35, Math.min(1.6, r.radius * 1.2)), s = Math.sin(r.yaw) * L, c = Math.cos(r.yaw) * L, under = this.ground(r.x, r.z, r.y), on = !r.air && under != null && Math.abs(under - r.y) < 0.45, tilt = (a, b) => Math.max(-0.7, Math.min(0.7, Math.atan2(a - b, 2 * L)));
+      // the ground a body's length away, felt for in short steps, because it only sees what is less than 0.4 higher
+      const n = Math.ceil(L / 0.36), at = (dx, dz) => {
+        let y = under;
+        for (let i = 1; i <= n; i++) { const x = r.x + dx * i / n, z = r.z + dz * i / n, h = this.ground(x, z, y); if (h == null || Math.abs(h - y) > L / n + 0.1 || this.solidAt(x, z, y)) return null; y = h; }
+        return y;
+      };
+      const F = on ? at(s, c) : null, B = on ? at(-s, -c) : null, ok = F != null && B != null;
+      const W = on && lean ? at(c, -s) : null, E = on && lean ? at(-c, s) : null;
+      S.wx = ok ? tilt(B, F) : 0; S.wz = W != null && E != null ? tilt(W, E) * lean : 0;
+      S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.2, Math.min(0.2, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down, and under a rider it stands a little behind them
     }
-    const k = Math.min(1, dt * 10); S.x += (S.wx - S.x) * k; S.up += (S.wup - S.up) * k;
-    r.root.rotation.order = 'YXZ'; r.root.rotation.x = S.x; r.root.position.y += S.up;
+    const k = Math.min(1, dt * 10), o = r.root.rotation; S.x += (S.wx - S.x) * k; S.z += (S.wz - S.z) * k; S.up += (S.wup - S.up) * k;
+    o.order = 'YXZ'; o.x = S.x; o.z = S.z; r.root.position.y += S.up;
+    // its health bar and what it says stay straight above it
+    for (const sp of [r.bar && r.bar.sp, r.say && r.say.sprite]) if (sp) sp.position.set(0, sp.position.length(), 0).applyQuaternion((this._q || (this._q = new THREE.Quaternion())).copy(r.root.quaternion).invert());
   }
   // lying where it fell, then up again (on top of whatever the animation does with the body)
   _knockedDown(r, dt) {
@@ -59839,7 +59854,7 @@ async function devGiveMount(kind) {
 }
 // where you sit on its back: a ray down onto its mesh at its middle, as a height above its feet (and a step back from its middle)
 function mountSaddle(c) {
-  const root = c.root; root.updateMatrixWorld(true);
+  const root = c.root, tilt = [root.rotation.x, root.rotation.z]; root.rotation.x = root.rotation.z = 0; root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), top = box.max.y - root.position.y;
   let h = null;
   try {
@@ -59849,6 +59864,7 @@ function mountSaddle(c) {
     if (hit) h = hit.point.y - root.position.y;
   } catch (e) { /* skinned meshes that can't be ray-cast: the box */ }
   if (!(h > 0.2) || h > top) h = top * 0.82;
+  [root.rotation.x, root.rotation.z] = tilt;
   return { lift: Math.max(0, h - MOUNT.sitH), back: -MOUNT.seatBack };
 }
 function mountStart(c) {
