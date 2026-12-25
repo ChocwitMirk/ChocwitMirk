@@ -22191,7 +22191,7 @@ class HeadGear {
       }
     }
     // the helmet on the head bone, fitted to the head of the visible body
-    if (!this.on) { if (this.helmet) this.helmet.visible = false; return; }
+    if (!this.on) { this._show(false); return; }
     const body = meshes.find((m) => m.visible && (m.userData.headW || headWeights(m)));
     if (!body) return;
     const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
@@ -22206,7 +22206,13 @@ class HeadGear {
       this.helmet.matrixAutoUpdate = false;
       this.helmet.matrix.copy(this._fit(body, bi));
     }
-    this.helmet.visible = true;
+    this._show(true);
+  }
+  // F81: in first person what's on the head stays hidden (AnimController's hideHead): any change of gear there put the helmet in front of
+  // your eyes. It's remembered instead, for when you're back in third person
+  _show(v) {
+    const h = this.helmet; if (!h) return;
+    if (this.hero.headHidden) { h.visible = false; h.userData.fpWasVisible = v; } else h.visible = v;
   }
   // where the helmet goes, relative to the head bone: the head's size and middle in the body's bind pose
   _fit(body, bi) {
@@ -22408,7 +22414,7 @@ class Diving {
   frame(scene, group, sky) {
     if (this.marks) for (const g of this.marks.children) g.position.y = g.userData.bob + Math.sin(performance.now() / 600 + g.position.x) * 0.05;
     if (this.key === 'underwater' && this.onUnderwater) this.onUnderwater(scene, group, sky);
-    if (this.key === 'underwater' && !this.trip && !this.wearing()) this.ascend('You took the helmet off: back up for air!');
+    if (this.key === 'underwater' && !this.trip && !this.wearing()) this.ascend('No air without the helmet: back up!');
     const t = this.trip;
     if (!t) { this.el.hidden = true; return false; }
     const k = Math.min(1, (performance.now() - t.start) / 1000 / t.dur);
