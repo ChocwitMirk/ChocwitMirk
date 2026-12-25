@@ -314,7 +314,7 @@ As of 2026-12-25, 4:40 AM Eastern.
 |---|---|
 | `main` | game v0.7.504, server 0.0.195 |
 | CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
-| Newest finished build | server 0.0.192 with game v0.7.501, the one CM's server runs |
+| Newest finished build | server 0.0.194, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 

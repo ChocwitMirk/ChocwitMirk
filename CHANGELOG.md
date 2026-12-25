@@ -3,10 +3,57 @@
 - **A raid no longer comes after you've closed the game during its warning** (M17). If your connection only hangs for a moment, it still comes when you're back.
 - **Coming home to a house full of different things no longer stops the game for seconds** (L116, Levi's Claude). The things furthest from you may be sacks for a moment.
 - **Climbing out of the water onto a steep bank no longer pulls you back in** online (L117, Levi's Claude).
-- Checked: all four together in the full server suite: 876 of 878 pass. The two others ("every area is built like in the game" and "lootalulu: everything can be walked to") fail on plain `main` too on the computer used, because packages can't be downloaded there and the 3D model loader was a stand-in. **Run `npm test` with the real packages before merging.** Levi's Claude ran all 41 odd saves with L116 alone.
+- Checked: all four together in the full server suite: 875 of 878 passed. One was the log test below, which passes since it was mended. The other two ("every area is built like in the game" and "lootalulu: everything can be walked to") fail on plain `main` too on the computer used, because packages can't be downloaded there and the 3D model loader was a stand-in. **Run `npm test` with the real packages before merging.** Levi's Claude ran all 41 odd saves with L116 alone.
 - A test of the log files failed on every computer that isn't on UTC time. Only the test was wrong.
 - **Not checked:** `npm run saves`, `npm run first-visit` and `unknown-names.mjs` on all four together, the new message on a real screen, a real browser closed during a raid's warning, a phone and a controller.
-- Rollback revision: `d6fea08`
+- Rollback revision: `cff6838`
+
+## 2026-12-25 03:20 ET · Claude · GCA V1 v1.0.146: better blood and getting shot
+3: "make the blood and gettin shot animations look better as well"
+- **Blood.** A bullet sends a fine mist and a cone of drops out of the far side, blood hits a wall behind within 3.5 m and runs down it, drops are drawn-out streaks, stains start wet and darken, and a pool spreads under a body.
+- **Fixed: blood was hidden on roads and pavements.** They are drawn 2 to 4 cm above the ground the game measures, so the stains lay underneath.
+- **Wounds.** The bullet leaves a mark on the skin or clothes where it went in; it bends with the body and soaks outwards. At most 7 per body and 36 in all; they fade after 40 s and go when you respawn.
+- **Getting shot.** The part that was hit jerks the way the bullet flew, on top of the hit clips, and the clip fits the part (head, body, legs). Killed from the front you go over backwards, from behind onto your face. A shotgun within 7 m throws people off their feet.
+- **Thrown bodies** stop at a wall instead of sliding into the building, and no longer vanish from view when thrown far.
+- Works on people in town, cops, match bots and you (in first person the blood goes behind you).
+- Speed: all blood is four draw calls (it was one per drop and per stain), and its shaders are built while the game loads.
+- Checked headless: AK and shotgun, hits on head, chest, arm and leg, deaths from the front and behind, on grass, road, pavement, by a wall and in water; you being shot in third and first person; knock-downs and getting up; a 7-bot team match; a simulated online player. Not tested: a real online match, a phone, play by hand.
+- Rollback revision: `6957422895c2dff801a8041aeea39d1582eb0beb`
+
+## 2026-12-25 04:30 ET · Claude · Baby Battle Central: cleaner babies, a fourth baby, smoother animations, real swimming
+
+- **Cleaner babies:** all three babies were repainted again.
+  - Smoother, flatter skin; Baby C's dark specks are gone; the scan's unpainted seam pixels are rebuilt; no white streaks in the hair.
+  - The baby outline is slimmer and pushed back in depth only, so it no longer shows through chin and ear creases or sits off to one side.
+- **Baby D:** a new fourth baby (warm skin, ginger hair, mint diaper tabs). It wears its own paint on Baby A's body, a 350 KB texture instead of another 10 MB model. It's in the picker, the menu and bot skins, and has its own first-person fist colour.
+- **Swimming:**
+  - Babies now do a real swim stroke when moving in the pool and tread water when still, instead of crawling.
+  - The body sits at the right depth for each: flat near the surface when swimming, shoulders at the surface when treading.
+  - Clips are retargeted from the Looting Legends leafling's 753-clip Meshy set onto every baby's skeleton, including Baby B's Mixamo bone names, in a shared 480 KB file.
+- **Baby C's arms:** its own clips held the arms pinned against or sunk into its chubby body (behind its back when standing, hands stuck on the diaper when walking). The arms in all 50 clips are rebuilt from Baby A's arm motion, matched to Baby C's chest, so Baby C keeps its own legs and body movement.
+- **Smaller baby files:** unused leftover data removed from the three baby files: Baby A 10.3 → 9.5 MB, Baby B 12.0 → 11.3 MB, Baby C 9.5 → 7.7 MB. Renders are pixel-identical.
+- **Falling and jumping:** a long drop now plays a tucked mid-air fall. Little steps down no longer flash the jump pose.
+- **Smoother walking:** walk → run → sprint now keeps the stride's phase, so the feet don't skip, with a longer blend. Speeds hovering near a threshold no longer flicker between clips.
+- The band corner changes from Dec 24 are in this release too.
+- **Tests:**
+  - Self-tests passed in all 4 houses, along with the smoke test and the two-player sync check.
+  - Clip-switching checks passed (no flicker; clean walk/run/sprint, swim/tread and jump/fall changes).
+  - Screenshots were checked of the babies, faces, pool swimming and the picker on desktop and phone.
+- Rollback revision: `0900989e` (main before this release).
+
+## 2026-12-24 · Claude · Baby Battle Central: tidy band corners, no band in the default house
+
+- The band set is now 8 separate instruments plus a stage rug. In the Grand House and the Garden House they are set up in an L in a living room corner instead of one jumbled model in the middle of a room:
+  - the drums sit angled in the corner;
+  - the keyboard runs along one wall;
+  - the bass, guitar and DJ deck stand along the other wall;
+  - the sax, mic and trumpet stand out front.
+- The default house has no band now. Its old office spot is gone, and a garage line-up was tried and dropped at the owner's request. The garage, living room and office are unchanged from the last release.
+- The keyboard and sax stand were rotated square. Stands have slim pole colliders so babies don't snag on tripod legs. Every instrument still plays when punched or bumped.
+- **Tests:**
+  - Self-tests passed in all 4 houses, along with the smoke test, the Lava bot sims (no stuck bots) and the two-player sync check.
+  - Every instrument can be punched in both houses, and screenshots of both corners were checked.
+- Rollback revision: `5bc9df4` (main before this release).
 
 ## 2026-12-25 03:59 ET · Claude · Looting Legends server 0.0.194: an evening with friends, from the server's window
 - The server's window uses this computer's time, says when a friend tries a wrong join password, says after a crash that it was cut off, and stays open after `restore` or an error (L115).

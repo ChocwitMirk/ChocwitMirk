@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.145</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.146</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12503,58 +12503,113 @@ return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HO
 
 // ===== app/view/blood.js
 __M["app/view/blood.js"] = (() => {
-// Blood drops: every hit point lost is one drop of blood. Drops spray from the
-// body, fall under gravity and leave a tiny splat on whatever ground they land
-// on. Small hits shed one or two drops, big hits shed many.
+// v1.0.146 (owner: "make the blood and gettin shot animations look better as well"): drops are drawn-out streaks, a bullet sends a
+// fine mist and a cone of blood out of the far side, blood hits the wall behind, stains are wet and darken as they dry, and a pool
+// spreads under a body. Everything here is four instanced meshes (four draw calls, however much there is). They are always in the
+// scene, so the first shot of the game doesn't stop to build a shader.
 
 
-const MAX_DROPS = 220;       // drops in the air at once
-const MAX_SPLATS = 400;      // splats on the ground at once (oldest fade first)
-const SPLAT_LIFE = 45;       // seconds a splat stays before fading away
+const MAX_DROPS = 260;       // drops in the air at once
+const MAX_STAINS = 420;      // stains on the ground and the walls at once (oldest go first)
+const MAX_MIST = 48;
+const STAIN_LIFE = 45;       // seconds a stain stays before fading away
+const SPLATS = [0, 1, 2], STREAK = 3, SPECKS = 4, DRIPS = 5, POOL = 6, WOUND = 7;   // cells of the picture sheet
 
-function splatTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
+// one sheet for every mark, 4 x 2 cells: three splats, a streak, wall specks, wall drips, a pool, a wound
+function bloodSheet() {
+  const S = 256, c = document.createElement('canvas'); c.width = S * 4; c.height = S * 2;
   const g = c.getContext('2d');
-  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  g.fillStyle = '#fff';
-  g.beginPath(); g.arc(32, 32, 17, 0, 7); g.fill();
-  for (let i = 0; i < 9; i++) {           // little droplets and lobes round the edge
-    const a = rnd() * Math.PI * 2, d = 14 + rnd() * 12, r = 2 + rnd() * 5;
-    g.beginPath(); g.arc(32 + Math.cos(a) * d, 32 + Math.sin(a) * d, r, 0, 7); g.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
+  let seed = 11; const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  // an uneven round shape: lobes = how wavy its edge is
+  const blob = (x, y, r, lobes, sx = 1, sy = 1) => {
+    const w = [2, 3, 5, 7, 11].map(n => [n, rnd(0, 6.28), rnd(.4, 1) * lobes / Math.sqrt(n)]);
+    g.beginPath();
+    for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 2; let k = 1; for (const [n, p, m] of w) k += Math.sin(a * n + p) * m; g.lineTo(x + Math.cos(a) * r * k * sx, y + Math.sin(a) * r * k * sy); }
+    g.fill();
+  };
+  // a finger of blood thrown out from the middle, with a bead at its end
+  const spike = (x, y, a, from, to, w) => {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    g.beginPath(); g.moveTo(x + ca * from - sa * w, y + sa * from + ca * w); g.quadraticCurveTo(x + ca * (from + to) / 2, y + sa * (from + to) / 2, x + ca * to, y + sa * to);
+    g.quadraticCurveTo(x + ca * (from + to) / 2, y + sa * (from + to) / 2, x + ca * from + sa * w, y + sa * from - ca * w); g.fill(); dot(x + ca * to, y + sa * to, w * .5);
+  };
+  const cell = (n, draw) => { g.save(); g.beginPath(); g.rect(n % 4 * S + 4, (1 - Math.floor(n / 4)) * S + 4, S - 8, S - 8); g.clip(); g.translate(n % 4 * S + S / 2, (1 - Math.floor(n / 4)) * S + S / 2); g.fillStyle = '#fff'; draw(); g.restore(); };
+  for (const n of SPLATS) cell(n, () => {
+    blob(0, 0, 58, .13);
+    for (let i = 0; i < 11 + n * 3; i++) spike(0, 0, rnd(0, 6.28), 46, rnd(68, 108), rnd(4, 10));
+    for (let i = 0; i < 24; i++) { const a = rnd(0, 6.28), d = rnd(74, 118); dot(Math.cos(a) * d, Math.sin(a) * d, rnd(1.2, 5)); }
+  });
+  cell(STREAK, () => {   // thrown along +y of the cell
+    blob(0, 30, 30, .1, .8, 1.5); for (let i = 0; i < 5; i++) spike(rnd(-10, 10), 20, -Math.PI / 2 + rnd(-.16, .16), 0, rnd(70, 118), rnd(5, 9));
+    for (let i = 0; i < 16; i++) { const y = rnd(-112, 10); dot(rnd(-1, 1) * (12 + (40 - y) * .16), y, rnd(1.2, 4.5)); }
+  });
+  cell(SPECKS, () => {
+    for (let i = 0; i < 190; i++) { const a = rnd(0, 6.28), d = 116 * Math.pow(rnd(), .8); dot(Math.cos(a) * d, Math.sin(a) * d, rnd(.8, 3.2) * (1.5 - d / 116)); }
+    for (let i = 0; i < 9; i++) { const a = rnd(0, 6.28), d = rnd(0, 46); blob(Math.cos(a) * d, Math.sin(a) * d, rnd(6, 15), .16); }
+  });
+  cell(DRIPS, () => {
+    blob(0, -58, 36, .15); for (let i = 0; i < 9; i++) spike(0, -58, rnd(0, 6.28), 26, rnd(44, 62), rnd(3, 7));
+    for (let i = 0; i < 6; i++) { const x = rnd(-28, 28), l = rnd(20, 150), w = rnd(2, 4.5); g.fillRect(x - w / 2, -58, w, l); dot(x, -58 + l, w * .95); }
+  });
+  cell(POOL, () => { blob(0, 0, 88, .075); });
+  cell(WOUND, () => {
+    const soft = g.createRadialGradient(0, 0, 10, 0, 0, 84); soft.addColorStop(0, 'rgba(255,255,255,1)'); soft.addColorStop(.5, 'rgba(255,255,255,.93)'); soft.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = soft; blob(0, 0, 84, .12); g.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) { const x = rnd(-20, 20), l = rnd(40, 100), w = rnd(4, 8); g.fillRect(x - w / 2, 0, w, l); dot(x, l, w * .7); }
+    for (let i = 0; i < 10; i++) { const a = rnd(0, 6.28), d = rnd(60, 108); dot(Math.cos(a) * d, Math.sin(a) * d, rnd(2, 5)); }
+    g.fillStyle = 'rgb(70,70,70)'; blob(0, 0, 17, .12);   // the hole itself: nearly black
+  });
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
   return t;
+}
+function mistTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, d = rnd() * 17, x = 32 + Math.cos(a) * d, y = 32 + Math.sin(a) * d, r = 5 + rnd() * 9, s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, 'rgba(255,255,255,.3)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, 64, 64); }
+  return new THREE.CanvasTexture(c);
 }
 
 class Blood {
   constructor(scene) {
     this.scene = scene;
     this.world = null;
-    this.drops = [];
-    this.splats = [];
-    this.queue = [];
-    const dropGeo = new THREE.SphereGeometry(1, 8, 6);
-    this.dropMat = new THREE.MeshStandardMaterial({ color: 0x8a0a0a, roughness: 0.25, metalness: 0.0, emissive: 0x2a0000 });
-    this.dropGeo = dropGeo;
+    this.camera = null;
+    this.drops = []; this.mist = []; this.queue = []; this.stains = []; this.next = 0;
     // Tibia races bleed differently: blood is red, venom (spiders) green, undead puff bone dust
-    this.raceMats = {
-      blood: this.dropMat,
-      venom: new THREE.MeshStandardMaterial({ color: 0x8cff1a, roughness: 0.25, emissive: 0x2a5a00 }),
-      undead: new THREE.MeshStandardMaterial({ color: 0xd9d2bf, roughness: 0.9 }),
+    const col = h => new THREE.Color(h);
+    this.wet = { blood: col(0x8c0606), venom: col(0x8cff1a), undead: col(0xd9d2bf) };
+    this.dry = { blood: col(0x360606), venom: col(0x4f8f12), undead: col(0xbdb5a0) };
+    this.sheet = bloodSheet();
+    const inst = (geo, mat, n, order) => {
+      const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = false; m.renderOrder = order;
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, this.wet.blood); m.raycast = () => {}; scene.add(m); return m;
     };
-    this.raceSplat = { blood: 0x6e0707, venom: 0x7ae614, undead: 0xbdb5a0 };
-    this.splatGeo = new THREE.PlaneGeometry(1, 1); this.splatGeo.rotateX(-Math.PI / 2);
-    this.splatTex = splatTexture();
-    this.splatMat = new THREE.MeshStandardMaterial({
-      color: 0x6e0707, alphaMap: this.splatTex, transparent: true, roughness: 0.35, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
+    this.dropMesh = inst(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshStandardMaterial({ roughness: .22 }), MAX_DROPS, 0);
+    // stains and mist carry their own picture and see-through amount in aFx
+    const withFx = (mat, sheet) => {
+      mat.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFx; varying float vFade;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFade = aFx.y;' + (sheet ? ' vMapUv = (vec2(mod(aFx.x, 4.), floor(aFx.x / 4. + .01)) + uv) * vec2(.25, .5);' : ''));
+        // pavements and roads are drawn 2 to 4 cm above the ground the game walks on, which hid every stain there: a stain counts as
+        // 4.5 cm nearer than it is (only its depth: it is still drawn where it lies)
+        if (sheet) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 eye = -normalize(mvPosition.xyz); float up = .045 / max(.08, abs(dot(normalize(transformedNormal), eye))); vec4 near = projectionMatrix * vec4(mvPosition.xyz + eye * min(up, -mvPosition.z * .5), 1.); gl_Position.z = near.z / near.w * gl_Position.w; }');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade;');
+      };
+      mat.customProgramCacheKey = () => 'gca-blood-' + (sheet ? 1 : 0); return mat;
+    };
+    const flat = new THREE.PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2);
+    const fx = (geo, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aFx', a); return geo; };
+    this.stainMesh = inst(fx(flat, MAX_STAINS), withFx(new THREE.MeshStandardMaterial({ map: this.sheet, transparent: true, roughness: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), true), MAX_STAINS, 1);
+    this.stainMesh.receiveShadow = true;
+    this.mistMesh = inst(fx(new THREE.PlaneGeometry(1, 1), MAX_MIST), withFx(new THREE.MeshStandardMaterial({ map: mistTexture(), transparent: true, roughness: 1, depthWrite: false }), false), MAX_MIST, 3);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._d = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0); this._c = new THREE.Color();
   }
 
   // origin: {x,y,z} world point on the body. count: hit points lost. power: 0..1 how hard the hit was.
   spray(origin, count, power = 0.3, awayFrom = null, race = 'blood', upward = false) {
-    if (!this.raceMats[race]) race = 'blood';
-    const n = Math.max(1, Math.min(MAX_DROPS, Math.round(count)));
+    if (!this.wet[race]) race = 'blood';
+    const n = Math.max(1, Math.min(90, Math.round(count)));
     // drops leave over a short moment instead of all on the same frame
     const spread = Math.min(0.35, 0.04 + n * 0.008);
     for (let i = 0; i < n; i++) {
@@ -12563,25 +12618,52 @@ class Blood {
       const hs = (0.35 + Math.random() * 1.1) * (0.6 + power * 1.2);
       this.queue.push({
         delay: Math.random() * spread,
-        x: origin.x + (Math.random() - 0.5) * 0.25, y: origin.y + (Math.random() - 0.5) * 0.3, z: origin.z + (Math.random() - 0.5) * 0.25,
+        x: origin.x + (Math.random() - 0.5) * 0.16, y: origin.y + (Math.random() - 0.5) * 0.2, z: origin.z + (Math.random() - 0.5) * 0.16,
         vx: Math.sin(dirA) * hs * (upward?.35:1), vz: Math.cos(dirA) * hs * (upward?.35:1), vy: (upward?3.4:0.6) + Math.random() * 1.6 * (0.6 + power),
-        size: 0.012 + Math.random() * 0.012 + power * 0.006, race,
+        size: 0.006 + Math.pow(Math.random(), 2) * 0.014 + power * 0.004, race,
       });
     }
+    if (n > 5 && power >= .5) this.puff(origin, upward ? 0 : Math.sin(awayFrom || 0) * .8, upward ? 1.6 : .4, upward ? 0 : Math.cos(awayFrom || 0) * .8, .34 + power * .16, race);
+  }
+
+  // a bullet: point = where it went in, dir = the way it flies, body = how thick the target is. Most of the blood leaves on the far
+  // side as a narrow cone, a little comes back out of the hole, and what is behind within 3.5 m gets it. small = one shotgun pellet.
+  shot(point, dir, { power = .6, small = false, body = .3, race = 'blood' } = {}) {
+    if (!this.wet[race]) race = 'blood';
+    const n = small ? 5 : Math.round(12 + power * 16), ex = point.x + dir.x * body, ey = point.y + dir.y * body, ez = point.z + dir.z * body, r = k => (Math.random() - .5) * k;
+    for (let i = 0; i < n; i++) {
+      const back = i % 5 === 4, sp = back ? -(.6 + Math.random() * 1.3) : (1.6 + Math.random() * 4.6) * (.6 + power * .6), w = back ? 1.3 : 1.1 + sp * .22;
+      this.queue.push({ delay: Math.random() * (back ? .05 : .09), x: back ? point.x : ex, y: back ? point.y : ey, z: back ? point.z : ez,
+        vx: dir.x * sp + r(w), vy: dir.y * sp * .7 + .5 + r(w) + Math.random() * .7, vz: dir.z * sp + r(w), size: .004 + Math.pow(Math.random(), 2.4) * .017, race });
+    }
+    if (small && Math.random() > .4) return;
+    this.puff({ x: ex, y: ey, z: ez }, dir.x * 2.2, .25 + dir.y, dir.z * 2.2, small ? .3 : .36 + power * .2, race);
+    if (!small) { this.puff(point, -dir.x * .6, .2, -dir.z * .6, .22, race); this.puff({ x: ex + dir.x * .2, y: ey, z: ez + dir.z * .2 }, dir.x * 3.4, .1, dir.z * 3.4, .28 + power * .2, race); }
+    this.wall(ex, ey, ez, dir, power, race);
+  }
+
+  puff(at, vx, vy, vz, size, race) {
+    if (this.mist.length >= MAX_MIST) this.mist.shift();
+    this.mist.push({ x: at.x, y: at.y, z: at.z, vx, vy, vz, size, t: 0, life: .3 + Math.random() * .22, turn: Math.random() * 6.28, race });
+  }
+
+  // blood on the wall behind (three rays: where it is, and which way it faces)
+  wall(x, y, z, dir, power, race) {
+    const w = this.world; if (!w || !w.raycast || Math.abs(dir.y) > .8) return;
+    const D = [dir.x, dir.y, dir.z], l = Math.hypot(dir.x, dir.z) || 1, sx = dir.z / l * .08, sz = -dir.x / l * .08, far = 3.5;
+    const a = w.raycast([x, y, z], D, far), b = w.raycast([x + sx, y, z + sz], D, far), c = w.raycast([x, y + .08, z], D, far);
+    if (!(a < far && b < far && c < far) || Math.abs(a - b) > .3 || Math.abs(a - c) > .1) return;   // nothing there, an edge, or a slope (the floor)
+    const P = new THREE.Vector3(x + D[0] * a, y + D[1] * a, z + D[2] * a), U = new THREE.Vector3(x + sx + D[0] * b, y + D[1] * b, z + sz + D[2] * b).sub(P), W = new THREE.Vector3(x + D[0] * c, y + .08 + D[1] * c, z + D[2] * c).sub(P);
+    const N = U.cross(W).normalize(); if (N.x * D[0] + N.z * D[2] > 0) N.negate(); if (Math.abs(N.y) > .5 || !Number.isFinite(N.x)) return;
+    P.addScaledVector(N, .012);
+    const near = 1 - a / far, wait = a / 7;
+    this.stain({ x: P.x, y: P.y, z: P.z, n: N, w: .5 + a * .22, cell: SPECKS, op: .5 + near * .45, race, wait, turn: Math.random() * 6.28 });
+    if (power > .45 && a < 2.4) this.stain({ x: P.x, y: P.y - .06, z: P.z, n: N, w: .34 + power * .3, cell: DRIPS, op: .95, race, wait, from: .55, grow: 2.2, turn: 0 });
   }
 
   launch(q) {
-    let d = this.drops.length >= MAX_DROPS ? this.drops.shift() : null;
-    if (!d) {
-      const m = new THREE.Mesh(this.dropGeo, this.dropMat);
-      m.castShadow = false; m.frustumCulled = false;
-      d = { mesh: m };
-      this.scene.add(m);
-    }
-    Object.assign(d, { x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, size: q.size, t: 0, race: q.race || 'blood' });
-    d.mesh.material = this.raceMats[d.race];
-    d.mesh.visible = true;
-    this.drops.push(d);
+    if (this.drops.length >= MAX_DROPS) this.drops.shift();
+    this.drops.push({ x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, size: q.size, t: 0, look: 0, g: null, race: q.race || 'blood' });
   }
 
   groundAt(x, z, y) {
@@ -12590,64 +12672,101 @@ class Blood {
     const s = w.surfaceAt(x, z, y + 0.05);
     const wl = w.waterAt ? w.waterAt(x, z, y) : null;
     if (wl != null && wl > s.h) return { h: wl, water: true };
-    return { h: s.h === -Infinity ? -50 : s.h, water: false };
+    return { h: s.h === -Infinity ? -50 : s.h, water: false, slope: s.slope };
   }
 
+  // which way the ground faces, so marks lie on a slope instead of cutting into it
+  groundNormal(x, y, z) {
+    const w = this.world, e = .12, h = (a, b) => { const v = w.surfaceAt(a, b, y + .2).h; return Math.abs(v - y) < .14 ? v : y; };
+    return new THREE.Vector3(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize();
+  }
+
+  // o: x y z, n = the way it faces (none = up), w = width, cell, op, turn; from + grow = starts at that share of its size and spreads
+  // for that many seconds; wait = seconds before it shows
+  stain(o) {
+    const i = this.next; this.next = (i + 1) % MAX_STAINS;
+    const s = this.stains[i] = Object.assign({ i, n: null, w: .1, l: 0, cell: 0, op: .95, turn: Math.random() * 6.28, race: 'blood', wait: 0, from: 1, grow: 0, age: 0, dirty: true, drawn: -1 }, o);
+    if (!s.l) s.l = s.w; return s;
+  }
+
+  // a round mark on the ground, a few times the drop's size. What comes back can be turned and stretched like a mesh.
   splat(x, y, z, size, race = 'blood') {
-    let s;
-    if (this.splats.length >= MAX_SPLATS) s = this.splats.shift();
-    else { const m = new THREE.Mesh(this.splatGeo, this.splatMat.clone()); m.renderOrder = 1; m.receiveShadow = true; this.scene.add(m); s = { mesh: m }; }
-    const r = size * (3.2 + Math.random() * 1.8);           // a tiny circle a few times the drop's size
-    s.mesh.scale.set(r * (0.85 + Math.random() * 0.3), 1, r * (0.85 + Math.random() * 0.3));
-    s.mesh.rotation.y = Math.random() * Math.PI * 2;
-    s.mesh.position.set(x, y + 0.004, z);
-    s.mesh.material.opacity = 0.95;
-    s.mesh.material.color.setHex(this.raceSplat[race] || this.raceSplat.blood);
-    s.mesh.visible = true;
-    s.age = 0;
-    this.splats.push(s);
-    return s.mesh;
+    const r = size * (3.2 + Math.random() * 1.8), s = this.stain({ x, y: y + .004, z, w: r * (.85 + Math.random() * .3), l: r * (.85 + Math.random() * .3), cell: SPLATS[Math.floor(Math.random() * 3)], race: this.wet[race] ? race : 'blood' });
+    return { rotation: { set y(v) { s.turn = v; s.dirty = true; } }, scale: { set(a, _, b) { s.w = a; s.l = b; s.dirty = true; } } };
+  }
+
+  // blood spreading under someone who lies still
+  pool(x, y, z, size = .8) {
+    const g = this.groundAt(x, z, y + .5); if (g.water || Math.abs(g.h - y) > .8) return;
+    this.stain({ x, y: g.h + .006, z, n: g.slope > .02 ? this.groundNormal(x, g.h, z) : null, w: size, l: size * (.8 + Math.random() * .3), cell: POOL, op: .97, from: .12, grow: 9 });
+  }
+
+  land(d, g) {
+    const flat = Math.hypot(d.vx, d.vz), n = g.slope > .02 ? this.groundNormal(d.x, g.h, d.z) : null, base = { x: d.x, y: g.h + .004 + Math.random() * .003, z: d.z, n, race: d.race };
+    if (flat > 1.7) { const w = d.size * (4.5 + Math.random() * 2); this.stain({ ...base, w, l: w * (1.3 + flat * .28), cell: STREAK, turn: Math.atan2(d.vx, d.vz) + Math.PI }); }   // came in low: a streak the way it flew
+    else { const w = d.size * (6 + Math.random() * 4); this.stain({ ...base, w, l: w, cell: SPLATS[Math.floor(Math.random() * 3)] }); }
   }
 
   update(dt) {
     if (!(dt > 0)) return;
+    const M = this._m, Q = this._q, P = this._p, S = this._s, D = this._d;
     for (let i = this.queue.length - 1; i >= 0; i--) {
       const q = this.queue[i];
       q.delay -= dt;
       if (q.delay <= 0) { this.launch(q); this.queue.splice(i, 1); }
     }
+    // ---- in the air
+    let k = 0;
     for (let i = this.drops.length - 1; i >= 0; i--) {
-      const d = this.drops[i];
-      d.t += dt;
-      d.vy -= 9.8 * dt;
+      const d = this.drops[i], drag = Math.exp(-dt * .9);
+      d.t += dt; d.vy -= 9.8 * dt; d.vx *= drag; d.vz *= drag;
       d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-      const g = this.groundAt(d.x, d.z, d.y + 0.3);
-      if (d.y <= g.h || d.t > 4) {
-        if (!g.water && d.t <= 4) this.splat(d.x, g.h, d.z, d.size, d.race);
-        d.mesh.visible = false;
+      if (!d.g || (d.look -= dt) <= 0) { d.g = this.groundAt(d.x, d.z, d.y + 0.3); d.look = .07; }   // where the ground is, 14 times a second and not every frame
+      if (d.y <= d.g.h || d.t > 4) {
+        if (!d.g.water && d.t <= 4) this.land(d, d.g);
         this.drops.splice(i, 1);
-        this.scene.remove(d.mesh);
         continue;
       }
-      // stretch the drop along its fall like a real droplet
-      const sp = Math.hypot(d.vx, d.vy, d.vz);
-      d.mesh.position.set(d.x, d.y, d.z);
-      d.mesh.scale.set(d.size, d.size * (1 + Math.min(1.2, sp * 0.12)), d.size);
+      const sp = Math.hypot(d.vx, d.vy, d.vz) || 1;   // drawn out along the way it flies
+      Q.setFromUnitVectors(this._up, D.set(d.vx / sp, d.vy / sp, d.vz / sp));
+      M.compose(P.set(d.x, d.y, d.z), Q, S.set(d.size, d.size * (1 + Math.min(3.2, sp * .5)), d.size));
+      this.dropMesh.setMatrixAt(k, M); this.dropMesh.setColorAt(k, this.wet[d.race]); k++;
     }
-    for (let i = this.splats.length - 1; i >= 0; i--) {
-      const s = this.splats[i];
-      s.age += dt;
-      if (s.age > SPLAT_LIFE) {
-        s.mesh.material.opacity = Math.max(0, 0.95 - (s.age - SPLAT_LIFE) / 4);
-        if (s.mesh.material.opacity <= 0) { this.scene.remove(s.mesh); s.mesh.material.dispose(); this.splats.splice(i, 1); }
-      }
+    this.show(this.dropMesh, k);
+    // ---- mist
+    k = 0; const fx = this.mistMesh.geometry.attributes.aFx;
+    for (let i = this.mist.length - 1; i >= 0; i--) {
+      const m = this.mist[i]; m.t += dt; if (m.t >= m.life) { this.mist.splice(i, 1); continue; }
+      const u = m.t / m.life, slow = Math.exp(-dt * 6); m.vx *= slow; m.vy = m.vy * slow - .8 * dt; m.vz *= slow; m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+      Q.setFromAxisAngle(D.set(0, 0, 1), m.turn); if (this.camera) Q.premultiply(this.camera.quaternion);
+      const s = m.size * (.35 + 1.05 * Math.sqrt(u)); M.compose(P.set(m.x, m.y, m.z), Q, S.set(s, s, s));
+      this.mistMesh.setMatrixAt(k, M); this.mistMesh.setColorAt(k, this.wet[m.race]); fx.setXY(k, 0, .8 * (1 - u) * (1 - u)); k++;
     }
+    this.show(this.mistMesh, k, fx);
+    // ---- on the ground and the walls: only those that change are written again
+    const F = this.stainMesh.geometry.attributes.aFx; let any = false;
+    for (const s of this.stains) {
+      if (!s || s.gone) continue; s.age += dt;
+      const t = s.age - s.wait, step = t < 0 ? 0 : s.grow && t < s.grow ? 1 + Math.floor(t * 20) : t > STAIN_LIFE ? 1e5 + Math.floor((t - STAIN_LIFE) * 12) : 1e4 + Math.floor(Math.min(24, t));
+      if (!s.dirty && step === s.drawn) continue; s.dirty = false; s.drawn = step; any = true;
+      const fade = t < 0 ? 0 : t > STAIN_LIFE ? Math.max(0, 1 - (t - STAIN_LIFE) / 4) : 1; if (t > 0 && fade <= 0) s.gone = true;
+      const u = s.grow ? Math.min(1, Math.max(0, t) / s.grow) : 1, big = fade ? s.from + (1 - s.from) * (1 - (1 - u) * (1 - u)) : 0;
+      if (s.n && Math.abs(s.n.y) < .6) {   // a wall: the picture's top stays up
+        const n = s.n, l = Math.hypot(n.x, n.z) || 1, X = P.set(n.z / l, 0, -n.x / l), Z = S.crossVectors(X, n).normalize(); M.makeBasis(X, n, Z); Q.setFromRotationMatrix(M);
+      } else if (s.n) Q.setFromUnitVectors(this._up, s.n); else Q.identity();
+      if (s.turn) Q.multiply(this._q2 = (this._q2 || new THREE.Quaternion()).setFromAxisAngle(this._up, s.turn));
+      M.compose(P.set(s.x, s.y, s.z), Q, S.set(s.w * big, 1, s.l * big));
+      this.stainMesh.setMatrixAt(s.i, M); F.setXY(s.i, s.cell, s.op * fade);
+      this.stainMesh.setColorAt(s.i, this._c.copy(this.wet[s.race]).lerp(this.dry[s.race], Math.min(1, .25 + Math.max(0, t) / 28)));
+    }
+    if (any) this.show(this.stainMesh, this.stains.length, F); else this.stainMesh.count = this.stains.length;
   }
 
+  show(mesh, n, fx) { mesh.count = n; if (!n) return; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; if (fx) fx.needsUpdate = true; }
+
   clear() {
-    for (const d of this.drops) this.scene.remove(d.mesh);
-    for (const s of this.splats) { this.scene.remove(s.mesh); s.mesh.material.dispose(); }
-    this.drops = []; this.splats = []; this.queue = [];
+    this.drops = []; this.mist = []; this.queue = []; this.stains = []; this.next = 0;
+    this.dropMesh.count = this.mistMesh.count = this.stainMesh.count = 0;
   }
 }
 
@@ -34212,7 +34331,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.145';   // v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
+const VERSION = '1.0.146';   // v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41141,12 +41260,16 @@ function cityAttack(){
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown?0:gcaGun.spreadNow();
   const hurtOne=(t,dmg,pos,dir,pop,head)=>{
     if(t.dead)return;
-    if(window.gcaBR&&gcaBR.isBot&&gcaBR.isBot(t)){gcaBR.hit(t,dmg,head);try{gcaGun.hitmark(head?'head':'hit');}catch(_){}return;}
+    const force=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'?1:pellets>1?.7:G&&G.pistol?.45:.6;   // v1.0.146: how hard it hits
+    if(window.gcaBR&&gcaBR.isBot&&gcaBR.isBot(t)){gcaBR.hit(t,dmg,head,'gun');try{gcaGore.shot(t,pos,dir,{power:force,head,small:pellets>1});}catch(e){console.warn('GCA gore:',e);}try{gcaGun.hitmark(head?'head':'hit');}catch(_){}return;}
     if(people.includes(t)){
       if(!t.root.parent)return;
       if(pop&&Math.random()<1/30&&cityPedestrians.headless(t)){blood.spray(pos,18,1,Math.atan2(dir.x,dir.z),'blood',true);return;}   // v1.0.29: rarely, they walk on headless
+      try{gcaGore.aim(t,dir,head,pos);}catch(e){console.warn('GCA gore:',e);}
       cityPedestrians.hit(t,pop?t.hp:dmg,'gun');
-      blood.spray(pos,pop?18:pellets>1?3:7,pop?1:.5,Math.atan2(dir.x,dir.z),'blood',pop);
+      try{gcaGore.shot(t,pos,dir,{power:force,head,small:pellets>1,gone:pop});}catch(e){console.warn('GCA gore:',e);}
+      if(pop)blood.spray(pos,18,1,Math.atan2(dir.x,dir.z),'blood',true);
+      else if(t.dead&&pellets>1&&!t.rag&&pos.distanceTo(from)<7)try{cityPedestrians.startBody(t,dir.x*4.2,dir.z*4.2,null,false,true);}catch(_){}   // v1.0.146: a shotgun up close takes them off their feet
       if(pop)t.headGone=true;
       else{try{const big=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'||(pellets>1&&pos.distanceTo(from)<8);cityPedestrians.shotPart(t,pos,dir,dmg,big);}catch(e){console.warn('GCA limbs:',e);}}   // v1.0.29
     }else { damageCreature(t,dmg,{element:'physical'},.3); try{gcaGun.hitmark(t.dead?'kill':'hit');}catch(_){} }
@@ -42776,7 +42899,9 @@ function hurt(amount, fromAngle = null, opts = {}) {
   const lost = before - health.hp;
   const power = Math.min(1, amount / 30);
   const away = fromAngle == null ? ctrl.facing + Math.PI + (Math.random() - 0.5) * 1.5 : fromAngle;
-  blood.spray({ x: ctrl.pos.x, y: ctrl.pos.y + 0.95 * look.values.height, z: ctrl.pos.z }, Math.max(1, lost), power, away);
+  const bullet = opts.shot || /officer|soldier|helicopter|cop$|gangster/.test(opts.by && opts.by.def && opts.by.def.name || '') && !opts.melee;   // v1.0.146
+  if (!bullet) blood.spray({ x: ctrl.pos.x, y: ctrl.pos.y + 0.95 * look.values.height, z: ctrl.pos.z }, Math.max(1, lost), power, away);
+  try { gcaGore.you(opts.explosion ? null : fromAngle, power, bullet); } catch (e) { console.warn('GCA gore:', e); }
   health.lastHit = performance.now() / 1000;
   hud.hurtFlash && hud.hurtFlash(power);
   rig.kick(opts.special ? 0.25 + power * 0.5 : 0.04 + power * 0.12);   // ordinary hits just nudge the camera
@@ -45710,8 +45835,14 @@ const gcaMoves = (() => {
     const d = pick(DIES); if (p.anim.die) p.anim.die.stop(); p.anim.die = once(p, d[0]); p.dieFrom = d[1];
   }
   function vary(p) {
-    if (!has('Hit_Body') || !p.mixer) return; const h = pick(HITS), a = once(p, h[0]);
+    if (!has('Hit_Body') || !p.mixer) return; const h = (p.shotPart && HITS[{ head: 2, legL: 1, legR: 1 }[p.shotPart] || 0]) || pick(HITS), a = once(p, h[0]); p.shotPart = null;   // v1.0.146: the one for the part that was shot
+   
     if (p.anim.hit && p.anim.hit !== a) p.anim.hit.stop(); p.anim.hit = a; p.hitFrom = h[1]; if (p.talkA) { p.talkA.stop(); p.talkW = 0; }
+  }
+  // v1.0.146: killed by a shot: over backwards from the front, onto the face from behind
+  function fallFor(p) {
+    const f = p.shotFrom; p.shotFrom = null; if (!f || !has('Fall_Front') || !p.mixer) return;
+    const d = f === 'back' ? DIES[2] : DIES[Math.random() < .5 ? 0 : 1]; if (p.anim.die) p.anim.die.stop(); p.anim.die = once(p, d[0]); p.dieFrom = d[1];
   }
   // chatting: hands move while they talk
   function talk(p, dt, off) {
@@ -45747,9 +45878,189 @@ const gcaMoves = (() => {
     if (u.t >= u.dur) { u.a.stop(); p.up = null; p.react = 0; p.goal = p.yaw; }
     return true;
   }
-  return { low, play, fall, rise, toss, cheer, tick, dress, vary, talk, lying, standUp, standTick };
+  return { low, play, fall, rise, toss, cheer, tick, dress, vary, fallFor, talk, lying, standUp, standTick };
 })();
 window.gcaMoves = gcaMoves;
+
+// ===================== v1.0.146: getting shot =====================
+// (owner: "make the blood and gettin shot animations look better as well"): a bullet leaves a wound on the body where it went in,
+// the part that was hit jerks the way the bullet flew (on top of the hit clips), a killing shot throws you the way it pushed, and
+// blood pools under whoever stays down. Works on anyone with the character's skeleton: people in town, cops, match bots, players, you.
+const gcaGore = (() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0);
+  const rootOf = t => t && (t.root || t.fig && (t.fig.root || t.fig.view && t.fig.view.root)) || null;
+  const modelOf = t => t && (t.model || t.fig && (t.fig.model || t.fig.view && t.fig.view.model)) || rootOf(t);
+
+  // ---- wounds: the triangles of skin or cloth round the bullet hole, lifted off as a small skinned mesh of their own, so the mark
+  // bends with the body. Every one is a child of the model and has its own small geometry; the body's own geometry is only read.
+  const MAX_WOUNDS = 36, PER_BODY = 7, FRESH = 40, wounds = [], pools = [], spare = [];
+  const inv = new THREE.Matrix4(), bm = new THREE.Matrix4(), O = V(), D = V(), P = V(), N = V(), T = V(), B = V(), A = V();
+  let keep = null; const todo = [];
+  function woundMat() {
+    if (spare.length) return spare.pop();
+    const m = new THREE.MeshStandardMaterial({ map: blood.sheet, color: 0x5e0404, transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    m.userData.grow = { value: .3 };
+    m.onBeforeCompile = s => {
+      s.uniforms.uGrow = m.userData.grow; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGrow;')
+        .replace('#include <map_fragment>', 'vec2 wq = (vMapUv - .5) / uGrow; if (abs(wq.x) > .48 || abs(wq.y) > .48) discard; vec4 wt = texture2D(map, (vec2(3., 1.) + wq + .5) * vec2(.25, .5)); diffuseColor.rgb *= wt.rgb; diffuseColor.a *= wt.a;');
+    };
+    m.customProgramCacheKey = () => 'gca-wound'; return m;
+  }
+  // the wound shader is built while the game loads: one mark too small to see, on a bone of its own
+  function warm() {
+    if (keep) return; const g = new THREE.BufferGeometry(), z = n => new Float32Array(n);
+    g.setAttribute('position', new THREE.BufferAttribute(z(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.setAttribute('uv', new THREE.BufferAttribute(z(6), 2));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
+    keep = new THREE.SkinnedMesh(g, woundMat()); const b = new THREE.Bone(); keep.add(b); keep.bind(new THREE.Skeleton([b])); keep.frustumCulled = false; keep.receiveShadow = true; keep.raycast = () => {}; scene.add(keep);
+  }
+  // every vertex a mesh draws and the bone that moves it most: worked out once per mesh
+  const lists = new WeakMap();
+  function listOf(g) {
+    let L = lists.get(g.index); if (L) return L;
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index, seen = new Uint8Array(g.attributes.position.count), v = [], b = [];
+    for (let i = 0; i < ix.count; i++) {
+      const a = ix.getX(i); if (seen[a]) continue; seen[a] = 1;
+      let k = si.getX(a), w = sw.getX(a); if (sw.getY(a) > w) { w = sw.getY(a); k = si.getY(a); } if (sw.getZ(a) > w) { w = sw.getZ(a); k = si.getZ(a); } if (sw.getW(a) > w) k = si.getW(a); v.push(a); b.push(k);
+    }
+    lists.set(g.index, L = { v: new Uint32Array(v), b: new Uint16Array(b), n: ix.count }); return L;
+  }
+  const shown = (o, top) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === top) return true; } return true; };
+  function wound(root, point, dir, size) {
+    const old = wounds.filter(w => w.root === root); if (old.length >= PER_BODY) drop(old[0]); if (wounds.length >= MAX_WOUNDS) drop(wounds[0]);
+    root.updateMatrixWorld(true); let best = null;
+    root.traverse(m => {
+      if (!m.isSkinnedMesh || m.userData.gcaWound || !m.geometry.index || !m.geometry.attributes.skinIndex || !shown(m, root) || m.geometry.index.count < 900) return;
+      const g = m.geometry, p = g.attributes.position, L = listOf(g), bones = m.skeleton.bones, rays = [];
+      // the shot as every bone sees it, in the pose the model was made in; then the nearest skin to it, first come first hit
+      for (let b = 0; b < bones.length; b++) {
+        bm.multiplyMatrices(bones[b].matrixWorld, m.skeleton.boneInverses[b]).multiply(m.bindMatrix); inv.copy(bm).invert();
+        O.copy(point).applyMatrix4(inv); D.copy(point).add(dir).applyMatrix4(inv).sub(O); const l = D.length() || 1; rays.push(O.x, O.y, O.z, D.x / l, D.y / l, D.z / l, 1 / l);
+      }
+      const hasN = g.attributes.normal; let at = -1, score = 1e9, bone = 0;
+      for (let i = 0; i < L.v.length; i++) {
+        const v = L.v[i], b = L.b[i];
+        const k = b * 7, x = p.getX(v) - rays[k], y = p.getY(v) - rays[k + 1], z = p.getZ(v) - rays[k + 2], dx = rays[k + 3], dy = rays[k + 4], dz = rays[k + 5];
+        const t = x * dx + y * dy + z * dz, off = Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)) * rays[k + 6], far = t * rays[k + 6];
+        if (hasN && hasN.getX(v) * dx + hasN.getY(v) * dy + hasN.getZ(v) * dz > -.1) continue;   // the side the bullet came from
+        const s = (off < .035 ? off * .5 : off * 6) + far; if (s < score) { score = s; at = v; bone = b; }
+      }
+      if (at >= 0 && (!best || score < best.score)) best = { m, at, score, scale: rays[bone * 7 + 6] };
+    });
+    if (!best) return null;
+    const { m, at } = best, g = m.geometry, p = g.attributes.position, nn = g.attributes.normal, ix = g.index, R = size / best.scale;
+    P.fromBufferAttribute(p, at); if (nn) N.fromBufferAttribute(nn, at).normalize(); else N.copy(UP);
+    T.set(0, 1, 0); if (Math.abs(N.y) > .9) T.set(0, 0, 1); B.crossVectors(T, N).normalize(); T.crossVectors(N, B).normalize();   // T = up on the picture, so it runs down
+    const map = new Map(), idx = [], pos = [], nor = [], uv = [], sI = [], sW = [], r2 = R * R, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, lift = .0025 / best.scale;
+    const inside = v => (p.getX(v) - P.x) ** 2 + (p.getY(v) - P.y) ** 2 + (p.getZ(v) - P.z) ** 2 < r2, faces = v => !nn || nn.getX(v) * N.x + nn.getY(v) * N.y + nn.getZ(v) * N.z > .05;
+    const put = v => {
+      let k = map.get(v); if (k !== undefined) return k; k = map.size; map.set(v, k);
+      const nx = nn ? nn.getX(v) : N.x, ny = nn ? nn.getY(v) : N.y, nz = nn ? nn.getZ(v) : N.z; pos.push(p.getX(v) + nx * lift, p.getY(v) + ny * lift, p.getZ(v) + nz * lift); nor.push(nx, ny, nz);
+      A.fromBufferAttribute(p, v).sub(P); uv.push(.5 + A.dot(B) / (2 * R), .5 + A.dot(T) / (2 * R));
+      sI.push(si.getX(v), si.getY(v), si.getZ(v), si.getW(v)); sW.push(sw.getX(v), sw.getY(v), sw.getZ(v), sw.getW(v)); return k;
+    };
+    for (let i = 0; i + 2 < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if ((inside(a) || inside(b) || inside(c)) && faces(a) && faces(b) && faces(c)) idx.push(put(a), put(b), put(c)); }
+    if (!idx.length) return null;
+    const dg = new THREE.BufferGeometry(); dg.setIndex(idx); const f = (n, a, k) => dg.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k));
+    f('position', pos, 3); f('normal', nor, 3); f('uv', uv, 2); f('skinWeight', sW, 4); dg.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(sI), 4));
+    const d = new THREE.SkinnedMesh(dg, woundMat()); d.userData.gcaWound = true; d.userData.clothes = 'wound'; d.frustumCulled = false; d.receiveShadow = true; d.renderOrder = 2; d.raycast = () => {};
+    d.position.copy(m.position); d.quaternion.copy(m.quaternion); d.scale.copy(m.scale); (m.parent || root).add(d); d.bind(m.skeleton, m.bindMatrix); d.material.opacity = .96; d.material.userData.grow.value = .3;
+    const w = { root, d, home: d.parent, t: 0 }; wounds.push(w); return w;
+  }
+  function drop(w) { const i = wounds.indexOf(w); if (i >= 0) wounds.splice(i, 1); w.d.removeFromParent(); w.d.geometry.dispose(); if (spare.length < MAX_WOUNDS) spare.push(w.d.material); else w.d.material.dispose(); }
+  function clean(root) { for (const w of [...wounds]) if (w.root === root) drop(w); jolts.delete(root); }
+
+  // ---- the jerk: five springs per body (chest, head, arms, legs), pushed by the bullet, laid over whatever animation plays
+  const jolts = new Map(), BONES = { chest: [['spine001', .3], ['spine002', .35], ['spine003', .35]], head: [['spine004', .45], ['spine005', .55]], armL: [['upper_armL', .75], ['forearmL', .5]], armR: [['upper_armR', .75], ['forearmR', .5]], legL: [['thighL', .55], ['shinL', -.9]], legR: [['thighR', .55], ['shinR', -.9]] };
+  const ORDER = ['chest', 'head', 'armL', 'armR', 'legL', 'legR'], STIFF = { chest: 150, head: 190, armL: 95, armR: 95, legL: 130, legR: 130 }, MOST = { chest: .55, head: .8, armL: 1.2, armR: 1.2, legL: .6, legR: .6 };
+  function jolt(root, model, part, point, dir, power) {
+    let j = jolts.get(root);
+    if (!j || j.model !== model) { const S = {}; for (const k of ORDER) { const b = BONES[k].map(([n, w]) => ({ b: model.getObjectByName(n), w, base: Q(), set: Q(), on: false })).filter(e => e.b); S[k] = { x: V(), v: V(), b }; } jolts.set(root, j = { model, S, t: 0 }); }
+    j.t = 0; const flat = V(dir.x, 0, dir.z).normalize(), over = V().crossVectors(UP, flat), kick = (k, a, f) => j.S[k].v.addScaledVector(a, f * power);
+    const mid = j.S.chest.b[1] && j.S.chest.b[1].b.getWorldPosition(V()), side = mid ? (point.z - mid.z) * flat.x - (point.x - mid.x) * flat.z : 0;   // hit beside the spine: the shoulder is thrown back and the body turns
+    if (part === 'head') { kick('head', over, 17); kick('chest', over, 4); }
+    else if (part === 'armL' || part === 'armR') { kick(part, over, -15); kick('chest', over, 2.5); kick('chest', UP, -Math.sign(side || 1) * 4.5); }
+    else if (part === 'legL' || part === 'legR') { kick(part, over, -10); kick('chest', over, -3.5); }
+    else { kick('chest', over, 6.5); kick('chest', UP, -Math.max(-1, Math.min(1, side * 7)) * 5); kick('head', over, -5); kick('armL', over, 4.5); kick('armR', over, 4.5); }
+  }
+  function pose(root, j, dt, only) {
+    let live = false; const pq = Q(), r = Q(), ax = V();
+    for (const k of ORDER) {
+      if (only && !only.includes(k)) continue; const s = j.S[k];
+      for (let n = Math.max(1, Math.ceil(dt * 90)), h = dt / n; n > 0; n--) { s.v.addScaledVector(s.x, -STIFF[k] * h).multiplyScalar(Math.exp(-11 * h)); s.x.addScaledVector(s.v, h); }
+      const a = s.x.length(); if (a > MOST[k]) { s.x.multiplyScalar(MOST[k] / a); s.v.multiplyScalar(.5); } if (a > .004 || s.v.lengthSq() > .01) live = true;
+      for (const e of s.b) {
+        // when the clip did not write this bone since last time (three skips a bone that holds still), take my last turn off first
+        if (e.on && e.b.quaternion.equals(e.set)) e.b.quaternion.copy(e.base); e.on = false; if (a < .002) continue;
+        e.base.copy(e.b.quaternion); r.setFromAxisAngle(ax.copy(s.x).divideScalar(a), Math.min(a, MOST[k]) * e.w);
+        e.b.parent.getWorldQuaternion(pq); e.b.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq)); e.set.copy(e.b.quaternion); e.on = true; e.b.updateWorldMatrix(false, false);
+      }
+    }
+    return live;
+  }
+  function settle(j) { for (const k of ORDER) for (const e of j.S[k].b) if (e.on && e.b.quaternion.equals(e.set)) { e.b.quaternion.copy(e.base); e.on = false; } }
+
+  // which part a bullet hit, from how high and how far to the side (people in town have cityPedestrians.partAt)
+  function partOf(root, model, point, head) {
+    if (head) return 'head'; const at = n => { const b = model.getObjectByName(n); return b && b.getWorldPosition(V()); }; let best = 'torso', bd = 1e9;
+    for (const [k, a, b, w] of [['armL', 'upper_armL', 'handL', 1], ['armR', 'upper_armR', 'handR', 1], ['legL', 'thighL', 'footL', 1], ['legR', 'thighR', 'footR', 1], ['torso', 'spine', 'spine003', 1.7]]) {
+      const p = at(a), q = at(b); if (!p || !q) continue; const l = q.clone().sub(p), t = Math.max(0, Math.min(1, point.clone().sub(p).dot(l) / (l.lengthSq() || 1))), d = p.addScaledVector(l, t).distanceTo(point) / w; if (d < bd) { bd = d; best = k; }
+    }
+    return best;
+  }
+
+  // ---- a bullet hits someone. Call before the damage (so the fall knows the way) and let after() follow it
+  function aim(p, dir, head, point) {   // a person in town or a cop: which hit and fall clip
+    if (!p.anim || !p.mixer) return; p.shotFrom = Math.cos(Math.atan2(dir.x, dir.z) - p.yaw) > 0 ? 'back' : 'front';
+    p.shotPart = partOf(p.root, p.model, point, head);
+  }
+  function shot(t, point, dir, o = {}) {
+    const root = rootOf(t), model = modelOf(t), power = o.power == null ? .6 : o.power;
+    blood.shot(point, dir, { power: o.head ? Math.max(power, .8) : power, small: o.small, body: (t.radius || .3) * .9 });
+    if (!root || !model || t.rag || !root.visible) return;
+    const part = o.part || partOf(root, model, point, o.head);
+    if (root.position.distanceToSquared(camera.position) < 45 * 45) {
+      if (!o.gone && (!o.small || Math.random() < .45) && todo.length < 6) todo.push([root, point.clone().addScaledVector(dir, -.35), dir, (part === 'torso' ? .15 : .105) * (o.small ? .75 : 1)]);   // one a frame: finding the spot takes a few ms
+      jolt(root, model, part, point, dir, (o.small ? .3 : .55 + power * .6));
+    }
+    if (t.fig && t.yaw != null) t.shotFrom = Math.cos(Math.atan2(dir.x, dir.z) - t.yaw) > 0 ? 'back' : 'front';   // a match bot falls the way it was shot
+    if (o.watch !== false) watch(t);
+  }
+  // blood spreads under them once they lie still
+  function watch(t) { if (!pools.some(e => e.t === t)) pools.push({ t, age: 0, down: 0 }); }
+
+  // you are shot or hit: away = the way it pushes
+  function you(away, power, bullet) {
+    if (away == null || !hero.loaded || vehicles.driving) return;
+    const dir = V(Math.sin(away), -.05, Math.cos(away)).normalize(), h = look.values.height, point = V(ctrl.pos.x + (Math.random() - .5) * .22, ctrl.pos.y + (.85 + Math.random() * .4) * h, ctrl.pos.z + (Math.random() - .5) * .22);
+    if (!bullet) { if (rig.blend < .5) jolt(hero.root, hero.model || hero.root, 'torso', point, dir, .25 + power * .4); return; }
+    if (rig.blend < .5) { blood.shot(point, dir, { power: .3 + power * .4, body: .25 }); wound(hero.root, point.clone().addScaledVector(dir, -.4), dir, .14); jolt(hero.root, hero.model || hero.root, 'torso', point, dir, .45 + power * .5); }
+    else blood.shot(point.addScaledVector(dir, .1), dir, { power: .2 + power * .3, body: .25 });   // first person: behind you, not in your eyes
+  }
+
+  // before the gun is put in your hands, so the hands stay on it: everything but the arms
+  function hold(dt, root = hero.root) {   // (match bots call it too, from drawBot)
+    const j = jolts.get(root); if (!j) return; j.held = true;
+    if (root === hero.root && rig.blend > .5 || !pose(root, j, dt, ['chest', 'head', 'legL', 'legR'])) { settle(j); jolts.delete(root); }
+  }
+  let was = false;
+  function tick(dt) {
+    warm(); blood.camera = camera; const next = todo.shift(); if (next && next[0].parent) wound(...next);
+    for (const [root, j] of jolts) { if (root === hero.root) continue; j.t += dt; if (j.held && root.parent && j.t <= 3) continue; if (!root.parent || j.t > 3) { settle(j); jolts.delete(root); continue; } if (root.visible && !pose(root, j, dt)) { settle(j); jolts.delete(root); } }
+    for (const w of [...wounds]) {
+      w.t += dt; const m = w.d.material; if (w.t > FRESH + 4 || !w.root.parent || w.d.parent !== w.home) { drop(w); continue; }
+      m.userData.grow.value = .3 + .7 * (1 - Math.exp(-w.t * .9)); m.opacity = .96 * Math.min(1, Math.max(0, (FRESH + 4 - w.t) / 4));
+    }
+    if (was && !health.dead) clean(hero.root); was = health.dead;   // a new life: clean clothes
+    for (let i = pools.length - 1; i >= 0; i--) {
+      const e = pools[i], t = e.t, root = rootOf(t); e.age += dt; if (!root || !root.parent || e.age > 60) { pools.splice(i, 1); if (root) clean(root); continue; }
+      if (!t.dead) { if (e.done) { clean(root); pools.splice(i, 1); } continue; }   // a match bot that is back
+      e.down += dt; if (e.done || e.down < 1.5) continue; e.done = true; e.age = 0;
+      const b = modelOf(t).getObjectByName('spine003'), p = b ? b.getWorldPosition(V()) : root.position; if (p.y - root.position.y < .8) blood.pool(p.x, root.position.y + .05, p.z, 1.5 + Math.random() * .6);
+    }
+  }
+  return { shot, aim, you, hold, tick, clean, jolt, pose, watch, partOf, wound, get wounds() { return wounds; }, get jolts() { return jolts; } };
+})();
+window.gcaGore = gcaGore;
 
 // ---------- load the shared-rig character
 hud.loading('Loading the Default Character…');
@@ -46994,6 +47305,7 @@ const cityPedestrians = (() => {
   }
   function pullStep(dt){if(health.dead||!vehicles.list.includes(vehicles.takeover.c)){gcaCarjack.abort();vehicles.takeover=null;return;}gcaCarjack.step(dt);}
   function playOnce(p,name){
+    if(name==='die')gcaMoves.fallFor(p);   // v1.0.146
     if(name==='hit')gcaMoves.vary(p);   // v1.0.143: another reaction each time
     const a=p.anim[name];if(!a)return;
     a.reset().setEffectiveWeight(1).play();
@@ -47211,7 +47523,9 @@ const cityPedestrians = (() => {
     // braces: hips to shoulders keep the torso from folding flat
     const hip=nodes[0], sh=nodes.filter(n=>/^upper_arm/i.test(n.b.name));
     for(const s of sh)edges.push([hip,s,hip.pos.distanceTo(s.pos)]);
-    p.rag={nodes,edges,keep,age:0,carry:0,ground:p.y,car,over,still:0,bumps:0};
+    // v1.0.146: the wall behind them stops the body (it used to slide into the building)
+    let wall=null;if(speed>.5)try{const h=hip.pos,far=Math.min(9,speed*1.2+1),d=world.raycast([h.x,p.y+.7,h.z],[ux,0,uz],far);if(d<far)wall={x:h.x,z:h.z,d:Math.max(0,d-.14)};}catch(_){}
+    p.rag={nodes,edges,keep,age:0,carry:0,ground:p.y,car,over,still:0,bumps:0,wall,ux,uz};
   }
   function stepBody(p,elapsed){
     const body=p.rag, step=1/60;
@@ -47235,6 +47549,7 @@ const cityPedestrians = (() => {
           delta.multiplyScalar(.5*(d-len)/d);a.pos.add(delta);b.pos.sub(delta);
         }
         for(const n of body.nodes)n.pos.y=Math.max(body.ground+.11,n.pos.y);
+        if(body.wall&&!body.over)for(const n of body.nodes){const w=body.wall,k=(n.pos.x-w.x)*body.ux+(n.pos.z-w.z)*body.uz-w.d;if(k>0){n.pos.x-=body.ux*k;n.pos.z-=body.uz*k;}}   // v1.0.146
         // the car's moving shape: the hood at the front, the roof behind it; bodies ride up over it or get shoved ahead
         if(c&&body.age<2.5){
           const s=Math.sin(c.heading),k=Math.cos(c.heading);
@@ -47263,6 +47578,8 @@ const cityPedestrians = (() => {
       body.still=mv<.04&&body.age>.8?body.still+step:0;
       if(body.still>.5||body.age>8){body.sleep=true;break;}
     }
+    // v1.0.146: the model goes along with the body: left behind, the game took a thrown body for out of view and stopped drawing it
+    {const h=body.nodes[0].pos;p.root.position.set(h.x,body.ground,h.z);p.root.updateMatrixWorld(true);}
     for(const n of body.nodes){
       n.b.position.copy(n.b.parent.worldToLocal(n.pos.clone()));
       if(n.child){
@@ -48950,7 +49267,7 @@ const gcaPolice=(()=>{
         const baton=p.gear==='baton',R=baton?T.batonDmg:T.beatDmg,floor=(baton?T.batonFloor:T.beatFloor)*health.max;
         let dmg=Math.round(rnd(R[0],R[1]));dmg=Math.min(dmg,Math.floor(health.hp-floor));
         const ang=Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z);
-        if(dmg>=1)hurt(dmg,ang,{by:{def:{name:'police officer'}}});else{ctrl.vel.x+=Math.sin(ang)*1.5;ctrl.vel.z+=Math.cos(ang)*1.5;rig.kick(.06);}
+        if(dmg>=1)hurt(dmg,ang,{by:{def:{name:'police officer'}},melee:true});else{ctrl.vel.x+=Math.sin(ang)*1.5;ctrl.vel.z+=Math.cos(ang)*1.5;rig.kick(.06);}
         try{sfx.play(baton?'punch_h0'+(1+Math.floor(Math.random()*3)):'punch_l'+String(1+Math.floor(Math.random()*14)).padStart(2,'0'),{vol:baton?.8:.65});}catch(_){}
       }}
     if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();
@@ -59289,7 +59606,9 @@ function renderFrame(dt) {
   hud.health && hud.health(health);
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
   try { gcaIsland.camFix(camera, vis, rig.blend); } catch (e) { console.warn('GCA ride camera:', e); }   // v1.0.123
+  try { gcaGore.hold(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: before the hands go on the gun
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); gcaBody.tick(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
+  try { gcaGore.tick(dt); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.146: wounds, jerks, pools
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
@@ -60105,7 +60424,7 @@ const gcaBR = (() => {
     const M = me(); if (!t || t.dead || t.drop || !M || S.ended || S.dropping || !foe(M, t) && !S.cfg.ff) return;
     if (S.cfg.hs && !head && how !== 'ball') return;
     const n = Math.max(1, Math.min(400, Math.round(dmg)));
-    try { blood.spray({ x: t.x, y: t.y + 1.1, z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}
+    if (how !== 'gun') try { blood.spray({ x: t.x, y: t.y + 1.1, z: t.z }, 6, .5, 0, 'blood', false); } catch (_) {}   // v1.0.146: a bullet has its own (gcaGore)
     if (t.bot && isHost()) hurtBot(t, n, M.pid, head); else sendTo(t.bot ? 'h' : t.pid, { o: 'hit', v: t.pid, n, h: head ? 1 : 0 });
   }
   function hurtBot(b, n, by, head) {
@@ -60116,9 +60435,10 @@ const gcaBR = (() => {
     if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, p: [b.x, b.y, b.z] }, b.pid);
   }
   function hurtEnt(v, n, by, head) {   // host: a bot's shot landed
+    if (v.bot && !v.dead && v.x != null && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 45) try { const D = new THREE.Vector3(v.x - by.x, v.y - by.y, v.z - by.z).normalize(); gcaGore.shot(v, new THREE.Vector3(v.x + rnd(-.12, .12), v.y + (head ? 1.45 : rnd(.8, 1.2)), v.z + rnd(-.12, .12)).addScaledVector(D, -.2), D, { power: .5, head }); } catch (_) {}   // v1.0.146
     if (v.bot) hurtBot(v, n, by.pid, head); else if (v === me()) hurtMe(n, by, head); else sendTo(v.pid, { o: 'hit', v: v.pid, n, h: head ? 1 : 0, by: by.pid });
   }
-  function hurtMe(n, by, head) { if (health.dead || !S.on) return; hurt(n, Math.atan2(ctrl.pos.x - by.x, ctrl.pos.z - by.z), { by: { def: { name: by.name }, pid: by.pid, head }, noShield: true }); }
+  function hurtMe(n, by, head) { if (health.dead || !S.on) return; hurt(n, Math.atan2(ctrl.pos.x - by.x, ctrl.pos.z - by.z), { by: { def: { name: by.name }, pid: by.pid, head }, noShield: true, shot: by.gun !== 'bat' }); }
 
   // v1.0.125: a car you drive runs people over; a blast (the tank's shell, a car blowing up) reaches them too
   function carHits(dt) {
@@ -60494,13 +60814,14 @@ const gcaBR = (() => {
     const p = b.fig; if (!p) return; const V = p.view, d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z), carry = S.ball && S.ball.by === b.pid;
     if (!isHost() && dt > 0) { const k = 1 - Math.exp(-10 * dt), vx = (b.x - (b.ox ?? b.x)) / dt, vz = (b.z - (b.oz ?? b.z)) / dt; if (Math.hypot(vx, vz) < 14) { b.vx = (b.vx || 0) + (vx - (b.vx || 0)) * k; b.vz = (b.vz || 0) + (vz - (b.vz || 0)) * k; } b.ox = b.x; b.oz = b.z; b.sp = Math.hypot(b.vx || 0, b.vz || 0); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-10 * dt)); }
     V.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!V.root.visible) { if (p.gunG) p.gunG.visible = false; if (b.dead) b.dieT = (b.dieT || 0) + dt; return; }
-    if (b.dead && !b.fell) { b.fell = true; b.dieT = 0; const f = pick(FALLS), on = V.clips[f[0]]; V.playPreview(on ? f[0] : 'Dead', false, true, true, on ? { ...f[1], fade: 18 } : { from: 1.3, speed: 1.25, fade: 14 }); }
+    if (b.dead && !b.fell) { b.fell = true; b.dieT = 0; const f = b.shotFrom === 'back' ? FALLS[2] : b.shotFrom ? FALLS[Math.random() < .5 ? 0 : 1] : pick(FALLS), on = V.clips[f[0]]; V.playPreview(on ? f[0] : 'Dead', false, true, true, on ? { ...f[1], fade: 18 } : { from: 1.3, speed: 1.25, fade: 14 }); }
     if (!b.dead && b.fell) { b.fell = false; b.dieT = 0; if (V.previewAction) V.previewAction.stop(); V.previewAction = V.preview = null; }
     if (b.dead) b.dieT += dt;
     if (d > 95) { V.root.position.set(b.x, b.y, b.z); V.root.rotation.set(0, b.yaw, 0); if (p.gunG) p.gunG.visible = false; return; }
     p.skip = (p.skip || 0) + dt; if (d > 45 && (p.odd = !p.odd)) { V.root.position.set(b.x, b.y, b.z); return; } const t = Math.min(.1, p.skip); p.skip = 0;   // far away: every other frame
     const air = !b.dead && (b.drop || b.airB || b.up > .02); if (air && !p.air) V.onEvent({ type: b.vy > 2 ? 'jump' : 'leave' }, {}); if (!air && p.air) V.onEvent({ type: 'land', speed: b.landV || 4 }, { speed: b.sp || 0 }); p.air = air;
     const still = b.dead || b.drop || S.ended; V.update(t, { x: b.x, y: b.dead ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 });
+    try { gcaGore.hold(t, V.root); } catch (_) {}   // v1.0.146: the jerk of a hit, before the hands go on the gun
     const id = carry || b.drop || b.dead ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
     const q = b.prey, f = b.yaw, dir = new THREE.Vector3(Math.sin(f), isHost() ? 0 : b.pt || 0, Math.cos(f)); if (isHost()) { if (q && q.x != null && b.sees) dir.y = Math.max(-.8, Math.min(.8, (q.y - b.y) / Math.max(1, Math.hypot(q.x - b.x, q.z - b.z)))); b.pt = dir.y; } dir.normalize();
     let hl = null, hr = null;
