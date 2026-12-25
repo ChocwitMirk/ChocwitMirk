@@ -30647,7 +30647,7 @@ class Warm {
     if (this.done >= this.list.length) { this.list = null; this.pace.warmAt = -1e9; this.target.dispose(); this.pace.slow = true; return true; }      // slow until the first picture says otherwise
     this._draw(this.list.slice(this.done, this.done += this.many), scene, camera); return false;
   }
-  get part() { return this.list ? this.done / Math.max(1, this.list.length) : 1; }
+  get part() { return this.list ? Math.min(1, this.done / Math.max(1, this.list.length)) : 1; }      // the last few are often fewer than it takes at a time: it said 112%
   _begin(place, scene, camera) {
     this.of = place; this.done = 0; this.many = 2; this.sentAt = 0; this.since = now(); this.list = []; this.lights = [];
     const seen = new Set(), view = new THREE.Frustum(); camera.updateMatrixWorld(); scene.updateMatrixWorld();
