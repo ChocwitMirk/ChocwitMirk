@@ -6,6 +6,7 @@ depend on anything here.
 
 - **Working on it?** Read `AGENTS.md` first, then `PLAN.md` and `TASKS.md`.
 - **Contracts:** `PROTOCOL.md` (game ↔ server messages), `DATABASE.md` (tables), `WIRING.md` (how the pieces plug together).
+- **Taking over, releasing, or putting a new version on CM's PC?** `../HANDOVER.md`.
 - **What changed:** `CHANGELOG.md`.
 - **Handoff notes:** `handoff/<TASK-ID>.md`.
 

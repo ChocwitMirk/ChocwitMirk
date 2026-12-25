@@ -25,7 +25,7 @@ class Level {
     this.lim = s => { const k = at(s), p = parts[k], [a, b] = p.lim(s - k * P); return p.m < 0 ? [-b, -a] : [a, b]; };
     this.waterAt = (s, x) => { const k = at(s), p = parts[k]; return p.waterAt ? p.waterAt(s - k * P, x * p.m) : false; };
     finish(this, this.B);
-    this.wind = makeWind(this.path, this.vents, this.jets, def.windTint || '#ffffff'); this.root.add(this.wind);
+    this.wind = makeWind(this.path, this.vents, this.jets, def.windTint || '#ffffff', def.steam); this.root.add(this.wind);
     if (def.motes) { this.motes = makeMotes(def.motes); this.root.add(this.motes); }
   }
   // builds scenery ahead of s and drops what is far behind; ms limits the time spent per call
@@ -359,7 +359,7 @@ const LEVELS = [
   id: 'rooftops', name: 'Rooftops', tip: 'Snowy roofs count as ground, and so does the long way down.', len: 440, seed: 59, par: 62,
   turns: [[0, 0], [60, 0], [90, -.012], [160, -.012], [190, .01], [260, .013], [300, 0], [360, -.009], [430, 0]], heights: [[0, 0], [62, 0], [74, 2.5], [138, 2.5], [152, -1], [205, -1], [220, 3], [300, 3], [318, 0], [380, 0], [394, 2], [440, 2]],
   sky: { top: '#0c1440', fog: '#4b3f7e', sun: [.4, .5, -.75], sunDisc: '#fdf6dc', stars: 1, disc: .9985, clouds: .3, ground: '#5a5790', hot: 1 }, fog: [130, 450], snow: true, look: { expo: 1.35, bloom: .6, rays: .25, sat: 1.05, tint: [1.04, 1, 1] },
-  light: { sun: '#c9d2ff', si: 2.6, sky: '#a4acec', gnd: '#b07a8c', hi: 2.1, fill: .8 }, motes: { colors: ['#ffffff', '#dfe6ff'], size: .11, n: 200 }, basket: '#ffb52e', windTint: '#ffe9c4',
+  light: { sun: '#c9d2ff', si: 2.6, sky: '#a4acec', gnd: '#b07a8c', hi: 2.1, fill: .8 }, motes: { colors: ['#ffffff', '#dfe6ff'], size: .11, n: 200 }, basket: '#ffb52e', windTint: '#fff0e6', steam: .8,
   tune: { beat: .36, wave: 'sine', chords: [[59, 62, 66, 69], [55, 59, 62, 66], [57, 61, 64, 69], [54, 57, 61, 66]] },
   build(L, B, R) {
     const roofs = [[L.first ? -50 : 0, 60], [70, 134], [148, 206], [220, 296], [314, 376], [392, L.last ? 480 : 440]]; L.lim = () => [-10, 10];
