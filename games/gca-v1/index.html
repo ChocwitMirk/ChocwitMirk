@@ -38862,6 +38862,10 @@ const gcaBody = (() => {
       if (N && x > .5) { const a = .25 + .75 * e, b = Math.sqrt(1 - a * a) / r; N.setXYZ(i, Math.sign(X) * a, dy * b, dz * b); }
     }
     if (N) N.needsUpdate = true;
+    // the arm's end follows the forearm alone, so a bent wrist turns inside the hand instead of creasing
+    const J = g.attributes.skinIndex, bones = body.skeleton.bones, to = bones.map((b, i) => { const m = /^(?:hand|Bone_0(?:24|25|29|19|20|30)$)/.test(b.name) && (b.name.startsWith('hand') ? b.name.slice(4) : /2[459]$/.test(b.name) ? 'L' : 'R'); return m ? bones.findIndex(o => o.name === 'forearm' + m) : i; });
+    for (let i = 0; i < J.count; i++) for (let k = 0; k < 4; k++) J.setComponent(i, k, to[J.getComponent(i, k)]);
+    J.needsUpdate = true;
     const a = I.array; for (let t = 0; t < a.length; t += 3) if (Math.min(Math.abs(P.getX(a[t])), Math.abs(P.getX(a[t + 1])), Math.abs(P.getX(a[t + 2]))) >= END - 1e-6) a[t + 1] = a[t + 2] = a[t];
     P.needsUpdate = I.needsUpdate = true;
   }
