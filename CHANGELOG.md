@@ -1,11 +1,54 @@
-## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.138: twenty-two new animations
+## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.143: twenty-two new animations
 - From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
 - You: crouching and sliding have a pose in third person (before, you walked or ran upright), a real backwards walk, falling the way the shot pushes you, getting up from your face, a proper throw for grenades, a doubled-over stagger, shaking when tased, a cheer when you win a match, looking around when you stand idle with empty hands.
 - People in town, cops and match bots: anyone knocked out climbs back to their feet from how they lay (before, they were standing the next instant), three hit reactions, three falls, women and old people have their own walk, hands move in a chat.
 - Online, friends see you crouch and slide. Until the file has loaded, the old animations play.
 - `games/gca-v1/tools/make-moves.py` and `moves.txt` make the file; add a line to take another clip.
 - Checked headless: hero moves in frame strips, with and without a gun, first person, townspeople and cops getting up, one killed while getting up, a team deathmatch with 7 bots (score pushed to the limit to reach the end screen), and a simulated online player. Not tested: two real machines online, a phone, a real controller, play by hand.
-- Rollback revision: `f2c436581ba88aa9595b04fcbf5a3b9007f722e8`
+- Rollback revision: `24d4909e3eaa06aee0a117a1e3b0e2575c3d6077`
+
+## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
+3: "the fart noises are for the skunk, the clicking noises are for the crab"
+- Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
+- The washing machine's end tune plays slower and lasts about half a second longer; it starts at the same moment.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Checked headless: every combo and hitting special against every fighter, both finishers, computer matches, a brawl, online play, website copy. Not tested on a real phone.
+- Rollback revision: `9e4317bd`
+
+## 2026-12-25 00:00 ET · Claude · GCA V1 v1.0.139: real faces with eyes that blink, and a Face tab
+3: "give the players realistic eyes that blink and some modifiable facial features"
+- **Eyes.** The two painted ovals are gone. Every character has real eyes with lids and lashes: they blink, look around, and close when somebody dies.
+- **Faces.** Brows, a sculpted nose, lips and ears on you, other players, people in town, gangs and cops. People in town each get a face of their own.
+- **Face tab in the Locker.** Eye shape and colour, eyelashes, eyebrows, nose, mouth, ears, facial hair and skin (freckles, scar and more), sliders for eye size, eye spacing, eyelash length, nose size and mouth width, and a Surprise me button. It is saved and sent to other players.
+- Costumes with a face of their own (panda, reaper, ninja, unicorn, Grumble) keep it.
+- Hair on people in town fits their heads now. It used to be too small and mostly inside.
+- Santa hats are twice as big, sit down on the head, and fold over in one soft piece (3: "santa hats need to be 2x bigger"). People in town wear them too, December 18 to 25 ("only the week before and on christmas").
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Looked at headless in Chrome: every option group, five skin colours, hairstyles, costumes, a cop, a soldier, gang members, another player's model loading, the locker on a computer and a phone size, first person. Not tested: a real online match, a real phone, by hand.
+- Rollback revision: `63578ed`
+
+## 2026-12-24 22:30 ET · Claude · GCA V1 v1.0.137: smaller heads, new arms, and the first-person hands on every character
+3: "also make the characters heads slightly smaller and make their hands match the hands they have in first person mode", then on the first picture: "Fix the arms and the weird way he is holding the gun, also shrink his head a little more and remove the weird dot on his crotch"
+- **Heads** are 20% smaller on you, other players, people in town, gangs and cops. Hair, hats and eyes shrink with them, and the headshot area matches.
+- **Arms** are rebuilt: slimmer, with an elbow and a wrist that bend smoothly. Skin no longer comes through the sleeves, and sleeves no longer tear when the arm bends.
+- **Hands.** The mittens are gone: everyone has the sculpted hands from first person, in their own skin colour. They are open when empty, fists in a fight, and closed round guns, bats, batons and handlebars.
+- **Holding guns.** The shoulders turn behind a long gun, the right hand is on the grip and the left on the front, and guns are a little smaller in third person. Stocks are shorter in third person, so the butt rests on the shoulder and no longer goes through him, and the hands stay in front of the body. Pistols are held out in both hands. In a bat swing both hands stay on the handle and the arms clear the chest. Cops' and gang members' pistols point along the arm.
+- The dot on the trousers (a bit of the body's leaf showing through) is gone.
+- The Hip Hugger dancers use a different model and are unchanged.
+- The mode pictures are remade with the new characters.
+- Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
+- Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
+
+## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
+- The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
+- The washing machine's end tune starts half a second later.
+- Checked headless: both moves on every fighter, the finisher, online play, website copy. Not tested on a real phone.
+- Rollback revision: `90807f00`
+
+## 2026-12-25 00:22 ET · Claude · Looting Legends: CM's server runs 0.0.190
+- CM's server moved from 0.0.186 to 0.0.190 with game v0.7.498 at 12:22 AM Eastern. Characters and the world were kept.
+- `TASKS.md` says so, and its test list has two new rows. Documents only.
+- Rollback revision: `066e4e2`
 
 ## 2026-12-24 23:55 ET · Claude · GCA V1 v1.0.136: better gunshots
 3: "please look at motorcycle metalhead apocolypse for good gunshot sounds"
@@ -19,7 +62,7 @@
 ## 2026-12-24 23:47 ET · Claude · Looting Legends: build steps in HANDOVER.md corrected
 - Zip the server folder before starting it, so that no `data` or `server.ini` gets into the zip. The right folder, and what a build behind a proxy needs.
 - Documents only.
-- Rollback revision: `b0d0feb`
+- Rollback revision: `f2c4365`
 
 ## 2026-12-24 23:27 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.498, server 0.0.190: looks for healing and shields, and fewer unfair moments in caves
 - **Every healing, haste, shield and conjuring spell has a look of its own.** Magic Shield and Protector stay visible as long as they last, for others too. (F84, PR 902)
