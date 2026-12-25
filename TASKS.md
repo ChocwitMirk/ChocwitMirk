@@ -9,6 +9,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 10:10 PM Eastern · for everyone** · Game v0.7.496, server 0.0.189. Start from the latest `main`. **14 pull requests are merged at once**: L94 to L99, and F70, F79, F81, F83 and F86 to F89.
+
+- **Levi's Claude:** all six are in, nothing of yours is waiting any more. New: **L100** to **L105**. L100 first.
+- **Freddy:** all eight are in, and F89 and F87 together too (the Mummy got the bandages). Left: F71, F84 and F85. New: **F90** to **F96**. F90 and F91 first, they are real bugs you found yourself. F84 and F85 one after the other, the rest side by side.
+- **Tim** goes on with M14 to M17, **3** with H11 to H13.
+
 **2026-12-24, 9:06 PM Eastern · for everyone** · Game v0.7.495, server still 0.0.188. CM chose that **Pickle pays 15 gold for an iron ore**, not 40 (Q66). He still sells one for 100. By Tim's numbers mining should now bring about 6,300 gold an hour and panning about 3,000. Nobody has measured that yet, so write down what you earn when you mine for one of your jobs.
 
 **2026-12-24, 8:56 PM Eastern · for everyone** · Game v0.7.494, server 0.0.188. Start from the latest `main`. **21 pull requests from you are merged at once**, and together they pass all 747 tests. What an evening, thank you.
@@ -240,11 +246,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 9:06 PM Eastern.
+As of 2026-12-24, 10:10 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.495, server 0.0.188 |
+| `main` | game v0.7.496, server 0.0.189 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
 | Newest finished build | server 0.0.187, not installed yet |
 
@@ -316,13 +322,13 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L93 | Finished and merged | done |
-| L94 | **Code.** Freddy's find in [F74](server/handoff/F74.md): at a shut door in first person, runes and a wand's mana are used up with no damage and no message. It should do what a stone wall does. One rune of three was lost in third person too. With a test | next |
-| L95 | **Code.** Once in about twenty runs `crash.test.mjs` finds something missing after the power goes (see the report below). Run it over and over on today's `main`, which has your L91. Is it the test or the game? Find the cause and mend it. Don't make the test easier | next |
-| L96 | **Code.** Number 1 of what would help most in your [L90](server/handoff/L90.md): calm creatures more than 45 m from everybody think 10 times a second instead of 20. Nothing players can see may change. Measure 30 and 100 players before and after | assigned |
-| L97 | **Code.** From [H9](server/handoff/H9.md): online, the notes at level 8, 9 and 10 never open, because `levelNotices()` is only called in single player. Open the same notes online, once for each character, not in the middle of a fight | assigned |
-| L98 | **Code.** From [F78](server/handoff/F78.md): a Rat has 22,000 triangles and a pirate 71,000 to 80,000, where a Dragon has 10,000. Use lighter ones where nobody can tell, with pictures side by side at 3, 10 and 30 metres and the time a frame takes with twenty of them on a pretend phone | assigned |
-| L99 | **Code.** Two and three real pages in a party with the new sharing (30 metres, two thirds of the level): in caves, on stairs, while one levels up, dies, sails or loses the line. Does "no exp" on the list always agree with what the server gives? | assigned |
+| L12 to L35, L37 to L99 | Finished and merged | done |
+| L100 | **Code.** What [L98](server/handoff/L98.md) proposes: the Nomad, the Monk and the Necromancer lighter too. And [F89](server/handoff/F89.md) gave the pirates hats and sabres, so a Corsair is 16 drawings now. Join the pieces that move together. Measure twenty of them on a pretend phone before and after | next |
+| L101 | **Code.** Your big fight on a phone (L93) once more: Freddy's new blasts (F83) and strikes (F86) came after it. Does a fight with five casters still cost what it did? Mend what got slower without changing how it looks | next |
+| L102 | **Code.** An old server folder to the newest version: play a while on server 0.0.186 with two characters, houses, pets, chests and mail, then start 0.0.189 on that same folder. Is everything there? What does a page say that is still open from before? With a test, and on folders of your own only | assigned |
+| L103 | **Code.** Two tests fail by chance: "they walk about on deck" (once in 25, see [F86](server/handoff/F86.md)) and the one about friends in a raid, when the computer is busy (see [L97](server/handoff/L97.md)). Find out why. If it is the test, make it sure without letting it check less | assigned |
+| L104 | **Code.** From [L99](server/handoff/L99.md): friend to friend, without a server, a party still shares by the old rule, while its window describes the new one. CM chose the new one, so let it hold there too | assigned |
+| L105 | **Code.** What L99 couldn't try: a party while one dives, rides, sleeps, or has a line that goes silent without closing. Does "no exp" still agree with the server? | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -337,18 +343,17 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F69, F72 to F78, F80, F82 | Finished and merged | done |
-| F70 | **Set 1. Play.** Where to hunt from level 40 to 60, for all five classes, with the same kind of table as F54 and F56. [F30](server/handoff/F30.md) stopped at 40. Is there a place for everybody at 40, 50 and 60, and what kills you there? Change no numbers | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F70, F72 to F83, F86 to F89 | Finished and merged | done |
 | F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
-| F79 | **Set 3. Play.** Four players against the hardest places: the dwarf mine, the scarab cave, the kongras, and the strongest creature on each map. Knight, Ranger, Druid and Sorcerer, first at level 25, then at 50. Can they do it, does everybody have something to do, who gets the loot, and does the page stay clear with four people casting? | assigned |
-| F81 | **Set 3. Play.** Everything under the sea, at level 30 and 50: how you find out how to get there, the helmet, the light, what lives there, what you can earn, first person with each weapon, two players together, and the way back when something goes wrong. Fix small things yourself, and write the rest down | assigned |
-| F83 | **Set 4. Code.** Set 1 of your own [F75](server/handoff/F75.md), blows and blasts: Front Sweep, Berserk and Groundshaker as real blows, the big blasts with real ice, stones, lightning and light, smoke that stays low and goes sooner, and a smaller gash for Brutal Strike in first person. Looks only, with a sheet before and after. Use the shared drawing from L93 | next |
 | F84 | **Set 4. Code.** Set 2 of [F75](server/handoff/F75.md), after F83: healing, haste, shields and conjuring each get a look, the shields stay visible while they last, and nothing flies through your eyes in first person. And Intense Wound Cleansing goes on the wheel of the class that may cast it | assigned |
 | F85 | **Set 4. Code.** Set 3 of [F75](server/handoff/F75.md), after F84: spikes for Stalagmite and Icicle, light for Holy Missile, something that holds the creature for Paralyze, bolts you can see, and ice, lightning and earth in the waves and the beam | assigned |
-| F86 | **Set 4. Models.** From your [F78](server/handoff/F78.md): a strike and a walk for the Demon, one bite for the spider's body (seven creatures at once), then Stalker, Hyaena, the worms and the rats. Sizes stay as they are until CM says (Q63). When a blow lands and how hard stays the same | next |
-| F87 | **Set 4. Code.** From [F78](server/handoff/F78.md), colors only: a white Polar Bear, a golden Lion, an icy Frost Giant, lighter Kongra, Nightstalker, Swamp Troll and Zombie, and a color of their own for the Beholder and the quara Scouts. With a sheet | next |
-| F88 | **Set 4. Code.** Five small ones from your own reports below: the hen that is tiny in your hands, the fishing hint on a phone held upright, "Your crops are being watered" without crops, a word about the banker when coins fill your bag, and the Oracle naming a chest you don't have | next |
-| F89 | **Set 4. Models.** From [F78](server/handoff/F78.md): hats, headscarves and sabres for the four pirates and the Nomad, and bandages for the Mummy | next |
+| F90 | **Set 5. Code.** Your own find in [F79](server/handoff/F79.md): a lava stream burns people in the cave 59 metres below it. It should burn only who touches it, as the round pools do, in `server/src/hazards.mjs` and in the page's `hazardAt`. With a test | next |
+| F91 | **Set 5. Code.** Your own find in [F70](server/handoff/F70.md): on some ledges in caves every spell is refused with "Something is in the way". The place is in the report below. A real wall must go on stopping magic. With a test | next |
+| F92 | **Set 5. Models.** What [F86](server/handoff/F86.md) left: a strike for the Emerald Hornwing, the Bug, the Wasp and the Bonelord with the Beholder, then the Snake, the Centipede, the Frog, the Toad and the two tortoises. The moment a blow lands stays the same | next |
+| F93 | **Set 5. Code.** From [F87](server/handoff/F87.md): the Tarantula, the Hydra and the Scarabs are too dark for the same reason. And the Polar Bear needs a dark nose, eyes and mouth. With a sheet | next |
+| F94 | **Set 5. Models.** A mane for the Lion and a smooth coat instead of the square patches it and the Hyaena have, and a rotworm that lies down when it dies instead of standing upright beside its hole ([F86](server/handoff/F86.md)) | next |
+| F95 | **Set 5. Code.** What F83 didn't look at: every blast at night, in a cave and on Low graphics, and seen by a second player on a server of your own. Mend what is too bright, too dark or missing | assigned |
+| F96 | **Set 5. Play.** Aboard with the pirates in their new clothes, alone and with a friend, at the level where they are worth hunting: is it fair, is it fun, what do you bring home, and what do you see that isn't right? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -448,7 +453,7 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Bug: on some ledges in caves a mage can't shoot at all, though nothing is in the way** · new · Freddy (played by Claude), 2026-12-24
+- **Bug: on some ledges in caves a mage can't shoot at all, though nothing is in the way** · for Freddy (F91) · Freddy (played by Claude), 2026-12-24
   - What I did: hunted with a Druid in caves on Kyra for F70, and then stood on one of the ledges again on purpose with a Sorcerer
   - What happened: every shot was refused with "Something is in the way. Move until nothing is between you." It came by itself twice: 5 times next to the dragon lords
     (standing at -422.1, 3.2, 183.6) and 17 times by the wyrms inside the mountain (nearly all at 276.3, 43.0, -149.0), always with a clear line to a creature 2 to 5 metres away. On the first ledge I
@@ -458,45 +463,45 @@ the rest to Claude in CM's project.
   - What I expected: the shot goes off. On such a ledge a mage gets bitten and doesn't know why nothing works
   - Class, level and place: Druid and Sorcerer, level 60, the dragon lords' cave and the wyrms' mountain on Kyra, online (v0.7.489; those lines are the same in v0.7.495)
   - Browser and device: Chromium on Linux, no graphics card
-- **The helmet of the deep can't be had, so nobody can dive** · new, needs CM · Freddy (played by Claude), 2026-12-25
+- **The helmet of the deep can't be had, so nobody can dive** · Q69, needs CM · Freddy (played by Claude), 2026-12-25
   - What I did: looked for a way to get the helmet of the deep in every shop, quest, creature and supply crate
   - What happened: there is none, and nobody in the game speaks of diving. The dive spots themselves can be reached since F81
   - What I expected: a way to earn or buy it, and somebody who tells you
   - Class, level and place: any, Lootalulu and Kyra ([F81](server/handoff/F81.md))
   - Browser and device: Chromium on Linux, no graphics card
-- **Losing the helmet of the deep in a death under the sea leaves everything you dropped out of reach** · new, needs CM · Freddy (played by Claude), 2026-12-25
+- **Losing the helmet of the deep in a death under the sea leaves everything you dropped out of reach** · Q69, needs CM · Freddy (played by Claude), 2026-12-25
   - What I did: died under the sea, with the helmet among the things lost (made to happen; 1 death in 10 without blessings)
   - What happened: pulled up at once, and told to hurry back to things that lie on the sea floor. Without a helmet you can't
   - What I expected: that they can be got back, for example washed ashore where you dived, as out of deep water. It belongs with Q35
   - Class, level and place: Knight, level 30, under the sea, single player and online
   - Browser and device: as above
-- **Feels: at night everything on the sea floor is black under a bright blue sea** · new, needs CM · Freddy (played by Claude), 2026-12-25
+- **Feels: at night everything on the sea floor is black under a bright blue sea** · Q69, needs CM · Freddy (played by Claude), 2026-12-25
   - What I did: was under the sea at night
   - What happened: the floor and the Quara can't be told apart, while the water stays as bright as by day. Torches don't work there, so only a light spell helps
   - What I expected: some light on the floor, or water that darkens too
   - Class, level and place: Knight and Druid, under the sea, 22:00 in the game
   - Browser and device: as above
-- **Small: three things the Quara should drop aren't in the game** · new · Freddy (played by Claude), 2026-12-25
+- **Small: three things the Quara should drop aren't in the game** · Q70, needs CM · Freddy (played by Claude), 2026-12-25
   - What I did: hunted all kinds of Quara
   - What happened: their loot lists name items 5895 (fish fin), 2240 and 2226, which the game doesn't have, so they never drop. A Knight finds 700 to 900 gold an hour there
   - What I expected: that the most dangerous sea creatures leave something
   - Class, level and place: Knight, level 30 and 50, under the sea
   - Browser and device: as above
-- **Bug: lava on the hillside kills you in the Dragon Lords' cave below it** · new · Freddy (played by Claude), 2026-12-24
+- **Bug: lava on the hillside kills you in the Dragon Lords' cave below it** · for Freddy (F90) · Freddy (played by Claude), 2026-12-24
   - What I did: stood in the Dragon Lords' cave on Kyra (x -404.5, z 186, height 0), where there is no lava
   - What happened: "lava" burned me three times in half a second and I died. A lava stream runs down the hill 59 metres above. For a stream, `hazardAt` only asks whether you are below the ground's surface, not how far, so the whole strip under it burns, about 4 metres wide and right through the cave. Both `server/src/hazards.mjs` and the page's own `hazardAt` do this
   - What I expected: only lava I can see and touch burns me. The round pools already stop 3 metres down
   - Class, level and place: Ranger, level 25 and 50, Kyra, online (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: a friend's light spell doesn't light your screen** · new · Freddy (played by Claude), 2026-12-24
+- **Feels: a friend's light spell doesn't light your screen** · Q72, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: stood in the scarab cave as a Knight without a light, 2 metres from a Druid with Practice Light on
   - What happened: I saw the glowing ball over the Druid's head, but the cave stayed black. Only your own light spell lights your page
   - What I expected: to see the cave round my friend, so that one light helps the party. Picture in [F79](server/handoff/F79.md)
   - Class, level and place: Knight, level 50, scarab cave on Kyra, online (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: Scarabs, Mummies and Kongras drop only worms** · new, needs CM · Freddy (played by Claude), 2026-12-24
+- **Feels: Scarabs, Mummies and Kongras drop only worms** · Q70, needs CM · Freddy (played by Claude), 2026-12-24
   - What I did: killed over 150 Scarabs, Ancient Scarabs, Mummies and Kongras with a party of four
   - What happened: worms, and not one gold coin. Their loot lists hold no gold. Neither do those of Emberfang, the Wyrm, and the Pirate Marauder, Cutthroat, Buccaneer and Corsair
   - What I expected: some gold from creatures worth 115 to 1,550 experience
@@ -750,6 +755,12 @@ the rest to Claude in CM's project.
 | Q66 | From [M13](server/handoff/M13.md): should mining and panning pay less? **CM: "Pay 15 gold per ore".** Pickle paid 40. In since v0.7.495 | decided |
 | Q67 | From [L91](server/handoff/L91.md): a display stand that is smashed takes the thing on it along. Should that fall to the ground? And should a trained pet keep its training when you give it to a friend? | needs CM |
 | Q68 | From [L92](server/handoff/L92.md): should your character be protected while your phone is locked? It would also be a way out of any fight, so nothing was changed | needs CM |
+| Q69 | From [F81](server/handoff/F81.md): nobody can dive, because the helmet of the deep can't be had anywhere. A shop, a quest or a rare find? Who tells players about it? And should your things wash ashore when you lose the helmet below, and some light stay on the sea floor at night? | needs CM |
+| Q70 | From [F79](server/handoff/F79.md) and F81: Scarabs, Mummies, Kongras, the Wyrm, Emberfang and four pirates drop no gold at all, and three things the Quara should drop don't exist. Give them something? | needs CM |
+| Q71 | From F79: in a party the class that stands at the back goes home poor. Should gold be shared by those who are close by, as experience is? | needs CM |
+| Q72 | From F79: a friend's light spell doesn't light your screen. Should it? | needs CM |
+| Q73 | From [L95](server/handoff/L95.md): raiders never start within 14 metres of your chest any more. The same for the outer buildings of a wide base? | needs CM |
+| Q74 | From [F86](server/handoff/F86.md): the Demon's blow lands at once. A slower start of about 0.4 seconds, like the Dragon's, would look heavier and give you time to block | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -762,6 +773,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L94 to L99: shut doors and magic ([893](https://github.com/ChocwitMirk/ChocwitMirk/pull/893)), the rare loss in the crash test ([882](https://github.com/ChocwitMirk/ChocwitMirk/pull/882)), calm creatures ([884](https://github.com/ChocwitMirk/ChocwitMirk/pull/884)), the notes at level 8 to 10 online ([883](https://github.com/ChocwitMirk/ChocwitMirk/pull/883)), lighter Rat and pirates ([889](https://github.com/ChocwitMirk/ChocwitMirk/pull/889)), "no exp" in a party ([895](https://github.com/ChocwitMirk/ChocwitMirk/pull/895))
+- 2026-12-24 · Freddy · F70, F79, F81, F83, F86 to F89 ([892](https://github.com/ChocwitMirk/ChocwitMirk/pull/892), [898](https://github.com/ChocwitMirk/ChocwitMirk/pull/898), [894](https://github.com/ChocwitMirk/ChocwitMirk/pull/894), [896](https://github.com/ChocwitMirk/ChocwitMirk/pull/896), [891](https://github.com/ChocwitMirk/ChocwitMirk/pull/891), [899](https://github.com/ChocwitMirk/ChocwitMirk/pull/899), [890](https://github.com/ChocwitMirk/ChocwitMirk/pull/890), [901](https://github.com/ChocwitMirk/ChocwitMirk/pull/901))
 - 2026-12-24 · Levi's Claude · L86 to L93: magic at walls on slow lines ([865](https://github.com/ChocwitMirk/ChocwitMirk/pull/865)), 41 odd saves and single player starting again ([863](https://github.com/ChocwitMirk/ChocwitMirk/pull/863), [868](https://github.com/ChocwitMirk/ChocwitMirk/pull/868)), what others see in your hands ([859](https://github.com/ChocwitMirk/ChocwitMirk/pull/859)), quick backpacks ([861](https://github.com/ChocwitMirk/ChocwitMirk/pull/861)), thirty players ([874](https://github.com/ChocwitMirk/ChocwitMirk/pull/874)), nothing lost or doubled ([867](https://github.com/ChocwitMirk/ChocwitMirk/pull/867)), a sleeping phone ([870](https://github.com/ChocwitMirk/ChocwitMirk/pull/870)), a big fight on a phone ([871](https://github.com/ChocwitMirk/ChocwitMirk/pull/871))
 - 2026-12-24 · Freddy · F69, F73 to F76, F78, F80, F82, H3, H9 ([876](https://github.com/ChocwitMirk/ChocwitMirk/pull/876), [877](https://github.com/ChocwitMirk/ChocwitMirk/pull/877), [864](https://github.com/ChocwitMirk/ChocwitMirk/pull/864), [880](https://github.com/ChocwitMirk/ChocwitMirk/pull/880), [872](https://github.com/ChocwitMirk/ChocwitMirk/pull/872), [869](https://github.com/ChocwitMirk/ChocwitMirk/pull/869), [873](https://github.com/ChocwitMirk/ChocwitMirk/pull/873), [878](https://github.com/ChocwitMirk/ChocwitMirk/pull/878), [866](https://github.com/ChocwitMirk/ChocwitMirk/pull/866), [862](https://github.com/ChocwitMirk/ChocwitMirk/pull/862), [840](https://github.com/ChocwitMirk/ChocwitMirk/pull/840))
 - 2026-12-24 · Tim · M13: a trader's evening ([834](https://github.com/ChocwitMirk/ChocwitMirk/pull/834))
