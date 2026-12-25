@@ -257,13 +257,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 11:27 PM Eastern.
+As of 2026-12-25, 12:12 AM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.498, server 0.0.190 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
-| Newest finished build | server 0.0.187 with game v0.7.493. It passed on a copy of CM's world. Not installed: waits for CM's yes |
+| Newest finished build | server 0.0.190, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
