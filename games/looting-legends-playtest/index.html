@@ -650,6 +650,7 @@ body.touch #mp { display: none; }
 body:has(#inv:not([hidden])) #hints { left: calc((100vw - min(400px, 100vw - 24px) - 12px) / 2); max-width: calc(100vw - 440px); }   /* beside the backpack, not under it */
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+body.touch #loading { left: calc(env(safe-area-inset-left, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: none; max-width: 150px; font-size: 13px; pointer-events: none; }   /* L107: not under the buttons */
 body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, calc(100vw - 352px)); }
 /* L20: touch: what's at hand is a button you tap (it says so itself), above the thumb cluster; the chat above that; nothing over a button.
    Upright the health bars go below the row of buttons. On its side the screen is low: Run moves beside Spell, what's at hand left of it. */
@@ -1406,19 +1407,70 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
 </script>
 <script>
 /* L39: a browser opens only 6 connections to one server. On a slow line the models took them all, so logging in waited for them until
-   it gave up ("Can't reach the server"). Played from a server, 4 models load at a time. The character and the maps don't wait in line. */
+   it gave up ("Can't reach the server"). Played from a server, 4 models load at a time. The character and the maps don't wait in line.
+   L107: what you see first goes first. The ground's pictures and the item models, then the sounds, then music and small things, then the
+   rune tiles stand behind everything else, two at a time, and none of them starts while the character or a map is still coming in.
+   (The first click asks for 70 sounds and the title's music, 8 MB: they used to go before the character.) */
 (function () {
   if (!document.querySelector('meta[name="ll-server"]')) return;
-  const real = window.fetch.bind(window), line = [];
-  let busy = 0;
-  const done = () => { if (line.length) line.shift()(); else busy--; };   // the next in line takes the place over
+  const real = window.fetch.bind(window), line = [], HERO = 'assets/characters/leafling/leafling.glb';
+  const later = (u) => (/^assets\/runes\.glb/.test(u) ? 4 : /^assets\/(items\/(loot_token|soul_shard|meat|ham|bow|crossbow)\.glb|sfx\/(music|amb)_)/.test(u) ? 3 : /^assets\/sfx\//.test(u) ? 2 : /^assets\/(items2?\.glb|tex\/)/.test(u) ? 1 : 0);
+  const on = new Set();     // what is loading now, from the line
+  let early = null;
+  const must = new Map();   // the character and the maps on their way: file -> { got, all } in bytes (all: 0 when the server doesn't say)
+  const next = () => {
+    while (on.size < 4 && line.length) {
+      let i = 0; for (let k = 1; k < line.length; k++) if (line[k].later < line[i].later) i = k;
+      if (line[i].later && (must.size || [...on].filter((x) => x.later).length >= 2)) return;
+      const [one] = line.splice(i, 1);
+      on.add(one); one.go();
+    }
+  };
+  /** one you can't play without: counts what has come in */
+  async function first(url, init) {
+    const st = { got: 0, all: 0 }, over = () => { if (must.get(url) === st) must.delete(url); next(); };
+    must.set(url, st);
+    try {
+      const r = await real(url, init);
+      if (!r.ok || !r.body) { over(); return r; }
+      st.all = +r.headers.get('x-full-size') || (r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length')) || 0;
+      const from = r.body.getReader();
+      return new Response(new ReadableStream({
+        async start(to) {   // reads on by itself: the character comes in before anybody asks for it
+          try { for (;;) { const { done, value } = await from.read(); if (done) break; st.got += value.length; to.enqueue(value); } over(); to.close(); } catch (e) { over(); try { to.error(e); } catch (_) { /* nobody is listening */ } }
+        },
+        cancel(why) { return from.cancel(why); },
+      }), { status: r.status, headers: r.headers });
+    } catch (e) { over(); throw e; }
+  }
   window.fetch = async (input, init) => {
-    if (typeof input !== 'string' || !/^assets\/(?!areas\/|characters\/leafling\/leafling\.glb)/.test(input)) return real(input, init);
-    if (busy >= 4) await new Promise((go) => line.push(go)); else busy++;
+    if (typeof input !== 'string' || !/^assets\//.test(input)) return real(input, init);
+    if (early && input === HERO) {   // it is on its way already
+      const e = early, sig = init && init.signal; early = null;
+      if (sig) { if (sig.aborted) e.stop.abort(); else sig.addEventListener('abort', () => e.stop.abort()); }
+      return e.answer;
+    }
+    if (/^assets\/(areas\/|characters\/leafling\/leafling\.glb)/.test(input)) return first(input, init);
+    const one = { later: later(input) };
+    await new Promise((go) => { one.url = input; one.go = go; line.push(one); next(); });
     try {
       const r = await real(input, init);
       return r.ok ? new Response(await r.arrayBuffer(), { status: r.status, headers: r.headers }) : r;   // all of it has to be in before the next one starts
-    } finally { done(); }
+    } finally { on.delete(one); next(); }
+  };
+  window.__loading = {
+    /** asks for the character before the game itself has started up */
+    hero() { const stop = new AbortController(); early = { stop, answer: first(HERO, { signal: stop.signal }) }; early.answer.catch(() => { /* whoever wants it hears of it */ }); },
+    /** 'hero', 'map' or '' for what is on its way that you can't play without, and how much of it is in, 0 to 1 (null: not known) */
+    must() {
+      for (const [what, is] of [['hero', (u) => u.startsWith(HERO)], ['map', () => true]]) {
+        const L = [...must].filter(([u]) => is(u)).map(([, st]) => st);
+        if (L.length) return { what, part: L.every((x) => x.all) ? Math.min(1, L.reduce((n, x) => n + x.got, 0) / L.reduce((n, x) => n + x.all, 0)) : null };
+      }
+      return { what: '', part: null };
+    },
+    /** how many models are still to come, the rune tiles left out: nobody is waiting for those */
+    left: () => [...on, ...line].filter((x) => x.later < 4 && !/^assets\/(sfx|voice)\//.test(x.url)).length,
   };
 })();
 </script>
@@ -13211,7 +13263,7 @@ function makeCalmIdle(model, duration = 4.2, steps = 28) {
 }
 
 async function readWithProgress(res, onProgress) {
-  const total = +res.headers.get('content-length') || 0;
+  const total = +res.headers.get('x-full-size') || (res.headers.get('content-encoding') ? 0 : +res.headers.get('content-length')) || 0;   // L107: zipped, it said 158%
   if (!res.body || !res.body.getReader || !onProgress) return res.arrayBuffer();
   const reader = res.body.getReader(), chunks = [];
   let loaded = 0;
@@ -28940,8 +28992,8 @@ const URL = 'assets/items.glb';
 const URL2 = 'assets/items2.glb';     // the Looting Legends item pack (items folder, 11/23/26)
 const URL3 = 'assets/runes.glb';      // the 56 rune tiles (items/Rune Exports): nodes tile_<Colour>_<nn>
 let src = null;                 // name -> Object3D (the loaded originals)
-const waiters = [];
-let loading = null;
+const waiters = [], tileWaiters = [];
+let loading = null, tilesIn = false;
 
 async function fetchBytes(url) {
   let err = null;
@@ -28985,14 +29037,20 @@ function loadItemArt() {
   // two files: the first packs (items.glb) and the Looting Legends item pack (items2.glb: "ll_" names)
   const parse = (buf) => new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
   const second = fetchBytes(URL2).then(parse).catch((e) => { console.warn('item art (pack 2):', e); return null; });
-  const third = fetchBytes(URL3).then(parse).catch((e) => { console.warn('item art (rune tiles):', e); return null; });
   loading = fetchBytes(URL).then(parse).then(async (g) => {
-    const g2 = await second, g3 = await third;
+    const g2 = await second;
     src = {};
-    for (const o of [...g.scene.children, ...(g2 ? g2.scene.children : []), ...(g3 ? g3.scene.children : [])]) {
+    const take = (g) => { for (const o of g ? [...g.scene.children] : []) {
       o.traverse((m) => { if (m.isMesh) { m.castShadow = true; if (m.material && m.material.map) m.material.map.anisotropy = 4; } });
       src[o.name] = o;
-    }
+    } };
+    take(g); take(g2);
+    // L107: the rune tiles (4.7 MB) come last and nothing waits for them. Until then a rune is the plain stone in its colour.
+    fetchBytes(URL3).then(parse).then((g3) => {
+      take(g3);
+      for (const k of [...icons.keys()]) if (k.startsWith('rune:')) icons.delete(k);
+      iconVersion++;
+    }).catch((e) => { console.warn('item art (rune tiles):', e); }).then(() => { tilesIn = true; for (const f of tileWaiters.splice(0)) f(); });
     cutFeathers(src.arrow);
     src.rope = ropeCoil();
     Object.assign(src, tibiaGems());   // v0.7.295
@@ -29035,6 +29093,8 @@ function setArtObject(name, root) {
 }
 const artReady = () => !!src;
 function onArtReady(f) { if (src) f(); else waiters.push(f); }
+/** L107: when the rune tiles are in, or didn't come */
+function onTilesReady(f) { if (tilesIn) f(); else tileWaiters.push(f); }
 
 // v0.7.295 (Tim: "Look up the tibia jewel items and iron ore to make a 3d item"): Tibia's gems, pearls and iron ore as 3D
 // items, after the look of Tibia's own sprites: small gems are little brilliant-cut stones, the big gems (violet, yellow, green,
@@ -29294,9 +29354,9 @@ function iconFor(key, build, ahead) {
 const runeIcon = (id) => iconFor('rune:' + id, () => runeStone(id));
 const artIcon = (name, opts) => iconFor(name + (opts && opts.tint != null ? '#' + opts.tint : ''), () => makeArt(name, opts));
 // draw every rune icon up front so the HUD and the wheel have them
-function warmRuneIcons() { onArtReady(() => { for (const r of RUNES) runeIcon(r.id); }); }
+function warmRuneIcons() { onTilesReady(() => { for (const r of RUNES) runeIcon(r.id); }); }
 
-return { get setArtObject() { return setArtObject; }, get loadItemArt() { return loadItemArt; }, get setFileModel() { return setFileModel; }, get artReady() { return artReady; }, get onArtReady() { return onArtReady; }, get runeStone() { return runeStone; }, get makeArt() { return makeArt; }, get iconVersionNow() { return iconVersionNow; }, get iconFor() { return iconFor; }, get runeIcon() { return runeIcon; }, get artIcon() { return artIcon; }, get warmRuneIcons() { return warmRuneIcons; } };
+return { get setArtObject() { return setArtObject; }, get loadItemArt() { return loadItemArt; }, get setFileModel() { return setFileModel; }, get artReady() { return artReady; }, get onArtReady() { return onArtReady; }, get onTilesReady() { return onTilesReady; }, get runeStone() { return runeStone; }, get makeArt() { return makeArt; }, get iconVersionNow() { return iconVersionNow; }, get iconFor() { return iconFor; }, get runeIcon() { return runeIcon; }, get artIcon() { return artIcon; }, get warmRuneIcons() { return warmRuneIcons; } };
 })();
 
 // ===== app/view/resource-props.js
@@ -51830,7 +51890,7 @@ body.touch #home .ol .row{position:sticky;bottom:-16px;z-index:1;margin:6px -22p
 #home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
 
 class OnlineLogin {
-  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area), soon(area) } */
+  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area), soon(area), howFar() } */
   constructor(o) {
     this.o = o; this.net = o.net; this.info = null; this.busy = false; this.chars = []; this.pick = null; this.view = '';
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -51950,9 +52010,12 @@ class OnlineLogin {
   /** L41: A on the character that is already picked goes in with it, as a double click does */
   padEnter(el) { if (!el || !el.dataset || !el.dataset.id || +el.dataset.id !== this.pick) return false; this.do_characters(); return true; }
   do_characters() {
-    const c = this.chars.find((x) => x.id === this.pick); if (!c) return;
+    const c = this.chars.find((x) => x.id === this.pick); if (!c || this.busy) return;
+    // L107: on a slow line this takes a while: say what it is waiting for, and how far that is
+    const far = setInterval(() => { const p = this.box.querySelector('.err'), t = this.busy && this.o.howFar && this.o.howFar(); if (t && p) p.textContent = `Taking ${c.name} into the world… ${t}`; }, 250);
     return this._do(`Taking ${c.name} into the world…`, async () => {
-      await this.net.enter(this.s.token, c.id, this.o.version);
+      this.going = true;
+      try { await this.net.enter(this.s.token, c.id, this.o.version); } catch (e) { this.going = false; throw e; } finally { clearInterval(far); }
       return () => { this.view = ''; this.o.setButtons([]); this.o.entered(); };
     });
   }
@@ -52103,7 +52166,7 @@ const { SpellFx } = __M["app/view/spells.js"];
 const { Auras } = __M["app/view/auras.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
-const { loadItemArt, onArtReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
+const { loadItemArt, onArtReady, onTilesReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
 const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
 const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
@@ -55177,6 +55240,12 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl,
 });
 
 let areaLoading = false;
+/** L107: what going into the online world waits for, for the character list: '' when there's nothing to say */
+function howFar() {
+  const m = window.__loading && window.__loading.must(); if (!m) return '';
+  const part = m.part === null ? '…' : `, ${Math.floor(m.part * 100)}%`, coming = (what) => m.what === what && !(m.part >= 1);   // all in: the page is busy with it and can't say so later
+  return coming('hero') ? 'Loading your character' + part : coming('map') ? 'Loading the map' + part : hero.loaded || hero.error ? 'Building the place around you…' : 'Getting your character ready…';
+}
 // v0.7.266 (Freddy: "put in a quick teleport option in the dev menu to select between the different places in the game"):
 // { area: [[id, name, where]] }; where: null = the area's own spawn, or { x, z, y, cave } (cave: on that cave floor)
 let teleported = false;   // you came by teleport: the Voyage Supplies quest doesn't send you back
@@ -55288,7 +55357,7 @@ function prepareArea(key) {
 async function prepareTrip(key) {
   await prepareArea(key);
   const D = AREAS[key]?.land, M = D && D.meta;
-  if (!M || key === areaKey) return;
+  if (!M || key === areaKey && !(ONLINE && !hud.started)) return;   // L107: at the character list the Home Island is only its stand-in
   const ms = () => (document.hidden ? Infinity : 9), rest = () => new Promise((r) => setTimeout(r, 5));   // nobody watches a hidden tab, and its timers hardly run
   try {
     if (M.caves) {
@@ -56034,9 +56103,22 @@ invUI.iconFor = (it, n = 1) => {
 // the item models: once they're in, weapons swap to them and icons get drawn
 // L39: they wait for the character, which you can't play without. On a slow line all of them together held it up.
 let heroCame = null; const heroFirst = new Promise((res) => { heroCame = res; });
-heroFirst.then(() => loadItemArt()).catch(() => {});
+const newHere = ONLINE && !localStorage.getItem('ll.onlineAccount');   // asked now: soon they have an account
+// L107: somebody new starts on the Home Island, so its map can come and be read while they think of a name
+heroFirst.then(() => { if (newHere) { fetchMapEarly('island'); prepareTrip('island').catch(() => { /* tried again when they go in */ }); } return loadItemArt(); }).catch(() => {});
 warmRuneIcons();
+// L107: on a slow line you walk around before every model is in. Until the first time nothing is missing any more, it says how many are to come
+if (window.__loading) {
+  let since = 0, quiet = 0;
+  const t = setInterval(() => {
+    if (!hud.started) return;
+    const n = window.__loading.left();
+    since++; quiet = n ? 0 : quiet + 1;
+    if (quiet > 3) { clearInterval(t); hud.loading(null); } else if (since > 3 && !quiet) hud.loading(`Still loading: ${n} ${n === 1 ? 'model' : 'models'} to come`);
+  }, 500);
+}
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
+onTilesReady(() => { updateGear(); for (const o of carry.objs) if ((itemById(o.item) || {}).kind === 'rune') carry.reshape(o); });   // L107: runes already in a hand or on the ground
 let seenIcons = 0;
 setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.showPics(); npcs.showPics(); } }, 500);
 // NPCs (Cipfried in the Rookgaard temple)
@@ -67766,8 +67848,14 @@ const homeUi = (() => {
     mixers.push(m.mixer);
     if (++ready === CAST.length) loadEl.style.opacity = '0';
   }
-  if (R) CAST.forEach((C, i) => addOne(C, i).catch((e) => console.warn('home screen class', C.puppet, e)));
+  // L107: one after the other, and no more of them once you've gone in: their outfits are 10 MB, and nobody would see them
+  if (R) (async () => { await heroFirst; for (const [i, C] of CAST.entries()) if (alive && !(online && online.going)) await addOne(C, i).catch((e) => console.warn('home screen class', C.puppet, e)); })();
   else loadEl.hidden = true;
+  { const t = setInterval(() => {   // L107: how much of the character is in, while that is what everything waits for
+    const m = window.__loading && window.__loading.must(), far = m && m.what === 'hero' && m.part !== null;
+    loadEl.textContent = far ? `Loading your character… ${Math.floor(m.part * 100)}%` : 'Lighting the torches…';
+    if (!alive || !far && (hero.loaded || hero.error)) clearInterval(t);
+  }, 250); }
 
   // ---------- drawing (only while the home screen is up)
   function size() { if (!R) return; const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1.1 ? 58 : 42; cam.updateProjectionMatrix(); }
@@ -67853,7 +67941,7 @@ const homeUi = (() => {
   if (ONLINE) {
     online = new OnlineLogin({ net, box: dlgBox, root, version: VERSION, open: () => { dlg.hidden = false; }, shut: closeDlg,
       setButtons: (L) => { dlgBtns = L; dsel = 0; dlgBtns.forEach((b, k) => b.classList.toggle('sel', k === 0)); },
-      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, soon: fetchMapEarly, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
+      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, soon: fetchMapEarly, howFar, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
     if (online.s) online.open();      // back from the world, or a reload: straight to the characters
   }
   const menuUp = () => menu.open;
@@ -69455,5 +69543,6 @@ return {  };
 
 </script>
 
-<div id="catch-banner" role="status" hidden></div></body>
+<div id="catch-banner" role="status" hidden></div>
+<script>if (window.__loading) window.__loading.hero();   /* L107: the page is in. Starting the game up takes a second or two, and the line was idle meanwhile */</script></body>
 </html>

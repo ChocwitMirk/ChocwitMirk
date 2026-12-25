@@ -206,8 +206,8 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     const known = has(req, [etag, zipEtag]);
     if (known) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
     const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-    const send = (data, coded) => {
-      if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; }
+    const send = (data, coded, full) => {
+      if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; headers['X-Full-Size'] = full; } // the page says how far a file is, and counts unzipped (L107)
       delete headers['Accept-Ranges'];
       res.writeHead(200, { ...headers, 'Content-Length': data.length }).end(req.method === 'HEAD' ? undefined : data);
     };
@@ -220,12 +220,12 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
         hit.data.catch(() => texts.delete(real));
       }
       const { plain, small } = await hit.data;
-      send(zip ? small : plain, zip);
+      send(zip ? small : plain, zip, plain.length);
       return;
     }
     if (packable && zip && !req.headers.range) {
       const small = await zipped(real, tag);
-      if (small) { send(small, true); return; }
+      if (small) { send(small, true, stat.size); return; }
     }
     let status = 200, start = 0, end = stat.size - 1;
     const whole = req.headers['if-range'] && req.headers['if-range'] !== etag; // the rest of another version is no use

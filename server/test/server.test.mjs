@@ -131,6 +131,7 @@ test('models go zipped, and an update that leaves a file as it was does not make
   const r = await get('m.glb');
   assert.equal(r.headers.get('content-encoding'), 'gzip');
   assert.ok(+r.headers.get('content-length') < model.length / 5);
+  assert.equal(+r.headers.get('x-full-size'), model.length, 'for the page to say how far it is (L107)');
   assert.match(r.headers.get('vary'), /accept-encoding/i);
   assert.deepEqual(Buffer.from(await r.arrayBuffer()), model);
   const plain = await get('m.glb', { 'Accept-Encoding': 'identity' });
