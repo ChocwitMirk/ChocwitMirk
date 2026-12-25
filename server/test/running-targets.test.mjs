@@ -34,12 +34,12 @@ test('a spear, and a wand or stone in first person, reach another player you may
   const V = class { constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); } clone() { return new V(this.x, this.y, this.z); } copy(o) { return Object.assign(this, { x: o.x, y: o.y, z: o.z }); }
     addScaledVector(d, s) { this.x += d.x * s; this.y += d.y * s; this.z += d.z * s; return this; } multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; } };
   const friend = { netPlayer: 1, x: 3, y: 0, z: 0, radius: 0.32, height: 1.7, hitH: 1 }, foe = { ...friend, netPlayer: 2, x: 6 }, sent = [], flyingSpears = [];
-  const box = { Math, THREE: { Vector3: V }, creatures: { list: [] }, netFoes: () => [friend, foe], canHitPlayer: (p) => p === foe, groundBelow: () => 0, flyingSpears, STONE_G: 9.8, ONLINE: true, world: {}, scene: { remove() {} }, sfxAt() {}, net: { attack: (c, ...a) => sent.push([c.netPlayer, ...a]) }, spearDown: () => sent.push('ground') };
+  const box = { Math, THREE: { Vector3: V }, creatures: { list: [] }, netFoes: () => [friend, foe], canHitPlayer: (p) => p === foe, groundBelow: () => 0, flyingSpears, STONE_G: 9.8, ONLINE: true, COMBAT_RULES: game['app/sim/combat-rules.js'], ctrl: { pos: { x: 0, y: 0, z: 0 } }, world: { surfaceAt: () => ({ h: 0 }), terrainHeight: () => 0 }, scene: { remove() {} }, sfxAt() {}, net: { attack: (c, ...a) => sent.push([c.netPlayer, ...a]) }, spearDown: () => sent.push('ground') };
   const { updateSpears, traceRay } = vm.runInNewContext(`${cut('updateSpears')}\n${cut('traceRay')}\n({ updateSpears, traceRay })`, box);
   flyingSpears.push({ p: new V(0, 1.4, 0), v: new V(20, 1, 0), t: 0, power: 0.7 });
   for (let i = 0; i < 60 && flyingSpears.length; i++) updateSpears(1 / 60);
   assert.equal(JSON.stringify(sent), JSON.stringify([[2, 'ranged', 'spearThrow', { power: 0.7 }]]));
   const at = (...more) => traceRay(new V(0, 1.2, 0), new V(1, 0, 0), 12, ...more).creature;
   assert.equal(at(), null); assert.equal(at(true), friend); assert.equal(at(box.canHitPlayer), foe);
-  assert.match(cut('fireShot'), /traceRay\([^\n]*\(p\) => canHitPlayer\(p, false\)\)/);
+  assert.match(cut('fireShot'), /traceRay\([^\n]*\(p\) => canHitPlayer\(p, false\)[,)]/);
 });

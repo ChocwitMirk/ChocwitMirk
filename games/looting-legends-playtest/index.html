@@ -23668,7 +23668,9 @@ function hidden(w, a, b) {
  *  in an arc. hid(a, b): is that line blocked? own: its sides count only where no wall cuts them off from it (it leans on the far side) */
 function clearShot(hid, P, r, own = false) {
   const a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || (r.player ? 1.7 : 0.6), d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
-  const free = (p, q) => !hid(p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
+  // for magic two lines 4 cm apart, so that none gets through the crack beside a shut door (L94)
+  const ox = (r.z - P.z) / d * 0.04, oz = (P.x - r.x) / d * 0.04, off = (q) => ({ x: q.x + ox, y: q.y, z: q.z + oz });
+  const free = (p, q) => !hid(p, q) && !(own && hid(off(p), off(q))), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
   const mid = at(0, h * 0.6), beside = (side) => { const q = at(side, h * 0.6); return free(a, q) && (!own || free(mid, q)); };
   if (free(a, mid) || free(a, at(0, h)) || free(a, at(0, h + OVER)) || beside(w) || beside(-w)) return true;
   const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
@@ -23684,7 +23686,39 @@ function blastReaches(hid, w, P, r) {
   return !(w.wallBetween(P, r) || w.wallBetween(off(P), off(r))) || clearShot(hid, P, r, true);
 }
 
-return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
+/** the highest ground at or below y, or NaN. What hangs above y doesn't count */
+function groundBelow(w, x, z, y) {
+  for (let m = y + 1, i = 0; i < 4; i++) {
+    const s = w.surfaceAt(x, z, m);
+    if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
+    return s.h === -Infinity ? NaN : s.h;
+  }
+  return NaN;
+}
+/**
+ * What the crosshair is on: along the ray from o the first creature (meets(p): who is at this point?) or the ground, { creature, point, miss? }.
+ * A high wall was never ground: the ray goes on behind it, and boltReaches and blastReaches say whether a spell gets there. What stands up but
+ * isn't much higher than your eyes, like a shut door, was, so wands and runes went off at the door for nothing. For magic (L94) such things
+ * are now like a wall. With no creature behind it the ray still ends at a fence or a rock, but not at a shut door. P: your feet
+ */
+function aimAlong(w, P, o, d, max, meets, magic = false) {
+  let p = o, stop = null, out = null;
+  const end = (r) => (stop && !(out && w.wallBetween(P, { x: out.x, y: P.y, z: out.z })) ? { creature: null, point: stop } : r);
+  for (let t = 0.3; t < max; t += 0.15) {
+    p = { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t };
+    const creature = meets(p);
+    if (creature) return { creature, point: p };
+    const g = groundBelow(w, p.x, p.z, p.y);
+    if (p.y <= g) {
+      const at = { x: p.x, y: g, z: p.z };
+      if (!magic || p.y - d.y * 0.15 > g || g - w.terrainHeight(p.x, p.z) < 0.05) return end({ creature: null, point: at });   // the land, or it came down on it from above
+      stop ||= at;                                                                                                             // it went into its side
+    } else if (stop) out ||= p;
+  }
+  return end({ creature: null, point: p, miss: true });
+}
+
+return { groundBelow, aimAlong, meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -52658,29 +52692,21 @@ function groundY(x, z, hint = ctrl.pos.y + 2) {
 }
 // L73: the ground under something in the air at y. groundY also takes what is up to a metre over it, so a shot that passed under
 // a floor or a lintel "landed" on it, and a spear or stone thrown in a cave on the hill over your head (terrainHeight). The 1 m is for steep ground, which rises that much from one step to the next
-function groundBelow(x, z, y) {
-  for (let m = y + 1, i = 0; i < 4; i++) {
-    const s = world.surfaceAt(x, z, m);
-    if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
-    return s.h === -Infinity ? NaN : s.h;
-  }
-  return NaN;
-}
-// march along a ray: the first creature or the ground it meets
-function traceRay(o, d, max, players = false, foes = false) {
-  const p = new THREE.Vector3();
-  for (let t = 0.3; t < max; t += 0.15) {
-    p.copy(o).addScaledVector(d, t);
+function groundBelow(x, z, y) { return COMBAT_RULES.groundBelow(world, x, z, y); }
+// march along a ray: the first creature or the ground it meets. magic: for wands and runes, see aimAlong in sim/combat-rules.js
+function traceRay(o, d, max, players = false, foes = false, magic = false) {
+  const meets = (p) => {
     for (const c of creatures.list) {
       if (c.dead || (foes && c.friend)) continue;
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
-      if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
+      if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return c;
     }
-    if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
-    const g = groundBelow(p.x, p.z, p.y);
-    if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
-  }
-  return { creature: null, point: p.clone(), miss: true };
+    if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return c;   // v0.7.240
+    return null;
+  };
+  const r = COMBAT_RULES.aimAlong(world, ctrl.pos, o, d, max, meets, magic);
+  r.point = new THREE.Vector3(r.point.x, r.point.y, r.point.z);
+  return r;
 }
 // v0.7.98 (owner: "the fishing rod needs to be in the player's hand"): the rod's butt sits in the right hand's
 // grip (the rig's main_hand socket), so it moves with the hand; falls back to a point in front of the chest
@@ -53031,6 +53057,7 @@ function throwStone(rune, to, el, onLand, speed = 16) {
 }
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
+const STOPPED_RUNES = ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'];   // walls stop these. (Healing, and raising or clearing something, don't ask)
 function useRune() {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil) return;
   fixRuneSel();
@@ -53046,7 +53073,7 @@ function useRune() {
     const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
     yaw = Math.atan2(d.x, d.z);
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(o, d, true), true); return; }
-    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze' || (['area', 'field'].includes(rune.kind) && ((p) => canHitPlayer(p, false))));   // v0.7.240: players too, in first person (L86: a blast goes off at them, as at a creature)
+    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze' || (['area', 'field'].includes(rune.kind) && ((p) => canHitPlayer(p, false))), false, STOPPED_RUNES.includes(rune.kind));   // v0.7.240: players too, in first person (L86: a blast goes off at them, as at a creature)
     creature = tr.creature; point = tr.point;
   } else {
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(chestPos(0.9), new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize(), false), false); return; }
@@ -53083,8 +53110,8 @@ function useRune() {
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
-  // what flies at a creature, or goes off at a spot, needs a way there. (Healing, and raising or clearing something, don't ask)
-  if (creature ? ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !boltReaches(creature)
+  // what flies at a creature, or goes off at a spot, needs a way there
+  if (creature ? STOPPED_RUNES.includes(rune.kind) && !boltReaches(creature)
     : point && ['area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !blastReaches({ x: point.x, y: groundY(point.x, point.z, point.y + 1), z: point.z })) { inTheWay(); return; }
   if (rune.kind === 'missile') {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
@@ -66168,7 +66195,7 @@ function fireShot(move) {
   const power = nextShotPower == null ? 0.6 : nextShotPower; nextShotPower = null;   // v0.7.147: how far it was wound up / drawn
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
-  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false)) : null;   // L78: a wand, stone or snowball at another player too
+  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false), false, move.shot === 'wand') : null;   // L78: a wand, stone or snowball at another player too
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : move.shot === 'wand' ? magicTarget(range, true) : spellTarget(range, true));
   if (move.shot === 'wand' && target && !boltReaches(target)) { inTheWay(); fighter.shotReady = 0; return; }
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
