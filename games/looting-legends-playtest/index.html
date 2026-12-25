@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.496 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.498 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -16510,7 +16510,7 @@ class Net {
       case 'st': {      // a player's movement state
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id);
-        rp.area = m.a; rp.dead = !!m.d;
+        rp.area = m.a; rp.dead = !!m.d; if (m.l > 0) rp.level = +m.l;   // L104: a party shares by level
         rp.buf.push({ t: performance.now() / 1000, s: m.s });
         if (rp.buf.length > 20) rp.buf.shift();
         if (this.isHost) this._relay(from, m);
@@ -16668,7 +16668,7 @@ class Net {
   /** say where we are. Also right before a spell or rune (net/server.js), which would else count from up to 0.1 s ago (L86) */
   _here() {
     const c = this.ctx, s = c.heroState();
-    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
+    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0, l: c.level ? c.level() : undefined,
       s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0, c.shields ? c.shields() : 0] });   // F84: [25] main.js shieldsUp.   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
   }
   /** every frame (main.js) */
@@ -17500,8 +17500,19 @@ class ServerNet extends Net {
     el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,4,8,.78);color:#f1e6cc;font:600 18px/1.4 Georgia,serif;text-align:center';
     const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
     box.style.cssText = 'max-width:min(440px,90vw);padding:22px;border-radius:8px;background:#2a2d36;box-shadow:0 0 0 2px #8a6a2f'; p.style.margin = '0 0 16px'; p.textContent = msg;
-    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => location.reload();   // L67: the server was updated
+    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => this._reload(p, b);   // L67: the server was updated
     box.append(p, b); el.append(box); document.body.append(el); b.focus();
+  }
+  /** load the page again. The game comes from the server itself, so while that is still down (stopped for an update) the browser would
+   *  only show its own error page: wait here for it (L102). A page from another address has its own login screen to say so */
+  async _reload(text, button) {
+    if (this.addr.http === location.origin) while (true) {
+      button.disabled = true;
+      if (await this.api('GET', '/api/info').then(() => true, () => false)) break;
+      text.textContent = 'The server isn\'t back yet. Your character is safe. This page goes on by itself as soon as it is.'; button.hidden = true;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    location.reload();
   }
   /** log out: the server saves, then we're back at the character list */
   logout() {
@@ -20569,13 +20580,15 @@ function joinWorn(root, named = false) {
 /** L68: what another player holds, in one piece for the whole thing: a weapon was up to 4 pieces and a shield up to 12, each drawn
  *  again for its shadow. How rough, how much like metal and how bright each part is goes into the shape, so it looks as it did.
  *  Glass and ice, pictures, and what has a name, userData or is hidden (a bow's string, a nocked arrow) stay as they are.
+ *  `fixed` (L100, a creature's hat or sabre): cloth you see from both sides is joined too, and so is what is marked as shared; the points are listed once, for lite-models.js.
  *  Changes `root` and returns it. */
-let oneMat = null;
+let oneMat = null, oneMat2 = null;
 const ONE = new Map(), OWN = new Set(['ownWeapon', 'headY', 'glow']), usual = new THREE.MeshStandardMaterial();
 const SAME = ['side', 'opacity', 'alphaTest', 'transparent', 'depthWrite', 'depthTest', 'fog', 'visible', 'toneMapped', 'colorWrite', 'polygonOffset', 'wireframe', 'envMapIntensity', 'premultipliedAlpha', 'blending'];
-const plainLook = (m) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k])
+const plainLook = (m, both) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k] || (both && k === 'side' && m.side === THREE.DoubleSide))
   && !Object.keys(m).some((k) => m[k] && m[k].isTexture) && Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity <= 1;
-function oneMaterial() {
+function oneMaterial(both = false) {
+  if (both) { if (!oneMat2) { const m = oneMaterial(); oneMat2 = m.clone(); oneMat2.side = THREE.DoubleSide; oneMat2.onBeforeCompile = m.onBeforeCompile; oneMat2.customProgramCacheKey = m.customProgramCacheKey; } return oneMat2; }
   if (oneMat) return oneMat;
   const m = oneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = (s) => {
@@ -20586,14 +20599,14 @@ function oneMaterial() {
   m.customProgramCacheKey = () => 'one piece';
   return m;
 }
-function onePiece(root) {
+function onePiece(root, fixed = false) {
   const sets = new Map(), idle = THREE.Object3D.prototype.onBeforeRender;
   (function walk(o, rel) {      // rel: its place in `root`, not worked out from the world, so it's the same for everyone who holds one
-    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k))))) return;
+    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k) && !(fixed && k === 'shared'))))) return;
     const g = o.geometry, a = g && g.attributes;
-    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material)
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material, fixed)
       && a.position && a.normal && !Object.keys(g.morphAttributes).length && g.drawRange.count === Infinity && (!o.material.vertexColors || (a.color && a.color.itemSize === 3))) {
-      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
+      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled, o.material.side].join();
       if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push([o, rel]); }
     }
     for (const c of o.children) { c.updateMatrix(); walk(c, new THREE.Matrix4().multiplyMatrices(rel, c.matrix)); }
@@ -20603,12 +20616,20 @@ function onePiece(root) {
     const id = list.map(([o, rel]) => { const m = o.material; return [shapeOf(o.geometry), m.color.getHex(), m.roughness, m.metalness, m.emissive.getHex(), m.emissiveIntensity, m.userData.glow || 0, m.flatShading, m.vertexColors, rel.elements.map((q) => q.toFixed(5))].join(); }).join(' ');
     let geo = ONE.get(id);
     if (!geo) { if (ONE.size > 60) ONE.clear(); ONE.set(id, geo = joinLooks(list)); }
-    const m = new THREE.Mesh(geo, oneMaterial()), f = list[0][0];
+    if (fixed && !geo.index) listOnce(geo);
+    const m = new THREE.Mesh(geo, oneMaterial(list[0][0].material.side === THREE.DoubleSide)), f = list[0][0];
     m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
     for (const [o] of list) o.removeFromParent();
     root.add(m);
   }
   return root;
+}
+/** Points that are the same in every way are kept once, with a list of triangles (joinLooks writes each triangle's three) */
+function listOnce(g) {
+  const at = new Map(), I = [], first = [], A = Object.entries(g.attributes), n = g.attributes.position.count;
+  for (let i = 0; i < n; i++) { const k = A.map(([, a]) => a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize).join()).join('|'); let q = at.get(k); if (q === undefined) { at.set(k, (q = first.length)); first.push(i); } I.push(q); }
+  for (const [name, a] of A) { const v = new a.array.constructor(first.length * a.itemSize); first.forEach((i, q) => v.set(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize), q * a.itemSize)); g.setAttribute(name, new THREE.BufferAttribute(v, a.itemSize, a.normalized)); }
+  g.setIndex(I);
 }
 function joinLooks(list) {
   let n = 0; for (const [{ geometry: g }] of list) n += g.index ? g.index.count : g.attributes.position.count;
@@ -23233,6 +23254,7 @@ const CREATURE_TYPES = {
   // v0.7.295 (Tim): stand-ins for the Lootalulu ice island and jungle ruins until they have their own models: recoloured by
   // brightness (white fur; a black-brown ape on the troll's body)
   'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, matte: true, recolor: [0xc6c4ba, 0xffffff, 0.005, 0.12], standIn: true,
+                     keep: [[0.012, 0.13, 0.94, 0.052, 0.04, 0.05, 0.9], [-0.058, 0.23, 0.8, 0.025, 0.018, 0.05, 0.6], [0.108, 0.212, 0.8, 0.025, 0.018, 0.05, 0.6], [0, -0.02, 0.82, 0.056, 0.082, 0.13, 2.2]],   // F93: nose, eyes, mouth
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
   'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
@@ -23246,18 +23268,18 @@ const CREATURE_TYPES = {
   'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
-  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x16120a, 0xc9a640], walkSpeed: 0.7, standIn: true },
-  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x0e0b06, 0xe6c35a], walkSpeed: 0.7, standIn: true },
+  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
+  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
   'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
-  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x140c06, 0x7a5232], walkSpeed: 0.8, standIn: true },
+  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], walkSpeed: 0.8, standIn: true },
   'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
-  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x0a2416, 0x6fae6a], standIn: true },
+  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x16504e, 0x86c9b0, 0.03, 0.3], standIn: true },
   'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x2c2148, 0x9a80c8, 0.015, 0.25], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
   'Nomad':         { puppet: 'evildruid_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'scimitar']], gearScale: 1, dress: [['spine.005', 'desertScarf', [0, 0, 0], [0, 0, 0], 0xd9c49a]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
@@ -23471,10 +23493,10 @@ function bonesOf(r) {
   let sk = null; r.body.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return (r.mv = null);
   const L = sk.skeleton.bones, turn = (b) => { const i = L.indexOf(b), q = new THREE.Quaternion(); if (i >= 0) { _m.copy(sk.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), q, new THREE.Vector3()); } return q; };
   const B = {}; for (const k in M.bones) { const b = L.find((o) => o.name === M.bones[k]); if (b) { const p = turn(b.parent); B[k] = { b, p, pi: p.clone().invert(), was: b.quaternion.clone() }; } }
-  return (r.mv = { M, B, t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
+  return (r.mv = { M, B, J: Object.entries(B).map(([k, j]) => Object.assign(j, { k, turned: false })), t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
 }
 /** before the clips move: the bones as they left them, so a turn is never added twice */
-function letGo(r) { const V = bonesOf(r); if (V) for (const k in V.B) V.B[k].b.quaternion.copy(V.B[k].was); return V; }
+function letGo(r) { const V = bonesOf(r); if (V) for (const j of V.J) if (j.turned) { j.b.quaternion.copy(j.was); j.turned = false; } return V; }
 /** after the clips: steps, breath and strike on top. Returns { up, fwd } in body heights */
 function pose(r, dt) {
   const V = r.mv, M = V.M, out = {};
@@ -23487,8 +23509,9 @@ function pose(r, dt) {
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
   }
   if (V.t < V.S.dur) poseAt(V.S, V.t, out);
-  for (const k in V.B) {
-    const J = V.B[k], a = out[k]; J.was.copy(J.b.quaternion); if (!a) continue;
+  for (const J of V.J) {   // L101: only the bones that turn are written, once each (every write to a bone also works out its angles anew)
+    const a = out[J.k]; if (!a || !(a[0] || a[1] || a[2])) continue;
+    J.was.copy(J.b.quaternion); J.turned = true;
     _t.setFromEuler(_e.set(a[0] * D2R, a[1] * D2R, a[2] * D2R, 'YXZ')); J.b.quaternion.premultiply(_t.premultiply(J.pi).multiply(J.p));
   }
   return out;
@@ -23843,6 +23866,7 @@ async function makeModelFromType(T) {
   }
   // v0.7.314: pieces fixed to bones (DRESS), placed in the model's own rest pose (file units): each moves exactly like skin
   // weighted wholly to that bone (bone's world x its inverse bind x the mesh's bind matrix x the piece's rest placement)
+  const fixed = new Map();   // L100: the pieces at one place of one bone
   if (T.dress) {
     let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; });
     if (sk) for (const [bn, kind, p, r, arg] of T.dress) {
@@ -23851,8 +23875,15 @@ async function makeModelFromType(T) {
       const g = make(arg), M = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(1, 1, 1));
       g.matrixAutoUpdate = false; g.matrix.copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix).multiply(M);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (!o.userData.shared) o.userData.made = true; } });
-      sk.skeleton.bones[i].add(g);
+      const same = [i, p, r].join(), first = fixed.get(same);
+      if (first) first.add(...g.children); else { fixed.set(same, g); sk.skeleton.bones[i].add(g); }
     }
+  }
+  // L100: a Corsair's hat, eyepatch and beard were 12 pieces and the sabre 2, each drawn again for the shadow: now one and one
+  for (const g of [...(gearObjs || []), ...fixed.values()]) {
+    const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
+    if (all.length < 2 || !all.every((o) => o.userData.shared)) continue;   // the rest is made for this one creature, and let go with it
+    __M["app/view/cull.js"].onePiece(g, true).traverse((o) => { if (o.isMesh) { o.userData.shared = true; o.userData.piece = true; } });
   }
   return { root, body, inner, model, mixer, actions, mats, height, scale: s, gearObjs };
 }
@@ -23951,7 +23982,9 @@ function hidden(w, a, b) {
   if (len < 1e-3) return false;
   const u = d.map((v) => v / len);
   if (w.raycast([a.x, a.y, a.z], u, len) < len - 1e-6) return true;
-  if (w.isUnder && w.isUnder(a.x, a.z, a.y)) return false;             // in a cave the land above is not in the way
+  // in a cave the land above is not in the way. isUnder looks 0.4 m higher than it is asked, which is in the rock where the roof hangs
+  // just over your head (F91), so the point itself is asked too
+  if (w.isUnder && (w.isUnder(a.x, a.z, a.y) || w.isUnder(a.x, a.z, a.y - 0.4))) return false;
   for (let t = 1; t < len; t++) if (w.terrainHeight(a.x + u[0] * t, a.z + u[2] * t) > a.y + u[1] * t) return true;
   return false;
 }
@@ -25235,7 +25268,8 @@ return { get leavesFirst() { return leavesFirst; }, get CreatureSim() { return C
 
 // ===== app/view/lite-models.js
 __M["app/view/lite-models.js"] = (() => {
-// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference.
+// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference. L100: the Nomad, the
+// Monk and the Necromancer too, and what they wear on their heads and hold.
 //
 // A lighter copy uses the same points as the model (places, normals, texture, bones: nothing is stored twice) and only a shorter
 // list of triangles. So it moves, tears and dissolves like the whole one, and a new outfit needs no new file: the lists are worked
@@ -25246,19 +25280,20 @@ __M["app/view/lite-models.js"] = (() => {
  * moved or added: again and again the edge whose loss changes shape, shading, texture and bones the least is folded onto one of its
  * ends (quadric error, Garland & Heckbert; with the look of each point in it, Hoppe). It is sent to the worker as text: it must not use anything from outside.
  */
-function fewerTriangles({ pos, nor, uv, si, sw, index, wants }) {
+function fewerTriangles({ pos, nor, uv, si, sw, col, index, wants }) {
   const n = pos.length / 3, K = 8, W = 11 + K * 4;
   // sizes: the model is about 1 big, so that errors mean the same for a rat and a pirate
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const v of index) for (let k = 0; k < 3; k++) { const x = pos[v * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
   const size = 1 / (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1), P = new Float64Array(n * 3), S = new Float64Array(n * K);
   for (let i = 0; i < n * 3; i++) P[i] = pos[i] * size;
-  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones
+  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones (or its color, where it has no bones)
   const mix = (b, k) => { const x = Math.sin(b * 127.1 + k * 311.7 + 1) * 43758.5453; return x - Math.floor(x); };
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 3; k++) S[i * K + k] = nor[i * 3 + k] * 0.03;
     if (uv) for (let k = 0; k < 2; k++) S[i * K + 3 + k] = uv[i * 2 + k] * 1.2;
     if (si) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 4; j++) s += sw[i * 4 + j] * mix(si[i * 4 + j], k); S[i * K + 5 + k] = s * 0.1; }
+    else if (col) for (let k = 0; k < 3; k++) S[i * K + 5 + k] = col[i * 3 + k] * 0.03;
   }
   // points at the same place are one corner (the texture's seams cut them apart)
   const at = new Map(), g = new Int32Array(n).fill(-1);
@@ -25376,11 +25411,11 @@ function ask(job, done) {
 function liteLists(geo, shares) {
   let q = known.get(geo); if (q) return q;
   known.set(geo, (q = [geo])); q.ready = false;
-  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight];
+  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight, A.color && A.color.itemSize === 3 ? A.color : null];
   if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
-  const [pos, nor, uv, si, sw] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
   try {
-    ask({ pos, nor, uv, si, sw, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
+    ask({ pos, nor, uv, si, sw, col, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
       for (const l of lists) {
         const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]);
         g.setIndex(new THREE.BufferAttribute(A.position.count > 65535 ? l : Uint16Array.from(l), 1));
@@ -25419,9 +25454,9 @@ const MAX_CREATURES = 40;
 const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
-// the clothes']. The clothes keep more: they lie close on the skin, and it would show through
-const PIRATE = [[1.2, 0.25, 0.55], [4.5, 0.1, 0.35], [12, 0.04, 0.15]];
-const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE };
+// the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
+const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
+const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
 let ratGeo = null, ratMat = null;
 function decode(p) {
@@ -25534,48 +25569,133 @@ function makeRat() {
   return { root, body, parts, mat, skeleton };
 }
 
-// a chicken (no model file): low-poly, vertex-coloured, the same record shape as the rat so it animates
-// and dies the same way. Legs lL / lR step, the wings aL / aR flap, the tail bobs. PLACEHOLDER ART.
-let CHICK = null;
-function chickenAssets() {
-  if (CHICK) return CHICK;
-  const col = (geo, hex) => { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
-  const merge = (list) => {
-    list = list.map((g) => (g.index ? g.toNonIndexed() : g));   // v0.7.254: un-index BEFORE counting, or the buffers are too small (no chicken ever appeared)
-    let n = 0; for (const g of list) n += g.attributes.position.count;
-    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
-    for (let g of list) { g = g.index ? g.toNonIndexed() : g; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
-    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P.slice(0, o * 3), 3)); m.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, o * 3), 3)); m.setAttribute('color', new THREE.BufferAttribute(C.slice(0, o * 3), 3)); return m;
+// The hen, the rooster and the chick (no model file; the same record shape as the rat, so they walk and die the same way: legs lL / lR
+// step, the wings aL / aR flap, the tail bobs). CM: "the chickens also need to look a little better and more like the artstyle of the
+// trolls and other creatures": round, chunky shapes under thick feathers that overlap, with the light and shade painted on.
+const CHICKENS = {
+  hen: { body: 0xe9cfa0, neck: 0xf3dfb8, wing: 0xcf9f62, tail: 0xb97f45, tip: 0xfff3dc, dark: 0x8a5a34, red: 0xc92f26, beak: 0xe8a02c, leg: 0xe09a35, comb: 1, fan: 0.115 },
+  rooster: { body: 0x9a3d1e, neck: 0xe39a2c, wing: 0x7c2c18, tail: 0x1f5248, tip: 0xf0a63c, dark: 0x3a1512, red: 0xd62a22, beak: 0xe8a93a, leg: 0xdba03a, comb: 1.6, fan: 0.2 },
+  chick: { body: 0xf6b52a, neck: 0xfabd33, wing: 0xeba422, tail: 0xeba422, tip: 0xffd766, dark: 0xb57a20, red: 0xe07a45, beak: 0xe8923a, leg: 0xe8923a, comb: 0, fan: 0.05 },
+};
+const CHICK = {};   // kind -> its shapes, made once
+// the body as rings from the tail end to the top of the head: height, forward, half width, half height across the ring
+const CHICK_RINGS = {
+  grown: [[0.335, -0.2, 0.03, 0.03], [0.3, -0.165, 0.085, 0.075], [0.262, -0.1, 0.125, 0.112], [0.236, -0.02, 0.146, 0.132], [0.244, 0.055, 0.137, 0.127], [0.29, 0.105, 0.108, 0.103], [0.345, 0.125, 0.083, 0.082], [0.392, 0.137, 0.077, 0.081], [0.43, 0.143, 0.07, 0.077], [0.458, 0.146, 0.047, 0.052], [0.472, 0.147, 0.012, 0.014]],
+  chick: [[0.27, -0.165, 0.03, 0.03], [0.25, -0.13, 0.085, 0.08], [0.228, -0.07, 0.125, 0.118], [0.222, -0.005, 0.138, 0.13], [0.245, 0.045, 0.13, 0.125], [0.3, 0.07, 0.118, 0.118], [0.36, 0.08, 0.122, 0.125], [0.415, 0.085, 0.115, 0.12], [0.46, 0.088, 0.09, 0.095], [0.49, 0.09, 0.052, 0.055], [0.503, 0.09, 0.012, 0.014]],
+};
+function chickenAssets(kind) {
+  if (CHICK[kind]) return CHICK[kind];
+  const L = CHICKENS[kind], young = kind === 'chick', R = CHICK_RINGS[young ? 'chick' : 'grown'], V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
+  const cols = {}; for (const k in L) if (L[k] > 100) cols[k] = C(L[k]);
+  const B = { P: [], C: [], I: [] }, G = { P: [], C: [], I: [] };   // the body and a leg (their feathers lie flat, so nobody sees the underside)
+  // a pile of triangles with its own colors, turned into one shape at the end
+  const pile = () => ({ P: [], C: [], I: [] });
+  const put = (M, p, c) => { M.P.push(p.x, p.y, p.z); M.C.push(c.r, c.g, c.b); return M.P.length / 3 - 1; };
+  const done = (M) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setIndex(M.I); g.computeVertexNormals(); return g; };
+  // the painted shade: warm and dark underneath, light on top
+  const shade = (c, y, more = 1) => { const k = 0.62 + 0.46 * THREE.MathUtils.smoothstep(y, 0.08, 0.4); return c.clone().multiplyScalar(k * more).lerp(cols.dark, 0.3 * (1 - THREE.MathUtils.smoothstep(y, 0.07, 0.24))); };
+  const add = (M, geo, color, y0 = 0) => {   // a round shape of one color
+    const o = M.P.length / 3, p = geo.attributes.position, v = V(), ix = geo.index; geo.computeBoundingBox(); const b = geo.boundingBox, h = Math.max(1e-4, b.max.y - b.min.y);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); put(M, v, color.clone().multiplyScalar(y0 + (1 - y0) * (0.66 + 0.44 * (v.y - b.min.y) / h))); }
+    for (let i = 0; i < (ix ? ix.count : p.count); i++) M.I.push(o + (ix ? ix.getX(i) : i));
   };
-  const at = (g, x, y, z, sx = 1, sy = 1, sz = 1) => { g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
-  const W = 0xf4efe4, R = 0xd8322a, Y = 0xf0b030;
-  const body = merge([
-    col(at(new THREE.IcosahedronGeometry(0.16, 1), 0, 0.22, 0, 1, 0.9, 1.25), W),               // body
-    col(at(new THREE.IcosahedronGeometry(0.085, 1), 0, 0.4, 0.13), W),                            // head
-    col(at(new THREE.ConeGeometry(0.03, 0.07, 5), 0, 0.395, 0.225).rotateX(0), Y),              // beak (placed below)
-    col(at(new THREE.BoxGeometry(0.025, 0.07, 0.09), 0, 0.5, 0.13), R),                          // comb
-    col(at(new THREE.IcosahedronGeometry(0.025, 0), 0, 0.34, 0.2), R),                           // wattle
-    col(at(new THREE.IcosahedronGeometry(0.014, 0), -0.05, 0.42, 0.2), 0x1a1410),                 // eyes
-    col(at(new THREE.IcosahedronGeometry(0.014, 0), 0.05, 0.42, 0.2), 0x1a1410),
-  ]);
-  // the beak points forward
-  const beak = col(new THREE.ConeGeometry(0.03, 0.07, 5).rotateX(Math.PI / 2).translate(0, 0.395, 0.235), Y);
-  const leg = merge([col(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 5).translate(0, -0.065, 0), Y), col(new THREE.BoxGeometry(0.06, 0.012, 0.07).translate(0, -0.13, 0.02), Y)]);
-  const wing = col(new THREE.IcosahedronGeometry(0.1, 0).scale(0.35, 0.7, 1.1).translate(0, -0.03, -0.02), 0xe8e0d0);
-  const tail = col(new THREE.ConeGeometry(0.07, 0.16, 5).rotateX(-0.9).translate(0, 0.06, -0.03), W);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
-  return (CHICK = { body: merge([body, beak]), leg, wing, tail, mat });
+  // a feather: from its root along `along`, lying on `up`. Thick, bent, with a ridge, dark at the root and light at the tip
+  const feather = (M, root, along, up, len, wide, thick, color, tip, lift = 0.12, bend = 0.12, arch = 0) => {
+    along = along.clone().normalize(); const side = up.clone().cross(along).normalize(), n = along.clone().cross(side).normalize();
+    const at = (t, w, h) => arch ? root.clone().addScaledVector(side, w * wide / 2).addScaledVector(along, len * Math.sin(arch * t) / arch + h * Math.sin(arch * t)).addScaledVector(n, h * Math.cos(arch * t) - len * (1 - Math.cos(arch * t)) / arch) : root.clone().addScaledVector(along, t * len).addScaledVector(side, w * wide / 2).addScaledVector(n, h + len * (lift * t - bend * t * t));
+    const rows = [[0, 0.5], [0.35, 0.96], [0.68, 0.9], [0.88, 0.55], [1, 0.12]], paint = (t, k) => { const c = color.clone().lerp(cols.dark, 0.5 * Math.max(0, 1 - t * 2.1)); return shade(t > 0.66 ? c.lerp(tip, (t - 0.66) * 1.5) : c, root.y, k); };
+    const ids = rows.map(([t, w]) => [put(M, at(t, -w, thick * 0.35), paint(t, 0.93)), put(M, at(t, 0, thick), paint(t, 1.06)), put(M, at(t, w, thick * 0.35), paint(t, 0.93))]);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const a = ids[i][j], b = ids[i][j + 1], c = ids[i + 1][j], d = ids[i + 1][j + 1]; M.I.push(a, b, c, b, d, c); }
+    // its thick edge, in shadow
+    const rim = [...rows.map(([t, w]) => [t, -w]), ...rows.slice().reverse().map(([t, w]) => [t, w])], e = rim.map(([t, w]) => [put(M, at(t, w, thick * 0.35), paint(t, 0.74)), put(M, at(t, w * 0.82, -thick), paint(t, 0.58))]);
+    for (let i = 0; i + 1 < e.length; i++) M.I.push(e[i][0], e[i + 1][0], e[i][1], e[i + 1][0], e[i + 1][1], e[i][1]);
+    if (M !== B && M !== G) for (let i = 0; i < 4; i++) { const a = e[i][1], b = e[i + 1][1], c = e[e.length - 1 - i][1], d = e[e.length - 2 - i][1]; M.I.push(a, b, c, b, d, c); }
+  };
+  // a point on the body: u from the tail (0) to the crown (1), a around it (0 on top of the back, a right angle at the side)
+  const mid = new THREE.CatmullRomCurve3(R.map((q) => V(0, q[0], q[1]))), size = new THREE.CatmullRomCurve3(R.map((q) => V(q[2], q[3], 0)));
+  const on = (u, a) => { const c = mid.getPoint(u), t = mid.getPoint(Math.min(1, u + 0.02)).sub(mid.getPoint(Math.max(0, u - 0.02))).normalize(), s = size.getPoint(u), up = V(1, 0, 0).cross(t).negate(); return c.add(V(Math.sin(a) * s.x, 0, 0)).addScaledVector(up, Math.cos(a) * s.y); };
+  const out = (u, a) => { const du = on(Math.min(0.99, u + 0.02), a).sub(on(Math.max(0.01, u - 0.02), a)), da = on(u, a + 0.05).sub(on(u, a - 0.05)), n = du.cross(da).normalize(); return n.dot(on(u, a).sub(mid.getPoint(u))) < 0 ? n.negate() : n; };
+
+  const NU = 22, NA = 16;
+  for (let i = 0; i <= NU; i++) for (let j = 0; j < NA; j++) { const u = i / NU, p = on(u, (j / NA) * Math.PI * 2); put(B, p, shade(cols.body.clone().lerp(cols.neck, THREE.MathUtils.smoothstep(u, 0.5, 0.7)), p.y, u > 0.72 ? 1 : 0.72)); }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NA; j++) { const a = i * NA + j, b = i * NA + (j + 1) % NA; B.I.push(a, a + NA, b, b, a + NA, b + NA); }
+  // rows of feathers, the back ones under the front ones, each pointing to the tail
+  const rows = young ? 6 : 10, u0 = young ? 0.2 : 0.17, u1 = young ? 0.55 : 0.78;
+  for (let r = 0; r < rows; r++) {
+    const f = r / (rows - 1), u = u0 + (u1 - u0) * f, girth = size.getPoint(u).x * Math.PI * 2, neck = THREE.MathUtils.smoothstep(u, 0.5, 0.62), len = (young ? 0.075 : 0.095) * (1 - 0.18 * neck), wide = (young ? 0.07 : 0.074) * (1 - 0.35 * neck), n = Math.max(7, Math.round(girth / (wide * 0.8)));
+    for (let k = 0; k < n; k++) {
+      const a = ((k + (r % 2) / 2) / n) * Math.PI * 2, h = Math.abs(Math.sin(k * 12.9898 + r * 78.233) * 43758.5453) % 1, p = on(u, a), up = out(u, a), back = on(Math.max(0.01, u - 0.06), a).sub(p);
+      if (back.dot(mid.getPoint(Math.max(0, u - 0.06)).sub(mid.getPoint(u))) < 0.0004) continue;   // in the fold between neck and back it would stand on end
+      feather(B, p.addScaledVector(up, -0.004), back, up, len * (0.9 + 0.2 * h), wide, young ? 0.006 : 0.008, cols.body.clone().lerp(cols.neck, neck).multiplyScalar(0.9 + 0.16 * h), kind === 'rooster' && !neck ? cols.neck : cols.tip, 0.16, 0.1);
+    }
+  }
+  // the face
+  const hy = young ? 0.418 : 0.418, hz = young ? 0.085 : 0.143, hw = young ? 0.115 : 0.072, hf = young ? 0.115 : 0.078, ball = (r, x, y, z, sx, sy, sz, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h).scale(sx, sy, sz).translate(x, y, z);
+  for (const s of [-1, 1]) {
+    const ex = s * hw * (young ? 0.72 : 0.7), ez = hz + hf * (young ? 0.6 : 0.54), turn = s * 0.72;
+    if (!young) add(B, ball(0.034, 0, 0, 0, 1, 1.05, 0.34).rotateY(turn).translate(ex, hy - 0.004, ez), cols.red);   // the red skin round the eye
+    add(B, ball(young ? 0.024 : 0.021, 0, 0, 0, 1, 1.08, 0.6).rotateY(turn).translate(ex * 1.08, hy + 0.006, ez + 0.007), C(young ? 0x20140c : 0xf2b335), 0.35);
+    if (!young) add(B, ball(0.0125, 0, 0, 0, 1, 1.1, 0.6).rotateY(turn).translate(ex * 1.16, hy + 0.005, ez + 0.0165), C(0x140d08), 0.6);
+    add(B, ball(0.0052, 0, 0, 0, 1, 1, 0.6, 6, 5).translate(ex * 1.2 - s * 0.003, hy + 0.015, ez + (young ? 0.02 : 0.024)), C(0xffffff), 1);
+    if (!young) add(B, ball(0.027, 0, 0, 0, 1.08, 0.36, 0.62).rotateZ(s * 0.36).rotateY(turn).translate(ex * 1.06, hy + 0.0235, ez + 0.007), cols.neck.clone().multiplyScalar(0.8));   // a heavy brow, like the trolls
+    if (!young) add(B, ball(0.019, s * 0.015, hy - 0.062 - 0.008 * L.comb, hz + hf + 0.004, 0.62, 1.25 + 0.4 * L.comb, 0.62), cols.red, 0.15);   // wattles
+  }
+  // the beak: a thick hooked top over a short lower half
+  const bk = young ? 0.72 : 1, hook = (len, r, drop) => { const g = new THREE.ConeGeometry(r, len, 9, 4).rotateX(Math.PI / 2).translate(0, 0, len / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getZ(i) / len; p.setY(i, p.getY(i) * (1 + 0.2 * (1 - t)) - drop * t * t); p.setX(i, p.getX(i) * (1 + 0.5 * t * (1 - t))); } return g; };
+  add(B, hook(0.078 * bk, 0.029 * bk, 0.024 * bk).translate(0, hy - 0.006, hz + hf * 0.82), cols.beak);
+  add(B, hook(0.05 * bk, 0.021 * bk, 0.004).translate(0, hy - 0.027 * bk, hz + hf * 0.8), cols.beak.clone().multiplyScalar(0.66));
+  // the comb: fat lobes in a row, the middle ones tallest
+  if (L.comb) for (let i = 0; i < 5; i++) {
+    const t = i / 4, h = L.comb * (0.02 + 0.021 * Math.sin((0.2 + 0.72 * t) * Math.PI));
+    add(B, ball(1, 0, 0, 0, 0.0115 + 0.002 * L.comb, h, 0.0165 + 0.002 * L.comb, 9, 8).rotateX(0.5 - t * 1.15).translate(0, 0.468 + h * 0.55 - Math.abs(t - 0.45) * 0.03, hz + hf * (0.72 - 1.6 * t)), cols.red);
+  } else for (let i = 0; i < 3; i++) feather(B, V((i - 1) * 0.012, 0.49, hz), V((i - 1) * 0.5, 0.9, -0.5), V(0, 0.5, 1), 0.05, 0.03, 0.006, cols.neck, cols.tip, 0, 0.3);
+
+  // a wing (the left one; the right one is its mirror): long feathers at the back, two rows of short ones over them
+  const wing = (s) => {
+    const M = pile(), k = young ? 0.62 : 1;
+    add(M, ball(1, s * 0.004, -0.028 * k, -0.008, 0.026, 0.062 * k, 0.082 * k), cols.wing.clone().multiplyScalar(0.8));
+    for (const [n, x, y, z, len, wide, spread, c] of [[young ? 3 : 5, 0.012, -0.01, -0.03, 0.15, 0.05, 0.2, kind === 'rooster' ? cols.tail : cols.wing.clone().multiplyScalar(0.86)], [young ? 3 : 5, 0.021, 0.004, 0.012, 0.105, 0.05, 0.24, cols.wing], [young ? 2 : 4, 0.027, 0.012, 0.05, 0.085, 0.05, 0.3, kind === 'rooster' ? cols.neck.clone().multiplyScalar(0.8) : cols.wing.clone().multiplyScalar(1.05)]])
+      for (let i = n - 1; i >= 0; i--) { const t = n > 1 ? i / (n - 1) : 0; feather(M, V(s * (x + 0.004 - 0.006 * t), (y - t * 0.072) * k, z * k), V(-s * 0.03, -0.14 - spread * t, -1), V(s, 0.12, -0.03), len * k * (1 - 0.22 * t), wide * k, 0.0085 * k, c, cols.tip, 0.03, 0.1); }
+    for (let i = 0; i < M.C.length; i++) M.C[i] *= 1.16;   // (its heights are its own, not the bird's: a little lighter)
+    return done(M);
+  };
+  // the tail stands up in a fan. The rooster's is long and falls over in an arch
+  const T = pile(), fan = (n, len, wide, spread, tilt, c, z, bend, arch = 0) => { for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) - 0.5) * spread : 0; feather(T, V(Math.sin(a) * 0.022, 0.012 - Math.abs(a) * 0.012, z), V(Math.sin(a), Math.cos(a) * Math.sin(tilt), -Math.cos(a) * Math.cos(tilt)), V(Math.sin(a) * 0.9, Math.cos(tilt), Math.sin(tilt)), len * (1 - Math.abs(a) * 0.16), wide, 0.01, c, kind === 'rooster' ? cols.tail.clone().lerp(C(0x6fd0b0), 0.55) : cols.tip, 0.1, bend, arch); } };
+  if (young) fan(3, 0.06, 0.045, 1, 0.5, cols.tail, 0.02, 0.1);
+  else if (kind === 'rooster') { fan(6, 0.17, 0.055, 1.5, 0.85, cols.tail.clone().multiplyScalar(0.75), 0.03, 0.2); fan(5, L.fan + 0.15, 0.056, 0.9, 1.72, cols.tail, 0.02, 0, 2.5); fan(5, 0.1, 0.05, 1.8, 0.35, cols.neck, 0.045, 0.2); }
+  else { fan(6, 0.15, 0.062, 1.35, 0.9, cols.tail.clone().multiplyScalar(0.8), 0.005, 0.1); fan(5, L.fan, 0.06, 1.3, 0.72, cols.tail, 0.02, 0.12); fan(5, 0.085, 0.055, 1.6, 0.45, cols.body, 0.035, 0.15); }
+  // a leg: a feathered thigh, a thick shank with rings, three toes in front, one behind, and claws
+  const shank = young ? 0.0135 : 0.0165;
+  add(G, ball(1, 0, -0.008, -0.006, young ? 0.036 : 0.047, young ? 0.036 : 0.05, young ? 0.04 : 0.056), cols.body.clone().multiplyScalar(0.72));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; feather(G, V(Math.sin(a) * 0.032, -0.006, Math.cos(a) * 0.036 - 0.006), V(-Math.sin(a) * 0.22, -1, -Math.cos(a) * 0.22), V(Math.sin(a), 0, Math.cos(a)), young ? 0.045 : 0.062, 0.046, 0.007, cols.body.clone().multiplyScalar(1.12), cols.tip, 0.06, 0.1); }
+  const legCol = cols.leg; add(G, new THREE.CylinderGeometry(shank, shank * 1.15, 0.09, 8).translate(0, -0.078, 0), legCol);
+  for (let i = 0; i < 3; i++) add(G, new THREE.TorusGeometry(shank * 1.04, 0.0042, 5, 9).rotateX(Math.PI / 2).translate(0, -0.066 - i * 0.02, 0), legCol.clone().multiplyScalar(0.86));
+  for (const [a, len] of [[-0.55, 0.062], [0, 0.074], [0.55, 0.062], [Math.PI, 0.04]]) {
+    const dx = Math.sin(a), dz = Math.cos(a);
+    add(G, ball(1, 0, 0, 0, 0.0125, 0.0105, len * 0.55, 8, 6).rotateX(0.06).translate(0, 0, len * 0.48).rotateY(a).translate(0, -0.1235, 0), legCol);
+    add(G, ball(0.0118, dx * len * 0.86, -0.1225, dz * len * 0.86, 1, 0.95, 1.1, 7, 6), legCol);
+    if (!young) add(G, new THREE.ConeGeometry(0.0078, 0.026, 6).rotateX(Math.PI / 2 + 0.35).rotateY(a).translate(dx * (len + 0.014), -0.1265, dz * (len + 0.014)), C(0x4a3626));
+  }
+  if (kind === 'rooster') add(G, new THREE.ConeGeometry(0.0075, 0.034, 6).rotateX(-Math.PI / 2 - 0.4).translate(0, -0.082, -0.028), C(0xe9d6ae));   // spurs
+  if (!chickenAssets.mat) chickenAssets.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
+  return (CHICK[kind] = { body: done(B), leg: done(G), aL: wing(-1), aR: wing(1), tail: done(T), mat: chickenAssets.mat });
 }
-function makeChicken() {
-  const A = chickenAssets(), mat = dissolvable(A.mat);
+function makeChicken(kind = 'hen') {
+  const A = chickenAssets(kind), mat = dissolvable(A.mat);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const m = new THREE.Mesh(A.body, mat); m.castShadow = true; body.add(m);
   const parts = {};
   const part = (n, geo, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); const pm = new THREE.Mesh(geo, mat); pm.castShadow = true; g.add(pm); body.add(g); parts[n] = g; };
-  part('lL', A.leg, -0.05, 0.13, 0); part('lR', A.leg, 0.05, 0.13, 0);
-  part('aL', A.wing, -0.15, 0.27, 0); part('aR', A.wing, 0.15, 0.27, 0);
-  part('tail', A.tail, 0, 0.27, -0.17);
-  return { root, body, parts, mat, skeleton: [] };
+  part('lL', A.leg, -0.06, 0.135, 0); part('lR', A.leg, 0.06, 0.135, 0);
+  part('aL', A.aL, -0.139, 0.285, 0.025); part('aR', A.aR, 0.139, 0.285, 0.025);
+  part('tail', A.tail, 0, 0.3, -0.17);
+  return { root, body, parts, mat, skeleton: [], bird: kind };
+}
+// a chick that grows up turns into a hen or a rooster (the farm asks for it)
+function chickenLook(r, kind) {
+  if (!r.bird || r.bird === kind) return;
+  const A = chickenAssets(kind); r.bird = kind; r.body.children[0].geometry = A.body;
+  for (const [n, g] of [['lL', A.leg], ['lR', A.leg], ['aL', A.aL], ['aR', A.aR], ['tail', A.tail]]) r.parts[n].children[0].geometry = g;
 }
 
 // ---- v0.7.307 (Tim, 2026-12-14, notes on the Kyra map: "any creatures we do not have a model for, just do a quick filler
@@ -25803,6 +25923,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
   if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
+  // F93: keep: [x, y, z, half width, half height, half depth, brightness] in the model file's own units: in there recolor leaves the
+  // texture as it is, only brighter or darker (a white bear's nose, eyes and mouth)
+  const kp = rc && T.keep;
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -25854,10 +25977,16 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.56, 0.5), uRot);`);
     if (rc) {
       const v = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`; };
+      if (kp) {
+        sh.vertexShader = 'varying vec3 vOwn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOwn = position;');
+        sh.fragmentShader = 'varying vec3 vOwn;\n' + sh.fragmentShader;
+      }
+      const f4 = (x) => Number(x).toFixed(4);
       // dark scales → the first colour, light belly / bands → the second (the texture's pattern is kept)
       // F87: rc[2] and rc[3]: how bright (0 to 1, linear) the texture is where the first colour ends and the second is reached, for a texture that is dark all over
-      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm)); }
+      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));${kp ? ' vec3 own = diffuseColor.rgb;' : ''}
+          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm));
+          ${kp ? kp.map((k) => `diffuseColor.rgb = mix(own * ${f4(k[6])}, diffuseColor.rgb, smoothstep(0.75, 1.0, length((vOwn - vec3(${k.slice(0, 3).map(f4).join(', ')})) / vec3(${k.slice(3, 6).map(f4).join(', ')}))));`).join('\n          ') : ''} }
         if (uHue != 0.0)`);
     }
     if (bd) {   // F89: strips of old linen, wound round every limb twice, crossing each other, with gaps where the dead skin shows
@@ -25876,7 +26005,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         if (uHue != 0.0)`);
     }
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -26384,6 +26513,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const left = r.stunUntil - this.clock, ease = Math.min(1, left / 0.35);   // straightens up as it comes round
     if (r.body && !r.down && !r.fall) { r.body.rotation.z = Math.sin(r.t * 5.5) * 0.16 * ease; r.body.rotation.x = Math.sin(r.t * 3.7) * 0.08 * ease; }
   }
+  chickenLook(r, kind) { chickenLook(r, kind); }
   // polymorph (Polymorph rune): looks like a chicken for a while and can't fight
   polymorph(r, secs) {
     if (r.dead) return;
@@ -26423,7 +26553,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
       const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible) continue;
-      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.npcPart != null ? 2 : 1]))]); }); }
+      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
       if (!L.of.every(([, q]) => q.ready)) continue;      // not worked out yet: the whole model
@@ -46980,7 +47110,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.496';   // v0.7.496: raiders don't start beside your chest, shut doors and magic, new looks for spells and creatures
+const VERSION = '0.7.498';   // v0.7.498: looks for healing, haste, shields and conjuring; shots under low cave roofs; lava leaves caves alone
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -50403,6 +50533,7 @@ class Farm {
     if (a.base == null) a.base = { radius: r.radius, height: r.height, hitH: r.hitH, hp: r.maxHp };
     a.scale = k;
     r.root.scale.setScalar(k * ((r.type && r.type.scale) || 1));
+    if (r.bird) this.creatures.chickenLook(r, g < 0.6 ? 'chick' : a.rec.sex === 'm' ? 'rooster' : 'hen');   // a yellow chick, then a hen or a rooster
     r.radius = a.base.radius * k; r.height = a.base.height * k; r.hitH = a.base.hitH * k;
     r.maxHp = Math.max(4, Math.round(a.base.hp * (0.4 + 0.6 * g))); r.hp = Math.min(r.hp, r.maxHp);
   }
@@ -59739,11 +59870,11 @@ function onSocial(m) {
     addPing({ from, name: String(m.name || 'Someone').slice(0, 24), x: +m.x, y: +m.y, z: +m.z, kind: PING_KIND[m.kind] ? m.kind : 'place', label: String(m.label || '').slice(0, 30), area: m.area }, false);
   }
 }
-// the party's hunting bonus: a kill's exp is shared by the party members on this map, +20% for each one past the first
+// the party's hunting bonus: a kill's exp is shared by the party members close by whose level is near mine (partyApart), +20% for each one past the first
 function partyExpSplit(xp, c) {
   if (!net || !net.on || !xp) return xp;
   const p = net.party.mine(); if (!p) return xp;
-  const here = p.members.filter((id) => id === net.myId || (net.remotes.get(id) && net.remotes.get(id).area === areaKey));
+  const here = p.members.filter((id) => !partyWhyNot(id));   // L104: the same rule as on a server
   if (here.length < 2) return xp;
   const share = partyShare(xp, here.length);
   for (const id of here) if (id !== net.myId) net.sendTo(id, { t: 'pxp', amount: share, what: c && c.def ? c.def.name : '' });
@@ -59757,7 +59888,9 @@ function partyWhyNot(id) {
   if (id === net.myId) return '';
   const me = partyHud.list.find((q) => q.id === net.myId), q = partyHud.list.find((o) => o.id === id);
   if (me && q) return q.online ? partyApart(me, q) : 'away';
-  const rp = net.remotes.get(id); return rp && rp.area === areaKey ? '' : 'map';   // peer to peer
+  // peer to peer: where they said they are. A page from before L104 doesn't tell its level, and shares as if it were near mine
+  const rp = net.remotes.get(id), at = rp && rp.buf.length && rp.buf[rp.buf.length - 1].s;
+  return !rp ? 'away' : !at ? 'map' : partyApart({ level: inv.level, area: areaKey, x: ctrl.pos.x, z: ctrl.pos.z }, { level: rp.level || inv.level, area: rp.area, x: at[0], z: at[2] });
 }
 const PARTY_WHY = { away: 'away', map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
 function partyList(leader, list) {
@@ -59785,6 +59918,15 @@ function partyList(leader, list) {
   });
   return list.map((q) => partyWhyNot(q.id)).join();   // the party window shows it too
 }
+
+/** peer to peer nobody tells us when a member walks off or gains a level: while the window is open, look once a second */
+let partyWas = '';
+function partyWindow() {
+  const p = !ONLINE && invUI.open && net && net.on && net.party.mine(), why = p ? p.members.map(partyWhyNot).join() : '';
+  if (p && why !== partyWas) invUI.render();
+  partyWas = why;
+}
+setInterval(partyWindow, 1000);
 
 // ---- the party in your inventory
 function partyHtml() {
@@ -61965,6 +62107,7 @@ net = new (ONLINE ? ServerNet : Net)({
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
+  level: () => inv.level,
   shields: () => shieldsUp(),   // F84: and our magic shield
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
@@ -63177,6 +63320,7 @@ const FPH = {
   bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0] },
   xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15] },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
+  arm: { fore: 1, upper: 1.5, reach: 1.2 },   // the forearm and the upper arm beside the hand, and how far on the arm runs past the edge of the picture
   elbow: { R: [0.4, -0.8, -0.3], L: [-0.44, -0.8, -0.3] },
 };
 const fpArms = { root: null, R: null, L: null, armR: null, armL: null, bob: new THREE.Vector3(), low: 1, jolt: 0, yaw: 0, sway: 0, paint: '', hid: [] };
@@ -63220,11 +63364,12 @@ function fpCutArm(worn, side) {
     const role = new Map(at.map((i, k) => [i, k])), binds = sk.boneInverses.map((q) => q.clone().invert());
     sets.push({ sk, role, binds, mesh, skin: !!m.userData.fullIndex });
   }
-  // where a sleeve goes all the way up, no skin above the elbow: it came through the cloth of an arm held out (the Ranger's, with a bow)
+  // where a sleeve goes all the way up, hardly any skin above the elbow: it came through the cloth of an arm held out (the Ranger's, with a bow)
   const N = 6, cloth = new Uint32Array(N), S0 = rest && Math.abs(rest.shoulder.x), E0 = rest && Math.abs(rest.elbow.x), far = (P, v) => Math.abs(P.getX(v));
   for (const { mesh, skin } of sets) if (!skin) for (const v of new Set(mesh.geometry.index.array)) { const i = Math.floor(((far(mesh.geometry.attributes.position, v) - S0) / (E0 - S0)) * N); if (i >= 0 && i < N) cloth[i]++; }
+  // (not cut off right at the elbow: in a wide sleeve you would see the ragged end)
   if (rest && cloth.slice(1).every((n) => n > 12)) for (const { mesh, skin } of sets) if (skin) {
-    const G = mesh.geometry, P = G.attributes.position, I = G.index.array, K = []; for (let t = 0; t < I.length; t += 3) if (far(P, I[t]) > E0 && far(P, I[t + 1]) > E0 && far(P, I[t + 2]) > E0) K.push(I[t], I[t + 1], I[t + 2]);
+    const G = mesh.geometry, P = G.attributes.position, I = G.index.array, K = [], end = E0 - (E0 - S0) * 0.6; for (let t = 0; t < I.length; t += 3) if (far(P, I[t]) > end && far(P, I[t + 1]) > end && far(P, I[t + 2]) > end) K.push(I[t], I[t + 1], I[t + 2]);
     G.setIndex(new THREE.BufferAttribute(new Uint32Array(K), 1));
   }
   g.userData = { rest, sets, side }; return rest ? g : null;
@@ -63236,14 +63381,17 @@ function fpPlaceArm(arm, grip, hq, off, elbow, s) {
   if (!arm) return; const { rest, sets } = arm.userData, H = new THREE.Matrix4();
   const wrist = grip.clone().sub(new THREE.Vector3(...off).multiplyScalar(s).applyQuaternion(hq));
   H.compose(wrist, hq, _fone.clone().multiplyScalar(s)).multiply(rest.hand.clone().invert());   // the rest pose to the picture, for the hand
-  const Q = new THREE.Quaternion().setFromRotationMatrix(H), a0 = rest.wrist.clone().sub(rest.elbow), fl = a0.length(); a0.normalize();
+  const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(H)), a0 = rest.wrist.clone().sub(rest.elbow), fl = a0.length(); a0.normalize();
   const d = wrist.clone().sub(elbow), far = d.length(); d.normalize();
   const qf = new THREE.Quaternion().setFromUnitVectors(a0.clone().applyQuaternion(Q), d).multiply(Q);
-  const about = (from, to, stretch) => { const M = new THREE.Matrix4().makeRotationFromQuaternion(qf), S = new THREE.Matrix4(), e = [a0.x, a0.y, a0.z], k = (r, c) => s * ((r === c ? 1 : 0) + (stretch - 1) * e[r] * e[c]);
+  // CM: "it looks nothing like the actual model's arms". The turn above was read from a matrix with the size still in it, which squashed every arm
+  // to a stick; and the upper arm was only pulled long. Now the arm has the character's own shape and grows a little wider on its way to you.
+  // thick: how much wider than the hand, long: how much longer than that
+  const about = (from, to, thick, long = 1) => { const M = new THREE.Matrix4().makeRotationFromQuaternion(qf), S = new THREE.Matrix4(), e = [a0.x, a0.y, a0.z], k = (r, c) => s * thick * ((r === c ? 1 : 0) + (long - 1) * e[r] * e[c]);
     S.set(k(0, 0), k(0, 1), k(0, 2), 0, k(1, 0), k(1, 1), k(1, 2), 0, k(2, 0), k(2, 1), k(2, 2), 0, 0, 0, 0, 1);
     return new THREE.Matrix4().makeTranslation(to.x, to.y, to.z).multiply(M).multiply(S).multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z)); };
-  const F = about(rest.wrist, wrist, 1), at = wrist.clone().addScaledVector(d, -fl * s), ul = rest.elbow.distanceTo(rest.shoulder);
-  const U = about(rest.elbow, at, Math.max(1, (far * 1.8 - fl * s) / (ul * s)));   // (F73: 1.8, or the ragged end of a sleeve shows)
+  const ul = rest.elbow.distanceTo(rest.shoulder), fw = FPH.arm.fore, at = wrist.clone().addScaledVector(d, -fl * s * fw), need = Math.max(1, (far * FPH.arm.reach - fl * s * fw) / (ul * s)), uw = Math.max(fw, Math.min(FPH.arm.upper, need));
+  const F = about(rest.wrist, wrist, fw), U = about(rest.elbow, at, uw, Math.max(1, need / uw));
   for (const { sk, role, binds } of sets) sk.bones.forEach((b, i) => { const k = role.get(i); b.matrixWorld.multiplyMatrices(k === 0 || k === undefined ? U : k === 1 ? F : H, binds[i]); });
 }
 // how a hand is turned that holds something: `z` runs from the little finger to the thumb (a handle), the fingers point away from the elbow
@@ -69073,7 +69221,9 @@ function hazardAt(P) {
       const Q = h.path;
       for (let k = 1; k < Q.length; k++) {
         const ax = Q[k - 1][0], az = Q[k - 1][2], vx = Q[k][0] - ax, vz = Q[k][2] - az, t = Math.max(0, Math.min(1, ((P.x - ax) * vx + (P.z - az) * vz) / (vx * vx + vz * vz || 1)));
-        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) < h.w / 2 && P.y < world.terrainHeight(P.x, P.z) + 0.6) return h;
+        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) >= h.w / 2) continue;
+        const g = world.terrainHeight(P.x, P.z);
+        if (P.y < g + 0.6 && P.y > g - 3) return h;   // F90: not in a cave below it
       }
       continue;
     }
