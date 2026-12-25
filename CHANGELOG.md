@@ -5,7 +5,7 @@
 - **Face tab in the Locker.** Eye shape and colour, eyelashes, eyebrows, nose, mouth, ears, facial hair and skin (freckles, scar and more), sliders for eye size, eye spacing, eyelash length, nose size and mouth width, and a Surprise me button. It is saved and sent to other players.
 - Costumes with a face of their own (panda, reaper, ninja, unicorn, Grumble) keep it.
 - Hair on people in town fits their heads now. It used to be too small and mostly inside.
-- Santa hats are twice as big, sit down on the head, and fold over in one soft piece (3: "santa hats need to be 2x bigger").
+- Santa hats are twice as big, sit down on the head, and fold over in one soft piece (3: "santa hats need to be 2x bigger"). People in town wear them too, December 18 to 25 ("only the week before and on christmas").
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Looked at headless in Chrome: every option group, five skin colours, hairstyles, costumes, a cop, a soldier, gang members, another player's model loading, the locker on a computer and a phone size, first person. Not tested: a real online match, a real phone, by hand.
 - Rollback revision: `63578ed`

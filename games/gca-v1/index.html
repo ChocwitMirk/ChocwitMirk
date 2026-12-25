@@ -15833,6 +15833,14 @@ function santaHat() {
   g.add(mesh(new THREE.SphereGeometry(0.032, 18, 14), M.fur, 0.182, 0.136, -0.041));
   return g;
 }
+// v1.0.139 (owner, on Santa hats for people in town: "yes but only the week before and on christmas"): 18 to 25 December, by the
+// player's own clock. They share one hat
+const townHats = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 18 && d.getDate() <= 25;
+let townSanta = null;
+function townHat() {
+  if (!townSanta) { townSanta = santaHat(); townSanta.name = 'gca-town-hat'; for (const k of ['red', 'fur']) mats()[k].userData.gcaShared = true; }
+  return townSanta.clone();
+}
 function witchHat() {
   const M = mats(), g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.012, 28), M.witch, 0, 0.006, 0));
@@ -15949,7 +15957,7 @@ function turkeyLook(r) {
 }
 
 
-return { HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
+return { townHats: townHats, townHat: townHat, HOLIDAY: HOLIDAY, HOLIDAY_NAMES: HOLIDAY_NAMES, GREETING: GREETING, holidayOn: holidayOn, thanksgivingDay: thanksgivingDay, getOverride: getOverride, setOverride: setOverride, wearHat: wearHat, dressCreature: dressCreature, turkeyLook: turkeyLook };
 })();
 
 // ===== app/view/rat-data.js
@@ -39321,8 +39329,16 @@ const gcaFace = (() => {
     const m = new THREE.Mesh(memo('cap', () => { const o = pack(); sheet(o, -180, 180, -36, 90, 3, (x, y, lon, lat) => -.007 + .024 * ss(-1, 8, lat - line(lon)) + .002 * Math.sin(lon * .7 + lat * .2), () => [1, 1, 1], (x, y, lon, lat) => lat - line(lon) > -4); return finishGeo(o); }), mat); m.name = 'gca-town-hair';
     toBone.decompose(m.position, m.quaternion, m.scale); bone.add(m); return true;
   }
+  // a hat made for radius .1, at twice the size, down where the head is as wide as its rim
+  function hat(model, h) {
+    const bone = model.getObjectByName('spine005'); if (!R || !bone) return;
+    const k = 2 / gcaBody.HEAD; let lat = 88; const wide = l => [0, 90, 180, 270].reduce((t, a) => t + radius(a - 180, l), 0) / 4 * Math.cos(l * D); while (lat > 20 && wide(lat) < .1 * k) lat--;
+    const y = [0, 90, 180, 270].reduce((m, a) => Math.max(m, at(a - 180, lat)[1]), 0), m = new THREE.Matrix4().makeTranslation(C[0], y, C[2]).premultiply(toBone).multiply(new THREE.Matrix4().makeScale(k, k, k));
+    m.decompose(h.position, h.quaternion, h.scale); bone.add(h);
+    model.traverse(o => { if (o.name === 'gca-top-tuft') o.visible = false; });
+  }
   function shut(model, on) { const g = find(model), l = g && g.children.find(o => o instanceof Lids); if (l) l.shut = on; }
-  return { OPTIONS, SLIDERS, EYE_COLORS, clean, random, townFace, tick, prep, add, dress, shut, cap, find, on, MOUTH };
+  return { OPTIONS, SLIDERS, EYE_COLORS, clean, random, townFace, tick, prep, add, dress, shut, cap, hat, find, on, MOUTH };
 })();
 window.gcaFace = gcaFace;
 window.gcaBody = gcaBody;   // the character classes are made in another scope
@@ -45853,13 +45869,13 @@ const cityPedestrians = (() => {
     const group=new THREE.Group(), mat=new THREE.MeshStandardMaterial({color,roughness:.95});group.name='gca-town-hair';
     const scale=height/1.72;
     if(!gcaFace.cap(head,mat))group.add(new THREE.Mesh(hairGeo,mat));   // v1.0.139: fitted to the head (it was too small and sat inside it)
-    const tuft=(x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(tuftGeo,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);group.add(o);};
+    const tuft=(x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(tuftGeo,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);group.add(o);return o;};
     if(style==='bob'||style==='long'||style==='pony'){
       tuft(0,-.10,-.135,.275,style==='long'?.34:.235,.21);
       if(style!=='pony'){tuft(-.235,-.09,-.015,.082,style==='long'?.30:.18,.13);tuft(.235,-.09,-.015,.082,style==='long'?.30:.18,.13);}
       else tuft(0,-.29,-.245,.115,.25,.13);
-    }else if(style==='swept'){tuft(.08,.20,.07,.22,.10,.20);}
-    else if(style==='curly'){for(let i=0;i<5;i++){const a=i*1.256;tuft(Math.cos(a)*.14,.22,Math.sin(a)*.14,.12,.12,.12);}}
+    }else if(style==='swept'){tuft(.08,.20,.07,.22,.10,.20).name='gca-top-tuft';}
+    else if(style==='curly'){for(let i=0;i<5;i++){const a=i*1.256;tuft(Math.cos(a)*.14,.22,Math.sin(a)*.14,.12,.12,.12).name='gca-top-tuft';}}
     group.position.set(0,height*.784,0);group.scale.set(scale*1.18,scale*1.27,scale*1.12);
     model.add(group);model.updateMatrixWorld(true);head.attach(group);
   }
@@ -45979,6 +45995,7 @@ const cityPedestrians = (() => {
     moodOf(person);   // v1.0.32
     let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}   // v1.0.63
     if(gang)model.traverse(o=>{if(o.name==='gca-town-hair')o.visible=false;});   // the crew hats sit close to the head
+    else if(HOL.townHats())gcaFace.hat(model,HOL.townHat());
     gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
