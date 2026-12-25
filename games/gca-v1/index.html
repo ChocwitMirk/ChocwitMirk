@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.140</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.141</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29250,12 +29250,23 @@ class Vehicles {
     if(strength>5)c.collisionAge=0;
   }
   _blocked(x, z, y, r) {
+    const ar = this.ctx.world.arena; if (ar && ar.over(x, z) && !ar.clear(x, z, r, y + .4, y + 1.6)) return true;   // v1.0.141: a match map's walls
     for (const b of this.ctx.world.near(x, z)) {
       if (b.max[1] < y + 0.35 || b.min[1] > y + 1.6) continue;
       const cx = Math.max(b.min[0], Math.min(x, b.max[0])), cz = Math.max(b.min[2], Math.min(z, b.max[2]));
       if (Math.hypot(x - cx, z - cz) < r) return true;
     }
     return false;
+  }
+  /** v1.0.141: how far circle k is into a match map's walls: { x, z: the way out, d: how far } or null. Slopes you can drive up don't count. */
+  _wall(arena, k, lo, hi, vx, vz) {
+    const T = arena.T; let D = 1e-4, X = 0, Z = 0;
+    arena.near(k.x, k.z, k.r, lo, hi, (dx, dz, d, o) => { if (k.r - d <= D) return;
+      const ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], wx = T[o + 6] - T[o], wy = T[o + 7] - T[o + 1], wz = T[o + 8] - T[o + 2];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const g = Math.hypot(nx, nz); if (Math.abs(ny) > g) return;
+      if (d > 1e-4) { D = k.r - d; X = dx / d; Z = dz / d; return; }
+      nx /= g; nz /= g; if (nx * vx + nz * vz > 0) { nx = -nx; nz = -nz; } D = k.r; X = nx; Z = nz; });
+    return X || Z ? { x: X, z: Z, d: D } : null;
   }
   /** two circles along the car's length */
   _circles(c, x = c.x, z = c.z, h = c.heading) {
@@ -29291,7 +29302,7 @@ class Vehicles {
       const tgt=ok&&wIn>.25?(c.motoKind==='dirt'?.7:.58)*Math.min(1,wIn*1.2)*(gas>.1?1:.55)+.045*Math.sin(c.whT*3.1)+.025*Math.sin(c.whT*7.3):0;
       const rate=tgt>(c.wh||0)?2.2+3*Math.max(0,gas):(ok&&wIn>.25?3:5.5);c.wh=Math.max(0,(c.wh||0)+(tgt-(c.wh||0))*(1-Math.exp(-rate*dt)));if(c.wh<.004)c.wh=0;}
     const L=Math.max(2.2,(c.len||4.4)*.6),a=L*.48,b=L*.52,hcg=fam==='bus'?1.1:fam==='utility'?.7:fam==='sport'?.38:.5,m=1300*heavy,I=m*a*b*1.15,G=9.8;
-    let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
+    let onRoad=true;try{onRoad=!!world.arena||!!cityTraffic.roadAt(c.x,c.z);}catch(_){}   // v1.0.141: full grip on a match map
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
     c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
@@ -29435,8 +29446,12 @@ class Vehicles {
     }
     // walls: push the car's circles out of the map's boxes; a real hit bounces it back a little
     let hit = false;
+    // v1.0.141: a match map's walls are triangles (GcaMapSolid), not boxes. A fast bike can't skip through a thin one either.
+    const arena = world.arena;
+    if (arena) { const mx = nx - c.x, mz = nz - c.z, md = Math.hypot(mx, mz); if (md > .3) { const h = arena.ray([c.x, c.y + .8, c.z], [mx / md, 0, mz / md], md + .1); if (h < md + .1) { const q = Math.max(0, h - .1) / md; nx = c.x + mx * q; nz = c.z + mz * q; } } }
     for (let pass = 0; pass < 2; pass++) {
       for (const k of this._circles(c, nx, nz, nh)) {
+        if (arena) { const w = this._wall(arena, k, c.y + .45, c.y + clamp(c._hgt || 1.6, 1.4, 3), c.vx, c.vz); if (w) { nx += w.x * w.d; nz += w.z * w.d; k.x += w.x * w.d; k.z += w.z * w.d; impact(w.x, w.z, null, k); hit = true; } }
         for (const b of world.near(k.x, k.z)) {
           if (b.max[1] < c.y + 0.4 || b.min[1] > c.y + 1.8) continue;
           const px = Math.max(b.min[0], Math.min(k.x, b.max[0])), pz = Math.max(b.min[2], Math.min(k.z, b.max[2]));
@@ -29469,15 +29484,16 @@ class Vehicles {
       }
     }
     c.speed=c.vx*Math.sin(nh)+c.vz*Math.cos(nh);
-    c.x = nx; c.z = nz; c.heading = wrap(nh);
+    const ox = c.x, oz = c.z; c.x = nx; c.z = nz; c.heading = wrap(nh);
     // ride the ground
     // v1.0.55 (owner: you should be able to ramp cars off things): the car keeps its upward speed, so off the top of a ramp or a crest it flies
     // v1.0.96 (owner: "if you drive on too slanted of a hill cars glitch through the ground"): the ground used to be looked for
     // only 1.2 m above the car and followed with a lag, so on a steep climb at speed the hill rose past that before the car
     // caught up; the car was then inside the hill and the ground under it was lost. Now it looks higher the faster you go,
     // never sinks into a rising slope, and the body tilts with the ground under its four corners.
-    const spd = Math.hypot(c.vx, c.vz), reach = 1.2 + Math.min(3, spd * dt * 3);
+    const spd = Math.hypot(c.vx, c.vz), reach = arena ? (c.air ? .5 : 1.2) : 1.2 + Math.min(3, spd * dt * 3);   // v1.0.141: under a match map's balconies the floor above is not the ground
     let g = world.surfaceAt(c.x, c.z, c.y + reach).h;
+    if (arena && !c.air && g > c.y + .6) { c.x = ox; c.z = oz; c.vx *= .3; c.vz *= .3; c.speed *= .3; g = world.surfaceAt(ox, oz, c.y + .6).h; }   // v1.0.141: a table is not a ramp
     const mon = c.vclass === 'monster' || fam === 'monster';
     // v1.0.104 (owner: "cars are still glitching through the map when driving up large slanted hills, the cars need to just drive up
     // the hills like in GTA 5"): a last safety net. A car that was on top of the ground last step and is now just under it (a
@@ -29487,13 +29503,13 @@ class Vehicles {
     if (c._aboveT && Number.isFinite(th) && th > c.y - .05 && th - c.y < 2.5 + spd * dt * 2 && !(g >= th)) g = th;
     if (mon && Number.isFinite(g)) for (const o of this.list) if (o.crushed && o !== c && Math.abs(o.y - c.y) < 2 && Math.hypot(o.x - c.x, o.z - c.z) < (o.len + c.len) * .4) g = Math.max(g, o.y + .45);   // v1.0.96: up and over a flattened car
     if (Number.isFinite(g) && !c.air) {
-      const fx = Math.sin(c.heading), fz = Math.cos(c.heading), hl = Math.max(.6, (c.len || 4) * .38), hw = Math.max(.3, (c.wid || 1.8) * .38), top = c.y + reach + hl;
+      const fx = Math.sin(c.heading), fz = Math.cos(c.heading), hl = Math.max(.6, (c.len || 4) * .38), hw = Math.max(.3, (c.wid || 1.8) * .38), top = c.y + (arena ? Math.min(2, .6 + hl * .8) : reach + hl);
       const at = (u, v) => { const s = world.surfaceAt(c.x + fx * u + fz * v, c.z + fz * u - fx * v, top).h; return Number.isFinite(s) && Math.abs(s - g) < hl * 1.5 ? s : g; };
       const gF = at(hl, 0), gB = at(-hl, 0), gL = c.moto ? g : at(0, hw), gR = c.moto ? g : at(0, -hw);
       c._slope = Math.atan2(gF - gB, hl * 2);   // v1.0.104: + = uphill ahead (for the pull of gravity below)
       const wantP = clamp(-Math.atan2(gF - gB, hl * 2), -.75, .75), wantR = clamp(Math.atan2(gL - gR, hw * 2), -.5, .5), k = 1 - Math.exp(-14 * dt);
       c.gP = (c.gP || 0) + (wantP - (c.gP || 0)) * k; c.gR = (c.gR || 0) + (wantR - (c.gR || 0)) * k;
-      g = Math.max(g, (gF + gB) / 2 - .05);   // on a crest or in a dip, sit on the line between the axles
+      g = Math.max(g, Math.min((gF + gB) / 2 - .05, arena ? c.y + .5 : Infinity));   // on a crest or in a dip, sit on the line between the axles
       // v1.0.104: gravity along the slope, like GTA: a car slows on a steep climb (and needs the throttle to get up) and runs
       // faster downhill. A car standing still with no throttle stays put (handbrake on).
       if (Math.abs(gas) > .05 || spd > 1) { const s = -Math.sin(c._slope) * G * dt; c.vx += fx * s; c.vz += fz * s; }
@@ -34141,7 +34157,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.140';   // v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))
+const VERSION = '1.0.141';   // v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -44141,7 +44157,12 @@ function regrowPlants() {
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
 function interaction() {
-  if (window.gcaBR && gcaBR.on) return gcaBR.canDrive ? vehicles.interaction(ctrl.pos) : null;   // v1.0.125 (owner: "you need to be able to drive the cars still in the battle royale mode")
+  // v1.0.141 (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before the game")
+  if (window.gcaBR && gcaBR.on) {
+    if (!gcaBR.canDrive) return null;
+    if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
+    return gcaWork.interaction() || vehicles.interaction(ctrl.pos) || gcaChopper.interaction() || gcaPlanes.interaction() || gcaIsland.interaction() || gcaBike.interaction();
+  }
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   { const hc = window.gcaChopper && gcaChopper.interaction(); if (hc) return hc; if (window.gcaChopper && gcaChopper.flying) return null; }   // v1.0.71: the police helicopter
   { const pl = window.gcaPlanes && gcaPlanes.interaction(); if (pl) return pl; if (window.gcaPlanes && gcaPlanes.flying) return null; }   // v1.0.72: planes
@@ -49253,6 +49274,7 @@ guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},figAnim:animate,
     get level(){return S.level;},state:S,cops,cruisers,T,CRIMES,
     setWanted(n){setLevel(n,'Debug');if(n>0){S.heat=Math.max(S.heat,HEAT[S.level]);S.seenT=now();S.search={x:ctrl.pos.x,z:ctrl.pos.z};if(n===1&&!S.fine){S.fine=100;S.fineWhy='Debug';}}return S.level;},
     spawnCop(d=14,state,soldier){return spawnCopNear(d,d+4,state||(S.level>0?'chase':'patrol'),soldier);},
+    cruiserModel:()=>{try{prepareCars();}catch(_){}return carTpls.find(m=>/citypack/.test(m.carId))||carTpls[0]||null;},   // v1.0.141
     spawnCruiser(d=40){return spawnCruiserNear(d,d+25);},
     clear:clearAll,prepareCars,carTpls,livery,addCruiser,set copShot(id){COP_SHOT=id;},get copShot(){return COP_SHOT;},
     debug(){return {enabled,failed,level:S.level,heat:+S.heat.toFixed(1),fine:S.fine,ticket:S.ticket&&{fine:S.ticket.fine,t:+S.ticket.t.toFixed(1)},helis:helis.map(h=>({army:h.army,leave:h.leave,d:+Math.hypot(h.x-ctrl.pos.x,h.z-ctrl.pos.z).toFixed(1),y:+(h.y-ctrl.pos.y).toFixed(1)})),darts:darts.length,seenAgo:+(now()-S.seenT).toFixed(1),evade:+S.evade.toFixed(1),loseAt:S.level?T.loseBase+T.losePerStar*S.level:0,
@@ -52538,6 +52560,7 @@ const gcaIsland=(()=>{
   function dry(){try{if(gcaSwim.on)gcaSwim.stop();}catch(_){}try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}}
   function startRide(r){
     if(!r.rented&&r.kind==='surf'&&window.gcaGear&&gcaGear.owns('surf'))r.rented=true;   // v1.0.50: your own board
+    if(gcaBR.on)r.rented=true;   // v1.0.141: nobody pays in a match
     if(!r.rented){if(!inv.spendGold(RIDE[r.kind].cost)){hud.toast('The '+RIDE[r.kind].name+' is $'+RIDE[r.kind].cost+'.',1.6);return;}r.rented=true;}
     dry();
     I.ride={r,speed:0,vy:0,air:false,airT:0,spin:0,waveT:0,beached:0,pts:0};
@@ -52877,7 +52900,8 @@ const gcaIsland=(()=>{
     if(!I.builtFor||I.builtFor!==world||vehicles.driving||health.dead)return null;
     const P=ctrl.pos;let best=null,bd=4.2;
     for(const r of [...I.ski,...I.surf,...I.boat]){const d=Math.hypot(P.x-r.x,P.z-r.z);if(d<bd&&Math.abs(P.y-r.y)<3){bd=d;best=r;}}
-    if(best)return {label:best.rented?'Ride the '+RIDE[best.kind].name:'Rent the '+RIDE[best.kind].name+' ($'+RIDE[best.kind].cost+')',run:()=>startRide(best)};
+    if(best)return {label:best.rented||gcaBR.on?'Ride the '+RIDE[best.kind].name:'Rent the '+RIDE[best.kind].name+' ($'+RIDE[best.kind].cost+')',run:()=>startRide(best)};
+    if(gcaBR.on)return null;
     if(I.wsSpot&&Math.hypot(P.x-I.wsSpot.x,P.z-I.wsSpot.z)<2.2&&Math.abs(P.y-I.wsSpot.y)<1.5)return {label:'Go water skiing ($20 a run)',run:startTow};
     if(I.rack&&Math.hypot(P.x-I.rack.x,P.z-I.rack.z)<2)return {label:'Read the rack',run:()=>hud.toast('Surfboards rent at the end of the dock. Catch a swell and ride it in!',2.4)};
     return null;
@@ -53059,6 +53083,7 @@ const gcaNet=(()=>{
     const o={},d=vehicles.driving;
     if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];}
     try{if(gcaSkate.on)o.sk=1;}catch(_){}
+    try{const H=gcaChopper.H,p=gcaPlanes.P.cur;if(H.flying)o.hc=[H.x,H.y,H.z,H.yaw,H.pitch,H.roll].map(r2);else if(p)o.pl=[gcaPlanes.P.list.indexOf(p),...[p.x,p.y,p.z,p.yaw,p.pitch,p.roll].map(r2)];}catch(_){}   // v1.0.141
     try{if(gcaBike.on)o.bk=gcaBike.colour();}catch(_){}
     try{if(gcaIsland.riding){const R=gcaIsland.I.ride,T=gcaIsland.I.tow;o.rd=[{ski:1,surf:2,boat:3,wski:4}[R.r.kind]||1,r2(R.r.x),r2(R.r.y),r2(R.r.z),r2(R.r.yaw)];if(T)o.rd.push(r2(T.bx),r2(T.bz),r2(T.byaw));}}catch(_){}
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
@@ -53090,7 +53115,8 @@ const gcaNet=(()=>{
     if(!here||!m||t-(rp.gxT||0)>3)return;
     if(m.jk){try{gcaJunk.netApply(m.jk,t);}catch(e){console.warn('GCA net crane:',e);}}   // v1.0.88
     if(m.golf){const P=g.golf.position,[x,y,z]=m.golf;g.golf.visible=true;if(P.distanceTo(new THREE.Vector3(x,y,z))>25)P.set(x,y+.09,z);else{P.x+=(x-P.x)*k;P.y+=(y+.09-P.y)*k;P.z+=(z-P.z)*k;}}
-    if(m.car&&m.cp){const c=carByKey(m.car);
+    if(m.hc||m.pl){try{if(m.hc)gcaChopper.net(m.hc,t);else gcaPlanes.net(m.pl,t);}catch(_){}R.visible=false;return;}   // v1.0.141
+    if(m.car&&m.cp){const c=carByKey(m.car);if(!c)gcaRides.want(m.car);
       if(c&&c!==vehicles.driving){const [x,y,z,h,sp]=m.cp,fresh=!c.netT||t-c.netT>1;
         c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
         try{vehicles._place(c);}catch(_){}R.visible=false;return;}}
@@ -53119,7 +53145,7 @@ const gcaNet=(()=>{
       b.onclick=e=>{e.stopPropagation();try{menu.tab='multi';menu.show(true);}catch(_){}};document.body.append(b);}
     const n=net&&net.on?net.remotes.size+1:0,txt=n?'👥'+n:'👥';if(b.textContent!==txt){b.textContent=txt;b.style.fontSize=n?'13px':'17px';}
     b.hidden=!hud.started||!!vehicles.driving;}
-  return {mine,show,drop,event,onEvent,carByKey,tick(){try{button();}catch(_){}}};
+  return {mine,show,drop,event,onEvent,carByKey,recar(){carMap=null;},tick(){try{button();}catch(_){}}};
 })();
 window.gcaNet=gcaNet;
 // ===== GCA V1 1.0.47 (owner: "bikes"): a BMX bike you can pull out anywhere, like the skateboard. Shift+Y or the 🚲 button
@@ -53148,6 +53174,7 @@ const gcaBike=(()=>{
   }
   function blocked(){
     if(vehicles.driving)return 'Get out of the car first';if(health.dead)return 'Not right now';
+    if(gcaBR.on&&!gcaBR.canDrive)return gcaBR.S.cfg.veh?'Not right now':'Vehicles are off in this match';   // v1.0.141
     if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No bikes in jail';if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
     if(state.flying)return 'Land first';if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaTown&&gcaTown.inClub)return 'Not in the club';if(window.gcaBank&&gcaBank.inside)return 'Not in the bank';
@@ -53161,7 +53188,8 @@ const gcaBike=(()=>{
     if(!a||B.on){if(PK.g)PK.g.visible=false;return;}
     const ci=(settings.data.gcaBikeCol|0)%COLS.length;if(!PK.g||PK.g.userData.ci!==ci){if(PK.g)PK.g.removeFromParent();PK.g=mk(ci).g;PK.g.userData.ci=ci;scene.add(PK.g);}
     PK.g.visible=true;PK.g.position.set(a.x,a.y,a.z);PK.g.rotation.set(0,a.yaw,.13);}
-  function park(x,y,z,yaw){PK.at={x,y,z,yaw};PK.for=world;settings.data.gcaBikeAt=PK.at;try{settings.save();}catch(_){}showParked();}
+  function park(x,y,z,yaw){PK.at={x,y,z,yaw};PK.for=world;if(!gcaBR.on){settings.data.gcaBikeAt=PK.at;try{settings.save();}catch(_){}}showParked();}
+  function lend(on){if(on){PK.for=world;PK.at=null;}else PK.for=null;}   // v1.0.141
   const nearBike=()=>{const a=parkedAt();return a&&Math.hypot(ctrl.pos.x-a.x,ctrl.pos.z-a.z)<2.6&&Math.abs(ctrl.pos.y-a.y)<1.6;};
   function interaction(){
     if(vehicles.driving||health.dead)return null;
@@ -53216,7 +53244,7 @@ const gcaBike=(()=>{
   function button(){if(document.getElementById('gca-bike-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-bike-btn';b.textContent='🚲';b.title='Bike (Shift+Y) · right-click: change colour';
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 144px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();recolor();};document.body.append(b);}
-  return {interaction,park,parkedAt,toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
+  return {interaction,lend,park,parkedAt,toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
 })();
 window.gcaBike=gcaBike;
 // ===== GCA V1 1.0.48 (owner: "street racing"): checkered start pads on the road. Drive onto one in any car and stop:
@@ -54865,6 +54893,7 @@ const gcaChopper=(()=>{
   function place(){if(!H.M)return;H.M.g.position.set(H.x,H.y+SKID,H.z);H.M.g.rotation.set(H.pitch,H.yaw,H.roll,'YXZ');}
   // ---------- getting in and out ----------
   function interaction(){
+    if(!H.flying&&H.netT)return null;   // v1.0.141: a friend is flying it
     if(H.flying)return {label:H.ground?'Get out of the helicopter':'Jump out of the helicopter',run:()=>exit(false)};
     if(!H.M||H.wreckT>0||vehicles.driving||health.dead)return null;
     const d=Math.hypot(ctrl.pos.x-H.x,ctrl.pos.z-H.z);if(d>4.2||Math.abs(ctrl.pos.y-H.y)>2.2)return null;
@@ -54904,6 +54933,8 @@ const gcaChopper=(()=>{
       if(d<1e-4){ddx=-H.vx;ddz=-H.vz;d=Math.hypot(ddx,ddz)||1;}
       if(hs>15){crash('Smashed into a building');return;}
       nx+=ddx/d*(1.8-Math.min(d,1.8));nz+=ddz/d*(1.8-Math.min(d,1.8));const nd=(H.vx*ddx+H.vz*ddz)/d;if(nd<0){H.vx-=nd*ddx/d*1.3;H.vz-=nd*ddz/d*1.3;}}
+    if(world.arena){let D=0,X=0,Z=0;world.arena.near(nx,nz,1.8,ny+.45,ny+2.6,(dx,dz,d)=>{if(1.8-d>D){D=1.8-d;if(d>1e-4){X=dx/d;Z=dz/d;}else{const v=hs||1;X=-H.vx/v;Z=-H.vz/v;}}});   // v1.0.141
+      if(D>0){if(hs>15){crash('Smashed into a building');return;}nx+=X*D;nz+=Z*D;const nd=H.vx*X+H.vz*Z;if(nd<0){H.vx-=nd*X*1.3;H.vz-=nd*Z*1.3;}}}
     // the ground, a roof or a road under the skids
     const g=world.surfaceAt(nx,nz,ny+1.2).h;
     if(Number.isFinite(g)&&ny<=g){
@@ -54940,6 +54971,7 @@ const gcaChopper=(()=>{
       if(health.dead||vehicles.driving){exit(true);}
       else{if(hero.root)hero.root.visible=false;rig.distTarget=13+Math.min(6,Math.hypot(H.vx,H.vz)*.15);
         const sp=Math.hypot(H.vx,H.vz);if(sp>8)rig.yaw+=wrap(H.yaw-rig.yaw)*(1-Math.exp(-1.1*dt));}}
+    else if(H.netT)H.rotor=1;
     else if(!H.ground&&H.wreckT<=0){   // left in the air (you jumped): it drops
       H.vy-=12*dt;H.y+=H.vy*dt;H.rotor=Math.max(0,H.rotor-dt*.3);const g=world.surfaceAt(H.x,H.z,H.y+1.2).h;
       if(Number.isFinite(g)&&H.y<=g){H.y=g;if(H.vy<-9)crash('The helicopter crashed');else{H.ground=true;H.vy=0;}}place();}
@@ -54947,13 +54979,17 @@ const gcaChopper=(()=>{
     // rotor
     H.M.rotor.rotation.y+=H.rotor*dt*32;H.M.tail.rotation.x+=H.rotor*dt*45;
     if(H.M.red){const lit=H.rotor>.2,ph=Math.floor(performance.now()/350)%2;H.M.red.material.color.setHex(lit&&ph===0?0xff2222:0x550000);H.M.blue.material.color.setHex(lit&&ph===1?0x2a55ff:0x000a55);}
+    if(H.netT){if(performance.now()/1000-H.netT>1.5){H.netT=0;H.ground=false;H.vy=0;}else return;}
     // a wreck, or one left far from you, goes home after a while
     const home=H.home;if(!H.flying&&home){
-      if(H.wreckT>0){H.wreckT-=dt;if(H.wreckT<=0&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>40)park();else if(H.wreckT<=0)H.wreckT=5;}
+      if(H.wreckT>0){H.wreckT-=dt;if(H.wreckT<=0&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>(H.own?8:40))park();else if(H.wreckT<=0)H.wreckT=5;}
       else if(Math.hypot(H.x-home.x,H.z-home.z)>2||Math.abs(H.y-home.y)>1){const far=Math.hypot(ctrl.pos.x-H.x,ctrl.pos.z-H.z)>120&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>60;
         H.awayT=far?H.awayT+dt:0;if(H.awayT>60)park();}}
   }
-  return {tick,step,interaction,enter,exit,crash,H,get flying(){return H.flying;},get home(){return H.home;},bail(){exit(true);}};
+  // v1.0.141: a match has it parked at p (null: back on the police station)
+  function lend(p){if(H.flying)exit(true);H.netT=0;if(p){if(!H.M)return;if(!H.own)H.own=H.home;H.home={...p};park();}else if(H.own){H.home=H.own;H.own=null;park();}}
+  function net(a,t){if(!H.M||H.flying)return;[H.x,H.y,H.z,H.yaw,H.pitch,H.roll]=a;H.vx=H.vy=H.vz=0;H.ground=true;H.netT=t;H.M.g.visible=true;place();}
+  return {tick,step,interaction,enter,exit,crash,lend,net,H,get flying(){return H.flying;},get home(){return H.home;},bail(){exit(true);}};
 })();
 window.gcaChopper=gcaChopper;
 
@@ -55044,7 +55080,7 @@ const gcaPlanes=(()=>{
   function interaction(){
     const c=P.cur;if(c)return c.ground&&c.speed<3?{label:'Get out of the '+c.T.name,run:()=>exit(false)}:{label:'Bail out',run:()=>exit(false)};
     if(!P.built||vehicles.driving||health.dead||(window.gcaChopper&&gcaChopper.flying))return null;
-    for(const p of P.list){if(p.wreckT>0||!p.ground)continue;const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d>4.6||Math.abs(ctrl.pos.y-p.y)>2.5)continue;
+    for(const p of P.list){if(p.wreckT>0||!p.ground||p.netT)continue;const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d>4.6||Math.abs(ctrl.pos.y-p.y)>2.5)continue;
       return {label:(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3?'Steal the ':'Fly the ')+p.T.name+(p.T.jet?' jet':' plane'),run:()=>enter(p)};}
     return null;}
   function enter(p){
@@ -55154,13 +55190,15 @@ const gcaPlanes=(()=>{
       if(p.M.prop)p.M.prop.rotation.z+=(p.flying||p.thr>0?6+p.thr*50:0)*dt;
       if(p.M.glow)p.M.glow.material.opacity=p.flying?.25+p.thr*.6:0;
       if(p.M.fire)jetFire(p,dt);
+      if(p.netT){if(performance.now()/1000-p.netT>1.5){p.netT=0;p.flying=false;p.ground=false;p.speed=p.T.stall;}else continue;}   // v1.0.141: a friend is flying it
       if(p!==c&&!p.ground&&p.wreckT<=0){sim(p,{},Math.min(dt,.05),false);}   // left in the air: it glides down
       if(p===c)continue;
       if(p.wreckT>0){p.wreckT-=dt;if(p.wreckT<=0){if(Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>60)park(p);else p.wreckT=5;}}
       else if(p.ground&&Math.hypot(p.x-p.home.x,p.z-p.home.z)>3){const far=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z)>150&&Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>80;
         p.awayT=far?p.awayT+dt:0;if(p.awayT>60)park(p);}}
   }
-  return {tick,step,interaction,enter,exit,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
+  function net(a,t){const p=P.list[a[0]];if(!p||p===P.cur)return;[,p.x,p.y,p.z,p.yaw,p.pitch,p.roll]=a;p.gam=p.pitch;p.flying=true;p.ground=true;p.thr=.8;p.wreckT=0;p.netT=t;place(p);}   // v1.0.141
+  return {tick,step,interaction,enter,exit,net,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
     spots(){return P.list.map(p=>({n:p.T.name,x:p.home.x,z:p.home.z}));}};
 })();
 window.gcaPlanes=gcaPlanes;
@@ -55310,8 +55348,9 @@ const gcaMoto=(()=>{
     c.heading=o.yaw;c.speed=0;c.moto=o.P;c.motoKind=o.family;c._hgt=1.2;c.lean=0;vehicles._place(c);
     try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
     B.list.push({k:null,c,home:{x:o.x,z:o.z},gone:0,ext:true});return c;}
+  function make(k,x,y,z,yaw){const K=KINDS[k],P=K.mk();return addBike({obj:P.g,P,x,y,z,yaw,name:K.name,family:K.family,len:K.len,wid:K.wid,carId:K.carId});}   // v1.0.141
   function dropBike(c){const i=B.list.findIndex(e=>e.c===c);if(i>=0)B.list.splice(i,1);}
-  return {tick,pose,places,addBike,dropBike,B,KINDS,get riding(){return !!riding();}};
+  return {tick,pose,places,make,addBike,dropBike,B,KINDS,get riding(){return !!riding();}};
 })();
 window.gcaMoto=gcaMoto;
 
@@ -55410,21 +55449,20 @@ const gcaMeshy=(()=>{
       const q=W(u,0),ln=new THREE.Mesh(new THREE.PlaneGeometry(.12,L.hz*1.4),line);ln.rotation.set(-Math.PI/2,0,face);ln.position.set(q.x,o.y+.05,q.z);o.g.add(ln);}
     S.lots[key]=o;return o;}
   // ---------- the vehicles ----------
-  function spawn(o,s){
-    if(s.loading)return;s.loading=true;const k=s.k;
-    model(k.f,k.len).then(M=>{s.loading=false;if(!M)return;
-      const y0=world.surfaceAt(s.x,s.z,o.y+2).h,y=Number.isFinite(y0)?y0:o.y;
+  // v1.0.141: one of them standing somewhere (a promise of the car, null when its model can't be loaded)
+  function make(k,x,y,z,yaw){return model(k.f,k.len).then(M=>{if(!M)return null;
       if(k.bike){
         const g=new THREE.Group(),Lg=new THREE.Group();g.add(Lg);Lg.add(M.obj.clone(true));
         const P={g,L:Lg,wheels:[],R:.34,seat:new THREE.Vector3(0,k.bike.seat[0],k.bike.seat[1]),bars:new THREE.Vector3(0,k.bike.bars[0],k.bike.bars[1]),kick:.1,rearZ:-k.len*.34};
-        s.veh=gcaMoto.addBike({obj:g,P,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:Math.max(2,M.len),wid:Math.max(.85,Math.min(1.1,M.wid)),carId:'gca-meshy-'+k.f});
-      }else{
-        const obj=M.obj.clone(true);areaGroup.add(obj);
-        const c=vehicles.add({obj,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:M.len,wid:M.wid,axisYaw:0,carId:'gca-meshy-'+k.f,ambient:false,traffic:false,noTraffic:true,path:null});
-        c.heading=o.face;c.speed=0;c._hgt=M.h;c.meshy=k.f;c.meshyM=M;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
-        try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
-        s.veh=c;}
-      s.gone=0;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
+        return gcaMoto.addBike({obj:g,P,x,y,z,yaw,name:k.name,family:k.family,len:Math.max(2,M.len),wid:Math.max(.85,Math.min(1.1,M.wid)),carId:'gca-meshy-'+k.f});}
+      const obj=M.obj.clone(true);areaGroup.add(obj);
+      const c=vehicles.add({obj,x,y,z,yaw,name:k.name,family:k.family,len:M.len,wid:M.wid,axisYaw:0,carId:'gca-meshy-'+k.f,ambient:false,traffic:false,noTraffic:true,path:null});
+      c.heading=yaw;c.speed=0;c._hgt=M.h;c.meshy=k.f;c.meshyM=M;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
+      try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
+      return c;});}
+  function spawn(o,s){
+    if(s.loading)return;s.loading=true;const y=world.surfaceAt(s.x,s.z,o.y+2).h;
+    make(s.k,s.x,Number.isFinite(y)?y:o.y,s.z,o.face).then(c=>{s.loading=false;s.gone=0;if(c)s.veh=c;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
   // ---------- v1.0.89 (owner: "i want it to shoot missiles like the halo 3 tank"): the battle tank's cannon ----------
   // Click / RT / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
   // the barrel and flies straight, with a smoke trail). It blows up on the first thing it meets: the ground, a building, a car,
@@ -55432,7 +55470,8 @@ const gcaMeshy=(()=>{
   const TK={reload:0,told:false,held:false,R:7,DMG:240,RANGE:240,SPEED:70};
   const _d=new THREE.Vector3(),_m=new THREE.Vector3();
   function shellPath(from,dir){
-    let max=TK.RANGE;try{const h=window.gcaCars&&gcaCars.rayCars(from,dir,max);if(h)max=from.distanceTo(h.point);}catch(_){}
+    let max=TK.RANGE;if(world.arena)max=Math.max(.5,world.arena.ray(from.toArray(),dir.toArray(),max)-.15);   // v1.0.141: a match map's walls stop a shell
+    try{const h=window.gcaCars&&gcaCars.rayCars(from,dir,max);if(h)max=from.distanceTo(h.point);}catch(_){}
     const people=[...((typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[]),...(gcaBR.on?gcaBR.targets():[])],wl=world.waterLevel??-1e9;
     for(let t=1;t<=max;t+=.8){const x=from.x+dir.x*t,y=from.y+dir.y*t,z=from.z+dir.z*t;
       const g=world.surfaceAt(x,z,y+.4).h;if(Number.isFinite(g)&&y<=g+.05)return new THREE.Vector3(x,Math.max(y,g+.1),z);
@@ -55548,7 +55587,7 @@ const gcaMeshy=(()=>{
         if(s.gone>45&&far&&vehicles.driving!==c){try{if(c.moto)gcaMoto.dropBike(c);if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}s.veh=null;}}}
   }
   function places(){return Object.values(S.lots).map(o=>({n:o.L.sign==='NEON MOTORS'?'Neon Motors (cars and bikes)':'Big Wheels (monster trucks, tank)',x:o.x,z:o.z}));}
-  return {tick,places,model,S,LOTS,TK,CM,statue,fireTank(){const c=vehicles.driving;if(c&&c.meshy==='tank')fire(c);}};
+  return {tick,places,model,make,RATIO,S,LOTS,TK,CM,statue,fireTank(){const c=vehicles.driving;if(c&&c.meshy==='tank')fire(c);}};
 })();
 window.gcaMeshy=gcaMeshy;
 
@@ -56268,7 +56307,7 @@ const gcaWork=(()=>{
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     helpTick();
     for(const e of W.list){const c=e.c;
-      if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
+      if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&!e.ext&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
       e.gone=0;
       if(c.workKind==='dozer'){if(vehicles.driving===c)bladeTick(c,dt);else{const tgt=c.bladeUp?1:0;c.bladeAnim=(c.bladeAnim||0)+(tgt-(c.bladeAnim||0))*Math.min(1,dt*4);c.work.blade.position.y=.7+c.bladeAnim*.9;}}
       else if(c.workKind==='digger'){const tp=armPose(c,dt);if(vehicles.driving===c&&dt>0)bucketHits(c,tp);else if(c.arm)c.arm.slam=null;}
@@ -56291,7 +56330,10 @@ const gcaWork=(()=>{
       const t=ladderTop(c);if(Math.hypot(P.x-t.x,P.z-t.z)<3.2&&Math.abs(P.y-t.y)<2.5)return {label:'Climb down the ladder',run:()=>startClimb(c,true)};}
     return null;}
   function places(){const out=[];if(W.yard)out.push({n:'Public Works (bulldozer, excavator, forklift)',x:W.yard.lot.x,z:W.yard.lot.z});if(W.station)out.push({n:'Fire station',x:W.station.lot.x,z:W.station.lot.z});return out;}
-  return {tick,interaction,armStep,bucket,smash,climbStep,places,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
+  // v1.0.141: one more of them somewhere, for a match (gcaRides takes it away again)
+  function make(k,x,y,z,yaw){const e=spawn({k,p:{x,z},yaw});e.ext=true;e.c.y=y;vehicles._place(e.c);W.list.push(e);return e.c;}
+  function drop(c){const i=W.list.findIndex(e=>e.c===c);if(i>=0)W.list.splice(i,1);if(c.forkHeld)c.forkHeld.workHeld=false;if(c.arm&&c.arm.held)c.arm.held.workHeld=false;if(W.climb)W.climb=null;}
+  return {tick,interaction,armStep,bucket,smash,climbStep,places,make,drop,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
     get drops(){return drops.length;},get spraying(){const c=vehicles.driving;return !!(c&&c.workKind==='fire');},_collapse:e=>collapse(e),_tag:tagBuildings};
 })();
 window.gcaWork=gcaWork;
@@ -56459,7 +56501,7 @@ const gcaUnstick=(()=>{
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
     const P=ctrl.pos;
     for(const c of [...vehicles.list]){
-      if(c===vehicles.driving||c.work||c.workHeld||c.junkHeld||c.craneTruck||c.moto||c.netT)continue;
+      if(c===vehicles.driving||c.match||c.work||c.workHeld||c.junkHeld||c.craneTruck||c.moto||c.netT)continue;
       if(Math.abs(c.speed||0)>1||Math.hypot(c.vx||0,c.vz||0)>1)continue;
       if(Math.hypot(c.x-P.x,c.z-P.z)>260||!c.obj||!Number.isFinite(c.y))continue;
       const b=inside(c,c.x,c.z,c.y,true);if(!b)continue;
@@ -56525,7 +56567,7 @@ const gcaCitySweep=(()=>{
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
     const P=ctrl.pos;
     for(const c of vehicles.list){
-      if(c===vehicles.driving||c.ambient||c.moto||c.work||c.craneTruck||c.netT)continue;
+      if(c===vehicles.driving||c.match||c.ambient||c.moto||c.work||c.craneTruck||c.netT)continue;
       if(Math.hypot(c.x-P.x,c.z-P.z)>180||!c.obj)continue;
       if(Math.abs(c.speed||0)>.4)continue;
       seat(c);
@@ -58987,6 +59029,113 @@ const gcaArena = (() => {
   return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && GCA_MAPS[S.id].indoor); }, get S() { return S; } };
 })();
 window.gcaArena = gcaArena;
+// ===================== v1.0.141: the vehicles of a match =====================
+// (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before
+// the game"): every match, in every mode and on every map, has the whole fleet parked around it: the neon sports cars, the motorbikes, the
+// monster trucks, the tank, the cement mixer, the pickups, the bulldozer, excavator, forklift and fire truck, city cars, a police car and the
+// police helicopter. Each one needs a clear bay with a way out, so a small or indoor map gets the ones that fit (bikes in the Backrooms).
+//  · plan: the host picks the places and sends them with the start of the match, so everyone has the same cars under the same names (mv0, mv1...).
+//  · A car is only built once you are near its place, or when somebody drives it. Wrecks and cars in the sea are back in their bay after a while.
+const gcaRides = (() => {
+  const M = { list: [], told: false, heli: null }, now = () => performance.now() / 1000;
+  const parts = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
+  const meshy = f => { for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) if (k.f === f) return k; return null; };
+  const civil = () => { const m = new Map(); for (const c of vehicles.list) if (!c.ambient && !c.noTraffic && !c.wrecked && !c.crushed && c.carId && !m.has(c.carId)) m.set(c.carId, c); return m; };
+  function fleet() {   // [kind, length, width, height] of everything there is to drive
+    const out = [];
+    for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) out.push(['m:' + k.f, k.len, k.bike ? 1 : k.len * (gcaMeshy.RATIO[k.f] || .6), k.bike ? 1.6 : k.vclass ? 3.2 : 2]);
+    out.push(['b:moto', 2.2, 1, 1.6], ['b:dirt', 2.2, 1, 1.6], ['w:dozer', 5.6, 3.3, 3.6], ['w:digger', 9.5, 2.9, 3.6], ['w:fork', 5, 1.5, 2.7], ['w:fire', 8.7, 2.7, 3.6]);
+    const C = [...civil().values()].sort(() => Math.random() - .5), seen = {};
+    for (const c of C) { const f = c.family || 'sedan'; if ((seen[f] = (seen[f] || 0) + 1) <= (f === 'sedan' ? 2 : 1)) out.push(['c:' + c.carId, c.len, c.wid, 2]); }
+    gcaPolice.cruiserModel(); out.push(['p:', 5, 2.2, 2]);
+    return out;
+  }
+  // is there room at (x, z) for something this big, with a way to drive off? The height it stands at, or null
+  function fits(x, z, y0, yaw, L, W, H) {
+    const A = gcaArena.on ? world.arena : null, s = Math.sin(yaw), k = Math.cos(yaw), P = (u, v) => [x + s * u + k * v, z + k * u - s * v], wl = (world.waterLevel || 0) + .3;
+    const floor = (u, v, up) => { const [a, b] = P(u, v), f = world.surfaceAt(a, b, y0 + up); return Number.isFinite(f.h) && f.h > wl ? f.h : null; };
+    const clear = (u, v, r) => { const [a, b] = P(u, v); if (A) return A.clear(a, b, r, y0 + .4, y0 + H); return !vehicles._blocked(a, b, y0, r) && world.raycast([a, y0 + .6, b], [0, 1, 0], 40) > 39; };
+    const y = floor(0, 0, .6); if (y === null || Math.abs(y - y0) > .3) return null;
+    const hl = L / 2 + .3, hw = W / 2 + .1, n = Math.max(1, Math.ceil(L / Math.max(1, W)));
+    for (const u of [-hl, -hl / 2, hl / 2, hl]) for (const v of [-hw, hw]) { const h = floor(u, v, .9); if (h === null || Math.abs(h - y) > .3) return null; }
+    for (let i = 0; i <= n; i++) if (!clear((i / n * 2 - 1) * Math.max(0, L / 2 - W / 2 + .1), 0, W / 2 + .25)) return null;
+    if (![1, -1].some(q => clear(0, q * (W / 2 + .75), .4) && floor(0, q * (W / 2 + .75), .6) !== null)) return null;   // a side to get in from
+    if (![1, -1].some(q => { let p = y; for (let d = 1.2; d <= 7.2; d += 1.5) { const u = q * (L / 2 + d), h = floor(u, 0, 1.4); if (h === null || Math.abs(h - p) > .7 || !clear(u, 0, W / 2 + .1)) return false; p = h; } return true; })) return null;
+    return y;
+  }
+  function plan(C, Z, loot) {
+    const own = gcaArena.on, inn = gcaArena.indoor, out = [], used = [], island = C.mode === 'br' && !own, wl = (world.waterLevel || 0) + .5;
+    const F = fleet().filter(k => !inn || k[1] < 6 && k[2] < 1.6).sort((a, b) => b[1] * b[2] - a[1] * a[2]);
+    if (!inn && !island && gcaChopper.H.M) F.unshift(['h:', 6.5, 5, 4]);   // on the whole island it stands on the police station's roof
+    const R = Z.r * .92, spots = own ? gcaArena.S.spots.map(s => [gcaArena.S.X + s[0] / 100, gcaArena.S.Y + s[1] / 100, gcaArena.S.Z + s[2] / 100, s[3]]).filter(s => inn || s[3]) : [], t0 = performance.now();
+    const cars = own ? [] : vehicles.list.filter(c => !c.match && !c.ambient && Math.hypot(c.x - Z.x, c.z - Z.z) < Z.r + 10);
+    for (const [kind, L, W, H] of F) {
+      if (performance.now() - t0 > 1500) break;   // never hold up the match
+      for (let t = 0; t < (own ? 160 : 90); t++) {
+        let x, y, z;
+        if (own) { const s = spots[Math.floor(Math.random() * spots.length)]; x = s[0] + (Math.random() - .5) * 5; z = s[2] + (Math.random() - .5) * 5; y = s[1]; }
+        else { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R; x = Z.x + Math.sin(a) * d; z = Z.z + Math.cos(a) * d; }
+        if (Math.hypot(x - Z.x, z - Z.z) + L / 2 > Z.r - 1 || used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + L / 2 + 2) || cars.some(c => Math.hypot(c.x - x, c.z - z) < c.len / 2 + L / 2 + 1.5)) continue;
+        if (loot.some(q => Math.hypot(q[2] - x, q[4] - z) < L / 2 + .8)) continue;
+        if (!own) { y = cityPedestrians.safe(x, z); if (y === null || y < wl) continue; }
+        const y0 = own ? world.surfaceAt(x, z, y + .6).h : y; if (!Number.isFinite(y0) || Math.abs(y0 - y) > .6) continue;
+        const a = Math.random() * Math.PI * 2; let h = null, yaw = 0; for (let q = 0; q < 6 && h === null; q++) { yaw = a + q * Math.PI / 6; h = fits(x, z, y0, yaw, L, W, H); }
+        if (h === null) continue;
+        used.push([x, z, L / 2]); out.push([kind, +x.toFixed(2), +h.toFixed(2), +z.toFixed(2), +yaw.toFixed(2)]); break;
+      }
+    }
+    return out;
+  }
+  function set(list) {
+    end(); M.told = false; const N = v => Number.isFinite(+v) ? +v : 0;
+    for (const p of Array.isArray(list) ? list.slice(0, 60) : []) {
+      const [kind, x, y, z, yaw] = [String(p[0]), ...p.slice(1, 5).map(N)];
+      if (kind === 'h:') { M.heli = [kind, x, y, z, yaw]; gcaChopper.lend({ x, y, z, yaw }); continue; }
+      M.list.push({ kind, x, y, z, yaw, at: p.length > 8 ? p.slice(5, 9).map(N) : null, key: 'mv' + M.list.length, c: null, busy: false, gone: 0, wet: 0, want: 0 });
+    }
+  }
+  const pack = () => [...(M.heli ? [M.heli] : []), ...M.list.map(s => { const c = s.c, a = [s.kind, s.x, s.y, s.z, s.yaw]; return c && !c.wrecked && !s.wet ? [...a, ...[c.x, c.y, c.z, c.heading].map(v => +v.toFixed(2))] : a; })];
+  function remove(c) {
+    if (!c) return; try { if (vehicles.driving === c) vehicles.exit(true); if (c.moto) gcaMoto.dropBike(c); if (c.work) gcaWork.drop(c); } catch (_) {}
+    const i = vehicles.list.indexOf(c); if (i >= 0) vehicles.list.splice(i, 1); c.obj.removeFromParent(); gcaNet.recar();
+    if (c.own) c.obj.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } });
+  }
+  function end() { for (const s of M.list) { const c = s.c; s.c = null; s.dead = true; remove(c); } M.list = []; if (M.heli) { M.heli = null; gcaChopper.lend(null); } }
+  function copy(src, x, y, z, yaw, extra) {
+    const obj = (src.tpl || src.obj).clone(true); obj.traverse(o => { if (o.isMesh) o.userData.sharedMapItem = true; }); areaGroup.add(obj);
+    return vehicles.add({ obj, x, y, z, yaw: yaw - (src.axisYaw || 0), name: src.name, family: src.family || 'sedan', len: src.len, wid: src.wid, axisYaw: src.axisYaw || 0, carId: src.carId, ambient: false, traffic: false, noTraffic: true, path: null, ...extra });
+  }
+  async function build(s) {
+    const [t, id] = parts(s.kind), [x, y, z, yaw] = s.at || [s.x, s.y, s.z, s.yaw];
+    if (t === 'm') { const k = meshy(id); return k ? gcaMeshy.make(k, x, y, z, yaw) : null; }
+    if (t === 'b' && gcaMoto.KINDS[id]) { const c = gcaMoto.make(id, x, y, z, yaw); c.own = true; return c; }
+    if (t === 'w' && ['dozer', 'digger', 'fork', 'fire'].includes(id)) { const c = gcaWork.make(id, x, y, z, yaw); c.own = true; return c; }
+    if (t === 'p') { let m = null; for (let i = 0; i < 30 && !(m = gcaPolice.cruiserModel()); i++) await new Promise(r => setTimeout(r, 500)); if (s.dead) return null; return m ? copy(m, x, y, z, yaw, { name: 'Police cruiser', policeModel: true }) : null; }
+    if (t === 'c') { const L = civil(), src = L.get(id) || [...L.values()][0]; return src ? copy(src, x, y, z, yaw, { name: src.family === 'sport' ? 'Sports car' : src.family === 'utility' ? 'Truck' : 'Car' }) : null; }
+    return null;
+  }
+  function spawn(s) {
+    if (s.busy) return; s.busy = true;
+    build(s).then(c => { s.busy = false; if (!c) { s.dead = true; return; } if (s.dead) { remove(c); return; }
+      s.c = c; s.gone = s.wet = 0; s.at = null; c.match = true; c.netKey = s.key; c.speed = c.vx = c.vz = 0; c.fuel = 100; vehicles._place(c); gcaNet.recar(); }).catch(e => { s.busy = false; s.dead = true; console.warn('GCA match vehicle ' + s.kind + ':', e); });
+  }
+  function want(key) { const s = M.list.find(q => q.key === key); if (s) s.want = now(); }   // somebody online is driving it
+  function tick(dt) {
+    const P = ctrl.pos, far = TOUCH ? 60 : 130, t = now(), low = gcaArena.on ? gcaArena.S.low - .8 : (world.waterLevel || 0) - 1.2, Z = gcaBR.S.zone, br = gcaBR.S.cfg.mode === 'br';
+    for (const s of M.list) {
+      if (s.dead) continue; const c = s.c;
+      if (!c) { const [x, , z] = s.at || [s.x, s.y, s.z]; if (Math.hypot(P.x - x, P.z - z) < far || t - s.want < 2 && s.want) spawn(s); continue; }
+      if (c === vehicles.driving || vehicles.takeover && vehicles.takeover.c === c || c.workHeld || c.netT && t - c.netT < 2) { s.gone = s.wet = 0; continue; }
+      if (c.wrecked || !vehicles.list.includes(c)) { s.gone += dt; if (s.gone > 20 && free(s)) { s.c = null; remove(c); spawn(s); } continue; }
+      // in the water, or left outside the edge of the map: back to its bay
+      s.wet = c.y < low || !br && Math.hypot(c.x - Z.x, c.z - Z.z) > Z.r + 3 ? s.wet + dt : 0;
+      if (s.wet > 6 && free(s)) { s.wet = 0; Object.assign(c, { x: s.x, y: s.y, z: s.z, heading: s.yaw, speed: 0, vx: 0, vz: 0, vy: 0, air: false, coasting: false, gP: 0, gR: 0 }); vehicles._place(c); }
+    }
+  }
+  const free = s => !vehicles.list.some(o => o !== s.c && Math.hypot(o.x - s.x, o.z - s.z) < o.len / 2 + 3) && !(Math.hypot(ctrl.pos.x - s.x, ctrl.pos.z - s.z) < 5);
+  return { plan, set, pack, end, tick, want, M };
+})();
+window.gcaRides = gcaRides;
 const GCA_MAP_AT = { x: 300, z: 1650 };   // open sea, out of sight of both islands
 const GCA_AREAS = {
   downtown: { n: 'Downtown', x: 1530, z: -260 }, east: { n: 'Police District', x: 1770, z: -210 }, bank: { n: 'Bank Blocks', x: 1420, z: -400 },
@@ -59014,17 +59163,18 @@ const GCA_RULES = {
   teams: ['Teams', [0, 1], v => v ? 'Blue against Red' : 'Free for all'],
   ff: ['Friendly fire', [0, 1], v => v ? 'On' : 'Off'],
   storm: ['Darkness speed', [.6, 1, 1.6], v => ({ .6: 'Slow', 1: 'Normal', 1.6: 'Fast' })[v]],
+  veh: ['Vehicles', [1, 0], v => v ? 'On' : 'Off'],   // v1.0.141
   city: ['People and traffic', [0, 1], v => v ? 'On' : 'Off'],
 };
 const GCA_MODES = {
   br: { n: 'Battle Royale', s: 'One life. Drop in, find a gun, stay ahead of the darkness, be the last one standing.',
-    d: { bmap: 'island', size: 16, bots: 1, diff: 1, storm: 1, life: 1, city: 0 } },
+    d: { bmap: 'island', size: 16, bots: 1, diff: 1, storm: 1, life: 1, veh: 1, city: 0 } },
   tdm: { n: 'Team Deathmatch', s: 'Blue against Red. The first team to the kill limit wins.',
-    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, ff: 0, city: 0 } },
+    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, ff: 0, veh: 1, city: 0 } },
   slayer: { n: 'Slayer', s: 'Free for all. Every kill counts, and you drop back in from the sky.',
-    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, city: 0 } },
+    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, veh: 1, city: 0 } },
   oddball: { n: 'Oddball', s: 'Grab the ball and hold it. You can\'t shoot while you carry it, and everyone wants it.',
-    d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, ff: 0, city: 0 } },
+    d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, ff: 0, veh: 1, city: 0 } },
 };
 const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
@@ -59212,6 +59362,7 @@ const gcaBR = (() => {
     const ring = (x, z, r, col, dash) => { const p = at(x, z); c.strokeStyle = col; c.lineWidth = 2; c.setLineDash(dash || []); c.beginPath(); c.arc(p[0], p[1], r * sc, 0, 7); c.stroke(); c.setLineDash([]); };
     if (S.zone && isBr()) { const p = at(S.zone.x, S.zone.z); c.fillStyle = 'rgba(0,0,0,.85)'; c.beginPath(); c.rect(0, 0, 150, 150); c.arc(p[0], p[1], S.zone.r * sc, 0, TAU); c.fill('evenodd'); }   // v1.0.125: the darkness
     if (S.zone) { ring(S.zone.x, S.zone.z, S.zone.r, isBr() ? '#b197fc' : '#ffffff88'); if (isBr()) ring(S.zone.nx, S.zone.nz, S.zone.nr, '#fff', [4, 3]); }
+    if (S.cfg.veh) { c.fillStyle = 'rgba(255,255,255,.8)'; for (const v of vehicles.list) { if (v.wrecked || v.ambient || v === vehicles.driving || Math.abs(v.x - ctrl.pos.x) > rng || Math.abs(v.z - ctrl.pos.z) > rng) continue; const p = at(v.x, v.z); c.fillRect(p[0] - 2, p[1] - 2, 4, 4); } }   // v1.0.141
     const M = me();
     for (const e of S.ents.values()) { if (e === M || e.dead || e.x == null) continue; const mate = !foe(e, M); if (!mate && (isBr() || !(e.noise > 0)) ) continue; const p = at(e.x, e.z); if (Math.hypot(p[0] - C, p[1] - C) > R) continue; c.fillStyle = mate ? '#4dabf7' : '#ff6b6b'; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); }
     if (S.ball) { let p = at(S.ball.x, S.ball.z), d = Math.hypot(p[0] - C, p[1] - C); if (d > R - 7) p = [C + (p[0] - C) / d * (R - 7), C + (p[1] - C) / d * (R - 7)]; c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(p[0], p[1], 5.5, 0, 7); c.fill(); }
@@ -59243,7 +59394,8 @@ const gcaBR = (() => {
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
       const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] ? 0 : 1; n[p.team]++; }
       S.cfg = C; S.zone = zone;
-      begin({ cfg: C, zone, list, loot: makeLoot(C, zone), clock: 0, team: [0, 0] });
+      const loot = makeLoot(C, zone); let cars = []; if (C.veh) try { cars = gcaRides.plan(C, zone, loot); } catch (e) { console.warn('GCA match vehicles:', e); }
+      begin({ cfg: C, zone, list, loot, cars, clock: 0, team: [0, 0] });
       send({ o: 'start', ...packStart() });
     };
     go(); return true;
@@ -59262,7 +59414,7 @@ const gcaBR = (() => {
     return out;
   }
   const packStart = () => ({ cfg: S.cfg, zone: S.zone, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, place: e.place || 0 })),
-    loot: S.loot.map(L => [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0 });
+    loot: S.loot.map(L => [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack() });
   function addEnt(p) {
     const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: p.team ? 1 : 0, k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0,
       get hp() { return this.h + this.sh; } };
@@ -59272,7 +59424,7 @@ const gcaBR = (() => {
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => begin({ ...P, clock: fin(P.clock) + (performance.now() - t0) / 1000 })); return; }
     buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
-      S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
+      gcaBike.lend(true); S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
       try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
       for (const f of [() => gcaSkyDrop.end(), () => gcaCheats.reset(true), () => gcaSkate.on && gcaSkate.stop(null), () => gcaBike.on && gcaBike.stop(null), () => gcaIsland.riding && gcaIsland.stop(), () => gcaSnow.busy && gcaSnow.bail(), () => gcaPlanes.flying && gcaPlanes.bail(), () => gcaChopper.flying && gcaChopper.bail(), () => gcaLoot.clear()]) try { f(); } catch (_) {}
     }
@@ -59283,6 +59435,7 @@ const gcaBR = (() => {
     for (const p of P.list || []) addEnt(p);
     if (!S.ents.has(myId())) addEnt({ pid: myId(), name: playerName() });
     for (const L of P.loot || []) S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
+    if (S.cfg.veh) gcaRides.set(P.cars);
     if (isBall()) { S.ball = { by: '', x: S.zone.x, y: 0, z: S.zone.z, cool: 0, loose: 0, g: makeBall(), smash: 0 }; if (isHost()) resetBall(); }
     if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     const M = me(); M.dead = false; spawnMe(true);
@@ -59293,10 +59446,10 @@ const gcaBR = (() => {
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     if (S.ball && S.ball.g) S.ball.g.removeFromParent();
     NAV.clear(); S.ents.clear(); S.loot = []; S.ball = null; S.dropping = false; S.chute = false;
-    leaveCar(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
+    leaveCar(); gcaRides.end(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
-  function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); } catch (_) {} }   // v1.0.125
+  function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
   function dropEnt(e) { if (e.fig) { try { if (e.fig.gunG) e.fig.gunG.removeFromParent(); gcaTown.drop(e.fig); } catch (_) {} e.fig = null; } if (e.chuteG) { e.chuteG.removeFromParent(); e.chuteG = null; } }
   function stop(free) {   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
@@ -59305,7 +59458,7 @@ const gcaBR = (() => {
     try { gcaPolice.enabled = S.police0 !== false; } catch (_) {}
     try { selectCityWeapon(S.weap0 && gcaArms.has(S.weap0) ? S.weap0 : ''); } catch (_) {}
     if (S.home) { ctrl.reset({ x: S.home.x, y: S.home.y, z: S.home.z }, S.home.facing || Math.PI); prev = ctrl.snapshot(); rig.pivotInit = false; }
-    gcaArena.use('');
+    gcaArena.use(''); gcaBike.lend(false);
     if (free && hud.started) { hud.toast('Free Roam', 1.4); try { if (!TOUCH) input.requestLock(); } catch (_) {} }
   }
 
@@ -59326,7 +59479,7 @@ const gcaBR = (() => {
     if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.134: indoors you start on your feet
   }
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
-  function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); }
+  function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
   function dropStep(wx, wz, f, e, dt) {
     S.dropT += dt; const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 24 : 36))) deploy();
@@ -59513,7 +59666,7 @@ const gcaBR = (() => {
     blackout(br && !S.ended && (M.dead ? inDark(S.spec) : out), dt, M.dead ? .8 : 1);
     if (S.dark > 0 && !M.dead && invUI.open) toggleInventory(false);   // its map would show the way
     if (M.dead || S.dropping || S.ended) { S.out = S.wet = 0; return; }
-    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.134: some of these maps drop straight into the sea with no way up
+    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { leaveCar(); gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.134: some of these maps drop straight into the sea with no way up
     if (out) { S.out += dt; S.stormT = (S.stormT || 0) + dt; if (S.stormT > (br ? 1 : .5) && (br || S.out > 6)) { S.stormT = 0; hurt(br ? darkHurt() : 9, null, { storm: true, noShield: true }); } } else S.out = 0;
   }
   function next() { const Z = S.zone; Z.nr = Math.max(14, Z.r * .6); let p = gcaArena.on ? gcaArena.landSpot(Z.x, Z.z, Math.max(0, Z.r - Z.nr)) : { x: Z.x, z: Z.z }; if (gcaArena.on) { const d = Math.hypot(p.x - Z.x, p.z - Z.z), m = Math.max(0, Z.r - Z.nr); if (d > m) p = { x: Z.x + (p.x - Z.x) / d * m, z: Z.z + (p.z - Z.z) / d * m }; } else for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, d = Math.random() * Math.max(0, Z.r - Z.nr), x = Z.x + Math.sin(a) * d, z = Z.z + Math.cos(a) * d; if (safe(x, z) !== null) { p = { x, z }; break; } } Z.nx = p.x; Z.nz = p.z; }
@@ -59669,8 +59822,9 @@ const gcaBR = (() => {
     for (const e of S.ents.values()) { e.noise = Math.max(0, (e.noise || 0) - dt); if (e.bot) { if (isHost()) { botTick(e, dt); if (e.mv && e.run) e.noise = Math.max(e.noise, .3); } else if (e.tx != null) { const k = 1 - Math.exp(-11 * dt); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k; turn(e, e.tyaw, dt, 11); if (e.mv) e.noise = Math.max(e.noise, .3); } } }
     if (!S.on) return;
     for (const e of S.ents.values()) if (e.bot) drawBot(e, dt);
-    if (isBr() && !M.dead && !S.ended) carHits(dt);
-    ballTick(dt); lootTick(dt); zoneTick(dt);
+    if (!M.dead && !S.ended) carHits(dt);   // v1.0.141: in every mode
+    if (isBall() && S.ball.by === M.pid && (gcaChopper.flying || gcaPlanes.flying)) dropBall();   // nobody hides in the sky with the ball
+    gcaRides.tick(dt); ballTick(dt); lootTick(dt); zoneTick(dt);
     if (M.dead && !S.ended) { if (!isBr()) { S.respT -= dt; if (S.respT <= 0) spawnMe(false); } else if (!S.spec || S.spec.dead) S.spec = [...S.ents.values()].find(e => !e.dead && e !== M) || null; }
     if (isHost() && !S.ended) { S.sendT -= dt; if (S.sendT <= 0) { S.sendT = .5; sendState(); check(); } S.botT -= dt; if (online() && S.botT <= 0) { S.botT = .1; sendBots(); } }
     if (S.ended && S.again > 0) { S.again -= dt; const a = ui.end && ui.end.querySelector('.again'); if (a) a.textContent = 'Play again (' + Math.ceil(S.again) + ')'; if (S.again <= 0) start(S.cfg); }
@@ -59684,7 +59838,7 @@ const gcaBR = (() => {
   const targets = () => { const M = me(); return S.on && M ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)) : []; };
   return { start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !inDark(t)),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
-    get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && isBr() && !S.dropping && !S.ended && me() && !me().dead); },
+    get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !S.dropping && !S.ended && me() && !me().dead); },
     drawMap, targets, incoming, smash, dropBall, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => S.inv.has(id), nades: () => S.nades, useNade() { if (S.nades <= 0) return false; S.nades--; if (!S.nades) { S.inv.delete('grenade'); setTimeout(() => { if (S.on) selectCityWeapon([...S.inv].find(i => i !== 'bat') || [...S.inv][0] || ''); }, 400); } return true; },
     speedMul: () => S.on && S.ball && S.ball.by === myId() ? .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
