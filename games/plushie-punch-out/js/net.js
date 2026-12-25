@@ -42,7 +42,7 @@ const Net = (() => {
     refresh() { clearTimeout(this.rt); this.rt = setTimeout(() => { if (ui.className === 'lobby') { const k = JSON.stringify([this.lob, this.all?.map(p => [p.peer, p.presence.f])]); if (k !== this.key0) { this.key0 = k; keepScroll(() => ACT.lobby()); } } }, 60); },
     // ---- starting a match: the same recipe is built on every screen ----
     start() {
-      const L = this.lob, seat = q => { const p = this.all.find(z => z.peer === q); return hero(p?.presence.f); }, list = L.p.slice(0, L.mode === 'mk' ? 2 : 4).map(q => [...seat(q), q]), used = list.map(q => q[0]); if (L.mode !== 'mk' && (L.fill || L.mode === 'team')) while (list.length < 4) { let i; i = crowd(...used); used.push(i); list.push([i, rnd(3) | 0, anyFit(), '']); } if (list.length < 2) return;
+      const L = this.lob, seat = q => { const p = this.all.find(z => z.peer === q); return hero(p?.presence.f); }, list = L.p.slice(0, L.mode === 'mk' ? 2 : 4).map(q => [...seat(q), q]), used = list.map(q => q[0]); if (L.mode !== 'mk' && (L.fill || L.mode === 'team')) while (list.length < 4) { let i; i = crowd(...used); used.push(i); list.push([i, rnd(3) | 0, anyFit(i), '']); } if (list.length < 2) return;
       const go = { id: Date.now() % 1e9 | 0, m: L.mode, a: L.map, l: list }; this.ev = []; this.seq = 0; this.frame = 0; this.end = null; this.inp = {}; this.put({ go, end: null, s: null }); this.begin(go);
     },
     begin(go) {
@@ -106,7 +106,7 @@ const Net = (() => {
     over(w, title, me) { const t = title || w.def.name + ' wins'; this.put({ end: { id: this.go.id, t } }); setTimeout(() => { if (this.on) this.result(t); }, 900); },
     result(t) { hud.cineOn(false); $('#pause').hidden = true; $('#bhud').hidden = true; screen('result', `<h2>${clean(t)}</h2>${this.host ? '<nav><button class="go" data-first data-do="netGo">Rematch</button><button data-do="netBack">Back to the lobby</button><button data-do="netLeave">Leave</button></nav>' : '<p>Waiting for the host to start the next one.</p><nav><button data-first data-do="netLeave">Leave</button></nav>'}`); }
   };
-  const r2 = v => Math.round(v * 100) / 100, clean = s => String(s ?? '').replace(/[<>&"]/g, '').slice(0, 60), hero = f => [clamp((Array.isArray(f) ? f[0] : 0) | 0, 0, ROSTER.length - 1), clamp((Array.isArray(f) ? f[1] : 0) | 0, 0, 2), clamp((Array.isArray(f) ? f[2] : 0) | 0, 0, 3)];
+  const r2 = v => Math.round(v * 100) / 100, clean = s => String(s ?? '').replace(/[<>&"]/g, '').slice(0, 60), hero = f => { const n = k => (Array.isArray(f) ? f[k] : 0) | 0, [i, c] = wearer(clamp(n(0), 0, ROSTER.length - 1), n(2)); return [i, clamp(n(1), 0, 2), c]; };
   const safe = v => typeof v === 'number' ? clamp(v, -2e7, 2e7) : typeof v === 'string' ? clean(v) : Array.isArray(v) ? v.slice(0, 8).map(z => typeof z === 'string' ? clean(z) : +z || 0) : null;
   const wrap = v => ((v + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   const three = (o, m, vis) => { o.q(m.position.x, -30, 30); o.q(m.position.y, -12, 48); o.q(m.position.z, -10, 10); o.q(wrap(m.rotation.x), -3.15, 3.15); o.q(wrap(m.rotation.y), -3.15, 3.15); o.q(wrap(m.rotation.z), -3.15, 3.15); o.q(m.scale.x, 0, 8); if (vis) { o.q(m.scale.y, 0, 8); o.c(m.visible ? 1 : 0); } };
@@ -114,6 +114,7 @@ const Net = (() => {
   const put3 = (m, a, b, k) => { if (!m) return; b ||= a; const far = Math.abs(a[0] - b[0]) > 2, L = i => far ? a[i] : lerp(a[i], b[i], k); m.position.set(L(0), L(1), L(2)); m.rotation.set(a[3], a[4], a[5]); m.scale.setScalar(L(6)); if (a.length > 7) { m.scale.y = L(7); m.visible = !!a[8]; } };
   // Calls that are repeated on the other screens: effects, sounds and messages. The third entry is the argument that counts particles.
   const WIRE = {}, LOW = new Set(['light', 'charge', 'flame', 'mist', 'puff', 'dust', 'tone', 'beam', 'gas']);
+  NET.hero = hero;
   NET.hook = () => {
     let deep = 0; const on = (o, n, k, cnt) => { WIRE[k] = [o, n, cnt]; const f = o[n]; if (!f) return; o[n] = function (...a) { if (!deep) NET.rec(k, a); deep++; try { return f.apply(this, a); } finally { deep--; } }; };
     for (const [n, c] of [['impact'], ['fluff', 3], ['bits', 4], ['spark', 4], ['puff', 4], ['dust', 2], ['ring'], ['light'], ['charge'], ['flame', 3], ['mist', 3], ['gas', 4], ['orb'], ['beam']]) on(G.fx, n, n, c);

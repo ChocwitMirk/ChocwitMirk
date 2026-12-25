@@ -42,3 +42,12 @@ Object.assign(OUTFITS, {
     { n: 'Static storm', how: 'tower', tone: h => ramp(lumOf(h), 0x14306a, 0x5aa8f0, 0xf0fbff), dress(H) { const { b, S } = H; for (let i = 0; i < 8; i++) { const a = i * .785; for (let k = 0; k < 3; k++) b.add('shine', G3.cone(6, 1), 'chest', { p: [Math.sin(a) * (S.tw + .16 + k * .05), S.torso * .2 + (k % 2 ? .07 : -.02) + k * .04, Math.cos(a) * (S.td + .16 + k * .05)], r: [k % 2 ? 130 : 50, a / D2R, 0], s: [.022, .13, .022], c: k % 2 ? 0xfff6a0 : H.A }); } shades(H, 0xfff6a0, { yaw: 25, pitch: 2, r: .3, k: 1.16, frame: 0x2a4a9a }); } },
     MASTER('Gold dust')]
 });
+
+// Seven animals were made twice. The second of each (newcomers.js) is worn as an outfit by the first and brings everything along:
+// looks, voice, combos, specials and Plushality. They keep their places in ROSTER, because saves and online games know fighters by number.
+const DOUBLES = { ragz: 'monkey', honkfather: 'goose', ribbit: 'frog', webster: 'spider', pinchy: 'crab', stinkbomb: 'skunk', hoots: 'owl' };
+for (const id in DOUBLES) { const r = ROSTER.find(q => q.id === DOUBLES[id]); r.of = id; OUTFITS[id].push({ n: r.name, how: 'free', as: r }); }
+// Who really steps into the ring when fighter i wears outfit c, as a number in ROSTER.
+const inside = (i, c) => { const r = OUTFITS[ROSTER[i].id][c - 1]?.as; return r ? ROSTER.indexOf(r) : i; };
+// The other way round: the fighter and outfit that stand for number i, with c kept within what that fighter owns.
+const wearer = (i, c = 0) => { const r = ROSTER[i]; return r.of ? [ROSTER.findIndex(q => q.id === r.of), OUTFITS[r.of].findIndex(o => o.as === r) + 1] : [i, clamp(c, 0, OUTFITS[r.id].length)]; };

@@ -23,6 +23,7 @@ const tween = function* (n, f, e = 'io') { for (let i = 1; i <= n; i++) { f(EASE
 
 class Fighter {
   constructor(G, def, vi, side, alt, c = 0) {
+    const as = OUTFITS[def.id][c - 1]?.as; if (as) { def = as; c = 0; } // dressed up as another fighter: their body, voice and moves
     this.G = G; this.c = c; this.def = def; this.vi = vi; this.va = def.vars[vi]; this.side = side; this.alt = alt;
     this.perk = this.va.perk || {}; this.sp = [...def.sp, this.va.sp]; this.stance = STANCES[def.stance];
     this.wins = 0; this.build(); this.inp = new Input();
