@@ -1,0 +1,104 @@
+// L97: the notes about level 8, 9 and 10 open online too, once for each character and not in the middle of a fight.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { loadConfig } from '../src/config.mjs';
+import { startServer } from '../src/main.mjs';
+import { GAME_PAGE } from '../shared/game-modules.mjs';
+
+const page = fs.readFileSync(GAME_PAGE, 'utf8');
+const code = page.slice(page.indexOf('const NOTE_QUIET = '), page.indexOf('setTimeout(() => levelNotices(), 4000);'));
+
+/** levelNotices() of the page itself, with a pretend game around it */
+function game({ online = true, level = 1, cls = 'none' } = {}) {
+  const W = { shown: [], told: [], stored: 0, left: 0, W: null };
+  const env = {
+    ONLINE: online, net: { on: true, chatInput: { hidden: true }, request: (m) => W.told.push(m.id) }, hud: { started: true, toast() {} }, health: { dead: false }, areaLoading: false,
+    battleLeft: () => W.left, STAM: { fight: 60 }, reportEl: { hidden: true }, menu: {}, invUI: {}, craftUI: {}, wheel: {}, build: {}, npcs: {}, voyage: null, askEl: null, petUi: {}, sleepState: {}, cartRide: null,
+    ctrl: { pos: { x: 0, y: 0, z: 0 } }, creatures: { list: [] }, inv: { level }, notices: {}, NOTICE_KEY: 'n', localStorage: { setItem: () => { W.stored++; } }, CLASS_LEVEL: 8, PROTECT_LEVEL: 10,
+    RAID_CONFIG: { minLevel: 20 }, classKey: () => cls, raids: { over: () => false }, setTimeout: () => {},
+    showReport: (title) => { W.shown.push(title); if (online) env.reportEl.hidden = false; },
+  };
+  W.env = env;
+  const F = new Function('env', `with (env) { ${code}\nreturn { step: noticeStep, late: () => { noteQuiet = 0; } }; }`)(env);
+  W.step = F.step; W.levelUp = F.late; W.look = () => { for (let i = 0; i < (online ? 3 : 1); i++) W.step(); };
+  W.ok = () => { env.reportEl.hidden = true; };
+  return W;
+}
+
+test('online the notes open at level 8 and 9, each once, and the server hears of it', () => {
+  const g = game({ level: 7 });
+  g.look(); assert.deepEqual(g.shown, []);
+  g.env.inv.level = 8; g.look(); g.look(); g.ok(); g.look();
+  assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED']);
+  g.env.inv.level = 9; g.look(); g.ok(); g.look();
+  assert.deepEqual(g.shown.slice(1), ['LEVEL 9: ONE MORE LEVEL TO GO']);
+  g.env.inv.level = 10; g.look();
+  assert.equal(g.shown.length, 2); assert.deepEqual(g.told, ['classes8', 'pvpSoon10', 'pvpOn10']); assert.equal(g.stored, 0, 'nothing is kept in the browser');
+});
+
+test('two notes at once come one after the other, and somebody with a class is not told to choose one', () => {
+  const g = game({ level: 10 });
+  g.look(); assert.equal(g.shown.length, 1); g.look(); assert.equal(g.shown.length, 1);
+  g.ok(); g.left = 60; g.look(); assert.equal(g.shown.length, 1, 'a fight has started');
+  g.left = 0; g.look(); assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED', 'LEVEL 10: THE WORLD GETS DANGEROUS']);
+  const k = game({ level: 9, cls: 'knight' }); k.look();
+  assert.deepEqual(k.shown, ['LEVEL 9: ONE MORE LEVEL TO GO']); assert.ok(k.told.includes('classes8'));
+});
+
+test('not in a fight, near something hostile, dead, or with a window open', () => {
+  const g = game({ level: 8 }), E = g.env, no = (why) => { g.look(); assert.deepEqual(g.shown, [], why); assert.deepEqual(g.told, [], why); };
+  g.left = 60; no('just hit'); g.left = 51; no('9 seconds ago'); g.left = 0;
+  const rat = { x: 6, y: 0, z: 0, def: { flags: { hostile: 1 } } }; E.creatures.list = [rat]; no('a rat close by'); rat.dead = true;
+  E.health.dead = true; no('dead'); E.health.dead = false;
+  for (const w of ['menu', 'invUI', 'craftUI']) { E[w].open = true; no(w); E[w].open = false; }
+  E.npcs.talking = {}; no('talking'); E.npcs.talking = null;
+  E.net.chatInput.hidden = false; no('typing'); E.net.chatInput.hidden = true;
+  E.net.on = false; no('no line'); E.net.on = true;
+  E.creatures.list.push({ x: 2, y: 0, z: 0, def: { flags: {} } });   // a deer doesn't matter
+  g.left = 50; g.look(); assert.equal(g.shown.length, 1);
+});
+
+test('a kill in one blow: the note waits until the server has told of the fight', () => {
+  const g = game({ level: 7 }); g.look(); g.look();
+  g.env.inv.level = 8; g.levelUp(); g.step(); assert.deepEqual(g.shown, []);
+  g.left = 60; g.look(); assert.deepEqual(g.shown, []); g.left = 50; g.look(); assert.equal(g.shown.length, 1);
+  assert.ok(page.includes('if (v.level > was.level) { noteQuiet = 0;'));
+});
+
+test('single player is as it was: at once, both together, kept in the browser', () => {
+  const g = game({ online: false, level: 10 }); g.left = 60; g.look(); g.look();
+  assert.deepEqual(g.shown, ['LEVEL 8: CLASSES UNLOCKED', 'LEVEL 10: THE WORLD GETS DANGEROUS']); assert.equal(g.stored, 3); assert.deepEqual(g.told, []);
+});
+
+test('the server keeps them with the character, also when it starts again', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-notes-'));
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0; config.database.file = path.join(dir, 'world.db');
+  const run = () => startServer({ config, areas: ['island'], log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  let server = await run();
+  t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (url, body, token) => (await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } })).json();
+  const until = async (what, fn) => { for (let i = 0; i < 300; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  const enter = async (token, id) => {
+    const ws = new WebSocket(`ws://localhost:${server.port}/ws`), got = [];
+    ws.on('message', (d) => got.push(JSON.parse(d))); ws.on('open', () => ws.send(JSON.stringify({ t: 'enter', token, characterId: id, protocol: 1, gameVersion: '0.7.494' })));
+    const w = await until('welcome', () => got.find((m) => m.t === 'welcome'));
+    return { notices: w.character.data.notices, send: (m) => ws.send(JSON.stringify(m)), bye: async () => { ws.close(); await until('gone', () => !server.ctx.players.has(id)); } };
+  };
+  await post('/api/register', { account: 'reader', password: 'a long password' });
+  let { token } = await post('/api/login', { account: 'reader', password: 'a long password' });
+  const one = (await post('/api/characters', { name: 'Reader', look: {} }, token)).character.id, two = (await post('/api/characters', { name: 'Second', look: {} }, token)).character.id;
+  let p = await enter(token, one); assert.equal(p.notices, undefined);
+  p.send({ t: 'noticed', id: 'somethingElse' }); p.send({ t: 'noticed', id: 'classes8' });
+  await until('saved', () => server.ctx.db.characters.byId(one).data.notices?.classes8);
+  await p.bye();
+  p = await enter(token, two); assert.equal(p.notices, undefined, 'another character on the same computer still gets them'); await p.bye();
+  await server.stop(); server = await run();
+  ({ token } = await post('/api/login', { account: 'reader', password: 'a long password' }));
+  p = await enter(token, one); assert.deepEqual(Object.keys(p.notices), ['classes8']); await p.bye();
+});

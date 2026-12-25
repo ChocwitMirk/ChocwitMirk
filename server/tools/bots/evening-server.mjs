@@ -67,34 +67,36 @@ function ready(s, cls, extra = []) {
   s.battleAt = 0; s.dead = false;
 }
 
-let shores = null;
-/** two spots by the Home Island's shore, flat and dry, with room for a house of 4 x 3 floors, far enough from each other */
+let shores = null, room = 2;
+/** two spots (more for a crowd) by the Home Island's shore, flat and dry, with room for a house of 4 x 3 floors, far enough from each other */
 function shore(i) {
-  if (shores) return shores[i];
+  if (shores) return shores[i % shores.length];   // a very big crowd shares them
   shores = [];
   const w = ctx.world.get(HOME).world;
-  for (let k = 0; k < 1500 && shores.length < 2; k++) {
-    const x = -90 + (k % 40) * 5, z = -245 - Math.floor(k / 40) * 5, hs = [];
+  for (let k = 0; k < (room > 2 ? 20000 : 1500) && shores.length < room; k++) {
+    const x = room > 2 ? -300 + (k % 150) * 4 : -90 + (k % 40) * 5, z = room > 2 ? 270 - Math.floor(k / 150) * 4 : -245 - Math.floor(k / 40) * 5, hs = [];
     for (let a = -3; a <= 14; a += 2) for (let b = -3; b <= 9; b += 2) hs.push(w.isDeepWater(x + a, z + b) || (w.waterAt?.(x + a, z + b) ?? -1e9) > w.terrainHeight(x + a, z + b) - 0.3 || w.near(x + a, z + b).some((q) => q.tag !== 'ceiling' && q.max[1] > w.terrainHeight(x + a, z + b) + 0.4) || ctx.world.inSafeZone(HOME, x + a, z + b) ? NaN : w.terrainHeight(x + a, z + b));
-    if (Math.max(...hs) - Math.min(...hs) < 1.3 && shores.every((q) => Math.hypot(q.x - x, q.z - z) > 35)) shores.push({ x, z });
+    if (Math.max(...hs) - Math.min(...hs) < 1.3 && shores.every((q) => Math.hypot(q.x - x, q.z - z) > (room > 2 ? 18 : 35))) shores.push({ x, z });
   }
   if (shores.length < 2) throw new Error(`only ${shores.length} places to build`);
-  return shores[i];
+  return shores[i % shores.length];
 }
 
 /** places on a map with something worth fighting, never the same twice in a row */
 let turn = 0;
 function wild(area) {
   const free = ctx.creatures.get(area).slots.filter((s) => !s.inCave && !s.spread && s.alive[0]?.def.experience >= 20 && !ctx.world.inSafeZone(area, s.x, s.z));
+  if (!free.length) free.push(...ctx.creatures.get(area).slots.filter((s) => !s.inCave && s.alive[0]));   // Settler's Isle only has peaceful ones
   return free[(turn += 37) % free.length];
 }
 
 const DO = {
   /** logins straight into the database: over the network they are limited to 10 new accounts an hour */
-  async start({ count }) {
+  async start({ count, crowd }) {
+    room = crowd ? Math.ceil(count / 4) : 2;
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-evening-'));
     process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
-    const { config } = parseConfig('[server]\nport = 0\nmax_players = 20');
+    const { config } = parseConfig('[server]\nport = 0\nmax_players = ' + (crowd ? count : 20));
     config.database.file = path.join(dir, 'world.db');
     const quiet = createLog({ quiet: true });
     server = await startServer({ config, log: { ...quiet, warn: (m, e) => note('warn', m, e), error: (m, e) => note('ERROR', m, e) }, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000 } });

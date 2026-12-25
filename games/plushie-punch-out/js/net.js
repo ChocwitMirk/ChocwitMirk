@@ -115,7 +115,7 @@ const Net = (() => {
   NET.hook = () => {
     let deep = 0; const on = (o, n, k, cnt) => { WIRE[k] = [o, n, cnt]; const f = o[n]; if (!f) return; o[n] = function (...a) { if (!deep) NET.rec(k, a); deep++; try { return f.apply(this, a); } finally { deep--; } }; };
     for (const [n, c] of [['impact'], ['fluff', 3], ['bits', 4], ['spark', 4], ['puff', 4], ['dust', 2], ['ring'], ['light'], ['charge'], ['flame', 3], ['mist', 3], ['orb'], ['beam']]) on(G.fx, n, n, c);
-    for (const n of ['whoosh', 'hit', 'block', 'squeak', 'rip', 'barrage', 'bell', 'fall', 'clash', 'oof', 'pop', 'crack', 'boom', 'gong', 'ice', 'zap', 'fire', 'wet', 'magic', 'tone', 'voice', 'gallop', 'ufo']) on(Snd, n, 's_' + n); on(G, 'shake', 'shake'); on(G, 'flashScreen', 'flashScreen'); for (const n of ['note', 'hits', 'banner', 'sub', 'cineOn']) on(hud, n, 'h_' + n); LOW.add('s_tone');
+    for (const n of ['whoosh', 'hit', 'block', 'squeak', 'rip', 'barrage', 'bell', 'fall', 'clash', 'oof', 'pop', 'crack', 'boom', 'gong', 'ice', 'zap', 'fire', 'wet', 'magic', 'tone', 'voice', 'gallop', 'ufo', 'wash', 'washDone', 'jackWind', 'jackPop']) on(Snd, n, 's_' + n); on(G, 'shake', 'shake'); on(G, 'flashScreen', 'flashScreen'); for (const n of ['note', 'hits', 'banner', 'sub', 'cineOn']) on(hud, n, 'h_' + n); LOW.add('s_tone');
   };
   return NET;
 })();

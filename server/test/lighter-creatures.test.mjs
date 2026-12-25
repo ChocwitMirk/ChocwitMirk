@@ -98,6 +98,23 @@ for (const area of AREAS) {
   });
 }
 
+test('creatures go for a pet as often as in the game, and only near ones ask the pets at all (L90)', () => {
+  const w = world.get('rookgaard').world, spot = places('rookgaard', 70)[0];
+  let asked = 0;
+  class Counted extends Server { get pets() { asked++; return super.pets; } }
+  const play = (Sim) => rolled(31, () => {
+    const C = new Sim(), hunts = []; C.world = w; C.clock = 0;
+    const pets = [0, 1, 2].map((i) => { const r = C.spawnData('Wolf', spot.x + i * 12, spot.z, 0, spot.y ?? null); C.makePet(r, { session: { pos: spot }, speed: 0, hurt: null, hits: new Map() }); return r; });
+    const rats = Array.from({ length: 60 }, (_, i) => { const r = C.spawnData('Rat', spot.x + (i % 20) * 2.1 - 3, spot.z + (i / 20 | 0) * 4 + 0.3, 0, spot.y ?? null); r.youHit = i % 2 === 0; return r; });
+    for (let n = 0; n < 200; n++) { if (n === 120) pets[1].dead = true; hunts.push(rats.map((r) => pets.indexOf(C._petPrey(r, 0.05)?.pet)).join()); }
+    return { hunts, end: Math.random() };
+  });
+  const a = play(Plain), b = play(Counted);
+  assert.deepEqual(b, a);
+  assert.ok(/[012]/.test(a.hunts.at(-1).replaceAll('-1', '')), 'some went for a pet');
+  assert.ok(asked > 0 && asked < 60 * 200 * 0.6, `the pets were gone through ${asked} times, not 12000`);
+});
+
 test('a creature\'s notes are all there from the start', () => {
   const sim = new Server(); sim.world = world.get('rookgaard').world;
   const s = places('rookgaard', 1)[0], r = sim.spawnData('Wolf', s.x, s.z), keys = Object.keys(r).length;

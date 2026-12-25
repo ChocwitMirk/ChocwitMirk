@@ -25,7 +25,7 @@
 //   ctx.raids.start(session, type, { away })   start one now (tests, admin): the warning first, as in the game
 //   ctx.raids.of(session)                       that player's raid state ({ pending, reports, ... }) and the live raid
 
-import { change, inventoryOf, toChest } from './inventory.mjs';
+import { change, inventoryOf, toChest, undoWith } from './inventory.mjs';
 import { bestLevel } from './quests.mjs';
 
 const HOME = 'island';
@@ -289,7 +289,10 @@ function persist(ctx, session, S) {
 function taken(ctx, r, by) {
   for (const session of ctx.players.values()) {
     const S = states.get(session), g = S?.goods.find((q) => q.r === r);
+    if (g) { const was = { ...g }; undoWith(() => { delete g.owner; delete g.by; Object.assign(g, was); }); }
     if (g && by === session) g.owner = true; else if (g && by) g.by = by.character.name;
+    const had = S?.held.get(r);
+    if (had) undoWith(() => S.held.set(r, had));
     if (S?.held.delete(r)) change(ctx, [session], () => keep(ctx, session, S));
   }
 }
@@ -407,14 +410,15 @@ const startPiece = (ctx) => {
     of: (session) => { const S = stateOf(ctx, session); return { ...S.raid.s, live: S.raid.live }; },
   };
   // what a raider stole is on its body (the game's r.loot)
-  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying && creature.carrying.id) loot.push({ id: creature.carrying.id, n: creature.carrying.n, from: { id: creature.raidOwner, name: creature.raidOf }, taken: (by) => taken(ctx, creature, by) }); });
+  ctx.on('creature:loot', (creature, killer, loot) => { if (creature.raid && creature.carrying && creature.carrying.id) loot.push({ id: creature.carrying.id, n: creature.carrying.n, from: { id: creature.raidOwner, name: creature.raidOf }, taken: (by) => taken(ctx, creature, by), gone: () => !!creature.kept }); });
   // CM's rule: signing off ends a raid or calls off the warning
   ctx.on('player:leave', (session) => {
     const S = states.get(session);
     if (!S) return;
     // the server stops: as when it dies, what the raiders carry stays in `held`, and is back in the chest next time (L62)
+    const held = [...S.held.keys()];
     if (!ctx.stopping) { leave(ctx, session, S); S.held.clear(); }
-    try { persist(ctx, session, S); } catch (e) { ctx.log.error('raids: saving on leave', e); }
+    try { persist(ctx, session, S); } catch (e) { ctx.log.error('raids: saving on leave', e); for (const r of held) r.kept = true; }   // it stays theirs, so nobody finds it on the raider
     states.delete(session);
   });
 };

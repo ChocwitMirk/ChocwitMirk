@@ -5,7 +5,91 @@
 - Authors, licences and links: `games/gca-v1/CITY_PACKS_CREDITS.md`. The licence of Town3f2, Ancient Town, Big House and Port Base does not allow changed copies; the owner says they have permission.
 - Checked headless: a bot match on every map, a random sprint and jump run on every map with a check that no wall lets you through, the map picker at 1280x720, 390x844 and 844x390, city and island matches, going back to the city, and joining as a friend with a simulated host. Not tested: two real machines online, a real phone, a real controller, play by hand.
 - The maps need the website: there are no `assets-js` copies for opening the page straight from a drive.
-- Rollback revision: `af804eaa56c4fe1ed47d9665a7da70a6b6b9020c`
+- Rollback revision: `0a1a3c708ad4523354e66447774b99bf1392cf45`
+
+## 2026-12-24 22:20 ET · Claude · Plastic Bag: new game under the orange book, code "bag"
+CM: "this one needs to go on the chocwitmirkgames website under the orange book with the code "bag""
+- New game at `games/plastic-bag/`: fly a plastic bag on the wind through a city, forest, subway, beach and snowy rooftops to the waste basket. Keyboard and touch.
+- Three.js and the fonts are kept in the game's folder, so it loads nothing from other sites.
+- Files: games/plastic-bag/, index.html (one new code)
+- Rollback revision: `f85f080e`
+
+## 2026-12-24 22:10 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.496, server 0.0.189: raiders that can't steal at once, new spells and creatures to look at
+- **Fixed: raiders could come ashore right beside your chest** and be gone with your things before you could do anything, when the house stood far from it. This was also the rare loss in the crash test. (L95, PR 882)
+- **Fixed: a shut door in first person used up your rune or mana for nothing.** Magic aimed over a fence gets through in first person too. (L94, PR 893)
+- **On a server the notes at level 8, 9 and 10 open now**, once for each character and not during a fight. Characters already there get the ones they missed. (L97, PR 883)
+- The party list says "no exp" for friends on another map or away. (L99, PR 895)
+- **New looks for the big spells:** Berserk, Front Sweep, Groundshaker, Eternal Winter, Avalanche, Stone Shower, Thunderstorm, Rage of the Skies, Divine Caldera, Explosion and Polymorph. (F83, PR 896)
+- **Real strikes for 16 creatures** and a walk for the Demon, Stalkers and Hyaena (F86, PR 891), **new colors for 13** (F87, PR 899), and hats, headscarves and sabres for the pirates and the Nomad, bandages for the Mummy (F89, PR 901). When a blow lands and how hard is as before.
+- The dive spots at Lootalulu and Kyra can be reached, and others see your helmet of the deep. Nobody can get that helmet yet. (F81, PR 894)
+- Five small ones: a hen's size in your hands, the fishing hint on a phone, rain without crops, a word about the banker, the Oracle's chest. (F88, PR 890)
+- Less work for the server with creatures far from everybody (L96, PR 884), and the Rat and pirates lighter to draw from afar (L98, PR 889).
+- Reports: F70 (where to hunt from level 40 to 60) and F79 (four classes against the hardest places).
+- Checked: all 769 server tests pass, all 41 odd saves start in the real page, and the new creatures and four of the new spells were looked at together. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.189.
+- Rollback revision: `500efd0`
+
+## 2026-12-24 22:25 ET · Claude · Rippin' Racin': pattern and Flip & Simon day jobs, online lobby, highway day cycle
+CM: "we are adding a pattern logic game as a day job, spot the rule and finish the pattern or spot the one thing that doesnt fit.. Rule flip and simon style sequence memory game will be another day job (it will alternate between the two)" / "Make sure if you back out of a game it still keeps your friend in the game and you can choose different games to play together" / "while playing the endless highway I want 1 hour to be 1 day, nighttime needs to be 5 minutes, dawn needs to be 10 and dusk needs to be 10"
+- Patterns day job (2 new map spots): finish number and shape patterns or pick the odd one out; 3 levels; wrong answers show the rule.
+- Flip & Simon day job (2 new map spots): 4 rounds alternating Rule flip (sort cards left/right by a rule that suddenly changes) and Simon (repeat a growing light sequence).
+- Online: backing out of a game (pause menu or results) sends both players back to the lobby, still connected, so the host can pick another mode. Disconnect button in the lobby actually leaves.
+- Highway: real-time day cycle, 1 hour = 1 day: 35 min day, 10 min dusk, 5 min night, 10 min dawn. Headlights switch on at nightfall; friends share the host's time of day. Highway starts in the morning.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `ee9bed4f`
+
+## 2026-12-24 21:55 ET · Claude · Rippin' Racin': day job spots, Spanish and focus tables
+CM: "the day job also needs to be a couple places on the map. Day jobs are either math exercises, basic language exercises (basically a tiny version of duo lingo but just with very basic spanish words ...)" / "there should be another day job thats schulte tables that you get a certain amount of money based off how quickly you do the tables"
+- Six green $ day job spots in the city (2 math, 2 Spanish, 2 focus tables), on the minimap and full map. Drive in and press Enter / Y / tap to work; Back to driving returns you to the spot. The menu Day job button still works.
+- Spanish: 60 s shifts of everyday words and phrases (greetings, yes/no, help, prices, how many, up/down/above/below, where to put this, I can/can't, numbers, colors, days, months). Pick from 4, answers are spoken aloud, missed words listed at the end.
+- Focus tables (Schulte): tap 1 to N in order on 3×3 to 6×6 grids; pay scales with speed, wrong tap +1 s, best times saved.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `b2e3833d`
+
+## 2026-12-24 22:40 ET · Claude · Rippin' Racin': highway cruise, animals, online on the website
+CM: "the online play for this should work by having one person host then the friends join with a code ... free drive ... watch races together and bet on them ... an infinite highway thats 4 lines wide ... biomes ... cruise control ... horn ... headlights" / "little animals ... racoons, opossums, and deer" / "deer crossing signs"
+- New mode Highway cruise (main menu and online): endless 4-lane highway that loops through Frostpine Pass (snow), Greenfield Valley (grass, small towns), Sunscorch Desert, Golden Plains, Old Timber Forest and Emerald Jungle. Built from the game's own cars, buildings and trees; traffic both ways.
+- Cruise control (C / tap Y / CRUISE button) holds speed and keeps your lane; up/down change it 5 mph at a time so friends can match. L / View / LIGHTS toggles headlights, H / HORN honks; your friend sees and hears both.
+- Raccoons and opossums cross the road and dent your car; deer can total it above ~50 mph. Yellow deer crossing signs mark deer zones.
+- Online modes: Race (with $ or pink slip bets), Police chase, Free drive (city together), Highway cruise, Watch & bet (host lines up a race, both place their own bets, race waits for both).
+- Online now works on the website: host gets a code and friends join peer-to-peer through the free PeerJS service (bundled, MIT). On Claude it still uses Claude's room.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `91f2b476`
+
+## 2026-12-24 21:16 ET · Claude · Checkers: flip the table
+CM: "if you get mad you can flip the table making everything go flying everywhere. You can do it 1 time a game and it will reset exactly where everyone was before you flip it. If you flip it twice thats forfitting and you lose the game"
+- New Flip table button: the board, checkers and power-ups fly off, then return exactly where they were.
+- One free flip per player per game. A second flip asks to confirm, then forfeits the game.
+- Friends playing online see each other's flips. Flips are saved with the game and Undo does not refund them.
+- Phone buttons are now three across and two down.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `46c0d731`
+
+## 2026-12-24 21:06 ET · Claude · Looting Legends v0.7.495: Pickle pays 15 gold for iron ore
+- **Pickle pays 15 gold for an iron ore, not 40.** CM's choice: an hour of mining brought up to 12,500 gold, about twelve times what hunting brings at level 14 to 18. It should now be about 6,300, and panning about 3,000 instead of 8,000. These are worked out from Tim's numbers (M13), not measured again.
+- Buying an iron ore still costs 100. Gems, gold nuggets and crude iron pay what they did.
+- Checked: all 747 server tests pass. Two tests of the power going out still counted with the old price when this was merged, and failed on `main` for a few minutes. They read the price from the game now.
+- Only the page changed, but the server reads its prices from the page. So online the new price comes when the server gets this version.
+- Rollback revision: `45d56b8`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: washer and jack-in-the-box sounds
+- The washing machine and jack-in-the-box traps use recordings 3 supplied. The washer's end tune is sped up to finish as the door opens; both traps run slightly longer to fit.
+- Checked headless: trap timing on both sides, online play, website copy. Not listened to, and not tested on a real phone.
+- Rollback revision: `f1c8c1bf`
+
+## 2026-12-24 20:56 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.494, server 0.0.188: single player starts again, and a lot from everyone
+- **Fixed: single player didn't start when part of your house on the Home Island had fallen**, for example after two days away. It was so since v0.7.490. Saves were never harmed. (L87, PR 868)
+- **Fixed, single player: closing the game while you lie dead lost your things.** Your body and what you dropped are there when you come back. Places you hunt in fill again instead of staying empty, and a raid isn't won before everybody has arrived. (F69, PR 876)
+- **Fixed: on Low graphics the fog came closer with every trip** until you saw 5 metres. Rain, numbers and speech are clearer. (F80, PR 878)
+- When your phone sleeps or changes its network, the game notices within seconds, gets you back in, and tells you if you were killed. (L92, PR 870)
+- Spells and runes at somebody running round a corner aren't refused afterwards on a slow line, and area runes work at players too. (L86, PR 865)
+- Backpacks, chests and shops full of new things open without long stops, and big fights cost a phone much less. (L89 and L93, PRs 861 and 871)
+- You see the arrow on a drawn bow, an arm drawn back to throw, bags as they are on your back, and a magical torch that is violet. No skin comes through sleeves. (F73, F76, F82, L88, PRs 864, 869, 866, 859)
+- If the server can't save, nothing you hand over or store is lost or doubled, and pets cost the server less. (L91 and L90, PRs 867 and 874)
+- Reports: M13, F69, F74, F75, F78, H3 and H9.
+- Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.188.
+- Rollback revision: `8a70992`
 
 ## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
 - The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
