@@ -73,10 +73,13 @@ the folder, the commands, backups and the network.
 **Make the build**, on any computer with the Node.js version named at the top of `server/tools/build-exe.mjs`:
 
 1. Take the latest `main` and run `npm ci` and `npm test` in `server/`. Page and server always come from the same commit.
-2. `npm run build`. It downloads the official Node.js program, checks it, and writes `LootingLegendsServer` with the `.exe` and `files` into `server/dist/`.
-3. Try it: let the version that CM has now make a world with a character and a house, stop it, and open that world with the new build. Everything must still be there. Without Windows, Wine
-   works for this.
-4. Zip the folder as `LootingLegendsServer-<version>.zip` and write down its sha256. In CM's project the builds are in the project's files, in `server-builds`. Never put them in this repository.
+2. `npm run build`. It downloads the official Node.js program, checks it, and writes the folder `server/dist/windows/LootingLegendsServer` with the `.exe` and `files`.
+   Behind a proxy, as in a cloud session, put `NODE_USE_ENV_PROXY=1` in front.
+3. **Zip that folder before anybody starts the `.exe` in it**, as `LootingLegendsServer-<version>.zip`, and write down its sha256. Starting it makes a `data` folder and a `server.ini`
+   there, and those must never be in the zip: they would replace CM's own. Already started it? Build again. In CM's project the builds are in the project's files, in
+   `server-builds`. Never put them in this repository.
+4. Try it on a copy of the folder: let the version that CM has now make a world with a character and a house, stop it, and open that world with the new build. Everything must still be
+   there. Without Windows, Wine works for this.
 5. Write it in "What runs where" as the newest finished build.
 
 **Install it**, on that PC, once CM has said yes to this version:

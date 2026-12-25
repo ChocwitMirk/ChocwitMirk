@@ -1,3 +1,8 @@
+## 2026-12-24 23:47 ET · Claude · Looting Legends: build steps in HANDOVER.md corrected
+- Zip the server folder before starting it, so that no `data` or `server.ini` gets into the zip. The right folder, and what a build behind a proxy needs.
+- Documents only.
+- Rollback revision: `b0d0feb`
+
 ## 2026-12-24 23:27 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.498, server 0.0.190: looks for healing and shields, and fewer unfair moments in caves
 - **Every healing, haste, shield and conjuring spell has a look of its own.** Magic Shield and Protector stay visible as long as they last, for others too. (F84, PR 902)
 - **Fixed: under a low cave roof every shot and spell was refused** with "Something is in the way". (F91, PR 908)
