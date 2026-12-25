@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.128</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.131</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1034,6 +1034,8 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .hm-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 #home .hm-card { text-align: left; background: #2c3a4c; border-radius: 14px; padding: 0 0 14px; overflow: hidden; display: flex; flex-direction: column; } #home .hm-card:hover { background: #3a4c62; }
 #home .hm-card[aria-pressed="true"] { background: var(--sun); color: var(--ink); } .hm-card svg { width: 100%; height: auto; display: block; background: var(--c); } .hm-card b { font: 800 23px/1.1 var(--big); letter-spacing: .02em; padding: 11px 14px 4px; } .hm-card span { font-size: 14px; line-height: 1.38; padding: 0 14px; }
+.hm-maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; } #home .hm-maps button { padding: 0 0 8px; overflow: hidden; border-radius: 11px; background: #2c3a4c; text-align: left; display: flex; flex-direction: column; } #home .hm-maps button:hover { background: #3a4c62; } #home .hm-maps button[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
+.hm-maps img, .hm-maps i { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; } .hm-maps i { display: grid; place-items: center; background: #69c0ee; color: #1b2430; font: 800 17px/1 var(--big); } .hm-maps b { padding: 7px 9px 0; font-size: 14px; line-height: 1.2; }
 .hm-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 4px 34px; align-content: start; max-width: 1100px; }
 
 .hm-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; font-weight: 700; font-size: 15px; border-bottom: 1px solid #34455a; }
@@ -2190,6 +2192,7 @@ class Controller {
           this.events.push({ type: 'bonk' });
         }
       }
+      if (w.arena && this.vel.y > 0) { const c = w.arena.floor(this.pos.x, this.pos.z, prevY + t.height - 0.05, -1); if (c && c.h < this.pos.y + t.height) { this.pos.y = Math.max(prevY, c.h - t.height); this.vel.y = 0; this.events.push({ type: 'bonk' }); } }   // v1.0.131: a match map's ceilings
       // v0.7.106: a cave roof (sim/cave-volume.js)
       const C = w.caves;
       if (C && this.vel.y > 0 && C.inBox(this.pos.x, this.pos.z) && C.solid(this.pos.x, head, this.pos.z) && !C.solid(this.pos.x, prevY + t.height, this.pos.z)) {
@@ -2289,6 +2292,7 @@ class Controller {
   resolveWalls() {
     const t = this.t, w = this.world, r = t.radius;
     const feet = this.pos.y, stepTop = feet + (this.grounded ? t.stepHeight : t.airStepHeight);
+    if (w.arena) w.arena.push(this.pos, this.vel, r, stepTop, feet + t.height - 0.02);   // v1.0.131: a match map's walls
     for (let pass = 0; pass < 2; pass++) {
       for (const b of (w.near ? w.near(this.pos.x, this.pos.z) : w.boxes)) {
         if (b.max[1] <= stepTop || b.min[1] >= feet + t.height - 0.02 || b.tag === 'ceiling') continue;
@@ -2508,6 +2512,7 @@ class World {
       if (b.tag === 'ground') continue;
       if (x >= b.min[0] - 0.05 && x <= b.max[0] + 0.05 && z >= b.min[2] - 0.05 && z <= b.max[2] + 0.05 && b.max[1] > t.waterLevel) return false;
     }
+    if (this.arena) { const a = this.arena.floor(x, z, 1e4); if (a && a.h > t.waterLevel) return false; }   // v1.0.131
     return true;
   }
 
@@ -2536,6 +2541,7 @@ class World {
       const h = this.rampHeight(r, x, z);
       if (h <= maxY && h > best) { best = h; slope = r.slope; src = r; }
     }
+    if (this.arena) { const a = this.arena.floor(x, z, maxY); if (a && a.h > best) { best = a.h; slope = a.slope; src = a.src; } }   // v1.0.131: a match map (GcaMapSolid)
     if (this.terrain) {
       const h = this.terrainHeight(x, z);
       if (h <= maxY && h > best) { best = h; slope = this._tSlope; src = this.terrain.heights ? { kind: 'terrain', down: this._tDown } : TERRAIN; }
@@ -2588,6 +2594,7 @@ class World {
     for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max);
     for (const r of this.ramps) for (const p of this.rampProxies(r)) test(p.min, p.max);
     if (this.caves && this.caves.inBox(o[0], o[2], maxDist)) best = Math.min(best, Math.max(0, this.caves.raycast(o[0], o[1], o[2], d[0], d[1], d[2], best) - pad));   // v0.7.106: cave rock
+    if (this.arena) { const h = this.arena.ray(o, d, best + pad); if (h < best + pad) best = Math.max(0, Math.min(best, h - pad)); }   // v1.0.131
     return best;
   }
 
@@ -34072,7 +34079,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.128';   // v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))
+const VERSION = '1.0.131';   // v1.0.131: 16 match maps to pick from in every match mode (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -45347,6 +45354,7 @@ const cityPedestrians = (() => {
       if(b.max[0]<x-.28||b.min[0]>x+.28||b.max[2]<z-.28||b.min[2]>z+.28)continue;
       if(b.max[1]>floor.h+.06&&b.min[1]<floor.h+1.72)return null;
     }
+    if(world.arena&&world.arena.over(x,z)&&!world.arena.clear(x,z,.28,floor.h+.5,floor.h+1.72))return null;   // v1.0.131: match maps
     return floor.h;
   }
   function spawn(px,pz,loc=null){
@@ -57759,10 +57767,144 @@ function laneTimer(x, z) {
 //  · One game runs the match: yours when you play bots, the host's online. It moves the bots, keeps the score, the clock, the ball and
 //    the darkness. Every player works out their own shots and takes their own damage. Messages: net 'gev' events with k: 'gm'.
 //  · The name window.gcaBR stays: the rest of the game asks it "is a match on?".
+// ===== GCA V1 1.0.131: the match maps =====
+// v1.0.131 (owner: "here are some maps to put in for the different multiplayer modes. You should be able to select any of these maps"):
+//  · GCA_MAPS: assets/maps/<id>.glb, made from the owner's files (credits: CITY_PACKS_CREDITS.md). A map is only fetched when a match on it
+//    starts, stands out at sea far from both islands while the match lasts, and is thrown away afterwards.
+//  · In a map file a mesh called s… is solid, g… is only to look at (leaves, wires, papers), w… is water. asset.extras.gca = { base, spots },
+//    spots = places you can walk to from each other, [x, y, z, open sky] in centimetres.
+//  · GcaMapSolid: the walls and floors are the map's own triangles. World and Controller ask world.arena.
+const GCA_MAPS = {
+  nuketown: { n: 'Nuketown', r: 45 },
+  amsterdam: { n: 'Amsterdam Drift', r: 95 },
+  megapolis: { n: 'Megapolis', r: 118 },
+  sandy: { n: 'Sandy', r: 61 },
+  western: { n: 'Western', r: 118 },
+  base02f: { n: 'Base', r: 102 },
+  deserttown2: { n: 'Desert Town 2', r: 75 },
+  city: { n: 'City', r: 70 },
+  house: { n: 'House', r: 40 },
+  mine: { n: 'Mine', r: 64 },
+  town2: { n: 'Town 2', r: 118 },
+  militarybase2: { n: 'Military Base 2', r: 95 },
+  office2: { n: 'Office 2', r: 31, indoor: 1 },
+  track2: { n: 'RVP Track 2', r: 118 },
+  technical: { n: 'Technical Difficulties', r: 64 },
+  backrooms: { n: 'Backrooms', r: 46, indoor: 1 },
+};
+class GcaMapSolid {
+  constructor(tris, cell = 2) {   // tris: Float32Array, 9 numbers a triangle, in world metres
+    const n = tris.length / 9; this.T = tris; this.C = cell; this.seen = new Int32Array(n); this.mark = 0;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; this.y1 = -1e9; this.y0 = 1e9;
+    for (let i = 0; i < tris.length; i += 3) { x0 = Math.min(x0, tris[i]); x1 = Math.max(x1, tris[i]); z0 = Math.min(z0, tris[i + 2]); z1 = Math.max(z1, tris[i + 2]); this.y1 = Math.max(this.y1, tris[i + 1]); this.y0 = Math.min(this.y0, tris[i + 1]); }
+    Object.assign(this, { x0, z0, x1, z1 }); const W = this.W = Math.floor((x1 - x0) / cell) + 1, H = this.H = Math.floor((z1 - z0) / cell) + 1;
+    // which triangles are in which square, packed: list[at[c] .. at[c + 1]]
+    const at = this.at = new Int32Array(W * H + 1), each = f => { for (let t = 0; t < n; t++) { const o = t * 9, ax = tris[o], az = tris[o + 2], bx = tris[o + 3], bz = tris[o + 5], cx = tris[o + 6], cz = tris[o + 8];
+      const i0 = Math.floor((Math.min(ax, bx, cx) - x0) / cell), i1 = Math.floor((Math.max(ax, bx, cx) - x0) / cell), j0 = Math.floor((Math.min(az, bz, cz) - z0) / cell), j1 = Math.floor((Math.max(az, bz, cz) - z0) / cell);
+      const many = (i1 - i0) * (j1 - j0) > 3, E = many ? [[ax, az, bx, bz, cx, cz], [bx, bz, cx, cz, ax, az], [cx, cz, ax, az, bx, bz]] : null;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        if (many) { const mx = x0 + (i + .5) * cell, mz = z0 + (j + .5) * cell, h = cell * .5 + .01; let out = false;   // the square lies wholly outside one edge
+          for (const [px, pz, qx, qz, rx, rz] of E) { let nx = qz - pz, nz = px - qx; const s = nx * (rx - px) + nz * (rz - pz); if (Math.abs(s) < 1e-9) continue; if (s < 0) { nx = -nx; nz = -nz; } if (nx * (mx - px) + nz * (mz - pz) + (Math.abs(nx) + Math.abs(nz)) * h < 0) { out = true; break; } } if (out) continue; }
+        f(j * W + i, t); } } };
+    each(c => { at[c + 1]++; }); for (let i = 0; i < W * H; i++) at[i + 1] += at[i];
+    const fill = at.slice(), list = this.list = new Int32Array(at[W * H]); each((c, t) => { list[fill[c]++] = t; });
+  }
+  over(x, z) { return x >= this.x0 && x <= this.x1 && z >= this.z0 && z <= this.z1; }
+  _c(x, z) { return Math.floor((z - this.z0) / this.C) * this.W + Math.floor((x - this.x0) / this.C); }
+  // the highest floor at (x, z) that is not above maxY (dir 1), or the lowest thing above minY (dir -1): { h, slope, down } or null
+  floor(x, z, maxY, dir = 1) {
+    if (!this.over(x, z)) return null; const T = this.T, c = this._c(x, z), list = this.list; let best = dir > 0 ? -Infinity : Infinity, bt = -1;
+    for (let k = this.at[c], e = this.at[c + 1]; k < e; k++) {
+      const o = list[k] * 9, ax = T[o], az = T[o + 2], ux = T[o + 3] - ax, uz = T[o + 5] - az, vx = T[o + 6] - ax, vz = T[o + 8] - az, d = ux * vz - uz * vx; if (d > -1e-7 && d < 1e-7) continue;
+      const px = x - ax, pz = z - az, a = (px * vz - pz * vx) / d, b = (ux * pz - uz * px) / d; if (a < -1e-4 || b < -1e-4 || a + b > 1.0001) continue;
+      const h = T[o + 1] + a * (T[o + 4] - T[o + 1]) + b * (T[o + 7] - T[o + 1]); if (dir > 0 ? h <= maxY && h > best : h >= maxY && h < best) { best = h; bt = o; }
+    }
+    if (bt < 0) return null; if (dir < 0) return { h: best };
+    const ux = T[bt + 3] - T[bt], uy = T[bt + 4] - T[bt + 1], uz = T[bt + 5] - T[bt + 2], vx = T[bt + 6] - T[bt], vy = T[bt + 7] - T[bt + 1], vz = T[bt + 8] - T[bt + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const g = Math.hypot(nx, nz); return { h: best, slope: g / ny < .02 ? 0 : Math.atan2(g, ny), src: { kind: 'map', down: g > 1e-9 ? [nx / g, nz / g] : [0, 0] } };
+  }
+  ray(o, d, max) {   // how far along d until something solid (max: nothing)
+    const T = this.T, C = this.C, dx = d[0], dy = d[1], dz = d[2]; let t0 = 0, t1 = max;
+    for (const [p, v, lo, hi] of [[o[0], dx, this.x0, this.x1], [o[1], dy, this.y0 - .01, this.y1 + .01], [o[2], dz, this.z0, this.z1]]) { if (Math.abs(v) < 1e-9) { if (p < lo || p > hi) return max; } else { let a = (lo - p) / v, b = (hi - p) / v; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return max; } }
+    let x = o[0] + dx * t0 - this.x0, z = o[2] + dz * t0 - this.z0, i = Math.max(0, Math.min(this.W - 1, Math.floor(x / C))), j = Math.max(0, Math.min(this.H - 1, Math.floor(z / C)));
+    const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, ti = Math.abs(dx) > 1e-9 ? C / Math.abs(dx) : Infinity, tj = Math.abs(dz) > 1e-9 ? C / Math.abs(dz) : Infinity;
+    let ni = ti === Infinity ? Infinity : t0 + ((i + (si > 0 ? 1 : 0)) * C - x) / dx, nj = tj === Infinity ? Infinity : t0 + ((j + (sj > 0 ? 1 : 0)) * C - z) / dz, best = max; const seen = this.seen, m = ++this.mark;
+    for (;;) {
+      const c = j * this.W + i;
+      for (let k = this.at[c], e = this.at[c + 1]; k < e; k++) {
+        const t = this.list[k]; if (seen[t] === m) continue; seen[t] = m; const q = t * 9;
+        const ex = T[q + 3] - T[q], ey = T[q + 4] - T[q + 1], ez = T[q + 5] - T[q + 2], fx = T[q + 6] - T[q], fy = T[q + 7] - T[q + 1], fz = T[q + 8] - T[q + 2];
+        const px = dy * fz - dz * fy, py = dz * fx - dx * fz, pz = dx * fy - dy * fx, det = ex * px + ey * py + ez * pz; if (det > -1e-10 && det < 1e-10) continue;
+        const sx = o[0] - T[q], sy = o[1] - T[q + 1], sz = o[2] - T[q + 2], u = (sx * px + sy * py + sz * pz) / det; if (u < 0 || u > 1) continue;
+        const rx = sy * ez - sz * ey, ry = sz * ex - sx * ez, rz = sx * ey - sy * ex, v = (dx * rx + dy * ry + dz * rz) / det; if (v < 0 || u + v > 1) continue;
+        const h = (fx * rx + fy * ry + fz * rz) / det; if (h >= 0 && h < best) best = h;
+      }
+      const next = Math.min(ni, nj); if (best <= next || next > t1) return best;
+      if (ni < nj) { i += si; ni += ti; if (i < 0 || i >= this.W) return best; } else { j += sj; nj += tj; if (j < 0 || j >= this.H) return best; }
+    }
+  }
+  // the walls between heights lo and hi closer than r to (x, z): f(dx, dz, distance, triangle). dx, dz point from the wall to you.
+  near(x, z, r, lo, hi, f) {
+    const T = this.T, C = this.C, P = this._p || (this._p = new Float64Array(24)), Q = this._q || (this._q = new Float64Array(24)), m = ++this.mark;
+    const i0 = Math.max(0, Math.floor((x - r - this.x0) / C)), i1 = Math.min(this.W - 1, Math.floor((x + r - this.x0) / C)), j0 = Math.max(0, Math.floor((z - r - this.z0) / C)), j1 = Math.min(this.H - 1, Math.floor((z + r - this.z0) / C));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * this.W + i; for (let k = this.at[c], e = this.at[c + 1]; k < e; k++) {
+      const t = this.list[k]; if (this.seen[t] === m) continue; this.seen[t] = m; const o = t * 9, ay = T[o + 1], by = T[o + 4], cy = T[o + 7]; if (ay < lo && by < lo && cy < lo || ay > hi && by > hi && cy > hi) continue;
+      if (Math.min(T[o], T[o + 3], T[o + 6]) > x + r || Math.max(T[o], T[o + 3], T[o + 6]) < x - r || Math.min(T[o + 2], T[o + 5], T[o + 8]) > z + r || Math.max(T[o + 2], T[o + 5], T[o + 8]) < z - r) continue;
+      let A = P, B = Q, n = 3; for (let v = 0; v < 9; v++) A[v] = T[o + v];
+      for (let s = 0; s < 2 && n; s++) { const lim = s ? hi : lo, g = s ? -1 : 1; let w = 0;   // keep the part between lo and hi
+        for (let v = 0; v < n; v++) { const a = v * 3, b = (v + 1) % n * 3, da = (A[a + 1] - lim) * g, db = (A[b + 1] - lim) * g; if (da >= 0) { B[w++] = A[a]; B[w++] = A[a + 1]; B[w++] = A[a + 2]; } if (da >= 0 !== db >= 0) { const u = da / (da - db); B[w++] = A[a] + (A[b] - A[a]) * u; B[w++] = lim; B[w++] = A[a + 2] + (A[b + 2] - A[a + 2]) * u; } }
+        const q = A; A = B; B = q; n = w / 3; }
+      if (!n) continue; let bd = 1e9, bx = 0, bz = 0, pos = 0, neg = 0;
+      for (let v = 0; v < n; v++) { const a = v * 3, b = (v + 1) % n * 3, ux = A[b] - A[a], uz = A[b + 2] - A[a + 2], px = x - A[a], pz = z - A[a + 2], L = ux * ux + uz * uz, u = L > 1e-12 ? Math.max(0, Math.min(1, (px * ux + pz * uz) / L)) : 0, qx = px - ux * u, qz = pz - uz * u, d = qx * qx + qz * qz, s = ux * pz - uz * px; if (s > 1e-7) pos++; else if (s < -1e-7) neg++; if (d < bd) { bd = d; bx = qx; bz = qz; } }
+      const inside = n > 2 && !(pos && neg) && pos + neg === n; bd = inside ? 0 : Math.sqrt(bd); if (bd < r && f(bx, bz, bd, o) === true) return true;
+    } }
+    return false;
+  }
+  clear(x, z, r, lo, hi) { return !this.near(x, z, r, lo, hi, () => true); }
+  push(p, vel, r, lo, hi) {   // p: { x, z }, moved out of the walls; vel loses what goes into them
+    for (let pass = 0; pass < 3; pass++) {
+      let D = 0, X = 0, Z = 0; const T = this.T;
+      this.near(p.x, p.z, r, lo, hi, (dx, dz, d, o) => { if (r - d <= D + 1e-5) return;
+        if (d > 1e-4) { D = r - d; X = dx / d; Z = dz / d; return; }
+        const ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], vx = T[o + 6] - T[o], vy = T[o + 7] - T[o + 1], vz = T[o + 8] - T[o + 2]; let nx = uy * vz - uz * vy, nz = ux * vy - uy * vx; const g = Math.hypot(nx, nz); if (g < 1e-9) return; nx /= g; nz /= g; if (nx * vel.x + nz * vel.z > 0) { nx = -nx; nz = -nz; } D = r * .5; X = nx; Z = nz; });
+      if (D <= 1e-5) return; p.x += X * D; p.z += Z * D; const into = vel.x * X + vel.z * Z; if (into < 0) { vel.x -= into * X; vel.z -= into * Z; }
+    }
+  }
+}
+const gcaArena = (() => {
+  const S = { id: '', g: null, solid: null, spots: [], want: '', busy: null, X: 0, Z: 0 };
+  const spot = v => ({ x: S.X + v[0] / 100, y: S.Y + v[1] / 100, z: S.Z + v[2] / 100 });
+  function drop() {
+    if (world && world.arena) world.arena = null; if (!S.g) return; const g = S.g; S.g = null; S.id = ''; S.solid = null; S.spots = []; g.removeFromParent();
+    const seen = new Set(); g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (!seen.has(o.material)) { seen.add(o.material); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  }
+  async function load(id) {
+    const M = GCA_MAPS[id], [{ MeshoptDecoder }, buf] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), fetch('assets/maps/' + id + '.glb').then(r => { if (!r.ok) throw new Error(r.status + ' ' + id); return r.arrayBuffer(); })]);
+    const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const gltf = await L.parseAsync(buf, ''); if (S.want !== id) { return false; }
+    drop(); const ex = gltf.asset.extras.gca, g = new THREE.Group(); g.name = 'GCA match map ' + id; g.add(gltf.scene);
+    S.X = GCA_MAP_AT.x; S.Z = GCA_MAP_AT.z; S.Y = (world.waterLevel || 0) + ex.base; g.position.set(S.X, S.Y, S.Z); g.updateMatrixWorld(true);
+    let n = 0; const solid = []; g.traverse(o => { if (!o.isMesh) return; const k = (o.name || o.parent.name)[0]; o.receiveShadow = k !== 'w'; o.castShadow = k === 's' && !M.indoor; if (o.material.isMeshStandardMaterial) o.material.envMapIntensity = .5; if (k === 's') { solid.push(o); n += o.geometry.index.count; } });
+    const T = new Float32Array(n * 3), v = new THREE.Vector3(); let w = 0; for (const o of solid) { const P = o.geometry.attributes.position, I = o.geometry.index, q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); q[i * 3] = v.x; q[i * 3 + 1] = v.y; q[i * 3 + 2] = v.z; } for (let i = 0; i < I.count; i++) { const a = I.getX(i) * 3; T[w++] = q[a]; T[w++] = q[a + 1]; T[w++] = q[a + 2]; } }
+    S.solid = new GcaMapSolid(T); S.spots = ex.spots; S.low = Math.min(...ex.spots.map(s => s[1])) / 100 + S.Y; S.id = id; S.g = g; scene.add(g); world.arena = S.solid; try { renderer.compile(g, camera, scene); } catch (_) {}
+    return true;
+  }
+  // get a map ready ('' = none: back to the city). Resolves to true when it is standing there, false when something else was asked for meanwhile.
+  function use(id) { S.want = id; if (!id) { drop(); return Promise.resolve(true); } if (S.id === id) return Promise.resolve(true); if (S.busy && S.busy.id === id) return S.busy.p; const p = load(id).finally(() => { if (S.busy && S.busy.p === p) S.busy = null; }); S.busy = { id, p }; return p; }
+  function landSpot(cx, cz, rad) {   // somewhere to stand within rad of (cx, cz), under open sky unless the map is indoors
+    const inn = GCA_MAPS[S.id].indoor, N = S.spots.length; let near = null, nd = 1e9;
+    for (let k = 0, i = Math.floor(Math.random() * N); k < N; k++, i = (i + 1) % N) { const s = S.spots[i]; if (!inn && !s[3]) continue; const p = spot(s), d = Math.hypot(p.x - cx, p.z - cz); if (d <= rad) return p; if (d < nd) { nd = d; near = p; } }
+    return near;
+  }
+  return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && GCA_MAPS[S.id].indoor); }, get S() { return S; } };
+})();
+window.gcaArena = gcaArena;
+const GCA_MAP_AT = { x: 300, z: 1650 };   // open sea, out of sight of both islands
 const GCA_AREAS = {
   downtown: { n: 'Downtown', x: 1530, z: -260 }, east: { n: 'Police District', x: 1770, z: -210 }, bank: { n: 'Bank Blocks', x: 1420, z: -400 },
   airport: { n: 'Airport', x: 1740, z: -600 }, park: { n: 'Foster Park', x: 1235, z: -20 }, peak: { n: 'Peak City', x: 90, z: -180 },
 };
+for (const k in GCA_MAPS) GCA_AREAS[k] = { n: GCA_MAPS[k].n, ...GCA_MAP_AT, r: GCA_MAPS[k].r, own: k };   // v1.0.131: own = a map of its own, not a part of the city
+const GCA_ISLAND = { island: { n: 'The whole island' } };
 // what you can set: [name, choices, how a choice reads]. The first screen (gcaHome) draws these.
 const GCA_RULES = {
   score: ['Kills to win', [5, 10, 15, 25, 50, 75, 100, 0], v => v ? v + ' kills' : 'No limit'],
@@ -57772,6 +57914,7 @@ const GCA_RULES = {
   bots: ['Fill with bots', [1, 0], v => v ? 'Yes' : 'No'],
   diff: ['Bot skill', [0, 1, 2, 3], v => ['Easy', 'Normal', 'Hard', 'Legendary'][v]],
   map: ['Map', Object.keys(GCA_AREAS), v => GCA_AREAS[v].n],
+  bmap: ['Map', ['island', ...Object.keys(GCA_MAPS)], v => (GCA_ISLAND[v] || GCA_AREAS[v]).n],   // Battle Royale's
   area: ['Map size', [50, 75, 110], v => ({ 50: 'Small', 75: 'Medium', 110: 'Large' })[v]],
   gun: ['Starting weapon', ['rifle', 'pistol', 'smg', 'shotgun', 'sniper', 'rocket', 'bat', 'random'], v => ({ rifle: 'Assault rifle', pistol: 'Pistol', smg: 'SMG', shotgun: 'Shotgun', sniper: 'Sniper', rocket: 'Rockets', bat: 'Baseball bats', random: 'Random each life' })[v]],
   pick: ['Weapons on the map', [1, 0], v => v ? 'On' : 'Off'],
@@ -57786,7 +57929,7 @@ const GCA_RULES = {
 };
 const GCA_MODES = {
   br: { n: 'Battle Royale', s: 'One life. Drop in, find a gun, stay ahead of the darkness, be the last one standing.',
-    d: { size: 16, bots: 1, diff: 1, storm: 1, life: 1, city: 0 } },
+    d: { bmap: 'island', size: 16, bots: 1, diff: 1, storm: 1, life: 1, city: 0 } },
   tdm: { n: 'Team Deathmatch', s: 'Blue against Red. The first team to the kill limit wins.',
     d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, ff: 0, city: 0 } },
   slayer: { n: 'Slayer', s: 'Free for all. Every kill counts, and you drop back in from the sky.',
@@ -57819,6 +57962,7 @@ const gcaBR = (() => {
 
   // ---------- places ----------
   function landSpot(cx, cz, rad, tries = 60) {
+    if (gcaArena.on) return gcaArena.landSpot(cx, cz, rad);
     let last = null;
     for (let i = 0; i < tries; i++) {
       const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * rad, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, y = safe(x, z);
@@ -58002,7 +58146,9 @@ const gcaBR = (() => {
       if (token !== S.token || !hud.started) return;
       if (!world || !world.gcaRoads || !world.gcaRoads.length || !hero.loaded || !gcaWallsReady() && tries++ < 40) { if (tries === 1 || !tries) hud.toast('Getting the city ready…', 2); try { gcaPolice.prepareFigure(); } catch (_) {} setTimeout(go, 300); return; }
       if (window.gcaJail && gcaJail.inside) { hud.toast('You\'re in jail. Serve your time or break out first.', 3); return; }
-      const C = cleanCfg(cfg || S.cfg || { mode: 'br' }), area = GCA_AREAS[C.map], Z = isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area };
+      const C = cleanCfg(cfg || S.cfg || { mode: 'br' }), own = ownMap(C);
+      if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.131: fetch the map first, then come back here
+      const area = GCA_AREAS[own || C.map], Z = own ? { x: area.x, z: area.z, r: area.r } : isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area };
       const zone = { x: Z.x, z: Z.z, r: Z.r, nx: Z.x, nz: Z.z, nr: Z.r, wait: 40 / (C.storm || 1), phase: 0 };
       const list = [{ pid: myId(), name: playerName() }]; if (online()) for (const rp of net.remotes.values()) list.push({ pid: rp.id, name: rp.name });
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
@@ -58014,10 +58160,16 @@ const gcaBR = (() => {
     go(); return true;
   }
   const isBrCfg = c => c.mode === 'br';
+  // v1.0.131: which of GCA_MAPS a match is on ('' = in the city), and getting it ready before the match begins
+  const ownMap = c => { const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
+  function getMap(C, token, then) {
+    const id = ownMap(C); if (id) gcaHome.cover(GCA_MAPS[id].n, 'Loading the map…');
+    gcaArena.use(id).then(ok => { if (ok && token === S.token) then(); }, e => { console.warn('GCA map', id, e); if (token !== S.token) return; gcaHome.coverOff(); if (S.on) stop(false); if (online()) net.leave(); gcaHome.open('Couldn\'t load ' + GCA_MAPS[id].n + '. Check your internet and try again.'); });
+  }
   function makeLoot(C, Z) {
     const out = [], add = (kind, id, r) => { const p = landSpot(Z.x, Z.z, r, 25); out.push([kind, id, +p.x.toFixed(1), +p.y.toFixed(2), +p.z.toFixed(1)]); };
-    if (isBrCfg(C)) { for (let i = 0; i < 64; i++) add('gun', pick(BR_GUNS), Z.r * .95); for (let i = 0; i < 14; i++) add('gun', 'bat', Z.r * .95); for (let i = 0; i < 26; i++) add('armor', '', Z.r * .95); for (let i = 0; i < 26; i++) add('med', '', Z.r * .95); for (let i = 0; i < 16; i++) add('nade', '', Z.r * .95); }
-    else if (C.pick) { const n = Math.round(C.area / 8); for (let i = 0; i < n; i++) add('gun', PICK_GUNS[i % PICK_GUNS.length], Z.r * .8); for (let i = 0; i < 2; i++) add('gun', 'bat', Z.r * .8); for (let i = 0; i < 3; i++) add('nade', '', Z.r * .8); }
+    if (isBrCfg(C)) { const f = ownMap(C) ? Math.min(1, .3 + Z.r / 250) : 1, some = (n, kind, id) => { for (let i = 0; i < Math.round(n * f); i++) add(kind, id === 'x' ? '' : id || pick(BR_GUNS), Z.r * .95); }; some(64, 'gun'); some(14, 'gun', 'bat'); some(26, 'armor', 'x'); some(26, 'med', 'x'); some(16, 'nade', 'x'); }
+    else if (C.pick) { const n = Math.round(Math.min(Z.r, 110) / 8); for (let i = 0; i < n; i++) add('gun', PICK_GUNS[i % PICK_GUNS.length], Z.r * .8); for (let i = 0; i < 2; i++) add('gun', 'bat', Z.r * .8); for (let i = 0; i < 3; i++) add('nade', '', Z.r * .8); }
     return out;
   }
   const packStart = () => ({ cfg: S.cfg, zone: S.zone, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, place: e.place || 0 })),
@@ -58027,7 +58179,8 @@ const gcaBR = (() => {
       get hp() { return this.h + this.sh; } };
     S.ents.set(e.pid, e); return e;
   }
-  function begin(P) {
+  function begin(P) {   // v1.0.131: a friend's game: the map has to be here before the match can start
+    const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => begin({ ...P, clock: fin(P.clock) + (performance.now() - t0) / 1000 })); return; }
     buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
       S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
@@ -58063,6 +58216,7 @@ const gcaBR = (() => {
     try { gcaPolice.enabled = S.police0 !== false; } catch (_) {}
     try { selectCityWeapon(S.weap0 && gcaArms.has(S.weap0) ? S.weap0 : ''); } catch (_) {}
     if (S.home) { ctrl.reset({ x: S.home.x, y: S.home.y, z: S.home.z }, S.home.facing || Math.PI); prev = ctrl.snapshot(); rig.pivotInit = false; }
+    gcaArena.use('');
     if (free && hud.started) { hud.toast('Free Roam', 1.4); try { if (!TOUCH) input.requestLock(); } catch (_) {} }
   }
 
@@ -58080,6 +58234,7 @@ const gcaBR = (() => {
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
     rig.yaw = ctrl.facing; rig.pitch = -.55; rig.pivotInit = false; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z;
     S.dropping = true; S.chute = false; S.dropT = 0; if (!S.chuteG) S.chuteG = makeChute(); S.chuteG.visible = false;
+    if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.131: indoors you start on your feet
   }
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
   function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); }
@@ -58268,15 +58423,17 @@ const gcaBR = (() => {
     const M = me(), out = Math.hypot(ctrl.pos.x - Z.x, ctrl.pos.z - Z.z) > Z.r;
     blackout(br && !S.ended && (M.dead ? inDark(S.spec) : out), dt, M.dead ? .8 : 1);
     if (S.dark > 0 && !M.dead && invUI.open) toggleInventory(false);   // its map would show the way
-    if (M.dead || S.dropping || S.ended) { S.out = 0; return; }
+    if (M.dead || S.dropping || S.ended) { S.out = S.wet = 0; return; }
+    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.131: some of these maps drop straight into the sea with no way up
     if (out) { S.out += dt; S.stormT = (S.stormT || 0) + dt; if (S.stormT > (br ? 1 : .5) && (br || S.out > 6)) { S.stormT = 0; hurt(br ? darkHurt() : 9, null, { storm: true, noShield: true }); } } else S.out = 0;
   }
-  function next() { const Z = S.zone; Z.nr = Math.max(14, Z.r * .6); let p = { x: Z.x, z: Z.z }; for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, d = Math.random() * Math.max(0, Z.r - Z.nr), x = Z.x + Math.sin(a) * d, z = Z.z + Math.cos(a) * d; if (safe(x, z) !== null) { p = { x, z }; break; } } Z.nx = p.x; Z.nz = p.z; }
+  function next() { const Z = S.zone; Z.nr = Math.max(14, Z.r * .6); let p = gcaArena.on ? gcaArena.landSpot(Z.x, Z.z, Math.max(0, Z.r - Z.nr)) : { x: Z.x, z: Z.z }; if (gcaArena.on) { const d = Math.hypot(p.x - Z.x, p.z - Z.z), m = Math.max(0, Z.r - Z.nr); if (d > m) p = { x: Z.x + (p.x - Z.x) / d * m, z: Z.z + (p.z - Z.z) / d * m }; } else for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, d = Math.random() * Math.max(0, Z.r - Z.nr), x = Z.x + Math.sin(a) * d, z = Z.z + Math.cos(a) * d; if (safe(x, z) !== null) { p = { x, z }; break; } } Z.nx = p.x; Z.nz = p.z; }
 
   // ---------- bots (the host moves them) ----------
   const los = (a, b) => { const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + 1.15, b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) >= l - .5; } catch (_) { return true; } };
   function spawnBot(b, first) {
     const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: isBr() ? 25 : maxShield(), prey: null, goal: null, path: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false });
+    if (gcaArena.indoor) { b.drop = false; b.y = p.y; }   // v1.0.131: no sky to drop from
     b.gun = isBr() ? 'glock' : S.cfg.gun === 'random' ? pick(BR_GUNS) : START[S.cfg.gun][0];
   }
   function botThink(b) {
@@ -58301,21 +58458,24 @@ const gcaBR = (() => {
   // the way round buildings: A* over the ground in steps of 1.25 m. What is walkable is looked up once per match (NAV), at most one
   // search a frame, and a far goal gets the best way so far (the bot looks again when it gets there).
   const CELL = 1.25, NAV = new Map(), DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42]]; let navT = -1;
-  const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000;
-  function cell(i, j, y) { const k = cellKey(i, j); let c = NAV.get(k); if (c === undefined) { c = safe(i * CELL, j * CELL, y + .1); NAV.set(k, c); } return c; }
+  const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000, nodeKey = (i, j, y) => cellKey(i, j) + (gcaArena.on ? Math.round(y / 1.5 + 60) * 1e10 : 0);   // v1.0.131: on a match map each floor of a house has its own squares
+  // where a bot can go from height y: on a match map it hops up what a player can jump up, and jumps down
+  const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : safe(x, z, y + .1), can = (to, from) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < .75;
+  const hop = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
+  function cell(i, j, y) { const k = nodeKey(i, j, y); let c = NAV.get(k); if (c === undefined) { c = foot(i * CELL, j * CELL, y); NAV.set(k, c); } return c; }
   function findPath(b, gx, gz) {
     const si = Math.round(b.x / CELL), sj = Math.round(b.z / CELL), gi = Math.round(gx / CELL), gj = Math.round(gz / CELL), h = (i, j) => { const a = Math.abs(i - gi), c = Math.abs(j - gj); return Math.max(a, c) + .42 * Math.min(a, c); };
     const seen = new Map(), heap = [], push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; }, pop = () => { const top = heap[0], n = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= n.f) break; heap[i] = heap[c]; i = c; } heap[i] = n; } return top; };
-    const first = { i: si, j: sj, g: 0, y: b.y, from: null }; first.f = h(si, sj); push(first); seen.set(cellKey(si, sj), 0); let best = first, bh = first.f, n = 0;
+    const first = { i: si, j: sj, g: 0, y: b.y, from: null }; first.f = h(si, sj); push(first); seen.set(nodeKey(si, sj, b.y), 0); let best = first, bh = first.f, n = 0;
     while (heap.length && n++ < 1600) {
-      const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(cellKey(q.i, q.j)) < q.g) continue;
-      for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y); if (y === null || Math.abs(y - q.y) > .75) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; const g = q.g + w, k = cellKey(i, j), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) }); }
+      const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
+      for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y); if (y === null || !can(y, q.y)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) }); }
     }
     const out = []; for (let q = best; q && q.from; q = q.from) out.push({ x: q.i * CELL, z: q.j * CELL }); return out.reverse();
   }
   function botMove(b, dt) {
     b.mv = false; if (!b.goal) return; const G = b.goal, d = Math.hypot(G.x - b.x, G.z - b.z); if (d < .8) return;
-    const step = (a, l) => { const x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l, y = safe(x, z, b.y + .1); return y !== null && Math.abs(y - b.y) < .75 ? { x, y, z } : null; };
+    const step = (a, l) => { const x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l, y = foot(x, z, b.y); return y !== null && can(y, b.y) ? { x, y, z } : null; };
     b.nodir = Math.max(0, (b.nodir || 0) - dt); b.wait = Math.max(0, (b.wait || 0) - dt); const direct = !b.nodir && d < 9 && [.33, .66, 1].every(k => step(Math.atan2(G.x - b.x, G.z - b.z), d * k)); if (direct) { b.path = null; b.wait = 0; } else if (!b.nodir) b.nodir = .8; b.pathT = (b.pathT || 0) - dt;
     if (!direct && (!b.path || !b.path.length || b.pathT <= 0 && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) > 3) && navT !== S.t && !b.wait) { navT = S.t; b.wait = rnd(.6, .9); b.path = findPath(b, G.x, G.z); b.pg = { x: G.x, z: G.z }; b.pathT = rnd(.8, 1.4); const e = b.path[b.path.length - 1]; if (!e || Math.hypot(e.x - b.x, e.z - b.z) < 4) { b.goal = null; b.trap = (b.trap || 0) + 1; if (b.trap > 3) { const q = landSpot(b.x, b.z, 30); b.x = q.x; b.z = q.z; b.y = q.y; b.trap = 0; b.path = null; } } else b.trap = 0; }
     let to = G; if (!direct) { const P = b.path; if (!P || !P.length) return; while (P.length && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .7) P.shift(); if (!P.length) return; to = P[0]; }
@@ -58356,9 +58516,10 @@ const gcaBR = (() => {
   function drawBot(b, dt) {
     if (b.x == null) return; if (!b.fig) dressBot(b);
     if (b.chute && !b.chuteG) b.chuteG = makeChute(); if (b.chuteG) { b.chuteG.visible = b.chute && !b.dead; b.chuteG.position.set(b.x, b.y + 4.2, b.z); }
+    b.vy = !gcaArena.on || b.drop || b.dead || b.vy == null || Math.abs(b.vy - b.y) > 4 ? b.y : b.vy + (b.y - b.vy) * (1 - Math.exp(-14 * dt)); const by = b.vy;   // v1.0.131: hops and stairs look smooth
     const p = b.fig; if (!p) return; const d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z);
     p.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!p.root.visible) return;
-    p.x = b.x; p.y = b.y; p.z = b.z; p.yaw = b.yaw;
+    p.x = b.x; p.y = by; p.z = b.z; p.yaw = b.yaw;
     if (b.dead) { if (!b.fell) { b.fell = true; for (const k of ['idle', 'walk']) if (p[k]) p[k].setEffectiveWeight(0); for (const k in p.anim) p.anim[k].setEffectiveWeight(0); const a = p.anim.die; if (a) { a.reset(); a.setEffectiveWeight(1); a.setEffectiveTimeScale(1.5); a.play(); } if (p.gunG) p.gunG.visible = false; } b.dieT = (b.dieT || 0) + dt; p.mixer.update(dt); p.root.position.set(b.x, ground(b.x, b.z, b.y), b.z); return; }
     if (b.fell) { b.fell = false; b.dieT = 0; if (p.anim.die) p.anim.die.stop(); if (p.gunG) p.gunG.visible = true; }
     if (d > 95) { p.root.position.set(b.x, b.y, b.z); p.root.rotation.y = b.yaw; return; }
@@ -58813,7 +58974,8 @@ const gcaHome = (() => {
   function unstage() { if (hero.root && hero.root.parent === stage) { (H.back || scene).add(hero.root); hero.root.rotation.set(0, 0, 0); } for (const rp of net.remotes.values()) if (rp.view.root.parent === stage) scene.add(rp.view.root); if (cityModel) cityModel.visible = true; }
 
   // ---------- the panels ----------
-  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'br') return R('size') + ', one life each'; return (m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'First to ' + C.score + ' kills' : 'Most kills wins') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); }
+  const mapKey = m => m === 'br' ? 'bmap' : 'map';
+  function short(m, C) { if (m === 'roam') return 'Explore the city your way'; const R = (k, v = C[k]) => GCA_RULES[k][2](v); if (m === 'br') return R('bmap') + ', ' + R('size') + ', one life each'; return R('map') + ', ' + (m === 'oddball' ? R('hold') + ' with the ball' : C.score ? 'first to ' + C.score + ' kills' : 'most kills wins') + (C.time ? ', ' + R('time') : '') + ', ' + R('size'); }
   function refresh() {
     const S = save(), m = client() && H.lobby ? H.lobby.mode : S.mode, C = client() && H.lobby ? H.lobby.cfg : rules(m), I = info(m) || ROAM, pb = $('play-btn'), pub = S.who === 'online' && !net.on;
     $('hm-mode-name').textContent = I.n; $('hm-mode-sub').textContent = client() ? 'Your party leader picks the mode' : pub ? 'Online with other players' : short(m, C); $('hm-mode').disabled = client(); $('hm-mode').querySelector('i').hidden = client();
@@ -58833,18 +58995,22 @@ const gcaHome = (() => {
   }
   function act(a) { if (a === 'leave') { net.leave(); H.lobby = null; refresh(); return; } if (!nameReady()) return; const S = save(); if (S.who === 'online') { S.who = 'bots'; keep(); } H.msg = ''; if (a === 'host') net.host(); else if (a === 'join') net.join($('hm-joincode').value); }
   $('hm-party').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) act(b.dataset.do); });
+  // v1.0.131: every map with its picture; the ones in the city have none
+  const maps = (m, C) => { const k = mapKey(m), c = C[k]; return '<h3>Map</h3><div class="hm-maps" role="group" aria-label="Map">' + [...GCA_RULES[k][1]].sort((a, b) => !!GCA_MAPS[b] - !!GCA_MAPS[a]).map(id => '<button type="button" data-f="map' + id + '" data-k="' + k + '" data-map="' + id + '" aria-pressed="' + (id === c) + '">' + (GCA_MAPS[id] ? '<img src="assets/maps/' + id + '.webp" alt="" width="240" height="135" loading="lazy">' : '<i>Glitch City</i>') + '<b>' + esc(GCA_RULES[k][2](id)) + '</b></button>').join('') + '</div>'; };
   function drawModes() {
     const S = save(), m = S.mode, C = rules(m), pub = S.who === 'online' && !net.on, f = document.activeElement, fk = f && f.dataset && f.closest('#hm-modes') ? f.dataset.f : '';
     const opt = k => { const v = C[k], L = GCA_RULES[k]; return '<div class="hm-opt"><span>' + L[0] + '</span><span><button type="button" data-f="' + k + '-" data-o="' + k + '" data-d="-1" aria-label="' + L[0] + ': previous">◀</button><output>' + L[2](v) + '</output><button type="button" data-f="' + k + '+" data-o="' + k + '" data-d="1" aria-label="' + L[0] + ': next">▶</button></span></div>'; };
+    const at = [$('hm-modes'), $('hm-modes').querySelector('.hm-maps')].map(e => e ? [e.scrollTop, e.scrollLeft] : [0, 0]);
     $('hm-modes').innerHTML = '<h2>What do you want to play?</h2><div class="hm-cards">' + MODES.map(id => '<button type="button" class="hm-card" data-f="' + id + '" data-m="' + id + '" aria-pressed="' + (id === m) + '" style="--c:' + ART[id][0] + '"><svg viewBox="0 0 160 90" aria-hidden="true">' + ART[id][1] + '</svg><b>' + info(id).n + '</b><span>' + info(id).s + '</span></button>').join('') + '</div><div>'
-      + (m === 'roam' ? '' : pub ? '<h3>Match rules</h3><p>Online matches all use the same rules: ' + esc(short(m, { mode: m, ...GCA_MODES[m].d })) + '. Bots fill the empty places until people join.</p>' : '<h3>Match options</h3><div class="hm-opts">' + Object.keys(GCA_MODES[m].d).map(opt).join('') + '</div>') + '</div>'
+      + (m === 'roam' ? '' : maps(m, C)) + (m === 'roam' ? '' : pub ? '<h3>Match rules</h3><p>Online matches all use the same rules: ' + esc(short(m, { mode: m, ...GCA_MODES[m].d }).replace(/^[^,]*, /, '')) + '. You play on your map if nobody else\'s match is open, or on theirs if you join one. Bots fill the empty places until people join.</p>' : '<h3>Match options</h3><div class="hm-opts">' + Object.keys(GCA_MODES[m].d).filter(k => k !== mapKey(m) && !(k === 'area' && GCA_MAPS[C.map])).map(opt).join('') + '</div>') + '</div>'
       + '<div class="hm-mfoot"><div class="hm-who" role="group" aria-label="Who you play with"><button type="button" data-f="w1" data-w="bots" aria-pressed="' + !pub + '">' + (m === 'roam' ? net.on ? 'My party' : 'On my own' : net.on ? 'My party and bots' : 'Bots') + '</button><button type="button" data-f="w2" data-w="online" aria-pressed="' + pub + '"' + (net.on ? ' disabled' : '') + '>Online players</button></div><p>' + (net.on ? 'Leave your party to play with people you don\'t know.' : pub ? 'You\'ll play with people you don\'t know. They see your character\'s name.' : m === 'roam' ? 'Make a party on the first screen to roam with friends.' : 'Make a party on the first screen to play this with friends.') + '</p>'
       + (m !== 'roam' && !pub ? '<button type="button" class="hm-b" data-f="rs" data-reset="1">Reset options</button>' : '') + '<button type="button" class="hm-b" data-f="bk" data-back="1">Done</button><button type="button" class="hm-go" data-f="go" data-go="1">Play</button></div>';
+    [$('hm-modes'), $('hm-modes').querySelector('.hm-maps')].forEach((e, i) => { if (e) { e.scrollTop = at[i][0]; e.scrollLeft = at[i][1]; } });
     if (fk) { const n = [...$('hm-modes').querySelectorAll('[data-f]')].find(b => b.dataset.f === fk); if (n) n.focus({ preventScroll: true }); }
   }
   $('hm-modes').addEventListener('click', e => {
     const b = e.target.closest('button'), S = save(); if (!b) return; const d = b.dataset;
-    if (d.m) S.mode = d.m; else if (d.w) S.who = d.w; else if (d.reset) delete S.rules[S.mode];
+    if (d.m) S.mode = d.m; else if (d.map) (S.rules[S.mode] || (S.rules[S.mode] = {}))[d.k] = d.map; else if (d.w) S.who = d.w; else if (d.reset) delete S.rules[S.mode];
     else if (d.o) { const L = GCA_RULES[d.o][1], v = rules(S.mode)[d.o], i = Math.max(0, L.indexOf(v)); (S.rules[S.mode] || (S.rules[S.mode] = {}))[d.o] = L[(i + +d.d + L.length) % L.length]; }
     else if (d.back) { modes(false); return; } else if (d.go) { modes(false); play(); return; }
     keep(); drawModes(); refresh(); tellParty();
@@ -58906,7 +59072,7 @@ const gcaHome = (() => {
     if (S.who !== 'online' || net.on) { go(m, rules(m)); return; }
     H.busy = true; refresh(); let r = 'fail'; try { r = await net.joinPublic(m); } catch (e) { console.warn('GCA online:', e); }
     H.busy = false; if (!H.on) return;
-    if (r === 'host') go(m, { mode: m, ...GCA_MODES[m].d }); else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
+    if (r === 'host') go(m, { mode: m, ...GCA_MODES[m].d, [mapKey(m)]: rules(m)[mapKey(m)] }); else if (r !== 'joined') H.msg = 'Couldn\'t reach other players. Check your internet, or play with bots.'; refresh();
   }
   function tellParty(id) { if (!net.on || !net.isHost || net.public || !H.on) return; const S = save(), m = { o: 'lobby', mode: S.mode, cfg: rules(S.mode) }; if (id) net._to(id, { t: 'gev', id: 'h', k: 'gm', ...m }); else gcaBR.send(m); }
   function lobby(m) { H.lobby = { mode: MODES.includes(m.mode) ? m.mode : 'roam', cfg: m.mode !== 'roam' && GCA_MODES[m.mode] ? { ...GCA_MODES[m.mode].d, ...m.cfg } : null }; if (!H.on) { H.stay = true; open('Your party leader went back to the home screen.'); } else refresh(); }
