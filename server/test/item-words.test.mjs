@@ -35,7 +35,15 @@ test('a full backpack points a newcomer to the captain\'s bag, and the Oracle sa
   assert.match(inv.fullText(), /^Your backpack is full\. .*Captain Seahorse/);
   inv.L.seahorseBag = true;
   assert.equal(inv.fullText(), 'Your backpack is full. Drop something, or take it to your chest.');
+  // F88: when it's gold that fills it, a banker helps, but only once you've sailed to where the bankers are
+  inv.L.equip.pack = 1988; inv.L.bag = [2671, 2666]; inv.L.stack = {}; for (let i = 0; i < 3; i++) assert.ok(inv.give(2148, 100));
+  assert.equal(inv.coinHint(), '');
+  inv.data.leftTutorial = true;
+  assert.match(inv.fullText(), /^Your backpack is full\. Gold coins fill 3 of the \d+ places\. A banker /);
+  inv.L.bag.push(2671, 2671, 2671);
+  assert.equal(inv.fullText(), 'Your backpack is full. Drop something, or take it to your chest.');
   const { oracleTalk } = G['app/data/oracle.js'], ask = (current) => oracleTalk({ topic: 'oracle-class', cls: 'knight' }, { open: true, allowed: () => true, current, become() {} });
   assert.match(ask('none').text, /stays behind .* chest first\. Do you wish to become a Knight\?$/);
+  assert.match(ask('none').text, /stash chest by the campfire on the Home Island/);   // F88
   assert.doesNotMatch(ask('druid').text, /stays behind/);
 });
