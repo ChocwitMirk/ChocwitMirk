@@ -23,7 +23,7 @@ function stage() {
 function pictures(S) {
   S.card = 0; S.fresh = new Set();
   const flag = () => ({ at: S.now + S.card });
-  Object.assign(S.box, { icons: new Map(), queue: [], src: {}, passed: (f) => S.now >= f.at,
+  Object.assign(S.box, { icons: new Map(), queue: [], src: {}, mayRead: () => true, passed: (f) => S.now >= f.at,
     stageIcon: (k) => { S.work('stage ' + k, 0); return S.fresh.has(k) ? flag() : null; }, drawIcon: (k) => { S.work('draw ' + k, 5); return flag(); }, readIcon: (k) => { S.work('read ' + k, 4); S.box.icons.set(k, 'data:' + k); } });
   vm.runInNewContext('let pumping = false, made = null, iconVersion = 0;\n' + cut('let shot = null;', 'const runeIcon = ') + '\nglobalThis.iconFor = iconFor;', S.box);
   return S.box.iconFor;

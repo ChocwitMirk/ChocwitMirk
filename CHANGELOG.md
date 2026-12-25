@@ -1,3 +1,18 @@
+## 2026-12-25 14:55 ET · Claude · Looting Legends v0.7.507, server 0.0.198: a quicker first minute, furry rats, and birds you can hit
+- **A slow computer no longer stands still after entering.** A new place is made ready a little at a time, and says how far it is. The longest standstill went from 14 to 24 seconds down to 5 to 7. The server waits longer for a page that has just entered, as long as its browser answers (L129).
+- **When the server's own line breaks,** nothing hurts the friends from outside until they are back, and their party waits 15 minutes. The server's window says what happened. This is a new rule, and CM said yes to it (L127, Q90).
+- **The character file is a third of the size**, 1.5 MB instead of 4.8, and looks the same (L125). Over `https://` the page itself goes out a fifth smaller (L126).
+- **The Rat and the Cave Rat** have fur, ears, eyes, teeth and paws (F126). **The Goblin, the Earth Elemental and the Quara Hydromancer** have a walk of their own (F124).
+- **Standing still:** Goblins, Skeletons and spiders breathe, chickens peck, sheep graze, tortoises look about (F125). Rabbits, rats and spiders lie along a slope (F127).
+- **Riding:** when a friend dies in the saddle, the horse stays by the body (F123), they fall beside any mount, and in first person your view falls with you (F128).
+- **What hovers is hit where you see it.** In first person no arrow ever hit a Seagull. A body beside a fence lies on the ground (M23).
+- **Building:** a door goes in the doorway you look through (M26). A staircase over an edge says so, and so does a wall that blocks stairs (M22).
+- "Only dust" and its like are said once in ten minutes, and tools explain themselves twice (M24).
+- **The World Editor** shows rocks, town houses and bushes as the game does, and no longer stops drawing at a blueberry bush. Saved maps are the same files (F129).
+- Checked: all 937 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox, and the World Editor by hand.
+- Rollback revision: `0a3d2c0`.
+
 ## 2026-12-25 11:50 ET · Claude · Looting Legends v0.7.506, server 0.0.197: moving to a new address, bears that stand, and shots past boulders
 - **A server that moves shows its friends the way:** with `moved_to` in `server.ini`, the old address shows the new one, and a button takes settings, keys and the uncovered map along. Without that line nothing changes (L121).
 - **Eight friends who come at once play sooner:** the first after 34 seconds instead of 60 on a 10 megabit line, the last after 70 instead of 80 (L123).
