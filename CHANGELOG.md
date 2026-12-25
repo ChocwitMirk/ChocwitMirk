@@ -1,3 +1,10 @@
+## 2026-12-24 22:20 ET · Claude · Plastic Bag: new game under the orange book, code "bag"
+CM: "this one needs to go on the chocwitmirkgames website under the orange book with the code "bag""
+- New game at `games/plastic-bag/`: fly a plastic bag on the wind through a city, forest, subway, beach and snowy rooftops to the waste basket. Keyboard and touch.
+- Three.js and the fonts are kept in the game's folder, so it loads nothing from other sites.
+- Files: games/plastic-bag/, index.html (one new code)
+- Rollback revision: `f85f080e`
+
 ## 2026-12-24 22:10 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.496, server 0.0.189: raiders that can't steal at once, new spells and creatures to look at
 - **Fixed: raiders could come ashore right beside your chest** and be gone with your things before you could do anything, when the house stood far from it. This was also the rare loss in the crash test. (L95, PR 882)
 - **Fixed: a shut door in first person used up your rune or mana for nothing.** Magic aimed over a fence gets through in first person too. (L94, PR 893)
