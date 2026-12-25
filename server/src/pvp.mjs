@@ -56,7 +56,7 @@ export function spared(ctx, a, b) {
 /** `at`: where b stands, or stood */
 const hidden = (ctx, a, b, at = b.pos) => ctx.world.hidden(a.area, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, { x: at.x, y: at.y + 1, z: at.z });
 /** L78: could `a` not see `b` on their screen either, which shows where b was a moment ago? A shot may also come over a low wall */
-const unseen = (ctx, a, b, shot, more) => hidden(ctx, a, b) && lately(b, b.pos, Date.now() / 1000, behind(a, { player: b }) + more).every((p) => hidden(ctx, a, b, p)) && !(shot && clearShot(ctx, a, standIn(b), shot));
+const unseen = (ctx, a, b, shot, more) => (typeof shot === 'function' ? !shot(standIn(b)) : hidden(ctx, a, b) && lately(b, b.pos, Date.now() / 1000, behind(a, { player: b }) + more).every((p) => hidden(ctx, a, b, p)) && !(shot && clearShot(ctx, a, standIn(b), shot)));
 const alive = (s) => !s.dead && s.character.hp > 0;
 /** what the fighting code works with in place of a creature. `rewarded`: a player is worth no experience and has no loot roll. */
 const standIn = (s) => ({ player: s, trail: s.trail, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
@@ -78,18 +78,20 @@ function paced(ctx, session) {
 /** whoever goes for another player can be hurt again too, even if they have only just got up */
 const unsafe = (session) => { session.safeUntil = 0; session.wakes = false; };
 
-/** `shot`: it is shot or thrown, and flies at least so many metres a second. `more`: seconds since it picked them, for what follows its target */
+/** `shot`: it is shot or thrown, and flies at least so many metres a second. For magic: a function that says whether it reaches them.
+ *  `more`: seconds since it picked them, for what follows its target */
 function foe(ctx, session, id, shot = 0, more = 0) {
   const other = ctx.players.get(id);
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
   const why = spared(ctx, session, other) ?? (unseen(ctx, session, other, shot, more) ? 'Something is in the way. Move until nothing is between you.' : null);
   if (!why) return paced(ctx, session) ? (unsafe(session), standIn(other)) : null;
   const now = ctx.tick.now / 1000;
-  if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
+  if (typeof shot === 'function' || now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
   return null;
 }
-function foes(ctx, session) {
-  const F = alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)) : [];
+/** `magic`: whoever asks looks for walls itself, by the rules for spells (trees and windows stop no blast) */
+function foes(ctx, session, magic = false) {
+  const F = alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && (magic || !hidden(ctx, session, s))) : [];
   return F.length && paced(ctx, session) ? (unsafe(session), F.map(standIn)) : [];
 }
 
@@ -229,7 +231,7 @@ export function start(ctx) {
     C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg, x, z, opts) : hit.call(this, r, dmg, x, z, opts); };
   }
   const mark = (by, victim) => { by.foughtAt = victim.foughtAt = Date.now(); ctx.emit('player:fight', by, victim); attacked(ctx, by, victim); };
-  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
+  ctx.pvp = { attacked: mark, spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id, shot, more) => foe(ctx, s, id, shot, more), foes: (s, magic) => foes(ctx, s, magic), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
   ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
   ctx.on('player:leave', (session) => {
     settle(ctx);                   // someone who dies and pulls the plug has still died

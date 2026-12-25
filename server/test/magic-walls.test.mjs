@@ -93,6 +93,36 @@ test('walls stop rods, attack spells and runes; open doors, windows and fences d
     }
   });
 
+  await t.test('the crosshair: a shut door is like a wall for magic, and no bolt slips past beside it (L94)', () => {
+    clear();
+    const { aimAlong, boltReaches, blastReaches, hidden } = ctx.game['app/sim/combat-rules.js'], w = ctx.world.get('island').world, hid = (a, b) => hidden(w, a, b);
+    /** you look from the middle of the room at height `up` of what stands behind a side */
+    const look = (side, r, magic, up = 0.6, back = 0) => {
+      const [x, z] = SIDES[side], P0 = { x: f.x, y: f.y, z: f.z }, o = { x: f.x - x * back, y: f.y + 1.5, z: f.z - z * back }, to = r || { x: f.x + x * 3.2, y: f.y, z: f.z + z * 3.2 };
+      const d = [to.x - o.x, to.y + up - o.y, to.z - o.z], n = Math.hypot(...d);
+      return aimAlong(w, P0, o, { x: d[0] / n, y: d[1] / n, z: d[2] / n }, 9, (p) => (r && Math.hypot(p.x - r.x, p.z - r.z) < r.radius + 0.12 && p.y > r.y - 0.1 && p.y < r.y + r.height + 0.1 ? r : null), magic);
+    };
+    const past = (side, q) => (q.x - f.x) * SIDES[side][0] + (q.z - f.z) * SIDES[side][1] > 1.7, from = { x: f.x, y: f.y, z: f.z };
+    for (const side of ['wall', 'door', 'window', 'fence']) {
+      const r = bear(side), seen = look(side, r, true);
+      assert.equal(seen.creature, r, `you see the bear behind the ${side}`);
+      assert.equal(boltReaches(hid, from, r), side === 'window' || side === 'fence', side);
+    }
+    // the door is thinner than a step of the ray, so from some places it was seen before too, and from others not
+    const b = bear('door'), at = Array.from({ length: 15 }, (_, i) => i / 100);
+    assert.ok(at.some((q) => !look('door', b, false, b.height, q).creature), 'a stone or an arrow still stops at the door');
+    assert.ok(at.every((q) => look('door', b, true, b.height, q).creature === b), 'magic is refused from everywhere');
+    for (const side of ['wall', 'door']) { const q = look(side, null, true, 0.1).point; assert.ok(past(side, q) && !blastReaches(hid, w, from, { ...q, y: f.y }), `nobody there: a blast is refused behind the ${side}`); }
+    assert.ok(!past('fence', look('fence', null, true, -0.6).point), 'and goes off at the fence');
+    assert.deepEqual(look('fence', null, true, -0.6).point, look('fence', null, false, -0.6).point);
+    // from everywhere in the room at everything behind the door
+    let seed = 7; const dice = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 6000; i++) {
+      const p0 = { x: f.x + (dice() - 0.5) * 2.2, y: f.y, z: f.z - 0.9 + dice() * 2 }, r = { x: f.x + (dice() - 0.5) * 2.2, y: f.y, z: f.z - 2.4 - dice() * 3, height: 0.35 + dice() * 1.3, radius: 0.25 + dice() * 0.35 };
+      assert.ok(!boltReaches(hid, p0, r) && !blastReaches(hid, w, p0, r), JSON.stringify([p0, r]));
+    }
+  });
+
   await t.test('an area rune that goes off in the room stays in it', async () => {
     clear(); const out = bear('wall', 2.6), inside = C.add('Bear', f.x + 0.9, f.z + 0.6, 0, f.y); inside.hp = inside.maxHp = 1e6;
     hold('gfb'); ready('wall'); p.send({ t: 'rune', rune: 'gfb', x: f.x, z: f.z + 0.5 });
@@ -112,6 +142,27 @@ test('walls stop rods, attack spells and runes; open doors, windows and fences d
       for (const id of ['iceStrike', 'iceWave', 'eternalWinter']) { clear(); r = bear(side); spell(id, id === 'iceStrike' ? r : null, side); await hurt(r, `${id}, ${side}`); }
       clear(); r = bear(side); hold('sd'); ready(side); p.send({ t: 'rune', rune: 'sd', ...nid(r) }); await hurt(r, 'a missile rune, ' + side); assert.equal(left('sd'), 2);
     }
+  });
+
+  await t.test('L86: what a slow line shows you still counts, and no longer than that', async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), unspent = () => p.of('unspent')[0];
+    // you began the strike outside and ran in behind the wall while your hands went forward
+    clear(); const r = bear('wall', 2.6), out = () => { session.pos = Object.assign(P, { x: f.x + 0.5, y: f.y, z: f.z + 4.5 }); };
+    const strike = async (ms) => { ready('wall'); out(); await wait(400); stand(); await wait(ms); p.got.length = 0; p.send({ t: 'cast', spell: 'iceStrike', x: r.x, z: r.z, ...nid(r) }); };
+    await strike(150); await hurt(r, 'the strike');
+    r.hp = 1e6; await strike(900); await refused('a strike begun behind it'); assert.equal(c.mana, 5000);
+    await until('the page may cast again', () => unspent()); assert.equal(unspent().spell, 'iceStrike');
+    // the bear went behind the wall just now: on your screen it is still beside it
+    const beside = () => Object.assign(r, { x: f.x + 0.4, z: f.z + 0.9 }), behind = () => Object.assign(r, { x: f.x, z: f.z + 2.6 });
+    const sd = async (ms) => { hold('sd'); r.hp = 1e6; ready('wall'); session.rtt = 0.4; beside(); await wait(400); behind(); await wait(ms); p.got.length = 0; p.send({ t: 'rune', rune: 'sd', ...nid(r) }); };
+    await sd(200); await hurt(r, 'the rune');
+    await sd(1300); await refused('a rune at one long gone'); assert.equal(left('sd'), 3); await until('the page may use it again', () => unspent()?.rune === 'sd');
+    // a wave meets it where it was seen too, and an open door that was shut a moment ago is open on your screen
+    const d = bear('door', 2.6), by = (secs) => { swing('open'); swing('close'); door.shutAt = Date.now() - secs * 1000; session.rtt = 0.4; };
+    for (const id of ['iceStrike', 'iceWave']) { d.hp = 1e6; stand(); by(0); spell(id, id === 'iceStrike' ? d : null, 'door'); by(0); await hurt(d, `${id} through the door`); }
+    by(1.5); d.hp = 1e6; spell('iceStrike', d, 'door'); await refused('a strike at a door shut for a while');
+    assert.ok(ctx.world.hidden('island', { x: f.x, y: f.y + 1.4, z: f.z }, { x: d.x, y: d.y + 1, z: d.z }), 'the door is as shut as before');
+    session.rtt = 0;
   });
 
   await t.test('healing goes on behind walls', async () => {

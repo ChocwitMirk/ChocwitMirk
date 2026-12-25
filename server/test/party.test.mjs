@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { check, checkServer } from '../shared/protocol.mjs';
 import { openDb } from '../src/db/index.mjs';
 import { createEvents } from '../src/events.mjs';
@@ -152,4 +154,49 @@ test('levels: 1 and 2 share, 1 and 60 don\'t, and both read so when one joins', 
   const s = server(t), [a, b] = ['Anna', 'Bertil'].map(s.player); a.character.level = 60; a.party('invite', { id: b.id });
   a.got.length = 0; assert.match(b.party('accept'), /You and Anna don't share experience/);
   assert.ok(a.got.some((m) => /You and Bertil don't share experience/.test(m.text)));
+});
+
+/** the party list and window of the game page, for player `me`: feed them the server's `party` message */
+function pageList(me) {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf(from), end = page.indexOf(to, at); assert.ok(at > 0 && end > at, from); return page.slice(at, end); };
+  const element = () => ({ style: {}, children: [], append(...e) { this.children.push(...e); }, replaceChildren(...e) { this.children = e; }, setAttribute() {} });
+  const net = { on: true, myId: me.id, area: me.area, remotes: new Map() }, { PartyNet, partyApart, PARTY_BONUS, PARTY_NEAR } = game['app/net/party.js'];
+  net.party = new PartyNet(net);
+  const g = { net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, hud: { edge() {} }, playerName: () => me.name, document: { createElement: element, body: element() } };
+  vm.createContext(g);
+  vm.runInContext(part('const partyHud = {', "// ---- the party in your inventory") + part('function partyHtml() {', '\n}\n') + '\n}\nObject.assign(this, { partyHud, partyList, partyHtml });', g);
+  const S = { party: net.party, ctx: { partyList: g.partyList } };
+  let drawn = 0; S.party._changed = () => { drawn++; };
+  const body = part('  _party(m) {', '\n  }\n').replace('  _party(m) {', '');
+  const take = vm.runInContext(`(function (m) {${body}\n})`, g);
+  return {
+    take(m) { net.area = g.areaKey = me.area; take.call(S, m); },
+    words: () => g.partyHud.rows.map((q) => [q.cls.textContent, q.how.textContent]), window: () => g.partyHtml(), drawn: () => drawn,
+    shares: () => g.partyHud.list.filter((q, i) => q.id !== me.id && !g.partyHud.rows[i].cls.textContent.startsWith('no exp')).map((q) => q.id),
+  };
+}
+
+test('L99: "no exp" on the page\'s party list is what the server gives, for everyone and in every case', (t) => {
+  const s = server(t), all = ['Anna', 'Bertil', 'Cecilia'].map(s.player), [a, b, c] = all;
+  for (const p of [b, c]) { a.party('invite', { id: p.id }); p.party('accept'); }
+  const pages = new Map(all.map((p) => [p, pageList(p)])), here = () => all.filter((p) => s.ctx.players.has(p.id));
+  const agree = (what) => {
+    s.step();
+    for (const p of here()) {
+      const m = p.got.filter((x) => x.t === 'party').at(-1); if (m) pages.get(p).take(m);
+      assert.deepEqual(pages.get(p).shares(), s.ctx.xpShares(p, 100).map(([o]) => o.id).filter((id) => id !== p.id), `${what}: ${p.name}`);
+    }
+  };
+  const A = pages.get(a);
+  agree('together'); assert.deepEqual(A.words().map(([k]) => k), ['Knight', 'Knight', 'Knight']); assert.match(A.window(), /\+40% exp/);
+  let n = A.drawn();
+  b.pos.x = 30; agree('30 m'); assert.equal(A.drawn(), n, 'the window isn\'t drawn again for nothing');
+  b.pos.x = 30.01; agree('just over 30 m'); assert.equal(A.words()[1][0], 'no exp: far');
+  assert.equal(A.drawn(), n + 1, 'an open party window hears of it'); assert.match(A.window(), /\+20% exp/);
+  c.pos.x = -30; agree('a chain: Anna shares with Cecilia, who is 60 m from Bertil');
+  b.pos.x = c.pos.x = 0; b.character.level = 12; agree('8 and 12'); b.character.level = 13; agree('8 and 13'); b.character.level = 14; agree('8 and 14'); assert.equal(A.words()[1][0], 'no exp: level');
+  b.character.level = 8; b.area = 'island'; agree('another map'); assert.deepEqual(A.words()[1], ['no exp', 'far off']); assert.match(A.window(), /Bertil <small>\(another map\)/);
+  b.area = 'rookgaard'; agree('back'); assert.equal(A.words()[1][0], 'Knight');
+  b.leave(); agree('gone'); assert.deepEqual(A.words()[1], ['no exp', 'away']); assert.match(A.window(), /Bertil <small>\(away\)/);
+  b.got.length = 0; b.enter(); agree('here again'); b.party('leave'); agree('left');
 });

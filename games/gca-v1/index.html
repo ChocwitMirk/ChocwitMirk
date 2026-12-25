@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.132</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.135</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1028,7 +1028,7 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 .dd-row { display: flex; gap: 14px; align-items: center; font-size: 14px; font-weight: 700; } #home .dd-row button { padding: 8px 12px; border-radius: 8px; background: #2c3a4c; } #home .dd-row button[aria-pressed="true"] { background: var(--sun); color: var(--ink); } .dd-wheel input { vertical-align: middle; width: 42px; height: 30px; }
 #dd-gca-extra { font-size: 14px; font-weight: 700; } #home select { font: 700 14px system-ui, sans-serif; padding: 8px; border-radius: 8px; background: #0f161f; color: #fff; border: 2px solid #4a5a6e; }
 .hm-lockfoot { display: flex; gap: 10px; } #home .hm-lockfoot button { padding: 13px; border-radius: 11px; font-weight: 800; font-size: 16px; background: #34455a; } #home .hm-lockfoot #style-done { flex: 1; background: var(--sun); color: var(--ink); }
-/* choosing a mode (v1.0.132, owner: "this menu is terrible and need to look better"): the picked mode's picture fills the screen,
+/* choosing a mode (v1.0.135, owner: "this menu is terrible and need to look better"): the picked mode's picture fills the screen,
    the modes and maps on the left, the picked mode with its options and Play on the right */
 .hm-modes { inset: 0; z-index: 3; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 460px); background: linear-gradient(180deg, #0b1220b8, #0b122066 38%, #0b1220d9), var(--art, none) center 30% / cover, var(--night); }
 .hm-modes.roam { background: linear-gradient(180deg, #0b1220a6, #0b122026 34%, #0b122000 70%, #0b122080), var(--art, none) center 62% / cover, var(--night); }
@@ -2208,7 +2208,7 @@ class Controller {
           this.events.push({ type: 'bonk' });
         }
       }
-      if (w.arena && this.vel.y > 0) { const c = w.arena.floor(this.pos.x, this.pos.z, prevY + t.height - 0.05, -1); if (c && c.h < this.pos.y + t.height) { this.pos.y = Math.max(prevY, c.h - t.height); this.vel.y = 0; this.events.push({ type: 'bonk' }); } }   // v1.0.131: a match map's ceilings
+      if (w.arena && this.vel.y > 0) { const c = w.arena.floor(this.pos.x, this.pos.z, prevY + t.height - 0.05, -1); if (c && c.h < this.pos.y + t.height) { this.pos.y = Math.max(prevY, c.h - t.height); this.vel.y = 0; this.events.push({ type: 'bonk' }); } }   // v1.0.134: a match map's ceilings
       // v0.7.106: a cave roof (sim/cave-volume.js)
       const C = w.caves;
       if (C && this.vel.y > 0 && C.inBox(this.pos.x, this.pos.z) && C.solid(this.pos.x, head, this.pos.z) && !C.solid(this.pos.x, prevY + t.height, this.pos.z)) {
@@ -2308,7 +2308,7 @@ class Controller {
   resolveWalls() {
     const t = this.t, w = this.world, r = t.radius;
     const feet = this.pos.y, stepTop = feet + (this.grounded ? t.stepHeight : t.airStepHeight);
-    if (w.arena) w.arena.push(this.pos, this.vel, r, stepTop, feet + t.height - 0.02);   // v1.0.131: a match map's walls
+    if (w.arena) w.arena.push(this.pos, this.vel, r, stepTop, feet + t.height - 0.02);   // v1.0.134: a match map's walls
     for (let pass = 0; pass < 2; pass++) {
       for (const b of (w.near ? w.near(this.pos.x, this.pos.z) : w.boxes)) {
         if (b.max[1] <= stepTop || b.min[1] >= feet + t.height - 0.02 || b.tag === 'ceiling') continue;
@@ -2528,7 +2528,7 @@ class World {
       if (b.tag === 'ground') continue;
       if (x >= b.min[0] - 0.05 && x <= b.max[0] + 0.05 && z >= b.min[2] - 0.05 && z <= b.max[2] + 0.05 && b.max[1] > t.waterLevel) return false;
     }
-    if (this.arena) { const a = this.arena.floor(x, z, 1e4); if (a && a.h > t.waterLevel) return false; }   // v1.0.131
+    if (this.arena) { const a = this.arena.floor(x, z, 1e4); if (a && a.h > t.waterLevel) return false; }   // v1.0.134
     return true;
   }
 
@@ -2557,7 +2557,7 @@ class World {
       const h = this.rampHeight(r, x, z);
       if (h <= maxY && h > best) { best = h; slope = r.slope; src = r; }
     }
-    if (this.arena) { const a = this.arena.floor(x, z, maxY); if (a && a.h > best) { best = a.h; slope = a.slope; src = a.src; } }   // v1.0.131: a match map (GcaMapSolid)
+    if (this.arena) { const a = this.arena.floor(x, z, maxY); if (a && a.h > best) { best = a.h; slope = a.slope; src = a.src; } }   // v1.0.134: a match map (GcaMapSolid)
     if (this.terrain) {
       const h = this.terrainHeight(x, z);
       if (h <= maxY && h > best) { best = h; slope = this._tSlope; src = this.terrain.heights ? { kind: 'terrain', down: this._tDown } : TERRAIN; }
@@ -2610,7 +2610,7 @@ class World {
     for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max);
     for (const r of this.ramps) for (const p of this.rampProxies(r)) test(p.min, p.max);
     if (this.caves && this.caves.inBox(o[0], o[2], maxDist)) best = Math.min(best, Math.max(0, this.caves.raycast(o[0], o[1], o[2], d[0], d[1], d[2], best) - pad));   // v0.7.106: cave rock
-    if (this.arena) { const h = this.arena.ray(o, d, best + pad); if (h < best + pad) best = Math.max(0, Math.min(best, h - pad)); }   // v1.0.131
+    if (this.arena) { const h = this.arena.ray(o, d, best + pad); if (h < best + pad) best = Math.max(0, Math.min(best, h - pad)); }   // v1.0.134
     return best;
   }
 
@@ -34095,7 +34095,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.132';   // v1.0.132: the game mode screen redone with pictures (was 1.0.131: v1.0.131: 16 match maps to pick from in every match mode (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))
+const VERSION = '1.0.135';   // v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38534,11 +38534,14 @@ const fighter = new CombatController(combat, {
 // Local Meshy assets. One retained model; selection tokens discard stale loads.
 const cityItems={
   // v1.0.116: fire rates like Apex / Call of Duty (AK 600 a minute, M4 700, SMG 860), with less damage a round
-  glock:['Glock 23',.28,17,.17,22], 'desert-eagle':['Desert Eagle',.34,26,.38,24],
-  ak:['AK-47',.76,13,.1,30],m4:['M4 carbine',.74,11,.086,32],rifle:['Rifle',.82,23,.4,34],
-  tactical:['Tactical firearm',.66,9,.07,28],shotgun:['Shotgun',.80,33,.8,13],
-  'auto-shotgun':['Autoloader shotgun',.80,28,.48,15],sniper:['Sniper rifle',.93,42,.95,48],
-  launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.21,60,.95,12,5],
+  // v1.0.133 (owner: "Im shooting people what seems like dead on and its not killing them or doing any damage unless im really
+  // close"): bullets used to vanish after 22 (pistol) to 48 m (sniper). Now they carry as far as you can see someone; GCA_GUN.hit is
+  // what a round does to a person (here: to cars, helicopters and animals), falloff / far how it fades with distance
+  glock:['Glock 23',.28,17,.17,120], 'desert-eagle':['Desert Eagle',.34,26,.38,150],
+  ak:['AK-47',.76,13,.1,250],m4:['M4 carbine',.74,11,.086,250],rifle:['Rifle',.82,23,.4,350],
+  tactical:['Tactical firearm',.66,9,.07,150],shotgun:['Shotgun',.80,33,.8,45],
+  'auto-shotgun':['Autoloader shotgun',.80,28,.48,45],sniper:['Sniper rifle',.93,42,.95,500],
+  launcher:['RPG launcher',.94,36,1.2,150,3],grenade:['Grenade',.21,60,.95,12,5],
   charge:['C4 charge',.31,32,1.15,5,3],
   bat:['Baseball bat',.98,30,.62,2.1],
   paintball:['Paintball marker',.6,0,.16,40]};   // v1.0.40: paint, not bullets (gcaPaint)   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
@@ -38797,15 +38800,15 @@ window.addEventListener('keydown',e=>{if(e.code==='Semicolon'&&!e.repeat&&hud.st
 // muzzle and rear sight in the old 1.0.20 pivot (after the flip, metres at the old length); cls = sound + spread class.
 const GCA_GUN = {
   // v1.0.109: cleaned spread / kick / ADS so every gun feels consistent (COD hip-fire, tighter ADS)
-  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .38, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .52, spread: .016, adsSpread: .0035, mag: 15, reload: 1.12, falloff: 18, head: 1.7, adsT: .13 },
-  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .78, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .62, spread: .022, adsSpread: .005, mag: 7, reload: 1.35, falloff: 22, head: 1.9, adsT: .15 },
-  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .38, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .52, spread: .024, adsSpread: .006, mag: 30, reload: 1.95, falloff: 28, head: 1.75, adsT: .16 },
-  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .30, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .020, adsSpread: .0045, mag: 30, reload: 1.78, falloff: 30, head: 1.7, adsT: .14 },
-  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .74, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .014, adsSpread: .0015, mag: 5, reload: 2.25, bolt: 1, falloff: 42, head: 2.05, adsT: .2 },
-  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .22, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .46, spread: .030, adsSpread: .009, mag: 32, reload: 1.55, falloff: 16, head: 1.55, adsT: .12 },
-  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: .88, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .62, spread: .055, adsSpread: .034, mag: 6, reload: 2.35, pump: 1, falloff: 10, head: 1.35, adsT: .17 },
-  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .74, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .56, spread: .050, adsSpread: .032, mag: 8, reload: 2.15, falloff: 11, head: 1.35, adsT: .16 },
-  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.0, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .66, spread: .038, adsSpread: 0, mag: 5, reload: 2.45, bolt: 1, falloff: 70, head: 2.25, adsT: .22 },
+  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .38, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .52, spread: .016, adsSpread: .0035, mag: 15, reload: 1.12, hit: 24, falloff: 24, far: 0.6, head: 1.7, adsT: .13 },
+  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .78, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .62, spread: .022, adsSpread: .005, mag: 7, reload: 1.35, hit: 48, falloff: 35, far: 0.65, head: 1.9, adsT: .15 },
+  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .38, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .52, spread: .024, adsSpread: .006, mag: 30, reload: 1.95, hit: 20, falloff: 45, far: 0.65, head: 1.75, adsT: .16 },
+  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .30, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .020, adsSpread: .0045, mag: 30, reload: 1.78, hit: 17, falloff: 50, far: 0.7, head: 1.7, adsT: .14 },
+  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .74, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .014, adsSpread: .0015, mag: 5, reload: 2.25, bolt: 1, hit: 55, falloff: 90, far: 0.8, head: 2.05, adsT: .2 },
+  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .22, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .46, spread: .030, adsSpread: .009, mag: 32, reload: 1.55, hit: 13, falloff: 24, far: 0.55, head: 1.55, adsT: .12 },
+  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: .88, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .62, spread: .055, adsSpread: .034, mag: 6, reload: 2.35, pump: 1, hit: 14, falloff: 10, far: 0.2, head: 1.35, adsT: .17 },
+  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .74, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .56, spread: .050, adsSpread: .032, mag: 8, reload: 2.15, hit: 10, falloff: 11, far: 0.2, head: 1.35, adsT: .16 },
+  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.0, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .66, spread: .038, adsSpread: 0, mag: 5, reload: 2.45, bolt: 1, hit: 120, falloff: 200, far: 0.9, head: 2.25, adsT: .22 },
   paintball:      { old: .6, len: .6, g: [0, 0], m: [.6, .095], s: [-.12, .2], f: [.3, .04], cls: 'smg', auto: 1, kick: .12, sounds: ['gun_throw_01'], vol: .1, spread: .03, mag: 60, reload: 1.6, falloff: 28, head: 1, adsT: .12 },   // v1.0.40: built in code
   launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.5, falloff: 40, head: 1, adsT: .2 },
 };
@@ -39122,17 +39125,17 @@ const gcaGun = (() => {
     const on = active() && !special() && !health.dead && !menu.open && settings.data.aimAssist !== false && (input.device === 'gamepad' || input.device === 'touch');
     const aim = on && f.aim, E = camera.position, stick = dt > 0 ? Math.hypot(f.lookX, f.lookY) / dt : 0, d = GCA_GUN[cityEquipped];
     // third person: aiming snaps to the nearest target and stays on it; a push on the look stick lets go
-    if (aim && !FPV() && !lockOld) { lock = pickTarget(35, .38, .62); lockT = 0; lockBreak = 0; lockSee = .3; }
+    if (aim && !FPV() && !lockOld) { lock = pickTarget(60, .38, .62); lockT = 0; lockBreak = 0; lockSee = .3; }
     lockOld = !!aim; if (!aim || FPV()) lock = null;
     if (lock) {
       lockT += dt; lockBreak = stick > 1.1 && lockT > .2 ? lockBreak + dt : 0;
       if ((lockSee -= dt) <= 0) { lockSee = .3; if (!seen(E, lock.x, lock.y + tall(lock) * .62, lock.z)) lockBreak = 1; }
-      if (!alive(lock) || lockBreak > .07 || Math.hypot(lock.x - ctrl.pos.x, lock.z - ctrl.pos.z) > 45) lock = null;
+      if (!alive(lock) || lockBreak > .07 || Math.hypot(lock.x - ctrl.pos.x, lock.z - ctrl.pos.z) > 75) lock = null;
       else { const a = angles(lock, E, .62), k = 1 - Math.exp(-(lockT < .3 ? 20 : 13) * dt); rig.yawGoal = null; dx = wrapAngle(a.yaw - rig.yaw) * k; dy = (a.pitch - rig.pitch) * k; }
     }
     // first person: the view turns slower across a target and follows it a little while you move or look
     if (on && FPV() && d && !d.scope) {
-      if ((nearT -= dt) <= 0) { nearT = .1; const t = pickTarget(40, .3, .62); if (t !== near) { near = t; nearA = null; } }
+      if ((nearT -= dt) <= 0) { nearT = .1; const t = pickTarget(70, .3, .62); if (t !== near) { near = t; nearA = null; } }
       if (alive(near)) {
         const a = angles(near, E, .62), off = Math.hypot(wrapAngle(a.yaw - rig.yaw), (a.pitch - rig.pitch) * .5) * a.d;
         if (off < 1) { const busy = stick > .05 || Math.hypot(f.moveX, f.moveY) > .2;
@@ -39371,7 +39374,7 @@ const gcaGun = (() => {
     const slideK = ctrl.slideMove ? 1.28 : 1;
     const crouchK = (ctrl.crouchAmt || 0) > .5 && !ctrl.slideMove ? .82 : 1;
     const fp = rig.mode === 'first';   // v1.0.116: on the sights in first person rounds go where the dot is; the recoil is what you fight
-    return d.spread * (1 - e + e * adsK * (fp && !d.pellets ? .35 : 1)) * (1 + move * (fp ? .4 : .62) * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - (fp ? .92 : .65) * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
+    return d.spread * ((d.pellets ? 1 : .75) * (1 - e) + e * adsK * (d.pellets ? 1 : fp ? .35 : .6)) * (1 + move * (fp ? .4 : .62) * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - (fp ? .92 : .85) * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
   }
   function hud2(show, fp, scoped, e, holding) {
     if (!crossEl) {
@@ -39434,7 +39437,8 @@ const gcaGun = (() => {
     rig.kick(.012 + .018 * d.kick * (1 - .55 * e));
   }
   function hitmark(kind) {
-    if (!FPV() && kind !== 'kill') return;   // v1.0.116: like GTA V, third person only marks a kill
+    if (!FPV() && kind !== 'kill' && !(window.gcaBR && gcaBR.on)) return;   // v1.0.133: but in a match every hit shows
+      // v1.0.116: like GTA V, third person only marks a kill
     let el = document.getElementById('gca-hitmark');
     if (!el) { el = document.createElement('div'); el.id = 'gca-hitmark'; el.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.appendChild(el); }
     el.className = 'show' + (kind === 'head' ? ' head' : kind === 'kill' ? ' kill' : '');
@@ -39733,7 +39737,7 @@ function cityAttack(){
   const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead)return;
   if(performance.now()<cityReady){if(GCA_GUN[cityEquipped]&&!GCA_GUN[cityEquipped].auto)gcaGun.queue(true);return;}   // v1.0.116: a click a moment early still fires
   // v1.0.21: real gunshots (assets/gca-audio/gun_*.mp3, a little pitch and volume variation), spread, pellets, plain tracers
-  const G=GCA_GUN[cityEquipped], thrown=!G;
+  const G=GCA_GUN[cityEquipped], thrown=!G, id0=cityEquipped;
   if(G&&gcaGun.reloading){ if(gcaGun.canCancelReload&&gcaGun.canCancelReload()) gcaGun.finishReload(); else return; }
   if(G&&!gcaGun.canFire()){gcaGun.queue();return;}   // drawing, putting away, reloading, or (v1.0.116) still bringing the gun up
   if(G&&gcaGun.ammo()<=0){gcaGun.dryFire();gcaGun.reload();cityReady=performance.now()+300;return;}
@@ -39759,10 +39763,11 @@ function cityAttack(){
     }
     for(const t of targets){
       const human=people.includes(t)||!!t.br, h=human?(t.height||1.7):Math.max(.4,(t.hitH||.5)*2);
-      const r=t.radius||.32;
+      const r=(t.radius||.32)+.04;
       test(t,new THREE.Box3(new THREE.Vector3(t.x-r,t.y,t.z-r),
         new THREE.Vector3(t.x+r,t.y+h*(human?.68:1),t.z+r)),false);
-      if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.82,t.z),h*.185),true);
+      // v1.0.133: the head you see is bigger and higher than the ball that counted: shots at the top of it went through
+      if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.85,t.z),h*.205),true);
     }
     const _pt=ray.at(Math.min(distance,range),new THREE.Vector3());
     if(!trace.sent){trace.sent=1;if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',a:[+origin.x.toFixed(2),+origin.y.toFixed(2),+origin.z.toFixed(2)],b:[+_pt.x.toFixed(2),+_pt.y.toFixed(2),+_pt.z.toFixed(2)]});}catch(_){}}   // v1.0.45: others see and hear it
@@ -39806,7 +39811,8 @@ function cityAttack(){
             const nx=(t.x-to.x)/(d||1),nz=(t.z-to.z)/(d||1),dmg=item[2]*(.45+.55*k),lethal=dmg>=t.hp;
             t.blastHit=true;try{if(!lethal)cityPedestrians.hit(t,Math.ceil(dmg),'gun');cityPedestrians.startBody(t,nx*9*k,nz*9*k,null,false,lethal);continue;}catch(_){}
           }
-          hurtOne(t,Math.ceil(item[2]*(.45+.55*k)),new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
+          const bk=t.br?({launcher:3.6,grenade:1.8,charge:4})[id0]||1:1;   // v1.0.133: a rocket or grenade counts against someone with a shield
+          hurtOne(t,Math.ceil(item[2]*bk*(.45+.55*k)),new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
         }
         {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.y+.9-to.y,ctrl.pos.z-to.z);if(dP<area&&!health.dead){try{hurt(Math.max(1,health.max*.7*(1-dP/area)),Math.atan2(to.x-ctrl.pos.x,to.z-ctrl.pos.z),{explosion:true});}catch(_){}}}
       };
@@ -39821,8 +39827,8 @@ function cityAttack(){
     if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
     else if(impact.victim){
       const pop=impact.head&&pellets===1;
-      {const dist=from.distanceTo(to), fall=G&&G.falloff?Math.max(.42,1-Math.max(0,dist-G.falloff)/Math.max(8,item[4]||30)*.7):1;
-      const hs=pop?(G&&G.head||1.75):1; const dmg0=pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2];
+      {const dist=from.distanceTo(to), fall=G&&G.falloff?1-(1-(G.far||.6))*Math.max(0,Math.min(1,(dist-G.falloff)/G.falloff)):1;   // v1.0.133: full damage to falloff, down to 'far' at twice that
+      const hs=pop?(G&&G.head||1.75):1; const dmg0=G&&G.hit||(pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2]);
       const dmg=pop&&people.includes(impact.victim)&&!impact.victim.soldier?Math.max(impact.victim.hp,Math.round(dmg0*fall*hs)):Math.max(1,Math.round(dmg0*fall*hs));   // v1.0.116: a headshot drops anyone but a soldier (GTA V); Battle Royale keeps the multiplier
       hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp,pop);}   // v1.0.114: a headshot that kills takes the head off again
       {const t=impact.victim;try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':pop?'head':'hit');}catch(_){}}
@@ -45370,7 +45376,7 @@ const cityPedestrians = (() => {
       if(b.max[0]<x-.28||b.min[0]>x+.28||b.max[2]<z-.28||b.min[2]>z+.28)continue;
       if(b.max[1]>floor.h+.06&&b.min[1]<floor.h+1.72)return null;
     }
-    if(world.arena&&world.arena.over(x,z)&&!world.arena.clear(x,z,.28,floor.h+.5,floor.h+1.72))return null;   // v1.0.131: match maps
+    if(world.arena&&world.arena.over(x,z)&&!world.arena.clear(x,z,.28,floor.h+.5,floor.h+1.72))return null;   // v1.0.134: match maps
     return floor.h;
   }
   function spawn(px,pz,loc=null){
@@ -57783,8 +57789,8 @@ function laneTimer(x, z) {
 //  · One game runs the match: yours when you play bots, the host's online. It moves the bots, keeps the score, the clock, the ball and
 //    the darkness. Every player works out their own shots and takes their own damage. Messages: net 'gev' events with k: 'gm'.
 //  · The name window.gcaBR stays: the rest of the game asks it "is a match on?".
-// ===== GCA V1 1.0.131: the match maps =====
-// v1.0.131 (owner: "here are some maps to put in for the different multiplayer modes. You should be able to select any of these maps"):
+// ===== GCA V1 1.0.134: the match maps =====
+// v1.0.134 (owner: "here are some maps to put in for the different multiplayer modes. You should be able to select any of these maps"):
 //  · GCA_MAPS: assets/maps/<id>.glb, made from the owner's files (credits: CITY_PACKS_CREDITS.md). A map is only fetched when a match on it
 //    starts, stands out at sea far from both islands while the match lasts, and is thrown away afterwards.
 //  · In a map file a mesh called s… is solid, g… is only to look at (leaves, wires, papers), w… is water. asset.extras.gca = { base, spots },
@@ -57923,7 +57929,7 @@ const GCA_AREAS = {
   downtown: { n: 'Downtown', x: 1530, z: -260 }, east: { n: 'Police District', x: 1770, z: -210 }, bank: { n: 'Bank Blocks', x: 1420, z: -400 },
   airport: { n: 'Airport', x: 1740, z: -600 }, park: { n: 'Foster Park', x: 1235, z: -20 }, peak: { n: 'Peak City', x: 90, z: -180 },
 };
-for (const k in GCA_MAPS) GCA_AREAS[k] = { n: GCA_MAPS[k].n, ...GCA_MAP_AT, r: GCA_MAPS[k].r, own: k };   // v1.0.131: own = a map of its own, not a part of the city
+for (const k in GCA_MAPS) GCA_AREAS[k] = { n: GCA_MAPS[k].n, ...GCA_MAP_AT, r: GCA_MAPS[k].r, own: k };   // v1.0.134: own = a map of its own, not a part of the city
 const GCA_ISLAND = { island: { n: 'The whole island' } };
 // what you can set: [name, choices, how a choice reads]. The first screen (gcaHome) draws these.
 const GCA_RULES = {
@@ -58167,7 +58173,7 @@ const gcaBR = (() => {
       if (!world || !world.gcaRoads || !world.gcaRoads.length || !hero.loaded || !gcaWallsReady() && tries++ < 40) { if (tries === 1 || !tries) hud.toast('Getting the city ready…', 2); try { gcaPolice.prepareFigure(); } catch (_) {} setTimeout(go, 300); return; }
       if (window.gcaJail && gcaJail.inside) { hud.toast('You\'re in jail. Serve your time or break out first.', 3); return; }
       const C = cleanCfg(cfg || S.cfg || { mode: 'br' }), own = ownMap(C);
-      if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.131: fetch the map first, then come back here
+      if (gcaArena.id !== own) { getMap(C, token, go); return; }   // v1.0.134: fetch the map first, then come back here
       const area = GCA_AREAS[own || C.map], Z = own ? { x: area.x, z: area.z, r: area.r } : isBrCfg(C) ? townCircle() : { x: area.x, z: area.z, r: C.area };
       const zone = { x: Z.x, z: Z.z, r: Z.r, nx: Z.x, nz: Z.z, nr: Z.r, wait: 40 / (C.storm || 1), phase: 0 };
       const list = [{ pid: myId(), name: playerName() }]; if (online()) for (const rp of net.remotes.values()) list.push({ pid: rp.id, name: rp.name });
@@ -58180,7 +58186,7 @@ const gcaBR = (() => {
     go(); return true;
   }
   const isBrCfg = c => c.mode === 'br';
-  // v1.0.131: which of GCA_MAPS a match is on ('' = in the city), and getting it ready before the match begins
+  // v1.0.134: which of GCA_MAPS a match is on ('' = in the city), and getting it ready before the match begins
   const ownMap = c => { const k = c.mode === 'br' ? c.bmap : c.map; return GCA_MAPS[k] ? k : ''; };
   function getMap(C, token, then) {
     const id = ownMap(C); if (id) gcaHome.cover(GCA_MAPS[id].n, 'Loading the map…');
@@ -58199,7 +58205,7 @@ const gcaBR = (() => {
       get hp() { return this.h + this.sh; } };
     S.ents.set(e.pid, e); return e;
   }
-  function begin(P) {   // v1.0.131: a friend's game: the map has to be here before the match can start
+  function begin(P) {   // v1.0.134: a friend's game: the map has to be here before the match can start
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => begin({ ...P, clock: fin(P.clock) + (performance.now() - t0) / 1000 })); return; }
     buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
@@ -58254,7 +58260,7 @@ const gcaBR = (() => {
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
     rig.yaw = ctrl.facing; rig.pitch = -.55; rig.pivotInit = false; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z;
     S.dropping = true; S.chute = false; S.dropT = 0; if (!S.chuteG) S.chuteG = makeChute(); S.chuteG.visible = false;
-    if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.131: indoors you start on your feet
+    if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.134: indoors you start on your feet
   }
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
   function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); }
@@ -58444,7 +58450,7 @@ const gcaBR = (() => {
     blackout(br && !S.ended && (M.dead ? inDark(S.spec) : out), dt, M.dead ? .8 : 1);
     if (S.dark > 0 && !M.dead && invUI.open) toggleInventory(false);   // its map would show the way
     if (M.dead || S.dropping || S.ended) { S.out = S.wet = 0; return; }
-    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.131: some of these maps drop straight into the sea with no way up
+    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.134: some of these maps drop straight into the sea with no way up
     if (out) { S.out += dt; S.stormT = (S.stormT || 0) + dt; if (S.stormT > (br ? 1 : .5) && (br || S.out > 6)) { S.stormT = 0; hurt(br ? darkHurt() : 9, null, { storm: true, noShield: true }); } } else S.out = 0;
   }
   function next() { const Z = S.zone; Z.nr = Math.max(14, Z.r * .6); let p = gcaArena.on ? gcaArena.landSpot(Z.x, Z.z, Math.max(0, Z.r - Z.nr)) : { x: Z.x, z: Z.z }; if (gcaArena.on) { const d = Math.hypot(p.x - Z.x, p.z - Z.z), m = Math.max(0, Z.r - Z.nr); if (d > m) p = { x: Z.x + (p.x - Z.x) / d * m, z: Z.z + (p.z - Z.z) / d * m }; } else for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, d = Math.random() * Math.max(0, Z.r - Z.nr), x = Z.x + Math.sin(a) * d, z = Z.z + Math.cos(a) * d; if (safe(x, z) !== null) { p = { x, z }; break; } } Z.nx = p.x; Z.nz = p.z; }
@@ -58453,7 +58459,7 @@ const gcaBR = (() => {
   const los = (a, b) => { const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + 1.15, b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) >= l - .5; } catch (_) { return true; } };
   function spawnBot(b, first) {
     const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: isBr() ? 25 : maxShield(), prey: null, goal: null, path: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false });
-    if (gcaArena.indoor) { b.drop = false; b.y = p.y; }   // v1.0.131: no sky to drop from
+    if (gcaArena.indoor) { b.drop = false; b.y = p.y; }   // v1.0.134: no sky to drop from
     b.gun = isBr() ? 'glock' : S.cfg.gun === 'random' ? pick(BR_GUNS) : START[S.cfg.gun][0];
   }
   function botThink(b) {
@@ -58478,7 +58484,7 @@ const gcaBR = (() => {
   // the way round buildings: A* over the ground in steps of 1.25 m. What is walkable is looked up once per match (NAV), at most one
   // search a frame, and a far goal gets the best way so far (the bot looks again when it gets there).
   const CELL = 1.25, NAV = new Map(), DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42]]; let navT = -1;
-  const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000, nodeKey = (i, j, y) => cellKey(i, j) + (gcaArena.on ? Math.round(y / 1.5 + 60) * 1e10 : 0);   // v1.0.131: on a match map each floor of a house has its own squares
+  const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000, nodeKey = (i, j, y) => cellKey(i, j) + (gcaArena.on ? Math.round(y / 1.5 + 60) * 1e10 : 0);   // v1.0.134: on a match map each floor of a house has its own squares
   // where a bot can go from height y: on a match map it hops up what a player can jump up, and jumps down
   const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : safe(x, z, y + .1), can = (to, from) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < .75;
   const hop = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
@@ -58536,7 +58542,7 @@ const gcaBR = (() => {
   function drawBot(b, dt) {
     if (b.x == null) return; if (!b.fig) dressBot(b);
     if (b.chute && !b.chuteG) b.chuteG = makeChute(); if (b.chuteG) { b.chuteG.visible = b.chute && !b.dead; b.chuteG.position.set(b.x, b.y + 4.2, b.z); }
-    b.vy = !gcaArena.on || b.drop || b.dead || b.vy == null || Math.abs(b.vy - b.y) > 4 ? b.y : b.vy + (b.y - b.vy) * (1 - Math.exp(-14 * dt)); const by = b.vy;   // v1.0.131: hops and stairs look smooth
+    b.vy = !gcaArena.on || b.drop || b.dead || b.vy == null || Math.abs(b.vy - b.y) > 4 ? b.y : b.vy + (b.y - b.vy) * (1 - Math.exp(-14 * dt)); const by = b.vy;   // v1.0.134: hops and stairs look smooth
     const p = b.fig; if (!p) return; const d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z);
     p.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!p.root.visible) return;
     p.x = b.x; p.y = by; p.z = b.z; p.yaw = b.yaw;
@@ -58941,7 +58947,7 @@ const gcaHome = (() => {
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const MODES = ['roam', 'br', 'tdm', 'slayer', 'oddball'], ROAM = { n: 'Free Roam', s: 'The whole city is yours. Drive, skate, rob, work, or just cause trouble.' };
   const info = m => m === 'roam' ? ROAM : GCA_MODES[m];
-  // v1.0.132: the modes' pictures are the game's own characters and city (assets/modes)
+  // v1.0.135: the modes' pictures are the game's own characters and city (assets/modes)
   const art = m => 'assets/modes/' + m + '.webp', setArt = (e, m) => { if (e.dataset.art !== m) { e.dataset.art = m; e.style.setProperty('--art', 'url("' + art(m) + '")'); } };
   const save = () => { const D = settings.data, S = D.gcaMatch && typeof D.gcaMatch === 'object' ? D.gcaMatch : (D.gcaMatch = {}); if (!MODES.includes(S.mode)) S.mode = 'roam'; if (S.who !== 'online') S.who = 'bots'; if (!S.rules || typeof S.rules !== 'object') S.rules = {}; return S; };
   const rules = m => m === 'roam' ? null : { mode: m, ...GCA_MODES[m].d, ...(save().rules[m] || {}) };

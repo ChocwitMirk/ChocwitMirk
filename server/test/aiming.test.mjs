@@ -26,7 +26,7 @@ test('an arrow hits the body it flies through, also steeply up or down', () => {
 
 test('a shot lands on what is under it, not on the floor or lintel over it, nor on the hill over a cave', async () => {
   const { world } = (await createWorld({ game, keys: ['lootalulu'] })).get('lootalulu');
-  const below = run('groundBelow', { world });
+  const below = (x, z, y) => game['app/sim/combat-rules.js'].groundBelow(world, x, z, y);
   let x = -30, z = 30; while (world.surfaceAt(x, z, 99).h !== world.terrainHeight(x, z)) x += 3;   // nothing built there
   const h = world.terrainHeight(x, z);
   world.addBox(x - 2, h + 2.4, z - 2, x + 2, h + 2.65, z + 2, { color: 'none', tag: 'build' });
@@ -39,7 +39,8 @@ test('a shot lands on what is under it, not on the floor or lintel over it, nor 
     caves++; assert.ok(below(i, j, f + 1.3) <= f + 1.3, `${i} ${j}`);
   }
   assert.equal(caves, 5);
-  for (const name of ['updateSpears', 'updateStones', 'updateArrows', 'traceRay']) { assert.match(cut(name), /groundBelow\(/, name); assert.doesNotMatch(cut(name), /ground = world\.terrainHeight/, name); }
+  assert.match(cut('traceRay'), /COMBAT_RULES\.aimAlong\(/); assert.match(String(game['app/sim/combat-rules.js'].aimAlong), /groundBelow\(/);
+  for (const name of ['updateSpears', 'updateStones', 'updateArrows']) { assert.match(cut(name), /groundBelow\(/, name); assert.doesNotMatch(cut(name), /ground = world\.terrainHeight/, name); }
 });
 
 test('the server takes a steep shot that is near enough and in sight', () => {
