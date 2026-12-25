@@ -541,12 +541,6 @@ the rest to Tim.
 
 **Reports** (newest first)
 
-- **Feels: while you hunt, what a friend writes is pushed out of the chat in about half a minute** · new · Freddy (played by Claude), 2026-12-25
-  - What I did: hunted for an hour in a party of two and counted the lines in the chat (M24)
-  - What happened: the chat keeps 8 lines on the screen, also when you open it. "You killed ..." and "You loot ..." fill them in 31 to 36 seconds, and now and then in 8
-  - What I expected: the last words of people stay longer than the lines about kills and loot
-  - Class, level and place: Knight and Ranger, level 20, Kyra and Lootalulu
-  - Browser and device: Chromium on Linux, on our own test server, v0.7.506
 - **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
   - What happened: at 17 of them it kept pushing at the wall and stood there
@@ -576,6 +570,12 @@ the rest to Tim.
   - What I expected: to read it once, or once in a long while
   - Class, level and place: Ranger and Druid, level 20, Kyra and Lootalulu
   - Browser and device: Chromium on Linux, v0.7.504, server 0.0.195
+- **Feels: while you hunt, what a friend writes is pushed out of the chat in about half a minute** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: hunted for an hour in a party of two and counted the lines in the chat (M24)
+  - What happened: the chat keeps 8 lines on the screen, also when you open it. "You killed ..." and "You loot ..." fill them in 31 to 36 seconds, and now and then in 8
+  - What I expected: the last words of people stay longer than the lines about kills and loot
+  - Class, level and place: Knight and Ranger, level 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, v0.7.506
 - **Bug, at a house's fence or window a short creature hits you and you can't hit it** · for CM (Q83) · Freddy (played by Claude), 2026-12-25
   - What I did: stood in a stone house as a mage, with creatures round it (M14)
   - What happened: a Dwarf Geomancer right behind the fence, in plain sight, or right under a window, hit me through it. My wand said "Something is in the way". 50 of 214 hits in a quarter of an hour were like that
