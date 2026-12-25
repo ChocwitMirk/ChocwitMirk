@@ -32,14 +32,22 @@ test('a place in the sea beside the ship is never taken', () => {
   assert.ok(low.y < 0); assert.equal(overboard(land, { deck: false }, low), false, 'other creatures keep their own rules');
 });
 
+test('one right in the middle of the deck, with as much sea on its left as on its right, walks too (L103)', () => {
+  const { sim } = kyra, r = crew().find((c) => c.kind === 'Pirate Corsair'), was = { x: r.x, y: r.y, z: r.z, home: r.home }, { list } = sim, at = { x: 349.6, y: 2.44, z: 125.5 };
+  let far = 0;
+  Object.assign(r, at, { home: at, goal: null, wait: 0, shoreT: null }); sim.list = [r];   // nobody else to push it aside
+  for (let t = 0; t < 20; t += 0.05) { sim.update(0.05, { x: 349.6, y: 2.4, z: 195, alive: true }); far = Math.max(far, Math.hypot(r.x - at.x, r.z - at.z)); }
+  sim.list = list; Object.assign(r, was, { goal: null });
+  assert.ok(far > 0.5, `it went ${far.toFixed(2)} m`);
+});
+
 test('they walk about on deck, come for a visitor there, and never end up in the sea', () => {
   const at = crew().map((r) => [r, r.x, r.z]), visitor = { id: 1, area: 'newisland', pos: { x: 349.6, y: 2.4, z: 131.5, yaw: 0 }, character: { id: 1 }, hits: 0, send(m) { if (m.t === 'hit' && m.to?.player === 1) this.hits++; } };
   const dry = () => { for (const r of crew()) if (!r.dead) assert.ok(r.y > 0.3, `${r.kind} at ${r.x.toFixed(1)}, ${r.y.toFixed(1)}, ${r.z.toFixed(1)}`); };
-  const walked = new Set(), moved = () => walked.size;   // whoever was away from its place once, also if it is back there by now
+  const walked = new Set();   // whoever was away from its place once, also if it is back there by now
   const run = (secs) => { for (let t = 0; t < secs; t += ctx.tick.dt) { ctx.tick.now += 50; ctx.tick.n++; creatures.tick(ctx); dry(); for (const [r, x, z] of at) if (Math.hypot(r.x - x, r.z - z) > 0.5) walked.add(r); } };
-  ctx.players.set(1, { ...visitor, pos: { x: 349.6, y: 2.4, z: 231, yaw: 0 } }); run(40);      // someone far off keeps them awake
-  for (let i = 0; i < 6 && moved() < 4; i++) run(20);   // some stand still for a while, or are just back where they began
-  assert.ok(moved() >= 4, 'most of them moved');
+  ctx.players.set(1, { ...visitor, pos: { x: 349.6, y: 2.4, z: 195, yaw: 0 } }); run(40);      // someone 60 m off keeps them awake: near enough for all nine (creatures.mjs, CALM), too far to be hunted
+  assert.deepEqual(at.filter(([r]) => !walked.has(r)).map(([r, x, z]) => `${r.kind} at ${x.toFixed(1)}, ${z.toFixed(1)}`), [], 'every one of them walks');
   ctx.players.set(1, visitor); run(20);
   assert.ok(visitor.hits > 0, 'they reach whoever comes aboard');
 });
