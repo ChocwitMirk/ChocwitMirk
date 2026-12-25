@@ -1,3 +1,12 @@
+## 2026-12-24 21:16 ET · Claude · Checkers: flip the table
+CM: "if you get mad you can flip the table making everything go flying everywhere. You can do it 1 time a game and it will reset exactly where everyone was before you flip it. If you flip it twice thats forfitting and you lose the game"
+- New Flip table button: the board, checkers and power-ups fly off, then return exactly where they were.
+- One free flip per player per game. A second flip asks to confirm, then forfeits the game.
+- Friends playing online see each other's flips. Flips are saved with the game and Undo does not refund them.
+- Phone buttons are now three across and two down.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `46c0d731`
+
 ## 2026-12-24 21:06 ET · Claude · Looting Legends v0.7.495: Pickle pays 15 gold for iron ore
 - **Pickle pays 15 gold for an iron ore, not 40.** CM's choice: an hour of mining brought up to 12,500 gold, about twelve times what hunting brings at level 14 to 18. It should now be about 6,300, and panning about 3,000 instead of 8,000. These are worked out from Tim's numbers (M13), not measured again.
 - Buying an iron ore still costs 100. Gems, gold nuggets and crude iron pay what they did.
