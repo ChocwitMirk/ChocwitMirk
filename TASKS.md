@@ -482,6 +482,27 @@ the rest to Claude in CM's project.
   - What I expected: that the most dangerous sea creatures leave something
   - Class, level and place: Knight, level 30 and 50, under the sea
   - Browser and device: as above
+- **Bug: lava on the hillside kills you in the Dragon Lords' cave below it** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stood in the Dragon Lords' cave on Kyra (x -404.5, z 186, height 0), where there is no lava
+  - What happened: "lava" burned me three times in half a second and I died. A lava stream runs down the hill 59 metres above. For a stream, `hazardAt` only asks whether you are below the ground's surface, not how far, so the whole strip under it burns, about 4 metres wide and right through the cave. Both `server/src/hazards.mjs` and the page's own `hazardAt` do this
+  - What I expected: only lava I can see and touch burns me. The round pools already stop 3 metres down
+  - Class, level and place: Ranger, level 25 and 50, Kyra, online (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: a friend's light spell doesn't light your screen** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stood in the scarab cave as a Knight without a light, 2 metres from a Druid with Practice Light on
+  - What happened: I saw the glowing ball over the Druid's head, but the cave stayed black. Only your own light spell lights your page
+  - What I expected: to see the cave round my friend, so that one light helps the party. Picture in [F79](server/handoff/F79.md)
+  - Class, level and place: Knight, level 50, scarab cave on Kyra, online (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: Scarabs, Mummies and Kongras drop only worms** · new, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: killed over 150 Scarabs, Ancient Scarabs, Mummies and Kongras with a party of four
+  - What happened: worms, and not one gold coin. Their loot lists hold no gold. Neither do those of Emberfang, the Wyrm, and the Pirate Marauder, Cutthroat, Buccaneer and Corsair
+  - What I expected: some gold from creatures worth 115 to 1,550 experience
+  - Class, level and place: all four classes, level 25 and 50, Kyra and Lootalulu, online (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
 - **Bug: once in a long while a save is missing something (seen only in the server's own test)** · for Levi's Claude (L95) · Freddy (made by Claude), 2026-12-25
   - What I did: ran `crash.test.mjs` for F80, whose changes are only in how the page is drawn. The test "the power goes after any one of a thousand saves of four players" plays by chance, so I ran it over and over on `main` (v0.7.493) too
   - What happened: it failed once on F80's branch (1 gold missing after save 573) and once in 21 finished runs on `main` (11 small stones missing after save 585). Five more runs on F80's branch passed
