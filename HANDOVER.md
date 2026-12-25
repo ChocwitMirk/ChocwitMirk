@@ -58,6 +58,7 @@ Helpers never merge and never touch version numbers or changelogs. You do that, 
    |---|---|---|
    | `node --max-old-space-size=6000 server/tools/unknown-names.mjs /tmp/lint` (once before: `npm i --prefix /tmp/lint eslint globals`) | names that don't exist where they're used. No output means all is well | 5 s |
    | `npm run saves` in `server/` | saves that the page can't open | 4 min |
+   | `npm run first-visit` in `server/` | a new player who doesn't get into the world online. Before every release that changes the page | 3 min |
    | `npm test` in `server/` | everything else | 4 min |
 
 7. **Look at it.** The tests don't see a wrong picture. Open the page and look at what changed: in first person and from outside, wide and as an upright phone.

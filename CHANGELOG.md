@@ -8,6 +8,38 @@
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Checked headless in Chrome: Slayer, Team Deathmatch, Oddball, bats, and Battle Royale, on Downtown, the island, Nuketown, Office 2, Western, Backrooms and Mine, several matches in a row, and one Battle Royale down to the last bot. Downtown: running sideways with a forward-run animation 73% of the time before, 3 to 7% of fast running now; sudden turns 53 a minute before, 18 now. Not tested: a real online match, a phone, a controller, or play by hand.
 - Known: the locker's shirts show small spikes at the collar when the arms are raised, on you as well. Bots do not wear jackets or hoodies because of it.
+- In the walk-in houses (v1.0.142) they use the door, the stairs and the upstairs.
+- Rollback revision: `666c6951`
+
+## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.143: twenty-two new animations
+- From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
+- You: crouching and sliding have a pose in third person (before, you walked or ran upright), a real backwards walk, falling the way the shot pushes you, getting up from your face, a proper throw for grenades, a doubled-over stagger, shaking when tased, a cheer when you win a match, looking around when you stand idle with empty hands.
+- People in town, cops and match bots: anyone knocked out climbs back to their feet from how they lay (before, they were standing the next instant), three hit reactions, three falls, women and old people have their own walk, hands move in a chat.
+- Online, friends see you crouch and slide. Until the file has loaded, the old animations play.
+- `games/gca-v1/tools/make-moves.py` and `moves.txt` make the file; add a line to take another clip.
+- Checked headless: hero moves in frame strips, with and without a gun, first person, townspeople and cops getting up, one killed while getting up, a team deathmatch with 7 bots (score pushed to the limit to reach the end screen), and a simulated online player. Not tested: two real machines online, a phone, a real controller, play by hand.
+- Rollback revision: `d1f2cfee1764a9ebcd6f2c6322434fd994e27a8d`
+
+## 2026-12-25 02:54 ET · Claude · Looting Legends v0.7.501, server 0.0.192: new players online get their island
+- **Fixed: a new player online started on an empty sea instead of the Home Island**, if they took a moment over their name. It came with the quicker first visit in v0.7.499 (L107): the map was read before they went in, and the page took that for being there already. Players who came back were not affected.
+- New: `npm run first-visit` in `server/` signs up on a real server with the real page, quickly and slowly, and comes back once. It fails on v0.7.500 and passes now. A small test for the same thing is in `page.test.mjs`.
+- Checked: all 827 server tests pass and all 41 odd saves start in the real page.
+- The server's own code is unchanged. It is 0.0.192 so that the new build has a number of its own.
+- Rollback revision: `3ad1c1c`, which has the bug. v0.7.498 is the last version before it.
+
+## 2026-12-25 · Claude · CM's server: 0.0.191 held back
+- Server 0.0.191 was tested on CM's computer and held back because of the bug with new players. The real server is unchanged at 0.0.190.
+
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.142: houses you can walk into
+3: "make some of the houses on the main city explorable"
+- **24 houses downtown** are open: 19 on the two rows of blocks by the Safe House and 5 in the north. They replace painted-box houses on the same lots and are bigger (10 x 8.8 m), so there is room for rooms.
+- Three kinds: one floor; two floors with stairs, two bedrooms and a bathroom upstairs; and one floor with stairs to a roof terrace. All have a living room and kitchen, and eight colour schemes.
+- The front door swings open when somebody comes near. You can see and shoot through the windows, but not climb through them. The lamps come on round you, and windows glow at night.
+- They are on the map (M) as "House you can explore". They can still be bought, with the same price and save; the sign stands by the front door.
+- The bulldozer and excavator still knock them down, stairs included, and they come back later like other buildings.
+- Match bots find their way in through the door and up the stairs. Every player online gets the same houses.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: walked every room and stair of all 24 with the keys; excavator bucket on one, one brought down with the player upstairs, and its return; bots sent to a player upstairs in four houses; 30 seconds each of Team Deathmatch downtown, Slayer on Nuketown and Battle Royale; day and night. Not tested: a real online match, a phone, a controller, or play by hand.
 - Rollback revision: `3ad1c1c1`
 
 ## 2026-12-25 02:50 ET · Claude · GCA V1 v1.0.141: every vehicle drives in every match type
@@ -81,6 +113,7 @@
 - Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
 - Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
+
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
