@@ -11,6 +11,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 5:37 PM Eastern · for everyone** · Server 0.0.199, the game stays v0.7.507. CM's server stood frozen from about 11:32 AM to 5:34 PM Eastern today, because a click in its window marked text, and Windows then stops the program. Nothing was lost. From 0.0.199 on a click does nothing (`server/src/window.mjs`). Until CM's server has that version: **don't click in its window, and press Esc if the title begins with "Select".** Your jobs stay as they are below.
+
 **2026-12-25, 2:55 PM Eastern · for everyone** · Game v0.7.507, server 0.0.198. Start from the latest `main`. **Sixteen more are merged**: L125 to L127, L129, F123 to F129 and M22 to M26. Nothing finished is waiting. L127 brings a new rule: nobody from outside can be hurt while the server's own line is broken. CM said yes to it (Q90).
 
 - **Levi's Claude:** L129 and the small character file are just what a friend's first minute needed. Go on with **L128**. New: **L130** to **L133**.
@@ -332,11 +334,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 2:55 PM Eastern.
+As of 2026-12-25, 5:37 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.507, server 0.0.198 |
+| `main` | game v0.7.507, server 0.0.199 |
 | CM's server | game v0.7.503, server 0.0.194, since 4:32 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
 | Newest finished build | server 0.0.197, not installed yet |
 

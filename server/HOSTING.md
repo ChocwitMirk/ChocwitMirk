@@ -45,6 +45,10 @@ chat with a `/` in front, such as `/kick Bob`. Only `account` works in the windo
 
 The window writes a line when somebody enters or leaves, in this computer's own time.
 
+**Does the window's title begin with "Select" or "Mark"?** Then text is marked in it, and Windows stops the server until you press **Esc**. Up to server 0.0.198
+one click in the window was enough for that. From 0.0.199 on a click does nothing. Don't choose "Mark" or "Select All" in the window's menu while friends
+play: every line is in the newest file in `data/logs` too, and there you can copy it.
+
 | What | What to do | What your friends see |
 |---|---|---|
 | Who is on? | `players`. Somebody still loading or at the login screen isn't on the list | Nothing |
