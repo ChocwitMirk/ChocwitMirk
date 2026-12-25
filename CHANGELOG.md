@@ -1,3 +1,12 @@
+## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.137: twenty-two new animations
+- From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
+- You: crouching and sliding have a pose in third person (before, you walked or ran upright), a real backwards walk, falling the way the shot pushes you, getting up from your face, a proper throw for grenades, a doubled-over stagger, shaking when tased, a cheer when you win a match, looking around when you stand idle with empty hands.
+- People in town, cops and match bots: anyone knocked out climbs back to their feet from how they lay (before, they were standing the next instant), three hit reactions, three falls, women and old people have their own walk, hands move in a chat.
+- Online, friends see you crouch and slide. Until the file has loaded, the old animations play.
+- `games/gca-v1/tools/make-moves.py` and `moves.txt` make the file; add a line to take another clip.
+- Checked headless: hero moves in frame strips, with and without a gun, first person, townspeople and cops getting up, one killed while getting up, a team deathmatch with 7 bots (score pushed to the limit to reach the end screen), and a simulated online player. Not tested: two real machines online, a phone, a real controller, play by hand.
+- Rollback revision: `9debefea6b78651071968b2bdd06d7b93ec86cce`
+
 ## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
 CM: "makle the vent steam look much better"
 - The vents now blow lit, curling steam that swells and thins out as it rises, in all five levels. It parts around the bag. It replaces the white streaks.
