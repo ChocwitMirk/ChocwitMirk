@@ -2,6 +2,7 @@
 import WebSocket from 'ws';
 import { loadGameModules } from '../../shared/game-modules.mjs';
 import { createWorld } from '../../src/world/index.mjs';
+import { Houses } from './houses.mjs';
 
 const SENDS = 15, WORDS = ['hello', 'anyone selling a sword?', 'rats this way', 'brb', 'lol', 'where is the temple'];
 const game = loadGameModules().modules;
@@ -21,7 +22,7 @@ const FIGHT = {
 const LOOK_FOR = 45, SPELL_EVERY = 2.2;
 
 const zero = () => ({ sent: 0, hits: 0, blows: 0, refused: {}, casts: 0, corrected: 0, bytesIn: 0, updates: 0, chat: 0, dropped: 0, pings: [] });
-let stats = zero(), world, bots = [];
+let stats = zero(), world, houses, bots = [];
 
 async function post(url, body, token, ok = [200]) {
   const r = await fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
@@ -37,9 +38,9 @@ class Bot {
     if (token) this.token = token;
     else {
       const who = { account: `loadbot_${this.n}`, password: `load test ${this.n} bot` };
-      const old = await post(`${url}/api/login`, who, null, [200, 401]);
-      if (!old.token) await post(`${url}/api/register`, who);
-      const { token: t, characters } = old.token ? old : await post(`${url}/api/login`, who);
+      // a new account first: the server lets nobody fail more than 5 logins a minute. From an earlier run it is there already
+      await post(`${url}/api/register`, who, null, [200, 201, 400, 409, 429]);
+      const { token: t, characters } = await post(`${url}/api/login`, who);
       this.token = t; this.id = characters[0]?.id;
     }
     this.id ??= (await post(`${url}/api/characters`, { name: `Tester ${letters(this.n)}`, vocation: ['knight', 'paladin', 'sorcerer', 'druid'][this.n % 4], look: {} }, this.token)).character.id;
@@ -63,9 +64,11 @@ class Bot {
         else if (m.t === 'cs') { for (const [nid, x, y, z] of m.c) { const w = this.wild.get(nid); if (w) { w.x = x; w.y = y; w.z = z; } } }
         else if (m.t === 'cgone') { if (m.dead && this.prey === m.nid) this.send({ t: 'loot', corpse: m.nid, all: true }); this.wild.delete(m.nid); }
         else if (m.t === 'hit') { if (m.from.player === this.id && m.dmg) stats.hits++; }
-        else if (m.t === 'area') { this.area = m.area; this.wild.clear(); this.body = new Controller(world.get(m.area).world, MOVE); this.body.reset(m.pos, m.pos.yaw); }
+        else if (m.t === 'pieces' || m.t === 'decor') houses.hear(this, m);
+        else if (m.t === 'area') { houses.forget(this); this.area = m.area; this.wild.clear(); this.body = new Controller(world.get(m.area).world, MOVE); this.body.reset(m.pos, m.pos.yaw); }
         else if (m.t === 'refuse') no(new Error(`bot ${this.n} was refused: ${m.message}`));
         else if (m.t === 'welcome') {
+          houses.forget(this);
           this.area = m.area;
           this.body = new Controller(world.get(m.area).world, MOVE);
           this.body.reset(m.pos, m.pos.yaw);
@@ -126,6 +129,7 @@ function playAll() {
 async function enter({ url, first, n, logins, hunt }) {
   home = url;
   world = await createWorld({ game });
+  houses = new Houses(game, world);
   bots = Array.from({ length: n }, (_, i) => new Bot(first + i));
   if (hunt) for (const b of bots) b.fights = Object.keys(FIGHT)[(b.n - 1) % 4];   // the class server.mjs gives them
   // one at a time, because the server only lets a few connections per address wait at the door
