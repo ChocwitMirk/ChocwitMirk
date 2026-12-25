@@ -546,6 +546,11 @@ the rest to Tim.
   - What happened: at 17 of them it kept pushing at the wall and stood there
   - What I expected: it runs along the wall or finds the way out
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: a rabbit that leaps up a hill lands with its nose in the hill** · fixed, waits for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: made rabbits, rats, spiders and bugs run up and down a steep hill
+  - What happened: their bodies stayed level, so the front went into the ground uphill and hung in the air downhill
+  - What I expected: they lie along the slope
+  - Class, level and place: any, Settler's Isle, single player
 - **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: put a staircase in the last square of a room, with its lowest step against the outer wall
   - What happened: it went on in green, and then I couldn't get on it from the front or the side. Nothing said so
