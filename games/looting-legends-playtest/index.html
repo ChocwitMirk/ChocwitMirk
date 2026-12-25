@@ -10134,6 +10134,7 @@ __M["app/sim/small-models.js"] = (() => {
 // server/tools/small-models.mjs makes the small files, and turns one back.
 // L125: the character too (leafling.glb, made by server/tools/small-character.mjs). Its points and triangles come back in the very order
 // they had, because the outfits, the masks for the leaf and the trousers go by their numbers.
+// L131: and the library of 753 moves (leafling_anims.glb, made by server/tools/small-moves.mjs).
 const PARTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const NORMAL = 1022, UV = 16384;      // steps of a direction's two numbers, steps across a picture
 
@@ -10213,25 +10214,56 @@ function skin(small, read) {
   for (let i = 0; i < T; i++) { const p = to[i]; out.part[p] = Q[i]; for (let c = 0; c < 3; c++) out.corners[p * 3 + c] = at[I[i * 3 + c]]; }
   return out;
 }
+
+/** Where a number is expected to be next, going on from the two before it. lead: how much of the way it keeps, in tenths */
+const LEAD = [0, 5, 8, 10], ahead = (lead, p, pp, gap, was) => p + Math.round(LEAD[lead] / 10 * Math.min(2, gap / was) * (p - pp));
+/**
+ * The library of moves: for each bone of each move the pictures it is set at (30 a second) and its turns. A turn is four numbers whose
+ * squares are one whole, so the one that stays furthest from 0 is worked out from the other three.
+ */
+function moves(J, small, read, oddTimes) {
+  const { names, bones, turns, shifts, times, step, reach } = small.moves, { count, how, lead, picture, turn, shift } = read;
+  const T = new Float32Array(times), Q = new Int16Array(turns * 4), S = new Float32Array(shifts * 3), now = [0, 0, 0]; let t = 0, q = 0, s = 0, odd = 0, far = 0;
+  J.accessors = []; J.animations = names.map((name) => ({ name, samplers: [], channels: [] }));
+  names.forEach((_, m) => {
+    const { samplers, channels } = J.animations[m];
+    for (let c = 0; c < bones[m]; c++) {
+      const n = count(), h = how(), turning = h & 1, sent = h >> 1 & 7, below = h >> 4 & 1, node = h >> 6, at = new Int32Array(n); let last = 0;
+      if (h >> 5 & 1) for (let i = 0; i < n; i++) { T[t + i] = oddTimes[odd++]; at[i] = i; } else for (let i = 0; i < n; i++) { at[i] = last += picture(); T[t + i] = last / 30; }
+      if (turning) {
+        for (let k = 0; k < 4; k++) if (k !== sent) {
+          const l = lead(); let p = 0, pp = 0;
+          for (let i = 0; i < n; i++) { const v = (i > 1 ? ahead(l, p, pp, at[i] - at[i - 1], at[i - 1] - at[i - 2]) : p) + turn(); pp = p; p = v; Q[(q + i) * 4 + k] = Math.max(-32767, Math.min(32767, v * step)); }
+        }
+        if (sent < 4) for (let i = 0; i < n; i++) { let rest = 32767 * 32767; for (let k = 0; k < 4; k++) if (k !== sent) rest -= Q[(q + i) * 4 + k] ** 2; Q[(q + i) * 4 + sent] = Math.round(Math.sqrt(Math.max(0, rest))) * (below ? -1 : 1); }
+      } else { const by = reach[far++]; now.fill(0); for (let i = 0; i < n * 3; i++) S[s * 3 + i] = (now[i % 3] += shift()) * by; }
+      const A = J.accessors.push({ bufferView: 0, byteOffset: t * 4, componentType: 5126, count: n, type: 'SCALAR', min: [T[t]], max: [T[t + n - 1]] }, turning ? { bufferView: 1, byteOffset: q * 8, componentType: 5122, normalized: true, count: n, type: 'VEC4' } : { bufferView: 2, byteOffset: s * 12, componentType: 5126, count: n, type: 'VEC3' });
+      channels.push({ sampler: c, target: { node, path: turning ? 'rotation' : 'translation' } }); samplers.push({ input: A - 2, output: A - 1, interpolation: 'LINEAR' });
+      t += n; if (turning) q += n; else s += n;
+    }
+  });
+  return [T, Q, S].map((a) => new Uint8Array(a.buffer));
+}
 const letters = (a) => { const b = new Uint8Array(a.buffer); let s = ''; for (let i = 0; i < b.length; i += 8190) s += btoa(String.fromCharCode(...b.subarray(i, i + 8190))); return s; };
 
 function bigModels(buf) {
   const head = new DataView(buf); if (buf.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) return buf;
   const long = head.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, long)));
   const small = J.asset.extras && J.asset.extras.small; if (!small) return buf;
-  if (small.v !== 1 && small.v !== 2) throw new Error('small models of a newer kind: ' + small.v);
+  if (![1, 2, 3].includes(small.v)) throw new Error('small models of a newer kind: ' + small.v);
   delete J.asset.extras;
   const body = new Uint8Array(buf, 28 + long), read = {};
   // one row of low bytes and one of high bytes for each kind of number
   for (const [kind, at, n] of small.rows) { let i = 0; read[kind] = () => { const x = body[at + i] | body[at + n + i] << 8; i++; return x & 1 ? -(x + 1) / 2 : x / 2; }; }
-  const parts = J.bufferViews.map((v) => body.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));      // the pictures
+  const parts = small.v === 3 ? moves(J, small, read, new Float32Array(buf.slice(28 + long + small.moves.odd[0], 28 + long + small.moves.odd[0] + small.moves.odd[1] * 4)))
+    : J.bufferViews.map((v) => body.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));      // the pictures
   if (small.skin) {
     const S = skin(small.skin, read), words = { llVertMap: letters(S.near), llTriParent: letters(S.part) };
     for (const m of J.meshes) for (const o of [m, ...m.primitives]) Object.assign(o.extras, words);
     for (const a of J.accessors) if (a.extras && a.extras.of) { a.bufferView = parts.push(new Uint8Array(S[a.extras.of].buffer)) - 1; delete a.extras; }
   }
   for (const a of J.accessors) {
-    if (small.v === 2 && !a.extras) continue;      // as it is
+    if (small.v > 1 && !a.extras) continue;      // as it is
     if (a.extras.as !== undefined) { a.bufferView = parts.push(parts[J.accessors[a.extras.as].bufferView]) - 1; delete a.extras; continue; }
     const { kind, from, step } = a.extras, n = a.count, w = PARTS[a.type], out = a.componentType === 5126 ? new Float32Array(n * w) : a.componentType === 5125 ? new Uint32Array(n) : new Uint16Array(n), next = read[kind];
     if (kind === 'corner') { let top = 0; for (let i = 0; i < n; i++) { const v = top - next(); out[i] = v; if (v === top) top++; } }
@@ -10254,7 +10286,7 @@ function bigModels(buf) {
   return all.buffer;
 }
 
-return { get bigModels() { return bigModels; }, get directions() { return directions; }, get direction() { return direction; }, get places() { return places; }, NORMAL, UV };
+return { get bigModels() { return bigModels; }, get directions() { return directions; }, get direction() { return direction; }, get places() { return places; }, get ahead() { return ahead; }, LEAD, NORMAL, UV };
 })();
 
 // ===== app/sim/island.js
@@ -49607,7 +49639,7 @@ class Menu {
       }
       parts = [
         { html: `<div class="group"><p class="note">${names.length ? `All ${names.length} animations on the Default Character. Play shows it once; Loop repeats it until you move or tap Stop.` : 'The character is still loading.'}</p></div>` },
-        { html: `<div class="group"><p class="note">${hero.libraryState === 'loaded' ? `The full animation library is loaded (${hero.libraryCount || 0} extra clips).` : hero.libraryState === 'loading' ? 'Loading the animation library (19 MB)…' : hero.libraryState === 'failed' ? 'The animation library could not be loaded.' : 'More than 750 extra animations are in a separate library (19 MB). It is not loaded during play.'}</p>${!hero.libraryState || hero.libraryState === 'failed' ? '<button class="btn sm" id="an-lib">Load all animations</button>' : ''}</div>`,
+        { html: `<div class="group"><p class="note">${hero.libraryState === 'loaded' ? `The full animation library is loaded (${hero.libraryCount || 0} extra clips).` : hero.libraryState === 'loading' ? 'Loading the animation library (4 MB)…' : hero.libraryState === 'failed' ? 'The animation library could not be loaded.' : 'More than 750 extra animations are in a separate library (4 MB). It is not loaded during play.'}</p>${!hero.libraryState || hero.libraryState === 'failed' ? '<button class="btn sm" id="an-lib">Load all animations</button>' : ''}</div>`,
           bind: () => { const b = this.root.querySelector('#an-lib'); if (b) b.onclick = () => this.ctx.loadAnimLibrary && this.ctx.loadAnimLibrary(); } },
         this.group('Viewing', [
           this.toggle('an-face', 'Turn the camera to face him', () => S.animFaceCam !== false, (v) => { S.animFaceCam = v; save(); }),
