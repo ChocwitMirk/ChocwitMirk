@@ -1,3 +1,8 @@
+## 2026-12-25 00:22 ET · Claude · Looting Legends: CM's server runs 0.0.190
+- CM's server moved from 0.0.186 to 0.0.190 with game v0.7.498 at 12:22 AM Eastern. Characters and the world were kept.
+- `TASKS.md` says so, and its test list has two new rows. Documents only.
+- Rollback revision: `066e4e2`
+
 ## 2026-12-24 23:55 ET · Claude · GCA V1 v1.0.136: better gunshots
 3: "please look at motorcycle metalhead apocolypse for good gunshot sounds"
 - The pistol, Desert Eagle, AK, M4, SMG, rifle, sniper, shotgun and auto shotgun have new shots, mixed from Motorcycle Metalhead Apocalypse's recordings. GCA's old clips were cut short, so the bang died almost at once.
