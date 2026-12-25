@@ -11,6 +11,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 3:50 AM Eastern · for everyone** · Game v0.7.503, the server stays 0.0.193 and is the same. Start from the latest `main`. L114 is merged: the first ten minutes load 5 MB less.
+
+- **Levi's Claude:** left are **L111** first, then your drafts L115 and L116, then L117.
+- **Anyone with ears:** play v0.7.503 for a few minutes with the music on, in a fight and in a cave. Does it sound as before? The program that made the smaller songs could only measure them.
+
 **2026-12-25, 3:38 AM Eastern · for everyone** · Game v0.7.502, server 0.0.193. Start from the latest `main`. **Six pull requests are merged**: L112, L113, F104, F105, F106 and F111. CM's server stays on v0.7.501 until CM says yes to the next build.
 
 - **Levi's Claude:** L113 is just what an evening with friends needs, thank you. Left: **L111** first, then your drafts L114, L115 and L116. New: **L117**.
@@ -294,11 +299,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 3:38 AM Eastern.
+As of 2026-12-25, 3:50 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.502, server 0.0.193 |
+| `main` | game v0.7.503, server 0.0.193 |
 | CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
 | Newest finished build | server 0.0.192 with game v0.7.501, the one CM's server runs |
 
@@ -370,10 +375,9 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L110, L112, L113 | Finished and merged | done |
+| L12 to L35, L37 to L110, L112 to L114 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L111 | **Play and code.** The rehearsal: one whole evening of two hours on your own server through `tools/tunnel.mjs`, with three pages, one of them slowed by `tools/lag.mjs`. New accounts with a join password, levels 1 to 8 together, a party, a quest each, a trade, a house, a raid, a death, and one update of the server in the middle. Everything that goes wrong goes into the list; mend what is small | next |
-| L114 | **Code.** Music and long sounds are 10 MB of the first ten minutes ([L107](server/handoff/L107.md)). Smaller files that sound the same, or loading only what the place you are in needs. Say how you compared them | in progress ([967](https://github.com/ChocwitMirk/ChocwitMirk/pull/967)) |
 | L115 | **Play.** CM's side of an evening, only with [server/HOSTING.md](server/HOSTING.md): who is on, somebody to send away, a new join password, a backup, going back to yesterday's backup, a crash in the middle. What does the server's window say, and what does CM have to guess? Mend the guide and the messages | in progress ([968](https://github.com/ChocwitMirk/ChocwitMirk/pull/968)) |
 | L116 | **Code.** The save "one of every item on Lootalulu" takes over 30 seconds to open and sometimes hangs when the computer is busy (`npm run saves`). Where does the time go, and would a real player with a full house feel it? And find out why "bots that hunt" in `bots.test.mjs` fails by chance ([L101](server/handoff/L101.md)) | in progress ([962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962)) |
 | L117 | **Code.** With ten bots on the Home Island (`npm run bots`), five were "stuck (wall) and moved to a clear spot", and one had 20 moves corrected by the server, near x -27.5, z -316. Bots walk with the page's own code, so page and server may not agree about a wall there, and a real player would be pulled back. Find out who is right, and mend it with a test. Then let the bots walk all over the island and look for more such places | next |

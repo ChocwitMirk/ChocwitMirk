@@ -1,3 +1,10 @@
+## 2026-12-25 03:50 ET · Claude · Looting Legends v0.7.503: smaller music
+- **The first ten minutes load 5 MB less** (L114). The songs and long sounds have a smaller copy. A browser that can't play it gets the old file.
+- Checked: all 860 server tests pass, and all 41 odd saves start. Loudness, length and loops were measured by the helper.
+- **Not checked: nobody has listened yet**, and no real iPhone, Safari or Firefox. If a song sounds different, take its name out of `SMALL` in the page, and it is the old file again.
+- The server's code is the same as in 0.0.193.
+- Rollback revision: `6df8e17`.
+
 ## 2026-12-25 03:38 ET · Claude · Looting Legends v0.7.502, server 0.0.193: smooth play while a friend loads, and creatures that lie down properly
 - **While a friend loads the game, it stays smooth for those who play** (L113). On a home upload, blows and steps came a fifth to half a second late meanwhile. Now files wait for the game's own messages. Nothing to set.
 - **A first visit loads 5 MB less** (L112): the rune and item models take half the bytes and look the same.
