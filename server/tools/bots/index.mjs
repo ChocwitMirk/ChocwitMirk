@@ -39,8 +39,8 @@ function child(name) {
 
 export const percentile = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0);
 
-/** one test run; returns the numbers. */
-export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false, lag = false, town = false, arrive = false, village = false } = {}) {
+/** one test run; returns the numbers. all: hunters go on after `seconds` until every class has landed a blow, for so many seconds at most */
+export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false, lag = false, town = false, arrive = false, village = false, all = 0 } = {}) {
   if (url && (hunt || town || arrive || village)) throw new Error('--hunt, --town, --arrive and --village only work on its own server: it puts the bots and houses where they should be');
   if (url && count > REMOTE_MAX) throw new Error(`With --url at most ${REMOTE_MAX} bots`);
   const children = [], start = (name) => { const c = child(name); children.push(c); return c; };
@@ -60,15 +60,16 @@ export async function loadTest({ count = 50, seconds = 30, url = null, hunt = fa
     if (arrive) await Promise.all(groups.map((g) => g.p.ask({ away: true })));
     const measured = server && server.ask({ measure: seconds });
     if (arrive) { await new Promise((r) => setTimeout(r, 500)); await Promise.all(groups.map((g) => g.p.ask({ again: true }))); }
-    const got = await Promise.all(groups.map((g) => g.p.ask({ play: seconds })));
+    const got = await Promise.all(groups.map((g) => g.p.ask({ play: seconds, all })));
     const srv = measured ? await measured : null;
+    if (srv && all) srv.kills = (await server.ask({ kills: true })).kills;
     await Promise.all(groups.map((g) => g.p.ask({ leave: true })));
 
     const sum = (k) => got.reduce((t, g) => t + g[k], 0), pings = got.flatMap((g) => g.pings).sort((a, b) => a - b);
     return {
       arrived, count, seconds, online: sum('online'), dropped: sum('dropped'), sent: sum('sent'), corrected: sum('corrected'),
       kbPerPlayer: sum('bytesIn') / 1024 / seconds / count, updatesPerSecond: sum('updates') / seconds / count,
-      chatHeard: sum('chat'), refused: Object.entries(got.reduce((all, g) => { for (const [text, n] of Object.entries(g.refused)) all[text] = (all[text] || 0) + n; return all; }, {})), hits: sum('hits'), blows: sum('blows'), casts: sum('casts'), kills: srv ? srv.kills : 0, ping: { median: percentile(pings, 0.5), p99: percentile(pings, 0.99) }, server: srv,
+      chatHeard: sum('chat'), refused: Object.entries(got.reduce((all, g) => { for (const [text, n] of Object.entries(g.refused)) all[text] = (all[text] || 0) + n; return all; }, {})), hits: sum('hits'), hitsBy: got.reduce((o, g) => { for (const [k, n] of Object.entries(g.hitsBy)) o[k] = (o[k] || 0) + n; return o; }, {}), blows: sum('blows'), casts: sum('casts'), kills: srv ? srv.kills : 0, ping: { median: percentile(pings, 0.5), p99: percentile(pings, 0.99) }, server: srv,
     };
   } finally { for (const c of children) c.kill(); await bad?.stop(); }
 }
