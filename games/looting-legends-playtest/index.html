@@ -18772,6 +18772,7 @@ __M["app/net/server-build.js"] = (() => {
 // where comes back from it (`pieces`, `nodes`). Used only in online mode (app/main.js).
 const setBerryBushPicked = (...a) => __M["app/view/resource-props.js"].setBerryBushPicked(...a);   // (that file comes later in the page)
 const MINE = 'me', OTHERS = 'other', BLUEBERRY_BUSH = 2785, BUSH_PICKED = 2786;   // Tibia's ids, with berries and without
+const STAY_OFF = 12;                      // metres from a stranger's building (OTHERS in server/src/build.mjs)
 const ARRIVING_S = 4, NEAR_M = 60;        // trees that come down later than this after you arrive, this close, are seen falling
 
 /** makes the game's Build and Trees follow the server. Returns { pieces(m), nodes(m), clear() } for its messages */
@@ -18795,6 +18796,14 @@ function serverBuild({ build, trees, net, toast }) {
       return;
     }
     net.request({ t: 'build', kind: p.kind, tier: p.tier, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(Math.sin(p.a), Math.cos(p.a)) });
+  };
+  /** M31: the ghost was green beside a stranger's house, and only the server said no. Which of their pieces are a friend's the page doesn't
+   *  know, so in a party the server still decides */
+  const check = build.check;
+  build.check = function (p, pos) {
+    const P = net.party && net.party.parties[0], alone = !P || P.members.length < 2;
+    if (alone && this.pieces.some((q) => q.owner === OTHERS && Math.hypot(q.x - p.x, q.z - p.z) < STAY_OFF)) return "Too close to someone else's building: join their party first";
+    return check.call(this, p, pos);
   };
   const ask = (op, q) => {
     if (q.owner !== MINE) { toast('That belongs to someone else'); return; }
@@ -48041,7 +48050,7 @@ class Build {
     if (p.kind === 'roof' && this.ghostA !== p.a) { this.clearGhost(); this.ghostA = p.a; }
     if (this.gHold < 0) {
       // v0.7.125: the condition of the piece you're aiming at, and how to repair it
-      const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + `% · ${touchUi() ? 'tap Repair' : 'R repair'}` : '';
+      const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + '%' + (q.owner && q.owner !== this.owner ? '' : ` · ${touchUi() ? 'tap Repair' : 'R repair'}`) : '';
       const note = why ? '' : this.advice(p);
       this.status(why || note || cond || (this.free ? 'Free building is on' : ''), !!(why || note));
     }
@@ -48065,6 +48074,7 @@ class Build {
   gDown() {
     const q = this.aimed();
     if (!q) { this.toast('Aim at one of your pieces'); return; }
+    if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }   // M31: not "Hold Remove to demolish" first
     // freshly placed: pick it straight back up, everything refunded
     if (q.t && performance.now() / 1000 - q.t < 30) { if (this.sure(q, (touchUi() ? 'Tap ' : 'Press ') + this.removeKey())) this.demolish(q, 1, true); return; }
     this.target = q; this.gHold = 0;
