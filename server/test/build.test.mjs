@@ -467,6 +467,16 @@ test('a piece takes the nearest free spot; with none it says the spot is taken',
   assert.equal(plan('door', 0, 1.2, -1.4).why, 'Something is already built there');
 });
 
+test('on a corner a roof slopes up from the wall you aim at, whichever was built first (M16)', async (t) => {
+  const north = ['wall', 0, 0, -1.5], west = ['wall', -1.5, 0, 0, Math.PI / 2], up = (p) => [Math.sin(p.a), Math.cos(p.a)].map((v) => Math.round(v) + 0);
+  for (const walls of [[north, west], [west, north]]) {
+    const { plan } = await floorAbove(t, [['foundation', 0, 0, 0], ...walls]);
+    const n = plan('roof', 0, 2.9, -1.4), w = plan('roof', -1.4, 2.9, 0);
+    assert.deepEqual([n.at, n.why, up(n.p)], [[0, 3, 0], null, [0, 1]], 'aimed at the north wall it rises to the south');
+    assert.deepEqual([w.at, w.why, up(w.p)], [[0, 3, 0], null, [1, 0]], 'aimed at the west wall it rises to the east');
+  }
+});
+
 test('two players on one spot: the second is refused, and nothing is built beside it', async (t) => {
   const s = await server(t), a = s.player('Anna'); a.give(LOTS); const h = hut(s, a), n = s.rows().length;
   assert.match(a.build('wall', h.x, h.top, h.z + 1.5), /already built/); assert.match(a.build('ceiling', h.x, h.top + 3, h.z), /already built/);
