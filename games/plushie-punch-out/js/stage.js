@@ -63,6 +63,7 @@ function makeProp(k) {
     case 'bigegg': return a(mesh(C.sph(34, 26), PM(0xfff4e0), [0, 0, 0], [1.05, 1.35, 1.05]), ...Array.from({ length: 12 }, (_, i) => mesh(C.sph(8, 6), LM(0xd8b890), [Math.sin(i * 2.4) * 1.0 * Math.cos(i - 6), Math.sin(i * 1.1) * 1.1, Math.cos(i * 2.4) * .98 * Math.cos(i - 6)], [.07, .07, .07])));
     case 'fin': return a(mesh(C.leaf(), LM(0x5f7f9a), [0, -.1, 0], [.5, .75, .7]));
   }
+  if (PROPS2[k]) return a(...PROPS2[k](C)); // props2.js
   return a(mesh(C.sph(), LM(0xffffff), [0, 0, 0], .15));
 }
 
