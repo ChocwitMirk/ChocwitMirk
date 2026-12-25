@@ -52,7 +52,7 @@ const dummyHash = () => (dummy ||= hashPassword(crypto.randomBytes(16).toString(
 const limits = new WeakMap();   // ctx -> its limiters
 function limitsFor(ctx) {
   let l = limits.get(ctx);
-  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000) });
+  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000), names: new Limiter(30, 3600_000), told: new Limiter(1, 60_000) });
   return l;
 }
 const tooMany = (message) => fail(429, 'too_many_tries', message);
@@ -69,19 +69,22 @@ export async function confirmPassword(account, password, ctx) {
 export const isPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
 const isObject = (b) => b && typeof b === 'object' && !Array.isArray(b);
 
-function checkServerPassword(body, ctx) {
+function checkServerPassword(body, ctx, ip) {
   const want = String(ctx.config?.server?.password ?? '');
   if (!want) return;
   const sum = (s) => crypto.createHash('sha256').update(s).digest();
   if (typeof body.serverPassword !== 'string' || !crypto.timingSafeEqual(sum(body.serverPassword), sum(want))) {
+    // a friend who can't get in calls the host: then the window has said why
+    if (body.serverPassword && limitsFor(ctx).told.take(addressKey(ip))) ctx.log?.info(`Somebody at ${ip} tried a wrong join password.`);
     throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right. Ask whoever runs the server for it.');
   }
 }
 
 export function banMessage(account, now = Date.now()) {
   if (!(account.bannedUntil > now)) return null;
-  const days = (account.bannedUntil - now) / 86_400_000;
-  const until = days > 3650 ? '' : ` until ${new Date(account.bannedUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  const mins = Math.ceil((account.bannedUntil - now) / 60_000), days = mins / 1440;
+  const [n, word] = mins < 120 ? [mins, 'minute'] : mins < 2880 ? [Math.round(mins / 60), 'hour'] : [Math.round(days), 'day'];
+  const until = days > 3650 ? '' : ` until ${new Date(account.bannedUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC (${n} more ${word}${n === 1 ? '' : 's'})`;
   return `This account is banned${until}.${account.banReason ? ` Reason: ${account.banReason}` : ''}`;
 }
 
@@ -107,7 +110,7 @@ async function register(req, body, ctx) {
   if (email !== null && (typeof email !== 'string' || !EMAIL.test(email))) throw badRequest('That email address doesn\'t look right.');
   const { register: limit } = limitsFor(ctx), key = addressKey(req.ip);
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
-  checkServerPassword(body, ctx);
+  checkServerPassword(body, ctx, req.ip);
   // a taken name doesn't use up a try, but asking for name after name to find out who plays here does run out
   const taken = () => { if (limitsFor(ctx).names.take(key)) limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken. Pick another one.'); };
   // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
@@ -156,7 +159,7 @@ async function login(req, body, ctx) {
   const { login: limit } = limitsFor(ctx), key = addressKey(req.ip);
   // counted before the slow password check, so many tries sent at once can't slip past; given back when it's right
   if (!limit.take(key)) throw tooMany('Too many failed logins. Wait a minute and try again.');
-  checkServerPassword(body, ctx);
+  checkServerPassword(body, ctx, req.ip);
   const known = ACCOUNT_NAME.test(body.account) ? ctx.db.accounts.byName(body.account) : null;
   const right = await checkPassword(isPassword(body.password) ? body.password : '', known ? known.passHash : await dummyHash());
   if (!known || !right) {
