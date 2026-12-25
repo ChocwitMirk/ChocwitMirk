@@ -39112,7 +39112,7 @@ void main() {
   // v0.75: mist as soft billowing puffs (camera-facing quads, so they can be big: points have a size limit). Each puff has
   // a ragged cloudy edge, rises and spreads from where the water lands, and fades. Used for the mist cloud and the splash.
   const PUFF_VS = `uniform float uTime; uniform float uSize; uniform float uHeight; uniform float uRadius; uniform float uRate; uniform float uUp;
-attribute vec3 seed; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh;
+attribute vec3 seed; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh; varying vec3 vAt;
 #include <fog_pars_vertex>
 void main() {
   float life = fract(uTime * uRate * (0.7 + seed.z * 0.6) + seed.x);
@@ -39128,11 +39128,12 @@ void main() {
   gl_Position = projectionMatrix * mv;
   // a flat puff that stands half in the rock or the water showed a hard line there: it counts as a little nearer, and fades low down
   vHigh = c.y + dot(vec3(viewMatrix[1]), vec3(position.xy * sz, 0.0));
+  vAt = (modelMatrix * vec4(c, 1.0)).xyz + position.x * sz * vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x) + position.y * sz * vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y);
   vec4 near = projectionMatrix * (mv + vec4(0.0, 0.0, min(min(sz * 0.35, 0.8), max(0.0, -mv.z - 0.5)), 0.0));
   gl_Position.z = near.z / near.w * gl_Position.w;
   #include <fog_vertex>
 }`;
-  const PUFF_FS = `uniform float uAmt; uniform float uTime; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh;
+  const PUFF_FS = `uniform float uAmt; uniform float uTime; uniform sampler2D uGround; uniform vec4 uGroundAt; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh; varying vec3 vAt;
 ${NOISE}
 #include <fog_pars_fragment>
 void main() {
@@ -39140,6 +39141,8 @@ void main() {
   float n = wfN(c * 2.2 + vSeed * 40.0 + uTime * 0.15) * 0.6 + wfN(c * 5.0 + vSeed * 9.0 - uTime * 0.2) * 0.4;
   float cloud = pow(smoothstep(1.0, 0.0, r + (n - 0.5) * 0.55), 1.6);
   float a = cloud * smoothstep(0.0, 0.18, vLife) * smoothstep(1.0, 0.55, vLife) * smoothstep(-0.6, 0.7, vHigh) * uAmt;
+  // the ground round the fall (WF.mistOver), so a puff thins out toward the rock instead of ending in a line on it
+  if (uGroundAt.w > 0.0) a *= smoothstep(0.0, 1.1, vAt.y - uGroundAt.y - texture2D(uGround, (vAt.xz - uGroundAt.xz) / uGroundAt.w + 0.5).r);
   if (a < 0.003) discard;
   gl_FragColor = vec4(vec3(0.94, 0.965, 1.0) * (0.92 + 0.08 * n), a);
   #include <tonemapping_fragment>
@@ -39300,7 +39303,7 @@ void main() {
     if (p.mist > 0) {
       const wd = p.width * (1 + p.spread * 0.5), big = Math.min(1, p.drop / 15);
       const small = Math.min(1, 0.15 + p.drop / 13);   // small drops make a little mist, not a cloud
-      const mk = (name, N, uni, order) => { const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
+      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
       mk('Mist', Math.round((24 + wd * 5) * Math.min(1.5, p.mist + 0.3)), { uSize: { value: (1.8 + wd * 0.4) * small }, uHeight: { value: Math.min(p.drop * 0.55, 2.5 + wd * 0.9 * (0.5 + big)) }, uRadius: { value: (wd * 1.1 + 1) * small }, uRate: { value: 0.07 }, uUp: { value: 0.7 }, uAmt: { value: 0.5 * p.mist * small } }, 5);
       mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: (0.9 + wd * 0.17) * (0.4 + small * 0.6) }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.55 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
       if (p.drop > 4) { const cur = mk('Mist curtain', Math.round(10 + p.drop * 0.8), { uSize: { value: 1.1 + wd * 0.2 }, uHeight: { value: p.drop * 0.6 }, uRadius: { value: wd * 0.45 }, uRate: { value: 0.05 }, uUp: { value: 1.0 }, uAmt: { value: 0.2 * p.mist } }, 5); cur.position.z = bz - p.reach * 0.25; }
@@ -39321,6 +39324,23 @@ void main() {
       o.add(trail);
     }
     return o;
+  };
+  /** Tell the mist where the ground is: ground(x, z) in the world's metres. Call it when the fall stands in its place. */
+  WF.mistOver = function (o, ground) {
+    const mist = o.children.filter((m) => m.material && m.material.uniforms && m.material.uniforms.uGroundAt);
+    if (!mist.length) return;
+    o.updateMatrixWorld(true);
+    const at = new THREE.Vector3().setFromMatrixPosition(mist[0].matrixWorld), N = 48;
+    const size = 2 * Math.max(...mist.map((m) => { const u = m.material.uniforms; return u.uRadius.value * 1.25 * 1.35 + u.uSize.value * 1.7; })) * Math.max(Math.abs(o.scale.x), Math.abs(o.scale.z), 1);
+    const data = new Uint16Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const h = ground(at.x + ((i + 0.5) / N - 0.5) * size, at.z + ((j + 0.5) / N - 0.5) * size) - at.y;
+      data[j * N + i] = THREE.DataUtils.toHalfFloat(Math.min(500, Math.max(-500, Number.isFinite(h) ? h : -500)));
+    }
+    const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType);
+    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    for (const m of mist) { m.material.uniforms.uGround.value = tex; m.material.uniforms.uGroundAt.value.set(at.x, at.y, at.z, size); }
+    mist[0].geometry.addEventListener('dispose', () => tex.dispose());
   };
   /** Change settings (live), e.g. from the Inspector. */
   WF.update = function (o, patch) {
@@ -39508,7 +39528,7 @@ void main() {
         pos.push(P[0] + nx, y, P[2] + nz, P[0] - nx, y, P[2] - nz);
         uv.push(0, along / Math.max(1, p.width), 1, along / Math.max(1, p.width));
         const f = foamAt[i] || 0; fo.push(f, f);
-        const e = Math.max(0, 1 - Math.min(i, pts.length - 1 - i) / 3); en.push(e, e);
+        const e = q ? Math.max(0, 1 - Math.min(i, pts.length - 1 - i) / 3) : 1; en.push(e, e);   // (it comes softly out of the pond above it)
         if (q) { const v = q * 2; idx.push(v - 2, v - 1, v, v - 1, v + 1, v); }
       }
       const g = new THREE.BufferGeometry();
@@ -41124,12 +41144,17 @@ function seatWater(world, w, alone) {   // alone: no other waterfall feeds it or
       const c = a.fromBufferAttribute(P, 0).applyMatrix4(m.matrixWorld).clone(), n = P.count - 2, R = [];   // (the last point is the first again)
       if (ground(c.x, c.z) < c.y - DEEP * 1.5) { m.visible = false; continue; }
       for (let i = 0; i < n; i++) R.push(reach(c, v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld)));
+      const step = m.name === 'Pond' && R.some((k) => k < 1), way = step && downhill(w, c), wide = Math.hypot(P.getX(1) - P.getX(0), P.getZ(1) - P.getZ(0));   // a pool on a ledge of the mountain
       const even = (L, by) => L.map((_, i) => { let k = 0; for (let j = -by; j <= by; j++) k += L[(i + j + n) % n]; return k / (by * 2 + 1); });
       const K = even(R.map((k, i) => Math.min(k, R[(i + 1) % n], R[(i + n - 1) % n])).map((k) => k < 1 ? k * 0.8 : 1), 3), D = [];
       for (let i = 0; i < n; i++) {
         P.setX(i + 1, P.getX(0) + (P.getX(i + 1) - P.getX(0)) * K[i]); P.setZ(i + 1, P.getZ(0) + (P.getZ(i + 1) - P.getZ(0)) * K[i]);
+        if (way) {   // no wider than the water that falls into it and on: it stood out beside it as a flat rim
+          const x = P.getX(i + 1) - P.getX(0), z = P.getZ(i + 1) - P.getZ(0), over = (x * -way.z + z * way.x) * Math.max(0, 1 - way.half * 1.3 / wide);
+          P.setX(i + 1, P.getX(i + 1) + way.z * over); P.setZ(i + 1, P.getZ(i + 1) - way.x * over);
+        }
         const e = v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld), low = Math.max(ground(e.x, e.z), world.waterLevel ?? -1e9);
-        D.push(R[i] < 1 ? Math.min(0.7, Math.max(0, e.y - low)) : 0);
+        D.push(R[i] < 1 || way ? Math.min(0.7, Math.max(0, e.y - low)) : 0);
       }
       // where it ends in the open the water spills over the edge, down onto the rock
       even(D, 3).forEach((d, i) => P.setY(i + 1, P.getY(i + 1) - d));
@@ -41147,9 +41172,26 @@ function seatWater(world, w, alone) {   // alone: no other waterfall feeds it or
         low.push(bank < l.y - 0.3 && bed > l.y - DEEP ? Math.max(0, l.y - bed - 0.06) : 0);
       }
       for (let i = 0; i < n; i++) { let d = 0; for (let j = -2; j <= 2; j++) d += low[Math.min(n - 1, Math.max(0, i + j))] / 5; if (d > 0.01) for (const q of [i * 2, i * 2 + 1]) P.setY(q, P.getY(q) - d); }
+      // where the rock is narrower than the river (it runs along a ridge), its edges come in, so they don't stand out in the air
+      const [E0, E1] = [0, 1].map((side) => {
+        const K = [];
+        for (let i = 0; i < n; i++) {
+          const e = a.fromBufferAttribute(P, i * 2 + side).applyMatrix4(m.matrixWorld).clone(), c = v.fromBufferAttribute(P, i * 2 + 1 - side).applyMatrix4(m.matrixWorld).add(e).multiplyScalar(0.5);
+          let k = 1;
+          if (ground(c.x, c.z) < c.y - DEEP) k = K.length ? K[i - 1] : 1;   // (over the edge already)
+          else for (let t = 0.1; t < 1.01; t += 0.1) if (ground(c.x + (e.x - c.x) * t, c.z + (e.z - c.z) * t) < c.y - DEEP) { k = Math.max(i === n - 1 ? 0.7 : 0.35, t - 0.1); break; }   // (its last metre may lean out a little over the fall)
+          K.push(k);
+        }
+        return K.map((k, i) => (Math.min(k, K[i + 1] ?? k) + k + (K[i - 1] ?? k)) / 3);
+      });
+      for (let i = 0; i < n; i++) {
+        const xl = P.getX(i * 2), zl = P.getZ(i * 2), xr = P.getX(i * 2 + 1), zr = P.getZ(i * 2 + 1), xm = (xl + xr) / 2, zm = (zl + zr) / 2;
+        P.setX(i * 2, xm + (xl - xm) * E0[i]); P.setZ(i * 2, zm + (zl - zm) * E0[i]); P.setX(i * 2 + 1, xm + (xr - xm) * E1[i]); P.setZ(i * 2 + 1, zm + (zr - zm) * E1[i]);
+      }
     }
   }
-  const p = w.userData.cm.metadata.waterfall;
+  const p = w.userData.cm.metadata.waterfall, lib = editorLibrary();
+  if (p && lib && lib.Waterfall.mistOver) lib.Waterfall.mistOver(w, (x, z) => Math.max(ground(x, z), world.waterLevel ?? -1e9));
   if (p) {   // the lip, and the ground where it lands
     const lip = a.set(0, 0, 0).applyMatrix4(w.matrixWorld), foot = v.set(0, -p.drop, (p.lip || 0) + (p.reach || 0) + 0.5).applyMatrix4(w.matrixWorld);
     if (lip.y - ground(foot.x, foot.z) < 1) w.visible = false;
@@ -41162,6 +41204,43 @@ function seatWater(world, w, alone) {   // alone: no other waterfall feeds it or
         const q = U.getX(i) * 2 - 1, near = Math.max(0, 1 - Math.max(0, U.getY(i)) * p.drop * tall / 3);   // the first 3 m
         P.setX(i, P.getX(i) * (1 - 0.22 * near * near)); P.setY(i, P.getY(i) - p.width * wide / tall * 0.2 * q * q * near);
       }
+    }
+  }
+}
+
+/** which way a river runs at c, and half its width */
+function downhill(w, c) {
+  const p = w.userData.cm.metadata.river, pts = (p && p.pts) || [];
+  if (pts.length < 2) return null;
+  const at = w.worldToLocal(c.clone()); let i = 0, best = 1e9;
+  pts.forEach((q, j) => { const d = Math.hypot(q[0] - at.x, q[2] - at.z); if (d < best) { best = d; i = j; } });
+  const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+  return { x: (b[0] - a[0]) / L, z: (b[2] - a[2]) / L, half: (p.width || 4) / 2 };
+}
+
+/** The falls of a river begin where the river ends: as low and as wide as it lies there once it is seated. */
+function joinFalls(waters) {
+  const rows = [], a = new THREE.Vector3();
+  for (const w of waters) for (const m of w.children) if (m.name === 'River water') {
+    const P = m.geometry.attributes.position, at = (i) => new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+    for (let i = 0; i < P.count; i += 2) rows.push([at(i), at(i + 1)]);
+  }
+  for (const w of waters) {
+    const p = w.userData.cm.metadata.waterfall; if (!p || !w.visible) continue;
+    a.setFromMatrixPosition(w.matrixWorld);
+    let row = null, best = 1.5;
+    for (const q of rows) { const d = Math.hypot((q[0].x + q[1].x) / 2 - a.x, (q[0].z + q[1].z) / 2 - a.z); if (d < best && Math.abs(q[0].y - a.y) < 1.6) { best = d; row = q; } }
+    if (!row) continue;
+    const l = w.worldToLocal(row[0].clone()), r = w.worldToLocal(row[1].clone()), x0 = Math.min(l.x, r.x), x1 = Math.max(l.x, r.x), half = (p.width || 1) / 2, down = Math.max(0, -l.y - 0.02);
+    for (const m of w.children) {
+      if (m.name !== 'Waterfall sheet' && m.name !== 'Waterfall back sheet' && m.name !== 'Waterfall veil') continue;
+      const P = m.geometry.attributes.position, U = m.geometry.attributes.uv;
+      for (let i = 0; i < P.count; i++) {
+        const fallen = Math.max(0, U.getY(i)) * p.drop, k = Math.max(0, 1 - fallen / 4), x = P.getX(i), far = x < 0 ? Math.max(0.35, -x0 / half) : Math.max(0.35, x1 / half);
+        P.setX(i, x * (1 + (Math.min(1, far) - 1) * k * k));
+        P.setY(i, P.getY(i) - down * Math.max(0, 1 - fallen / (down * 3 + 1)) ** 2);
+      }
+      P.needsUpdate = true;
     }
   }
 }
@@ -41186,6 +41265,7 @@ function attachEditorObjects(world, group) {
     const v = new THREE.Vector3(0, gl.y, 0).applyMatrix4(objectMatrix(o)), s = Math.max(0.3, Math.abs(o.scale[1] || 1));
     world.glowLights.push({ x: v.x, y: v.y, z: v.z, c: gl.c, p: gl.p * s, d: gl.d * Math.sqrt(s) });
   }
+  const waters = [];
   for (const part of [up, down]) {
   if (!part.length) continue;
   const holder = new THREE.Group();
@@ -41207,6 +41287,7 @@ function attachEditorObjects(world, group) {
           (id === 'water.river' ? lib.River : lib.Waterfall).rebuild(w);
           w.position.fromArray(o.position); w.rotation.set(o.rotation[0] || 0, o.rotation[1] || 0, o.rotation[2] || 0); w.scale.fromArray(o.scale);
           seatWater(world, w, id === 'water.waterfall' && !list.some((q) => q !== o && q.assetId === id && Math.hypot(q.position[0] - o.position[0], q.position[2] - o.position[2]) < 12));
+          waters.push(w);
           w.traverse((n) => {
             n.userData.sharedMapItem = false;
             const u = n.material && n.material.uniforms && n.material.uniforms.uTime;
@@ -41288,6 +41369,7 @@ function attachEditorObjects(world, group) {
   }
   }
   if (boxes) world._grid = null;
+  joinFalls(waters);
   return result;
 }
 
