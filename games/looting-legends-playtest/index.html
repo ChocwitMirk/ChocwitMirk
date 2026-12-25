@@ -17843,15 +17843,16 @@ class ServerNet extends Net {
   _body(m) {
     const items = (Array.isArray(m.items) ? m.items : []).map(([slot, id, n]) => ({ slot, id, n }));
     const r = this.bodies.get(m.corpse), w = this.wild.get(m.corpse);
-    if (r) r.loot = items; else if (w) w.items = items;
+    if (r) { r.loot = items; r.askedAt = 0; } else if (w) w.items = items;
   }
   /** main.js lootAll: ask for what we'd take from this body */
   loot(r, wanted) {
     const now = performance.now();
-    if (!this.on || now - (r.askedAt || 0) < 500) return;
+    if (!this.on || now - (r.askedAt || -1e9) < 1500) return;       // L108: until the answer: what is left (_body), or no
     r.askedAt = now;
-    if (r.loot.every(wanted)) this._out({ t: 'loot', corpse: r.mirror, all: true });
-    else for (const l of r.loot.filter(wanted)) this._out({ t: 'loot', corpse: r.mirror, slot: l.slot });
+    const ask = (m) => this.ask(m, (text, kind) => { if (kind === 'warn') for (const b of [r, ...this.bodies.values()]) b.askedAt = 0; }, true);
+    if (r.loot.every(wanted)) ask({ t: 'loot', corpse: r.mirror, all: true });
+    else for (const l of r.loot.filter(wanted)) ask({ t: 'loot', corpse: r.mirror, slot: l.slot });
   }
   /** how the server knows this creature, or this other player (main.js netFoes) */
   _target(r) { return !r || r.dead ? null : r.netPlayer !== undefined ? { player: r.netPlayer } : r.mirror ? { nid: r.mirror } : null; }
@@ -18073,7 +18074,7 @@ function serverBuild({ build, trees, net, toast }) {
     net.request({ t: 'build', kind: p.kind, tier: p.tier, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(Math.sin(p.a), Math.cos(p.a)) });
   };
   const ask = (op, q) => {
-    if (q.owner !== MINE && op !== 'open' && op !== 'close') { toast('That belongs to someone else'); return; }
+    if (q.owner !== MINE) { toast('That belongs to someone else'); return; }
     net.request({ t: 'piece', op, id: q.id });
   };
   build.demolish = (q) => ask('remove', q);
@@ -18083,7 +18084,11 @@ function serverBuild({ build, trees, net, toast }) {
   };
   build.toggleDoor = function (pos) {
     const q = this.nearDoor(pos); if (!q) return false;
-    if (q.open && Math.hypot(pos.x - q.x, pos.z - q.z) < 0.5) toast('Step out of the doorway'); else ask(q.open ? 'close' : 'open', q);
+    if (q.open && Math.hypot(pos.x - q.x, pos.z - q.z) < 0.5) toast('Step out of the doorway');
+    else if (!(performance.now() < q.waits)) {      // L108: pressed again while it still looks shut, or just as it opens: that would shut it again
+      q.waits = performance.now() + 1500;
+      net.ask({ t: 'piece', op: q.open ? 'close' : 'open', id: q.id }, (text, kind) => { if (kind === 'warn') q.waits = 0; }, true);
+    }
     return true;
   };
   // a swing at a tree, rock or bush: the server says what you get
@@ -18101,7 +18106,7 @@ function serverBuild({ build, trees, net, toast }) {
   };
 
   const swing = (q, open) => {
-    q.open = open;
+    q.open = open; q.waits = performance.now() + 250;
     if (q.mesh.userData.pivot) q.mesh.userData.pivot.rotation.y = open ? -Math.PI / 2 : 0;
     build.draw(q); build.collide(q); build.prompt.dataset.o = '';
   };
@@ -18176,6 +18181,7 @@ const addonHunts = (...a) => __M["app/data/addon-hunts.js"].addonHunts(...a), hu
 const MINE = ['bag', 'equip', 'stack', 'safeN', 'gold', 'bank', 'bless', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const NOT_YET = 'You can\'t collect things this way on this server yet.';
+const ANSWER_MS = 1500;                 // L108: how long an answer may take on a slow line before a second press asks again
 
 class ServerItems {
   /** ctx: { net, inv, invUI, npcs, carry, toast, used(item), coins(gold), earned(class, hunt), otherClass(message `class`) } */
@@ -18184,9 +18190,30 @@ class ServerItems {
     this.mine = this.shared = null;     // what the server last said we have
     this.ground = new Map();            // gid -> { row, area, obj }
     this.asked = new Map();             // gid -> name: things we asked to pick up
+    this.waits = new Map();             // gid -> when we asked, until the answer (L108)
     this.drunk = null;                  // { item, n, at }: the potion or food we asked to use
     this._inventory(); this._npcs(); this._ground();
+    const { inv, npcs } = this;
+    this._still(this.invUI, () => this.invUI.drag, (b) => { const [a, i] = (b.closest('[data-a]')?.dataset.a || '').split(':'); return a === 'bag' ? inv.L.bag[i] : a === 'chest' ? inv.data.chest[i] : a === 'slot' ? inv.L.equip[i] : a; });
+    this._still(npcs, () => false, (b) => { const d = b.dataset, n = npcs.talking, r = !n ? null : d.b ? npcs.shopRows(n)[d.b] : npcs.sellPage(n)[d.sl ?? d.sa]; return r ? r.item + '.' + (r.n || 1) : d.c; });
   }
+  /** L108: news from the server doesn't draw a window again under a finger or mouse button that is down: the button pressed would be gone,
+   *  and the click with it. It's drawn when you let go. what(target): what the pressed button stands for; when that changed, the click does nothing */
+  _still(ui, busy, what) {
+    if (!ui || !ui.el || !ui.el.addEventListener) return;
+    let down = false, late = false, on = null, was;
+    const draw = ui.render, free = () => { down = false; if (late) setTimeout(() => { if (late && !down && !busy()) ui.render(); }, 0); };
+    ui.render = function (...a) {
+      if (this.serverDraws && (down || busy())) { late = true; return; }
+      late = false; return draw.apply(this, a);
+    };
+    ui.el.addEventListener('pointerdown', (e) => { if (e.button) return; down = true; on = e.target; was = what(on); }, true);
+    ui.el.addEventListener('click', (e) => { const same = e.target !== on || what(on) === was; on = null; if (!same) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    ui.el.addEventListener('drop', (e) => { if (on && what(on) !== was) { ui.drag = null; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    for (const n of ['pointerup', 'pointercancel', 'dragend', 'blur']) ui.el.ownerDocument.defaultView.addEventListener(n, free);
+  }
+  /** fn() draws windows because of news from the server */
+  _news(fn) { const L = [this.invUI, this.npcs]; for (const u of L) u.serverDraws = true; try { return fn(); } finally { for (const u of L) u.serverDraws = false; } }
   _ask(op, from, item, more) { this.net._out({ t: 'inv', op, from, item, ...more }); return null; }
 
   // ------------------------------------------------------------------ what you have
@@ -18215,10 +18242,12 @@ class ServerItems {
     const changed = inv.changed;
     inv.changed = () => { this._restore(); changed.call(inv); };
   }
-  /** a potion, food or ammo from backpack slot i */
-  use(i, it) {
-    if (it.kind !== 'ammo') this.drunk = { item: it, n: this.inv.count(it.id), at: performance.now() };
-    return this._ask('use', 'bag:' + i, it.id);
+  /** a potion, food or ammo from backpack slot i. refused(): the server said no */
+  use(i, it, refused = () => {}) {
+    if (it.kind === 'ammo') return this._ask('use', 'bag:' + i, it.id);
+    this.drunk = { item: it, n: this.inv.count(it.id), at: performance.now() };
+    this.net.ask({ t: 'inv', op: 'use', from: 'bag:' + i, item: it.id }, (text, kind) => { if (kind === 'warn') refused(); }, true);
+    return null;
   }
   /** what the game changed by itself goes back to what the server said */
   _restore() {
@@ -18228,7 +18257,7 @@ class ServerItems {
     put(L, { equip: {}, bag: [], ...this.mine }, MINE); put(this.inv.data, { chest: [], constellation: [], ...this.shared }, SHARED);
   }
   /** logged in, or connected again: c is the welcome's character */
-  leave() { this.mine = this.shared = null; this._sweep(); this.asked.clear(); }
+  leave() { this.mine = this.shared = null; this._sweep(); this.asked.clear(); this.waits.clear(); }
   enter(c, again) {
     const { inv } = this, d = (c.data && c.data.inv) || {}, { legends, ...shared } = copy(d);
     this.voc = c.vocation || 'none';
@@ -18268,7 +18297,8 @@ class ServerItems {
     if (u && performance.now() - u.at > 3000) this.drunk = null;
     else if (u && (!this.inv.L.bag.includes(u.item.id) || this.inv.count(u.item.id) < u.n)) { this.drunk = null; this.used(u.item); }
   }
-  _show() {
+  _show() { this._news(() => this._showNow()); }
+  _showNow() {
     const { inv, invUI, npcs } = this;
     inv.changed();
     inv.perks = constellationBonuses(inv.data.constellation);
@@ -18290,7 +18320,7 @@ class ServerItems {
     for (const gid of gone || []) {
       const e = this.ground.get(gid), name = this.asked.get(gid);
       if (e) { this._gone(e); this.ground.delete(gid); }
-      this.asked.delete(gid);
+      this.asked.delete(gid); this.waits.delete(gid);
       if (e && name) { this.toast('You take ' + name + '.', 1.2); if (isCoin(e.row[1])) this.coins(e.row[2] * COIN_VALUE[e.row[1]]); }
     }
     for (const row of add || []) {
@@ -18302,9 +18332,14 @@ class ServerItems {
     }
   }
   take(o) {
-    if (o.inside) { this.net.ask({ t: 'pickup', gid: o.gid }); return; }   // a full backpack: the server says what you got
+    // L108: pressed again before the answer came: asking twice would only bring "Someone else was faster" about what you took yourself
+    const now = performance.now();
+    if (now - (this.waits.get(o.gid) ?? -1e9) < ANSWER_MS) return;
+    this.waits.set(o.gid, now);
+    const no = () => this.waits.clear();
+    if (o.inside) { this.net.ask({ t: 'pickup', gid: o.gid }, (text, kind) => { if (kind === 'warn') no(); }, true); return; }   // a full backpack: the server says what you got
     this.asked.set(o.gid, o.name);
-    this.net.ask({ t: 'pickup', gid: o.gid }, (text, kind) => { if (kind === 'warn') this.asked.delete(o.gid); }, true);   // v0.7.458 (F29): someone else was faster, so you didn't take it
+    this.net.ask({ t: 'pickup', gid: o.gid }, (text, kind) => { if (kind === 'warn') { this.asked.delete(o.gid); no(); } }, true);   // v0.7.458 (F29): someone else was faster, so you didn't take it
   }
 
   // ------------------------------------------------------------------ NPCs
@@ -18338,7 +18373,7 @@ class ServerItems {
     const text = String(m.text || ''), me = npcs.playerName();
     if (m.end) npcs.shopping = false;
     if (npcs.sold != null) { if (npcs.inv.gold > npcs.sold && npcs.onSell) npcs.onSell(npcs.inv.gold - npcs.sold); npcs.sold = null; }
-    npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]);
+    this._news(() => npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]));
     if (m.sail) { npcs.end(); npcs.onTravel(m.sail === 'mainland' ? 'lootalulu' : 'island', m.sail); return; }
     if (m.end) setTimeout(() => { if (npcs.talking === n && !n.focused) npcs.end(); }, 1400);
   }
@@ -62662,7 +62697,12 @@ if (ONLINE) {
       return null;
     }
     if (!it || health.dead || !['potion', 'food', 'ammo'].includes(it.kind)) return use(i, it);
-    items.use(i, it);
+    if (it.kind !== 'ammo') {      // L108: as in single player, one at a time: on a slow line a second press would drink another one before you saw the first
+      const now = performance.now() / 1000;
+      if (now < potionReady) return it.kind === 'potion' ? 'You are exhausted.' : null;
+      potionReady = now + (it.kind === 'potion' ? 1 : 0.6);
+    }
+    items.use(i, it, () => { potionReady = 0; });
     return it.kind === 'ammo' ? use(i, it) : null;
   }; }
   { const take = takeWorldItem; takeWorldItem = (o) => (o.gid === undefined ? take(o) : items.take(o)); }
