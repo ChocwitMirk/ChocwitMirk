@@ -1,3 +1,10 @@
+## 2026-12-25 02:30 ET · Claude · Eyewitness Museum: tidy quiz kiosks and fact stands
+From Freddy's note that some quiz signs were in odd spots.
+- In every gallery the quiz kiosk and its fact stands now stand together in one straight row along a wall (an arc in the T. rex dome), evenly spaced, with the kiosk in the middle and the facts in order. Rows keep clear of doorways, corners, screens, photos and exhibits. In small rooms where no single row fits, the row is split into two matching halves on either side of the doorway.
+- Files: games/the-museum/galleries.js, games/the-museum/CHANGELOG.md
+- Tested: headless Chrome. Plotted every room from above and screenshotted all 19 galleries, with no page errors. Not tested on a phone.
+- Rollback revision: `24d4909`
+
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
 - Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.

@@ -1,5 +1,9 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-25 — Tidy learning stations
+
+- `installFactLecterns` now plans one "learning station" per room (`planStation`): kiosk at the centre slot and fact stands at 3.2-unit spacing, 1.45 from a wall. Each slot needs solid wall ±2.8 behind it (`solidWallAt`), stays 3 from corners and clear of blockers; rows with fewer nearby screens and nearer a wall's middle score better. If no single row fits, two halves are placed, preferring the same wall mirrored across its middle.
+
 ## 2026-12-22 — Room themes, displays and interactive exhibits
 
 - New `galleries.js` (loaded before museum.js, run from `installGalleries()` after the episode screens): `galleryThemes` holds each room's colour, header and facts; `installFactLecterns` places slanted fact stands by wall-backed, collision-free sampling and registers them as discoveries.
