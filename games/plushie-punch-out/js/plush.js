@@ -267,7 +267,7 @@ function assemblePlush(b, geo, S, shells) {
 let heartGeo;
 function stuffInside(B, S) {
   const parts = [], all = [], add = (bone, n, x, y, z, rx, ry, rz, s) => { for (let i = 0; i < n; i++) { const a = i * 2.4, k = Math.sqrt((i + .5) / n), p = cottonPuff(s * rnd(.85, 1.15)); p.position.set(x + Math.cos(a) * rx * k, y + (i / Math.max(1, n - 1) * 2 - 1) * ry, z + Math.sin(a) * rz * k); p.renderOrder = 4; B[bone].add(p); parts.push(p); all.push(p); } };
-  add('hips', 9, 0, S.torso * .16, 0, S.tw * .62, S.torso * .16, S.td * .5, .4); add('chest', 13, 0, S.torso * .2, 0, S.tw * .55, S.torso * .24, S.td * .45, .4); add('head', 14, 0, S.head * .86, 0, S.head * .6, S.head * .55, S.head * .5, .44);
+  add('hips', 9, 0, S.torso * .16, 0, S.tw * .62, S.torso * .16, S.td * .5, .4); add('chest', 13, 0, S.torso * .2, 0, S.tw * .55, S.torso * .24, S.td * .45, .4); add('head', 14, 0, S.head * .86 + (S.neck || 0) * .8, 0, S.head * .6, S.head * .55, S.head * .5, .44);
   for (const n of ['L', 'R']) { for (const q of ['arm', 'fore']) add(q + n, 3, 0, -S.arm * .26, 0, .02, S.arm * .24, .02, S.ar * 2.3); for (const q of ['leg', 'shin']) add(q + n, 3, 0, -S.leg * .25, 0, .02, S.leg * .22, .02, S.lr * 2.2); }
   if (!heartGeo) { const h = new THREE.Shape(); h.moveTo(0, -1); h.bezierCurveTo(-.5, -.55, -1.1, -.1, -1.05, .38); h.bezierCurveTo(-1, .95, -.25, 1.05, 0, .5); h.bezierCurveTo(.25, 1.05, 1, .95, 1.05, .38); h.bezierCurveTo(1.1, -.1, .5, -.55, 0, -1); heartGeo = new THREE.ExtrudeGeometry(h, { depth: .25, bevelSize: .16, bevelThickness: .22, bevelSegments: 5, curveSegments: 14 }); heartGeo.translate(0, 0, -.12); }
   const heart = new THREE.Group(), lay = (m, o) => { m.renderOrder = o; heart.add(m); return m; };

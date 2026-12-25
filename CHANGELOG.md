@@ -1,3 +1,19 @@
+## 2026-12-25 · Claude · Plushie Punch-Out: frog, owl, monkey, spider and goose
+- Five new playable fighters using 3's recorded sounds: Croakley (frog), Hoodini (owl), Bongo (monkey), Madame Webster (spider) and Goosifer (goose), each with their own specials, combos, three outfits and a Plushality.
+- The wet squish sound plays when frog slime or a web hits someone. The fighter select screen fits 21 fighters.
+- Checked headless: specials, combos, Plushalities, computer matches, brawls, online by code in a simulated room, and phone-sized screens. Not tested on a real phone, and nobody at Claude's end can hear the sounds.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Rollback revision: `b431fa60`
+
+## 2026-12-25 02:20 ET · Claude · New game: The Leash of Dust, Chapter 1 prototype
+- The orange book has a new code, `leash`. It opens The Leash of Dust, a first-person story game: Chapter 1, the consciousness scene, and It's Just a Dream as a demo inside it.
+- It's Just a Dream itself and its code `dream` are unchanged.
+- The German Shepherd is Chocwit Mirk Studios' own model.
+- The written lines in Chapter 1 are placeholders until the author replaces them.
+- Checked headless: the code on a desktop and a phone-sized homepage, the chapter from start to end, all checkpoints, a simulated controller, and the demo and back. Not tested on a real phone, controller or graphics card.
+- Files: games/the-leash-of-dust/, one new code in index.html, CHANGELOG.md
+- Rollback revision: `83c52d3d`
+
 ## 2026-12-25 01:54 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.499, server 0.0.191: new animals, spells that look like what they do, and ready for friends over the internet
 - **New Lion with a mane, Hyaena, Frog, Toad, both Tortoises, Seagull and Parrot**, in the style of the trolls. (F94, F97 and F98, PRs 935, 940 and 934)
 - **Strikes of their own** for the Hornwing, Bug, Wasp, Bonelord, Beholder, Snake, Centipede, frogs and tortoises. When and how hard they hit is as before. (F92, PR 931)
@@ -8,6 +24,7 @@
 - **On a slow line** a second press no longer drinks two potions, shuts the door again or says that someone else was faster, and clicks in shops no longer get lost. (L108, PR 923)
 - **Friends can come in through a tunnel:** each counts by their own address, and the server window says when `behind_proxy` is missing. (L106, PR 928)
 - The server limits what one address may ask, and a new join password counts at once for everybody. **With a join password set, everybody signs in once more after this update.** (L109, PR 922)
+- Meat keeps Freddy's red drumstick. (F100)
 - Chickens further away cost about a third to draw. (L110, PR 927)
 - A creature right in the middle of a ship's deck walks about too, and two tests that failed by chance are steady. (L103, PR 912)
 - Reports: a mage hunting with a Knight, aboard with the pirates, a chicken farm, and corrected gold numbers. (F71, F96, F101 and F70, PRs 936, 938, 941 and 937)
