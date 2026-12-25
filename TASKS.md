@@ -538,7 +538,7 @@ the rest to Tim.
   - What I expected: the door's button, and taking walls down only while building
   - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
-- **Feels: "Friendly fire is off in your party" comes up all the time** · job M20 · Freddy (played by Claude), 2026-12-25
+- **Feels: "Friendly fire is off in your party" comes up all the time** · fixed in [M20](server/handoff/M20.md), waits for CM · Freddy (played by Claude), 2026-12-25
   - What I did: hunted for an hour in a party of three (F109), with friendly fire off
   - What happened: "Friendly fire is off in your party. The leader can type /party ff on." came up at the top and in the chat every time a shot or spell touched a friend: 121 times for the Ranger, 41 times for the Druid. It pushes real chat away
   - What I expected: to read it once, or once in a long while

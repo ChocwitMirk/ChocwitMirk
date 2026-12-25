@@ -29,7 +29,7 @@ function server(t, rate = 1) {
     const s = { account, character: db.characters.byId(id), area: 'rookgaard', pos: { x, y: 0, z: 0, yaw: 0 }, got: [], send(m) { const r = checkServer(m); assert.ok(r.ok, r.error); s.got.push(structuredClone(m)); } };
     ctx.players.set(id, s);
     s.inv = bags.inventoryOf(ctx, s);
-    s.loot = (what) => { const r = check({ t: 'loot', corpse: 7, ...what }); assert.ok(r.ok, r.error); s.got.length = 0; loot.messages.loot(s, r.msg, ctx); return s.got.find((m) => m.t === 'sys').text; };
+    s.loot = (what) => { const r = check({ t: 'loot', corpse: 7, ...what }); assert.ok(r.ok, r.error); s.got.length = 0; loot.messages.loot(s, r.msg, ctx); return s.got.find((m) => m.t === 'sys')?.text; };
     s.bodies = () => { s.got.length = 0; look(); return s.got.filter((m) => m.t === 'body').map((m) => m.items); };
     s.saved = () => db.characters.byId(id).data.inv.legends.knight;
     return s;
@@ -83,12 +83,28 @@ test('too far, dead, a full backpack, a failed save', (t) => {
   a.character.hp = 0; assert.match(a.loot({ all: true }), /dead/); a.character.hp = 1;
   while (a.inv.L.bag.length < a.inv.bagSize() - 1) a.inv.give(MACE, 1);
   assert.match(a.loot({ all: true }), /^You loot a gold coin\. Your backpack is full/);
+  s.clock.now += 3500;
   assert.match(a.loot({ all: true }), /^Your backpack is full\. Talk to Captain Seahorse/);
   assert.equal(a.bodies()[0].length, 2);
   a.inv.dropFromBag(0);
   const real = s.ctx.db.characters.saveMany; s.ctx.db.characters.saveMany = () => { throw new Error('disk full'); };
   assert.match(a.loot({ slot: 1 }), /didn't work/); s.ctx.db.characters.saveMany = real; assert.equal(s.ctx.errors.splice(0).length, 1);
   assert.equal(a.loot({ slot: 1 }), 'You loot a mace.');
+});
+
+test('M20: a full backpack is said once, not at every body', (t) => {
+  const s = server(t), a = s.player('Anna');
+  while (a.inv.L.bag.length < a.inv.bagSize()) a.inv.give(MACE, 1);
+  a.inv.dropFromBag(0); a.inv.give(GOLD, 1);
+  const next = (nid) => { s.clock.now += 5000; s.kill(a, undefined, { nid }); return a.loot({ corpse: nid, all: true }); };
+  assert.match(next(7), /^You loot .*gold coin.*backpack is full/);
+  for (let i = 8; i < 14; i++) assert.match(next(i), /^You loot [^.]*gold coins?\.$/, 'the gold still fits; the rest was said');
+  assert.equal(a.loot({ corpse: 13, all: true }), undefined, 'nothing fits: not at once');
+  s.clock.now += 5000; assert.match(a.loot({ corpse: 13, all: true }), /^Your backpack is full/, 'the same body again: they want to know why');
+  assert.doesNotMatch(next(14), /full/);
+  s.clock.now += 600000; assert.match(next(15), /backpack is full/, 'after ten minutes');
+  assert.doesNotMatch(next(16), /full/);
+  a.inv.dropFromBag(a.inv.L.bag.indexOf(MACE)); assert.match(next(17), /mace.*backpack is full/, 'a place came free and was filled');
 });
 
 test('bodies go away; pets carry nothing; a death counts once', (t) => {

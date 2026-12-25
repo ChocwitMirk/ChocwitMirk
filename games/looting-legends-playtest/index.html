@@ -6993,6 +6993,7 @@ function blankSkills() {
 
 const FULL_MAX = 1200;   // seconds of fullness at most (Tibia)
 
+const FULL_AGAIN = 600000;   // M20: milliseconds between two times of hearing that the backpack is full (fullNews)
 class Inventory {
   constructor() {
     this.data = { legends: {}, chest: [] };
@@ -7003,7 +7004,7 @@ class Inventory {
     this.onChange = null;
   }
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.data)); } catch (_) { /* storage off */ } }
-  changed() { this.save(); if (this.onChange) this.onChange(); }
+  changed() { if (this.fullSaid && this.L.bag.length < this.bagSize()) this.fullSaid = null; this.save(); if (this.onChange) this.onChange(); }
 
   unlockStar(id, completedMissions) {
     const why = starBlock(this.data, id, completedMissions);
@@ -7308,6 +7309,14 @@ class Inventory {
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
   fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** M20: is it worth saying that a body's things don't fit? Once, and again after ten minutes, when a place has come free since,
+   *  or when they try the same body once more. `now`: milliseconds */
+  fullNews(body, now) {
+    const was = this.fullSaid;
+    if (was && now - was.at < FULL_AGAIN && !(was.body === body && now - was.tried > 3000)) { if (was.body !== body) Object.assign(was, { body, tried: now }); return false; }
+    this.fullSaid = { at: now, body, tried: now };
+    return true;
+  }
   /** F88 (Freddy): when gold coins take at least half the places, who helps with that. Bankers live in the towns, which you reach once you've sailed; '' otherwise */
   coinHint() {
     const n = this.L.bag.filter((id) => id === GOLD_COIN).length;
@@ -61287,7 +61296,7 @@ const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
 // the usual PvP rules (level 10, not on your island, not in a protection zone).
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
-    if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 2500; hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
+    if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
     return !(inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) || inSafeZone(areaKey, p.x, p.z));
   }
   return !pvpLocked(say, p);
@@ -68277,7 +68286,7 @@ function lootable() {
 function lootAll() {
   const bodies = lootable();
   if (!bodies.length) return false;
-  let gold = 0, full = false, skipped = 0;
+  let gold = 0, full = null, skipped = 0;
   const got = new Map();
   for (const c of bodies) {
     const left = [], own = corpses.ofCreature(c)?.rec.own;
@@ -68288,7 +68297,7 @@ function lootAll() {
       if (!lootFrom(c, l.id)) { left.push(l); skipped++; continue; }   // v0.7.320: smart looting leaves it in the body
       // v0.7.140: coins go in the backpack like any item (100 to a slot); the "+N gold" shows what they're worth
       if (inv.give(l.id, l.n)) { if (isCoin(l.id)) gold += l.n * COIN_VALUE[l.id]; got.set(l.id, (got.get(l.id) || 0) + l.n); }
-      else { left.push(l); full = true; }
+      else { left.push(l); full ||= c; }
     }
     c.loot = left;
     if (own) corpses.save();
@@ -68297,7 +68306,9 @@ function lootAll() {
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => countName(n, itemById(id).name));
   const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
-  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' + inv.coinHint() : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, full && inv.coinHint() ? 5 : 2.4);
+  const news = full && inv.fullNews(full, performance.now());   // M20: not at every body
+  const text = (names.length ? 'You loot ' + names.join(', ') + '.' + (news ? ' Your backpack is full — the rest is left.' + inv.coinHint() : '') : full ? (news ? inv.fullText() : '') : 'Nothing worth taking.') + skip;
+  if (text) hud.toast(text.trim(), news && inv.coinHint() ? 5 : 2.4);
   return true;
 }
 // the "loot" prompt and a glint over bodies that still hold something
