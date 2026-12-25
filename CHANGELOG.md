@@ -5,6 +5,15 @@
 - The server's code is the same as in 0.0.193.
 - Rollback revision: `6df8e17`.
 
+## 2026-12-25 03:17 ET · Claude · GCA V1 v1.0.145: the people in town look like the new bots
+3: "this is what all the civilians need to look like as well"
+- **People in town, drivers pulled out of cars, gang members, shopkeepers and club staff** are the current character with random faces, skin tones, builds, heights, hair and clothes. About one in five is old: shorter, grey hair, a cane. Gangs keep their colours and hats, and the Santa hats stay on until December 25. Cops keep their uniform and look.
+- **Speed.** Dressing one character took 115 to 260 ms, so they are made in small steps on the home screen and while you play, kept in stock (up to 26, 14 on touch screens) and used again. If none is ready, nobody appears until one is, and after 60 tries one of the old plain people does.
+- **Fixed:** since v1.0.143 old people's canes stuck up through their backs. Canes stay upright now.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: first 25 seconds in town had 24 to 29 slow frames, against 31 and 32 without this change; 35 to 40 shots and blows into the crowd, with lost limbs and heads, after which every body came back whole; gangs, shopkeepers, old people, Santa hats, and taking a car from its driver. Not tested: online, a phone, a controller, or play by hand.
+- Rollback revision: `6df8e171`
+
 ## 2026-12-25 03:38 ET · Claude · Looting Legends v0.7.502, server 0.0.193: smooth play while a friend loads, and creatures that lie down properly
 - **While a friend loads the game, it stays smooth for those who play** (L113). On a home upload, blows and steps came a fifth to half a second late meanwhile. Now files wait for the game's own messages. Nothing to set.
 - **A first visit loads 5 MB less** (L112): the rune and item models take half the bytes and look the same.
