@@ -39006,6 +39006,20 @@ const gcaGun = (() => {
   const vmKind = d => VMP[d.pistol ? 'pistol' : d.shoulder ? 'launcher' : 'rifle'];
   let vmScene = null, vmCam = null, vmHemi = null, vmSun = null, sceneHemi = null, handR = null, handL = null, armR = null, armL = null;
   const turned = { was: Q(), put: Q().set(9, 9, 9, 9) };
+  // v1.0.130 (owner: "stock of the gun is glitched through him"): the stocks are made for grown arms. In third person all that lies
+  // behind the grip is pushed together to share k of its length, so the butt rests on the shoulder; in first person it's full length
+  const BUTT = -.1, STOCK = .4;
+  function fitStock(gun, k) {
+    if ((gun.userData.stockK || 1) === k) return; gun.userData.stockK = k;
+    gun.updateMatrixWorld(true); const inv = gun.matrixWorld.clone().invert(), M = new THREE.Matrix4(), Mi = new THREE.Matrix4(), v = V();
+    gun.traverse(o => {
+      const P = o.isMesh && o.geometry.attributes.position; if (!P) return;
+      M.multiplyMatrices(inv, o.matrixWorld); Mi.copy(M).invert();
+      const was = o.userData.stockWas || P.array.slice(); let any = !!o.userData.stockWas;
+      for (let i = 0; i < P.count; i++) { v.fromArray(was, i * 3).applyMatrix4(M); if (v.z < BUTT - .001) { any = true; if (k === 1) v.fromArray(was, i * 3); else { v.z = BUTT + (v.z - BUTT) * k; v.applyMatrix4(Mi); } P.setXYZ(i, v.x, v.y, v.z); } }
+      if (any) { o.userData.stockWas = was; P.needsUpdate = true; o.geometry.computeBoundingSphere(); }
+    });
+  }
   let hold = '', sprintW = 0, slideW = 0, kickRoll = 0, airDip = 0, airG = true, airVy = 0;
   const shells = [];
   // v1.0.130: out here so the characters' own hands (gcaBody) are made from the same shapes
@@ -39407,6 +39421,7 @@ const gcaGun = (() => {
     if (fp) {
       // v1.0.114: the viewmodel. The view kick comes first, so the gun moves with the view
       vmEnsure(); if (gun.parent !== vmScene) vmScene.add(gun);
+      fitStock(gun, 1);
       if (recP || recY || swayAmp) { viewKick(swayAmp); camera.updateMatrixWorld(); }
       const cq = camera.getWorldQuaternion(Q()), E = camera.getWorldPosition(V());
       const F = V().set(0, 0, -1).applyQuaternion(cq), Up = V().set(0, 1, 0).applyQuaternion(cq), R = V().set(1, 0, 0).applyQuaternion(cq);
@@ -39436,12 +39451,13 @@ const gcaGun = (() => {
       vmHands(d, U, sc, q, pos, rl, R, Up, F);
     } else {
       if (gun.parent !== scene) scene.add(gun);
+      if (U.styled && !d.pistol && !d.shoulder) fitStock(gun, STOCK);
       // third person: from the right shoulder; ready (low), firing from the hip, or up at the shoulder looking down the sights
       const fac = (lastHeroState && Number.isFinite(lastHeroState.facing)) ? lastHeroState.facing : ctrl.facing;
       const F = V().set(Math.sin(fac), 0, Math.cos(fac)), R = V().set(-Math.cos(fac), 0, Math.sin(fac));
       // v1.0.130 (owner: "the weird way he is holding the gun"): with a long gun the shoulders turn, the left one leading, so both
       // hands reach it, and the arms are held out in front instead of folded against the chest. The head stays on what you aim at
-      const sp = hero.rig && hero.rig.bone('spine.002'), hb = hero.headBone, up1 = upW * (1 - rl), blade = d.pistol ? 0 : d.shoulder ? -.6 : -.68;
+      const sp = hero.rig && hero.rig.bone('spine.002'), hb = hero.headBone, up1 = upW * (1 - rl), blade = d.pistol ? 0 : d.shoulder ? -1 : -.68 - .3 * Math.max(up1, e);
       if (sp && dt > 0) {
         if (sp.quaternion.equals(turned.put)) sp.quaternion.copy(turned.was); else turned.was.copy(sp.quaternion);
         if (blade) { const hw = hb && hb.getWorldQuaternion(Q()); hero.root.updateMatrixWorld(true); if (hb) hb.getWorldQuaternion(hw);
@@ -39453,11 +39469,11 @@ const gcaGun = (() => {
       const S = sh ? sh.getWorldPosition(V()) : chestPos(.74);
       const at = (f, u, r) => V().copy(S).addScaledVector(F, f).addScaledVector(up, u).addScaledVector(R, r);
       const fire = upW * (1 - rl);   // v1.0.116: raised and lowered smoothly
-      const readyPos = d.pistol ? at(.14, -.22, .02) : d.shoulder ? at(.13, 0, .03) : at(.29, -.17, -.07);
-      const readyDir = d.pistol ? V().copy(F).addScaledVector(up, -.75) : d.shoulder ? V().copy(F) : V().copy(F).addScaledVector(up, -.38).addScaledVector(R, -.5);
-      const hipPos = d.pistol ? at(.33, -.04, -.08) : d.shoulder ? at(.15, .02, .03) : at(.31, -.09, -.05);
-      const adsPos = d.pistol ? at(.37, .04, -.12) : d.shoulder ? at(.15, .04, .03) : at(.32, -.03, -.06);
-      const relPos = d.pistol ? at(.18, -.10, -.04) : d.shoulder ? at(.13, 0, .03) : at(.3, -.14, -.02);
+      const readyPos = d.pistol ? at(.2, -.24, .05) : d.shoulder ? at(.36, .04, .18) : at(.4, -.08, 0);
+      const readyDir = d.pistol ? V().copy(F).addScaledVector(up, -.75) : d.shoulder ? V().copy(F) : V().copy(F).addScaledVector(up, -.3).addScaledVector(R, -.8);
+      const hipPos = d.pistol ? at(.4, -.02, -.11) : d.shoulder ? at(.38, .06, .18) : at(.44, -.08, .08);
+      const adsPos = d.pistol ? at(.42, .04, -.12) : d.shoulder ? at(.38, .06, .18) : at(.44, -.04, .08);
+      const relPos = d.pistol ? at(.18, -.10, -.04) : d.shoulder ? at(.36, .04, .18) : at(.42, -.1, .04);
       const p1 = V().lerpVectors(readyPos, hipPos, fire); pos.lerpVectors(p1, adsPos, e); pos.lerp(relPos, rl);
       pos.addScaledVector(up, -.12 * (1 - dr)).addScaledVector(F, -.05 * (1 - dr));
       const aimDir = V().subVectors(aimPoint, V().copy(pos).addScaledVector(up, U.sight.y * tpK));
@@ -39865,7 +39881,7 @@ const gcaMelee = (() => {
       const k = t < .3 ? -.15 * Math.sin(Math.PI * t / .3 * .5) : Math.min(1, (t - .3) / .2), ease = k < 0 ? k : 1 - Math.pow(1 - k, 3);
       const a = (115 - 210 * Math.max(0, ease) + (k < 0 ? -k * 60 : 0)) * Math.PI / 180, rad = V().copy(F).multiplyScalar(Math.cos(a)).addScaledVector(R, Math.sin(a));
       const sa = Math.sin(a), ca = Math.cos(a);
-      hand = V().set(hero.root.position.x, S.y, hero.root.position.z).addScaledVector(F, .1 + .36 * Math.max(0, ca) + .08 * Math.min(0, ca)).addScaledVector(R, .06 + (sa > 0 ? .36 : .16) * sa).addScaledVector(up, -.07 + .07 * sa);
+      hand = V().set(hero.root.position.x, S.y, hero.root.position.z).addScaledVector(F, Math.max(t < .3 ? .22 : .22 + .18 * smooth(Math.min(1, (t - .3) / .06)), .1 + .36 * ca)).addScaledVector(R, .06 + (sa > 0 ? .36 : .16) * sa).addScaledVector(up, -.07 + .07 * sa);
       dir = V().copy(rad).addScaledVector(up, t < .3 ? .9 : .9 - .75 * Math.min(1, (t - .3) / .07)).normalize();
       const w = t < .14 ? smooth(t / .14) : t > .52 ? 1 - smooth(Math.min(1, (t - .52) / (DUR - .52))) : 1;   // in from the carry, and back to it
       if (w < 1) { hand.lerp(restHand, 1 - w); dir.lerp(restDir, 1 - w).normalize(); }
@@ -39879,7 +39895,10 @@ const gcaMelee = (() => {
     gcaGun._ik(A, B, C, V().subVectors(hand, off), V().copy(S).addScaledVector(up, -1 + 1.3 * over).addScaledVector(R, .7 + .5 * over).addScaledVector(F, over), hq);   // v1.0.130: elbows up and out through the swing, clear of the chest
     if (t >= 0 && A2 && B2 && C2) {   // swinging: the left hand just below the right on the handle
       const grip = C.getWorldPosition(V()).add(off).addScaledVector(dir, -.1), SL = A2.getWorldPosition(V());
-      gcaGun._ik(A2, B2, C2, grip, V().copy(SL).addScaledVector(up, -1 + 1.2 * over).addScaledVector(R, -.7 - .5 * over).addScaledVector(F, .6 * over), hq);
+      // both hands for the wind-up and the hit; the left one comes on at the start and lets go in the follow-through, or it ends up in the chest
+      const lw = smooth(Math.min(1, t / .16)) * (1 - smooth(Math.min(1, Math.max(0, (t - .39) / .1)))), was = [A2, B2, C2].map(b => b.quaternion.clone());
+      gcaGun._ik(A2, B2, C2, grip, V().copy(SL).addScaledVector(up, .2).addScaledVector(R, -1.2).addScaledVector(F, .6), hq);
+      if (lw < 1) { [A2, B2, C2].forEach((b, i) => b.quaternion.copy(was[i].slerp(b.quaternion, lw))); A2.updateWorldMatrix(false, true); }
     }
   }
   return { swing, frame, get swinging() { return t >= 0; }, get t() { return t; }, get _dbg() { return JSON.stringify({ nSwing, t: +t.toFixed(2), last: dbgLast, ready: cityReady - performance.now() }); }, set _pin(v) { pin = v; if (v < 0) t = -1; } };
