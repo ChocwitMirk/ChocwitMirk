@@ -15431,7 +15431,15 @@ for (const [id, m] of Object.entries(MOVES)) {
 const FALLBACK = { jab1: 'jab', cross1: 'cross', hook1: 'hook', kick1: 'palm', pushKick: 'palm', jab2: 'jab', lhook: 'hook', lupper: 'hook', rupper: 'cross', rhook: 'cross', knee: 'palm' };
 Object.assign(FALLBACK, CLIP_FALLBACK);   // v0.7.283: a weapon clip that isn't loaded falls back to the hand-posed swing
 
-return { get MOVES() { return MOVES; }, get TWO_HAND() { return TWO_HAND; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
+
+// L88: how the arm sweeps the catching net (main.js NET_SWINGS), each under its own id, so that others see the sweep you make and not a sword's cut.
+// `bag`: the side the net's bag hangs on, so its open side goes first
+const netMove = (id, base, t, more) => ({ ...MOVES[base], id, name: id, t, tool: true, trail: false, dmg: [0, 0], bag: 0, ...more });
+const NET_MOVES = {
+  right: netMove('netRight', 'cutR', [0.03, 0.13, 0.1]), left: netMove('netLeft', 'cutR', [0.03, 0.13, 0.1], { from: [-70, 8], to: [55, -15], twist: [30, -40], bag: Math.PI }),
+  slam: netMove('netSlam', 'chop', [0.04, 0.13, 0.16]), spin: netMove('netSpin', 'finisher', [0.05, 0.36, 0.14]),
+};
+return { get NET_MOVES() { return NET_MOVES; }, get MOVES() { return MOVES; }, get TWO_HAND() { return TWO_HAND; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
 })();
 
 // ===== app/view/combat.js
@@ -15450,7 +15458,7 @@ const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const { MOVES, FALLBACK } = __M["app/data/attacks.js"];
+const { MOVES, NET_MOVES, FALLBACK } = __M["app/data/attacks.js"];
 // the classic three-cut chain, kept for anything that still asks for SLASHES
 const SLASHES = [MOVES.cutR, MOVES.rising, MOVES.chop];
 const DEF_T = [0.08, 0.14, 0.26];
@@ -15492,6 +15500,10 @@ function aimBone(bone, child, target, w, axisLocal = null) {
   bone.quaternion.copy(_q3.multiply(wq));
   bone.updateMatrixWorld(true);
 }
+
+// L88: an arm drawn back to throw, in the body's own space (right is -X, ahead +Z), k: how far (0 to 1). The weapon keeps pointing ahead
+const WIND_UP = { from: [30, 50], to: [30, 50], twist: [-38, -38], shot: 'throw', t: [1, 1, 1] };
+const windArm = (k = 0) => ({ up: new THREE.Vector3(-1, -0.05 + 0.1 * k, 0.05 - 0.4 * k).normalize(), arm: new THREE.Vector3(-0.55, 0.8, 0.15 - 0.5 * k).normalize(), blade: new THREE.Vector3(0.1, 0.1 + 0.1 * k, 1).normalize() });
 
 class Combat {
   constructor(scene, hero) {
@@ -15548,6 +15560,8 @@ class Combat {
     // chaining: the next move winds up from where the arm already is, not from rest
     const prev = this.cur;
     this.cur = { move, seq, t: 0, hit: false, w0: prev ? prev.w || 0 : 0, fromDir: prev && prev.dir ? prev.dir.clone() : null };
+    if (this.windW > 0.01 && !prev) { const W = windArm(this._wound); Object.assign(this.cur, { w0: this.windW, fromDir: W.arm, fromBlade: W.blade, fromUp: W.up }); }   // L88: the throw goes on from where the arm was drawn back
+    this.windW = 0;
     this.queued = null;
     this.busy = true;
     if (this.onSwing) { const f = this.onSwing(move, seq); if (f != null) this.facing = f; }
@@ -15581,6 +15595,14 @@ class Combat {
       this._dt = dt;
       if (this.bowW > 0.01 && this.blockW <= 0.01) { this.bowPose(this._bowHeld, smooth(clamp(this.bowW, 0, 1)), drawing ? 0 : this._bowAfter || 0); this._bowOn = true; }
       else { if (this._bowOn) { this._bowOn = false; this._restore(); } this.bowRest(); }
+    }
+    // L88: holding Attack with a spear or stone draws the arm back over the shoulder, further the harder it will fly (windUp 0..1 or -1, as bowDraw)
+    if (!this.cur && hero.loaded && !this.bowObj) {
+      const up = this.windUp >= 0 && this.blockW <= 0.01;
+      this.windW = (this.windW || 0) + ((up ? 1 : 0) - (this.windW || 0)) * Math.min(1, dt * 12);
+      if (up) this._wound = clamp(this.windUp, 0, 1);
+      if (this.windW > 0.01 && this.blockW <= 0.01) { const W = windArm(this._wound); this.pose(WIND_UP, 0, smooth(clamp(this.windW, 0, 1)), { t: 0, fromDir: W.arm, fromBlade: W.blade, fromUp: W.up }, 0); this._windOn = true; }
+      else if (this._windOn) { this._windOn = false; this.windW = 0; this._restore(); }
     }
     // v0.7.196: a wand or rod held at rest points forward and down beside the leg, not straight up through the sleeve
     if (hero.loaded && this.castObj && !(this.cur && this.cur.move.shot === 'wand')) this.castRest(dt);
@@ -15879,12 +15901,13 @@ class Combat {
     // straightens through the strike, the wrist snaps the blade after the hand
     const local = slashDir(s, ua, new THREE.Vector3());
     const blade = slashDir(s, ub, new THREE.Vector3());
-    if (c && c.fromDir && wind < 1) { local.lerp(c.fromDir, 1 - wind).normalize(); blade.lerp(c.fromDir, 1 - wind).normalize(); }   // glide into the next cut
+    if (c && c.fromDir && wind < 1) { local.lerp(c.fromDir, 1 - wind).normalize(); blade.lerp(c.fromBlade || c.fromDir, 1 - wind).normalize(); }   // glide into the next cut
     if (c) c.dir = local.clone();
     const shot = !!s.shot;      // bows and wands: the arm just points, steady
     const elbowBend = shot ? 0.08 : swinging ? lerp(0.55, 0.06, smooth(ps)) : recovering ? lerp(0.06, 0.32, smooth(pr)) : lerp(0.3, 0.6, smooth(pw));
     // the upper arm points between the cut and "down and out to his right", which bends the elbow
     const upper = local.clone().addScaledVector(_v1.set(-0.55, -0.75, -0.25), elbowBend).normalize();
+    if (c && c.fromUp && wind < 1) upper.lerp(c.fromUp, 1 - wind).normalize();
     const dir = local.applyQuaternion(mq), bdir = blade.applyQuaternion(mq), udir = upper.applyQuaternion(mq);
     const uaB = rig.bone('upper_arm.R'), fa = rig.bone('forearm.R'), hd = rig.bone('hand.R');
     aimBone(uaB, fa, udir, w);
@@ -16122,10 +16145,11 @@ class Combat {
   // another player's (net/p2p.js): the same poses and swipes on their character, for moves the network tells of
   // (share: puts a clip our own character has on theirs.) Returns the clip that plays now
   sees(id, pitch, share) {
-    let m = MOVES[id]; if (!m || !this.hero.loaded) return '';
+    let m = MOVES[id] || Object.values(NET_MOVES).find((q) => q.id === id); if (!m || !this.hero.loaded) return '';
+    if (m.bag != null) { const h = this.hero.rig && this.hero.rig.sockets.main_hand, bag = h && h.obj.getObjectByName('catch net'); if (bag) bag.rotation.z = m.bag; }
     if (m.clip) share(m.clip.name);
     if (this.tool && !m.clip) m = { ...m, trail: false };   // L85: a net or tool leaves no swipe in the air, as on their own screen
-    this.bowPitch = this.castPitch = pitch; this.bowDraw = -1; this.start(m);
+    this.bowPitch = this.castPitch = pitch; this.bowDraw = this.windUp = -1; this.start(m);
     return this.cur.move.clip ? this.cur.move.clip.name : '';
   }
   gone() { this.scene.remove(this.trail); this.trail.geometry.dispose(); this.trail.material.dispose(); }
@@ -16638,7 +16662,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0] });   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0] });   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -16670,7 +16694,7 @@ class Net {
       if (st[16] || st[17] || st[22]) for (const n of MOVE_CLIPS) this._shareClip(rp, n);
       this._feet(rp, st);
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], swim: !!st[17], sneak: !!st[16], slide: !!st[22], flip: st[21] || 0 });
-      if (c.showAct) c.showAct(rp, rp.dead ? 0 : st[23] || 0, st, dt);   // L45: their glider, mine cart, turtle and fishing line
+      if (c.showAct) c.showAct(rp, rp.dead ? 0 : st[23] || 0, st, dt, st[24] || 0);   // L45: their glider, mine cart, turtle and fishing line
       // v0.7.344 (CM: "other players need to be able to see you riding and your pets just like ark"): they sit on their mount,
       // and their mount (their pet, shown here) stays right under them every frame instead of trailing its own 5-a-second updates
       { const lift = st[18] || 0, lid = st[19] || 0, G = this.ghosts && this.ghosts.get(rp.id), g = lid && G ? G.get(lid) : null, SIT = c.rideSit;
@@ -16686,7 +16710,7 @@ class Net {
       const F = rp.fight, D = rp.draw;
       F.facing = st[3]; F.block = !rp.dead && !!st[14]; if (st[14]) F.blockKind = st[14] === 2 ? 'weapon' : 'shield';
       if (rp.dead && F.cur) F.cancel();
-      F.bowDraw = D && !rp.dead ? Math.min(1, (now - D.t) / D.secs) : -1;
+      F.bowDraw = F.windUp = D && !rp.dead ? Math.min(1, (now - D.t) / D.secs) : -1;   // (a bow is drawn, a spear or stone wound up)
       try { F.update(dt); } catch (e) { if (!this._gw) { this._gw = 1; console.warn('net fight', e); } }
     }
     // v0.7.157: proximity voice: louder the closer they stand, nothing from another map
@@ -16951,7 +16975,7 @@ class Net {
   smokes(x, y, z, dir, power) { if (!this.replaying) this._show('smoke', [x, y, z].map(r2), r2(dir), r2(power)); }
   /** main.js: we eat, drink or use a tool from the bag (DOES) */
   does(what, id, tier) { if (!this.replaying) this._show(what, id, ...(tier ? [tier] : [])); }
-  /** main.js: we start to draw a bow that takes `secs` to draw fully, or let it down (0) */
+  /** main.js: we start to draw a bow, or wind up a spear or stone, that takes `secs` to draw fully, or let it down (0) */
   draws(secs, pitch) { this._show('draw', r2(secs), r2(pitch)); }
   /** main.js: our arrow, spear or stone leaves the hand: it flies on everyone else's screen too (only for show) */
   shows(look, from, v, g) {
@@ -17193,13 +17217,13 @@ function serverAddress(text, page) {
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
 const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
- *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct) */
+ *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
   let f = 0; FLAGS.forEach((k, i) => { if (a[k]) f |= 1 << i; });
   const out = [num(a.speed), num(a.vy), f, num(a.airTime), num(a.dodgeU), a.block | 0, num(a.light, 0), ((a.clip && a.clip.n) | 0) % 1000].join(',');
   const c = a.clip, o = (v) => (v == null || !Number.isFinite(+v) ? '' : num(v));
   const clip = c && c.name && /^[\x21-\x2b\x2d-\x7e]{1,40}$/.test(c.name) ? [c.name, (c.loop ? 1 : 0) | (c.hold ? 2 : 0), o(c.from), o(c.to), o(c.speed), o(c.fade)] : null;
-  const more = [a.flip > 0 && a.flip < 1 ? num(a.flip) : '', Array.isArray(a.act) ? a.act[0] + a.act.slice(1).map((v) => num(v)).join(';') : ''];   // L45
+  const more = [a.flip > 0 && a.flip < 1 ? num(a.flip) : '', Array.isArray(a.act) ? a.act[0] + a.act.slice(1).map((v) => num(v)).join(';') : '', a.hand > 0 ? a.hand | 0 : ''];   // L45, L88
   const full = [out, ...(clip || ['', '', '', '', '', '']), ...more].join(',').replace(/,+$/, '');
   if (full.length <= ANIM_MAX) return full;
   const bare = clip ? [out, ...clip].join(',').replace(/,+$/, '') : out;
@@ -17213,6 +17237,7 @@ function unpackAnim(text) {
   a.flip = Math.max(0, Math.min(1, n(14)));
   const act = /^([a-z])(-?[\d.]+(?:;-?[\d.]+)*)$/.exec(p[15] || ''), v = act ? act[2].split(';').map(Number) : [];
   a.act = v.length && v.every(Number.isFinite) ? [act[1], ...v] : 0;
+  a.hand = Math.max(0, n(16) | 0);
   return a;
 }
 /** what you typed in the chat box: "/y hello" yells, "/w Name: hello" (or *Name* hello, as in Tibia) is private */
@@ -17453,7 +17478,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -17851,7 +17876,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -50678,7 +50703,7 @@ const { Hud, keyName, keyOf, glyphFor } = __M["app/ui/hud.js"];
 const myKey = (a) => keyOf(settings.data.bindings, a);   // L47: the key you chose, for the texts
 const { SPELLS, CLASS_KIT, CLASS_WHEEL, rollSpell, spellBlock, conjured, conjureFits, isLock, GROUP_CD, SPELL_ICON, ELEMENT_COLORS } = __M["app/data/spells.js"];
 const { DEFAULT_HOTKEYS, DPAD_SLOT, DIR_LABEL, lendSlots } = __M["app/data/hotkeys.js"];
-const { SHOTS, MOVES, FALLBACK } = __M["app/data/attacks.js"];
+const { SHOTS, MOVES, NET_MOVES, FALLBACK } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
@@ -55479,13 +55504,13 @@ function heldToolAttack() {
   }, hitMs);
 }
 const NET_SWINGS = {
-  // yaw from / to in degrees (+ = to your right), wind-up and sweep seconds, reach (metres from you), the arm move
+  // yaw from / to in degrees (+ = to your right), wind-up and sweep seconds, reach (metres from you); the arm's part: NET_MOVES in data/attacks.js
   // v0.7.141 (owner: "the controls feel very clunky, they need to feel a little closer to ape escape"): quicker swings
   // (wind-up 0.03 s, a 0.13 s sweep, short recovery) so you can swing again almost at once, and keep running while you do
-  right: { a: [70, -75], t: [0.03, 0.13, 0.1], reach: [0.45, 2.0], move: 'cutR' },
-  left: { a: [-70, 75], t: [0.03, 0.13, 0.1], reach: [0.45, 2.0], move: 'cutL' },
-  slam: { a: [-25, 25], t: [0.04, 0.13, 0.16], reach: [0.3, 1.9], move: 'chop', slam: true },
-  spin: { a: [-200, 200], t: [0.05, 0.36, 0.14], reach: [0.4, 2.1], move: 'finisher', spin: true },
+  right: { a: [70, -75], t: NET_MOVES.right.t, reach: [0.45, 2.0] },
+  left: { a: [-70, 75], t: NET_MOVES.left.t, reach: [0.45, 2.0] },
+  slam: { a: [-25, 25], t: NET_MOVES.slam.t, reach: [0.3, 1.9], slam: true },
+  spin: { a: [-200, 200], t: NET_MOVES.spin.t, reach: [0.4, 2.1], spin: true },
 };
 function toggleNet(it) {
   if (catchNet.out && (!it || it.id === catchNet.item)) { putNetAway(); return 'You put the net away.'; }
@@ -55521,11 +55546,10 @@ function startNetSwing(kind, aim) {
   if (kind === 'right' || kind === 'left') catchNet.side = -catchNet.side;
   // v0.7.141 (owner: "the net is backawards when being held in hand"): the bag hung on one side only, so every other sweep went
   // through the air back first. It now turns to face the way each sweep moves (open side leading).
-  if (catchNet.model) catchNet.model.rotation.z = kind === 'left' ? Math.PI : 0;
+  const mv = NET_MOVES[kind]; if (catchNet.model) catchNet.model.rotation.z = mv.bag;
   // a right-stick flick aims the swing that way (Ape Escape): you turn to it and the sweep is centred on it
   if (aim != null) { ctrl.facing = aim; combat.facing = aim; }
-  const mv = def.move === 'cutL' ? { ...MOVES.cutR, from: [-70, 8], to: [55, -15], twist: [30, -40] } : MOVES[def.move];
-  const played = combat.play({ ...mv, name: 'net ' + kind, t: def.t, tool: true, trail: false, dmg: [0, 0] });
+  const played = combat.play(mv);
   catchNet.swing = { kind, def, t: 0, facing: aim != null ? aim : played ? null : ctrl.facing, hit: new Set() };
   catchNet.told.clear();
   sfxOut('rod_whoosh', { vol: def.spin ? 0.75 : 0.55, rate: def.spin ? 0.8 : 1.15 + Math.random() * 0.15, delay: def.t[0] * 0.6 });
@@ -57203,16 +57227,17 @@ function heroAct() {
     const at = FISH_ACTS.indexOf(fishing.state), L = fishing.line; if (at < 0) return 0;
     return L ? ['f', at, L.x, L.state === 'cast' || L.wl == null ? L.land : L.wl, L.z] : ['f', at, at === 1 ? fishing.power : 0];
   }
-  if (catchNet.out) return ['n', 1];                        // L85: the net, hoe or axe you took in hand instead of your weapon
-  if (heldTool.it) return ['h', heldTool.it.id];
   return 0;
 }
+/** what you took in hand instead of your weapon (L85): 1 the net, else a hoe's or axe's item id, 0 nothing. It goes along beside heroAct,
+ *  so others see it in a mine cart, under a glider and on a turtle too (L88) */
+const heroHand = () => (catchNet.out ? 1 : heldTool.it ? heldTool.it.id : 0);
 const gearOf = (rp) => ({ ...(rp.info && rp.info.gear), ...rp.hands });
 const spareWings = [];   // gliders put away, for the next one who opens theirs
-function showAct(rp, act, st, dt) {
+function showAct(rp, act, st, dt, hand = 0) {
   if (st && !rp.dead) {   // L85: (the dead keep what they held)
-    const k = act ? act[0] : '', now = k === 'n' ? 'net' : k === 'h' ? act[1] : '', was = rp.hands ? rp.hands.tool || 'net' : '';
-    if (now !== was) { rp.hands = !now ? null : now === 'net' ? { net: true } : { tool: now }; clearTimeout(rp.toolT); if (rp.view.rig) dressGear(rp.view.rig, gearOf(rp), rp.fight); }
+    const was = rp.hands ? rp.hands.tool || 1 : 0;
+    if (hand !== was) { rp.hands = !hand ? null : hand === 1 ? { net: true } : { tool: hand }; clearTimeout(rp.toolT); if (rp.view.rig) dressGear(rp.view.rig, gearOf(rp), rp.fight); }
   }
   const g = st && rp.info && rp.info.gear, rodUp = !!(g && g.w && (itemById(g.w) || {}).use === 'fish');   // a rod in the hand is held up, fishing or not
   const A = rp.acts || (act || rodUp ? (rp.acts = {}) : null); if (!A) return;
@@ -60478,7 +60503,7 @@ net = new (ONLINE ? ServerNet : Net)({
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
-  act: heroAct, showAct, otherDoes,   // L45
+  act: heroAct, hand: heroHand, showAct, otherDoes,   // L45
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
   myPos: () => ctrl.pos,
@@ -66762,6 +66787,10 @@ function frameBody(now) {
   // v0.7.182 (distance): the bow comes up and the string comes back while Attack is held (combat.bowPose)
   { const was = combat.bowDraw >= 0; combat.bowDraw = chargeShot && chargeShot.kind === 'bow' && combat.bowObj ? chargePower() : -1;
     if (net && was !== combat.bowDraw >= 0) net.draws(was ? 0 : CHARGE_T.bow || 1, combat.bowPitch || 0); }
+  // L88: and a spear or stone goes back over the shoulder, once you have held it longer than a tap
+  { const was = combat.windUp >= 0, C = chargeShot && chargeShot.kind !== 'bow' && !combat.bowObj && chargeShot.t >= SPEAR.tap ? chargeShot : null, all = C ? CHARGE_T[C.kind] - SPEAR.tap : 1;
+    combat.windUp = C ? Math.min(1, (C.t - SPEAR.tap) / all) : -1;
+    if (net && was !== combat.windUp >= 0) net.draws(was ? 0 : all, 0); }
   // Fred's Claude (M121): how far up or down a wand / rod cast points (at the target you're fighting)
   if (combat.castObj) { const t = combatTarget && !combatTarget.dead ? combatTarget : null; combat.castPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.95), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
   if (combat.bowObj) { const t = bowTarget(); combat.bowPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.75), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
