@@ -56,6 +56,11 @@ const inTheWay = (c, i, r, nx, nz) => {
   return Math.abs(dx) <= min && Math.abs(dz) <= min && Math.hypot(dx, dz) < min;
 };
 
+/** nothing is going on with this creature: it stands or wanders about by itself (L96) */
+const calm = (r, now) => !r.dead && !r.aggro && !r.pending && !(r.alertUntil > now) && !(r.onceT > 0) && !r.fall && !r.down && !r.air && !r.burn
+  && !(r.flinch > 0) && !r.stunUntil && !(r.drunkUntil > now) && !r.poly && !(Math.abs(r.kx) + Math.abs(r.kz) > 0.01)
+  && !r.friend && !r.pet && !r.huntPet && !r.raid && !r.objective && !r.asleep && !r.ridden && !r.carried && !r.adventurer && !r.npc;
+
 /**
  * The game's CreatureSim with two of its checks made fast for hundreds of creatures. The game compares every creature with
  * every other to keep them from standing inside each other (_separate) and to step round each other (_avoid); with its 40
@@ -94,6 +99,23 @@ export function fastSim(CreatureSim) {
         if (dx * dx + dz * dz < m * m) return super._petPrey(r, dt);
       }
       return null;
+    }
+    // Turns (L96): a calm creature with nobody within NEAR of it thinks in every second tick, for the time of both. Players hear of one so
+    // far off 5 times a second, so it can't be seen. Half of them go in one tick and half in the next. The moment it isn't calm or
+    // somebody comes near, it thinks in every tick again.
+    beat = 0;
+    update(dt, player) {
+      const odd = ++this.beat & 1;
+      for (const r of this.list) {
+        const quiet = r.nid && this.others && calm(r, this.clock);
+        if (quiet && ((r.nid & 1) === odd) && this._alone(r)) { r.turn = 0; r.rested = dt; } else { r.turn = quiet && r.rested ? dt + r.rested : dt; r.rested = 0; }
+      }
+      super.update(dt, player);
+    }
+    turnOf(r, dt) { return r.turn ?? dt; }   // the game's update() asks this: how much time it thinks for now, 0 for none
+    _alone(r) {
+      for (const o of this.others) { const dx = o.x - r.x, dz = o.z - r.z; if (dx * dx + dz * dz <= NEAR * NEAR) return false; }
+      return true;
     }
     // its moves: a bite lands part of the way through the attack (creature-moves.mjs)
     _initRecord(r, ...a) { const y = super._initRecord(r, ...a); giveMoves(r); return y; }
@@ -170,7 +192,7 @@ export function fastSim(CreatureSim) {
         G = this._grid(); moved = false;
         for (let i = 0; i < L.length; i++) {
           const a = L[i];
-          if (a.dead || a.carried || a.ridden) continue;
+          if (a.dead || a.carried || a.ridden || a.turn === 0) continue;
           // nearly always it stands in nobody, and then nothing below happens (L74)
           if (this._anyAround(G, a.x, a.z, standsIn, a, i)) for (const j of this._around(G, a.x, a.z)) {
             if (j <= i) continue;

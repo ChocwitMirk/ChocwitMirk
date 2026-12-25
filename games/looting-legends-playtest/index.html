@@ -24769,9 +24769,10 @@ class CreatureSim {
     this._tickFx(dt);   // puffs of smoke (drawing only)
     (globalThis.__llMark || (() => {}))('creatures: keeping apart');
     this._separate(player);
-    const mark = globalThis.__llMark || (() => {});
+    const mark = globalThis.__llMark || (() => {}), whole = dt;
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const r = this.list[i];
+      const r = this.list[i], dt = this.turnOf ? this.turnOf(r, whole) : whole;   // L96: the server lets some take turns; 0: not now
+      if (!dt) continue;
       mark('creature: ' + r.kind);
       r.t += dt;
       if (Math.abs(r.kx) + Math.abs(r.kz) > 0.01) {
