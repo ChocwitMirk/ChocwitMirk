@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { parseConfig } from '../src/config.mjs';
-import { resolveFile } from '../src/http.mjs';
+import { packTight, resolveFile } from '../src/http.mjs';
 import { startOrder, startServer } from '../src/main.mjs';
 import { tickOrder } from '../src/tick.mjs';
 import { LIMITS } from '../src/ws.mjs';
@@ -123,6 +123,38 @@ test('the game page says it came from a server, zipped or not', withServer({}, a
     assert.equal((await fetch(s.url, { headers: { 'If-None-Match': r.headers.get('etag') } })).status, 304);
   }
 }));
+
+const bigPage = (n) => `<html><head><title>${n}</title></head>${Array.from({ length: 9000 }, (_, i) => `const thing${(i * 7919) % 9001} = make('${crypto.createHash('md5').update(`${n}${i}`).digest('hex')}', ${i});`).join('\n')}</html>`;
+test('the page goes out tighter to a browser that reads Brotli, once it is packed, and as before to all others (L126)', withServer({ limits: { packRest: 0 } }, async (s) => {
+  const name = path.join(gameDir, 'index.html'), was = fs.readFileSync(name), get = (enc, h = {}) => fetch(s.url, { headers: { 'Accept-Encoding': enc, ...h } });
+  const tight = async () => { for (let i = 0; i < 300; i++) { const r = await get('gzip, deflate, br'); if (r.headers.get('content-encoding') === 'br') return r; await r.arrayBuffer(); await sleep(20); } assert.fail('never packed'); };
+  try {
+    fs.writeFileSync(name, bigPage('one'));
+    const first = await get('gzip, deflate, br, zstd'), text = await first.text();
+    assert.equal(first.headers.get('content-encoding'), 'gzip', 'nobody waits for the packing');
+    const r = await tight(), n = +r.headers.get('content-length');
+    assert.ok(n < 0.97 * first.headers.get('content-length'), `${n} of ${first.headers.get('content-length')}`);
+    assert.equal(+r.headers.get('x-full-size'), Buffer.byteLength(text)); assert.match(r.headers.get('vary'), /accept-encoding/i); assert.equal(await r.text(), text);
+    for (const [enc, is] of [['gzip', 'gzip'], ['gzip, br;q=0', 'gzip'], ['identity', null], ['br;q=0.5', 'br'], ['br', 'br']]) { const x = await get(enc); assert.equal(x.headers.get('content-encoding'), is, enc); assert.equal(await x.text(), text); }
+    // who has the page in any of its forms doesn't load it again; the forms have different names
+    const tags = [first, r, await get('identity')].map((x) => x.headers.get('etag')); assert.equal(new Set(tags).size, 3);
+    for (const tag of tags) assert.equal((await get('br', { 'If-None-Match': tag })).status, 304);
+    fs.writeFileSync(name, bigPage('two')); assert.match(await (await get('gzip, br')).text(), /<title>two/, 'a new page at once'); assert.match(await (await tight()).text(), /<title>two/);
+  } finally { fs.writeFileSync(name, was); }
+}));
+
+test('behind a tunnel the page is packed before the first friend comes, and packing stops when it is no longer wanted (L126)', async () => {
+  const name = path.join(gameDir, 'index.html'), was = fs.readFileSync(name); fs.writeFileSync(name, bigPage('three'));
+  try {
+    await withServer({ ini: 'behind_proxy = true\n', limits: { packRest: 0, packAfterMs: 0 } }, async (s) => {
+      await sleep(4000); const r = await fetch(s.url, { headers: { 'Accept-Encoding': 'gzip, br' } });
+      assert.equal(r.headers.get('content-encoding'), 'br', 'the first one to ask gets it'); assert.match(await r.text(), /<title>three/);
+    })();
+  } finally { fs.writeFileSync(name, was); }
+  const plain = Buffer.from('a line of the page\n'.repeat(60000)); let asked = 0;
+  assert.equal(await packTight(plain, () => ++asked === 2, { rest: 0 }), null); assert.equal(asked, 2);
+  assert.deepEqual(zlib.brotliDecompressSync(await packTight(plain, undefined, { rest: 0 })), plain);
+});
 
 test('models go zipped, and an update that leaves a file as it was does not make anyone load it again (L39)', withServer({}, async (s) => {
   const model = Buffer.from('glTF' + 'the same points again and again '.repeat(500)), packed = zlib.gzipSync(crypto.randomBytes(5000)), file = path.join(gameDir, 'm.glb');
