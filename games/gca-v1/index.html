@@ -12569,6 +12569,9 @@ class Blood {
       mat.onBeforeCompile = s => {
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFx; varying float vFade;')
           .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFade = aFx.y;' + (sheet ? ' vMapUv = (vec2(mod(aFx.x, 4.), floor(aFx.x / 4. + .01)) + uv) * vec2(.25, .5);' : ''));
+        // pavements and roads are drawn 2 to 4 cm above the ground the game walks on, which hid every stain there: a stain counts as
+        // 4.5 cm nearer than it is (only its depth: it is still drawn where it lies)
+        if (sheet) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 eye = -normalize(mvPosition.xyz); float up = .045 / max(.08, abs(dot(normalize(transformedNormal), eye))); vec4 near = projectionMatrix * vec4(mvPosition.xyz + eye * min(up, -mvPosition.z * .5), 1.); gl_Position.z = near.z / near.w * gl_Position.w; }');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade;');
       };
       mat.customProgramCacheKey = () => 'gca-blood-' + (sheet ? 1 : 0); return mat;

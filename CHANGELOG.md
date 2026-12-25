@@ -1,3 +1,15 @@
+## 2026-12-25 03:20 ET · Claude · GCA V1 v1.0.146: better blood and getting shot
+3: "make the blood and gettin shot animations look better as well"
+- **Blood.** A bullet sends a fine mist and a cone of drops out of the far side, blood hits a wall behind within 3.5 m and runs down it, drops are drawn-out streaks, stains start wet and darken, and a pool spreads under a body.
+- **Fixed: blood was hidden on roads and pavements.** They are drawn 2 to 4 cm above the ground the game measures, so the stains lay underneath.
+- **Wounds.** The bullet leaves a mark on the skin or clothes where it went in; it bends with the body and soaks outwards. At most 7 per body and 36 in all; they fade after 40 s and go when you respawn.
+- **Getting shot.** The part that was hit jerks the way the bullet flew, on top of the hit clips, and the clip fits the part (head, body, legs). Killed from the front you go over backwards, from behind onto your face. A shotgun within 7 m throws people off their feet.
+- **Thrown bodies** stop at a wall instead of sliding into the building, and no longer vanish from view when thrown far.
+- Works on people in town, cops, match bots and you (in first person the blood goes behind you).
+- Speed: all blood is four draw calls (it was one per drop and per stain), and its shaders are built while the game loads.
+- Checked headless: AK and shotgun, hits on head, chest, arm and leg, deaths from the front and behind, on grass, road, pavement, by a wall and in water; you being shot in third and first person; knock-downs and getting up; a 7-bot team match; a simulated online player. Not tested: a real online match, a phone, play by hand.
+- Rollback revision: `72aa7a82262d219458b638fa844ddc129e316023`
+
 ## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.143: twenty-two new animations
 - From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
 - You: crouching and sliding have a pose in third person (before, you walked or ran upright), a real backwards walk, falling the way the shot pushes you, getting up from your face, a proper throw for grenades, a doubled-over stagger, shaking when tased, a cheer when you win a match, looking around when you stand idle with empty hands.
