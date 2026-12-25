@@ -650,6 +650,7 @@ body.touch #mp { display: none; }
 body:has(#inv:not([hidden])) #hints { left: calc((100vw - min(400px, 100vw - 24px) - 12px) / 2); max-width: calc(100vw - 440px); }   /* beside the backpack, not under it */
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
 #loading { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+body.touch #loading { left: calc(env(safe-area-inset-left, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: none; max-width: 150px; font-size: 13px; pointer-events: none; }   /* L107: not under the buttons */
 body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: auto; width: min(360px, calc(100vw - 352px)); }
 /* L20: touch: what's at hand is a button you tap (it says so itself), above the thumb cluster; the chat above that; nothing over a button.
    Upright the health bars go below the row of buttons. On its side the screen is low: Run moves beside Spell, what's at hand left of it. */
@@ -52164,7 +52165,7 @@ const { SpellFx } = __M["app/view/spells.js"];
 const { Auras } = __M["app/view/auras.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
-const { loadItemArt, onArtReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
+const { loadItemArt, onArtReady, onTilesReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
 const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
 const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
@@ -56116,6 +56117,7 @@ if (window.__loading) {
   }, 500);
 }
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
+onTilesReady(() => { updateGear(); for (const o of carry.objs) if ((itemById(o.item) || {}).kind === 'rune') carry.reshape(o); });   // L107: runes already in a hand or on the ground
 let seenIcons = 0;
 setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.showPics(); npcs.showPics(); } }, 500);
 // NPCs (Cipfried in the Rookgaard temple)
