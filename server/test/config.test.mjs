@@ -38,6 +38,9 @@ test('a join password that a comment cuts short is told, without the password (L
   const r = parseConfig('[server]\npassword = blue #1 dragon'); assert.equal(r.config.server.password, 'blue');
   assert.match(r.warnings.join(), /line 2: the join password ends before "#"/); assert.ok(!/blue|dragon/.test(r.warnings.join()));
   assert.deepEqual(parseConfig(fs.readFileSync(example, 'utf8')).warnings, []); assert.deepEqual(parseConfig('[server]\npassword = blue#1;dragon').warnings, []);
+  // typed into the line of the example file, whose comment stays behind it
+  const line = /^password = .*$/m.exec(fs.readFileSync(example, 'utf8'))[0]; assert.match(line, /;/);
+  const typed = parseConfig('[server]\n' + line.replace('password =', 'password = blue')); assert.equal(typed.config.server.password, 'blue'); assert.deepEqual(typed.warnings, []);
 });
 
 test('server.ini is made from the example the first time and kept after that', () => {
