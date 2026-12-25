@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.128</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.130</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5030,6 +5030,7 @@ class CharacterView {
     this.rootBoneName = 'spine';
     this.dodgeCurve = this.extractRootCurve(this.clips[CLIPS.roll], ROLL.start, ROLL.end);
     for (const c of gltf.animations) this.stripRootMotion(c);
+    gcaBody.shape(model); gcaBody.hands(model);   // v1.0.130
     // Standing idles must keep the hips centered over the feet (Combat_Stance
     // is authored ~19 cm off to the side), so lock their hip X/Z to the rest pose.
     const hip = model.getObjectByName(this.rootBoneName);
@@ -5128,6 +5129,7 @@ class CharacterView {
   }
 
   stripRootMotion(clip) {
+    clip.tracks = clip.tracks.filter((t) => t.name !== 'spine005.scale');   // v1.0.130: always 1 in the files; it would undo the smaller head
     const tr = clip.tracks.find((t) => t.name === `${this.rootBoneName}.position`);
     if (!tr) return;
     const v = tr.values, n = v.length / 3;
@@ -5491,7 +5493,7 @@ class CharacterView {
     // animated value changes, so re-applying the arm/chest tweaks with no time passing
     // would stack them every frame and the arms would drift.
     if (!(dt > 0)) {
-      if (this.headBone) this.headBone.scale.setScalar(s.hideHead ? 0.0001 : 1);
+      if (this.headBone) this.headBone.scale.setScalar(s.hideHead ? 0.0001 : gcaBody.HEAD);
       return;
     }
     this.mixer.update(dt);
@@ -5506,7 +5508,7 @@ class CharacterView {
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
       const hide = !!s.hideHead;
-      this.headBone.scale.setScalar(hide ? 0.0001 : 1);
+      this.headBone.scale.setScalar(hide ? 0.0001 : gcaBody.HEAD);
       this.headHidden = hide;
     }
   }
@@ -5628,6 +5630,7 @@ class Appearance {
     if (!g.attributes.under) g.setAttribute('under', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     if (!g.attributes.under2) g.setAttribute('under2', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     this.patch(mesh.material, true);
+    gcaBody.skin(mesh, this.u.uSkin.value);   // v1.0.130
   }
   attachOutfit(mesh) { this.addFatMask(mesh); this.patch(mesh.material, false); }
 
@@ -15973,6 +15976,7 @@ function loadPuppet(key, clipMap) {
           body.geometry.setIndex(keep);
         }
       }
+      gcaBody.hands(scene);   // v1.0.130
       const clips = {};
       for (const [k, n] of Object.entries(clipMap)) if (src.hero.clips[n]) clips[k] = src.hero.clips[n];
       return { scene, clips, rootBoneName: null };
@@ -34072,7 +34076,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.128';   // v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))
+const VERSION = '1.0.130';   // v1.0.130: slightly smaller heads, and the first-person hands on every character (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38808,6 +38812,102 @@ function gcaSculpt(parts, melt = .0042, cell = .0026) {
       const q = (s, t) => id[at(i - u[0] * s - v[0] * t, j - u[1] * s - v[1] * t, k - u[2] * s - v[2] * t)], A = q(1, 1), B = q(0, 1), C = q(0, 0), D = q(1, 0); if (a) idx.push(A, B, C, A, C, D); else idx.push(A, C, B, A, D, C); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
 }
+// v1.0.130 (owner: "make the characters heads slightly smaller and make their hands match the hands they have in first person
+// mode"): every character on the shared body (you, other players, people in town, gangs, cops) gets a head 12% smaller and the
+// sculpted hands of the first-person view in place of the mittens, on a forearm that narrows to the wrist.
+//   shape(model)    the body: forearms narrowed, the mittens closed off (vertex and triangle counts stay, the outfit maps need them)
+//   hands(model)    hangs a hand on each hand bone. Hats and hair are fitted to the full-size head, so finish() comes after them
+//   finish(model)   the smaller head, and the hands in the colour of that body's skin
+//   tick()          each frame: open, a fist, or closed round what is held
+const gcaBody = (() => {
+  const HEAD = .88, K = 1.95, GRIP = .115, L0 = .41, L1 = .585, END = .62, R0 = .09, R1 = .042, CY = .9475, CZ = -.013;
+  // gun space (+z fingers, +y thumb, -x back of a right hand) to the hand bone: straight, and tilted like the grip of a gun
+  const STRAIGHT = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0));
+  const TILT = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -.259, .966), new THREE.Vector3(0, .966, .259)).transpose();
+  const BASE = new THREE.Color(.994, .593, .315);   // the skin in the body's texture (linear); townspeople's skin colours multiply it
+  // where the held thing's middle sits from the hand bone (left hand; mirrored in x for the right). A cupped hand holds from below
+  const SOCK = { cup: [.013 * K, .06 * K, .047 * K] }, sock = pose => SOCK[pose] || [.01, GRIP, 0];
+  const GEO = {};
+  function shapes() {
+    const S = gcaGun.handShapes, k = 1.45 / K, wrist = L => [...L, [.0285, [0, 0, -.074], [-.002, 0, -.056], .023]];
+    const open = [], y = [.0275, .0095, -.0085, -.0255], len = [.041, .046, .042, .033], r = [.0098, .0103, .0099, .0088];
+    for (let i = 0; i < 4; i++) {
+      const z = [.004, .008, .005, -.002][i], a = [.12, .16, .2, .26][i], b = a + .5, k1 = [0, y[i], z], k2 = [Math.sin(a) * len[i] * .56, y[i] * 1.05, z + Math.cos(a) * len[i] * .56], k3 = [k2[0] + Math.sin(b) * len[i] * .5, y[i] * 1.06, k2[2] + Math.cos(b) * len[i] * .5];
+      open.push([.0165, [0, y[i] * .55, -.052], [0, y[i] * .92, z - .006], .0125], [r[i] + .0008, k1, k2, r[i]], [r[i], k2, k3, r[i] - .0014]);
+    }
+    open.push([.0165, [.006, .014, -.046], [.011, .036, -.022], .0125], [.0122, [.011, .036, -.022], [.019, .044, .008], .0095]);
+    // the fist is modelled palm down: turned so the back of the hand is -x and the thumb +y (a right hand)
+    const fist = S.fist().map(([a, p, q, b]) => [a, [-p[1], -p[0], p[2]], [-q[1], -q[0], q[2]], b]);
+    return { open: [wrist(open), STRAIGHT], fist: [wrist(fist), STRAIGHT], bar: [wrist(S.wrap(.0165, 4, .028)), STRAIGHT], ball: [wrist(S.wrap(.03, 4, .028)), STRAIGHT],
+      grip: [wrist(S.wrap(.0145 * k, 3, .012, true)), TILT], hold: [wrist(S.wrap(.027 * k, 4, .012)), TILT], cup: [[...S.flip(S.cup(.0195 * k)), [.0265, [-.014, -.03, -.072], [-.012, -.026, -.056], .0225]], TILT] };
+  }
+  // one shared geometry per side and pose, in the hand bone's space
+  function geo(side, pose) {
+    const id = side + pose; if (GEO[id]) return GEO[id];
+    const [parts, turn] = (GEO.src || (GEO.src = shapes()))[pose], g = gcaSculpt(side === 'L' ? gcaGun.handShapes.flip(parts) : parts, .0042, .0034);
+    g.applyMatrix4(new THREE.Matrix4().makeTranslation(side === 'L' ? sock(pose)[0] : -sock(pose)[0], sock(pose)[1], sock(pose)[2]).multiply(turn).multiply(new THREE.Matrix4().makeScale(K, K, K)));
+    g.computeBoundingSphere(); return GEO[id] = g;
+  }
+  const bodyOf = m => { let b = null; m.traverse(o => { if (!b && o.isSkinnedMesh && !o.userData.outfit) b = o; }); return b; };
+  function shape(model) {
+    const body = bodyOf(model), g = body && body.geometry, P = g && g.attributes.position, I = g && g.index;
+    if (!P || !I || g.userData.gcaHands || !model.getObjectByName('handL')) return;
+    g.userData.gcaHands = true;
+    // the forearm narrows from the elbow and closes in a round end inside the wrist; what was the mitten folds up into that point
+    const N = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) {
+      const X = P.getX(i), x = Math.abs(X); if (x <= L0) continue;
+      const dy = P.getY(i) - CY, dz = P.getZ(i) - CZ, r = Math.hypot(dy, dz) || 1, e = Math.min(1, Math.max(0, (x - L1) / (END - L1))), t = (R0 + (R1 - R0) * Math.min(1, (x - L0) / (L1 - L0))) * Math.sqrt(1 - e * e), s = Math.min(1, r / R0) * t / r;
+      P.setXYZ(i, Math.sign(X) * Math.min(x, END), CY + dy * s, CZ + dz * s);
+      if (N && x > .5) { const a = .25 + .75 * e, b = Math.sqrt(1 - a * a) / r; N.setXYZ(i, Math.sign(X) * a, dy * b, dz * b); }
+    }
+    if (N) N.needsUpdate = true;
+    const a = I.array; for (let t = 0; t < a.length; t += 3) if (Math.min(Math.abs(P.getX(a[t])), Math.abs(P.getX(a[t + 1])), Math.abs(P.getX(a[t + 2]))) >= END - 1e-6) a[t + 1] = a[t + 2] = a[t];
+    P.needsUpdate = I.needsUpdate = true;
+  }
+  const NAME = { L: 'gca-hand-L', R: 'gca-hand-R' };
+  function hands(model) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .8, vertexColors: true, envMapIntensity: .7 });
+    for (const s of ['L', 'R']) {
+      const b = model.getObjectByName('hand' + s); if (!b || b.getObjectByName(NAME[s])) continue;
+      const m = new THREE.Mesh(geo(s, 'open'), mat); m.name = NAME[s]; m.userData.gcaHand = s; m.castShadow = m.receiveShadow = true; b.add(m);
+    }
+  }
+  function finish(model) {
+    const h = model.getObjectByName('spine005'), body = bodyOf(model); if (h) h.scale.setScalar(HEAD);
+    const c = body && [].concat(body.material)[0].color;
+    for (const s of ['L', 'R']) { const m = model.getObjectByName(NAME[s]); if (m && c) m.material.color.copy(c).multiply(BASE); }
+  }
+  // your skin colour, live: the hands share the colour the body's shader reads
+  function skin(body, color) { for (const b of body.skeleton.bones) for (const m of b.children) if (m.userData.gcaHand) m.material.color = color; }
+  const found = new WeakMap();
+  const pair = model => { let p = found.get(model); if (!p) { p = { L: model.getObjectByName(NAME.L), R: model.getObjectByName(NAME.R) }; found.set(model, p); } return p; };
+  const solid = o => o.visible && !o.userData.gcaMark && !o.userData.gcaHand && (o.isMesh || o.children.some(solid));
+  function set(model, L, R) { const p = pair(model); for (const [s, v] of [['L', L], ['R', R]]) { const m = p[s]; if (!m) continue; const g = geo(s, v || (m.parent.children.some(o => !o.isBone && solid(o)) ? 'bar' : 'open')); if (m.geometry !== g) m.geometry = g; } }
+  let guard = 0;
+  function tick(dt) {
+    if (hero.model && hero.loaded) {
+      const c = combat.cur; guard = c && (c.move.trail === 'swipe' || c.move.trail === 'fist') ? 1.6 : Math.max(0, guard - dt);
+      const steer = vehicles.driving || gcaBike.on || (window.gcaMoto && gcaMoto.riding), gun = !steer && gcaGun.hold;
+      if (steer) set(hero.model, 'bar', 'bar');
+      else if (gun) set(hero.model, gun, 'grip');
+      else if (cityEquipped === 'bat') set(hero.model, gcaMelee.swinging ? 'bar' : null, null);
+      else if (cityEquipped === 'grenade' || cityEquipped === 'charge') set(hero.model, null, 'ball');
+      else if (!cityEquipped && guard > 0) set(hero.model, 'fist', 'fist');
+      else set(hero.model, null, null);
+    }
+    for (const p of cityPedestrians.people) {
+      if (!p.model || !p.root.visible) continue;
+      const f = !p.dead && !p.rag && p.mode === 'fight' ? 'fist' : null, gun = p.gun && p.gun.visible || p.taserObj && p.taserObj.visible;
+      set(p.model, f, gun ? 'grip' : p.baton && p.baton.visible ? 'bar' : f);
+    }
+    if (net && net.on) for (const rp of net.remotes.values()) if (rp.view.loaded) set(rp.view.model, null, null);
+  }
+  // a gun hung straight on a hand bone (cops, gangs): turned so the grip lies in the fist and the barrel points along the arm
+  const aimed = gun => { gun.quaternion.setFromRotationMatrix(TILT); return gun; };
+  return { HEAD, shape, hands, finish, skin, tick, aimed, set, sock };
+})();
+window.gcaBody = gcaBody;   // the character classes are made in another scope
 const gcaGun = (() => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
@@ -38841,8 +38941,25 @@ const gcaGun = (() => {
   };
   const vmKind = d => VMP[d.pistol ? 'pistol' : d.shoulder ? 'launcher' : 'rifle'];
   let vmScene = null, vmCam = null, vmHemi = null, vmSun = null, sceneHemi = null, handR = null, handL = null, armR = null, armL = null;
-  let sprintW = 0, slideW = 0, kickRoll = 0, airDip = 0, airG = true, airVy = 0;
+  let hold = '', sprintW = 0, slideW = 0, kickRoll = 0, airDip = 0, airG = true, airVy = 0;
   const shells = [];
+  // v1.0.130: out here so the characters' own hands (gcaBody) are made from the same shapes
+  const flip = L => L.map(([r, a, b, r2]) => [r, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], r2]);
+  // the hands, in the gun's frame (+z muzzle, +y up, -x the right side). wrap: a fist round a handle of radius h along y, n fingers
+  // from y0 down, with the palm behind and on the right; point = the first finger along the frame, by the trigger
+  const wrap = (h, n, y0, point) => { const L = [[.021, [-.011, y0 + .002, -.034], [-.01, y0 - .044, -.042], .019], [.016, [-.02, y0 - .002, -.02], [-.019, y0 - .044, -.027], .0145], [.02, [-.012, y0 - .02, -.044], [-.013, y0 - .032, -.07], .0205]];
+    for (let i = 0; i < n; i++) { const y = y0 - i * .0182, z = -i * .0036, r = [.0098, .0103, .0099, .0088][n === 3 ? i + 1 : i]; L.push([r + .0008, [-h - .011, y, z - .02], [-h - .0095, y - .001, z + .003]], [r, [-h - .0095, y - .001, z + .003], [-h * .1, y - .002, z + h + .008]], [r, [-h * .1, y - .002, z + h + .008], [h + .006, y - .003, z + .006], r - .0012]); }
+    if (point) L.push([.0098, [-.0255, .032, -.02], [-.0245, .035, .008], .0092], [.0092, [-.0245, .035, .008], [-.0205, .036, .034], .0078]);
+    L.push([.0135, [.004, y0 + .006, -.04], [h + .004, y0 + .016, -.022], .0112], [.0112, [h + .004, y0 + .016, -.022], [h + .0075, y0 + .021, .006], .0092]); return L; };
+  // cup: palm up under something 2 w wide, fingers up the far side, thumb up the near side
+  const cup = w => { const L = [[.019, [.006, -.018, -.026], [.006, -.018, .026]], [.016, [-.009, -.015, -.024], [-.009, -.015, .026]], [.02, [.009, -.021, -.03], [.013, -.027, -.056], .0205]];
+    for (let i = 0; i < 4; i++) { const z = -.029 + i * .0192, r = [.0088, .0098, .0102, .0096][i]; L.push([r + .0005, [-.008, -.014, z], [-w - .008, .004, z]], [r, [-w - .008, .004, z], [-w - .003, .028 - (i ? 0 : .004), z + .002], r - .0014]); }
+    L.push([.0135, [.016, -.014, -.022], [w + .009, .002, .0], .0115], [.0112, [w + .009, .002, .0], [w + .0065, .022, .016], .009]); return L; };
+  // fist: closed, knuckles forward, back of the hand up, the thumb across the front of the fingers (a right hand)
+  const fist = () => { const L = [[.02, [0, -.001, -.028], [.0, -.004, -.066], .0205], [.019, [-.012, 0, -.022], [-.019, .002, .018], .0165], [.019, [.012, 0, -.022], [.019, 0, .016], .015]];
+    for (let i = 0; i < 4; i++) { const x = -.0285 + i * .0188, r = [.0108, .0112, .0106, .0094][i], z = [.026, .029, .027, .022][i]; L.push([r, [x, .002, z], [x, -.0205, z + .004]], [r - .0006, [x, -.0205, z + .004], [x, -.0265, z - .02], r - .0012]); }
+    L.push([.013, [-.028, -.008, -.018], [-.0335, -.02, .008], .0115], [.0112, [-.0335, -.02, .008], [-.013, -.0355, .024], .0092]); return L; };
+  const handShapes = { flip, wrap, cup, fist };
   function vmEnsure() {
     if (vmScene) return;
     vmScene = new THREE.Scene(); vmScene.name = 'gca viewmodel'; vmCam = new THREE.PerspectiveCamera(54, 1, .01, 10);
@@ -38851,21 +38968,6 @@ const gcaGun = (() => {
     const fill = new THREE.DirectionalLight(0xe6efff, .9); vmScene.add(fill, fill.target); vmScene.userData.fill = fill;
     const skin = new THREE.MeshStandardMaterial({ color: 0xffcc99, roughness: .7, vertexColors: true, envMapIntensity: .6 }), shirt = new THREE.MeshStandardMaterial({ color: 0x2f6fc0, roughness: .9, envMapIntensity: .5, side: THREE.DoubleSide });
     vmScene.userData.skin = skin; vmScene.userData.shirt = shirt;
-    const flip = L => L.map(([r, a, b, r2]) => [r, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], r2]);
-    // the hands, in the gun's frame (+z muzzle, +y up, -x the right side). wrap: a fist round a handle of radius h along y, n fingers
-    // from y0 down, with the palm behind and on the right; point = the first finger along the frame, by the trigger
-    const wrap = (h, n, y0, point) => { const L = [[.021, [-.011, y0 + .002, -.034], [-.01, y0 - .044, -.042], .019], [.016, [-.02, y0 - .002, -.02], [-.019, y0 - .044, -.027], .0145], [.02, [-.012, y0 - .02, -.044], [-.013, y0 - .032, -.07], .0205]];
-      for (let i = 0; i < n; i++) { const y = y0 - i * .0182, z = -i * .0036, r = [.0098, .0103, .0099, .0088][n === 3 ? i + 1 : i]; L.push([r + .0008, [-h - .011, y, z - .02], [-h - .0095, y - .001, z + .003]], [r, [-h - .0095, y - .001, z + .003], [-h * .1, y - .002, z + h + .008]], [r, [-h * .1, y - .002, z + h + .008], [h + .006, y - .003, z + .006], r - .0012]); }
-      if (point) L.push([.0098, [-.0255, .032, -.02], [-.0245, .035, .008], .0092], [.0092, [-.0245, .035, .008], [-.0205, .036, .034], .0078]);
-      L.push([.0135, [.004, y0 + .006, -.04], [h + .004, y0 + .016, -.022], .0112], [.0112, [h + .004, y0 + .016, -.022], [h + .0075, y0 + .021, .006], .0092]); return L; };
-    // cup: palm up under something 2 w wide, fingers up the far side, thumb up the near side
-    const cup = w => { const L = [[.019, [.006, -.018, -.026], [.006, -.018, .026]], [.016, [-.009, -.015, -.024], [-.009, -.015, .026]], [.02, [.009, -.021, -.03], [.013, -.027, -.056], .0205]];
-      for (let i = 0; i < 4; i++) { const z = -.029 + i * .0192, r = [.0088, .0098, .0102, .0096][i]; L.push([r + .0005, [-.008, -.014, z], [-w - .008, .004, z]], [r, [-w - .008, .004, z], [-w - .003, .028 - (i ? 0 : .004), z + .002], r - .0014]); }
-      L.push([.0135, [.016, -.014, -.022], [w + .009, .002, .0], .0115], [.0112, [w + .009, .002, .0], [w + .0065, .022, .016], .009]); return L; };
-    // fist: closed, knuckles forward, back of the hand up, the thumb across the front of the fingers (a right hand)
-    const fist = () => { const L = [[.02, [0, -.001, -.028], [.0, -.004, -.066], .0205], [.019, [-.012, 0, -.022], [-.019, .002, .018], .0165], [.019, [.012, 0, -.022], [.019, 0, .016], .015]];
-      for (let i = 0; i < 4; i++) { const x = -.0285 + i * .0188, r = [.0108, .0112, .0106, .0094][i], z = [.026, .029, .027, .022][i]; L.push([r, [x, .002, z], [x, -.0205, z + .004]], [r - .0006, [x, -.0205, z + .004], [x, -.0265, z - .02], r - .0012]); }
-      L.push([.013, [-.028, -.008, -.018], [-.0335, -.02, .008], .0115], [.0112, [-.0335, -.02, .008], [-.013, -.0355, .024], .0092]); return L; };
     const hand = shapes => { const g = new THREE.Group(); for (const k in shapes) { const m = new THREE.Mesh(gcaSculpt(shapes[k]), skin); m.name = k; g.add(m); } return g; };
     handR = hand({ grip: wrap(.0145, 3, .012, true), wrap: wrap(.0165, 4, .028), ball: wrap(.034, 4, .028), cup: flip(cup(.026)), fist: flip(fist()) });
     handL = hand({ cup: cup(.0195), hold: flip(wrap(.027, 4, .012)), wrap: flip(wrap(.0165, 4, .028)), fist: fist() });
@@ -39296,11 +39398,14 @@ const gcaGun = (() => {
         if (reached.distanceTo(pos) < .5) pos.copy(reached);
         const A2 = rb.bone('upper_arm.L'), B2 = rb.bone('forearm.L'), C2 = rb.bone('hand.L');
         // left hand: the front grip, the right hand when aiming a pistol, the magazine while reloading
-        let fore = U.fore ? U.fore.clone().multiplyScalar(tpK) : (d.pistol && Math.max(fire, e) > .3 ? new THREE.Vector3(.035, -.03, -.01) : null);
+        let fore = U.fore ? U.fore.clone().multiplyScalar(tpK) : (d.pistol && Math.max(fire, e) > .3 ? new THREE.Vector3(.016, -.022, .012).multiplyScalar(tpK) : null);
         if (rl > .15) fore = new THREE.Vector3(.02, -.09 - .12 * Math.sin(Math.PI * reloadT / reloadDur * 2) ** 2, d.pistol ? -.01 : .07);
+        hold = !fore ? 'open' : U.fore || rl > .15 ? 'cup' : 'hold';
         if (A2 && B2 && C2 && fore) {
-          const fw = fore.applyQuaternion(q).add(pos), SL = A2.getWorldPosition(V());
-          ik(A2, B2, C2, fw.addScaledVector(up, -.03), V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.6).addScaledVector(F, -.2), null);
+          // as far along the gun as the (short) arm reaches, so the palm is always on it
+          const SL = A2.getWorldPosition(V()), off = sockOffset(C2, hq, gcaBody.sock(hold)), arm = SL.distanceTo(B2.getWorldPosition(V())) + B2.getWorldPosition(V()).distanceTo(C2.getWorldPosition(V())), fw = V();
+          for (let i = 0; i < 12; i++) { fw.copy(fore).applyQuaternion(q).add(pos).sub(off); if (hold !== 'cup' || fw.distanceTo(SL) < arm * .985 || fore.z < .08) break; fore.z -= .025; }
+          ik(A2, B2, C2, fw, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.6).addScaledVector(F, -.2), hq);   // v1.0.130: the palm on the handguard, not the wrist
         }
       }
     }
@@ -39569,7 +39674,7 @@ const gcaGun = (() => {
     reloadT = -1; const need = d.mag - Math.max(0, ammo[cityEquipped] || 0);
     ammo[cityEquipped] = Math.max(0, ammo[cityEquipped] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(cityEquipped, need) : need));
   }
-  return { vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
+  return { handShapes, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
     cancelReload, canCancelReload, finishReload, threw() { M.threw = 0; },
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
     _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
@@ -39698,8 +39803,8 @@ const gcaMelee = (() => {
     const off = V(-.01, .115, 0).multiplyScalar(s).applyQuaternion(hq);
     gcaGun._ik(A, B, C, V().subVectors(hand, off), V().copy(S).addScaledVector(up, -1).addScaledVector(R, .7), hq);
     if (t >= 0 && A2 && B2 && C2) {   // swinging: the left hand just below the right on the handle
-      const grip = C.getWorldPosition(V()).add(off).addScaledVector(dir, -.085), SL = A2.getWorldPosition(V());
-      gcaGun._ik(A2, B2, C2, grip, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.7), null);
+      const grip = C.getWorldPosition(V()).add(off).addScaledVector(dir, -.1), SL = A2.getWorldPosition(V());
+      gcaGun._ik(A2, B2, C2, grip, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.7), hq);
     }
   }
   return { swing, frame, get swinging() { return t >= 0; }, get t() { return t; }, get _dbg() { return JSON.stringify({ nSwing, t: +t.toFixed(2), last: dbgLast, ready: cityReady - performance.now() }); }, set _pin(v) { pin = v; if (v < 0) t = -1; } };
@@ -39739,7 +39844,7 @@ function cityAttack(){
       const r=t.radius||.32;
       test(t,new THREE.Box3(new THREE.Vector3(t.x-r,t.y,t.z-r),
         new THREE.Vector3(t.x+r,t.y+h*(human?.68:1),t.z+r)),false);
-      if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.82,t.z),h*.185),true);
+      if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.8,t.z),h*.165),true);   // v1.0.130: the smaller head
     }
     const _pt=ray.at(Math.min(distance,range),new THREE.Vector3());
     if(!trace.sent){trace.sent=1;if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',a:[+origin.x.toFixed(2),+origin.y.toFixed(2),+origin.z.toFixed(2)],b:[+_pt.x.toFixed(2),+_pt.y.toFixed(2),+_pt.z.toFixed(2)]});}catch(_){}}   // v1.0.45: others see and hear it
@@ -45388,6 +45493,7 @@ const cityPedestrians = (() => {
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     moodOf(person);   // v1.0.32
     let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}   // v1.0.63
+    gcaBody.finish(model);   // v1.0.130: after the hair and hats
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     people.unshift(person);return person;
@@ -47172,7 +47278,7 @@ const gcaPolice=(()=>{
       if(soldier&&o.userData.clothes){const col=/shoe/.test(o.userData.clothes)?'#2b2418':/vest/.test(o.userData.clothes)?'#3d4426':/pant/.test(o.userData.clothes)?'#4a5230':'#55603a';for(const m of [].concat(o.material))if(m.color){m.color.set(col);if(m.map&&/long|shirt/.test(o.userData.clothes))m.map=null;}}   // v1.0.24: army olive
       if(!o.userData.clothes&&!o.userData.copGear){const skins=['#f2d2b0','#d2a077','#a97755','#80573f','#563524'],s=skins[(cops.length+Math.floor(x))%skins.length|0]||'#d2a077';for(const m of [].concat(o.material))if(m.color&&o.isSkinnedMesh)m.color.set(s);}
       o.castShadow=false;o.receiveShadow=true;}});
-    dressHead(model,copTpl.height,soldier);
+    dressHead(model,copTpl.height,soldier);gcaBody.finish(model);
     const mixer=new THREE.AnimationMixer(model),cl=copTpl.clips;
     const idle=cl.idle&&mixer.clipAction(cl.idle),walk=cl.walk&&mixer.clipAction(cl.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);}
@@ -47180,9 +47286,9 @@ const gcaPolice=(()=>{
     for(const n of ['run','guard','kick','hit','die'])if(cl[n]){anim[n]=mixer.clipAction(cl[n]);anim[n].enabled=true;anim[n].play().setEffectiveWeight(0);if(['kick','hit','die'].includes(n)){anim[n].setLoop(THREE.LoopOnce,1);anim[n].clampWhenFinished=true;anim[n].stop();}}
     root.position.set(x,y,z);root.rotation.y=yaw;areaGroup.add(root);
     const gun=soldier?rifle():pistol();gun.visible=false;
-    const hand=findBone(model,/^hand\.?R$/);if(hand){gun.position.set(-.01,.115,0);hand.add(gun);}
+    const hand=findBone(model,/^hand\.?R$/);if(hand){gun.position.set(-.01,.115,0);hand.add(gcaBody.aimed(gun));}
     // v1.0.24: a baton (3 stars) and a yellow taser (3 stars) in the same hand
-    const baton=batonMesh(),tz=taserGun();baton.visible=tz.visible=false;if(hand){baton.position.set(-.01,.1,0);tz.position.set(-.01,.115,0);hand.add(baton,tz);}
+    const baton=batonMesh(),tz=taserGun();baton.visible=tz.visible=false;if(hand){baton.position.set(-.01,.1,0);tz.position.set(-.01,.115,0);hand.add(baton,gcaBody.aimed(tz));}
     const hp=soldier?T.soldierHp:T.copHp;
     const p={x,y,z,model,root,mixer,idle,walk,yaw,goal:yaw,timer:1,speed:T.copWalk,weight:0,anim,hp,maxHp:hp,radius:.32,height:copTpl.height*h,soldier,baton,taserObj:tz,gear:'?',
       personality:'cop',mode:'cop',react:0,cooldown:0,attackTime:0,dead:false,cop:true,state:S.level>0?'chase':'patrol',fireT:rnd(.6,1.4),bustT:0,gun,hand,
@@ -56090,7 +56196,7 @@ const gcaGangs=(()=>{
     p.gang=g.id;p.personality='fighter';p.mood='grumpy';p.hp=p.maxHp=Math.round(p.maxHp*1.15);p.speed=Math.min(p.speed,.95);
     p.gScan=rnd(.2,1);p.fireT=rnd(.5,1.2);
     p.hand=B(model,'hand.R');p.arm=B(model,'upper_arm.R');p.fore=B(model,'forearm.R');
-    try{const gun=gcaPolice.pistolMesh();gun.visible=false;if(p.hand){gun.position.set(-.01,.115,0);model.updateMatrixWorld(true);const ws=p.hand.getWorldScale(new THREE.Vector3());gun.scale.set(1/ws.x,1/ws.y,1/ws.z);p.hand.add(gun);}p.gun=gun;}catch(_){}
+    try{const gun=gcaPolice.pistolMesh();gun.visible=false;if(p.hand){gun.position.set(-.01,.115,0);model.updateMatrixWorld(true);const ws=p.hand.getWorldScale(new THREE.Vector3());gun.scale.set(1/ws.x,1/ws.y,1/ws.z);p.hand.add(gcaBody.aimed(gun));}p.gun=gun;}catch(_){}
     return g;
   }
   const clearShot=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz)||1;try{return world.raycast([a.x,a.y,a.z],[dx/l,dy/l,dz/l],l)>=l-.3;}catch(_){return true;}};
@@ -57692,7 +57798,7 @@ function renderFrame(dt) {
   hud.health && hud.health(health);
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', gunAim: gcaGun.camAim(), speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
   try { gcaIsland.camFix(camera, vis, rig.blend); } catch (e) { console.warn('GCA ride camera:', e); }   // v1.0.123
-  M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
+  M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); gcaBody.tick(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera

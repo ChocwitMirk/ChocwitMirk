@@ -1,3 +1,13 @@
+## 2026-12-24 · Claude · GCA V1 v1.0.130: smaller heads, and the first-person hands on every character
+3: "also make the characters heads slightly smaller and make their hands match the hands they have in first person mode"
+- **Heads** are 12% smaller on you, other players, people in town, gangs and cops. Hair, hats and eyes shrink with them, and the headshot area matches.
+- **Hands.** The mittens are gone: everyone has the sculpted hands from first person, in their own skin colour, on a forearm that narrows to the wrist. They are open when empty, fists in a fight, and closed round guns, bats, batons and handlebars.
+- With a long gun your left hand holds it as far forward as the arm reaches. Pistols are held in both hands. Cops' and gang members' pistols now point along the arm.
+- The Hip Hugger dancers use a different model and are unchanged.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: standing, AK, shotgun, Desert Eagle, bat, fists, skin colours, hair, a cop, townspeople, another player's model loading, and first person with the AK and bat. Not tested: a real online match, a phone, a controller, or play by hand.
+- Rollback revision: `87473771`
+
 ## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
 - Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.
 - Nothing else changed.
