@@ -78,6 +78,63 @@ function bankAbove(w, x, y, z) {
 const inTown = (ctx, area, { x, z }) => !!ctx.game['app/game/zones.js'].inSafeZone(area, x, z);
 /** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying', 'boat' (Captain Seahorse won't sail you yet) */
 export function checkMove(ctx, session, to, now) {
+  const m = session.motion, before = m.at, why = judge(ctx, session, to, now);
+  if (!why) { waded(ctx, session, now); return null; }
+  if (to.area !== session.area || why === 'zone' || !climbing(ctx, session, to, now)) return why;
+  if (ctx.wallAt?.(session.area, to.x, to.y, to.z)) return why;
+  Object.assign(m, { at: now, groundY: to.y, air: 0, first: false, badSince: null, budget: Math.max(3, m.budget + Math.min(1.5, (now - before) / 1000)) });
+  session.pos = { x: to.x, y: to.y, z: to.z, yaw: to.yaw };
+  return null;
+}
+
+// Climbing out of the water (climbOut in app/sim/controller.js, L117): whoever pushes into a bank too steep to walk up is lifted onto
+// it, and after 2.5 seconds without one, onto the nearest dry land, up to 40 m away and past whatever stands in between. The page
+// decides where to with the functions below, so the server asks the same ones.
+const SHORE = 1.25, TRAPPED = 1.5, CLIMB_MS = 6000;   // metres over the water that still count as in it; seconds in it before the far way (the page: 2.5); longer than any climb
+const climbers = new WeakMap();                       // world -> a body of the game's own to ask
+
+/** remember where they last were in the water, and where they last pushed into its bank for a moment: a climb starts from there */
+function waded(ctx, session, now) {
+  const m = session.motion, P = session.pos, w = ctx.world.get(session.area).world, W = m.wet;
+  if (!w.terrain?.heights) return;
+  const wl = w.waterAt(P.x, P.z, P.y);
+  if (wl === undefined || P.y > wl + SHORE) return;
+  const still = W && Math.hypot(P.x - W.x, P.z - W.z) < 0.06;
+  if (still && P.y > W.y + 0.05) return;   // going up on the spot: that's the climb
+  if (still && now - W.at < 500) { Object.assign(W, { x: P.x, y: P.y, z: P.z, at: now, ways: null }); return; }
+  if (W && W.at - W.first >= 100) m.bank = W;
+  m.wet = { x: P.x, y: P.y, z: P.z, at: now, first: now, since: W && now - W.at < 500 ? W.since : now, ways: null };
+}
+/** is this a place on the way from the water up to where the page would put them? */
+const climbing = (ctx, session, to, now) => [session.motion.wet, session.motion.bank].some((f) => f && climbFrom(f, ctx, session, to, now));
+function climbFrom(f, ctx, session, to, now) {
+  if (now - f.at > CLIMB_MS + lull(session, now) * 1000) return false;
+  const w = ctx.world.get(session.area).world, dx = to.x - f.x, dz = to.z - f.z, far = Math.hypot(dx, dz);
+  if (!climbers.has(w)) climbers.set(w, new ctx.game['app/sim/controller.js'].Controller(w, ctx.game['app/sim/config.js'].MOVE));
+  const early = 500 + lull(session, now) * 1000;   // moves don't come evenly
+  const body = climbers.get(w), back = Math.hypot(session.pos.x - f.x, session.pos.z - f.z), on = (t) => {
+    const L = Math.hypot(t.x - f.x, t.z - f.z) || 1, along = (dx * (t.x - f.x) + dz * (t.z - f.z)) / L, aside = Math.sqrt(Math.max(0, far * far - along * along));
+    if (along / L > (now - f.at + early) / 1000 / (0.35 + Math.max(0, t.y - f.y) * 0.17 + L * 0.04)) return false;   // no faster than the page lifts them
+    return along > -0.05 && along < L + 0.1 && aside < 0.15 && far > back - 0.1 && to.y > Math.min(f.y, t.y) - 0.1 && to.y < Math.max(f.y, t.y) + 0.1;
+  };
+  body.pos = { x: f.x, y: f.y, z: f.z };
+  if (!f.ways) {   // looked for once for each spot in the water
+    f.ways = [];
+    for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, t = body.climbOutTarget(Math.sin(a), Math.cos(a)); if (t) f.ways.push(t); }
+    const t = f.at - f.since >= TRAPPED * 1000 ? body.nearestDryLand() : null;
+    if (t) f.ways.push(t);
+  }
+  if (f.ways.some(on)) return true;
+  if (far < 0.05) return false;
+  for (const [x, z] of [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]]) {   // exactly the way they go. Places come rounded: against a wall that can be just too near
+    body.pos.x = f.x + x; body.pos.z = f.z + z;
+    const t = body.climbOutTarget(dx / far, dz / far);
+    if (t && on(t)) return true;
+  }
+  return false;
+}
+
+function judge(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
   if (session.eyes && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35)
@@ -238,7 +295,7 @@ const rising = new WeakMap();     // ctx -> Map: character id -> { wakes, until,
 const ALIVE_MS = 5000;             // a page answers every 2 seconds (ws.mjs): heard from this lately, somebody is there
 /** why nobody else can come in with the account that `s` plays: { code, message, playing }. playing: that page still answers, so it's no lost connection (L118) */
 export function inUse(s) {
-  const name = s.character?.name || 'A character of this account', playing = Date.now() - (s.aliveAt ?? 0) < ALIVE_MS;
+  const name = s.character?.name || 'A character of this account', playing = Date.now() - (s.lineAt ?? 0) < ALIVE_MS;
   return { code: 'in_use', playing, message: playing ? `${name} is being played right now, in another window or on another device. Log out there first.`
     : `${name}'s connection was cut a moment ago, and the server keeps the place for half a minute. Try again then.` };
 }

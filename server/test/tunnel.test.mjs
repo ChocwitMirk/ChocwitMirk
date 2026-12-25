@@ -101,7 +101,7 @@ test('a second window is told that somebody plays, and a lost line that the serv
   const second = async () => { const p = await w.from('198.51.100.9').line(); p.ws.send(JSON.stringify({ t: 'enter', token: w.token, characterId: w.id, protocol: 1, gameVersion: version })); return p; };
   let no = await (await second()).until('refuse');
   assert.deepEqual([no.code, no.playing], ['in_use', true]); assert.match(no.message, /^Anna is being played right now, in another window or on another device/);
-  const s = w.ctx.players.get(w.id); s.aliveAt -= 6000;      // no answer for 6 seconds
+  const s = w.ctx.players.get(w.id); s.lineAt -= 6000;      // no answer for 6 seconds
   no = await (await second()).until('refuse');
   assert.deepEqual([no.code, no.playing], ['in_use', undefined]); assert.match(no.message, /^Anna's connection was cut a moment ago/);
   assert.equal(w.ctx.players.get(w.id), s, 'and Anna still stands there');

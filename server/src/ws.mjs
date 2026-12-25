@@ -44,7 +44,8 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
   function connect(ws, ip, home, page) {
     const session = {
       id: nextId++, ws, ip, home, page, account: null, character: null, area: null, pos: null,
-      aliveAt: Date.now(), dropped: false,   // the last sign of life, also from the browser by itself; and whether the line was lost instead of closed (L118)
+      lineAt: Date.now(),   // the last sign of life: a message, or the browser's own answer to a ping (M17)
+      dropped: false,   // the line was lost instead of closed (L118)
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
@@ -89,7 +90,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     sessions.add(session);
     ws.on('close', (code) => { if (!ended && code === 1006) session.dropped = true; end(); });   // 1006: nobody said goodbye
     ws.on('pong', (data) => {   // only what was asked, once
-      session.aliveAt = Date.now();
+      session.lineAt = Date.now();
       const at = data.toString('latin1');
       if (session.line?.waiting.has(at)) { ctx.pace.heard(session, performance.now() - Number(at.slice(1)), at); return; }
       if (!asked.delete(at)) return;
@@ -100,7 +101,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     ws.on('message', (data, binary) => {
       if (ended) return;
       const now = Date.now();
-      lastHeard = session.aliveAt = now;
+      lastHeard = session.lineAt = now;
       // so many a second; what a break in the connection held up comes all at once and is no flood
       const gap = heard(session, now), full = gap > 0.25 ? limits.perSecond * (limits.saved ?? 10) : Math.max(limits.perSecond, left);
       left = Math.min(full, left + gap * limits.perSecond);

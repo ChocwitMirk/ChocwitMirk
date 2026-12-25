@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.503 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.504 — 12/25/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -20850,13 +20850,19 @@ function splitMesh(mesh, size = 64) {
 // a frame. Together draws all things that look the same with one InstancedMesh per material (ViewCull then leaves out the
 // copies you can't see). The thing itself stays where it was, for the grass (grass-clear.js) and for rays, but isn't drawn.
 const shapes = new WeakMap(), looks = new WeakMap();
-/** a number for the shape of a geometry: the same for two boxes of one size */
+/** a number for the shape of a geometry: the same for two boxes of one size. L116: four bytes at a time, and counted in here: with one of every item lying about it took 11 seconds */
 function shapeOf(g) {
   if (shapes.has(g)) return shapes.get(g);
-  let a = 7, b = 11; const eat = (A) => { for (let i = 0; i < A.length; i++) { a = Math.imul(a ^ A[i], 16777619); b = Math.imul(b + A[i], 1540483477) ^ (b >>> 15); } };
-  for (const k of ['position', 'normal', 'uv', 'color', 'aLook', 'aGlow']) if (g.attributes[k]) { const A = g.attributes[k].array; eat(new Uint8Array(A.buffer, A.byteOffset, A.byteLength)); }
-  if (g.index) eat(g.index.array);
-  const id = `${g.attributes.position.count}.${a}.${b}`; shapes.set(g, id); return id;
+  const h = [7, 11];
+  for (const k of ['position', 'normal', 'uv', 'color', 'aLook', 'aGlow']) if (g.attributes[k]) { let A = g.attributes[k].array; if (A.byteOffset % 4 || A.byteLength % 4) { const B = new Uint8Array(Math.ceil(A.byteLength / 4) * 4); B.set(new Uint8Array(A.buffer, A.byteOffset, A.byteLength)); A = B; } eatShape(new Int32Array(A.buffer, A.byteOffset, A.byteLength / 4), h); }
+  if (g.index) eatShape(g.index.array, h);
+  const id = `${g.attributes.position.count}.${h[0]}.${h[1]}`; shapes.set(g, id); return id;
+}
+/** h: two numbers, each with a mix of its own, so what one of them misses the other sees */
+function eatShape(A, h) {
+  let a = h[0], b = h[1];
+  for (let i = 0, n = A.length; i < n; i++) { const w = A[i] | 0; a = Math.imul(a ^ w, 16777619); a ^= a >>> 15; b = Math.imul(b + w | 0, 1540483477) ^ (b >>> 15); }
+  h[0] = a; h[1] = b;
 }
 const lookOf = (m) => { if (!looks.has(m)) looks.set(m, key(m)); return looks.get(m); };
 class Together {
@@ -46700,7 +46706,7 @@ class Build {
     if (this.gHold >= 0) {
       const q = this.aimed();
       if (q !== this.target) { this.gHold = -1; this.status('Demolish cancelled'); }
-      else { this.gHold += dt; this.status('Demolishing ' + BY_K[q.kind].name.toLowerCase() + '… ' + Math.min(100, Math.round(this.gHold / 1.2 * 100)) + '%'); if (this.gHold >= 1.2) { this.gHold = -1; this.demolish(q, 0.5); } }
+      else { this.gHold += dt; this.status('Demolishing ' + BY_K[q.kind].name.toLowerCase() + '… ' + Math.min(100, Math.round(this.gHold / 1.2 * 100)) + '%'); if (this.gHold >= 1.2) { this.gHold = -1; if (this.sure(q, 'Hold ' + this.removeKey())) this.demolish(q, 0.5); } }
     }
     if (this.onPad && this.onPad() !== this.pad) this.render();   // L41: you changed between keyboard and controller
     this.pos = pos;   // v0.7.351: place() lifts you onto a foundation built under you
@@ -46745,10 +46751,11 @@ class Build {
     const q = this.aimed();
     if (!q) { this.toast('Aim at one of your pieces'); return; }
     // freshly placed: pick it straight back up, everything refunded
-    if (q.t && performance.now() / 1000 - q.t < 30) { this.demolish(q, 1, true); return; }
+    if (q.t && performance.now() / 1000 - q.t < 30) { if (this.sure(q, (touchUi() ? 'Tap ' : 'Press ') + this.removeKey())) this.demolish(q, 1, true); return; }
     this.target = q; this.gHold = 0;
   }
-  gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.toast(`Hold ${this.onPad && this.onPad() ? 'X' : touchUi() ? 'Remove' : keyOf(this.bindings(), 'buildDemolish')} to demolish`); } }
+  gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.toast(`Hold ${this.removeKey()} to demolish`); } }
+  removeKey() { return this.onPad && this.onPad() ? 'X' : touchUi() ? 'Remove' : keyOf(this.bindings(), 'buildDemolish'); }
   pieceName(q) { return (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase(); }
   // v0.7.356 (owner: "there needs to be a destroy option for building stuff like on ark where you can destroy the walls or
   // foundations you build and get the materials back"): outside build mode, aim at one of your own pieces close by
@@ -46785,9 +46792,34 @@ class Build {
     if (d.t >= DEMO_HOLD) {
       this.demo = null; this.look = null;
       const fresh = d.q.t && performance.now() / 1000 - d.q.t < 30;
-      this.demolish(d.q, fresh ? 1 : 0.5, fresh);
+      if (this.sure(d.q, 'Hold ' + (this.glyph('talk').replace(/<[^>]+>/g, '') || 'the button'))) this.demolish(d.q, fresh ? 1 : 0.5, fresh);
     }
     return true;
+  }
+  /** M15: everything that comes down when q goes, q itself too. Nothing is changed */
+  fallsWith(q) {
+    const all = this.pieces, gone = new Set([q]);
+    try {
+      for (let last = [q]; last.length;) {
+        const next = all.filter((p) => {
+          if (gone.has(p) || !last.some((r) => Math.hypot(p.x - r.x, p.z - r.z) < 11)) return false;   // a ceiling hangs at most 3 cells out
+          this.pieces = all.filter((o) => Math.abs(o.x - p.x) < 11 && Math.abs(o.z - p.z) < 11);
+          return !this.supported(p, gone);
+        });
+        for (const p of next) gone.add(p);
+        last = next;
+      }
+    } finally { this.pieces = all; }
+    return gone;
+  }
+  /** M15: other pieces would be lost with q: say so the first time, and go ahead when asked again within 10 seconds */
+  sure(q, how) {
+    const n = this.fallsWith(q).size - 1, W = this.warned, now = performance.now(), id = q.id ?? q;
+    this.warned = null;
+    if (!n || (W && W.id === id && n <= W.n && now - W.at < 10000)) return true;
+    this.warned = { id, n, at: now };
+    this.toast(`${n} piece${n > 1 ? 's stand' : ' stands'} on this and will be lost. ${how} again to demolish`);
+    return false;
   }
   demolish(q, k, picked) {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
@@ -48023,7 +48055,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.503';   // v0.7.503: smaller copies of the music and the long sounds
+const VERSION = '0.7.504';   // v0.7.504: a warning before you demolish what holds up other pieces, and a quicker arrival where many things lie
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -50898,9 +50930,11 @@ class Carry {
     return { mesh, body };
   }
   /** L84: things that lie still are drawn together with those that look like them, the way arrows are (lay). Whatever moves, turns or
-   *  hides a thing's mesh needn't know: it's looked at here every frame, and drawn by itself until it lies still again. */
+   *  hides a thing's mesh needn't know: it's looked at here every frame, and drawn by itself until it lies still again.
+   *  L116: when hundreds come to lie at once, a few milliseconds of them a frame. */
   _settle() {
     if (!this.together) return;
+    let till = 0;
     for (const o of this.objs) {
       if (!o.body || o === this.held) continue;
       const g = o.mesh, p = g.position, q = g.quaternion, was = o.lies || (o.lies = [p.x, p.y, p.z, q.x, q.y, q.z, q.w]);
@@ -50908,7 +50942,8 @@ class Carry {
       if (!still) { was[0] = p.x; was[1] = p.y; was[2] = p.z; was[3] = q.x; was[4] = q.y; was[5] = q.z; was[6] = q.w; }
       const rests = still && g.visible && g.parent === this.group && o.body.parent === g;
       if (o.laid) { if (!rests) this.lift(o); continue; }
-      if (!rests || o.alone === o.body) continue;
+      if (!rests || o.alone === o.body || (till && performance.now() > till)) continue;
+      till ||= performance.now() + 8;
       let moves = false; o.body.traverse((m) => { if (m.userData.flame || m.customDepthMaterial || m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) moves = true; });
       if (!moves) this.lay(o, o.body);
       if (o.laid) this.group.add(o.laid.as);      // not drawn, but the grass makes room for it as before
@@ -57691,21 +57726,31 @@ function nextArmour() {
 // L83: what lies there as a plain sack, because its model is still loading or the page is, gets its own look as soon as there is one. Things
 // from your save lay there before the page had read all of itself: a shield then stopped the game from starting, and others stayed sacks.
 const plainThings = new Set(); let plainT = 0; var pageReady;   // var: asked before the page gets to it
+// L116: and when you arrive where hundreds of different things lie, those that would keep you waiting longer than `arriving` are sacks for a moment.
+var arriving = 0; let plainRound = [];
 function groundModel(it, n) {
-  const m = pageReady ? modelNow(it, n) : null;
+  const m = pageReady && !(arriving && performance.now() > arriving) ? modelNow(it, n) : null;
   if (!m) plainThings.add(it.id);
   return m;
 }
-/** twice a second, a few kinds at a time */
-function dressPlainThings(dt) {
-  if (!plainThings.size || (plainT -= dt) > 0) return;
-  plainT = 0.5; let made = 0;
-  for (const id of plainThings) {
-    const list = carry.objs.filter((o) => o.item === id && !o.gone && (!o.laid || o.body));   // laid without a body: an arrow that sticks in the ground. (A sack that lies still is laid too, L84)
-    for (const o of list) { const was = o.mesh; carry.reshape(o); if (o.mesh === was) break; if (o.glow) o.mesh.add(o.glow); if (o === list.at(-1)) { list.length = 0; made++; } }
-    if (!list.length) plainThings.delete(id);
-    if (made > 5) return;
+/** twice a second all kinds that are waiting, the nearest to `at` first, a few milliseconds of them a frame */
+function dressPlainThings(dt, at, ms = 6) {
+  plainT -= dt;
+  if (!plainRound.length) {
+    if (!plainThings.size || plainT > 0) return;
+    plainT = 0.5; plainRound = [...plainThings];
+    if (at && plainRound.length > 1) {
+      const far = new Map(); for (const o of carry.objs) if (plainThings.has(o.item)) far.set(o.item, Math.min(far.get(o.item) ?? Infinity, Math.hypot(o.x - at.x, o.z - at.z)));
+      plainRound.sort((a, b) => (far.get(a) ?? 1e9) - (far.get(b) ?? 1e9));
+    }
   }
+  const till = performance.now() + ms;
+  do {
+    const id = plainRound.shift(); if (!plainThings.has(id)) continue;
+    const list = carry.objs.filter((o) => o.item === id && !o.gone && (!o.laid || o.body));   // laid without a body: an arrow that sticks in the ground. (A sack that lies still is laid too, L84)
+    for (const o of list) { const was = o.mesh; carry.reshape(o); if (o.mesh === was) break; if (o.glow) o.mesh.add(o.glow); if (o === list.at(-1)) list.length = 0; }
+    if (!list.length) plainThings.delete(id);
+  } while (plainRound.length && performance.now() < till);
 }
 function modelNow(it, n) {
   if (!hasArmour(it) || armourLib().made(it.name)) return itemModel(it, n);
@@ -61217,7 +61262,7 @@ function attachWorldSystems(key) {
   build.trees = trees; trees.coverTest = (x, z) => build.covers(x, z);   // v0.7.351
   try { trees.attach(world, areaGroup, key, build.nodes); } catch (e) { console.warn('trees', e); }
   corpses.world = world; corpses.attach(key, world).then(bodyBack).catch((e) => console.warn('corpses', e));
-  carry.attach(world, areaGroup, key);
+  arriving = performance.now() + 400; try { carry.attach(world, areaGroup, key); } finally { arriving = plainT = 0; }   // L116
   if ((build.data[key] || []).length || build.pieces.length) thingsFall();   // L83
   const home = key === RAID_CONFIG.home;
   // The Home Island starts bare: nature, the dock and boat, and a campfire. No grinder (unlocked much later),
@@ -70375,7 +70420,7 @@ function renderFrame(dt) {
   updateMirn(dt);   // v0.7.152
   hair.sync(); beard.sync(); headPieces();   // v0.7.164
   try { updateCallouts(dt); updatePings(); } catch (e) { if (!updatePings.warned) { updatePings.warned = true; console.warn('v0.7.158 social', e); } }
-  M('loot-hunt'); try { dressPlainThings(dt); updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
+  M('loot-hunt'); try { dressPlainThings(dt, ctrl.pos); updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
   M('supply-drops'); try { updateSupply(dt); } catch (e) { if (!updateSupply.warned) { updateSupply.warned = true; console.warn('v0.7.352 supply drops', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
   M('waterfx');
@@ -70446,7 +70491,7 @@ function laneTimer(x, z) {
 
 requestAnimationFrame(frame);
 pageReady = true;
-window.__lab = { viewCull, raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { dressThings: (ms) => { dressPlainThings(1, null, ms); return plainRound.length; }, viewCull, raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344

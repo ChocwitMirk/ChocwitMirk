@@ -10,6 +10,10 @@ import { loadPieces, startServer } from '../../src/main.mjs';
 import { change, classChanged, becomeClass, inventoryOf, sendStats } from '../../src/inventory.mjs';
 import { place } from '../../src/players.mjs';
 import { LIMITS } from '../../src/ws.mjs';
+import { openDb } from '../../src/db/index.mjs';
+import { createWorld } from '../../src/world/index.mjs';
+import { loadGameModules } from '../../shared/game-modules.mjs';
+import { house, spots } from '../months.mjs';
 import { percentile } from './index.mjs';
 
 let ticks = [], cost = {}, kills = 0, server, worst = { ms: 0 }, now = {};
@@ -34,13 +38,23 @@ function timed(pieces) {
   return pieces;
 }
 
-async function start(count) {
+/** houses where new players arrive on the Home Island, for the bots to walk into and round */
+const HOUSES = 8, SHORE = { x: -27, z: -325 };
+async function village(file) {
+  const world = await createWorld({ game: loadGameModules().modules, startArea: 'island', keys: ['island'] }), db = openDb(file), at = spots(world, 'island', SHORE, 6, 16);
+  const owner = db.characters.create({ accountId: db.accounts.create({ name: 'builder', passHash: '-' }).id, name: 'Old builder', vocation: 'knight', level: 8, xp: 0, area: 'island', ...world.spawnPoint('island'), hp: 100, mana: 0, look: {}, data: {} }).id;
+  db.transaction(() => { for (let i = 0; i < HOUSES; i++) for (const data of house(at.next().value, Date.now())) db.worldObjects.create({ area: 'island', kind: 'build', ownerId: owner, data }); });
+  await db.close();
+}
+
+async function start(count, houses) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-bots-'));
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   process.on('SIGTERM', () => process.exit(0));
   process.on('disconnect', () => process.exit(0));
   const { config } = parseConfig(`[server]\nport = 0\nmax_players = ${Math.max(count, 1)}`);
   config.database.file = path.join(dir, 'world.db');
+  if (houses) await village(config.database.file);
   const quiet = createLog({ quiet: true }), log = { ...quiet, warn: (m, e) => console.error('server warning:', m, e ?? ''), error: (m, e) => console.error('server error:', m, e ?? '') };
   server = await startServer({ config, log, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000, webConnectionsPerIp: 3000, apiPer10Seconds: 1e6 } });   // all from one address
   // Logins straight into the database: over the network they are limited to 10 new accounts an hour, and slow on purpose.
@@ -55,7 +69,7 @@ async function start(count) {
 
 // ---------- hunting
 
-const LEVEL = 45, SKILL = 70, AREA = 'rookgaard', APART = 60, ARROW = 2544;
+const LEVEL = 45, SKILL = 70, AREA = 'rookgaard', APART = 60, ARROW = 2544, IDLE_MS = 6000;
 const GEAR = {   // decent things for their level, so they hold out
   knight: ['two handed sword', 'plate armor', 'plate legs', 'steel helmet', 'leather boots'],
   paladin: ['bow', 'plate armor', 'plate legs', 'steel helmet', 'leather boots'],
@@ -63,10 +77,11 @@ const GEAR = {   // decent things for their level, so they hold out
   druid: ['hailstorm rod', 'plate armor', 'leather boots'],
 };
 
-/** hunting places on the Mainland with something to fight, each as far from the others as it gets */
+/** hunting places on the Mainland with something to fight */
+const withPrey = (ctx) => ctx.creatures.get(AREA).slots.filter((s) => !s.inCave && !s.spread && s.alive[0]?.def.experience >= 20 && !ctx.world.inSafeZone(AREA, s.x, s.z));
+/** and each as far from the others as it gets */
 function places(ctx, count) {
-  const C = ctx.creatures.get(AREA), out = [];
-  const free = C.slots.filter((s) => !s.inCave && !s.spread && s.alive[0]?.def.experience >= 20 && !ctx.world.inSafeZone(AREA, s.x, s.z)).map((s) => ({ s, far: Infinity }));
+  const out = [], free = withPrey(ctx).map((s) => ({ s, far: Infinity }));
   let next = free[0];
   while (next && out.length < count) {
     out.push(next.s);
@@ -77,7 +92,8 @@ function places(ctx, count) {
   return out;
 }
 
-/** the bots get a class, a level and gear, and each its own hunting place. They're healed every second, so they keep on hunting. */
+/** the bots get a class, a level and gear, and each its own hunting place. They're healed every second, so they keep on hunting.
+ *  Who has killed nothing for a while is put next to another creature: some places have only one, in a hollow a bot doesn't find its way out of (L116). */
 function hunt() {
   const { ctx } = server, { expForLevel, findItem } = ctx.game['app/game/inventory.js'], all = [...ctx.players.values()], spots = places(ctx, all.length);
   all.forEach((s, i) => {
@@ -97,9 +113,14 @@ function hunt() {
     s.spot = { area: AREA, ...ctx.world.standSpot(AREA, at.x, at.z) };
     place(ctx, s, s.spot);
   });
-  ctx.on('creature:death', () => { kills++; });
+  const last = new Map(all.map((s) => [s, Date.now()]));
+  ctx.on('creature:death', (r, killer) => { kills++; if (last.has(killer)) last.set(killer, Date.now()); });
   ctx.on('player:died', (s) => { setTimeout(() => { if (ctx.players.get(s.character.id) === s) place(ctx, s, s.spot); }, 500); });
   setInterval(() => {
+    for (const [s, t] of last) if (Date.now() - t > IDLE_MS && !s.dead && ctx.players.get(s.character.id) === s) {
+      const free = withPrey(ctx), at = free[Math.floor(Math.random() * free.length)]; last.set(s, Date.now());
+      if (at) { s.spot = { area: AREA, ...ctx.world.standSpot(AREA, at.alive[0].x, at.alive[0].z) }; place(ctx, s, s.spot); }
+    }
     for (const s of ctx.players.values()) {
       const c = s.character, inv = inventoryOf(ctx, s);
       if (s.dead || !s.spot) continue;
@@ -140,5 +161,5 @@ async function measure(seconds) {
 }
 
 process.on('message', async (m) => {
-  try { process.send(m.start ? await start(m.start) : m.hunt || m.town ? await put(m) : await measure(m.measure)); } catch (e) { process.send({ error: e.stack }); }
+  try { process.send(m.start ? await start(m.start, m.village) : m.hunt || m.town ? await put(m) : m.kills ? { kills } : await measure(m.measure)); } catch (e) { process.send({ error: e.stack }); }
 });
