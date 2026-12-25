@@ -491,6 +491,26 @@ the rest to Claude in CM's project.
   - What I expected: only "It starts to rain." when nothing of mine grows here
   - Class, level and place: Knight, level 15, Kyra, single player (v0.7.489)
   - Browser and device: Chromium on Linux, no graphics card
+- **Bug: at a shut door in first person, runes and mana are used up for nothing** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stood in front of a shut wooden door with a creature behind it, in first person, and used Sudden Death runes and a wand
+  - What happened: every rune was used up (3 of 3, and 3 of 3 again on a phone) and the wand's 12 mana was spent. No damage, and no message. The same with a mouse, a controller and by touch
+  - What I expected: what a stone wall does: "Something is in the way. Move until nothing is between you.", and you keep the rune and the mana. In third person the door mostly does that too (one rune of three was lost there)
+  - Class, level and place: Sorcerer, level 120, Home Island, online (v0.7.493). Where it seems to come from is in server/handoff/F74.md
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Bug: a hen that clucks while you pick it up is tiny in your hands** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: in first person, picked up a hen or rooster while "Cluck Cluck" stood above it
+  - What happened: it was about a third of its normal size, floating between two hands that don't touch it, and it stayed that way until I put it down. Picked up while quiet, it has the right size
+  - What I expected: the same size every time
+  - Class, level and place: new character, Home Island, single player, animals from the testing menu (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card; also in an upright window as on a phone
+
+- **Bug: on a phone held upright the fishing hint is cut off** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: took the rod in the hand in an upright window, 390 by 664, with touch
+  - What happened: "Hold Slash to cast · use the rod in your hand slot to put it away" runs off the screen on both sides, and lies over the Heal, Roll and Rune buttons. The buttons still work. While you reel in, the bar covers part of the chat box
+  - What I expected: the hint on two lines, above the buttons
+  - Class, level and place: Hunting Island, online (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card, phone window with touch
 
 - **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
