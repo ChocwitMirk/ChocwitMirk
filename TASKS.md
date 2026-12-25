@@ -443,6 +443,29 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Online, the notes at level 8, 9 and 10 never open** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: reached level 8 as a human by killing a rat, then level 9 and 10 as a Knight
+  - What happened: no "LEVEL 8: CLASSES UNLOCKED", so nothing points you to the Oracle unless you open the Quest Log. The notes that a death costs experience and your backpack from
+    level 10, and that you can be killed asleep outside, never came either. `levelNotices()` is called from `gainExp`, which only single player uses ([H9](server/handoff/H9.md))
+  - What I expected: the same notes as in single player
+  - Class, level and place: Human and Knight, level 8 to 10, Home Island, online (v0.7.489, the code is the same in v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: nothing says that you have to build your way up to the Oracle** · needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: tried to get up the Oracle's hill at level 8 to choose a class, by walking, jumping and with staircases
+  - What happened: too steep, and a second staircase was refused ("Nothing to hold it up"). It seems to need a tower of three floors. The other Oracles are in towns, and the ship there sails from level 10
+  - What I expected: the hill can stay steep, but the Quest Log or the level 8 note could say "Build stairs up to her (B)"
+  - Class, level and place: Human, level 8, Home Island, online (v0.7.489)
+  - Browser and device: as above
+
+- **Feels: the Oracle doesn't say that a new class starts at level 8 with nothing** · needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: changed from a level 10 Knight with 200 gold to a Druid, and back
+  - What happened: she only asked "Do you wish to become a Druid?" Then I was level 8 with an empty bag and no gold. Everything was back when I became a Knight again, but nothing told me it would be.
+    Online, no text says that each class has its own level, skills and things. Single player's first page does, at least for level and skills
+  - What I expected: one sentence before Yes and No, as she has for a human's things
+  - Class, level and place: Knight, level 10, Home Island, online (v0.7.489)
+  - Browser and device: as above
+
 - **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
   - What happened: the raid started anyway. Wanda got "RAID! Frost giants attack Timber's farm!" and "Wave 1 of 3", and a fence was hit, before "Timber left, so the raid is over and the raiders are gone." My report on return said "Outcome: You left"
