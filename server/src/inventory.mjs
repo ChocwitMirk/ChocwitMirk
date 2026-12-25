@@ -350,7 +350,7 @@ function takePack(ctx, session, inv, it) {
     return () => { g.delete(it.gid); for (const put of loose) put(); };
   });
   show();
-  if (wore) say(session, `You put on the ${name}.${left.length ? ` ${things(left.length)} didn't fit and lie on the ground.` : ''}`);
+  if (wore) say(session, `You put on the ${name}.${left.length ? ` ${things(left.length)} didn't fit and lie${left.length === 1 ? 's' : ''} on the ground.` : ''}`);
   else if (left.length) say(session, `${left.length < it.inside.length ? 'You take what fits.' : 'Your backpack is full.'} ${things(left.length)} still in the ${name}.`);
   else say(session, `You empty the ${name} into your own backpack${kept ? ' and take it too' : ''}.`);
 }
