@@ -23359,9 +23359,9 @@ const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', radius: 0.2, tint: 0x5c4a3c, scale: 1.12 },
   'Rabbit':        { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] } },
-  'Poison Spider': { file: 'spider', size: { w: 0.62 }, radius: 0.25, hitY: 0.5, hue: 1.9, walkSpeed: 0.5 },
-  'Giant Spider':  { file: 'spider', size: { w: 4.45 }, radius: 1.95, hitY: 0.45, walkSpeed: 3.2 },   // 135% of the first size
-  'Spider':        { file: 'spider', size: { w: 0.6 }, radius: 0.22, hitY: 0.5, walkSpeed: 0.5 },     // v0.7.273 (Freddy): a giant spider the size of a rat
+  'Poison Spider': { file: 'spider', size: { w: 0.62 }, radius: 0.25, hitY: 0.5, hue: 1.9 },
+  'Giant Spider':  { file: 'spider', size: { w: 4.45 }, radius: 1.95, hitY: 0.45 },   // 135% of the first size
+  'Spider':        { file: 'spider', size: { w: 0.6 }, radius: 0.22, hitY: 0.5 },     // v0.7.273 (Freddy): a giant spider the size of a rat
   'Skeleton':      { file: 'skeleton', size: { h: 1.72 }, radius: 0.32, hitY: 0.6 },
   'Ghoul':         { file: 'ghoul', size: { h: 1.72 }, radius: 0.34, hitY: 0.6 },
   'Goblin':        { file: 'goblin', size: { h: 1.15 }, radius: 0.3, hitY: 0.55 },                                  // Grimblethorn: small, throws stones
@@ -23438,14 +23438,14 @@ const CREATURE_TYPES = {
   'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
-  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
-  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
+  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], standIn: true },
+  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
   'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
-  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], walkSpeed: 0.8, standIn: true },
+  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], standIn: true },
   'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
@@ -23580,13 +23580,22 @@ const biped = (A, knee) => (q, w) => {
 };
 /** one leg's step: at: 1 far forward to -1 far back, going back evenly while it stands; up: how high it is lifted while it swings forward */
 const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? { at: 1 - 2 * u / 0.55, up: 0 } : { at: -cos((u - 0.55) / 0.45 * PI), up: sin((u - 0.55) / 0.45 * PI) }; };
+/** F112: how fast the feet of a model's own walk and run go back along the ground at normal clip speed, in metres a second for a model 1 m high: the clip is played so that they match the ground. Measured for every
+    model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
+const GAIT = {
+  bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
+  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.12, most: 2.2 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
+  cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.83 }, goblin: { walk: 0.8 }, dwarf: { walk: 0.49, run: 1.55 },
+  quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
+  spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
+};
 /** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high; quick: no more rounds a second than this, or running legs only flicker */
 const MOVES = {
   demon: {
     bones: { hips: 'Bone_001', belly: 'Bone_005', chest: 'Bone_004', neck: 'Bone_022', head: 'Bone_021', jaw: 'Bone_038', tail: 'Bone_009', tail2: 'Bone_008', tail3: 'Bone_007',
       collarR: 'Bone_027', armR: 'Bone_026', elbowR: 'Bone_025', handR: 'Bone_024', collarL: 'Bone_032', armL: 'Bone_031', elbowL: 'Bone_030', handL: 'Bone_029',
       hipR: 'Bone_019', kneeR: 'Bone_018', heelR: 'Bone_017', toeR: 'Bone_016', hipL: 'Bone_014', kneeL: 'Bone_013', heelL: 'Bone_012', toeL: 'Bone_011' },
-    pace: 0.95, walk: biped(24, 34),
+    pace: 0.55, quick: 3.4, walk: biped(30, 38),
     still: (t) => ({ chest: [1.5 * sin(t * 1.6), 0, 0], head: [-1.5 * sin(t * 1.6), 5 * sin(t * 0.5), 0], armL: [0, 0, 1.5 * sin(t * 1.6)], armR: [0, 0, -1.5 * sin(t * 1.6)], tail: [0, 8 * sin(t * 0.9), 0], tail2: [0, 10 * sin(t * 0.9 - 0.8), 0] }),
     strikes: (() => {
       const rake = { dur: 0.85, keys: [
@@ -23613,7 +23622,7 @@ const MOVES = {
   stalker: {
     bones: { hips: 'pelvis', belly: 'spine', chest: 'chest', neck: 'neck', head: 'head', armL: 'armL', elbowL: 'foreL', handL: 'handL', armR: 'armR', elbowR: 'foreR', handR: 'handR',
       hipL: 'legL', kneeL: 'shinL', heelL: 'footL', hipR: 'legR', kneeR: 'shinR', heelR: 'footR' },
-    pace: 0.85, walk: biped(24, 26),
+    pace: 0.62, quick: 4.4, walk: biped(24, 26),
     still: (t) => ({ chest: [1.5 * sin(t * 1.4), 0, 0], head: [2 * sin(t * 1.4 + 1), 7 * sin(t * 0.6), 4 * sin(t * 0.37)], elbowL: [2.5 * sin(t * 1.1), 0, 0], elbowR: [2.5 * sin(t * 1.1 + 2), 0, 0] }),
     strikes: (() => {
       const claw = { dur: 0.6, keys: [
@@ -23626,7 +23635,7 @@ const MOVES = {
   },
   hyena: {
     bones: { hips: 'pelvis', chest: 'chest', neck: 'neck', head: 'head', foreL: 'foreL', wristL: 'wristL', pawL: 'pawL', hindL: 'hindL', hockL: 'hockL', footL: 'footL', foreR: 'foreR', wristR: 'wristR', pawR: 'pawR', hindR: 'hindR', hockR: 'hockR', footR: 'footR' },
-    pace: 1.05,
+    pace: 0.76, quick: 5.5,
     walk(q, w) {                         // a trot: the legs across from each other step together
       const o = {}, A = 27;
       for (const [s, ph] of [['L', 0], ['R', PI]]) {
@@ -23682,7 +23691,7 @@ const MOVES = {
   bug: {                                   // lifts its wing cases and its front legs, jaws wide, and nips
     bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05',
       midL: 'joint_27', midR: 'joint_23', hindL: 'joint_19', hindR: 'joint_15', kneeL: 'joint_26', kneeR: 'joint_22', heelL: 'joint_18', heelR: 'joint_14' },
-    pace: 0.5, quick: 7,
+    pace: 0.32, quick: 9,
     walk(q, w) {                           // F103: three legs on the ground, three in the air: front and back of one side with the middle one of the other
       const o = {}, A = 24;
       for (const [k, s] of [['L', 1], ['R', -1]]) for (const [n, m, ph] of [['leg', 'shin', 0], ['mid', 'knee', PI], ['hind', 'heel', 0]]) { const c = step(q + ph + (s > 0 ? 0 : PI)); o[n + k] = [n === 'leg' ? -8 * c.at * w : 0, -s * A * c.at * w, s * 17 * c.up * w]; o[m + k] = [0, 0, s * 13 * c.up * w]; }
@@ -23755,7 +23764,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -27644,17 +27653,17 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.onceT > 0) {
       r.onceT -= dt;
     } else {
-      const hs = Math.max(0.25, (r.height || 1) / 1.7);
+      const hs = Math.max(0.25, (r.height || 1) / 1.7), G = CM.GAIT[T.file] || {}, most = G.most || 3;   // F112: steps that fit the ground
       const simple = !A.run;          // spiders and the rabbit: one cycle, sped up or slowed down
       if (simple) {
         const moving = r.speed > 0.08;
         if (A.idle && !moving) { this._play(r, 'idle', 0.25); A.idle.timeScale = 1; }
         else {
           this._play(r, 'walk', 0.2);
-          A.walk.timeScale = moving ? Math.min(3.5, r.speed / ((T.walkSpeed || 1) * (T.file === 'spider' ? 1 : hs))) : 0;
+          A.walk.timeScale = !moving ? 0 : G.walk ? Math.min(G.most, r.speed / (G.walk * r.height)) : Math.min(3.5, r.speed / hs);
         }
-      } else if (r.speed > 1.9 * hs) { this._play(r, 'run', 0.2); A.run.timeScale = Math.min(1.8, r.speed / (3.8 * hs)); }
-      else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
+      } else if (r.speed > (G.from ? G.from * r.height : 1.9 * hs)) { this._play(r, 'run', 0.2); A.run.timeScale = G.run ? Math.max(0.4, Math.min(most, r.speed / (G.run * r.height))) : Math.min(1.8, r.speed / (3.8 * hs)); }
+      else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = G.walk ? Math.max(0.4, Math.min(most, r.speed / (G.walk * r.height))) : Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
     }
@@ -27678,7 +27687,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
   _animateProc(r, dt) {
     const T = r.type, P = r.parts, w = Math.min(1, r.speed * 1.2), kind = r.procKind, k = T.scale || 1;
-    r.phase += dt * (2 + r.speed * 9 / k);
+    r.phase += dt * (T.proc === 'sheep' ? 1.2 + r.speed * 6.2 : (2 + r.speed * 9 / k) * (kind === 'walk' ? 1.25 : 1));   // F112: sheep paddled, tortoises slid
     let y = 0, rx = 0, rz = Math.sin(r.t * 40) * 0.2 * r.flinch;
     if (kind === 'walk') {                       // a slow plod, the shell rocking a little
       const q = Math.sin(r.phase * 1.2) * 0.55 * w;
@@ -27754,7 +27763,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // the old build's leg swing, bob and tail wag
   _animateRat(r, dt) {
     if (r.procKind) return this._animateProc(r, dt);   // v0.7.307
-    r.phase += dt * (2 + r.speed * 9);
+    r.phase += dt * (r.kind === 'Rat' || r.kind === 'Cave Rat' ? Math.min(32, 2 + r.speed * 9 + 14 * Math.min(1, r.speed * 2)) : 2 + r.speed * 9);   // F112: a rat's short legs scurry
     const q = Math.sin(r.phase * 1.7), w = Math.min(1, r.speed * 1.2), P = r.parts;
     if (P.lL) P.lL.rotation.x = q * w;
     if (P.aR) P.aR.rotation.x = q * w;
