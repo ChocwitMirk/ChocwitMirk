@@ -1,3 +1,14 @@
+## 2026-12-25 11:32 ET · Claude · GCA V1 v1.0.148: shots you can feel
+3: "gameplay shooting and getting shot needs to feel a little more like fornite as far as the feedback you get when shooting someone or getting shot by someone"
+- **Your shots:** a damage number on whoever you hit, counting up while you keep hitting: blue on a shield, white on health, yellow for the head. Hit, shield and headshot each have their own sound and hit marker. A shield that breaks bursts into blue glass with a crack and a broken-shield badge, and a kill has its own knock and chime. In Free Roam too, where third person only marked kills.
+- **Getting shot:** an arc round the crosshair points at who shot you and turns with the view (blue while the shield holds, red when it's your health), the screen edge flashes blue or red, the thump comes from that side, the view tilts, and your shield bar flashes and shatters. Bullets that just miss crack past your ear. A heartbeat and a red edge under 30% health in a match.
+- **Controller vibration** when you shoot, kill and are hit. Settings, Camera, Comfort turns it off.
+- **A little less health:** shields start at 50 instead of 100 in Team Deathmatch, Slayer and Oddball (150 in all, was 200). In Battle Royale, bots land without a shield, like you. The Shields option still goes to 200%.
+- **Bots aim better.** To kill someone who keeps strafing 10 to 35 m away, a Normal bot now needs about 12 to 17 s (before: not within 30 s), Hard about 8 to 10 s, Legendary 4 to 11 s, Easy still close to 30 s. Their first shots go wide, then they find you; several bots on you each aim a little worse; misses fly past into the wall behind.
+- Fixed: a hit that didn't count (Headshots only) still showed a hit marker.
+- Checked headless: rifle, sniper, shotgun and rocket on bots, a person in town, hits from left, right and behind in first and third person, bot fights in Team Deathmatch and Battle Royale. Not tested: how it sounds by ear, a real controller, a phone, a real online match, play by hand.
+- Rollback revision: `8c71518b0cbcfee70460f3a4243f6e83277ecf1a`
+
 ## 2026-12-25 08:57 ET · Claude · Looting Legends v0.7.505, server 0.0.196: riding, waterfalls, steps that fit, and friends who drop out
 - **Riding:** you sit on the animal's back with a leg on each side, move with it, and hop on and off. Asked for by Freddy.
 - **Waterfalls** flow down again. The longer the page was open, the more they looked like ripples (Freddy).
