@@ -1,3 +1,58 @@
+## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.143: twenty-two new animations
+- From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
+- You: crouching and sliding have a pose in third person (before, you walked or ran upright), a real backwards walk, falling the way the shot pushes you, getting up from your face, a proper throw for grenades, a doubled-over stagger, shaking when tased, a cheer when you win a match, looking around when you stand idle with empty hands.
+- People in town, cops and match bots: anyone knocked out climbs back to their feet from how they lay (before, they were standing the next instant), three hit reactions, three falls, women and old people have their own walk, hands move in a chat.
+- Online, friends see you crouch and slide. Until the file has loaded, the old animations play.
+- `games/gca-v1/tools/make-moves.py` and `moves.txt` make the file; add a line to take another clip.
+- Checked headless: hero moves in frame strips, with and without a gun, first person, townspeople and cops getting up, one killed while getting up, a team deathmatch with 7 bots (score pushed to the limit to reach the end screen), and a simulated online player. Not tested: two real machines online, a phone, a real controller, play by hand.
+- Rollback revision: `d1f2cfee1764a9ebcd6f2c6322434fd994e27a8d`
+
+## 2026-12-25 02:54 ET · Claude · Looting Legends v0.7.501, server 0.0.192: new players online get their island
+- **Fixed: a new player online started on an empty sea instead of the Home Island**, if they took a moment over their name. It came with the quicker first visit in v0.7.499 (L107): the map was read before they went in, and the page took that for being there already. Players who came back were not affected.
+- New: `npm run first-visit` in `server/` signs up on a real server with the real page, quickly and slowly, and comes back once. It fails on v0.7.500 and passes now. A small test for the same thing is in `page.test.mjs`.
+- Checked: all 827 server tests pass and all 41 odd saves start in the real page.
+- The server's own code is unchanged. It is 0.0.192 so that the new build has a number of its own.
+- Rollback revision: `3ad1c1c`, which has the bug. v0.7.498 is the last version before it.
+
+## 2026-12-25 · Claude · CM's server: 0.0.191 held back
+- Server 0.0.191 was tested on CM's computer and held back because of the bug with new players. The real server is unchanged at 0.0.190.
+
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.142: houses you can walk into
+3: "make some of the houses on the main city explorable"
+- **24 houses downtown** are open: 19 on the two rows of blocks by the Safe House and 5 in the north. They replace painted-box houses on the same lots and are bigger (10 x 8.8 m), so there is room for rooms.
+- Three kinds: one floor; two floors with stairs, two bedrooms and a bathroom upstairs; and one floor with stairs to a roof terrace. All have a living room and kitchen, and eight colour schemes.
+- The front door swings open when somebody comes near. You can see and shoot through the windows, but not climb through them. The lamps come on round you, and windows glow at night.
+- They are on the map (M) as "House you can explore". They can still be bought, with the same price and save; the sign stands by the front door.
+- The bulldozer and excavator still knock them down, stairs included, and they come back later like other buildings.
+- Match bots find their way in through the door and up the stairs. Every player online gets the same houses.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: walked every room and stair of all 24 with the keys; excavator bucket on one, one brought down with the player upstairs, and its return; bots sent to a player upstairs in four houses; 30 seconds each of Team Deathmatch downtown, Slayer on Nuketown and Battle Royale; day and night. Not tested: a real online match, a phone, a controller, or play by hand.
+- Rollback revision: `3ad1c1c1`
+
+## 2026-12-25 02:50 ET · Claude · GCA V1 v1.0.141: every vehicle drives in every match type
+3: "Make sure players can drive all of the vehicles in all of the match types. Every single match type unless they turn off vehicles in the settings before the game"
+- **Every mode.** You can drive in Team Deathmatch, Slayer, Oddball and Battle Royale. Before this only Battle Royale let you drive, and the 20 match maps had no vehicles at all.
+- **Every map.** The fleet is parked around each match: the neon sports cars, motorbikes, monster trucks, tank, cement mixer, pickups, bulldozer, excavator, forklift, fire truck, city cars, a police car and the police helicopter. Each one gets a clear bay it can drive out of. Office 2 and Backrooms are indoors, so they get the bikes and the forklift. Mine is tight, so the biggest trucks don't fit there.
+- Planes work where there is a runway (Airport and the whole-island Battle Royale). Jet skis, speedboats and surfboards work at the island's shore and are free in a match.
+- **Vehicles option** (On or Off) in the settings of every mode. Off means no vehicles are placed and nothing can be driven.
+- Cars hit the walls of the match maps, drive up their ramps and don't climb furniture. Tank shells stop at walls.
+- Running a rival over counts as your kill in every mode; teammates are safe unless friendly fire is on. Leaving the map in the air or on wheels gets the same "Get back to the fight" countdown as on foot. You drop the ball if you fly.
+- Vehicles are small white squares on the radar. A wrecked one is back in its bay after about 20 seconds, one in the water or off the map after about 6. All of them are gone when the match ends.
+- Online, the host places the vehicles and sends them to everyone, and others see you fly.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: vehicle placement on all 20 maps and the 6 city areas; got into, drove and got out of all 27 ground vehicles; full-speed driving on every match map; the helicopter in all four modes; planes, jet ski, speedboat and surfboard; wrecks and lost cars coming back; the option in every mode at computer and phone size; the end of a match; driving in free roam. Not tested: a real online match, a real phone, a controller, play by hand. Bots don't drive.
+- Rollback revision: `2f681de`
+
+## 2026-12-25 03:00 ET · Claude · GCA V1 v1.0.140: make your own tattoos, and cleaner hairstyles
+3: "clean up the hairstyles a bit and then also let the player customize tattoos like black ops cod emblems where you can make your own and place it on the characters arms or face"
+- **Tattoo maker** (Locker, Tattoos tab). Build a tattoo from more than 120 shapes, letters and numbers, up to 24 layers each. Every layer can be moved, sized, stretched, turned, flipped, copied, mirrored, coloured and made see-through, with undo. Works with a mouse, a keyboard or fingers. Keep up to 6 designs, or start from one of 8 ready-made ones.
+- **Wear it** on the left arm, right arm or face (anywhere on the head), up to 8 at once, with sliders for place, size and turn. The camera turns to show it.
+- Tattoos bend with the arm, hide under sleeves, show on your arms in first person, are saved, and are sent to other players.
+- **Hair.** 16 of the 22 hairstyles are rebuilt to fit the head: bob, long, buzz, bowl, curtains, pompadour, ponytail, bun, afro, coils, puffs, dreads, braids, mohawk, spiky and horseshoe.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Looked at headless in Chrome: every rebuilt hairstyle from three sides, the maker with mouse and keys on a computer and a phone size, saving, tattoos on arms and head, another player's model with tattoos, first person. Not tested: a real online match, a real phone, by hand.
+- Rollback revision: `1bd7846`
+
 ## 2026-12-25 02:25 ET · Freddy and Claude · Looting Legends v0.7.500: chicken farm fixes, and walks for the Hornwing and the Bug
 - Feeding a farm animal uses up one piece of food. A chick's health grows with it. (F102, PR 951)
 - The button says how warm an egg lies and how far along it is, and what would become of it where you put it down. A message says when one goes bad. (F102)
@@ -45,6 +100,7 @@
 - Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
 - Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
+
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
