@@ -17500,8 +17500,19 @@ class ServerNet extends Net {
     el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,4,8,.78);color:#f1e6cc;font:600 18px/1.4 Georgia,serif;text-align:center';
     const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
     box.style.cssText = 'max-width:min(440px,90vw);padding:22px;border-radius:8px;background:#2a2d36;box-shadow:0 0 0 2px #8a6a2f'; p.style.margin = '0 0 16px'; p.textContent = msg;
-    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => location.reload();   // L67: the server was updated
+    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => this._reload(p, b);   // L67: the server was updated
     box.append(p, b); el.append(box); document.body.append(el); b.focus();
+  }
+  /** load the page again. The game comes from the server itself, so while that is still down (stopped for an update) the browser would
+   *  only show its own error page: wait here for it (L102). A page from another address has its own login screen to say so */
+  async _reload(text, button) {
+    if (this.addr.http === location.origin) while (true) {
+      button.disabled = true;
+      if (await this.api('GET', '/api/info').then(() => true, () => false)) break;
+      text.textContent = 'The server isn\'t back yet. Your character is safe. This page goes on by itself as soon as it is.'; button.hidden = true;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    location.reload();
   }
   /** log out: the server saves, then we're back at the character list */
   logout() {
