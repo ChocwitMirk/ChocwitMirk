@@ -8,6 +8,7 @@
 - **On a slow line** a second press no longer drinks two potions, shuts the door again or says that someone else was faster, and clicks in shops no longer get lost. (L108, PR 923)
 - **Friends can come in through a tunnel:** each counts by their own address, and the server window says when `behind_proxy` is missing. (L106, PR 928)
 - The server limits what one address may ask, and a new join password counts at once for everybody. **With a join password set, everybody signs in once more after this update.** (L109, PR 922)
+- Meat keeps Freddy's red drumstick. (F100)
 - Chickens further away cost about a third to draw. (L110, PR 927)
 - A creature right in the middle of a ship's deck walks about too, and two tests that failed by chance are steady. (L103, PR 912)
 - Reports: a mage hunting with a Knight, aboard with the pirates, a chicken farm, and corrected gold numbers. (F71, F96, F101 and F70, PRs 936, 938, 941 and 937)
