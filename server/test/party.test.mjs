@@ -132,3 +132,24 @@ test('the lead passes on when the leader leaves, and nobody is told that when so
   assert.deepEqual([b, c].map(said), Array(2).fill(['Anna left the party. Bertil leads the party now.'])); assert.deepEqual(c.last(), [b.id, 'Bertil,Cecilia']);
   c.got.length = 0; b.party('leave'); assert.deepEqual(said(c), ['Bertil left the party.'], 'nobody left to lead');
 });
+
+test('experience is shared as in Tibia: only close by, and only near each other\'s level', (t) => {
+  const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player);
+  for (const p of [b, c]) { a.party('invite', { id: p.id }); assert.doesNotMatch(p.party('accept'), /share experience/); }
+  const kill = () => { const was = [a, b, c].map((p) => p.xp()); s.rat.dead = s.rat.rewarded = false; s.step(10000); a.do({ t: 'attack', target: { nid: 7 }, kind: 'melee' }); return [a, b, c].map((p, i) => p.xp() - was[i]); };
+  const level = (p, n) => { p.character.level = n; };
+  c.pos.x = 30; assert.deepEqual(kill(), [47, 47, 47], '30 metres away still counts: 140% for three');
+  c.pos.x = 31; b.pos.z = -31; assert.deepEqual(kill(), [100, 0, 0], 'all of it for the one who is there alone');
+  b.pos.z = 0; level(b, 12); level(a, 8); assert.deepEqual(kill(), [60, 60, 0], '8 is two thirds of 12');
+  level(a, 8); level(b, 14); assert.deepEqual(kill(), [100, 0, 0], 'the friend is too strong');
+  level(a, 60); level(b, 1); assert.deepEqual(kill(), [100, 0, 0], 'H6: a level 1 gets nothing from what a level 60 kills');
+});
+
+test('levels: 1 and 2 share, 1 and 60 don\'t, and both read so when one joins', (t) => {
+  const { partyApart, PARTY_NEAR } = game['app/net/party.js'], at = (level, x = 0, area = 'a') => ({ level, area, x, z: 0 });
+  for (const [x, y, ok] of [[1, 1, true], [1, 2, true], [2, 4, true], [1, 4, false], [8, 12, true], [8, 14, false], [20, 30, true], [20, 32, false], [60, 1, false]]) for (const [p, q] of [[x, y], [y, x]]) assert.equal(partyApart(at(p), at(q)), ok ? '' : 'level', `${p} and ${q}`);
+  assert.equal(PARTY_NEAR, 30); assert.equal(partyApart(at(8), at(8, 30.5)), 'far'); assert.equal(partyApart(at(8), at(8, 0, 'b')), 'map');
+  const s = server(t), [a, b] = ['Anna', 'Bertil'].map(s.player); a.character.level = 60; a.party('invite', { id: b.id });
+  a.got.length = 0; assert.match(b.party('accept'), /You and Anna don't share experience/);
+  assert.ok(a.got.some((m) => /You and Bertil don't share experience/.test(m.text)));
+});

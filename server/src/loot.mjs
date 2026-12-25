@@ -57,7 +57,7 @@ function loot(session, msg, ctx) {
   if (away(body, P) - (body.creature.radius || 0.3) > RANGE || Math.abs(body.creature.y - P.y) > 2) throw new Refuse('Go closer to the body.');
   if (ctx.world.get(session.area).world.wallBetween(P, body.creature)) throw new Refuse('Something is in the way. Walk around to the body.');   // CM's rule; the game's own check
   if (!mayTake(ctx, body, session, now)) throw new Refuse(`That belongs to whoever killed it, for ${Math.ceil((body.freeAt - now) / 1000)} more seconds.`);
-  const want = msg.all ? body.items : body.items.filter((l) => l.slot === msg.slot);
+  const want = body.items.filter((l) => (msg.all || l.slot === msg.slot) && !l.gone?.());
   if (!want.length) throw new Refuse('That is gone. Someone else was faster.');
   const inv = inventoryOf(ctx, session);
   const got = change(ctx, [session], () => want.filter((l) => { const fits = inv.give(l.id, l.n); if (fits) l.taken?.(session); return fits; }));   // what doesn't fit stays in the body

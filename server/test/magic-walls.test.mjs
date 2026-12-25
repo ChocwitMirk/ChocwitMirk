@@ -114,6 +114,27 @@ test('walls stop rods, attack spells and runes; open doors, windows and fences d
     }
   });
 
+  await t.test('L86: what a slow line shows you still counts, and no longer than that', async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), unspent = () => p.of('unspent')[0];
+    // you began the strike outside and ran in behind the wall while your hands went forward
+    clear(); const r = bear('wall', 2.6), out = () => { session.pos = Object.assign(P, { x: f.x + 0.5, y: f.y, z: f.z + 4.5 }); };
+    const strike = async (ms) => { ready('wall'); out(); await wait(400); stand(); await wait(ms); p.got.length = 0; p.send({ t: 'cast', spell: 'iceStrike', x: r.x, z: r.z, ...nid(r) }); };
+    await strike(150); await hurt(r, 'the strike');
+    r.hp = 1e6; await strike(900); await refused('a strike begun behind it'); assert.equal(c.mana, 5000);
+    await until('the page may cast again', () => unspent()); assert.equal(unspent().spell, 'iceStrike');
+    // the bear went behind the wall just now: on your screen it is still beside it
+    const beside = () => Object.assign(r, { x: f.x + 0.4, z: f.z + 0.9 }), behind = () => Object.assign(r, { x: f.x, z: f.z + 2.6 });
+    const sd = async (ms) => { hold('sd'); r.hp = 1e6; ready('wall'); session.rtt = 0.4; beside(); await wait(400); behind(); await wait(ms); p.got.length = 0; p.send({ t: 'rune', rune: 'sd', ...nid(r) }); };
+    await sd(200); await hurt(r, 'the rune');
+    await sd(1300); await refused('a rune at one long gone'); assert.equal(left('sd'), 3); await until('the page may use it again', () => unspent()?.rune === 'sd');
+    // a wave meets it where it was seen too, and an open door that was shut a moment ago is open on your screen
+    const d = bear('door', 2.6), by = (secs) => { swing('open'); swing('close'); door.shutAt = Date.now() - secs * 1000; session.rtt = 0.4; };
+    for (const id of ['iceStrike', 'iceWave']) { d.hp = 1e6; stand(); by(0); spell(id, id === 'iceStrike' ? d : null, 'door'); by(0); await hurt(d, `${id} through the door`); }
+    by(1.5); d.hp = 1e6; spell('iceStrike', d, 'door'); await refused('a strike at a door shut for a while');
+    assert.ok(ctx.world.hidden('island', { x: f.x, y: f.y + 1.4, z: f.z }, { x: d.x, y: d.y + 1, z: d.z }), 'the door is as shut as before');
+    session.rtt = 0;
+  });
+
   await t.test('healing goes on behind walls', async () => {
     ready('wall'); p.send({ t: 'cast', spell: 'lightHealing' }); await until('healed', () => c.hp > 100, 10);
   });

@@ -196,21 +196,21 @@ function fallAsleep(ctx, session) {
   const stays = c.hp > 0 && !session.dead && (bed || !safeToSleep(ctx, area, session.pos, c.level));
   const row = stays && (bed || !ctx.stopping) ? { characterId: c.id, area, ...at } : null;
   const left = battleLeft(session);   // they closed the game in a battle
-  const { fell } = session;   // they closed the game before the page told them what dying cost them (L48)
-  c.data.sleep = { at: Date.now(), bed: !!bed, ...(fell?.until > Date.now() && { fell: { by: fell.by, player: fell.player, lost: fell.lost } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!stays && { gone: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
+  const { fell } = session, untold = fell && (session.wakes || fell.until > Date.now());   // they closed the game before the page told them what dying cost them (L48), or their phone slept through it: they haven't moved since (L92)
+  c.data.sleep = { at: Date.now(), bed: !!bed, ...(untold && { fell: { by: fell.by, player: fell.player, lost: fell.lost, away: !(fell.until > Date.now()) } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!stays && { gone: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
   session.puff = !stays && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
 }
 
 /** what someone hears who closed the game while the page still said "You died" */
-export function fellWords(ctx, { by, player, lost }) {
+export function fellWords(ctx, { by, player, lost, away }) {
   const { itemById } = ctx.game['app/game/inventory.js'], items = lost.items || [], pack = items.find((it) => it.pack), inside = items.filter((it) => !it.pack && !it.worn).length, name = (id) => itemById(id)?.name ?? 'thing';
   const who = player || by === 'lava' || /^(an?|the) /i.test(by) ? by : `${/^[aeiou]/i.test(by) ? 'an' : 'a'} ${by.toLowerCase()}`, things = `${inside} thing${inside === 1 ? '' : 's'}`;
   const gone = [...(lost.exp ? [`${lost.exp} experience`] : []), ...(pack ? [`your ${name(pack.id)}${inside ? ` with ${things} in it` : ''}`] : inside ? [`everything you carried (${things})`] : []), ...items.filter((it) => it.worn).map((it) => `your ${name(it.id)}`)];
   const what = gone.length > 1 ? `${gone.slice(0, -1).join(', ')} and ${gone.at(-1)}` : gone[0];
   const one = items.length === (pack ? inside + 1 : 1);
-  return `Just before you left you were killed by ${who}. ${what ? `You lost ${what}.` : 'You lost nothing.'}${items.length ? ` ${lost.washed ? `${one ? 'It' : 'Your things'} washed up on the nearest shore` : `${one ? 'It lies' : 'Your things lie'} on the ground where you fell`}, and anyone can take ${one ? 'it' : 'them'}.` : ''}`;
+  return `${away ? 'While you were away' : 'Just before you left'} you were killed by ${who}. ${what ? `You lost ${what}.` : 'You lost nothing.'}${items.length ? ` ${lost.washed ? `${one ? 'It' : 'Your things'} washed up on the nearest shore` : `${one ? 'It lies' : 'Your things lie'} on the ground where you fell`}, and anyone can take ${one ? 'it' : 'them'}.` : ''}`;
 }
 
 function wakeUp(ctx, session) {
