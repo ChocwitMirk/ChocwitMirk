@@ -103,7 +103,7 @@ test('the page loads what you cannot play without first, and no file under two n
     const url = name === 'three' ? imports.three : imports['three/addons/'] + name.slice('three/addons/'.length);
     assert.ok(page.includes(`<link rel="modulepreload" href="${url}">`), name);
   }
-  assert.match(page, /heroFirst\.then\(\(\) => loadItemArt\(\)\)/);
+  assert.match(page, /heroFirst\.then\(\(\) => \{.*return loadItemArt\(\); \}\)/);
   assert.match(page, /\}\)\.finally\(\(\) => heroCame\(\)\);/, 'also when the character did not load');
 });
 
@@ -121,6 +121,45 @@ test('played from a server, the models leave a connection free for logging in (L
   await end(1, new Response('', { status: 404 })); assert.equal(asked.length, 9);
   await end(2, new Error('gone')); assert.equal(asked.length, 10, 'one that failed makes room too');
   assert.equal(await (await got[0]).text(), 'model'); assert.equal((await got[1]).status, 404); assert.equal((await got[2]).message, 'gone');
+});
+
+test('what you see first comes first, and the page knows how far the character and the maps are (L107)', async () => {
+  const from = page.indexOf("(function () {\n  if (!document.querySelector('meta[name=\"ll-server\"]')) return;"), code = page.slice(from, page.indexOf('</script>', from));
+  const visit = () => {
+    const open = [], asked = [], window = { fetch: (u, init) => { asked.push(u); return new Promise((res, rej) => { open.push({ u, res }); init?.signal?.addEventListener('abort', () => rej(new Error('aborted'))); }); } };
+    vm.runInNewContext(code, { window, document: { querySelector: () => ({}) }, Promise, Response, ReadableStream, AbortController });
+    return { window, asked, answer: async (u, r = new Response('model')) => { open.splice(open.findIndex((o) => o.u === u), 1)[0].res(r); await turn(); } };
+  };
+  const turn = () => new Promise((r) => setTimeout(r, 5)), HERO = 'assets/characters/leafling/leafling.glb', MAP = 'assets/areas/a.cmworld';
+  {
+    const { window, asked, answer } = visit(), get = (u) => { window.fetch(u).catch(() => {}); };
+    let feed; const body = new ReadableStream({ start: (c) => { feed = c; } });
+    window.__loading.hero(); assert.deepEqual(asked, [HERO], 'before the game asks for it');
+    for (const u of ['assets/runes.glb', 'assets/items/loot_token.glb', 'assets/items.glb', 'assets/items2.glb', 'assets/creatures/deer.glb']) get(u);
+    await turn(); assert.deepEqual(asked.slice(1), ['assets/creatures/deer.glb'], 'the item models wait for the character, a creature does not');
+    assert.equal(window.__loading.left(), 4, 'the rune tiles are not counted');
+    assert.deepEqual({ ...window.__loading.must() }, { what: 'hero', part: null });
+    await answer(HERO, new Response(body, { headers: { 'x-full-size': '8', 'content-encoding': 'gzip', 'content-length': '3' } }));
+    const got = window.fetch(HERO, { signal: new AbortController().signal }).then((r) => r.text());
+    feed.enqueue(new TextEncoder().encode('half')); await turn();
+    assert.deepEqual({ ...window.__loading.must() }, { what: 'hero', part: 0.5 }, 'counted as it is unzipped');
+    const map = window.fetch(MAP); await turn();
+    feed.enqueue(new TextEncoder().encode('rest')); feed.close();
+    assert.equal(await got, 'halfrest'); assert.equal(asked.filter((u) => u === HERO).length, 1, 'loaded once');
+    await turn(); assert.equal(window.__loading.must().what, 'map'); assert.equal(asked.includes('assets/items.glb'), false, 'nor while a map is coming');
+    await answer(MAP, new Response('', { status: 404 })); assert.equal((await map).status, 404);
+    assert.deepEqual(asked.slice(3), ['assets/items.glb', 'assets/items2.glb'], 'two at a time, a map that is not there holds nothing up');
+    await answer('assets/items.glb'); assert.equal(asked.at(-1), 'assets/items/loot_token.glb');
+    await answer('assets/items2.glb'); assert.equal(asked.at(-1), 'assets/runes.glb', 'the rune tiles last');
+    get(HERO); await turn(); assert.equal(asked.at(-1), HERO, 'asked for again: loaded again');
+  }
+  {
+    const { window, asked } = visit(), stop = new AbortController();
+    window.__loading.hero(); window.fetch('assets/items.glb').catch(() => {});
+    const got = window.fetch(HERO, { signal: stop.signal }).catch((e) => e.message); stop.abort();
+    assert.equal(await got, 'aborted', 'a character that stops coming in is given up, as before');
+    await turn(); assert.deepEqual(asked, [HERO, 'assets/items.glb'], 'and the others go on');
+  }
 });
 
 test('a connection that drops is made again, also while a map loads or the death screen is up', () => {
