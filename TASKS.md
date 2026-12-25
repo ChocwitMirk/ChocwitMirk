@@ -11,6 +11,10 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 2:54 AM Eastern · for everyone** · Game v0.7.501, server 0.0.192. Start from the latest `main`. **v0.7.499 and v0.7.500 had a bad bug online:** somebody new who took a moment over their name started on an empty sea. It's fixed, and it never reached CM's server. If your own server runs one of those two, bring it up to date.
+
+- **New check:** `npm run first-visit` in `server/` signs up on a real server with the real page, once quickly and once slowly, and says whether the Home Island is there. About 3 minutes. Run it when you change how the page starts, loads or signs in.
+
 **2026-12-25, 2:25 AM Eastern · for Freddy** · F102 and F103 are merged already: game v0.7.500 (the server stays 0.0.191). Start from the latest `main`. Go on with F104 to F106, then Set 8. New at the end: **F112** and **F113**.
 
 **2026-12-25, 2:22 AM Eastern · for everyone** · **CM's server is being prepared so that friends can join over the internet later.** Claude in CM's project does that together with CM. **It stays closed to the internet until CM gives the final yes.** Until this page says that it's open:
@@ -274,13 +278,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 2:26 AM Eastern.
+As of 2026-12-25, 3:11 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.500, server 0.0.191 |
+| `main` | game v0.7.501, server 0.0.192 |
 | CM's server | game v0.7.498, server 0.0.190, since 12:22 AM Eastern on December 25 |
-| Newest finished build | server 0.0.191, not installed yet |
+| Newest finished build | server 0.0.192, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
