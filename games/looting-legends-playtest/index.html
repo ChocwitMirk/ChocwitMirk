@@ -16606,6 +16606,12 @@ class Net {
     return out;
   }
 
+  /** say where we are. Also right before a spell or rune (net/server.js), which would else count from up to 0.1 s ago (L86) */
+  _here() {
+    const c = this.ctx, s = c.heroState();
+    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
+      s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0] });   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+  }
   /** every frame (main.js) */
   update(dt) {
     if (!this.on) return;
@@ -16614,9 +16620,7 @@ class Net {
     this.sendT -= dt;
     if (this.sendT <= 0) {
       this.sendT = 1 / STATE_HZ;
-      const s = c.heroState();
-      this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0] });   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+      this._here();
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -17517,6 +17521,7 @@ class ServerNet extends Net {
         if (m.stay) { clearTimeout(this.byeT); this.byeT = 0; this.closing = false; this.ctx.stay(); }
         break;
       case 'buff': this.ctx.buffed(m); break;
+      case 'unspent': this.ctx.unspent(m); break;   // L86: a spell or rune the server didn't let go
       case 'pet': this._pet(m); break;
       case 'soul': this._soul(m); break;
       case 'field': this.ctx.field(m); break;
@@ -17694,7 +17699,7 @@ class ServerNet extends Net {
   cast(spell, target, at) {
     this.shot = null;                       // what lands from here on is the spell's: the server deals its damage
     if (!this.on) return;
-    const to = this._target(target);
+    const to = this._target(target); this._here();
     this._out({ t: 'cast', spell, ...(to ? { target: to } : {}), ...(at ? { x: r2(at.x), z: r2(at.z) } : {}) });
   }
   /** main.js, every frame: is the shield (or two-hander) up? Sent when it changes */
@@ -17705,8 +17710,8 @@ class ServerNet extends Net {
   /** main.js: a rune of ours goes off. at: where it lands */
   rune(id, target, at) {
     this.shot = null;
-    const to = this._target(target);
-    this.request({ t: 'rune', rune: id, ...(to ? { target: to } : {}), ...(at ? { x: r2(at.x), z: r2(at.z) } : {}) });
+    const to = this._target(target); this._here();
+    this.request({ t: 'rune', rune: id, ...(to ? { target: to } : {}), ...(at ? { x: r2(at.x), z: r2(at.z), ...(Number.isFinite(at.y) && { y: r2(at.y) }) } : {}) });
   }
   /** main.js damageCreature: an arrow, stone or bolt of ours arrived (its damage is the server's to roll). One attack a shot */
   remoteHit(c, dmg) {
@@ -52435,7 +52440,7 @@ function useRune() {
     const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
     yaw = Math.atan2(d.x, d.z);
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(o, d, true), true); return; }
-    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze');   // v0.7.240: players too, in first person
+    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze' || (['area', 'field'].includes(rune.kind) && ((p) => canHitPlayer(p, false))));   // v0.7.240: players too, in first person (L86: a blast goes off at them, as at a creature)
     creature = tr.creature; point = tr.point;
   } else {
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(chestPos(0.9), new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize(), false), false); return; }
@@ -60503,6 +60508,7 @@ if (ONLINE) {
   }; }
   // an ability point for every tenth level: the server has given it, and the game says so (Inventory.tenPoints)
   const tens = (from, to, what) => { const n = Math.floor(to / 10) - Math.floor(from / 10); if (n > 0) inv.onSkillPoint(n, what + ' ' + Math.floor(to / 10) * 10); };
+  net.ctx.unspent = (m) => { if (m.rune) runes.cdA = 0; else if (Object.hasOwn(SPELLS, m.spell)) { delete magic.cd[m.spell]; delete magic.group[SPELLS[m.spell].group]; } };   // it was never cast: no need to wait
   net.ctx.stats = (v, was) => {
     inv.L.exp = v.xp; inv.changed();
     if (!was) return;
