@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.141</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.142</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2612,7 +2612,8 @@ class World {
     };
     const ex = d[0] * maxDist, ez = d[2] * maxDist;
     for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max);
-    for (const r of this.ramps) for (const p of this.rampProxies(r)) test(p.min, p.max);
+    const rx0 = Math.min(o[0], o[0] + ex) - pad, rx1 = Math.max(o[0], o[0] + ex) + pad, rz0 = Math.min(o[2], o[2] + ez) - pad, rz1 = Math.max(o[2], o[2] + ez) + pad;
+    for (const r of this.ramps) if (r.max[0] >= rx0 && r.min[0] <= rx1 && r.max[2] >= rz0 && r.min[2] <= rz1) for (const p of this.rampProxies(r)) test(p.min, p.max);   // v1.0.142: only ramps the ray can reach
     if (this.caves && this.caves.inBox(o[0], o[2], maxDist)) best = Math.min(best, Math.max(0, this.caves.raycast(o[0], o[1], o[2], d[0], d[1], d[2], best) - pad));   // v0.7.106: cave rock
     if (this.arena) { const h = this.arena.ray(o, d, best + pad); if (h < best + pad) best = Math.max(0, Math.min(best, h - pad)); }   // v1.0.134
     return best;
@@ -29710,8 +29711,9 @@ async function attachLibraryObjects(world, group) {
   if (!list || !list.length) return result;
   const holder = new THREE.Group(); holder.name = 'library objects'; holder.userData.surface = true; group.add(holder);
   const byLib = new Map();
-  for (const o of list) { if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
+  for (const o of list) { if (o.gcaOpen) continue; if (!byLib.has(o.lib)) byLib.set(o.lib, []); byLib.get(o.lib).push(o); }
   let boxes = 0;
+  try { if (window.gcaOpenHouses) boxes += window.gcaOpenHouses.build(list, holder); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142: the houses you can walk into
   await Promise.all([...byLib].map(async ([lib, objs]) => {
     let info = null;
     try { info = await libraryInfo(recs.get(lib) || { id: lib }); } catch (e) { console.warn('World Editor model library', lib, e.message); }
@@ -34157,7 +34159,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.141';   // v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
+const VERSION = '1.0.142';   // v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38352,9 +38354,273 @@ async function loadCityOnly() {
     };
   });
 }
+// ===================== v1.0.142: houses you can walk into =====================
+// (owner: "make some of the houses on the main city explorable"): up to MAX of the city's houses, the ones nearest the Safe House first,
+// are built here instead of drawn from the model pack. The pack's houses are painted boxes about 5 x 3.5 m, too small for rooms, so
+// these are 10 x 8.8 m with a front door that swings open, windows you can see and shoot through, and furnished rooms. Three plans:
+// one floor, two floors, and one floor with stairs up to a roof terrace.
+//  · pick() marks the houses on the map file's objects (o.gcaOpen) before the city is built, from the map alone, so every player
+//    online has the same ones. attachLibraryObjects leaves marked houses out and calls build().
+//  · A house is one record in globalThis.gcaPlaced like any other building, so the bulldozer and excavator can knock it down.
+//  · Everything is laid out on the bots' 1.25 m squares (house centres, doors, stairs), so match bots can find their way in.
+const gcaOpenHouses = (() => {
+  const MAX = 24, GRID = 1.25, HW = 5, HD = 4.4, T = .2, F = 2.85, SLAB = .2;       // half width, half depth, wall, floor to floor, ceiling
+  const RAMP = { x0: 1.9, x1: -2.1, x2: -2.45, z0: -4.2, z1: -2.8 };                // stairs along the back wall: foot, top, end of the landing
+  const list = [], cells = new Set(), lights = [];
+  const snap = (v) => Math.round(v / GRID) * GRID;
+
+  // ---------- which houses ----------
+  // how much room other things on the map take up, from their middle
+  const room = (o) => o.vehicle ? 2.6 : /^House/.test(o.name) ? 4.4 : /^Tree/.test(o.name) ? 1.6 : /light$/i.test(o.name) ? .5 : /^(Bench|Bin)/.test(o.name) ? 1 : 8.5;
+  function pick(data) {
+    const L = data && data.meta && data.meta.libraryObjects; if (!L) return 0;
+    const things = L.filter((o) => o.position && !/^(Road|Crossing|Pavement)/i.test(o.name || ''));
+    const home = things.find((o) => o.name === 'Safe House'), hx = home ? home.position[0] : 1812, hz = home ? home.position[2] : -117;
+    const free = (H, o) => things.every((q) => { if (q === o) return true; const r = room(q);
+      return Math.abs(q.position[0] - H.x) > HW + .5 + r || Math.abs(q.position[2] - H.z) > HD + .5 + r; });
+    const all = [];
+    for (const o of things) {
+      if (o.name !== 'House' || o.position[0] < GCA_WEST.xMax || Math.abs(o.position[2] + 370) > 340) continue;   // downtown's grid only: not Peak City, not the Hip Hugger district
+      const yaw = Math.round((o.rotation[1] || 0) / (Math.PI / 2)) & 3; if (yaw & 1) continue;                   // facing a street to the north or south, like all of them today
+      const H = { yaw, x: snap(o.position[0]), z: snap(o.position[2] + (yaw ? 1 : -1)), y: o.position[1] };      // a step back from the street
+      if (free(H, o)) all.push({ o, H, d: Math.hypot(H.x - hx, H.z - hz) });
+    }
+    all.sort((a, b) => a.d - b.d || a.H.x - b.H.x);
+    const took = [];
+    for (const c of all) { if (took.length >= MAX) break; if (took.some((q) => Math.hypot(q.H.x - c.H.x, q.H.z - c.H.z) < 27)) continue; took.push(c); }
+    took.forEach((c, i) => { c.o.gcaOpen = Object.assign(c.H, { plan: i % 3, flip: (i >> 1) % 2 === 1, look: (i * 5) % LOOKS.length }); });
+    return took.length;
+  }
+
+  // ---------- building ----------
+  // wall outside, trim, roof, door, wall inside, sofa, bedding, rug
+  const LOOKS = [
+    [0xf2d38b, 0xffffff, 0xc4552d, 0x2b6cb0, 0xfaf1de, 0x3b82a0, 0xe76f51, 0xb23a48], [0x8ecae6, 0xffffff, 0x35506b, 0xd62828, 0xeef4f7, 0xe07a5f, 0x457b9d, 0xe9c46a],
+    [0xe78f8e, 0xfff4e6, 0x6b3e2e, 0x2a9d8f, 0xfbeae4, 0x588157, 0xf2cc8f, 0x6d597a], [0xa7c957, 0xffffff, 0x7f4f24, 0x9d4edd, 0xf3f6e4, 0xbc6c25, 0x90be6d, 0x386641],
+    [0xcdb4db, 0xffffff, 0x4a4e69, 0xffb703, 0xf6eff9, 0x5e548e, 0xffafcc, 0x4a8fa8], [0xf4a261, 0xfff8ee, 0x7a2e1f, 0x264653, 0xfff1e2, 0x2a9d8f, 0xe9c46a, 0x9c3d2e],
+    [0x74c3b0, 0xffffff, 0xc4552d, 0x5a3a1e, 0xe9f6f2, 0xd1495b, 0x66a182, 0xedae49], [0xe9ecef, 0x343a40, 0x495057, 0xd62828, 0xf4f4f2, 0x343a40, 0x8d99ae, 0x4dabf7]];
+  const WOOD = 0xa9744f, DARK = 0x6b4630, PALE = 0xd9b48a, WHITE = 0xf6f5f2, STEEL = 0xb9c0c7, BLACK = 0x23262b, GREEN = 0x3f8f4a;
+  const NIGHT = new THREE.Color(0x8a6f4e); let mats = null;
+  function materials() {
+    return mats || (mats = {
+      solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide }),
+      glow: new THREE.MeshBasicMaterial({ vertexColors: true }), ceil: new THREE.MeshBasicMaterial({ color: 0xe6e2da }),
+      glass: new THREE.MeshStandardMaterial({ color: 0xbfe3f2, roughness: .1, transparent: true, opacity: .22, depthWrite: false, emissive: 0xffc873, emissiveIntensity: 0 }) });
+  }
+  /** Collects boxes and flat shapes in the house's own space (x right, z out of the front door), turned to face its street. */
+  function maker(H) {
+    const s = H.yaw ? -1 : 1, m = H.flip ? -1 : 1, col = new THREE.Color(), piles = {}, boxes = []; let tx = 0, tz = 0, tr = 0;
+    const put = (u, v) => { for (let k = 0; k < tr; k++) [u, v] = [v, -u]; return [(u + tx) * m * s, (v + tz) * s]; };
+    const pile = (n) => piles[n] || (piles[n] = { p: [], n: [], c: [] });
+    const tri = (P, a, b, c, hex) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1, under = ny / l < -.3; col.set(hex);   // undersides (ceilings) are lit like tops: from below they would take the grass's green
+      for (const q of [a, b, c]) { P.p.push(q[0], q[1], q[2]); if (under) P.n.push(0, 1, 0); else P.n.push(nx / l, ny / l, nz / l); P.c.push(col.r, col.g, col.b); } };
+    const span = (x0, y0, z0, x1, y1, z1) => { const a = put(x0, z0), b = put(x1, z1); return [Math.min(a[0], b[0]), Math.min(y0, y1), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(y0, y1), Math.max(a[1], b[1])]; };
+    const B = {
+      in: 'inner',
+      flat(points, hex, n = B.in) { const q = points.map(([x, y, z]) => { const a = put(x, z); return [a[0], y, a[1]]; }); const [a, b, c] = q; if ((b[2] - a[2]) * (c[0] - a[0]) < (b[0] - a[0]) * (c[2] - a[2])) q.reverse();   // sloping pieces face up
+        for (let i = 2; i < q.length; i++) tri(pile(n), q[0], q[i - 1], q[i], hex); },
+      box(x0, y0, z0, x1, y1, z1, hex, n = B.in) {
+        const [a, b, c, d, e, f] = span(x0, y0, z0, x1, y1, z1), P = pile(n), quad = (p, q, r, t) => { tri(P, p, q, r, hex); tri(P, p, r, t, hex); };
+        quad([a, b, f], [d, b, f], [d, e, f], [a, e, f]); quad([d, b, c], [a, b, c], [a, e, c], [d, e, c]); quad([d, b, f], [d, b, c], [d, e, c], [d, e, f]);
+        quad([a, b, c], [a, b, f], [a, e, f], [a, e, c]); quad([a, e, f], [d, e, f], [d, e, c], [a, e, c]); quad([a, b, c], [d, b, c], [d, b, f], [a, b, f]);
+      },
+      solid(x0, y0, z0, x1, y1, z1) { const q = span(x0, y0, z0, x1, y1, z1); boxes.push(world.addBox(q[0] + H.x, q[1] + H.y, q[2] + H.z, q[3] + H.x, q[4] + H.y, q[5] + H.z, { color: 'none', tag: 'editor' })); },
+      both(...a) { B.box(...a); B.solid(...a.slice(0, 6)); },
+      /** a piece of furniture at (x, z) turned r quarter turns; it is made facing +z */
+      at(x, z, r, fn) { tx = x; tz = z; tr = r; fn(); tx = tz = tr = 0; },
+      spot: (x, y, z) => { const a = put(x, z); return new THREE.Vector3(a[0] + H.x, y + H.y, a[1] + H.z); },
+      span, piles, boxes };
+    return B;
+  }
+  /** A wall along x (or z) at c from a0 to a1, with openings [middle, width, bottom, top]. Colours for its two sides (low side, high side). */
+  function wall(B, along, c, a0, a1, y0, y1, holes, low, high, n, t = T / 2) {
+    const bit = (p, q, r, u) => { if (q - p < .01 || u - r < .01) return;
+      if (along === 'x') { B.box(p, r, c - t, q, u, c, low, n); B.box(p, r, c, q, u, c + t, high, n); B.solid(p, r, c - t, q, u, c + t); }
+      else { B.box(c - t, r, p, c, u, q, low, n); B.box(c, r, p, c + t, u, q, high, n); B.solid(c - t, r, p, c + t, u, q); } };
+    let at = a0; for (const [mid, w, b, h] of holes.slice().sort((p, q) => p[0] - q[0])) { bit(at, mid - w / 2, y0, y1); bit(mid - w / 2, mid + w / 2, y0, y0 + b); bit(mid - w / 2, mid + w / 2, y0 + h, y1); at = mid + w / 2; }
+    bit(at, a1, y0, y1);
+  }
+  /** frame, sill and glass in an outside wall's window; out = which way is outdoors */
+  function pane(B, along, c, out, y0, [mid, w, b, h], trim, drape) {
+    const lo = mid - w / 2, hi = mid + w / 2, put = (p, q, r, u, d0, d1, hex, n) => along === 'x' ? B.box(p, r, c + out * d0, q, u, c + out * d1, hex, n) : B.box(c + out * d0, r, p, c + out * d1, u, q, hex, n);
+    const f = .07; b += y0; h += y0;
+    put(lo - f, hi + f, h, h + f, -.13, .15, trim, 'shell'); put(lo - f, hi + f, b - f, b, -.13, .22, trim, 'shell'); put(lo - f, lo, b, h, -.13, .15, trim, 'shell'); put(hi, hi + f, b, h, -.13, .15, trim, 'shell');
+    put(mid - .025, mid + .025, b, h, -.03, .03, trim, 'shell'); put(lo, hi, b, h, -.01, .01, 0xffffff, 'glass');
+    if (drape) for (const [p, q] of [[lo - .18, lo + .08], [hi - .08, hi + .18]]) put(p, q, b - .25, h + .12, -.2, -.14, drape);
+  }
+
+  // ---------- furniture (each made facing +z, its back at z = 0) ----------
+  const table = (B, w, d, h, hex) => { B.box(-w / 2, h - .06, -d / 2, w / 2, h, d / 2, hex); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(a * (w / 2 - .06) - .035, 0, b * (d / 2 - .06) - .035, a * (w / 2 - .06) + .035, h - .06, b * (d / 2 - .06) + .035, hex); B.solid(-w / 2, 0, -d / 2, w / 2, h, d / 2); };
+  const KIT = {
+    sofa(B, w, hex) { const h = w / 2; B.box(-h, .1, .05, h, .42, .9, hex); B.box(-h, .42, 0, h, .86, .24, hex); B.box(-h, .1, 0, -h + .2, .62, .9, hex); B.box(h - .2, .1, 0, h, .62, .9, hex);
+      const n = w > 1.4 ? 2 : 1, s = (w - .46) / n; for (let i = 0; i < n; i++) B.box(-h + .23 + s * i + .02, .42, .24, -h + .23 + s * (i + 1) - .02, .52, .88, 0xffffff & (hex + 0x101010)); B.solid(-h, 0, 0, h, .5, .9); B.solid(-h, .5, 0, h, .86, .24); },
+    tv(B) { B.both(-.9, 0, 0, .9, .45, .42, DARK); B.box(-.12, .45, .16, .12, .55, .28, BLACK); B.box(-.72, .55, .19, .72, 1.4, .25, BLACK); B.box(-.68, .59, .25, .68, 1.36, .256, 0x3d8bd4, 'glow'); B.box(-.68, .59, .256, .68, .82, .26, 0x4fae5a, 'glow'); B.box(.2, .82, .256, .48, 1.05, .26, 0xf4d35e, 'glow'); },
+    shelf(B, seed) { B.box(-.6, 0, 0, .6, 1.9, .04, DARK); for (const x of [-.6, .56]) B.box(x, 0, 0, x + .04, 1.9, .32, DARK); const C = [0xd1495b, 0x2a6f97, 0xedae49, 0x66a182, 0x5e548e, 0xf4f1de];
+      for (let i = 0; i < 5; i++) { const y = i * .46; B.box(-.6, y, 0, .6, y + .04, .32, DARK); if (i < 4) for (let k = 0; k < 9; k++) { const q = (k * 7 + i * 5 + seed) % 11; if (q > 8) continue; B.box(-.53 + k * .118, y + .04, .05, -.53 + k * .118 + .09, y + .26 + (q % 3) * .05, .26, C[(q + i) % 6]); } } B.solid(-.6, 0, 0, .6, 1.9, .32); },
+    plant(B) { B.both(-.18, 0, -.18, .18, .36, .18, 0xc1683c); for (const [x, y, z, r] of [[0, .75, 0, .26], [-.16, .62, .1, .18], [.17, .64, -.08, .19], [.02, 1.02, .02, .17]]) B.box(x - r, y - r, z - r, x + r, y + r, z + r, GREEN); },
+    lamp(B) { B.box(-.14, 0, -.14, .14, .04, .14, BLACK); B.box(-.02, 0, -.02, .02, 1.45, .02, BLACK); B.box(-.2, 1.42, -.2, .2, 1.72, .2, 0xffe3a6, 'glow'); },
+    bed(B, w, hex) { const h = w / 2; B.box(-h, .08, 0, h, .3, 2.05, DARK); B.box(-h, 0, -.02, h, 1, .08, DARK); B.box(-h + .04, .3, .08, h - .04, .5, 2.02, WHITE); B.box(-h + .02, .34, .75, h - .02, .54, 2.05, hex);
+      for (let i = 0, n = w > 1.2 ? 2 : 1; i < n; i++) { const c = n > 1 ? (i - .5) * w * .48 : 0; B.box(c - .3, .5, .14, c + .3, .62, .56, 0xffffff); } B.solid(-h, 0, 0, h, .5, 2.05); },
+    stand(B) { B.both(-.24, 0, 0, .24, .5, .4, WOOD); B.box(-.1, .5, .1, .1, .56, .3, BLACK); B.box(-.13, .56, .07, .13, .8, .33, 0xffe3a6, 'glow'); },
+    wardrobe(B, hex) { B.both(-.8, 0, 0, .8, 2.1, .58, hex); B.box(-.01, .06, .58, .01, 2.04, .59, BLACK); for (const x of [-.08, .05]) B.box(x, .95, .58, x + .03, 1.2, .62, STEEL); },
+    desk(B, hex) { table(B, 1.3, .6, .75, hex); B.box(-.35, .78, -.22, .35, 1.2, -.18, BLACK); B.box(-.32, .81, -.18, .32, 1.17, -.175, 0x69db7c, 'glow'); B.box(-.05, .75, -.24, .05, .85, -.18, BLACK); B.box(-.25, .75, .02, .25, .77, .18, STEEL); },
+    chair(B, hex) { B.box(-.21, .4, -.21, .21, .46, .21, hex); B.box(-.21, .46, -.21, .21, .92, -.16, hex); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(a * .18 - .02, 0, b * .18 - .02, a * .18 + .02, .4, b * .18 + .02, hex); },
+    counter(B, w, hex) { const h = w / 2; B.box(-h, 0, 0, h, .86, .56, hex); B.box(-h, .86, 0, h, .92, .6, 0x4b4f55); for (let x = -h + .6; x < h - .1; x += .6) B.box(x - .008, .06, .56, x + .008, .82, .566, BLACK); B.solid(-h, 0, 0, h, .92, .6); },
+    cupboards(B, w, hex) { B.box(-w / 2, 1.5, 0, w / 2, 2.15, .34, hex); for (let x = -w / 2 + .6; x < w / 2 - .1; x += .6) B.box(x - .008, 1.53, .34, x + .008, 2.12, .346, BLACK); },
+    stove(B) { B.both(-.3, 0, 0, .3, .93, .6, STEEL); B.box(-.24, .2, .6, .24, .66, .61, BLACK); for (const x of [-.14, .14]) for (const z of [.17, .42]) B.box(x - .09, .93, z - .09, x + .09, .945, z + .09, BLACK); B.box(-.3, .93, 0, .3, 1.08, .05, STEEL); },
+    fridge(B) { B.both(-.38, 0, 0, .38, 1.85, .66, 0xe8ecef); B.box(-.37, 1.2, .66, .37, 1.215, .665, 0x8a929a); B.box(.27, .7, .66, .31, 1.1, .7, STEEL); B.box(.27, 1.3, .66, .31, 1.6, .7, STEEL); B.box(-.2, 1.35, .66, -.02, 1.55, .667, 0xffd43b); },
+    basin(B, hex) { B.both(-.45, 0, 0, .45, .8, .48, hex); B.box(-.47, .8, 0, .47, .87, .5, WHITE); B.box(-.24, .87, .12, .24, .875, .4, 0xcfdde3); B.box(-.02, .87, .03, .02, 1.02, .16, STEEL); B.box(-.4, 1.15, 0, .4, 1.95, .03, 0xcfe8f3); },
+    toilet(B) { B.box(-.2, 0, .18, .2, .38, .66, WHITE); B.box(-.21, .38, .18, .21, .43, .68, 0xffffff); B.box(-.22, .36, 0, .22, .82, .2, WHITE); B.box(-.05, .82, .06, .05, .84, .14, STEEL); B.solid(-.22, 0, 0, .22, .43, .68); },
+    tub(B) { B.box(-.85, 0, 0, .85, .12, .75, WHITE); B.box(-.85, .12, 0, .85, .56, .09, WHITE); B.box(-.85, .12, .66, .85, .56, .75, WHITE); B.box(-.85, .12, .09, -.75, .56, .66, WHITE); B.box(.75, .12, .09, .85, .56, .66, WHITE); B.box(-.75, .12, .09, .75, .4, .66, 0x8fd3ea); B.box(-.72, .56, .33, -.68, .8, .42, STEEL); B.solid(-.85, 0, 0, .85, .56, .75); },
+    picture(B, a, b) { B.box(-.42, 1.35, 0, .42, 1.95, .035, DARK); B.box(-.37, 1.4, .035, .37, 1.9, .04, a); B.box(-.37, 1.4, .04, .37, 1.58, .043, b); B.box(.05, 1.66, .04, .2, 1.8, .043, 0xfff3bf); },
+    light(B) { B.box(-.2, -.07, -.2, .2, 0, .2, 0xfff1cf, 'glow'); } };
+
+  /** the stairs: a ramp to walk on, drawn as steps, with solid steps a little under it */
+  function stairs(B, H, y) {
+    const R = RAMP, n = 13, run = (R.x0 - R.x1) / n, up = F / n, a = B.span(R.x1, 0, R.z0, R.x0, 0, R.z1), b = B.span(R.x2, 0, R.z0, R.x1, 0, R.z1), high = B.span(R.x1, 0, 0, R.x1, 0, 0)[0] > B.span(R.x0, 0, 0, R.x0, 0, 0)[0];
+    H.ramps.push(world.addRamp({ x0: a[0] + H.x, x1: a[3] + H.x, z0: a[2] + H.z, z1: a[5] + H.z, base: H.y + y, rise: F, axis: 'x', dir: high ? 1 : -1, tag: 'house' }));
+    H.ramps.push(world.addRamp({ x0: b[0] + H.x, x1: b[3] + H.x, z0: b[2] + H.z, z1: b[5] + H.z, base: H.y + y + F, rise: 0, axis: 'x', dir: 1, tag: 'house' }));
+    for (let i = 0; i < n; i++) { const x = R.x0 - run * i, t = y + up * (i + 1); B.box(x - run, t - .05, R.z0, x + (i ? .03 : 0), t, R.z1 + .03, WOOD); B.box(x - run, y, R.z0, x, t - .05, R.z1, WHITE);
+      if (up * i > .3) B.solid(x - run, y, R.z0, x, y + up * i - .15, R.z1); }
+    B.box(R.x2, y, R.z0, R.x1, y + F - .05, R.z1, WHITE); B.box(R.x2, y + F - .05, R.z0, R.x1, y + F, R.z1, WOOD); B.solid(R.x2, y, R.z0, R.x1, y + F - .2, R.z1);
+  }
+  /** a floor with the stairwell left open; white underneath, wood on top */
+  function floorOver(B, y, hole, top, n) {
+    const x = HW - T / 2, z = HD - T / 2, R = RAMP, bits = hole ? [[-x, -z, R.x2, z], [R.x2, R.z1, x, z], [1.2, -z, x, R.z1]] : [[-x, -z, x, z]];
+    for (const [a, b, c, d] of bits) { B.box(a, y - SLAB, b, c, y - .05, d, WHITE, n); B.box(a, y - SLAB - .004, b, c, y - SLAB, d, WHITE, 'ceil'); B.box(a, y - .05, b, c, y, d, top, n); B.solid(a, y - SLAB, b, c, y, d); }
+  }
+  function rail(B, y, hex) { const R = RAMP, bar = (x0, z0, x1, z1) => { B.box(x0, y + .9, z0, x1, y + .97, z1, hex); B.solid(x0, y, z0, x1, y + .97, z1); };
+    bar(R.x1 + .1, R.z1, 1.25, R.z1 + .07); bar(1.2, -HD + T / 2, 1.27, R.z1 + .07);
+    for (let x = R.x1 + .1; x < 1.25; x += .25) B.box(x, y, R.z1 + .02, x + .04, y + .9, R.z1 + .05, WHITE); for (let z = -4.2; z < R.z1; z += .25) B.box(1.22, y, z, 1.25, y + .9, z + .04, WHITE); }
+
+  function living(B, L, x, z) {   // sofa, telly and rug; the telly is on the right-hand wall
+    B.box(x - .3, .05, z - 1.3, x + 2.3, .065, z + 1.3, L[7]); B.at(4.88, z, 3, () => KIT.tv(B)); B.at(x - .6, z, 1, () => KIT.sofa(B, 2.1, L[5])); B.at(x + 1.05, z, 1, () => table(B, 1.1, .55, .4, PALE));
+  }
+  function kitchen(B, L, back) {   // along the left wall and the back of the left side
+    B.at(-4.9, -.3, 1, () => { KIT.counter(B, 1.8, L[3]); KIT.cupboards(B, 1.8, L[3]); }); B.at(-4.9, .95, 1, () => KIT.stove(B)); B.at(-4.9, back, 1, () => KIT.fridge(B));
+    B.at(-3.75, 2.95, 0, () => { table(B, 1.2, .8, .76, WOOD); B.box(-.14, .76, -.14, .14, .84, .14, 0xf4f1de); B.box(-.08, .82, -.06, .04, .92, .06, 0xe03131); B.box(0, .82, -.02, .1, .91, .08, 0x82c91e); }); B.at(-3.75, 2.3, 0, () => KIT.chair(B, WOOD)); B.at(-3.75, 3.6, 2, () => KIT.chair(B, WOOD));
+  }
+  const lampAt = (B, H, x, y, z) => { B.at(x, z, 0, () => { const q = y + F - SLAB; B.box(-.2, q - .07, -.2, .2, q, .2, 0xfff1cf, 'glow'); }); H.lamps.push(B.spot(x, y + 2.2, z)); };
+
+  function construct(o) {
+    const H = Object.assign({}, o.gcaOpen, { ramps: [], lamps: [], open: 0 }), L = LOOKS[H.look], [WALL, TRIM, ROOF, DOOR, IN] = L, two = H.plan === 1, deck = H.plan === 2, up = two || deck, top = two ? F * 2 : F;
+    const B = maker(H), W = [.9, 2.15];
+    // ---------- outside walls and windows ----------
+    const x = HW - T / 2, z = HD - T / 2, storey = (y, y1, front, back, left, right) => {
+      wall(B, 'x', z, -HW, HW, y, y1, front, IN, WALL, 'shell'); wall(B, 'x', -z, -HW, HW, y, y1, back, WALL, IN, 'shell');
+      wall(B, 'z', -x, -z + T / 2, z - T / 2, y, y1, left, WALL, IN, 'shell'); wall(B, 'z', x, -z + T / 2, z - T / 2, y, y1, right, IN, WALL, 'shell');
+      for (const [ax, c, out, q] of [['x', z, 1, front], ['x', -z, -1, back], ['z', -x, -1, left], ['z', x, 1, right]]) for (const h of q) if (h[2] > 0) pane(B, ax, c, out, y, h, TRIM, h[1] > 1 ? L[5] : 0); };
+    storey(0, F, [[0, 1.3, 0, 2.2], [-3.2, 1.5, ...W], [3, 2, ...W]], up ? [[3.6, 1.3, ...W]] : [[3, 1.5, ...W], [-3.4, .8, 1.4, 2.15]], [[2.4, 1.4, ...W]], [[up ? -1.9 : 3.3, 1.1, ...W]]);
+    if (two) storey(F, F * 2, [[-2.8, 1.5, ...W], [2.4, 1.8, ...W]], [[-3.6, 1.1, ...W], [3.4, .8, 1.4, 2.15]], [[2, 1.4, ...W]], [[2, 1.4, ...W]]);
+    B.in = 'shell'; B.both(-HW, -.4, -HD, HW, .05, HD, WOOD); B.in = 'inner';   // ground floor: only 5 cm up, so people and bots step in
+    B.box(-HW - .06, -.4, -HD - .06, HW + .06, .03, HD + .06, 0x8d8a84, 'shell'); if (two) for (const k of [-1, 1]) { B.box(-HW - .05, F - .12, k * HD, HW + .05, F + .02, k * (HD + .05), TRIM, 'shell'); B.box(k * HW, F - .12, -HD, k * (HW + .05), F + .02, HD, TRIM, 'shell'); }
+    for (const [a, b] of [[-.79, -.65], [.65, .79]]) B.box(a, 0, z - .14, b, 2.34, z + .16, TRIM, 'shell'); B.box(-.79, 2.2, z - .14, .79, 2.34, z + .16, TRIM, 'shell');
+    B.box(-1, 2.5, HD, 1, 2.62, HD + 1.1, ROOF, 'shell'); B.solid(-1, 2.5, HD, 1, 2.62, HD + 1.1); B.box(-.55, .03, HD + .15, .55, .06, HD + .8, 0x7a5230, 'shell');
+    for (const q of [-1.9, 1.9]) B.box(q - .5, 0, HD + .1, q + .5, .55, HD + .6, GREEN, 'shell');
+    // ---------- floors, stairs, roof ----------
+    if (up) { floorOver(B, F, true, two ? WOOD : 0xb08968, 'shell'); stairs(B, H, 0); rail(B, F, DARK); }
+    if (!deck) {
+      floorOver(B, top, false, WHITE, 'shell');
+      const E = .45, R = 2.1, X = HW + E, Z = HD + E, y = top - .02, edge = [[1, ROOF], [-1, ROOF]];
+      for (const [k, c] of edge) { B.flat([[-X, y, k * Z], [X, y, k * Z], [X, y + R, 0], [-X, y + R, 0]], c, 'shell'); B.flat([[-X, y - .16, k * Z], [X, y - .16, k * Z], [X, y, k * Z], [-X, y, k * Z]], TRIM, 'shell'); B.flat([[-X, y - .16, k * Z], [X, y - .16, k * Z], [X, y - .16, k * HD], [-X, y - .16, k * HD]], TRIM, 'shell'); }
+      for (const k of [-1, 1]) { const q = R * HD / Z; B.flat([[k * HW, y, -HD], [k * HW, y, HD], [k * HW, y + q + .1, 0]], WALL, 'shell'); for (const j of [-1, 1]) B.flat([[k * X, y - .16, j * Z], [k * X, y, j * Z], [k * X, y + R, 0], [k * X, y + R - .16, 0]], TRIM, 'shell'); }
+      B.box(2.6, y + .6, -1.6, 3.3, y + R + .5, -.9, 0x9c5a3c, 'shell'); for (let i = 0; i < 5; i++) B.solid(-X, y + R * i / 5, -Z * (1 - i / 5), X, y + R * (i + 1) / 5 - .02, Z * (1 - i / 5));
+    } else {   // the terrace: a parapet, sun beds, a table under a parasol, a barbecue
+      wall(B, 'x', z, -HW, HW, F, F + 1, [], WALL, WALL, 'shell'); wall(B, 'x', -z, -HW, HW, F, F + 1, [], WALL, WALL, 'shell'); wall(B, 'z', -x, -z + T / 2, z - T / 2, F, F + 1, [], WALL, WALL, 'shell'); wall(B, 'z', x, -z + T / 2, z - T / 2, F, F + 1, [], WALL, WALL, 'shell');
+      for (const k of [-1, 1]) { B.box(-HW - .05, F + 1, k * z - .16, HW + .05, F + 1.07, k * z + .16, TRIM, 'shell'); B.box(k * x - .16, F + 1, -HD, k * x + .16, F + 1.07, HD, TRIM, 'shell'); }
+      const y = F, lift = (px, pz, r, w, d, h, hex) => B.at(px, pz, r, () => B.both(-w / 2, y, -d / 2, w / 2, y + h, d / 2, hex));
+      for (const q of [2.7, 4]) { lift(q, 1.4, 0, .75, 1.8, .34, WHITE); B.box(q - .33, y + .34, .5, q + .33, y + .8, .62, L[5]); B.box(q - .33, y + .34, .62, q + .33, y + .4, 2.25, L[5]); }
+      lift(-2.9, 2.3, 0, 1.2, 1.2, .74, WOOD); B.box(-2.94, y + .74, 2.26, -2.86, y + 2.2, 2.34, STEEL);
+      for (const [i, j, k, l] of [[-1.3, -1.3, 1.3, -1.3], [1.3, -1.3, 1.3, 1.3], [1.3, 1.3, -1.3, 1.3], [-1.3, 1.3, -1.3, -1.3]]) B.flat([[-2.9 + i, y + 2.05, 2.3 + j], [-2.9 + k, y + 2.05, 2.3 + l], [-2.9, y + 2.6, 2.3]], i * j > 0 ? L[7] : WHITE, 'shell');
+      lift(4.3, -3.6, 0, .9, .55, .85, BLACK); B.box(3.9, y + .85, -3.8, 4.7, y + 1.1, -3.4, 0xb02a2a); for (const q of [-4.45, 4.45]) { lift(q, 3.85, 0, .7, .7, .5, 0xc1683c); B.box(q - .4, y + .5, 3.45, q + .4, y + 1.2, 4.25, GREEN); }
+    }
+    // ---------- rooms ----------
+    const door = (c) => [c, 1.2, 0, 2.15];
+    if (up) {
+      wall(B, 'z', -1.875, RAMP.z1, z - T / 2, 0, F - SLAB, [door(1.25)], IN, IN);
+      kitchen(B, L, -2.2); living(B, L, 2.1, 1); B.at(4.6, 3.9, 0, () => KIT.plant(B)); B.at(4.5, -3.85, 0, () => KIT.lamp(B)); B.at(4.85, -3.1, 3, () => KIT.sofa(B, 1.1, L[6]));
+      B.at(-1.775, 3.2, 1, () => KIT.picture(B, 0x74c0fc, 0x40a060)); B.at(-1.76, -1.5, 1, () => KIT.shelf(B, H.look));
+      lampAt(B, H, 1.4, 0, .8); lampAt(B, H, -3.3, 0, .6);
+    } else {
+      wall(B, 'x', -.625, -x + T / 2, x - T / 2, 0, F - SLAB, [door(1.25), door(-2.5)], IN, IN); wall(B, 'z', -1.875, -z + T / 2, -.725, 0, F - SLAB, [], IN, IN); wall(B, 'z', -1.875, 3.1, z - T / 2, 0, F - SLAB, [], IN, IN);
+      B.at(-4.9, .3, 1, () => { KIT.counter(B, 1.5, L[3]); KIT.cupboards(B, 1.5, L[3]); }); B.at(-4.9, 1.36, 1, () => KIT.stove(B)); B.at(-3.7, -.52, 0, () => KIT.fridge(B));
+      B.at(-3.75, 2.95, 0, () => { table(B, 1.2, .8, .76, WOOD); B.box(-.14, .76, -.14, .14, .86, .14, 0xf4f1de); }); for (const q of [2.3, 3.6]) B.at(-3.75, q, q > 3 ? 2 : 0, () => KIT.chair(B, WOOD));
+      living(B, L, 2.5, 1.9); B.at(4.6, -.2, 0, () => KIT.plant(B)); B.at(-.4, -.52, 0, () => KIT.shelf(B, H.look)); B.at(3, -.52, 0, () => KIT.picture(B, 0xffa94d, 0x5c7cfa));
+      B.at(3.1, -4.2, 0, () => KIT.bed(B, 1.7, L[6])); for (const q of [1.95, 4.25]) B.at(q, -4.2, 0, () => KIT.stand(B)); B.at(-1.77, -2.9, 1, () => KIT.wardrobe(B, PALE));
+      B.box(-4.8, .05, -4.2, -1.98, .062, -.73, 0xd5e3e8); B.at(-3.9, -4.2, 0, () => KIT.tub(B)); B.at(-4.9, -1.35, 1, () => KIT.toilet(B)); B.at(-2.55, -4.2, 0, () => KIT.basin(B, L[3]));
+      lampAt(B, H, 1.2, 0, 1.9); lampAt(B, H, -3.1, 0, 1.4); lampAt(B, H, 1.6, 0, -2.4); lampAt(B, H, -3.3, 0, -2.4);
+    }
+    if (two) {
+      const wy = F * 2 - SLAB;
+      wall(B, 'x', -.5, -x + T / 2, x - T / 2, F, wy, [door(1.25), door(-2.5)], IN, IN); wall(B, 'z', -.625, -.4, z - T / 2, F, wy, [], IN, IN); wall(B, 'z', 1.875, -z + T / 2, -.6, F, wy, [door(-1.25)], IN, IN);
+      const a = B.piles.inner.p.length, a2 = (B.piles.glow || { p: [] }).p.length, a3 = B.boxes.length;
+      // made on the ground floor's height, then moved up a floor
+      B.box(1.9, .05, .6, 4.4, .062, 3.6, L[7]); B.at(4.88, 2, 3, () => KIT.bed(B, 1.7, L[6])); for (const q of [.85, 3.15]) B.at(4.88, q, 3, () => KIT.stand(B)); B.at(.4, 4.2, 2, () => KIT.wardrobe(B, PALE)); B.at(-.51, 2.2, 1, () => KIT.picture(B, 0xf783ac, 0x7950f2));
+      B.at(-4.88, 3.55, 1, () => KIT.bed(B, .95, L[5])); B.at(-4.55, 1.1, 1, () => KIT.desk(B, WOOD)); B.at(-3.9, 1.1, 3, () => KIT.chair(B, WOOD)); B.at(-.74, 2.9, 3, () => KIT.shelf(B, H.look + 3)); B.box(-3.6, .05, .9, -1.6, .062, 2.8, L[7]);
+      B.box(1.98, .05, -4.2, 4.8, .062, -.61, 0xd5e3e8); B.at(3.9, -4.2, 0, () => KIT.tub(B)); B.at(4.88, -2.2, 3, () => KIT.toilet(B)); B.at(4.88, -1.15, 3, () => KIT.basin(B, L[3])); B.at(-4.6, -1.2, 0, () => KIT.plant(B)); B.at(-4.88, -2.4, 1, () => KIT.picture(B, 0x63e6be, 0x2b8a3e));
+      for (const [n, from] of [['inner', a], ['glow', a2]]) { const p = B.piles[n].p; for (let i = from + 1; i < p.length; i += 3) p[i] += F - .05; }
+      for (const b of B.boxes.slice(a3)) { b.min[1] += F - .05; b.max[1] += F - .05; }
+      lampAt(B, H, 2.2, F, 1.9); lampAt(B, H, -2.8, F, 1.9); lampAt(B, H, -1.2, F, -1.4); lampAt(B, H, 3.4, F, -2.4);
+    }
+    return { H, B, DOOR, TRIM };
+  }
+
+  /** called by attachLibraryObjects: builds every marked house; returns how many collision boxes it added */
+  function build(objs, holder) {
+    list.length = 0; cells.clear(); let n = 0; const M = materials();
+    for (const o of objs) {
+      if (!o.gcaOpen) continue;
+      const { H, B, DOOR } = construct(o), g = new THREE.Group(); g.name = 'open house'; g.matrixAutoUpdate = false; g.matrix.makeTranslation(H.x, H.y, H.z);
+      const mesh = (k, mat) => { const P = B.piles[k], q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(P.n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(P.c, 3)); const m = new THREE.Mesh(q, mat); m.name = 'open house ' + k; g.add(m); return m; };
+      const shell = mesh('shell', M.solid); shell.castShadow = shell.receiveShadow = true;
+      H.inner = mesh('inner', M.solid); H.inner.receiveShadow = true; H.glow = mesh('glow', M.glow); H.ceil = mesh('ceil', M.ceil); H.glass = mesh('glass', M.glass); H.glass.raycast = () => {};
+      // the front door hangs on its left edge and swings inwards
+      const s = H.yaw ? -1 : 1, m = H.flip ? -1 : 1, piv = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(1.28, 2.13, .06), new THREE.MeshStandardMaterial({ color: DOOR, roughness: .6 })), knob = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, .2), new THREE.MeshStandardMaterial({ color: 0xd4a72c, metalness: .6, roughness: .35 }));
+      piv.position.set(-.64 * s * m, .06, (HD - T / 2) * s); leaf.position.set(.64 * s * m, 1.065, 0); knob.position.set(1.14 * s * m, 1, 0); leaf.castShadow = true; piv.add(leaf, knob); g.add(piv); H.door = piv; H.swing = m; H.hang = s * m;
+      holder.add(g); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(shell);
+      const e = { name: 'House', lib: 'gca-open-house', pos: { x: H.x, y: H.y, z: H.z }, parts: [{ obj: g, base: g.matrix.clone() }], boxes: B.boxes, ramps: H.ramps };
+      (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push(e); H.placed = e; H.group = g;
+      for (let i = Math.round((H.x - HW) / GRID); i <= Math.round((H.x + HW) / GRID); i++) for (let j = Math.round((H.z - HD) / GRID); j <= Math.round((H.z + HD) / GRID); j++) cells.add((i + 40000) * 100000 + j + 40000);
+      o.gcaOpen.front = { x: H.x + 2.9 * s * m, z: H.z + (HD + 1.7) * s, a: H.yaw ? Math.PI : 0 };
+      list.push(H); n += B.boxes.length;
+    }
+    return n;
+  }
+
+  // ---------- every frame: doors, lights, and leaving out rooms too far away to see ----------
+  function tick(dt) {
+    if (!list.length) return;
+    const P = ctrl.pos, C = camera.position, night = gcaNightLights.nightK(); let near = null, nd = 14;
+    materials().glass.emissiveIntensity = .55 * night; materials().glass.opacity = .22 + .2 * night; materials().ceil.color.setHex(0xe6e2da).lerp(NIGHT, night);
+    for (const H of list) {
+      const d = Math.hypot(H.x - C.x, H.z - C.z), up = !H.placed.down && !H.placed.falling;
+      H.inner.visible = H.glow.visible = H.ceil.visible = d < 75; H.glass.visible = H.door.visible = d < 160;
+      if (d < 12) { const a = H.door.rotation.y, u = H.door.position.x + .64 * H.hang * Math.cos(a), v = H.door.position.z - .64 * H.hang * Math.sin(a); H.door.visible = Math.hypot(H.x + u - C.x, H.z + v - C.z) > .95 || C.y > H.y + 2.6; }   // never a camera full of door
+      if (d > 45) continue;
+      const dx = H.x, dz = H.z + (H.yaw ? -1 : 1) * HD, by = (q) => q && Number.isFinite(q.x) && Math.abs(q.y - H.y) < 2 && Math.hypot(q.x - dx, q.z - dz) < 2.3;
+      const someone = by(P) && !vehicles.driving || cityPedestrians.people.some((q) => !q.dead && by(q)) || others().some(by);
+      H.open += ((someone ? 1 : 0) - H.open) * (1 - Math.exp(-(someone ? 9 : 4) * dt)); H.door.rotation.y = H.open * 1.75 * H.swing;
+      const q = Math.hypot(H.x - P.x, H.z - P.z); if (up && q < nd) { nd = q; near = H; }
+    }
+    if (!lights.length) for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffe2b0, 0, 9, 1.6); l.name = 'gca house light'; scene.add(l); lights.push(l); }
+    const best = near ? near.lamps.map((v) => [Math.hypot(v.x - P.x, (v.y - 1.2 - P.y) * 3, v.z - P.z), v]).sort((a, b) => a[0] - b[0]) : [];
+    lights.forEach((l, i) => { if (l.parent !== scene) scene.add(l); const v = best[i]; l.intensity = v ? 6 + 14 * night : 0; if (v) l.position.copy(v[1]); });
+  }
+  // other players and match bots, for the doors
+  function others() { const out = []; try { if (gcaBR.on) for (const t of gcaBR.targets()) out.push(t); } catch (_) {} try { if (net.on) out.push(...net.peersHere()); } catch (_) {} return out; }
+
+  // ---------- match bots ----------
+  /** where a bot stands at (x, z) coming from height y: as everywhere else, and up a flight of stairs */
+  function foot(x, z, y, safe) { const h = safe(x, z, y + .1); if (h !== null) return h; const s = world.surfaceAt(x, z, y + 1); return s.src && (s.src.tag === 'house' && s.src.kind === 'ramp' || s.h - y < .66) ? safe(x, z, y + .5) : null; }
+  const inside = (p) => list.find((H) => !H.placed.down && Math.abs(p.x - H.x) < HW && Math.abs(p.z - H.z) < HD) || null;
+  return { pick, build, tick, foot, inside, cells, list, places: () => list.map((H) => ({ n: 'House you can explore', x: H.x, z: H.z })) };
+})();
+window.gcaOpenHouses = gcaOpenHouses;
 const cityData = await loadCityOnly();
 try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
-try { gcaHipDistrict(cityData); } catch (e) { console.warn('GCA Hip Hugger district:', e); }   // v1.0.112: streets, parking and buildings round the Hip Hugger
+try { gcaHipDistrict(cityData); } catch (e) { console.warn('GCA Hip Hugger district:', e); }
+try { gcaOpenHouses.pick(cityData); } catch (e) { console.warn('GCA open houses:', e); }   // v1.0.142    // v1.0.112: streets, parking and buildings round the Hip Hugger
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 try { gcaShrinkWestIsland(cityData); } catch (e) { console.warn('GCA shrink west island:', e); }   // v1.0.109: trim empty land round the mountain and Peak City
 cityMapStatus.remove();
@@ -49876,12 +50142,14 @@ const gcaHomes=(()=>{
     if(houses&&forWorld===world)return houses;houses=[];forWorld=world;
     const m=world&&(world.rook||world.home)&&(world.rook||world.home).meta,objs=(m&&m.libraryObjects)||[];
     for(const o of objs){if(!/^House\b/i.test(o.name||'')||!o.position)continue;const [x,y,z]=o.position;const key=Math.round(x)+','+Math.round(z);
-      const h=Math.abs(Math.round(x*13.7+z*7.3));houses.push({x,y,z,key,price:2500+(h%39)*250,front:null});}
+      const h=Math.abs(Math.round(x*13.7+z*7.3));houses.push({x,y,z,key,price:2500+(h%39)*250,front:null,open:o.gcaOpen});}
     return houses;
   }
   // the spot out front: walk from the middle toward the nearest road until you're out on the ground
   function front(H){
     if(H.front!==null)return H.front;H.front=false;let best=null;
+    if(H.open&&H.open.front){const p=H.open.front,y=cityPedestrians.safe(p.x,p.z,H.y+1.2);return H.front={x:p.x,z:p.z,a:p.a,y:y===null?H.y:y,road:5};}   // v1.0.142: by the front door, not in the living room
+   
     for(let k=0;k<8;k++){const a=k/8*Math.PI*2;for(let r=3;r<16;r+=.75){const x=H.x+Math.sin(a)*r,z=H.z+Math.cos(a)*r,y=cityPedestrians.safe(x,z,H.y+1.2);
       if(y===null||Math.abs(y-H.y)>.8)continue;let road=99;for(let q=0;q<14;q+=1)if(cityTraffic.roadAt(x+Math.sin(a)*q,z+Math.cos(a)*q)){road=q;break;}
       if(!best||road<best.road)best={x,y,z,a,road};break;}}
@@ -56025,7 +56293,7 @@ const gcaWork=(()=>{
       const a=world._grid.get(i*100003+j),q=a?a.indexOf(b):-1;if(q>=0)a.splice(q,1);}}
   function collapse(e){
     e.falling={t:0};W.demo.list.push(e);W.demo.count++;
-    dropBoxes(e.boxes);
+    dropBoxes(e.boxes);if(e.ramps)world.ramps=world.ramps.filter(r=>!e.ramps.includes(r));   // v1.0.142: and the stairs of a house you can walk into
     const B=e.bb,cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2;e.at={x:cx,y:B.y0,z:cz};
     for(let k=0;k<26;k++)puff(rnd(B.x0,B.x1),B.y0+rnd(0,(B.y1-B.y0)*.7),rnd(B.z0,B.z1),rnd(2.5,5),0xa39d90,rnd(2.5,4));
     for(let k=0;k<18;k++)chunk(rnd(B.x0,B.x1),B.y0+rnd(1,(B.y1-B.y0)),rnd(B.z0,B.z1));
@@ -56043,7 +56311,7 @@ const gcaWork=(()=>{
     im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();g.add(im);
     const mound=new THREE.Mesh(moundGeo,moundMat);mound.scale.set((B.x1-B.x0)*.42,Math.min(2.2,(B.y1-B.y0)*.15),(B.z1-B.z0)*.42);mound.position.set((B.x0+B.x1)/2,B.y0,(B.z0+B.z1)/2);g.add(mound);
     scene.add(g);e.rubble=g;}
-  function restore(e){setPose(e,0,0,0,false);for(const b of e.boxes)if(!world.boxes.includes(b))world.boxes.push(b);world._grid=null;if(e.rubble){e.rubble.children[0].dispose();e.rubble.removeFromParent();e.rubble=null;}e.down=false;e.falling=null;e.hp=e.maxHp;}
+  function restore(e){setPose(e,0,0,0,false);for(const b of e.boxes)if(!world.boxes.includes(b))world.boxes.push(b);if(e.ramps)for(const r of e.ramps)if(!world.ramps.includes(r))world.ramps.push(r);world._grid=null;if(e.rubble){e.rubble.children[0].dispose();e.rubble.removeFromParent();e.rubble=null;}e.down=false;e.falling=null;e.hp=e.maxHp;}
   function demoTick(dt){
     const now=performance.now()/1000;
     for(const e of [...W.demo.list]){
@@ -56811,6 +57079,7 @@ const gcaMap=(()=>{
     for(const s of q(()=>gcaFood.places())||[])add(P(s.n,s.x,s.z,'shop','🌭'));   // v1.0.92
     for(const s of q(()=>gcaSnow.places())||[])add(P(s.n,s.x,s.z,s.cat,s.icon));   // v1.0.94: Glitch Peak
     for(const s of q(()=>window.gca85Places&&gca85Places())||[])add(P(s.n,s.x,s.z,s.cat||'work',s.icon||'●'));   // v1.0.85: sewers, work trucks, the paint shop   // v1.0.81   // v1.0.72
+    for(const s of q(()=>gcaOpenHouses.places())||[])add(P(s.n,s.x,s.z,'place','⌂'));   // v1.0.142
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
@@ -58749,6 +59018,7 @@ function renderFrame(dt) {
   try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
   try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
   try{gcaUnstick.tick(dt);}catch(e){console.warn('GCA unstick:',e);}   // v1.0.86: no cars inside buildings
+  try{gcaOpenHouses.tick(dt);}catch(e){console.warn('GCA open houses:',e);}   // v1.0.142
   try{gcaCitySweep.tick(dt);}catch(e){console.warn('GCA city sweep:',e);}   // v1.0.109: cars off crosswalks, people back on the pavement
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
@@ -59692,7 +59962,7 @@ const gcaBR = (() => {
     if (B && !B.by) { b.goal = { x: B.x, z: B.z }; return; }
     if (B && B.by && S.ents.get(B.by) && foe(b, S.ents.get(B.by)) && !(seen && near[0] && near[0][0] < 12)) { b.goal = { x: B.x, z: B.z }; if (B.by !== (seen && seen.pid)) return; }
     if (b.prey) { const q = b.prey, d = Math.hypot(q.x - b.x, q.z - b.z), want = Math.min(W[2] * .5, 18);
-      if (!seen || d > want + 6) b.goal = { x: q.x, z: q.z };
+      if (!seen || d > want + 6) b.goal = { x: q.x, z: q.z, y: q.y };
       else { const a = Math.atan2(b.x - q.x, b.z - q.z) + (b.side = Math.random() < .25 ? -(b.side || 1) : b.side || 1) * rnd(.3, .7), r = b.gun === 'bat' ? .8 : want; b.goal = { x: q.x + Math.sin(a) * r, z: q.z + Math.cos(a) * r }; b.run = d < want * .5; } return; }
     if (isBr() && b.gun === 'glock' || isBr() && Math.random() < .3) { let L = null, bd = 60; for (const l of S.loot) if (!(l.off > 0) && (l.kind !== 'gun' || b.gun === 'glock' && l.id !== 'bat')) { const d = Math.hypot(l.x - b.x, l.z - b.z); if (d < bd) { bd = d; L = l; } } if (L) { b.goal = { x: L.x, z: L.z }; return; } }
     roam(.85);
@@ -59700,26 +59970,29 @@ const gcaBR = (() => {
   // the way round buildings: A* over the ground in steps of 1.25 m. What is walkable is looked up once per match (NAV), at most one
   // search a frame, and a far goal gets the best way so far (the bot looks again when it gets there).
   const CELL = 1.25, NAV = new Map(), DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42]]; let navT = -1;
-  const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000, nodeKey = (i, j, y) => cellKey(i, j) + (gcaArena.on ? Math.round(y / 1.5 + 60) * 1e10 : 0);   // v1.0.134: on a match map each floor of a house has its own squares
+  const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000, nodeKey = (i, j, y) => { const k = cellKey(i, j); return k + (gcaArena.on ? Math.round(y / 1.5 + 60) * 1e10 : gcaOpenHouses.cells.has(k) ? Math.round(y / .4 + 60) * 1e10 : 0); };   // v1.0.134: on a match map each floor of a house has its own squares
   // where a bot can go from height y: on a match map it hops up what a player can jump up, and jumps down
-  const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : safe(x, z, y + .1), can = (to, from) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < .75;
+  const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, safe) : safe(x, z, y + .1), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
+  // v1.0.142: the city's walk-in houses have thin walls, stairs and an upstairs
+  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.6 && inHouse(G.x, G.z);
   const hop = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
   function cell(i, j, y) { const k = nodeKey(i, j, y); let c = NAV.get(k); if (c === undefined) { c = foot(i * CELL, j * CELL, y); NAV.set(k, c); } return c; }
-  function findPath(b, gx, gz) {
+  function findPath(b, G) {
+    const gx = G.x, gz = G.z, floor = y => wrongFloor(G, y) ? 6 : 0;
     const si = Math.round(b.x / CELL), sj = Math.round(b.z / CELL), gi = Math.round(gx / CELL), gj = Math.round(gz / CELL), h = (i, j) => { const a = Math.abs(i - gi), c = Math.abs(j - gj); return Math.max(a, c) + .42 * Math.min(a, c); };
     const seen = new Map(), heap = [], push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; }, pop = () => { const top = heap[0], n = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= n.f) break; heap[i] = heap[c]; i = c; } heap[i] = n; } return top; };
-    const first = { i: si, j: sj, g: 0, y: b.y, from: null }; first.f = h(si, sj); push(first); seen.set(nodeKey(si, sj, b.y), 0); let best = first, bh = first.f, n = 0;
+    const first = { i: si, j: sj, g: 0, y: inHouse(b.x, b.z) ? foot(si * CELL, sj * CELL, b.y) ?? b.y : b.y, from: null }; first.f = h(si, sj) + floor(b.y); push(first); seen.set(nodeKey(si, sj, b.y), 0); let best = first, bh = first.f, n = 0;
     while (heap.length && n++ < 1600) {
       const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
-      for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y); if (y === null || !can(y, q.y)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) }); }
+      for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
     }
-    const out = []; for (let q = best; q && q.from; q = q.from) out.push({ x: q.i * CELL, z: q.j * CELL }); return out.reverse();
+    const out = []; for (let q = best; q && q.from; q = q.from) out.push({ x: q.i * CELL, z: q.j * CELL, y: q.y }); return out.reverse();
   }
   function botMove(b, dt) {
-    b.mv = false; if (!b.goal) return; const G = b.goal, d = Math.hypot(G.x - b.x, G.z - b.z); if (d < .8) return;
-    const step = (a, l) => { const x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l, y = foot(x, z, b.y); return y !== null && can(y, b.y) ? { x, y, z } : null; };
-    b.nodir = Math.max(0, (b.nodir || 0) - dt); b.wait = Math.max(0, (b.wait || 0) - dt); const direct = !b.nodir && d < 9 && [.33, .66, 1].every(k => step(Math.atan2(G.x - b.x, G.z - b.z), d * k)); if (direct) { b.path = null; b.wait = 0; } else if (!b.nodir) b.nodir = .8; b.pathT = (b.pathT || 0) - dt;
-    if (!direct && (!b.path || !b.path.length || b.pathT <= 0 && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) > 3) && navT !== S.t && !b.wait) { navT = S.t; b.wait = rnd(.6, .9); b.path = findPath(b, G.x, G.z); b.pg = { x: G.x, z: G.z }; b.pathT = rnd(.8, 1.4); const e = b.path[b.path.length - 1]; if (!e || Math.hypot(e.x - b.x, e.z - b.z) < 4) { b.goal = null; b.trap = (b.trap || 0) + 1; if (b.trap > 3) { const q = landSpot(b.x, b.z, 30); b.x = q.x; b.z = q.z; b.y = q.y; b.trap = 0; b.path = null; } } else b.trap = 0; }
+    b.mv = false; if (!b.goal) return; const G = b.goal, d = Math.hypot(G.x - b.x, G.z - b.z), off = wrongFloor(G, b.y); if (d < .8 && !off) return;
+    const step = (a, l) => { const x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l, y = foot(x, z, b.y); return y !== null && can(y, b.y, x, z) ? { x, y, z } : null; };
+    b.nodir = Math.max(0, (b.nodir || 0) - dt); b.wait = Math.max(0, (b.wait || 0) - dt); const direct = !b.nodir && !off && d < 9 && [.33, .66, 1].every(k => step(Math.atan2(G.x - b.x, G.z - b.z), d * k)); if (direct) { b.path = null; b.wait = 0; } else if (!b.nodir) b.nodir = .8; b.pathT = (b.pathT || 0) - dt;
+    if (!direct && (!b.path || !b.path.length || b.pathT <= 0 && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) > 3) && navT !== S.t && !b.wait) { navT = S.t; b.wait = rnd(.6, .9); b.path = findPath(b, G); b.pg = { x: G.x, z: G.z }; b.pathT = rnd(.8, 1.4); const e = b.path[b.path.length - 1]; if (!e || Math.hypot(e.x - b.x, e.z - b.z) < 4 && !(off && !wrongFloor(G, e.y))) { b.goal = null; b.trap = (b.trap || 0) + 1; if (b.trap > 3) { const q = landSpot(b.x, b.z, 30); b.x = q.x; b.z = q.z; b.y = q.y; b.trap = 0; b.path = null; } } else b.trap = 0; }
     let to = G; if (!direct) { const P = b.path; if (!P || !P.length) return; while (P.length && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .7) P.shift(); if (!P.length) return; to = P[0]; }
     const near = !direct && Math.hypot(to.x - b.x, to.z - b.z) < 2.7;   // the next square of the path is known to be free: go there even when a corner is close
     const sp = S.ball && S.ball.by === b.pid ? 4.1 : b.run ? 4.8 : 2.8, a = Math.atan2(to.x - b.x, to.z - b.z), l = sp * dt, p = step(a, l) || (near ? { x: b.x + Math.sin(a) * l, z: b.z + Math.cos(a) * l, y: cell(Math.round(to.x / CELL), Math.round(to.z / CELL), b.y) ?? b.y } : step(a + .7, l) || step(a - .7, l));
