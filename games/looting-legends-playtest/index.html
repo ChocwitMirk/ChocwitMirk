@@ -10124,7 +10124,9 @@ __M["app/sim/small-models.js"] = (() => {
 // long fractions, and each number is written as the difference to the one before it, which zips to less than half. bigModels() writes
 // the usual .glb file again, so everything after it sees what it always saw. A usual .glb goes through as it is.
 // server/tools/small-models.mjs makes the small files, and turns one back.
-const PARTS = { SCALAR: 1, VEC2: 2, VEC3: 3 };
+// L125: the character too (leafling.glb, made by server/tools/small-character.mjs). Its points and triangles come back in the very order
+// they had, because the outfits, the masks for the leaf and the trousers go by their numbers.
+const PARTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const NORMAL = 1022, UV = 16384;      // steps of a direction's two numbers, steps across a picture
 
 /** a direction from its two numbers: the ball laid out flat as a square */
@@ -10134,25 +10136,103 @@ function direction(a, b, out, at) {
   const l = Math.hypot(x, y, z); out[at] = x / l; out[at + 1] = y / l; out[at + 2] = z / l;
 }
 
+/** numbers sorted by key, the same key in the order they came: at[i] is the place of number i */
+function places(n, key) {
+  const all = new Float64Array(n), at = new Uint32Array(n); for (let i = 0; i < n; i++) all[i] = (key(i) + 0x8000) * 0x100000 + i;
+  all.sort(); for (let i = 0; i < n; i++) at[all[i] % 0x100000] = i;
+  return at;
+}
+
+/** Each point's direction: the middle of the triangles around its place, bigger ones count more. This is how the character's were made. */
+function directions(P, I, n) {
+  const spot = new Map(), at = new Uint32Array(n), sum = [], N = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const k = (P[i * 3] * 0x10000 + P[i * 3 + 1]) * 0x10000 + P[i * 3 + 2]; let s = spot.get(k); if (s === undefined) { spot.set(k, s = sum.length); sum.push(0, 0, 0); } at[i] = s; }
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], v = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2];
+    for (let k = 0; k < 3; k++) { const s = at[I[t + k]]; sum[s] += y * w - z * v; sum[s + 1] += z * u - x * w; sum[s + 2] += x * v - y * u; }
+  }
+  for (let i = 0; i < n; i++) { const s = at[i], l = Math.sqrt(sum[s] ** 2 + sum[s + 1] ** 2 + sum[s + 2] ** 2) || 1; for (let k = 0; k < 3; k++) N[i * 3 + k] = sum[s + k] / l; }
+  return N;
+}
+
+/**
+ * The character's skin. The triangles come one after the other across an open edge of those that are there already, so most of them say
+ * no more than "a new point" or "the next edge", and a new point is guessed from the triangle it leans on: only the difference is sent.
+ */
+function skin(small, read) {
+  const { points: V, triangles: T, from, step, weight } = small, { way, back, turn, place, uv, joint, share, near, part, point, triangle, far, off } = read;
+  const leave = Array.from({ length: V }, () => []), enter = Array.from({ length: V }, () => []), gates = [], I = new Uint32Array(T * 3), lean = new Int32Array(V * 3), side = new Int32Array(T).fill(-1);
+  let n = 0, t = 0;
+  const meet = (a, b, c) => { lean[n * 3] = a; lean[n * 3 + 1] = b; lean[n * 3 + 2] = c; return n++; };
+  const shut = (u, v) => { const l = leave[u], i = l.lastIndexOf(v); if (i < 0) return false; l.splice(i, 1); const e = enter[v]; e.splice(e.lastIndexOf(u), 1); return true; };
+  const edge = (u, v, w) => { if (!shut(v, u)) { leave[u].push(v); enter[v].push(u); gates.push(u, v, w, t); } };
+  while (t < T) {
+    if (!gates.length) {
+      const p = []; for (let c = 0; c < 3; c++) { const d = back(); p.push(d ? n - d : meet(p[0] ?? -1, p[1] ?? p[0] ?? -1, -1)); }
+      I.set(p, t * 3); edge(p[0], p[1], p[2]); edge(p[1], p[2], p[0]); edge(p[2], p[0], p[1]); t++; continue;
+    }
+    const by = gates.pop(), o = gates.pop(), v = gates.pop(), u = gates.pop(); if (!leave[u].includes(v)) continue;
+    const c = way(); if (c === 3) { shut(u, v); continue; }
+    const w = c === 0 ? meet(u, v, o) : c === 1 ? leave[v][leave[v].length - 1] : c === 2 ? enter[u][enter[u].length - 1] : n - back(), r = turn();
+    I[t * 3 + r] = v; I[t * 3 + (r + 1) % 3] = u; I[t * 3 + (r + 2) % 3] = w; side[t] = by;
+    shut(u, v); edge(u, w, v); edge(w, v, u); t++;
+  }
+  // the numbers of each point, still in the order they were met
+  const P = new Int16Array(V * 3), U = new Int32Array(V * 2), J = new Uint8Array(V * 4), W = new Int32Array(V * 4), M = new Uint32Array(V), Q = new Uint32Array(T);
+  const guess = (A, w, k, a, b, c) => a < 0 ? 0 : c < 0 ? Math.round((A[a * w + k] + A[b * w + k]) / 2) : A[a * w + k] + A[b * w + k] - A[c * w + k];
+  const held = (p, j) => { if (p >= 0) for (let k = 0; k < 4; k++) if (J[p * 4 + k] === j && W[p * 4 + k]) return W[p * 4 + k]; return 0; };
+  for (let i = 0; i < V; i++) {
+    const a = lean[i * 3], b = lean[i * 3 + 1], c = lean[i * 3 + 2]; let rest = weight;
+    for (let k = 0; k < 3; k++) P[i * 3 + k] = guess(P, 3, k, a, b, c) + place();
+    for (let k = 0; k < 2; k++) U[i * 2 + k] = guess(U, 2, k, a, b, c) + uv();
+    for (let k = 0; k < 4; k++) J[i * 4 + k] = (a < 0 ? 0 : J[a * 4 + k]) + joint();
+    for (let k = 1; k < 4; k++) { const j = J[i * 4 + k]; rest -= W[i * 4 + k] = Math.round((held(a, j) + held(b, j)) / 2) + share(); }
+    W[i * 4] = rest; M[i] = (a < 0 ? 0 : M[a]) + near();
+  }
+  for (let i = 0; i < T; i++) Q[i] = (side[i] < 0 ? 0 : Q[side[i]]) + part();
+  // and back to the order of the file: points go from one hand to the other, triangles by their last point
+  const at = places(V, (i) => P[i * 3]); for (let i = 0; i < V; i++) at[i] += point();
+  const to = places(T, (i) => Math.max(at[I[i * 3]], at[I[i * 3 + 1]], at[I[i * 3 + 2]])); for (let i = 0; i < T; i++) to[i] += far() * 0x8000 + triangle();
+  const out = { corners: new Uint16Array(T * 3), places: new Float32Array(V * 3), uvs: new Float32Array(V * 2), joints: new Uint8Array(V * 4), weights: new Float32Array(V * 4), near: new Uint32Array(V), part: new Uint32Array(T) }, D = directions(P, I, V);
+  for (let i = 0, d = 0; i < small.off; i++) { d += off(); direction(off(), off(), D, d * 3); }      // points where tiny triangles meet
+  out.directions = new Float32Array(V * 3);
+  for (let i = 0; i < V; i++) {
+    const p = at[i]; out.near[p] = M[i];
+    for (let k = 0; k < 3; k++) { out.places[p * 3 + k] = from[k] + P[i * 3 + k] * step; out.directions[p * 3 + k] = D[i * 3 + k]; }
+    for (let k = 0; k < 2; k++) out.uvs[p * 2 + k] = U[i * 2 + k] / UV;
+    for (let k = 0; k < 4; k++) { out.joints[p * 4 + k] = J[i * 4 + k]; out.weights[p * 4 + k] = W[i * 4 + k] / weight; }
+  }
+  for (let i = 0; i < T; i++) { const p = to[i]; out.part[p] = Q[i]; for (let c = 0; c < 3; c++) out.corners[p * 3 + c] = at[I[i * 3 + c]]; }
+  return out;
+}
+const letters = (a) => { const b = new Uint8Array(a.buffer); let s = ''; for (let i = 0; i < b.length; i += 8190) s += btoa(String.fromCharCode(...b.subarray(i, i + 8190))); return s; };
+
 function bigModels(buf) {
   const head = new DataView(buf); if (buf.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) return buf;
   const long = head.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, long)));
   const small = J.asset.extras && J.asset.extras.small; if (!small) return buf;
-  if (small.v !== 1) throw new Error('small models of a newer kind: ' + small.v);
+  if (small.v !== 1 && small.v !== 2) throw new Error('small models of a newer kind: ' + small.v);
   delete J.asset.extras;
   const body = new Uint8Array(buf, 28 + long), read = {};
   // one row of low bytes and one of high bytes for each kind of number
   for (const [kind, at, n] of small.rows) { let i = 0; read[kind] = () => { const x = body[at + i] | body[at + n + i] << 8; i++; return x & 1 ? -(x + 1) / 2 : x / 2; }; }
   const parts = J.bufferViews.map((v) => body.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));      // the pictures
+  if (small.skin) {
+    const S = skin(small.skin, read), words = { llVertMap: letters(S.near), llTriParent: letters(S.part) };
+    for (const m of J.meshes) for (const o of [m, ...m.primitives]) Object.assign(o.extras, words);
+    for (const a of J.accessors) if (a.extras && a.extras.of) { a.bufferView = parts.push(new Uint8Array(S[a.extras.of].buffer)) - 1; delete a.extras; }
+  }
   for (const a of J.accessors) {
+    if (small.v === 2 && !a.extras) continue;      // as it is
+    if (a.extras.as !== undefined) { a.bufferView = parts.push(parts[J.accessors[a.extras.as].bufferView]) - 1; delete a.extras; continue; }
     const { kind, from, step } = a.extras, n = a.count, w = PARTS[a.type], out = a.componentType === 5126 ? new Float32Array(n * w) : a.componentType === 5125 ? new Uint32Array(n) : new Uint16Array(n), next = read[kind];
     if (kind === 'corner') { let top = 0; for (let i = 0; i < n; i++) { const v = top - next(); out[i] = v; if (v === top) top++; } }
     else {
-      const N = kind === 'normal' ? 2 : w, now = [0, 0, 0];
+      const N = kind === 'normal' ? 2 : w, now = small.v === 2 ? new Int16Array(4) : [0, 0, 0];
       for (let i = 0; i < n; i++) {
         for (let k = 0; k < N; k++) now[k] += next();
         if (kind === 'normal') direction(now[0], now[1], out, i * 3);
-        else for (let k = 0; k < N; k++) out[i * w + k] = kind === 'uv' ? now[k] / UV : from[k] + now[k] * step;
+        else for (let k = 0; k < N; k++) out[i * w + k] = kind === 'uv' ? now[k] / UV : (from ? from[k] : 0) + now[k] * step;
       }
     }
     delete a.extras; a.bufferView = parts.push(new Uint8Array(out.buffer)) - 1;
@@ -10166,7 +10246,7 @@ function bigModels(buf) {
   return all.buffer;
 }
 
-return { get bigModels() { return bigModels; }, NORMAL, UV };
+return { get bigModels() { return bigModels; }, get directions() { return directions; }, get direction() { return direction; }, get places() { return places; }, NORMAL, UV };
 })();
 
 // ===== app/sim/island.js
@@ -13714,7 +13794,7 @@ __M["app/view/character.js"] = (() => {
 const { addCheeks } = __M["app/view/cheeks.js"];   // v0.7.160
 
 const { Rig } = __M["app/view/rig.js"];
-const { gunzipMaybe } = __M["app/sim/gz.js"];
+const { gunzipMaybe } = __M["app/sim/gz.js"], { bigModels } = __M["app/sim/small-models.js"];
 const { MOVE } = __M["app/sim/config.js"];
 const { wrapAngle } = __M["app/sim/controller.js"];
 
@@ -13908,7 +13988,7 @@ class CharacterView {
     if (emb) {
       const bin = atob(emb), u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      buf = await gunzipMaybe(u8.buffer);
+      buf = bigModels(await gunzipMaybe(u8.buffer));
     }
     // v0.7.19: a download that stops sending bytes for 20 s is dropped and tried once more
     const tries = buf ? [] : [url, url + '?retry=1', url + '.wasm'];
@@ -13922,7 +14002,7 @@ class CharacterView {
         if (!r.ok) { clearTimeout(stall); lastErr = new Error(`${u}: HTTP ${r.status}`); continue; }
         const raw = await readWithProgress(r, (e) => { poke(); if (onProgress) onProgress(e); });
         clearTimeout(stall);
-        buf = await gunzipMaybe(raw);
+        buf = bigModels(await gunzipMaybe(raw));   // L125: the character is published small
         const head = new Uint32Array(buf, 0, 1)[0];
         if (head !== 0x46546c67) { lastErr = new Error(`${u}: not a GLB file`); buf = null; continue; }
         break;
