@@ -1,3 +1,33 @@
+## 2026-12-24 23:10 ET · Claude · Rippin' Racin': cruise control lane keeping
+CM: "when driving with cruise control on it should keep you within the lines on both sides of the road, for some reason it only works with oncoming traffic"
+- Cruise control now holds the lane you're in on all 4 lanes (it could slide a lane over before). Tap left/right to change lanes; it settles into the new lane.
+- Edge guard: with cruise on you can't steer over the edge line on either side; holding a direction stops at the outer lane.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8f1b63e1`
+
+## 2026-12-24 23:00 ET · Claude · Rippin' Racin': separate music and sound effects toggles
+CM: "turning off the music shouldnt turn off the sound fx but it does"
+- The ♪ button now turns only the music on/off (remembered). A new 🔊 button next to it turns sound effects on/off.
+- Anyone who had the old ♪ mute on gets music off and sound effects back on.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `cb6a00fd`
+
+## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
+CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
+- Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
+- Highway is now a split highway: all 4 lanes go your way, oncoming traffic drives on its own 4-lane road on the other side of a grass median. Traffic cut to about 5 cars each way.
+- Lane dashes are anchored to the road so they no longer jump around.
+- Roadside trees moved back so their tops no longer cover the outer lane and hide cars.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `6f8e05bc`
+
+## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
+CM: "makle the vent steam look much better"
+- The vents now blow lit, curling steam that swells and thins out as it rises, in all five levels. It parts around the bag. It replaces the white streaks.
+- Checked headless on the website copy. Not tested on a real graphics card or phone.
+- Files: games/plastic-bag/js/core.js, js/levels.js, js/game.js, index.html (version tags so browsers fetch the new files)
+- Rollback revision: `1327f39f`
+
 ## 2026-12-24 22:35 ET · Claude · Rippin' Racin': Spanish family words and real talk
 CM: "there should also be all the family names, etc for the spanish speaking learning job if that isnt one already. I also want it to have common phrases people actually use when they talk not just the classic by the book teachings"
 - New Spanish lesson Family: mom, dad, siblings, kids, grandparents, grandkids, aunts, uncles, cousins, nieces, nephews, spouse, boyfriend/girlfriend, in-laws, step-parents, godparents.
@@ -114,6 +144,11 @@ CM: "if you get mad you can flip the table making everything go flying everywher
 - Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
 - Page and server changed. The server is 0.0.188.
 - Rollback revision: `8a70992`
+## 2026-12-24 22:50 ET · Claude · Simply Tech Service Works v0.24: made-up content removed
+- Removed the sample reviews, gallery, demo account, sample plans and the "Preview" banner. Customers now send booking requests by email.
+- Checked headless on phone and desktop widths. No other part of the website changed.
+- Files: simply-tech-works/
+- Rollback revision: `9debefea`
 
 ## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
 - The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
