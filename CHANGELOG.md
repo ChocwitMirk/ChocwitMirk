@@ -5,6 +5,20 @@
 - Only the page changed. The server stays 0.0.189.
 - Rollback revision: `58fb0c7`
 
+## 2026-12-24 23:10 ET · Claude · Rippin' Racin': cruise control lane keeping
+CM: "when driving with cruise control on it should keep you within the lines on both sides of the road, for some reason it only works with oncoming traffic"
+- Cruise control now holds the lane you're in on all 4 lanes (it could slide a lane over before). Tap left/right to change lanes; it settles into the new lane.
+- Edge guard: with cruise on you can't steer over the edge line on either side; holding a direction stops at the outer lane.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8f1b63e1`
+
+## 2026-12-24 23:00 ET · Claude · Rippin' Racin': separate music and sound effects toggles
+CM: "turning off the music shouldnt turn off the sound fx but it does"
+- The ♪ button now turns only the music on/off (remembered). A new 🔊 button next to it turns sound effects on/off.
+- Anyone who had the old ♪ mute on gets music off and sound effects back on.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `cb6a00fd`
+
 ## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
 CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
 - Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
