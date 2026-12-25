@@ -26611,12 +26611,13 @@ const _fe = new THREE.Euler(), _fq = new THREE.Quaternion();
 // Simulate each limb tip as a gravity-driven particle tethered to its animated joint.
 // v0.7.135 (owner: "the ragdoll physics need to be a little less chaotic... a little slower when falling down / flopping
 // around"): limbs fall at about half speed (RAG_G), lose their swing faster and bend less far from the pose.
-const RAG_G = 5.2, RAG_DAMP = 13, RAG_CONE = 0.45, RAG_VMAX = 2.6;
+const RAG_G = 5.2, RAG_DAMP = 13, RAG_CONE = 0.7, RAG_VMAX = 2.6;
+const RAG_STIFF = /^(spine|pelvis|hips|chest|root|tailstart)/i;   // F105: the trunk stays as it is: bent back, it held the rest up in the air
 function looseJoints(r, dt, ground) {
   if (!r.joints) {
     r.joints = [];
     r.body.traverse(bone => {
-      if (!bone.isBone) return;
+      if (!bone.isBone || RAG_STIFF.test(bone.name) || (onBack(r) && !isLimb(bone)) || !bone.parent?.isBone || (/^Bone_/.test(bone.name) && !isLimb(bone))) return;
       const child = bone.children.find(c => c.isBone && c.position.lengthSq() > 1e-8);
       if (!child) return;
       const tip = child.getWorldPosition(new THREE.Vector3());
@@ -26625,6 +26626,11 @@ function looseJoints(r, dt, ground) {
   }
   const step = Math.min(dt, 1/30);
   if (!step) return;
+  // F105: the limbs go along with the falling body. They used to be left behind in the air, bent up, and stayed that way
+  const now = r.body.updateWorldMatrix(true, false) || r.body.matrixWorld, was = r.jointsAt;
+  if (was) { const went = was.clone().invert().premultiply(now); for (const j of r.joints) j.tip.applyMatrix4(went); }
+  r.jointsAt = (was || new THREE.Matrix4()).copy(now);
+  const G = RAG_G * Math.max(1, (r.height || 1) / 1.5);   // a giant's arm has further to go
   const pivot = new THREE.Vector3(), restTip = new THREE.Vector3(), offset = new THREE.Vector3();
   const local = new THREE.Vector3(), base = new THREE.Vector3(), turn = new THREE.Quaternion();
   for (const j of r.joints) {
@@ -26634,7 +26640,7 @@ function looseJoints(r, dt, ground) {
     const length = restTip.distanceTo(pivot);
     if (length < 0.012) continue;
     const before = tip.clone();
-    velocity.y -= RAG_G*step;
+    velocity.y -= G*step;
     tip.addScaledVector(velocity,step);
     const floor = ground(tip.x,tip.z,r.y+0.35);
     if (floor != null) tip.y = Math.max(tip.y,floor+0.015);
@@ -26648,35 +26654,99 @@ function looseJoints(r, dt, ground) {
     if (angle>RAG_CONE) turn.identity().slerp(new THREE.Quaternion().setFromUnitVectors(base,local),RAG_CONE/angle);
     bone.quaternion.premultiply(turn);
     child.getWorldPosition(tip);
-    velocity.subVectors(tip,before).multiplyScalar(Math.exp(-RAG_DAMP*step)/step).clampLength(0,RAG_VMAX);
+    velocity.subVectors(tip,before).multiplyScalar(Math.exp(-RAG_DAMP*step)/step).clampLength(0,RAG_VMAX * G / RAG_G);
   }
 }
 function releaseJoints(r) {
   for (const j of r.joints || []) j.bone.quaternion.copy(j.rest);
-  r.joints = null;
+  r.joints = r.jointsAt = null;
+}
+// F105: how a dead body comes to lie. It used to turn a quarter round about its feet and go up by a guess, so most bodies lay half in the
+// ground, and whoever leans forward or is longer than tall (a dragon, a fawn, a demon) stood on its head or its tail. Now some points of its
+// own shape say how it lies lowest and flattest, and hold it up on the ground while it falls.
+const REST_POINTS = 260, REST_SINK = 0.04;        // that share of its trunk may go into the ground: a horn, a fin. The arm it lies on may too: held up by its arms it looked alive
+const ON_BACK = /^(spider|bug|quara_pincher)$/;   // these roll over onto their back, legs up
+const ON_SIDE = /^(dragon|hornwing|fawn|wasp|quara_mantassin)$/;   // and these fall onto their side, as every animal on four legs does
+const LIMB = /arm|hand|thumb|^f_|thigh|shin|foot|toe|fore|leg/i;      // these bend where the ground is (looseJoints); the trunk and the head carry the body
+const FACE_UP = /^(orc|dummy)$/;   // on their face these knelt
+const HEAD_TAIL = /neck|head|jaw|tail|ear/i;    // an animal on its side doesn't lie on its antlers or its tail either
+const onBack = (r) => r.onBack || ON_BACK.test(r.type.file || '');
+// v0.7.154 (owner: "the deer ... need to fall more realistically and flat to the ground")
+const onSide = (r) => !!r.type.size?.w || ON_SIDE.test(r.type.file || '') || QUADRUPED.test(r.type.file || r.kind || '');
+/** an arm, a leg, a wing? In a skeleton without names (Bone_012): a branch with less than a third of all the bones, so a neck or a tail too */
+function isLimb(bone) {
+  if (!/^Bone_\d/.test(bone.name) || /^spine/i.test(rootBone(bone).name)) { for (let b = bone; b?.isBone; b = b.parent) if (LIMB.test(b.name)) return true; return false; }   // a finger may be just a Bone_029
+  const count = (b) => { let n = 0; b.traverse((o) => { if (o.isBone) n++; }); return n; };
+  return count(bone) < count(rootBone(bone)) / 3;
+}
+const rootBone = (bone) => { while (bone.parent?.isBone) bone = bone.parent; return bone; };
+/** some points spread over a body, to ask for again while it moves: [mesh, point number, part of an arm or a leg?] */
+function limbAt(o, i, animal) {
+  const G = o.isSkinnedMesh && o.geometry.attributes; if (!G) return false;
+  let b = 0; for (let k = 1; k < 4; k++) if (G.skinWeight.getComponent(i, k) > G.skinWeight.getComponent(i, b)) b = k;
+  const bone = o.skeleton.bones[G.skinIndex.getComponent(i, b)]; return !!bone && (isLimb(bone) || animal && HEAD_TAIL.test(bone.name));
+}
+function restPick(body, animal = false) {
+  const list = [], all = [];
+  let n = 0;
+  (function look(o) { if (!o.visible) return; const P = o.isMesh && o.geometry?.attributes.position; if (P && P.count) { all.push([o, P.count]); n += P.count; } o.children.forEach(look); })(body);
+  if (all.some(([o]) => o.isSkinnedMesh)) { for (let i = all.length; i--;) if (!all[i][0].isSkinnedMesh) all.splice(i, 1); n = all.reduce((k, a) => k + a[1], 0); }   // what it holds or wears doesn't prop it up
+  for (const [o, count] of all) { const k = Math.min(count, Math.max(2, Math.round(REST_POINTS * count / n))); for (let i = 0; i < k; i++) { const at = Math.floor((i + 0.5) * count / k); list.push([o, at, limbAt(o, at, animal)]); } }
+  return list;
+}
+/** where those points are now, in the body's own frame */
+function restPoints(body, pick) {
+  body.parent?.updateWorldMatrix(true, false); body.updateMatrixWorld(true);   // not updateWorldMatrix(true, true): a skinned mesh doesn't hear of that one
+  const inv = new THREE.Matrix4().copy(body.matrixWorld).invert();
+  return pick.map(([o, i, limb]) => { const v = new THREE.Vector3(); if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); v.limb = limb; return v; });
+}
+/** how far up a body turned like this must go to lie on the ground, and the heights of its points. Its arms and legs don't hold it up, unless `limbs` */
+function restLift(points, q, limbs = false) {
+  const a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x);
+  const all = points.map((p) => a * p.x + b * p.y + c * p.z), y = Float32Array.from(all.filter((_, i) => limbs || !points[i].limb)).sort();
+  return { lift: -(y[Math.floor(y.length * REST_SINK)] || 0), all };
+}
+/** turned over by `angle` towards `dir` (0: onto its face, a quarter of a circle: to its left) */
+const fallTurn = (dir, angle, out) => out.setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, -Math.sin(dir)), angle);
+/** which way it falls and how far: near the way the blow pushed it, but not onto its head; an animal onto its side, its whole length on the ground */
+function fallPlan(r, points) {
+  const d = r.rag?.dir || [0, r.rollDir || 1];
+  const side = d[1] < 0 ? -Math.PI / 2 : Math.PI / 2;
+  if (onBack(r)) return { dir: side, target: Math.PI };
+  const animal = onSide(r), blow = animal ? side : FACE_UP.test(r.type.file || '') ? Math.PI : Math.atan2(d[1], d[0]), step = Math.PI / (animal ? 40 : 8), turn = new THREE.Quaternion(), h = r.height || 1;
+  let best = null;
+  for (let k = animal ? -5 : -8; k < (animal ? 6 : 8); k++) for (const target of [1.35, 1.57, 1.75]) {
+    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn)), y = all.sort((a, b) => a - b), n = y.length;
+    const middle = y.reduce((a, b) => a + Math.abs(b + lift), 0) / n, top = y[Math.floor(n * 0.96)] + lift;
+    const cost = middle + 0.8 * top + h * ((animal ? 0.004 : 0.025) * Math.abs(k) + 0.05 * Math.abs(target - 1.57));
+    if (!best || cost < best.cost) best = { cost, dir, target };
+  }
+  return best;
 }
 function bodyFall(r,dt) {
   // v0.7.135: tips over in about a second and settles without rocking back (was a fast, springy flop)
   const spin = r.tumble || (r.tumble={angle:0,speed:1.2});
-  const step=Math.min(dt,0.05), target=r.type.file==='spider' ? 2.9 : r.onBack ? Math.PI : Math.PI*0.5;
-  spin.speed += (11*(target-spin.angle)-6.6*spin.speed)*step;
-  spin.angle += spin.speed*step;
-  // v0.7.154 (owner: "the deer ... need to fall more realistically and flat to the ground"): four-legged animals roll onto
-  // their side (a hit from the front or back used to pitch a deer nose-first, so it ended up propped on its head and neck);
-  // upright creatures (orcs, skeletons...) still fall the way they were hit
-  const dir=r.rag?.dir || [0,r.rollDir || 1];
-  const side=dir[1] < 0 ? -1 : 1;
-  if (r.onBack) {   // F98: a frog, a tortoise or a bird rolls over its side onto its back and lies there with its legs up
+  const step=Math.min(dt,0.05);
+  if (r.bird) {   // F100: lies down in its own way (birdDown)
+    const side=(r.rag?.dir || [0,r.rollDir || 1])[1] < 0 ? -1 : 1;
+    spin.speed += (11*(Math.PI*0.5-spin.angle)-6.6*spin.speed)*step; spin.angle += spin.speed*step;
     r.body.rotation.set(0,0,-side*spin.angle);
-    r.body.position.y = r.onBack*0.5*(1-Math.cos(spin.angle)) + r.radius*0.7/(r.type.scale||1)*Math.max(0,Math.sin(spin.angle));
     return;
   }
-  const sideways=r.type.size?.w || QUADRUPED.test(r.type.file || r.kind || '');
-  const forward=sideways ? dir[0]*(r.type.size?.w ? 0.28 : 0.1) : dir[0];
-  const lateral=sideways ? side : dir[1];
-  const mag=Math.hypot(forward,lateral) || 1;
-  r.body.rotation.set(forward/mag*spin.angle,0,-lateral/mag*spin.angle);
-  r.body.position.y = r.radius*(sideways && !r.type.size?.w ? QUAD_LIFT : 0.65)*Math.sin(spin.angle);
+  if (r.type.burrow || spin.done) return;   // F94: a worm topples in _updateDead
+  if (!spin.pick) { spin.pick = restPick(r.body, onSide(r)); Object.assign(spin, fallPlan(r, restPoints(r.body, spin.pick)), { drop: 0, y: r.body.position.y });
+    if (r.deadT > 4) spin.angle = spin.target, spin.speed = 0, spin.y = -Infinity;   // it was lying here before you came
+  }
+  spin.speed += (11*(spin.target-spin.angle)-6.6*spin.speed)*step;
+  spin.angle += spin.speed*step;
+  fallTurn(spin.dir, spin.angle, r.body.quaternion);
+  // on the ground with its own shape; one that floated, or whose legs give way, comes down to it
+  const points = restPoints(r.body, spin.pick), legs = 1 - THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.3, 1);   // it still stands on its legs as it starts to fall
+  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion).lift, restLift(points, r.body.quaternion, true).lift, legs);
+  spin.drop += 9.8*step; spin.y -= spin.drop*step;
+  if (spin.y <= lift) { spin.y = lift; spin.drop = 0; }
+  r.body.position.y = spin.y;
+  if (r.deadT > 4) spin.done = true;
 }
 // v0.7.237 (Freddy: "snakes should turn into a flopping noodle when they die like ragdoll for snakes, they should never die sideways"):
 // a dead snake is a rope. NOODLE_MID: the middle of its body in the model, head to tail (x, z). The rope falls, thrashes a few
@@ -26772,8 +26842,8 @@ function noodleStep(r, dt, ground) {
   A.needsUpdate = B.needsUpdate = true;
   if (D.t >= NOODLE_SECS) { D.done = true; D.geo.computeBoundingSphere(); M.frustumCulled = true; }
 }
-const QUADRUPED = /deer|stag|bear|wolf|fox|dog|rabbit|hare|boar|pig|sheep|cow|horse|cat|lion|tiger|panther|badger|hyena|rat|chicken|elephant|rotworm|crocodile|lizard/i;
-const QUAD_LIFT = 0.45;   // on its side the body sits lower than an upright creature tipped over
+// F105: not the rat in Pirate
+const QUADRUPED = /deer|stag|bear|wolf|fox|dog|rabbit|hare|boar|pig|sheep|cow|horse|cat|lion|tiger|panther|badger|hyena|(?:^|[^i])rat|chicken|elephant|rotworm|crocodile|lizard/i;
 
 
 
@@ -26834,7 +26904,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       m.body.traverse((o) => { if (o.isBone && i + 3 < q.length) { o.quaternion.set(+q[i], +q[i + 1], +q[i + 2], +q[i + 3]).normalize(); i += 4; } });
     }
     const n = (v) => (Number.isFinite(+v) ? +v : 0), rr = d.r || [];
-    m.body.rotation.set(n(rr[0]), n(rr[1]), n(rr[2])); m.body.position.y = Math.max(-1, Math.min(2, n(d.y)));
+    m.body.rotation.set(n(rr[0]), n(rr[1]), n(rr[2])); m.body.position.y = Math.max(-1, Math.min(6, n(d.y)));
     if (m.bird) birdDown(m, 1, n(rr[2]) > 0 ? -1 : 1);   // F100
     return m.root;
   }
@@ -26998,6 +27068,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         }
       });
       sk.body.rotation.copy(r.body.rotation); sk.body.position.copy(r.body.position);
+      if (r.tumble?.pick) { r.body.parent.add(sk.body); sk.body.position.y = restLift(restPoints(sk.body, restPick(sk.body)), sk.body.quaternion).lift; }   // F105: bones are thinner than the body was
       r.body.parent.add(sk.body);       // sits beside the body inside the same root
       r.bones = sk;
     } catch (e) { r.bonesFailed = true; /* no skeleton model: the body just bleaches instead */ }
@@ -27257,7 +27328,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; }
       this._settleBody(r, dt);
       r.root.position.set(r.x, r.y, r.z);
-      if (r.procDie && r.deadT < 2.5) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
+      if (r.procDie && r.deadT < 2.5 && !QUADRUPED.test(r.type.file || r.kind || '')) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
       if (r.removeMe) { this._remove(r); return true; }
       return false;
     }
