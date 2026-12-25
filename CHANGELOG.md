@@ -1,3 +1,18 @@
+## 2026-12-25 11:50 ET · Claude · Looting Legends v0.7.506, server 0.0.197: moving to a new address, bears that stand, and shots past boulders
+- **A server that moves shows its friends the way:** with `moved_to` in `server.ini`, the old address shows the new one, and a button takes settings, keys and the uncovered map along. Without that line nothing changes (L121).
+- **Eight friends who come at once play sooner:** the first after 34 seconds instead of 60 on a 10 megabit line, the last after 70 instead of 80 (L123).
+- **Shots go past a boulder, a leaning tree or an ore vein when you see past it.** Walking is as before (L124).
+- **Bears stand on all fours and breathe** (F116), **the Orc has a walk of its own** (F117), and **rabbits, rats, small spiders, the Bug and the Quara Pincher leap when they run** (F118). Speeds are the same.
+- **Riding:** your arms cast in the saddle, numbers and spells are where you sit, you slide off when you die, and "Get off" is beside you (F121).
+- **Water:** pools end at the rock, falls begin where their river ends, and mist thins out toward the ground (F119). The World Editor shows the same water, and saves the same maps (F120).
+- **Building:** a staircase nobody could step on says so while you aim (M18), and on a phone "Hold to demolish" only comes while you build (M19).
+- "Friendly fire is off" and "Your backpack is full" come once in ten minutes (M20). In an upright window you see the arrow while you draw (F122).
+- **A frightened animal finds its way out of a corner** (M21). With that, a bow brings home more than before and an axe less.
+- Tried: updating a full world from 0.0.194 to 0.0.196 and going back, with and without the backup (L122).
+- Checked: all 912 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, and the World Editor by hand.
+- Rollback revision: `8c71518`.
+
 ## 2026-12-25 08:57 ET · Claude · Looting Legends v0.7.505, server 0.0.196: riding, waterfalls, steps that fit, and friends who drop out
 - **Riding:** you sit on the animal's back with a leg on each side, move with it, and hop on and off. Asked for by Freddy.
 - **Waterfalls** flow down again. The longer the page was open, the more they looked like ripples (Freddy).

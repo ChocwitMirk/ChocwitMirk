@@ -3,6 +3,10 @@
 // that queue too: a fifth to a half of a second. So while somebody from outside this home plays, files leave here no faster
 // than the upload takes them. How fast that is nobody tells us; the players' own pings do: they take longer than usual as soon
 // as the queue grows.
+// When many friends come at once (L123) it also matters what goes first. Everyone gets the page first, then what they need to walk
+// around (the character and the maps), then what there is to see, and sounds last. Within each of these it's one friend after the other in
+// the order they came: the last one is in as soon as before, all the others sooner. Somebody who plays already and goes to a new place gets
+// its map before the newcomers. One piece in six goes to whoever has waited longest, so nothing ever stands still.
 import { performance } from 'node:perf_hooks';
 
 /** This computer and the home network: what goes there never passes the upload */
@@ -18,12 +22,17 @@ export const PACE = {
   usualMs: 300_000,    // what a ping usually takes: the shortest in the last 5 to 10 minutes
   goneMs: 2000,        // no answer for so long: that line is broken, not busy
   piece: 16 * 1024,
+  share: 6,            // one piece in so many goes to who has waited longest, whatever it is
+  newMs: 120_000,      // nothing loaded for so long: at the next file a friend stands at the back again
 };
+/** What a file is for: the page itself, a map, what else you can't walk around without, what else there is to see, and what can wait */
+export const FIRST = { page: 0, map: 1, walk: 2, see: 3, last: 4 };
 
 /** players(): the sessions that are in the world now. */
 export function createPace(players, { settings, now = () => performance.now() } = {}) {
-  const S = { ...PACE, ...settings }, line = [];   // line: pieces waiting for their turn, first come first served
-  let sending = 0, quietSince = -Infinity, rate = S.first, learned = false, watched = false, room = 0, filledAt = 0, sent = 0, speed = 0, busy = false, calmAt = 0, timer = null, watch = null;
+  const S = { ...PACE, ...settings }, line = [];   // line: pieces waiting for their turn, who has waited longest in front
+  const came = new Map();   // whose browser -> { at, last }: when they started loading, and when they last got something
+  let sending = 0, quietSince = -Infinity, rate = S.first, learned = false, watched = false, room = 0, filledAt = 0, sent = 0, speed = 0, busy = false, calmAt = 0, turns = 0, timer = null, watch = null;
 
   /** What we know of a player's line. waiting: our pings without an answer; quiet: also measured while no files went out */
   const lineOf = (session) => (session.line ||= { last: [], usual: Infinity, before: Infinity, since: now(), waiting: new Map(), quiet: false });
@@ -75,30 +84,54 @@ export function createPace(players, { settings, now = () => performance.now() } 
   function start() { watched = true; room = 0; filledAt = now(); sent = 0; speed = rate; busy = false; watch = setInterval(look, S.everyMs); watch.unref(); ask(outside()); }
   function stop() { watched = false; clearInterval(watch); clearTimeout(timer); timer = null; for (const w of line.splice(0)) w.go(); }
 
+  /** Whose turn it is */
+  function pick() {
+    let k = 0;
+    if (++turns % S.share) for (let i = 1; i < line.length; i++) {
+      const a = line[i], b = line[k];
+      if (a.first < b.first || (a.first === b.first && a.since < b.since)) k = i;
+    }
+    return line.splice(k, 1)[0];
+  }
+  /** A map goes first for who is in the world already; for a newcomer it's one of the things to walk with */
+  const rank = (first, to) => { if (first === FIRST.map) { for (const s of players()) if (s.ip === to) return first; return FIRST.walk; } return first; };
+  /** When this friend started loading */
+  function since(to) {
+    const t = now();
+    let c = came.get(to);
+    if (!c || t - c.last > S.newMs) {
+      for (const [who, x] of came) if (t - x.last > S.newMs) came.delete(who);
+      came.set(to, c = { at: t });
+    }
+    c.last = t;
+    return c.at;
+  }
+
   function serve() {
     timer = null;
     const t = now();
     room = Math.min(Math.max(2 * S.piece, rate * 0.03), room + (rate * (t - filledAt)) / 1000); filledAt = t;
-    while (line.length && room > 0) { const w = line.shift(); room -= w.bytes; sent += w.bytes; w.go(); }
+    while (line.length && room > 0) { const w = pick(); room -= w.bytes; sent += w.bytes; w.go(); }
     if (line.length) { busy = true; timer = setTimeout(serve, Math.max(2, Math.min(50, (-room / rate) * 1000))); }
   }
   /** Resolves when this many bytes may go. */
-  const turn = (bytes) => new Promise((go) => { line.push({ bytes, go }); if (!timer) serve(); });
+  const turn = (bytes, first, at) => new Promise((go) => { line.push({ bytes, first, since: at, go }); if (!timer) serve(); });
 
   return {
     heard,
     get rate() { return watched ? rate : Infinity; },
-    /** Send this (a buffer, or a stream of them) as the rest of an answer. to: whose browser it's for.
+    /** Send this (a buffer, or a stream of them) as the rest of an answer. to: whose browser it's for. first: one of FIRST.
      *  Resolves when all of it is handed over or the browser is gone. */
-    async send(res, data, to = '') {
+    async send(res, data, to = '', first = FIRST.see) {
       const paced = !atHome(to);   // in the same home: doesn't pass the upload
       if (paced) sending++;
       try {
+        if (paced) since(to);
         for await (const part of Buffer.isBuffer(data) ? [data] : data) {
           for (let i = 0; i < part.length;) {
             if (paced && !watched && outside().length) start();   // also when somebody comes into the world half-way
             const wait = paced && watched, n = Math.min(part.length - i, wait ? S.piece : 4 * S.piece);
-            if (wait) await turn(n);
+            if (wait) await turn(n, rank(first, to), since(to));
             if (res.destroyed) return;
             if (!res.write(part.subarray(i, i + n))) await new Promise((r) => { const on = () => { res.off('drain', on); res.off('close', on); r(); }; res.on('drain', on); res.on('close', on); });
             if (res.destroyed) return;

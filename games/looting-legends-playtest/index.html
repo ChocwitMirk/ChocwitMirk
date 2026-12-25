@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.505 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.506 — 12/25/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -31,6 +31,17 @@
     var v = null; try { v = real.getItem(PRE + k); if (v === null) v = real.getItem(k); } catch (e) { return null; }
     if (v !== null && k === SETTINGS) { try { var d = JSON.parse(v); MINE.forEach(function (m) { delete d[m]; }); v = JSON.stringify(d); } catch (e) { v = null; } }
     return v;
+  }
+  // L121: a browser keeps all this for each address apart. The old address of a server that moved hands it to the new one behind the
+  // "#ll-take=" of the link (OnlineLogin._moved), which never reaches a server. Only these names, and nothing that is there already.
+  var TAKE = '#ll-take=', ours = function (k) { return k.indexOf(PRE) === 0 && (KEEP[k.slice(PRE.length)] === 1 || k.indexOf(mapKey(MAP)) === 0); };
+  window.__LL_ONLINE.carry = function () {
+    var out = {}; try { for (var i = 0; i < real.length; i++) { var k = real.key(i); if (ours(k)) out[k] = real.getItem(k); } } catch (e) { /* storage off */ }
+    return TAKE + encodeURIComponent(JSON.stringify(out));
+  };
+  if (String(location.hash || '').indexOf(TAKE) === 0) {
+    try { var got = JSON.parse(decodeURIComponent(location.hash.slice(TAKE.length))); Object.keys(got).forEach(function (k) { var v = got[k]; if (ours(k) && typeof v === 'string' && v.length < 300000 && v.indexOf('<') < 0 && real.getItem(k) === null) real.setItem(k, v); }); } catch (e) { /* cut short, or storage off: start fresh */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* the long address stays */ }
   }
   var store = {
     getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); if (k.indexOf(MAP) === 0) { try { return real ? real.getItem(mapKey(k)) : null; } catch (e) { return null; } } return KEEP[k] === 1 ? kept(k) : null; },
@@ -660,6 +671,8 @@ body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt)[hidden] { displa
 body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) kbd:empty { display: none; }
 body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt).on { filter: brightness(1.35); }
 body.touch #interaction-prompt:has(small) { flex-direction: column; }
+#interaction-prompt.beside { left: calc(50% + 100px); transform: none; }   /* F121: getting off your mount, beside you */
+@media (orientation: portrait) { body.touch #interaction-prompt.beside { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); padding: 6px 14px; font-size: 13px; } }
 body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
 body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
 body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -694,6 +707,7 @@ body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) { left: auto; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 236px); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); max-width: calc(100vw - 272px - env(safe-area-inset-right, 0px)); }
+  body.touch #interaction-prompt.beside { left: auto; }
   body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }
   body.touch #t-sprint { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 214px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
   body.touch.building #t-sprint { display: none; }
@@ -6993,6 +7007,7 @@ function blankSkills() {
 
 const FULL_MAX = 1200;   // seconds of fullness at most (Tibia)
 
+const FULL_AGAIN = 600000;   // M20: milliseconds between two times of hearing that the backpack is full (fullNews)
 class Inventory {
   constructor() {
     this.data = { legends: {}, chest: [] };
@@ -7003,7 +7018,7 @@ class Inventory {
     this.onChange = null;
   }
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.data)); } catch (_) { /* storage off */ } }
-  changed() { this.save(); if (this.onChange) this.onChange(); }
+  changed() { if (this.fullSaid && this.L.bag.length < this.bagSize()) this.fullSaid = null; this.save(); if (this.onChange) this.onChange(); }
 
   unlockStar(id, completedMissions) {
     const why = starBlock(this.data, id, completedMissions);
@@ -7308,6 +7323,14 @@ class Inventory {
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
   fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** M20: is it worth saying that a body's things don't fit? Once, and again after ten minutes, when a place has come free since,
+   *  or when they try the same body once more. `now`: milliseconds */
+  fullNews(body, now) {
+    const was = this.fullSaid;
+    if (was && now - was.at < FULL_AGAIN && !(was.body === body && now - was.tried > 3000)) { if (was.body !== body) Object.assign(was, { body, tried: now }); return false; }
+    this.fullSaid = { at: now, body, tried: now };
+    return true;
+  }
   /** F88 (Freddy): when gold coins take at least half the places, who helps with that. Bankers live in the towns, which you reach once you've sailed; '' otherwise */
   coinHint() {
     const n = this.L.bag.filter((id) => id === GOLD_COIN).length;
@@ -9188,6 +9211,81 @@ const CAVE = { kind: 'cave', down: [0, 0] };   // v0.7.106: standing on a cave f
 const EMPTY = [];
 
 const NO_WALL = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge', 'npc', 'crate', 'pillar']);   // for wallBetween()
+
+// L124: what a shot meets. A round boulder or a leaning tree has a square, upright box: right for walking, but a shot stopped in the air
+// beside it. Such a box carries a `shape`, the model's own triangles, and raycast(), wallBetween() and groundBelow() go by those.
+// They are kept in small groups, each with a box of its own, so that only a few have to be looked at.
+const GROUP = 12;
+const slab = (B, k, o, d, t0, t1) => {   // the way through box k of B (6 numbers each) between t0 and t1, or false
+  for (let i = 0; i < 3; i++) {
+    const lo = B[k + i], hi = B[k + i + 3];
+    if (Math.abs(d[i]) < 1e-12) { if (o[i] < lo || o[i] > hi) return false; continue; }
+    let a = (lo - o[i]) / d[i], b = (hi - o[i]) / d[i];
+    if (a > b) { const t = a; a = b; b = t; }
+    if (a > t0) t0 = a;
+    if (b < t1) t1 = b;
+    if (t0 > t1) return false;
+  }
+  return true;
+};
+/** a model's triangles, 9 numbers each, ready for shapeHit */
+function shapeOf(tris) {
+  const n = tris.length / 9, order = [], out = new Float32Array(tris.length), at = (i, a) => tris[i * 9 + a] + tris[i * 9 + a + 3] + tris[i * 9 + a + 6];
+  const split = (list) => {   // near each other: halved across the longest side until a group is left
+    if (list.length <= GROUP) { order.push(list); return; }
+    let axis = 0, most = -1;
+    for (let a = 0; a < 3; a++) { let lo = Infinity, hi = -Infinity; for (const i of list) { const v = at(i, a); if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > most) { most = hi - lo; axis = a; } }
+    list.sort((i, j) => at(i, axis) - at(j, axis) || i - j);
+    const half = list.length >> 1;
+    split(list.slice(0, half)); split(list.slice(half));
+  };
+  split(Array.from({ length: n }, (_, i) => i));
+  const boxes = new Float64Array(order.length * 6), ends = [];
+  let k = 0;
+  order.forEach((list, g) => {
+    for (let a = 0; a < 3; a++) { boxes[g * 6 + a] = Infinity; boxes[g * 6 + a + 3] = -Infinity; }
+    for (const i of list) for (let c = 0; c < 9; c++) {
+      const v = out[k++] = tris[i * 9 + c], a = g * 6 + c % 3;
+      if (v - 1e-4 < boxes[a]) boxes[a] = v - 1e-4;
+      if (v + 1e-4 > boxes[a + 3]) boxes[a + 3] = v + 1e-4;
+    }
+    ends.push(k);
+  });
+  return { tris: out, boxes, ends };
+}
+const _so = [0, 0, 0], _sd = [0, 0, 0];
+/** where the line o + d * t first meets the model between t0 and t1, or Infinity. shape: () => [{ of: shapeOf(...), inv: world to model, 12 numbers in rows }] */
+function shapeHit(shape, o, d, t0, t1) {
+  let best = Infinity;
+  for (const { of: S, inv: m } of shape()) {
+    for (let i = 0; i < 3; i++) {
+      const r = i * 4;
+      _so[i] = m[r] * o[0] + m[r + 1] * o[1] + m[r + 2] * o[2] + m[r + 3];
+      _sd[i] = m[r] * d[0] + m[r + 1] * d[1] + m[r + 2] * d[2];
+    }
+    const [ox, oy, oz] = _so, [dx, dy, dz] = _sd, T = S.tris;
+    for (let g = 0, k = 0; g < S.ends.length; g++) {
+      const end = S.ends[g];
+      if (!slab(S.boxes, g * 6, _so, _sd, t0, Math.min(t1, best))) { k = end; continue; }
+      for (; k < end; k += 9) {
+        const ax = T[k], ay = T[k + 1], az = T[k + 2], ux = T[k + 3] - ax, uy = T[k + 4] - ay, uz = T[k + 5] - az, vx = T[k + 6] - ax, vy = T[k + 7] - ay, vz = T[k + 8] - az;
+        const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, det = ux * px + uy * py + uz * pz;
+        if (Math.abs(det) < 1e-14) continue;
+        const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * px + sy * py + sz * pz) / det;
+        if (u < -1e-5 || u > 1.00001) continue;
+        const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det;
+        if (v < -1e-5 || u + v > 1.00001) continue;
+        const t = (vx * qx + vy * qy + vz * qz) / det;
+        if (t >= t0 && t <= t1 && t < best) best = t;
+      }
+    }
+  }
+  return best;
+}
+
+/** the shape of a tree of the map (kind and entry as in its lists), as view/tree-models.js draws it. Made at the first shot past it */
+const treeShape = (kind, t, own) => { let made = null; return () => (made ||= [__M["app/view/tree-models.js"].treeStem(kind, t, own)]); };
+
 class World {
   constructor() {
     this.boxes = [];
@@ -9363,11 +9461,12 @@ class World {
   }
 
   // Highest walkable surface at (x,z) whose top is at or below maxY.
-  surfaceAt(x, z, maxY) {
+  // shapes: on a boulder or a tree what a shot would land on (L124), not the top of its box
+  surfaceAt(x, z, maxY, shapes = false) {
     let best = -Infinity, slope = 0, src = null;
     for (const b of this.near(x, z)) {
       if (x < b.min[0] || x > b.max[0] || z < b.min[2] || z > b.max[2] || b.tag === 'ceiling') continue;
-      const h = b.max[1];
+      const h = shapes && b.shape && b.max[1] > best ? b.max[1] - shapeHit(b.shape, [x, b.max[1], z], [0, -1, 0], 0, b.max[1] - b.min[1]) : b.max[1];
       if (h <= maxY && h > best) { best = h; slope = 0; src = b; }
     }
     for (const r of this.ramps) {
@@ -9417,7 +9516,7 @@ class World {
   // pad inflates every shape, approximating a sphere cast for the camera.
   raycast(o, d, maxDist, pad = 0) {
     let best = maxDist;
-    const test = (mn, mx) => {
+    const test = (mn, mx, shape) => {
       let t0 = -Infinity, t1 = Infinity;
       for (let i = 0; i < 3; i++) {
         const lo = mn[i] - pad, hi = mx[i] + pad;
@@ -9431,10 +9530,11 @@ class World {
           if (t0 > t1) return;
         }
       }
+      if (shape) { if (t1 >= 0 && t0 < best) best = Math.min(best, shapeHit(shape, o, d, Math.max(0, t0), Math.min(t1, best))); return; }   // L124
       if (t0 >= 0 && t0 < best) best = t0;
     };
     const ex = d[0] * maxDist, ez = d[2] * maxDist;
-    for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max);
+    for (const b of this.nearRect(o[0] - pad, o[2] - pad, o[0] + ex + pad, o[2] + ez + pad)) test(b.min, b.max, pad ? null : b.shape);   // the camera (pad) goes by the box
     for (const r of this.ramps) for (const p of this.rampProxies(r)) test(p.min, p.max);
     if (this.caves && this.caves.inBox(o[0], o[2], maxDist)) best = Math.min(best, Math.max(0, this.caves.raycast(o[0], o[1], o[2], d[0], d[1], d[2], best) - pad));   // v0.7.106: cave rock
     return best;
@@ -9453,6 +9553,7 @@ class World {
         const u = (b.min[i] - o[i]) / d[i], v = (b.max[i] - o[i]) / d[i];
         t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
       }
+      if (b.shape && t0 <= t1) { if (shapeHit(b.shape, o, d, t0, t1) <= t1) return true; continue; }   // L124
       if (t0 > 0 && t0 <= t1) return true;   // t0 0: you stand in it already
     }
     const C = this.caves, len = Math.hypot(...d);
@@ -9477,7 +9578,7 @@ class World {
   }
 }
 
-return { get World() { return World; } };
+return { get World() { return World; }, get shapeOf() { return shapeOf; }, get shapeHit() { return shapeHit; }, get treeShape() { return treeShape; } };
 })();
 
 // ===== app/sim/lab.js
@@ -10075,7 +10176,7 @@ __M["app/sim/island.js"] = (() => {
 // of trees, the pond and the dock with the boat. Building spots from the
 // plan (house, coop, barn, farm, stables) are kept in PLAN for later.
 const { attachCaves } = __M["app/sim/caves.js"];
-const { World } = __M["app/sim/world.js"];
+const { World, treeShape } = __M["app/sim/world.js"];
 const { ISLAND_SDF, PLAN } = __M["app/sim/island-data.js"];
 const { gunzipMaybe } = __M["app/sim/gz.js"];
 
@@ -10264,14 +10365,14 @@ function buildHomeIsland(data) {
     const y = w.terrainHeight(x, z);
     if (y > M.water + 0.15) w.trees.push({ x, z, s: 1, y });
   }
-  for (const t of w.trees) w.addBox(t.x - 0.32, t.y, t.z - 0.32, t.x + 0.32, t.y + 4, t.z + 0.32, { color: 'none', tag: 'trunk' });
+  for (const t of w.trees) w.addBox(t.x - 0.32, t.y, t.z - 0.32, t.x + 0.32, t.y + 4, t.z + 0.32, { color: 'none', tag: 'trunk' }).shape = treeShape('tree', [t.x, t.z, t.y, t.s, t.id], true);
   // v0.7.123: a map read straight from the editor: its trees, bushes, rocks, posts, props and walls block you (as on imported maps)
   if (M.fromMap) {
     const add = (x0, y0, z0, x1, y1, z1, tag) => w.addBox(x0, y0, z0, x1, y1, z1, { color: 'none', tag });
     for (const b of M.walls || []) add(b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
-    for (const t of M.trees || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk');
-    for (const t of M.firs || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk');
-    for (const t of M.dead || []) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk');
+    for (const t of M.trees || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('tree', t);
+    for (const t of M.firs || []) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('fir', t);
+    for (const t of M.dead || []) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk').shape = treeShape('dead', t);
     for (const b of M.bushes || []) add(b[0] - 0.45 * b[3], b[2], b[1] - 0.45 * b[3], b[0] + 0.45 * b[3], b[2] + 0.9 * b[3], b[1] + 0.45 * b[3], 'bush');
     for (const r of M.rocks || []) add(r[0] - 0.6 * r[3], r[2] - 0.3, r[1] - 0.6 * r[3], r[0] + 0.6 * r[3], r[2] + 0.85 * r[3], r[1] + 0.6 * r[3], 'rock');
     for (const p of M.posts || []) add(p[0] - 0.2, p[2], p[1] - 0.2, p[0] + 0.2, p[2] + 3.2, p[1] + 0.2, 'post');
@@ -10853,7 +10954,7 @@ const { attachCaves } = __M["app/sim/caves.js"];
 // (Rookgaard_Remastered.cmworld), converted offline into assets/areas/rookgaard.bin:
 // the painted heightmap and ground colours, plus the Tibia map's trees, walls,
 // floors, roofs, rocks and furniture placed on 2 m tiles.
-const { World } = __M["app/sim/world.js"];
+const { World, treeShape } = __M["app/sim/world.js"];
 const { addLevels } = __M["app/sim/levels.js"];
 const { gunzipMaybe } = __M["app/sim/gz.js"];
 
@@ -10942,9 +11043,9 @@ function buildRookgaard(data) {
   // collision, all drawn separately (instanced) so the box list stays invisible
   const add = (x0, y0, z0, x1, y1, z1, tag) => w.addBox(x0, y0, z0, x1, y1, z1, { color: 'none', tag });
   for (const b of M.walls) add(b[0], b[1], b[2], b[3], b[4], b[5], b[6]);
-  for (const t of M.trees) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk');
-  for (const t of M.firs) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk');
-  for (const t of M.dead) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk');
+  for (const t of M.trees) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 4 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('tree', t);
+  for (const t of M.firs) add(t[0] - 0.3, t[2], t[1] - 0.3, t[0] + 0.3, t[2] + 5 * t[3], t[1] + 0.3, 'trunk').shape = treeShape('fir', t);
+  for (const t of M.dead) add(t[0] - 0.25, t[2], t[1] - 0.25, t[0] + 0.25, t[2] + 3.5, t[1] + 0.25, 'trunk').shape = treeShape('dead', t);
   for (const b of M.bushes) add(b[0] - 0.45 * b[3], b[2], b[1] - 0.45 * b[3], b[0] + 0.45 * b[3], b[2] + 0.9 * b[3], b[1] + 0.45 * b[3], 'bush');
   for (const r of M.rocks) add(r[0] - 0.6 * r[3], r[2] - 0.3, r[1] - 0.6 * r[3], r[0] + 0.6 * r[3], r[2] + 0.85 * r[3], r[1] + 0.6 * r[3], 'rock');
   for (const p of M.posts) add(p[0] - 0.2, p[2], p[1] - 0.2, p[0] + 0.2, p[2] + 3.2, p[1] + 0.2, 'post');
@@ -13383,6 +13484,7 @@ const RIDE = {
 const RIDE_ANY = { at: -0.1, neck: [0.3, 0.12], lean: [0.3, 0.2] };
 const BONES = ['spine', 'spine.001', 'spine.002', 'spine.003', 'spine.004', 'spine.005', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R', 'shoulder.L', 'shoulder.R', 'upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R'];
 const ARMS = /shoulder|arm|hand/, BACK = /spine/;
+const FALL_S = 0.6, FALL_OUT = 0.95;   // falling off dead: seconds, and metres beside the animal's middle
 const HIP = 0.065, LEG = 0.075;     // the hip joints this far above the animal's back; half as thick as a leg
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const a1 = V(), a2 = V(), a3 = V(), a4 = V(), q1 = Q(), q2 = Q(), q3 = Q(), UP = new THREE.Vector3(0, 1, 0);
@@ -13431,7 +13533,7 @@ function fitSaddle(r, R) {
 }
 
 class Rider {
-  constructor() { this.fit = null; this.on = false; this.t = 1; this.dur = 0.5; this.from = V(); this.yaw = 0; this.w = 0; this.kept = []; this.pos = V(); this.turnY = 0; this.bob = 0; this.bobV = 0; this.pitch = 0; this.slope = 0; this.roll = 0; this.clock = 0; this.run = 0; }
+  constructor() { this.held = new Map(); this.fall = null; this.fit = null; this.on = false; this.t = 1; this.dur = 0.5; this.from = V(); this.yaw = 0; this.w = 0; this.kept = []; this.pos = V(); this.turnY = 0; this.bob = 0; this.bobV = 0; this.pitch = 0; this.slope = 0; this.roll = 0; this.clock = 0; this.run = 0; }
 
   /** every frame they ride: the animal under them, and how fast it goes (0 to 1 is standing to running) */
   sit(r, run) {
@@ -13450,6 +13552,17 @@ class Rider {
 
   hips(view, out) { const L = view.rig.bone('thigh.L'), D = view.rig.bone('thigh.R'); L.getWorldPosition(out); return out.add(D.getWorldPosition(a1)).multiplyScalar(0.5); }
 
+  /** they died in the saddle (F121): they slide off beside the animal, and lie there until they get up */
+  drop(view, dt) {
+    const F = this.fall, yaw = view.root.rotation.y; F.t = Math.min(1, F.t + dt / FALL_S);
+    const k = 1 - clamp01(F.t * 2);                                         // out of the riding pose
+    if (k > 0) for (const n of BONES) { const b = view.rig.bone(n), q = F.was.get(n); if (b && q) { this.kept.push([b, b.quaternion.clone()]); b.quaternion.slerp(q, k); } }
+    view.body.position.set(0, 0, 0); view.root.updateMatrixWorld(true);
+    const own = this.hips(view, V()), u = smooth(F.t), to = V().set(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(F.side * FALL_OUT);
+    const p = V().copy(F.at).sub(own).multiplyScalar(1 - u).addScaledVector(to, u); p.y = Math.max(0, F.at.y - own.y) * (1 - F.t * F.t);
+    view.body.position.copy(view.root.worldToLocal(p.add(own))).sub(view.root.worldToLocal(own)); view.root.updateMatrixWorld(true);
+  }
+
   /** after the animations: put the character on the animal's back. False: they're off, and nothing is left to do */
   pose(view, dt) {
     const rig = view.rig, B = (n) => rig.bone(n);
@@ -13457,6 +13570,9 @@ class Rider {
     const dead = view.isDead && view.isDead();
     if (!this.marked && this.on) { this.on = false; this.start = 'off'; }
     this.marked = false;
+    if (dead && this.last && this.w > 0.5 && !this.fall) this.fall = { t: 0, at: this.last.clone(), side: this.side || 1, was: new Map(BONES.map((n) => [n, B(n) && this.held.get(n)])) };
+    if (dead && this.fall) { this.on = false; this.start = null; this.w = 0; this.drop(view, dt); return true; }
+    this.fall = null;
     if (dead || !this.fit) { this.last = null; this.w = 0; return !!this.on; }
     view.root.updateMatrixWorld(true);
     const own = this.hips(view, V());                                       // where the hips are without us
@@ -13556,6 +13672,7 @@ class Rider {
       if (k < 1) { [U, E, D].forEach((b, i) => { b.quaternion.copy(Q().copy(q0[i]).slerp(b.quaternion, k)); }); U.updateMatrixWorld(true); }
     }
     this.bow = false;
+    for (const n of BONES) { const b = B(n); if (b) { if (!this.held.has(n)) this.held.set(n, Q()); this.held.get(n).copy(b.quaternion); } }
     return true;
   }
 }
@@ -17197,7 +17314,8 @@ class Net {
       { const lift = st[18] || 0, lid = st[19] || 0, G = this.ghosts && this.ghosts.get(rp.id), g = lid && G ? G.get(lid) : null, SIT = c.rideSit;
         if (rp.rideGhost && rp.rideGhost !== g) { rp.rideGhost.ridden = null; if (rp.rideGhost.bar) rp.rideGhost.bar.sp.visible = true; rp.rideGhost = null; }
         if (lift > 0) {
-          if (SIT && (!v.preview || v.preview.name !== SIT || v.preview.stopping)) { this._shareClip(rp, SIT); v.playPreview(SIT, true, false, true, { fade: 8 }); }
+          // (F121: a spell or a wave plays over the sitting for a moment, as on their own screen)
+          if (SIT && (!v.preview || (v.preview.name !== SIT ? v.preview.stopping || (!v.preview.loop && v.preview.t >= v.preview.dur) : v.preview.stopping))) { this._shareClip(rp, SIT); v.playPreview(SIT, true, false, true, { fade: 8 }); }
           if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6]), v); rp.rideGhost = g; }
         } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
         rp.riding = lift > 0; }
@@ -19168,6 +19286,19 @@ function treeGeometry(id, variant) {
   }
   return geos.get(key);
 }
+// how a tree of a map stands (addMapScenery in view/scene.js, L124). own: the Home Island's own few, which turn by where they are
+const mapTree = (kind, p, own) => (own ? { id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2] || 0, z: p[1], s: p[3], a: p[0], seed: Math.abs(p[0] * 13.7 + p[1] * 7.1) }
+  : { id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2], z: p[1], s: p[3] || 1, a: turnAt(p[0] * 7 + p[1]) });
+const turnAt = (i) => { const v = Math.sin(i * 12.9898 + 9 * 78.233) * 43758.5453; return (v - Math.floor(v)) * 6.283; };
+const mapTreeVariant = (t) => Math.abs(Math.floor(t.x * 3.7 + t.z * 5.3)) % TREE_VARIANTS;
+const stems = new Map();
+/** L124: its trunk and branches for shots (treeShape in sim/world.js), without the leaves */
+function treeStem(kind, p, own) {
+  const t = mapTree(kind, p, own), look = treeLook(t.id) || 2701, v = own ? Math.abs(Math.floor(t.seed)) % TREE_VARIANTS : mapTreeVariant(t), key = look + ':' + v;
+  if (!stems.has(key)) { const { pos, idx } = treeArrays(look, v).bark; stems.set(key, __M["app/sim/world.js"].shapeOf(idx.flatMap((i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]))); }
+  const c = Math.cos(t.a) / t.s, n = Math.sin(t.a) / t.s;
+  return { of: stems.get(key), inv: [c, 0, -n, n * t.z - c * t.x, 0, 1 / t.s, 0, -t.y / t.s, n, 0, c, -n * t.x - c * t.z] };
+}
 const treeMaterials = () => ({ bark: BARK_MAT, leaf: LEAF_MAT });
 /** One tree as a Group (for a few trees: the Home Island). It keeps its Tibia id; view/trees.js shakes and fells it. */
 function makeTibiaTree(id, seed) {
@@ -19185,7 +19316,7 @@ function makeTibiaTree(id, seed) {
 function addTreeInstances(group, list) {
   const buckets = new Map();
   for (const t of list) {
-    const look = treeLook(t.id) || 2701, v = Math.abs(Math.floor(t.x * 3.7 + t.z * 5.3)) % TREE_VARIANTS, k = look + ':' + v;
+    const look = treeLook(t.id) || 2701, v = mapTreeVariant(t), k = look + ':' + v;
     if (!buckets.has(k)) buckets.set(k, []);
     buckets.get(k).push(t);
   }
@@ -19238,7 +19369,7 @@ function addBushInstances(group, list) {
   return out;
 }
 
-return { get BUSH_SPECIES() { return BUSH_SPECIES; }, get bushGeometry() { return bushGeometry; }, get addBushInstances() { return addBushInstances; }, get TREE_SPECIES() { return TREE_SPECIES; }, get TREE_MIX() { return TREE_MIX; }, get TREE_VARIANTS() { return TREE_VARIANTS; }, get treeLook() { return treeLook; }, get treeIdAt() { return treeIdAt; }, get treeArrays() { return treeArrays; }, get treeGeometry() { return treeGeometry; }, get treeMaterials() { return treeMaterials; }, get makeTibiaTree() { return makeTibiaTree; }, get addTreeInstances() { return addTreeInstances; } };
+return { get mapTree() { return mapTree; }, get treeStem() { return treeStem; }, get BUSH_SPECIES() { return BUSH_SPECIES; }, get bushGeometry() { return bushGeometry; }, get addBushInstances() { return addBushInstances; }, get TREE_SPECIES() { return TREE_SPECIES; }, get TREE_MIX() { return TREE_MIX; }, get TREE_VARIANTS() { return TREE_VARIANTS; }, get treeLook() { return treeLook; }, get treeIdAt() { return treeIdAt; }, get treeArrays() { return treeArrays; }, get treeGeometry() { return treeGeometry; }, get treeMaterials() { return treeMaterials; }, get makeTibiaTree() { return makeTibiaTree; }, get addTreeInstances() { return addTreeInstances; } };
 })();
 
 // ===== app/sim/underwater.js
@@ -21398,7 +21529,7 @@ return { get mergeParts() { return mergeParts; }, get joinWorn() { return joinWo
 __M["app/view/scene.js"] = (() => {
 // Builds the visible Movement Lab from the collision world data.
 
-const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt } = __M["app/view/tree-models.js"];
+const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt, mapTree } = __M["app/view/tree-models.js"];
 const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
@@ -21670,7 +21801,7 @@ function addMapScenery(group, world, M) {
   // view/trees.js can shake and fell them. A tree keeps its Tibia server id (5th field, from the map importer); trees
   // from older maps have none and get one picked by where they stand.
   const treeList = [];
-  const pushTrees = (list, kind) => { for (const p of list) treeList.push({ id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2], z: p[1], s: p[3] || 1, a: rnd(p[0] * 7 + p[1], 9) * 6.283 }); };
+  const pushTrees = (list, kind) => { for (const p of list) treeList.push(mapTree(kind, p)); };
   pushTrees(M.trees, 'tree'); pushTrees(M.firs, 'fir'); pushTrees(M.dead, 'dead');
   addTreeInstances(group, treeList);
   // bushes, rocks. v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"):
@@ -23940,7 +24071,7 @@ const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? 
     model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
-  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.12, most: 2.2 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
+  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
   cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.83 }, goblin: { walk: 0.8 }, dwarf: { walk: 0.49, run: 1.55 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
@@ -24047,7 +24178,8 @@ const MOVES = {
   bug: {                                   // lifts its wing cases and its front legs, jaws wide, and nips
     bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05',
       midL: 'joint_27', midR: 'joint_23', hindL: 'joint_19', hindR: 'joint_15', kneeL: 'joint_26', kneeR: 'joint_22', heelL: 'joint_18', heelR: 'joint_14' },
-    pace: 0.32, quick: 9,
+    pace: 0.32, quick: 6, leap: { caseL: [22, -26, 0], caseR: [22, 26, 0], feelL: [-16, 0, 0], feelR: [-16, 0, 0] },   // it leaps with its wing cases open
+   
     walk(q, w) {                           // F103: three legs on the ground, three in the air: front and back of one side with the middle one of the other
       const o = {}, A = 24;
       for (const [k, s] of [['L', 1], ['R', -1]]) for (const [n, m, ph] of [['leg', 'shin', 0], ['mid', 'knee', PI], ['hind', 'heel', 0]]) { const c = step(q + ph + (s > 0 ? 0 : PI)); o[n + k] = [n === 'leg' ? -8 * c.at * w : 0, -s * A * c.at * w, s * 17 * c.up * w]; o[m + k] = [0, 0, s * 13 * c.up * w]; }
@@ -24079,6 +24211,23 @@ const MOVES = {
       [0.75, {}]] }],
   },
 };
+/** F118: legs too short for their speed only flicker or slide, so these leap along when they run: a push, a flight, a landing. far: how far one leap goes, up: how high, both in body heights; tip: how far the
+    nose goes up and down, in degrees; from: metres a second at which it starts; clip: the part of the walk clip that is one leap (all of it if not said); below: only for bodies lower than this */
+const BOUND = {
+  rabbit: { far: 2.3, up: 0.3, tip: 15, from: 1.2, clip: [0.2, 0.9] }, spider: { far: 1.5, up: 0.17, tip: 7, from: 1.4, below: 0.7 }, bug: { far: 1.9, up: 0.24, tip: 9, from: 1.2 },
+  rat: { far: 2.1, up: 0.26, tip: 12, from: 1.2 }, quara_pincher: { far: 2.1, up: 0.2, tip: 6, from: 2 },
+};
+const PUSH = 0.26;                         // the share of a leap in which the feet are on the ground
+/** where a running creature is in its leap: { w: how much it leaps, p: 0 to 1, y: metres up, rx: its tip }; null: it walks, stands or never leaps */
+function bound(r, dt) {
+  const B = r.type && BOUND[r.type.file || r.type.proc], h = r.height || 0.3; if (!B || h > (B.below || 99)) return null;
+  const v = r.speed || 0; r.bw = (r.bw || 0) + (ease(max(0, min(1, (v - B.from) / 0.8))) - (r.bw || 0)) * min(1, dt * 10);
+  if (r.bw < 0.01) { r.bw = r.bp = 0; return null; }
+  const p = r.bp = ((r.bp || 0) + dt * v / (B.far * h)) % 1, u = (p - PUSH) / (1 - PUSH), tip = B.tip * D2R * r.bw;
+  return { w: r.bw, p, u, clip: B.clip, y: u > 0 ? B.up * h * 4 * u * (1 - u) * r.bw : 0, rx: tip * (u > 0 ? -cos(PI * u) : cos(PI * p / PUSH)) };
+}
+/** plays clip a in step with the leap */
+function inStep(a, J) { const [t0, t1] = J.clip || [0, a.getClip().duration]; a.timeScale = 0; a.time = t0 + (t1 - t0) * J.p * 0.999; }
 /** how far a strike at t seconds is through the time from a to b, 0 to 1, starting and ending softly */
 const between = (t) => (a, b) => ease(max(0, min(1, (t - a) / (b - a))));
 const D2R = PI / 180, _e = new THREE.Euler(), _t = new THREE.Quaternion(), _m = new THREE.Matrix4(), ease = (u) => u * u * (3 - 2 * u);
@@ -24111,6 +24260,7 @@ function pose(r, dt) {
     V.q = (V.q + dt * min(M.quick || 99, (r.speed || 0) / (M.pace * (r.height || 1))) * PI * 2) % (PI * 2);
     if (V.w > 0.01) { const p = M.walk(V.q, V.w); for (const n in p) mix(out, n, p[n], 1); }
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
+    if (r.bw && M.leap) for (const n in M.leap) mix(out, n, M.leap[n], r.bw);   // F118
   }
   if (V.t < V.S.dur) poseAt(V.S, V.t, out);
   for (const J of V.J) {   // L101: only the bones that turn are written, once each (every write to a bone also works out its angles anew)
@@ -24120,7 +24270,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get GAIT() { return GAIT; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get bound() { return bound; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -24447,6 +24597,86 @@ function loadCreatureModel(file) {
   return cache[file];
 }
 
+// F116: a quiet way to stand, for a model whose own clips have none (the bear's came from a dog: it stretched a paw out, then curled up).
+// It is made from the pose the model was built in: the legs are set on the ground with their joints bent to fit, it breathes, and looks
+// around now and then. Lengths are in body heights, turns in degrees. sit: how far the body comes down. legs: [shoulder or hip, elbow or
+// knee, wrist or heel, moved forward, moved down]. breathe / look: the bones that do it and how far they turn.
+const STAND = {
+  bear: { secs: 9, breaths: 3, sit: 0.075, legs: [['clavicleL', 'frontLwrL', 'frontHorselinkL', -0.075, 0.071], ['clavicleR', 'frontLwrR', 'frontHorselinkR', -0.135, 0.068], ['rearUprL', 'rearLwrL', 'rearHorselinkL', 0.03, 0.062], ['rearUprR', 'rearLwrR', 'rearHorselinkR', -0.02, 0.06]],
+    breathe: [['spine_03', 'x', 1.3], ['neck_01', 'x', -2.2], ['head', 'x', 0.8]], look: [['neck_01', 'y', 7], ['neck1', 'y', 8], ['head', 'y', 9]], hold: [['jaw_01', 'x', -16], ['neck_01', 'x', 3]] },
+};
+// F117: a walk of its own, for a model whose own walk slides (the orc's was a slow lurch). A foot that is down goes back evenly, as fast as the
+// body goes forward, so it stays put on the ground. stride: how far one full round of steps goes, in body heights (GAIT plays the clip to fit);
+// down: the share of a round each foot is on the ground; lift: how high it is carried; heel and ball: where the foot rolls, before and behind the ankle.
+const STRIDE = {
+  orc: { secs: 0.8, stride: 0.5, down: 0.6, lift: 0.045, sit: 0.05, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.05, ball: 0.165, sole: 0.008,
+    hold: [['spine001', 'x', 5], ['spine002', 'x', 6], ['spine003', 'x', 5], ['spine005', 'x', -13], ['upper_armL', 'z', -64], ['upper_armR', 'z', 64], ['forearmL', 'x', -26], ['forearmR', 'x', -26], ['forearmL', 'y', -14], ['forearmR', 'y', 14]],
+    sway: [['spine', 'y', -7], ['spine001', 'y', 6], ['spine003', 'y', 10], ['spine005', 'y', -7], ['upper_armL', 'x', 25], ['upper_armR', 'x', -25], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],   // the shoulders turn against the hips, each arm goes with the other side's leg
+    roll: [['spine', 'z', 3], ['spine002', 'z', -5], ['spine005', 'z', 2.5]] },
+};
+const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+const madeClips = {};
+/** makes a clip out of the pose a model was built in. S: how; h: its height; root: the model, already scaled; draw(K, t): sets one moment (t 0 to 1) with the tools in K */
+function drawClip(name, S, root, h, N, draw) {
+  const B = {}, all = []; let sk = null;
+  root.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; if (o.isBone) { B[o.name] = o; all.push({ b: o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }); } });
+  if (!sk || S.legs.some((l) => !B[l[0]] || !B[l[1]] || !B[l[2]])) return null;
+  const v = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), at = (b) => b.getWorldPosition(v());
+  const turn = (b, q) => { const p = b.parent.getWorldQuaternion(Q()); b.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); b.updateMatrixWorld(true); };   // q: a turn as seen from outside
+  const aim = (b, from, to) => turn(b, Q().setFromUnitVectors(from.normalize(), to.normalize()));
+  root.updateMatrixWorld(true); sk.skeleton.pose(); root.updateMatrixWorld(true);
+  const base = all.map(({ b }) => [b, b.position.clone(), b.quaternion.clone()]), top = all[0].b;
+  const K = {
+    feet: S.legs.map(([, , c]) => ({ at: at(B[c]), q: B[c].getWorldQuaternion(Q()) })),
+    move(x, y, z) { top.position.copy(top.parent.worldToLocal(at(top).add(v().set(x * h, y * h, z * h)))); top.updateMatrixWorld(true); },
+    turns(L, k) { for (const [n, ax, deg] of L) if (B[n]) turn(B[n], Q().setFromAxisAngle(AXIS[ax], deg * k * Math.PI / 180)); },
+    /** leg n: its last joint goes to `to` and lies as q; the joint between bends the way it did, or towards `way` */
+    leg(n, to, q, way) {
+      const [A, E, C] = S.legs[n].map((k) => B[k]), pa = at(A), pe = at(E), l1 = pa.distanceTo(pe), l2 = pe.distanceTo(at(C)), d = Math.min(pa.distanceTo(to), (l1 + l2) * 0.999);
+      const line = to.clone().sub(pa).normalize(), side = way ? way.clone() : pe.clone().sub(pa); side.addScaledVector(line, -side.dot(line)).normalize();
+      const c1 = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), knee = pa.clone().addScaledVector(line, l1 * c1).addScaledVector(side, l1 * Math.sqrt(Math.max(0, 1 - c1 * c1)));
+      aim(A, pe.sub(pa), knee.sub(pa)); aim(E, at(C).sub(at(E)), to.clone().sub(at(E)));
+      C.quaternion.copy(E.getWorldQuaternion(Q()).invert().multiply(q)); C.updateMatrixWorld(true);
+    },
+  };
+  const times = [], pos = [], rot = base.map(() => []);
+  for (let i = 0; i <= N; i++) {
+    for (const [b, p, q] of base) { b.position.copy(p); b.quaternion.copy(q); }
+    root.updateMatrixWorld(true); draw(K, i / N);
+    times.push(i / N * S.secs); pos.push(...top.position.toArray()); base.forEach(([b], j) => rot[j].push(...b.quaternion.toArray()));
+  }
+  const tracks = base.map(([b], j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, rot[j]));
+  for (const [b, p] of base) tracks.push(b === top ? new THREE.VectorKeyframeTrack(b.name + '.position', times, pos) : new THREE.VectorKeyframeTrack(b.name + '.position', [0], p.toArray()));
+  for (const o of all) { o.b.position.copy(o.p); o.b.quaternion.copy(o.q); o.b.scale.copy(o.s); }
+  root.updateMatrixWorld(true);
+  return new THREE.AnimationClip(name, S.secs, tracks).optimize();
+}
+/** the standing clip of a model, once for all animals of that model */
+function standClip(file, root, h) {
+  const S = STAND[file];
+  return madeClips['stand ' + file] ||= drawClip('stand', S, root, h, 36, (K, t) => {
+    const air = Math.sin(t * S.breaths * Math.PI * 2), look = soft(t, 0.3, 0.38) - 2 * soft(t, 0.52, 0.64) + soft(t, 0.8, 0.9);   // to one side, across to the other, and back
+    K.move(0, -S.sit + 0.004 * air, 0); K.turns(S.hold, 1); K.turns(S.breathe, air); K.turns(S.look, look);
+    S.legs.forEach(([, , , fwd, down], n) => K.leg(n, K.feet[n].at.clone().add(new THREE.Vector3(0, -down * h, fwd * h)), K.feet[n].q));   // the paws stay flat, where they are
+  });
+}
+/** the walking clip of a model, once for all creatures of that model */
+function strideClip(file, root, h) {
+  const S = STRIDE[file], far = S.down * S.stride / 2, PI2 = Math.PI * 2, front = new THREE.Vector3(0, 0, 1);
+  return madeClips['walk ' + file] ||= drawClip('walk', S, root, h, 24, (K, t) => {
+    const mid = S.down / 2, c = Math.cos(t * PI2);   // the left foot comes down at 0
+    K.move(0.014 * Math.cos((t - mid) * PI2), -S.sit + 0.011 * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
+    S.legs.forEach((_, n) => {
+      const u = (t + n * 0.5) % 1, w = Math.max(0, (u - S.down) / (1 - S.down)), g = u / S.down, back = 2 * far * (1 - S.down) / S.down;
+      const z = w ? -far * (1 - 3 * w * w + 2 * w * w * w) + far * (3 * w * w - 2 * w * w * w) - back * ((w * w * w - 2 * w * w + w) + (w * w * w - w * w)) : far * (1 - 2 * g);   // lifts off and lands as fast as the ground goes by
+      const tip = w ? 34 * (1 - soft(w, 0, 0.55)) - 16 * soft(w, 0.45, 1) : 34 * soft(g, 0.62, 1.05) / soft(1, 0.62, 1.05) - 16 * (1 - soft(g, 0, 0.18)), a = tip * Math.PI / 180;
+      const roll = (tip > 0 ? S.ball : S.heel) * h, foot = K.feet[n], up = foot.at.y;   // it rolls over its heel, then over its ball
+      const to = new THREE.Vector3(foot.at.x, 0, foot.at.z + z * h + roll), arm = new THREE.Vector3(0, up, -roll).applyAxisAngle(AXIS.x, a); to.add(arm); to.y += ((w ? S.lift * Math.sin(Math.PI * w) : 0) - S.sole) * h;
+      K.leg(n, to, new THREE.Quaternion().setFromAxisAngle(AXIS.x, a).multiply(foot.q), front);
+    });
+  });
+}
+
 // measure the posed model: world-space box of every skinned mesh
 function measure(obj) {
   obj.updateMatrixWorld(true);
@@ -24551,6 +24781,10 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
+  const stand = STAND[T.file] && standClip(T.file, root, height);   // F116: made after measuring, so the size stays what it was
+  if (stand) actions.idle = mixer.clipAction(stand);
+  const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
+  if (stride) actions.walk = mixer.clipAction(stride);
   // v0.7.297: the game's gear in its hands (the hero's sockets: same rig)
   let gearObjs = null;   // v0.7.316: the gear in its hands (the archer turns its crossbow level to aim)
   if (T.gear) {
@@ -24718,7 +24952,7 @@ function blastReaches(hid, w, P, r) {
 /** the highest ground at or below y, or NaN. What hangs above y doesn't count */
 function groundBelow(w, x, z, y) {
   for (let m = y + 1, i = 0; i < 4; i++) {
-    const s = w.surfaceAt(x, z, m);
+    const s = w.surfaceAt(x, z, m, true);
     if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
     return s.h === -Infinity ? NaN : s.h;
   }
@@ -25687,7 +25921,7 @@ class CreatureSim {
     // v0.7.116: a way round (_unstick) overrides the goal for a moment
     if (r.detour) {
       if (this.clock > r.detour.until || Math.hypot(r.detour.x - r.x, r.detour.z - r.z) < 0.3) r.detour = null;
-      else if (!scared) r.goal = { x: r.detour.x, z: r.detour.z };
+      else r.goal = { x: r.detour.x, z: r.detour.z };   // M21: a frightened animal in a corner looks for the way out too (it kept pushing at the wall until you got it)
     }
     if (r.goal) {
       const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
@@ -25736,7 +25970,7 @@ class CreatureSim {
         const gd = r.goal ? Math.hypot(r.goal.x - r.x, r.goal.z - r.z) : null;
         if (!slid) r.stuckT = (r.stuckT || 0) + dt;
         else if (gd != null && (r.bestD == null || gd < r.bestD - 0.03)) r.bestD = gd;
-        else r.stuckT = (r.stuckT || 0) + dt * 0.8;
+        else if (!scared) r.stuckT = (r.stuckT || 0) + dt * 0.8;   // M21: running along a wall is getting away
         if (!slid) r.speed *= 0.5;
         if (r.stuckT > 0.45) this._unstick(r, hunting);
         if (slid) { const h = this.ground(r.x, r.z, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
@@ -27956,6 +28190,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       r.body.position.z = r.radius * (1.5 * out - 0.4 * up);
     } else if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
     else r.body.position.z = 0;
+    const J = CM.bound(r, dt); if (J) { y += J.y; rx += J.rx; }   // F118
     r.body.position.y = y + (r.burrowY || 0);
     r.body.rotation.x = rx;
     r.body.rotation.z = rz + Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
@@ -28012,7 +28247,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
 
   _animateModel(r, dt) {
-    const T = r.type, A = r.actions;
+    const T = r.type, A = r.actions, J = A.walk && CM.bound(r, dt);   // F118
     if (!A.walk && !A.idle) { this._animateStatic(r, dt); return; }
     // calm animals with dance clips (the cow) put on a little show now and then
     if (!r.aggro && !r.friend && r.speed < 0.1 && A.dance1 && !(r.onceT > 0)) {
@@ -28035,8 +28270,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         else {
           this._play(r, 'walk', 0.2);
           A.walk.timeScale = !moving ? 0 : G.walk ? Math.min(G.most, r.speed / (G.walk * r.height)) : Math.min(3.5, r.speed / hs);
+          if (J && J.w > 0.5) CM.inStep(A.walk, J);
         }
-      } else if (r.speed > (G.from ? G.from * r.height : 1.9 * hs)) { this._play(r, 'run', 0.2); A.run.timeScale = G.run ? Math.max(0.4, Math.min(most, r.speed / (G.run * r.height))) : Math.min(1.8, r.speed / (3.8 * hs)); }
+      } else if (r.speed > (G.from ? G.from * r.height : 1.9 * hs)) { this._play(r, 'run', 0.2); A.run.timeScale = G.run ? Math.max(0.4, Math.min(most, r.speed / (G.run * r.height))) : Math.min(1.8, r.speed / (3.8 * hs)); if (J && J.w > 0.5) CM.inStep(A.run, J); }
       else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = G.walk ? Math.max(0.4, Math.min(most, r.speed / (G.walk * r.height))) : Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
@@ -28052,10 +28288,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     // v0.7.367 (CM: "i tried shooting a giant spider with a rune and it went flying way up in the air and got stuck there"):
     // a blast's launch (_air) adds its lift to the body's height every frame, so the height has to start from 0 each frame
     // here, as it does for every other kind of creature. Without this the lift piled up and the creature rose forever.
-    r.body.position.y = 0;
+    const hop = J ? J.y : 0; r.body.position.y = hop; if (J) r.body.rotation.x += J.rx;
     r.body.rotation.z = Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
-    if (V) { const N = CM.pose(r, dt); r.body.position.y = (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
+    if (V) { const N = CM.pose(r, dt); r.body.position.y = hop + (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
   }
 
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
@@ -28159,6 +28395,12 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (P.aL) P.aL.rotation.x = -q * w;
     r.body.position.y = Math.abs(q) * 0.02 * w;
     r.body.rotation.x = Math.sin(r.phase * 1.7 + 1.3) * 0.1 * w;
+    const J = CM.bound(r, dt);
+    if (J) {                                   // F118: it leaps: both hind legs push off together, the front paws reach out and land first
+      const leg = (p) => { p %= 1; const u = (p - CM.PUSH) / (1 - CM.PUSH); return u > 0 ? 1.05 - 1.85 * u * u * (3 - 2 * u) : -0.8 + 1.85 * p / CM.PUSH; }, hind = leg(J.p), fore = leg(J.p + 0.16);
+      for (const [n, a] of [['lL', hind], ['lR', hind], ['aL', fore], ['aR', fore]]) if (P[n]) P[n].rotation.x += (a - P[n].rotation.x) * J.w;
+      r.body.position.y += J.y - r.body.position.y * J.w; r.body.rotation.x += J.rx - r.body.rotation.x * J.w;
+    }
     r.body.rotation.z = Math.sin(r.t * 40) * 0.25 * r.flinch;
     if (P.tail) P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2;
     if (r.kind !== 'Rat' && r.kind !== 'Cave Rat') {
@@ -39112,7 +39354,7 @@ void main() {
   // v0.75: mist as soft billowing puffs (camera-facing quads, so they can be big: points have a size limit). Each puff has
   // a ragged cloudy edge, rises and spreads from where the water lands, and fades. Used for the mist cloud and the splash.
   const PUFF_VS = `uniform float uTime; uniform float uSize; uniform float uHeight; uniform float uRadius; uniform float uRate; uniform float uUp;
-attribute vec3 seed; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh;
+attribute vec3 seed; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh; varying vec3 vAt;
 #include <fog_pars_vertex>
 void main() {
   float life = fract(uTime * uRate * (0.7 + seed.z * 0.6) + seed.x);
@@ -39128,11 +39370,12 @@ void main() {
   gl_Position = projectionMatrix * mv;
   // a flat puff that stands half in the rock or the water showed a hard line there: it counts as a little nearer, and fades low down
   vHigh = c.y + dot(vec3(viewMatrix[1]), vec3(position.xy * sz, 0.0));
+  vAt = (modelMatrix * vec4(c, 1.0)).xyz + position.x * sz * vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x) + position.y * sz * vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y);
   vec4 near = projectionMatrix * (mv + vec4(0.0, 0.0, min(min(sz * 0.35, 0.8), max(0.0, -mv.z - 0.5)), 0.0));
   gl_Position.z = near.z / near.w * gl_Position.w;
   #include <fog_vertex>
 }`;
-  const PUFF_FS = `uniform float uAmt; uniform float uTime; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh;
+  const PUFF_FS = `uniform float uAmt; uniform float uTime; uniform sampler2D uGround; uniform vec4 uGroundAt; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh; varying vec3 vAt;
 ${NOISE}
 #include <fog_pars_fragment>
 void main() {
@@ -39140,6 +39383,8 @@ void main() {
   float n = wfN(c * 2.2 + vSeed * 40.0 + uTime * 0.15) * 0.6 + wfN(c * 5.0 + vSeed * 9.0 - uTime * 0.2) * 0.4;
   float cloud = pow(smoothstep(1.0, 0.0, r + (n - 0.5) * 0.55), 1.6);
   float a = cloud * smoothstep(0.0, 0.18, vLife) * smoothstep(1.0, 0.55, vLife) * smoothstep(-0.6, 0.7, vHigh) * uAmt;
+  // the ground round the fall (WF.mistOver), so a puff thins out toward the rock instead of ending in a line on it
+  if (uGroundAt.w > 0.0) a *= smoothstep(0.0, 1.1, vAt.y - uGroundAt.y - texture2D(uGround, (vAt.xz - uGroundAt.xz) / uGroundAt.w + 0.5).r);
   if (a < 0.003) discard;
   gl_FragColor = vec4(vec3(0.94, 0.965, 1.0) * (0.92 + 0.08 * n), a);
   #include <tonemapping_fragment>
@@ -39300,7 +39545,7 @@ void main() {
     if (p.mist > 0) {
       const wd = p.width * (1 + p.spread * 0.5), big = Math.min(1, p.drop / 15);
       const small = Math.min(1, 0.15 + p.drop / 13);   // small drops make a little mist, not a cloud
-      const mk = (name, N, uni, order) => { const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
+      const mk = (name, N, uni, order) => { uni.uGround = { value: null }; uni.uGroundAt = { value: new THREE.Vector4() }; const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
       mk('Mist', Math.round((24 + wd * 5) * Math.min(1.5, p.mist + 0.3)), { uSize: { value: (1.8 + wd * 0.4) * small }, uHeight: { value: Math.min(p.drop * 0.55, 2.5 + wd * 0.9 * (0.5 + big)) }, uRadius: { value: (wd * 1.1 + 1) * small }, uRate: { value: 0.07 }, uUp: { value: 0.7 }, uAmt: { value: 0.5 * p.mist * small } }, 5);
       mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: (0.9 + wd * 0.17) * (0.4 + small * 0.6) }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.55 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
       if (p.drop > 4) { const cur = mk('Mist curtain', Math.round(10 + p.drop * 0.8), { uSize: { value: 1.1 + wd * 0.2 }, uHeight: { value: p.drop * 0.6 }, uRadius: { value: wd * 0.45 }, uRate: { value: 0.05 }, uUp: { value: 1.0 }, uAmt: { value: 0.2 * p.mist } }, 5); cur.position.z = bz - p.reach * 0.25; }
@@ -39322,12 +39567,167 @@ void main() {
     }
     return o;
   };
+  /** Tell the mist where the ground is: ground(x, z) in the world's metres. Call it when the fall stands in its place. */
+  WF.mistOver = function (o, ground) {
+    const mist = o.children.filter((m) => m.material && m.material.uniforms && m.material.uniforms.uGroundAt);
+    if (!mist.length) return;
+    o.updateMatrixWorld(true);
+    const at = new THREE.Vector3().setFromMatrixPosition(mist[0].matrixWorld), N = 48;
+    const size = 2 * Math.max(...mist.map((m) => { const u = m.material.uniforms; return u.uRadius.value * 1.25 * 1.35 + u.uSize.value * 1.7; })) * Math.max(Math.abs(o.scale.x), Math.abs(o.scale.z), 1);
+    const data = new Uint16Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const h = ground(at.x + ((i + 0.5) / N - 0.5) * size, at.z + ((j + 0.5) / N - 0.5) * size) - at.y;
+      data[j * N + i] = THREE.DataUtils.toHalfFloat(Math.min(500, Math.max(-500, Number.isFinite(h) ? h : -500)));
+    }
+    const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType);
+    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    for (const m of mist) { m.material.uniforms.uGround.value = tex; m.material.uniforms.uGroundAt.value.set(at.x, at.y, at.z, size); }
+    mist[0].geometry.addEventListener('dispose', () => tex.dispose());
+  };
+  /**
+   * Waterfalls and rivers are drawn from their own shape, which knows nothing of the ground. Here they are fitted to it:
+   * pools and ponds end where the ground drops away (on a steep mountain they hung in the air like saucers), a river that has
+   * lost its bed lies on the ground, and a waterfall with nothing to fall down is left out (w.visible).
+   * The game does this when an area loads, the World Editor after every change (WF.settle).
+   */
+  WF.seat = function (world, w, alone) {   // world: { terrainHeight(x, z), waterLevel }. alone: no other waterfall feeds it or falls from it
+    if (!world.terrainHeight) return;
+    const DEEP = 1.35, v = new THREE.Vector3(), a = new THREE.Vector3();   // a pond's bed is 1.2 m down
+    const ground = (x, z) => { const h = world.terrainHeight(x, z); return Number.isFinite(h) ? h : -1e9; };
+    w.updateMatrixWorld(true);
+    // how much (0..1) of the way from a to b has ground under it
+    const reach = (from, to) => { for (let t = 0.1; t < 1.01; t += 0.1) if (ground(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) < from.y - DEEP) return t - 0.1; return 1; };
+    for (const m of [...w.children]) {
+      const P = m.geometry && m.geometry.attributes.position; if (!P) continue;
+      if (m.name === 'Pond' || m.name === 'Plunge pool') {
+        const c = a.fromBufferAttribute(P, 0).applyMatrix4(m.matrixWorld).clone(), n = P.count - 2, R = [];   // (the last point is the first again)
+        if (ground(c.x, c.z) < c.y - DEEP * 1.5) { m.visible = false; continue; }
+        for (let i = 0; i < n; i++) R.push(reach(c, v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld)));
+        const step = m.name === 'Pond' && R.some((k) => k < 1), way = step && downhill(w, c), wide = Math.hypot(P.getX(1) - P.getX(0), P.getZ(1) - P.getZ(0));   // a pool on a ledge of the mountain
+        const even = (L, by) => L.map((_, i) => { let k = 0; for (let j = -by; j <= by; j++) k += L[(i + j + n) % n]; return k / (by * 2 + 1); });
+        const K = even(R.map((k, i) => Math.min(k, R[(i + 1) % n], R[(i + n - 1) % n])).map((k) => k < 1 ? k * 0.8 : 1), 3), D = [];
+        for (let i = 0; i < n; i++) {
+          P.setX(i + 1, P.getX(0) + (P.getX(i + 1) - P.getX(0)) * K[i]); P.setZ(i + 1, P.getZ(0) + (P.getZ(i + 1) - P.getZ(0)) * K[i]);
+          if (way) {   // no wider than the water that falls into it and on: it stood out beside it as a flat rim
+            const x = P.getX(i + 1) - P.getX(0), z = P.getZ(i + 1) - P.getZ(0), over = (x * -way.z + z * way.x) * Math.max(0, 1 - way.half * 1.3 / wide);
+            P.setX(i + 1, P.getX(i + 1) + way.z * over); P.setZ(i + 1, P.getZ(i + 1) - way.x * over);
+          }
+          const e = v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld), low = Math.max(ground(e.x, e.z), world.waterLevel ?? -1e9);
+          D.push(R[i] < 1 || way ? Math.min(0.7, Math.max(0, e.y - low)) : 0);
+        }
+        // where it ends in the open the water spills over the edge, down onto the rock
+        even(D, 3).forEach((d, i) => P.setY(i + 1, P.getY(i + 1) - d));
+        P.setXYZ(n + 1, P.getX(1), P.getY(1), P.getZ(1));
+      } else if (m.name === 'Foam trail') {
+        let far = 0; for (let i = 0; i < P.count; i++) far = Math.max(far, P.getZ(i));
+        const k = reach(a.set(0, 0, 0).applyMatrix4(m.matrixWorld), v.set(0, 0, far).applyMatrix4(m.matrixWorld));
+        if (k < 0.5) m.visible = false; else m.scale.z *= k;
+      } else if (m.name === 'River water') {
+        const n = P.count / 2, low = [];
+        for (let i = 0; i < n; i++) {
+          const l = a.fromBufferAttribute(P, i * 2).applyMatrix4(m.matrixWorld), r = v.fromBufferAttribute(P, i * 2 + 1).applyMatrix4(m.matrixWorld), k = 1.5 / Math.max(0.1, l.distanceTo(r));
+          // the banks, 1.5 m beside the water, and the ground under it
+          const bank = Math.max(ground(l.x + (l.x - r.x) * k, l.z + (l.z - r.z) * k), ground(r.x + (r.x - l.x) * k, r.z + (r.z - l.z) * k)), bed = Math.max(ground(l.x, l.z), ground(r.x, r.z), ground((l.x + r.x) / 2, (l.z + r.z) / 2));
+          low.push(bank < l.y - 0.3 && bed > l.y - DEEP ? Math.max(0, l.y - bed - 0.06) : 0);
+        }
+        for (let i = 0; i < n; i++) { let d = 0; for (let j = -2; j <= 2; j++) d += low[Math.min(n - 1, Math.max(0, i + j))] / 5; if (d > 0.01) for (const q of [i * 2, i * 2 + 1]) P.setY(q, P.getY(q) - d); }
+        // where the rock is narrower than the river (it runs along a ridge), its edges come in, so they don't stand out in the air
+        const [E0, E1] = [0, 1].map((side) => {
+          const K = [];
+          for (let i = 0; i < n; i++) {
+            const e = a.fromBufferAttribute(P, i * 2 + side).applyMatrix4(m.matrixWorld).clone(), c = v.fromBufferAttribute(P, i * 2 + 1 - side).applyMatrix4(m.matrixWorld).add(e).multiplyScalar(0.5);
+            let k = 1;
+            if (ground(c.x, c.z) < c.y - DEEP) k = K.length ? K[i - 1] : 1;   // (over the edge already)
+            else for (let t = 0.1; t < 1.01; t += 0.1) if (ground(c.x + (e.x - c.x) * t, c.z + (e.z - c.z) * t) < c.y - DEEP) { k = Math.max(i === n - 1 ? 0.7 : 0.35, t - 0.1); break; }   // (its last metre may lean out a little over the fall)
+            K.push(k);
+          }
+          return K.map((k, i) => (Math.min(k, K[i + 1] ?? k) + k + (K[i - 1] ?? k)) / 3);
+        });
+        for (let i = 0; i < n; i++) {
+          const xl = P.getX(i * 2), zl = P.getZ(i * 2), xr = P.getX(i * 2 + 1), zr = P.getZ(i * 2 + 1), xm = (xl + xr) / 2, zm = (zl + zr) / 2;
+          P.setX(i * 2, xm + (xl - xm) * E0[i]); P.setZ(i * 2, zm + (zl - zm) * E0[i]); P.setX(i * 2 + 1, xm + (xr - xm) * E1[i]); P.setZ(i * 2 + 1, zm + (zr - zm) * E1[i]);
+        }
+      }
+    }
+    const p = w.userData.cm.metadata.waterfall;
+    if (p) WF.mistOver(w, (x, z) => Math.max(ground(x, z), world.waterLevel ?? -1e9));
+    if (p) {   // the lip, and the ground where it lands
+      const lip = a.set(0, 0, 0).applyMatrix4(w.matrixWorld), foot = v.set(0, -p.drop, (p.lip || 0) + (p.reach || 0) + 0.5).applyMatrix4(w.matrixWorld);
+      if (lip.y - ground(foot.x, foot.z) < 1) w.visible = false;
+      // one that springs from a rock wall comes out of a rounded mouth, not a straight slot
+      const back = foot.set(0, 0, (p.lip || 0) - 1.4).applyMatrix4(w.matrixWorld);
+      if (alone && ground(back.x, back.z) > lip.y + 1) for (const m of w.children) {
+        if (m.name !== 'Waterfall sheet' && m.name !== 'Waterfall back sheet' && m.name !== 'Waterfall veil') continue;
+        const P = m.geometry.attributes.position, U = m.geometry.attributes.uv, tall = Math.abs(w.scale.y) || 1, wide = Math.abs(w.scale.x) || 1;
+        for (let i = 0; i < P.count; i++) {
+          const q = U.getX(i) * 2 - 1, near = Math.max(0, 1 - Math.max(0, U.getY(i)) * p.drop * tall / 3);   // the first 3 m
+          P.setX(i, P.getX(i) * (1 - 0.22 * near * near)); P.setY(i, P.getY(i) - p.width * wide / tall * 0.2 * q * q * near);
+        }
+      }
+    }
+  };
+
+  /** which way a river runs at c, and half its width */
+  function downhill(w, c) {
+    const p = w.userData.cm.metadata.river, pts = (p && p.pts) || [];
+    if (pts.length < 2) return null;
+    const at = w.worldToLocal(c.clone()); let i = 0, best = 1e9;
+    pts.forEach((q, j) => { const d = Math.hypot(q[0] - at.x, q[2] - at.z); if (d < best) { best = d; i = j; } });
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+    return { x: (b[0] - a[0]) / L, z: (b[2] - a[2]) / L, half: (p.width || 4) / 2 };
+  }
+
+  /** The falls of a river begin where the river ends: as low and as wide as it lies there once it is seated. */
+  WF.join = function (waters) {
+    const rows = [], a = new THREE.Vector3();
+    for (const w of waters) for (const m of w.children) if (m.name === 'River water') {
+      const P = m.geometry.attributes.position, at = (i) => new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+      for (let i = 0; i < P.count; i += 2) rows.push([at(i), at(i + 1)]);
+    }
+    for (const w of waters) {
+      const p = w.userData.cm.metadata.waterfall; if (!p || !w.visible) continue;
+      a.setFromMatrixPosition(w.matrixWorld);
+      let row = null, best = 1.5;
+      for (const q of rows) { const d = Math.hypot((q[0].x + q[1].x) / 2 - a.x, (q[0].z + q[1].z) / 2 - a.z); if (d < best && Math.abs(q[0].y - a.y) < 1.6) { best = d; row = q; } }
+      if (!row) continue;
+      const l = w.worldToLocal(row[0].clone()), r = w.worldToLocal(row[1].clone()), x0 = Math.min(l.x, r.x), x1 = Math.max(l.x, r.x), half = (p.width || 1) / 2, down = Math.max(0, -l.y - 0.02);
+      for (const m of w.children) {
+        if (m.name !== 'Waterfall sheet' && m.name !== 'Waterfall back sheet' && m.name !== 'Waterfall veil') continue;
+        const P = m.geometry.attributes.position, U = m.geometry.attributes.uv;
+        for (let i = 0; i < P.count; i++) {
+          const fallen = Math.max(0, U.getY(i)) * p.drop, k = Math.max(0, 1 - fallen / 4), x = P.getX(i), far = x < 0 ? Math.max(0.35, -x0 / half) : Math.max(0.35, x1 / half);
+          P.setX(i, x * (1 + (Math.min(1, far) - 1) * k * k));
+          P.setY(i, P.getY(i) - down * Math.max(0, 1 - fallen / (down * 3 + 1)) ** 2);
+        }
+        P.needsUpdate = true;
+      }
+    }
+  };
+
+  /** The editor: draw all water anew and fit it to the ground, as the game does. Nothing of it is saved. */
+  WF.settle = function (editor) {
+    const hf = editor.heightfield, water = editor.water, RV = CM.River;
+    const all = editor.objects.all().filter((o) => (WF.isWaterfall(o) || (RV && RV.isRiver(o))) && !o.__ghost);
+    const level = water && water.enabled !== false ? water.level || 0 : undefined;
+    const now = JSON.stringify([hf.version, level, all.map((o) => [o.position, o.rotation.y, o.rotation.x, o.rotation.z, o.scale, o.userData.cm.metadata])]);
+    if (now === WF._settled) return;
+    WF._settled = now;
+    const world = { terrainHeight: (x, z) => hf.heightAt(x, z), waterLevel: level }, falls = all.filter(WF.isWaterfall);
+    for (const o of all) {
+      const shown = o.visible;
+      (WF.isWaterfall(o) ? WF : RV).rebuild(o);
+      WF.seat(world, o, WF.isWaterfall(o) && !falls.some((q) => q !== o && Math.hypot(q.position.x - o.position.x, q.position.z - o.position.z) < 12));
+      o.visible = shown;   // (the game leaves out a fall with nothing to fall down; here you still have to be able to pick it)
+    }
+    WF.join(all);
+  };
+
   /** Change settings (live), e.g. from the Inspector. */
   WF.update = function (o, patch) {
     const d = o.userData.cm;
     d.metadata = Object.assign({}, d.metadata || {});
     d.metadata.waterfall = Object.assign(WF.params(o), patch);
-    WF.rebuild(o);
+    WF.rebuild(o); WF._settled = null;
   };
 
   // the asset: an empty group, filled from the object's settings
@@ -39343,11 +39743,16 @@ void main() {
     const objs = editor.objects, create = objs.create.bind(objs);
     objs.create = function (rec) {
       const o = create(rec);
-      if (WF.isWaterfall(o)) { o.userData.cm.snapToGround = false; WF.rebuild(o); }
+      if (WF.isWaterfall(o)) { o.userData.cm.snapToGround = false; WF.rebuild(o); WF._settled = null; }
       return o;
     };
     for (const o of objs.all()) if (WF.isWaterfall(o)) WF.rebuild(o);
-    editor.viewport.onFrame((dt) => { TIME.value += dt || 0.016; });
+    let due = 0.1;   // seconds until the water is fitted to the ground again
+    for (const what of ['world:changed', 'terrain:changed', 'history:changed', 'world:loaded']) CM.on(what, () => { due = 0.1; });
+    editor.viewport.onFrame((dt) => {
+      TIME.value = (TIME.value + (dt || 0.016)) % 1800;   // (starts over every half hour: a big number makes the pattern coarse)
+      if (due > 0 && (due -= dt || 0.016) <= 0) WF.settle(editor);
+    });
     // two-click placement
     const T = editor.tools, down = T._down.bind(T), key = T._key.bind(T), move = T._move.bind(T);
     T._down = function (e) {
@@ -39508,7 +39913,7 @@ void main() {
         pos.push(P[0] + nx, y, P[2] + nz, P[0] - nx, y, P[2] - nz);
         uv.push(0, along / Math.max(1, p.width), 1, along / Math.max(1, p.width));
         const f = foamAt[i] || 0; fo.push(f, f);
-        const e = Math.max(0, 1 - Math.min(i, pts.length - 1 - i) / 3); en.push(e, e);
+        const e = q ? Math.max(0, 1 - Math.min(i, pts.length - 1 - i) / 3) : 1; en.push(e, e);   // (it comes softly out of the pond above it)
         if (q) { const v = q * 2; idx.push(v - 2, v - 1, v, v - 1, v + 1, v); }
       }
       const g = new THREE.BufferGeometry();
@@ -39535,7 +39940,7 @@ void main() {
   RV.update = function (o, patch) {
     const d = o.userData.cm; d.metadata = Object.assign({}, d.metadata || {});
     d.metadata.river = Object.assign(RV.params(o), patch);
-    RV.rebuild(o);
+    RV.rebuild(o); if (CM.Waterfall) CM.Waterfall._settled = null;
   };
   RV.defineAsset = function () {
     if (!CM.assets || CM.assets.has('water.river')) return;
@@ -39636,9 +40041,9 @@ void main() {
   /** Brush input: press "River brush", drag a line from the source down to where it should end. */
   RV.attach = function (editor) {
     const objs = editor.objects, create = objs.create.bind(objs);
-    objs.create = function (rec) { const o = create(rec); if (RV.isRiver(o)) { o.userData.cm.snapToGround = false; RV.rebuild(o); } return o; };
+    objs.create = function (rec) { const o = create(rec); if (RV.isRiver(o)) { o.userData.cm.snapToGround = false; RV.rebuild(o); if (CM.Waterfall) CM.Waterfall._settled = null; } return o; };
     for (const o of objs.all()) if (RV.isRiver(o)) RV.rebuild(o);
-    editor.viewport.onFrame((dt) => { TIME.value += dt || 0.016; });
+    editor.viewport.onFrame((dt) => { TIME.value = (TIME.value + (dt || 0.016)) % 1800; });
     const vp = editor.viewport, T = editor.tools, down = T._down.bind(T), move = T._move.bind(T), up = T._up.bind(T), key = T._key.bind(T);
     const preview = new THREE.Group(); preview.name = 'RiverPreview'; preview.userData.editorOnly = true; vp.scene.add(preview);
     const drawPreview = () => {
@@ -41061,8 +41466,26 @@ function settleRocks(world, objs, mats, parts) {
   return moved;
 }
 
-/** Collision for one placed object, from the parts of its model (world-space boxes). */
-function addEditorCollision(world, o, def, parts, M) {
+// L124: things that aren't square carry their own shape, which shots go by (shapeHit in app/sim/world.js). Made at the first shot past one
+const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_vein(#|$)|lava_rock(#|$)/;
+const shapes = new WeakMap();   // geometry -> its triangles, for all that have this model
+function shotShape(parts, M) {
+  const at = M.clone();
+  let made = null;
+  return () => (made ||= parts.map(({ geo, rel }) => {
+    let of = shapes.get(geo);
+    if (!of) {
+      const a = geo.attributes.position, ix = geo.index, n = ix ? ix.count : a.count, tris = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { _v.fromBufferAttribute(a, ix ? ix.getX(i) : i); tris[i * 3] = _v.x; tris[i * 3 + 1] = _v.y; tris[i * 3 + 2] = _v.z; }
+      shapes.set(geo, of = __M["app/sim/world.js"].shapeOf(tris));
+    }
+    const e = new THREE.Matrix4().multiplyMatrices(at, rel).invert().elements;
+    return { of, inv: [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]] };
+  }));
+}
+
+/** Collision for one placed object, from the parts of its model (world-space boxes). drawn: the parts you see, when those are others. */
+function addEditorCollision(world, o, def, parts, M, drawn = null) {
   const mode = o.collision || (def && def.collision) || 'box';
   if (mode === 'none' || mode === 'trigger') return 0;
   const tags = ((def && def.tags) || []).join(' ') + ' ' + o.assetId;
@@ -41075,7 +41498,9 @@ function addEditorCollision(world, o, def, parts, M) {
     const sx = Math.hypot(M.elements[0], M.elements[1], M.elements[2]), sz = Math.hypot(M.elements[8], M.elements[9], M.elements[10]);
     const r = Math.min(0.6, Math.max(0.18, 0.22 * (sx + sz) / 2)), h = Math.max(1, (_b.max.y - _b.min.y) * 0.6);
     const x = o.position[0], z = o.position[2], y = _b.min.y;
-    world.addBox(x - r, y, z - r, x + r, y + h, z + r, { color: 'none', tag: 'trunk' });
+    const box = world.addBox(x - r, y, z - r, x + r, y + h, z + r, { color: 'none', tag: 'trunk' });
+    const wood = TREE.test(tags) ? parts.filter((p) => !/leaves/i.test(p.mat && p.mat.name || '')) : [];
+    if (wood.length) box.shape = shotShape(wood, M);
     return 1;
   }
   // a wall with an open door, a gateway or an archway: one box round the whole piece would shut the hole, so it gets a box on
@@ -41100,70 +41525,12 @@ function addEditorCollision(world, o, def, parts, M) {
     if (_b.isEmpty()) continue;
     const w = _b.max.x - _b.min.x, d = _b.max.z - _b.min.z, h = _b.max.y - _b.min.y;
     if (h < 0.3 && w < 0.7 && d < 0.7) continue; // pebbles, grass tufts: walk over them
-    world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' }).rock = ROCKS.test(o.assetId);   // rock: grass grows right up to it
+    const box = world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
+    box.rock = ROCKS.test(o.assetId);   // rock: grass grows right up to it
+    if (ROUND.test(o.assetId)) box.shape = shotShape(drawn || [{ geo, rel }], M);
     added++;
   }
   return added;
-}
-
-/**
- * Waterfalls and rivers are drawn from their own shape, which knows nothing of the ground. Here they are fitted to it:
- * pools and ponds end where the ground drops away (on a steep mountain they hung in the air like saucers), a river that has
- * lost its bed lies on the ground, and a waterfall with nothing to fall down is left out.
- */
-function seatWater(world, w, alone) {   // alone: no other waterfall feeds it or falls from it
-  if (!world.terrainHeight) return;
-  const DEEP = 1.35, v = new THREE.Vector3(), a = new THREE.Vector3();   // a pond's bed is 1.2 m down
-  const ground = (x, z) => { const h = world.terrainHeight(x, z); return Number.isFinite(h) ? h : -1e9; };
-  w.updateMatrixWorld(true);
-  // how much (0..1) of the way from a to b has ground under it
-  const reach = (from, to) => { for (let t = 0.1; t < 1.01; t += 0.1) if (ground(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) < from.y - DEEP) return t - 0.1; return 1; };
-  for (const m of [...w.children]) {
-    const P = m.geometry && m.geometry.attributes.position; if (!P) continue;
-    if (m.name === 'Pond' || m.name === 'Plunge pool') {
-      const c = a.fromBufferAttribute(P, 0).applyMatrix4(m.matrixWorld).clone(), n = P.count - 2, R = [];   // (the last point is the first again)
-      if (ground(c.x, c.z) < c.y - DEEP * 1.5) { m.visible = false; continue; }
-      for (let i = 0; i < n; i++) R.push(reach(c, v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld)));
-      const even = (L, by) => L.map((_, i) => { let k = 0; for (let j = -by; j <= by; j++) k += L[(i + j + n) % n]; return k / (by * 2 + 1); });
-      const K = even(R.map((k, i) => Math.min(k, R[(i + 1) % n], R[(i + n - 1) % n])).map((k) => k < 1 ? k * 0.8 : 1), 3), D = [];
-      for (let i = 0; i < n; i++) {
-        P.setX(i + 1, P.getX(0) + (P.getX(i + 1) - P.getX(0)) * K[i]); P.setZ(i + 1, P.getZ(0) + (P.getZ(i + 1) - P.getZ(0)) * K[i]);
-        const e = v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld), low = Math.max(ground(e.x, e.z), world.waterLevel ?? -1e9);
-        D.push(R[i] < 1 ? Math.min(0.7, Math.max(0, e.y - low)) : 0);
-      }
-      // where it ends in the open the water spills over the edge, down onto the rock
-      even(D, 3).forEach((d, i) => P.setY(i + 1, P.getY(i + 1) - d));
-      P.setXYZ(n + 1, P.getX(1), P.getY(1), P.getZ(1));
-    } else if (m.name === 'Foam trail') {
-      let far = 0; for (let i = 0; i < P.count; i++) far = Math.max(far, P.getZ(i));
-      const k = reach(a.set(0, 0, 0).applyMatrix4(m.matrixWorld), v.set(0, 0, far).applyMatrix4(m.matrixWorld));
-      if (k < 0.5) m.visible = false; else m.scale.z *= k;
-    } else if (m.name === 'River water') {
-      const n = P.count / 2, low = [];
-      for (let i = 0; i < n; i++) {
-        const l = a.fromBufferAttribute(P, i * 2).applyMatrix4(m.matrixWorld), r = v.fromBufferAttribute(P, i * 2 + 1).applyMatrix4(m.matrixWorld), k = 1.5 / Math.max(0.1, l.distanceTo(r));
-        // the banks, 1.5 m beside the water, and the ground under it
-        const bank = Math.max(ground(l.x + (l.x - r.x) * k, l.z + (l.z - r.z) * k), ground(r.x + (r.x - l.x) * k, r.z + (r.z - l.z) * k)), bed = Math.max(ground(l.x, l.z), ground(r.x, r.z), ground((l.x + r.x) / 2, (l.z + r.z) / 2));
-        low.push(bank < l.y - 0.3 && bed > l.y - DEEP ? Math.max(0, l.y - bed - 0.06) : 0);
-      }
-      for (let i = 0; i < n; i++) { let d = 0; for (let j = -2; j <= 2; j++) d += low[Math.min(n - 1, Math.max(0, i + j))] / 5; if (d > 0.01) for (const q of [i * 2, i * 2 + 1]) P.setY(q, P.getY(q) - d); }
-    }
-  }
-  const p = w.userData.cm.metadata.waterfall;
-  if (p) {   // the lip, and the ground where it lands
-    const lip = a.set(0, 0, 0).applyMatrix4(w.matrixWorld), foot = v.set(0, -p.drop, (p.lip || 0) + (p.reach || 0) + 0.5).applyMatrix4(w.matrixWorld);
-    if (lip.y - ground(foot.x, foot.z) < 1) w.visible = false;
-    // one that springs from a rock wall comes out of a rounded mouth, not a straight slot
-    const back = foot.set(0, 0, (p.lip || 0) - 1.4).applyMatrix4(w.matrixWorld);
-    if (alone && ground(back.x, back.z) > lip.y + 1) for (const m of w.children) {
-      if (m.name !== 'Waterfall sheet' && m.name !== 'Waterfall back sheet' && m.name !== 'Waterfall veil') continue;
-      const P = m.geometry.attributes.position, U = m.geometry.attributes.uv, tall = Math.abs(w.scale.y) || 1, wide = Math.abs(w.scale.x) || 1;
-      for (let i = 0; i < P.count; i++) {
-        const q = U.getX(i) * 2 - 1, near = Math.max(0, 1 - Math.max(0, U.getY(i)) * p.drop * tall / 3);   // the first 3 m
-        P.setX(i, P.getX(i) * (1 - 0.22 * near * near)); P.setY(i, P.getY(i) - p.width * wide / tall * 0.2 * q * q * near);
-      }
-    }
-  }
 }
 
 /**
@@ -41186,6 +41553,7 @@ function attachEditorObjects(world, group) {
     const v = new THREE.Vector3(0, gl.y, 0).applyMatrix4(objectMatrix(o)), s = Math.max(0.3, Math.abs(o.scale[1] || 1));
     world.glowLights.push({ x: v.x, y: v.y, z: v.z, c: gl.c, p: gl.p * s, d: gl.d * Math.sqrt(s) });
   }
+  const waters = [];
   for (const part of [up, down]) {
   if (!part.length) continue;
   const holder = new THREE.Group();
@@ -41206,7 +41574,8 @@ function attachEditorObjects(world, group) {
           w.userData.cm = { assetId: id, metadata: o.metadata || {} };
           (id === 'water.river' ? lib.River : lib.Waterfall).rebuild(w);
           w.position.fromArray(o.position); w.rotation.set(o.rotation[0] || 0, o.rotation[1] || 0, o.rotation[2] || 0); w.scale.fromArray(o.scale);
-          seatWater(world, w, id === 'water.waterfall' && !list.some((q) => q !== o && q.assetId === id && Math.hypot(q.position[0] - o.position[0], q.position[2] - o.position[2]) < 12));
+          lib.Waterfall.seat(world, w, id === 'water.waterfall' && !list.some((q) => q !== o && q.assetId === id && Math.hypot(q.position[0] - o.position[0], q.position[2] - o.position[2]) < 12));
+          waters.push(w);
           w.traverse((n) => {
             n.userData.sharedMapItem = false;
             const u = n.material && n.material.uniforms && n.material.uniforms.uTime;
@@ -41288,6 +41657,7 @@ function attachEditorObjects(world, group) {
   }
   }
   if (boxes) world._grid = null;
+  if (waters.length) lib.Waterfall.join(waters);
   return result;
 }
 
@@ -41785,7 +42155,7 @@ async function attachLibraryObjects(world, group) {
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
       // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
       const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i]);
+      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i], own && parts);
       result.drawn += os.length;
     }
   }));
@@ -46891,6 +47261,18 @@ class Build {
     }
     return !!this.at(p.kind, p.x, p.y, p.z);
   }
+  /** M18: a staircase you couldn't step onto, because something stands right in front of its lowest step all along it. It may still go there */
+  footBlocked(p) {
+    if (p.kind !== 'stairs' || !this.world) return false;
+    const doors = new Set(this.pieces.filter((q) => q.kind === 'door' || q.kind === 'gate').flatMap((q) => q.boxes || [])), R = 0.28;   // those open
+    return [-1.1, -0.55, 0, 0.55, 1.1].every((u) => {
+      const [dx, dz] = rot(u, -CELL / 2 - 0.32, p.a), x = p.x + dx, z = p.z + dz;
+      for (const o of this.world.nearRect(x - R, z - R, x + R, z + R)) {
+        if (!doors.has(o) && o.tag !== 'ground' && o.min[0] < x + R && o.max[0] > x - R && o.min[2] < z + R && o.max[2] > z - R && o.min[1] < p.y + 1.7 && o.max[1] > p.y + 0.45) return true;
+      }
+      return false;
+    });
+  }
   // can it go here? null = yes, else the reason
   check(p, pos) {
     const z = this.zoneMsg(p.x, p.z); if (z) return z;
@@ -47165,7 +47547,7 @@ class Build {
     // v0.7.356: the piece of yours you're looking at outside build mode (hold the interact key to demolish it)
     if (this.active || !this.world || (this.ready && !this.ready())) this.look = null;
     else if (this.demo) this.look = this.demo.q;
-    else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.aimedOwn(pos); }
+    else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.inHand(pos); }
     const look = this.look, g = this.glyph('talk');
     const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
       : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : this.second ? 'Hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
@@ -47198,7 +47580,8 @@ class Build {
     if (this.gHold < 0) {
       // v0.7.125: the condition of the piece you're aiming at, and how to repair it
       const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + `% · ${touchUi() ? 'tap Repair' : 'R repair'}` : '';
-      this.status(why || cond || (this.free ? 'Free building is on' : ''), !!why);
+      const foot = !why && this.footBlocked(p) ? 'No room to step on: turn it' : '';   // M18
+      this.status(why || foot || cond || (this.free ? 'Free building is on' : ''), !!(why || foot));
     }
     this.renderCost();
   }
@@ -47238,6 +47621,8 @@ class Build {
     if (Math.hypot(q.x - pos.x, q.z - pos.z) > (USE_REACH[q.kind === 'decor' ? q.d : q.kind] || DEMO_REACH) || Math.abs(q.y - pos.y) > 5) return null;
     return q;
   }
+  /** M19: by touch only build mode demolishes, with Remove: the button for it lay over the middle of a phone wherever you went in your house */
+  inHand(pos) { return touchUi() && !(this.onPad && this.onPad()) ? null : this.aimedOwn(pos); }
   // ...and hold the interact key (E, Y on a controller) to demolish it, like ARK's hold-E wheel. A tap still does what the
   // key always does (open the door, talk...). Same refunds as G in build mode: everything within 30 s of placing it, half after.
   // Called every frame before the pet controls; returns true while it has the key.
@@ -47245,7 +47630,7 @@ class Build {
     if (this.active || !this.world || (this.ready && !this.ready())) { this.demo = null; return false; }
     if (!this.demo) {
       if (!input.peekEdge('talk')) return false;
-      const q = this.aimedOwn(pos);
+      const q = this.inHand(pos);
       if (!q) return false;
       input.swallow('talk');
       this.demo = { q, t: 0, at: performance.now(), act: act ? act() : null };
@@ -47631,7 +48016,7 @@ const buildGuide = (k) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k ? k('talk') + ' (<kbd>Y</kbd> on a controller)' : 'its button'} to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
@@ -48527,7 +48912,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.505';   // v0.7.505: riders sit on their mounts, waterfalls flow, feet stay on the ground, and party shots go for the creature
+const VERSION = '0.7.506';   // v0.7.506: shots go past boulders you see past, bears stand, the Orc walks, small animals leap, and a server that moved shows the way
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -53437,8 +53822,19 @@ class OnlineLogin {
       const i = this.info = await this.net.api('GET', '/api/info');
       if (i.protocol !== 1) { this._say('This server and this game are different versions. Reload the page to get the newest game.'); }
       if (el()) el().innerHTML = `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`;
+      this._moved(i.movedTo);
       const j = this.box.querySelector('[data-join]'); if (j) { j.hidden = !i.passwordRequired; j.querySelector('input').required = !!i.passwordRequired; }
     } catch (e) { if (el()) this._say(e.message); }
+  }
+  /** L121: this server has a new address (moved_to in server.ini). Not said on the server's own computer or at home, where nothing moved */
+  _moved(to) {
+    const w = this.box.querySelector('.where'); let u = null; try { u = new URL(to); } catch (_) { /* none */ }
+    if (!w || !u || !/^https?:$/.test(u.protocol) || u.host === location.host || !(window.__LL_ONLINE || {}).carry || this.box.querySelector('.moved')
+      || window.__LL_ONLINE.server !== 'here' || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)/.test(location.hostname)) return;
+    const p = document.createElement('p'); p.className = 'who moved';
+    p.innerHTML = `<b>New address: ${esc(u.host)}</b><br>Same account, same characters. The button takes your settings and your map along.<span class="row"><button type="button">Go there</button></span>`;
+    p.querySelector('button').onclick = () => { location.href = u.origin + '/' + window.__LL_ONLINE.carry(); };
+    w.after(p);
   }
   _where() { return `<p class="who where"><b>${esc(this.net.addr.name || 'Server')}</b></p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
@@ -53856,7 +54252,7 @@ creatures.onBite = (r, dmg, special) => {
     const venom = health.hp < before ? COMBAT_RULES.bitePoison(r.def) : 0;   // v0.7.407: only a bite that drew blood poisons
     if (venom) poisonPlayer(venom);
   }
-  else spellFx.text(chestPos(1.7), st.defense ? 'blocked' : 'missed', '#cfd6e6', { h: 0.16 });
+  else spellFx.text(overPos(1.7), st.defense ? 'blocked' : 'missed', '#cfd6e6', { h: 0.16 });
 };
 // a creature's spell from its monster file (earth bolt, life drain...): a missile, or a burst when it's touch range
 creatures.onSpell = (r, a, dmg, element) => {
@@ -53867,7 +54263,7 @@ creatures.onSpell = (r, a, dmg, element) => {
     if (r.adventurer) adventurers.hitPlayer(r);
     if (element === 'fire' && areaKey === 'underwater') dmg = Math.round(dmg * 0.5);   // v0.7.129: fire is weak under the sea
     // v0.7.152: the MIRN ring stops 90% of magic (any spell that isn't a thrown stone, spear or arrow)
-    if (!thrown && element !== 'physical' && mirnActive(inv.L) && dmg > 0) { dmg = Math.round(dmg * (1 - MIRN_CUT)); spellFx.text(chestPos(1.9), 'MIRN', '#b9b3d6', { h: 0.15 }); }
+    if (!thrown && element !== 'physical' && mirnActive(inv.L) && dmg > 0) { dmg = Math.round(dmg * (1 - MIRN_CUT)); spellFx.text(overPos(1.9), 'MIRN', '#b9b3d6', { h: 0.15 }); }
     if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { by: r, blockable: !!thrown });   // v0.7.177: thrown stones, spears and arrows can be blocked, magic can't
     if (element === 'earth' && dmg > 0 && Math.random() < 0.5) poisonPlayer(Math.max(3, Math.round(dmg / 3)));   // poison spiders and the like
   };
@@ -54211,7 +54607,7 @@ function updateHuntMarks() {
 function castHuntersEye() {
   const now = performance.now() / 1000;
   magic.buffs.huntEye = { until: now + HUNT_EYE.secs, dur: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: 'Hunter’s Eye' };
-  spellFx.heal(chestPos(0), SPELLS.huntersEye.fx);
+  spellFx.heal(overPos(0), SPELLS.huntersEye.fx);
   let n = 0; for (const c of creatures.list) if (!c.dead && !c.friend && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) <= HUNT_EYE.range) n++;
   hud.toast(`Hunter’s Eye: ${n} creature${n === 1 ? '' : 's'} marked for ${HUNT_EYE.secs} s.`, 2);
 }
@@ -54311,8 +54707,8 @@ function useFalcon() {
   if (left > 0) return `Your golden falcon is resting (${left} s).`;
   const H = falconHome();
   inv.L.falconAt = Date.now(); inv.changed();
-  spellFx.heal(chestPos(0), { color: 0xffd23a });
-  spellFx.text(chestPos(2.15), 'Skreee!', '#ffd23a', { life: 1.2, rise: 0.3, h: 0.17 });
+  spellFx.heal(overPos(0), { color: 0xffd23a });
+  spellFx.text(overPos(2.15), 'Skreee!', '#ffd23a', { life: 1.2, rise: 0.3, h: 0.17 });
   let veil = document.getElementById('falcon-veil');
   if (!veil) { veil = document.createElement('div'); veil.id = 'falcon-veil'; veil.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle,#fff3c4 0%,#e8b23a 55%,#7a4e0c 100%);opacity:0;transition:opacity .7s;pointer-events:none;z-index:50;display:flex;align-items:center;justify-content:center;color:#3a2604;font:600 22px Georgia,serif;text-shadow:0 1px 0 #fff6d8'; document.body.appendChild(veil); }
   veil.textContent = '🦅 The golden falcon carries you to ' + H.name + '…';
@@ -54568,6 +54964,9 @@ function syncKit() {
   magic.kit = k; magic.max = k.mana; magic.mana = Math.round(k.mana * frac);
   return k;
 }
+/** F121: how high you sit: 0 on your own feet. `ctrl.pos` stays at your mount's feet, but numbers, blood and spells belong to you up there */
+const saddleLift = () => (mount ? mount.lift : 0);
+function overPos(up) { const p = chestPos(up); p.y += saddleLift(); return p; }
 function chestPos(up = 1.0) { return new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + up * look.values.height, ctrl.pos.z); }
 // the locked creature if there is one, else the nearest living creature within range, favouring the way you face / look
 // (ok: which creatures count, if not all)
@@ -54653,7 +55052,7 @@ function healPlayer(n) {
   const before = health.hp;
   health.hp = Math.min(health.max, health.hp + Math.round(n * (1 + (inv.perks.healing || 0))));
   const got = health.hp - before;
-  spellFx.text(chestPos(1.75), '+' + got, '#5ff07a', { h: 0.2 });
+  spellFx.text(overPos(1.75), '+' + got, '#5ff07a', { h: 0.2 });
   return got;
 }
 // v0.7.439 (CM): Mass Healing heals your party members close by as well. Their own game does it (onSocial); on a server, the server does
@@ -54702,25 +55101,25 @@ function castSpell(slot) {
   { const up = inv.addManaSpent(sp.mana); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }   // v0.7.49
   // v0.7.346: the mana is spent now; the spell itself goes off when the hands reach the strike frame of the cast animation
   const fire = () => {
-  spellFx.text(chestPos(2.0), sp.name, '#ffb43a', { life: 1.6, rise: 0.25, h: 0.2 });   // the spell's name over the caster (players don't say the Tibia words)
+  spellFx.text(overPos(2.0), sp.name, '#ffb43a', { life: 1.6, rise: 0.25, h: 0.2 });   // the spell's name over the caster (players don't say the Tibia words)
   if (!sp.silent) {
     sfxOut(sp.healingSound ? 'healing.' + sp.healingSound : sp.sound || spellSound(sp));
   }
 
-  if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
-  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), sp.fx); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
-  if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
+  if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(overPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
+  if (sp.utility === 'rope') { spellFx.heal(overPos(0), sp.fx); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
+  if (sp.utility === 'levitate') { spellFx.heal(overPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
   if (sp.foods) {   // online the server picks, and says what it is
     if (!ONLINE) { const got = conjured(sp); for (const [f] of got) inv.give(f, 1); hud.toast(`You summoned ${countNames(got)}.`, 2); }
-    spellFx.heal(chestPos(0), sp.fx); return;
+    spellFx.heal(overPos(0), sp.fx); return;
   }
-  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), sp.fx); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
+  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(overPos(0), sp.fx); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     cureParalyze();
-    const p = chestPos(0);
+    const p = sp.area ? chestPos(0) : overPos(0);   // (a ring for everybody near you stays on the ground)
     if (sp.regen) {
       magic.regen = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount };
       spellFx.heal(p, sp.fx);
@@ -54774,7 +55173,7 @@ function castSpell(slot) {
     hitStop = 0.07; rig.kick(0.3);
     return;
   }
-  const from = chestPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.35, 0, Math.cos(ctrl.facing) * 0.35));
+  const from = overPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.35, 0, Math.cos(ctrl.facing) * 0.35));
   const to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.18), target.z)
     : from.clone().add(new THREE.Vector3(Math.sin(ctrl.facing) * sp.range, -0.6, Math.cos(ctrl.facing) * sp.range));
   const dmg = rollSpell(sp, kit);
@@ -54795,14 +55194,21 @@ function castSpellQuiet(held) {
 }
 // v0.7.346 (CM, cast animations): every
 // spell you cast plays a cast animation (attacks.js castPush / castRaise / castSlam) and goes off at its strike frame, with a
-// flash of the spell's colour at the hand. No animation (and the spell goes off at once) on a mount, swimming, flying, or
+// flash of the spell's colour at the hand. It goes off at once on a mount (castInSaddle), and with no animation swimming, flying, or
 // before the character has loaded.
 let pendingCast = null;   // { fire, target } waiting for the cast animation's strike frame
 function castMoveFor(sp) {
   if (sp.group !== 'attack') return MOVES.castRaise;
   return sp.shape === 'area' ? MOVES.castSlam : MOVES.castPush;
 }
+/** F121: in the saddle the spell goes off at once, but your arms cast it: from just before the strike frame, over the riding pose */
+function castInSaddle(sp) {
+  const c = castMoveFor(sp).clip; if (!hero.loaded || !hero.clips || !hero.clips[c.name]) return;
+  hero.playPreview(c.name, false, false, true, { from: Math.max(c.from, c.hit - 0.1 * c.speed), to: c.to, speed: c.speed, fade: 22 });
+  castHandFlash({ el: sp.element || (sp.group === 'healing' ? 'heal' : ''), hand: sp.group === 'attack' && sp.shape !== 'area' ? 'both' : 'hand.R' });
+}
 function startCastAnim(sp, target, fire) {
+  if (mount) castInSaddle(sp);
   if (!hero.loaded || mount || ctrl.swimming || state.flying || lev) return false;
   const mv = castMoveFor(sp);
   if (!mv || !(hero.clips && hero.clips[mv.clip.name])) return false;
@@ -54844,7 +55250,7 @@ const STRIKE_STYLE = { fire: 'fire', ice: 'w_ice', energy: 'w_energy', earth: 'w
 function strikeLook(id, sp, kit, target, opts) {
   const f = ctrl.facing, fwd = new THREE.Vector3(Math.sin(f), 0, Math.cos(f));
   const hitPos = (c, up) => new THREE.Vector3(c.x, c.y + (c.hitH || up), c.z);
-  const from = chestPos(1.05).addScaledVector(fwd, 0.35);
+  const from = overPos(1.05).addScaledVector(fwd, 0.35);
   if (id === 'brutalStrike' && target) {
     spellFx.brutalStrike(hitPos(target, 0.3), f);
     damageCreature(target, rollSpell(sp, kit), opts, 0.9);
@@ -54896,7 +55302,7 @@ function strikeLook(id, sp, kit, target, opts) {
 function applyBuff(sp) {
   const b = sp.buff, now = performance.now() / 1000;
   magic.buffs[b.kind] = { until: now + b.duration, dur: b.duration, mul: b.mul || 1, name: sp.name, radius: b.radius };
-  spellFx.heal(chestPos(0), (Object.values(SPELLS).find((o) => o.buff && o.name === sp.name) || {}).fx || { color: b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });   // (online `sp` is only what the server told us)
+  spellFx.heal(overPos(0), (Object.values(SPELLS).find((o) => o.buff && o.name === sp.name) || {}).fx || { color: b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });   // (online `sp` is only what the server told us)
   hud.toast(sp.name + ' for ' + b.duration + ' s', 1.4);
 }
 function buff(kind) { const b = magic.buffs[kind]; return b && performance.now() / 1000 < b.until ? b : null; }
@@ -55052,7 +55458,7 @@ function updateMagic(dt) {
   if (magic.regen) {
     const r = magic.regen;
     r.left -= dt; r.t -= dt;
-    if (r.t <= 0 && !health.dead) { r.t += r.every; if (health.hp < health.max) { healPlayer(r.amount); spellFx.heal(chestPos(0), { ...SPELLS.recovery.fx, n: 0 }); } }
+    if (r.t <= 0 && !health.dead) { r.t += r.every; if (health.hp < health.max) { healPlayer(r.amount); spellFx.heal(overPos(0), { ...SPELLS.recovery.fx, n: 0 }); } }
     if (r.left <= 0) magic.regen = null;
   }
   // the HUD's two slots read the same cooldowns the casts use
@@ -55147,7 +55553,7 @@ function rodHand() {
   if (s && s.obj && hero.root && hero.root.visible !== false) { s.obj.updateWorldMatrix(true, false); return s.obj.getWorldPosition(_rodV).clone(); }
   return handPos();
 }
-function handPos() { return chestPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.35, 0, Math.cos(ctrl.facing) * 0.35)); }
+function handPos() { return overPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.35, 0, Math.cos(ctrl.facing) * 0.35)); }
 // damage numbers come up in the colour of the creature's blood: red, lime green for spiders and other venomous bugs, bone for the undead
 function bloodColor(c) { const r = c.def && c.def.race; return r === 'venom' ? '#8cff2a' : r === 'undead' ? '#efe8d4' : '#ff3a2e'; }
 function healCreature(c, n) {
@@ -55192,7 +55598,7 @@ function endDisguise(quiet) {
   hero.root.remove(runes.disguise); runes.disguise = null; runes.disguiseD = null; runes.shapeDev = false;
   if (!quiet) tellDisguise();
   hero.body.visible = true;
-  spellFx.burst(chestPos(0.5), 'holy', 14, 0.6);
+  spellFx.burst(overPos(0.5), 'holy', 14, 0.6);
 }
 // Stealth rune: creatures lose sight of you; you show as a faint shimmer. Attacking ends it.
 const stealthMats = new Map();
@@ -55415,7 +55821,7 @@ function startDisguise(o, d, name, secs) {
   hero.root.add(wrap);
   hero.body.visible = false;
   runes.disguise = wrap; runes.disguiseLeft = secs; runes.disguiseName = name; runes.disguiseD = d; runes.disguiseTell = 4;
-  spellFx.burst(chestPos(0.5), 'holy', 22, 0.8);
+  spellFx.burst(overPos(0.5), 'holy', 22, 0.8);
   hud.toast('You look like a ' + name + (secs < 1000 ? ' (' + secs + ' s)' : ''), 2);   // v0.7.348: the dev menu's lasts until you take it off
   tellDisguise();
 }
@@ -55443,7 +55849,7 @@ function castShapeshift() {
   if (!c) { let bd = 12; for (const q of creatures.list) { if (!near(q)) continue; const d = Math.hypot(q.x - ctrl.pos.x, q.z - ctrl.pos.z); if (d < bd && Math.abs(q.y - ctrl.pos.y) < 3) { bd = d; c = q; } } }
   const list = SHAPE_ANIMALS.filter((n) => CREATURE_TYPES[n]);
   const type = c ? c.kind : list[Math.floor(Math.random() * list.length)];
-  spellFx.heal(chestPos(0), { color: 0xc89cff });
+  spellFx.heal(overPos(0), { color: 0xc89cff });
   shapeshift(type, SHAPE_SECS, false);
 }
 // the other players' games draw it too; told again every few seconds, for anyone who joins
@@ -55530,7 +55936,7 @@ function useRune() {
     // custom/invisible.lua: creatures can't see you until it wears off (or you attack)
     spendRune(rune); runes[cdKey] = now + 2;
     runeFlash(rune); sfxOut('utility');
-    spellFx.burst(chestPos(0.5), 'ice', 18, 0.7);
+    spellFx.burst(overPos(0.5), 'ice', 18, 0.7);
     startStealth(rune.duration);
     return;
   }
@@ -55542,7 +55948,7 @@ function useRune() {
     if (!creature) cureParalyze();
     const n = rollRune(rune, kit);
     if (creature) spellFx.missile(from, new THREE.Vector3(creature.x, creature.y + (creature.hitH || 0.2), creature.z), 'ice', () => healCreature(creature, n), 20);
-    else { spellFx.heal(chestPos(0), rune.fx); healPlayer(n); }
+    else { spellFx.heal(overPos(0), rune.fx); healPlayer(n); }
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
@@ -55829,7 +56235,7 @@ function paralyzeMe(name) {
   const R = RUNES.find((r) => r.id === 'paralyze'), until = performance.now() / 1000 + R.pvpSecs;
   magic.buffs.paralyze = { until, dur: R.pvpSecs, mul: R.pvpSpeed * MOVE.runSpeed / MOVE.walkSpeed, name: '\u26a0 Paralyzed' };
   health.dazedUntil = Math.max(health.dazedUntil || 0, until);
-  spellFx.heal(chestPos(0), { color: 0xd02a3a });
+  spellFx.heal(overPos(0), { color: 0xd02a3a });
   hud.toast(`${name} paralyzed you! A healing spell or rune cures it.`, 2.6);
 }
 function cureParalyze(quiet) {
@@ -55838,7 +56244,7 @@ function cureParalyze(quiet) {
   if (on && !quiet) hud.toast('You are no longer paralyzed.', 1.2);
 }
 function curePoison(loud) {
-  if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(chestPos(0), { look: 'cure', color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
+  if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(overPos(0), { look: 'cure', color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
   else if (loud) hud.toast('You are not poisoned.', 1.1);
 }
 function updatePoison(dt) {
@@ -55851,7 +56257,7 @@ function updatePoison(dt) {
     poison.left -= d;
     if (health.dead) { poison.left = 0; return; }
     health.hp = Math.max(1, health.hp - d);   // poison alone never kills, but it wears you down
-    spellFx.text(chestPos(1.75), String(d), '#7ad12a', { h: 0.17 });
+    spellFx.text(overPos(1.75), String(d), '#7ad12a', { h: 0.17 });
   }
 }
 
@@ -55879,20 +56285,20 @@ function useItem(i, it) {
     inv.takeOne(i);
     drinkFx(it);
     if (it.heal) healPlayer(Math.round(it.heal[0] + Math.random() * (it.heal[1] - it.heal[0])));
-    if (it.mana) { const n = Math.round((it.mana[0] + Math.random() * (it.mana[1] - it.mana[0])) * (1 + (inv.perks.manaPotion || 0))); const b = magic.mana; magic.mana = Math.min(magic.max, magic.mana + n); spellFx.text(chestPos(1.95), '+' + Math.round(magic.mana - b), '#6aa0ff', { h: 0.18 }); }
+    if (it.mana) { const n = Math.round((it.mana[0] + Math.random() * (it.mana[1] - it.mana[0])) * (1 + (inv.perks.manaPotion || 0))); const b = magic.mana; magic.mana = Math.min(magic.max, magic.mana + n); spellFx.text(overPos(1.95), '+' + Math.round(magic.mana - b), '#6aa0ff', { h: 0.18 }); }
     if (it.cure) curePoison(true);
-    spellFx.text(chestPos(2.15), 'Aaaah...', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 });
+    spellFx.text(overPos(2.15), 'Aaaah...', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 });
     return null;
   }
   if (it.kind === 'food') {
     if (now < potionReady) return null;
     // v0.7.69 (owner): eat too much and you are full; no more until some of it has worn off
-    if (!inv.eatFood(it)) { spellFx.text(chestPos(2.15), 'You are full.', '#ffd7a0', { life: 1.2, rise: 0.2, h: 0.16 }); return 'You are full.'; }
+    if (!inv.eatFood(it)) { spellFx.text(overPos(2.15), 'You are full.', '#ffd7a0', { life: 1.2, rise: 0.2, h: 0.16 }); return 'You are full.'; }
     potionReady = now + 0.6;
     inv.takeOne(i);
     if (net) net.does('eat', it.id);   // L45
     // Fullness drives the periodic health tick.
-    spellFx.text(chestPos(2.15), 'Munch.', '#ffb43a', { life: 1, rise: 0.2, h: 0.17 });
+    spellFx.text(overPos(2.15), 'Munch.', '#ffb43a', { life: 1, rise: 0.2, h: 0.17 });
     return null;
   }
   // v0.7.241: the chameleon rune from the backpack: pick what to look like
@@ -55922,8 +56328,8 @@ function useItem(i, it) {
 // the bottle comes up to the mouth and tips
 function drinkFx(it) {
   if (net) net.does('drink', it.id);   // L45
-  if (!bottleUp(it, () => (health.dead ? null : { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, f: ctrl.facing, h: look.values.height }))) { spellFx.heal(chestPos(0), { color: it.mana && !it.heal ? 0x6aa0ff : 0xff6a6a }); return; }
-  spellFx.heal(chestPos(0), { color: it.mana && !it.heal ? 0x6aa0ff : it.cure ? 0x9fe83a : 0xff7a7a });
+  if (!bottleUp(it, () => (health.dead ? null : { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, f: ctrl.facing, h: look.values.height }))) { spellFx.heal(overPos(0), { color: it.mana && !it.heal ? 0x6aa0ff : 0xff6a6a }); return; }
+  spellFx.heal(overPos(0), { color: it.mana && !it.heal ? 0x6aa0ff : it.cure ? 0x9fe83a : 0xff7a7a });
 }
 function bottleUp(it, who) {   // who(): where the drinker is now, null when it's over
   const b = makeArt(it.art, { tint: it.tint }); if (!b) return false;
@@ -56006,7 +56412,7 @@ function useTool(it) {
     for (const d of [0.7, 1.0, 1.3]) {
       const a = aheadProbe(d);
       if (a.top != null && a.rise > 0.55 && a.rise < 3.3) {
-        spellFx.burst(chestPos(1.2), 'dust', 8, 0.5);
+        spellFx.burst(overPos(1.2), 'dust', 8, 0.5);
         Object.assign(ctrl.pos, { x: a.x, y: a.top + 0.05, z: a.z }); Object.assign(ctrl.vel, { x: 0, y: 0, z: 0 });
         hud.toast('You climb up with your rope.', 1.1);
         return null;
@@ -56016,7 +56422,7 @@ function useTool(it) {
   }
   if (it.use === 'douse') {
     const n = build.extinguishNear(ctrl.pos, 4, 1);
-    spellFx.burst(chestPos(0.9).add(new THREE.Vector3(Math.sin(ctrl.facing) * 1.2, 0, Math.cos(ctrl.facing) * 1.2)), 'ice', 16, 0.6, 'plain');
+    spellFx.burst(overPos(0.9).add(new THREE.Vector3(Math.sin(ctrl.facing) * 1.2, 0, Math.cos(ctrl.facing) * 1.2)), 'ice', 16, 0.6, 'plain');
     return n ? null : 'Nothing burning close enough. Stand by the fire and use the bucket.';
   }
   if (it.use === 'dig') {
@@ -56160,7 +56566,7 @@ function veinMine(it) {
   if (++st.n >= VEIN.blows) { st.n = 0; st.until = now + VEIN.back; }
   const last = st.until > now;
   setTimeout(() => {
-    spellFx.burst(chestPos(1.1).add(new THREE.Vector3(fx * 0.6, 0, fz * 0.6)), 'dust', 14, 0.6);
+    spellFx.burst(overPos(1.1).add(new THREE.Vector3(fx * 0.6, 0, fz * 0.6)), 'dust', 14, 0.6);
     const luck = FT.pickLuck(inv.L);
     if (best.kind === 'iron') {
       const got = findLoot([[0.5 + luck * 0.3, 5880], [0.05 + luck * 0.05, 2157], [0.015 + luck * 0.02, 5892]]);
@@ -56368,7 +56774,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
           const d = Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) || 1;
           r.atkT = Math.max(r.atkT || 0, BLOCK.parryStun); r.flinch = 1; r.kx = (r.x - ctrl.pos.x) / d * 1.2; r.kz = (r.z - ctrl.pos.z) / d * 1.2;
         }
-        spellFx.text(chestPos(1.8), 'parried', '#ffe9a0', { h: 0.2 });
+        spellFx.text(overPos(1.8), 'parried', '#ffe9a0', { h: 0.2 });
         sfx.play('punch_final', { vol: 0.7, rate: 1.4 });
         hitStop = 0.08;
         return;
@@ -56380,7 +56786,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
       // the raised shield (LT stance or Block) stops `cut` of the blow; with Block held as well it stops 20% more (at most 95%)
       if (shield && blockState.held) cut = Math.min(0.95, cut * 1.2);
       amount = Math.round(amount * (1 - cut));
-      spellFx.text(chestPos(1.8), 'blocked', '#cfd6e6', { h: 0.16 });
+      spellFx.text(overPos(1.8), 'blocked', '#cfd6e6', { h: 0.16 });
       sfx.play('punch_h0' + (1 + Math.floor(Math.random() * 3)), { vol: 0.6, rate: 0.75 });
       if (amount <= 0) return;
       opts = { ...opts, special: false, noShield: true };   // a blocked blow never staggers you, and the passive shield soak isn't counted twice
@@ -56396,7 +56802,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (buff('manaShield') && magic.mana > 0) {
     const soak = Math.min(Math.floor(magic.mana), amount);
     magic.mana -= soak; amount -= soak;
-    spellFx.text(chestPos(1.75), String(soak), '#6a8cff', { h: 0.18 });
+    spellFx.text(overPos(1.75), String(soak), '#6a8cff', { h: 0.18 });
     if (amount <= 0) return;
   }
   // v0.7.49: blows taken with a shield on train shielding, and shielding softens them a little
@@ -56410,7 +56816,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   const lost = before - health.hp;
   const power = Math.min(1, amount / 30);
   const away = fromAngle == null ? ctrl.facing + Math.PI + (Math.random() - 0.5) * 1.5 : fromAngle;
-  blood.spray({ x: ctrl.pos.x, y: ctrl.pos.y + 0.95 * look.values.height, z: ctrl.pos.z }, Math.max(1, lost), power, away);
+  blood.spray({ x: ctrl.pos.x, y: ctrl.pos.y + saddleLift() + 0.95 * look.values.height, z: ctrl.pos.z }, Math.max(1, lost), power, away);
   health.lastHit = performance.now() / 1000;
   hud.hurtFlash && hud.hurtFlash(power);
   rig.kick(opts.special ? 0.25 + power * 0.5 : 0.04 + power * 0.12);   // ordinary hits just nudge the camera
@@ -57025,8 +57431,8 @@ inv.onLevelUp = (level, previous) => {
   const milestone = Math.floor(level / 10) > Math.floor(previous / 10);
   // v0.7.99 (owner's clip, with effects); the old synthesized jingle if it hasn't loaded
   if (sfx.buf.level_up) sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true }); else sfx.synth('levelUp', { vol: 0.29, milestone });
-  spellFx.celebrateLevel(chestPos(1.25), milestone);
-  spellFx.text(chestPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
+  spellFx.celebrateLevel(overPos(1.25), milestone);
+  spellFx.text(overPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
   hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. ${input.device === 'touch' ? 'Open your backpack' : input.device === 'gamepad' ? 'Open your inventory' : 'Press ' + myKey('spendPoint')} to spend your skill point.`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
@@ -57971,7 +58377,7 @@ npcs.info = (npc, k) => {
   if (!r) return null;
   if (r.give) {
     if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so I put it in your chest.'; }
-    itemSound(); spellFx.text(chestPos(2.1), '+1 ' + itemById(r.give).name, '#ffe27a', { h: 0.18 });
+    itemSound(); spellFx.text(overPos(2.1), '+1 ' + itemById(r.give).name, '#ffe27a', { h: 0.18 });
   }
   inv.changed();
   return r;
@@ -58438,7 +58844,7 @@ fishing.onResult = (id, info = {}) => {
   banner.hidden=false;clearTimeout(banner._timer);banner._timer=setTimeout(()=>{banner.hidden=true},2400);
   if (!inv.give(id, 1)) { inv.data.chest.push(id); inv.changed(); hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}! Backpack full: it went to your chest.`, 2); return; }
   hud.toast(`You caught ${/^[aeiou]/.test(it.name) ? 'an' : 'a'} ${it.name}!`, 1.8);
-  spellFx.text(chestPos(2.1), '+1 ' + it.name, '#9fdcff', { h: 0.16 });
+  spellFx.text(overPos(2.1), '+1 ' + it.name, '#9fdcff', { h: 0.16 });
 };
 // ================================================================ v0.7.104: the catching net and soul shards
 // Owner: "building a net like ape escape to catch small creatures (rats, cave rats, rabbits, cats, dogs, etc) they have to
@@ -58660,7 +59066,7 @@ function caught(c, kind, shardAt) {
     (inv.L.shardPets || (inv.L.shardPets = [])).push(newPetRec(kind));   // v0.7.300: the shard keeps its record
     const full = filledShardOf(kind);
     if (!inv.give(full, 1)) { inv.data.chest.push(full); inv.changed(); }
-    spellFx.heal(chestPos(0), { color: 0x6ad8ff });
+    spellFx.heal(overPos(0), { color: 0x6ad8ff });
     creatures.despawn(c);
     where = `It is sealed in a soul shard${inv.bagIndex(full) >= 0 ? '' : ' (backpack full: the shard went to your chest)'}.`;
   } else {
@@ -58682,7 +59088,7 @@ function caught(c, kind, shardAt) {
     if (!training) inv.L.netUses = 0;
     broke = true;
     catchNet.out = false; catchNet.swing = null; catchNet.queued = null;
-    setTimeout(() => { sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }); spellFx.burst(chestPos(0.4), 'dust', 10, 0.4); }, 150);
+    setTimeout(() => { sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }); spellFx.burst(overPos(0.4), 'dust', 10, 0.4); }, 150);
   }
   inv.changed();
   const left = NET_CATCHES - inv.L.netUses;
@@ -59014,7 +59420,7 @@ function mountTick(dt) {
 }
 // what Interact does near a creature you could tame, or with your mount (interaction())
 function mountContext(P) {
-  if (mount) return { label: 'Get off ' + petTitle(mount.c), run: () => mountEnd() };
+  if (mount) return { label: 'Get off ' + petTitle(mount.c), beside: true, run: () => mountEnd() };
   if (tride || seat || cartRide || carry.held || corpses.dragging) return null;
   const pet = lookedPet(MOUNT.ride);
   if (pet && mountDef(pet) && !pet.dead) return { label: 'Ride ' + petTitle(pet), run: () => mountStart(pet) };
@@ -59610,7 +60016,7 @@ function pickPlot() {
 function giveHarvest(r, plenty = 0) {
   const { id } = r.give, n = r.give.n * (Math.random() < plenty ? 2 : 1);   // v0.7.135: a scythe "of Plenty" sometimes doubles it
   if (!inv.give(id, n)) { for (let i = 0; i < n; i++) inv.data.chest.push(id); inv.changed(); hud.toast(`Backpack full: ${n} ${r.name} went to your chest.`, 2); return; }
-  spellFx.text(chestPos(2.1), `+${n} ${r.name}`, '#b6f08a', { h: 0.16 });
+  spellFx.text(overPos(2.1), `+${n} ${r.name}`, '#b6f08a', { h: 0.16 });
 }
 // ---- v0.7.135 (owner: "we need all the same farm tools as stardew valley ... upgraded similar to stardew valley ... blessed")
 function syncTools() { crops.canMax = FT.canCapacity(inv.L); }
@@ -59670,7 +60076,7 @@ function useMilkPail(it) {
   swingTool(it);
   const n = Math.random() < FT.bonus(inv.L, 'pail', 'gentle') ? 2 : 1;
   if (!inv.give(40205, n)) { inv.data.chest.push(40205); inv.changed(); hud.toast('Backpack full: milk → chest', 1.4); }
-  else spellFx.text(chestPos(2.1), `+${n} milk`, '#f4f7ff', { h: 0.16 });
+  else spellFx.text(overPos(2.1), `+${n} milk`, '#f4f7ff', { h: 0.16 });
   return null;
 }
 // Farmer John upgrades the tools, Cipfried blesses them (data/npcs.js TOOL_TOPIC → these answers)
@@ -59714,7 +60120,7 @@ function toolTalk(k) {
     takeN(FT.ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
     inv.changed(); syncTools();
-    spellFx.heal(chestPos(0), { color: 0xc89bff });
+    spellFx.heal(overPos(0), { color: 0xc89bff });
     return { text: `The orb shatters into light! It is now your ${FT.toolName(L, kind)}. ${s.b.map(FT.attrSays).join('. ')}.` };
   }
   if (salvage) {
@@ -59743,7 +60149,7 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
   if (npc.name !== 'Professor Nullius') return info1(npc, k);
   const step = { mirn: 'ask', 'mirn-yes': 'accept', 'mirn-recharge': 'recharge', 'mirn-recharge-yes': 'recharge-yes' }[k.topic];
   const r = step ? mirnTalk(inv.L, step, mirnCtx) : null; if (!r) return null;
-  if (r.give) { if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(chestPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
+  if (r.give) { if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(overPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
   inv.changed(); return r;
 }; }
 
@@ -60116,7 +60522,7 @@ function craftItem(r) {
   if (!inv.roomFor([[r.id, 1]])) return inv.fullText();
   craftPay(r.cost);
   inv.give(r.id, 1);
-  spellFx.text(chestPos(2.1), '+1 ' + it.name, '#ffd27a', { h: 0.16 });
+  spellFx.text(overPos(2.1), '+1 ' + it.name, '#ffd27a', { h: 0.16 });
   try { sfx.play('item_received'); } catch (_) { /* no sound */ }
   return null;
 }
@@ -60135,8 +60541,8 @@ function upgradeItem(slot) {
   const miss = craftMissing(u.cost); if (miss) return 'Needs ' + miss;
   craftPay(u.cost);
   (inv.L.upg || (inv.L.upg = {}))[u.it.id] = u.lv + 1; inv.changed();
-  spellFx.heal(chestPos(0), { color: 0xffc94a });
-  spellFx.text(chestPos(2.1), u.it.name + ' +' + (u.lv + 1), '#ffd27a', { h: 0.16 });
+  spellFx.heal(overPos(0), { color: 0xffc94a });
+  spellFx.text(overPos(2.1), u.it.name + ' +' + (u.lv + 1), '#ffd27a', { h: 0.16 });
   return null;
 }
 // ---- the panel
@@ -60393,7 +60799,7 @@ function hqTalk(npc, topic) {
     const left = hqTasksLeft();
     if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${hqTaskList()}.` };
     s.step = 6; done(); hqHouseChest();
-    spellFx.text(chestPos(2.1), '+2 quest points', '#ffe27a', { h: 0.18 });
+    spellFx.text(overPos(2.1), '+2 quest points', '#ffe27a', { h: 0.18 });
     return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. And make it yours: in build mode press L to decorate with furniture, paintings, your trophies and your best loot. (2 quest points earned.)' };
   }
   if (topic.startsWith('hq-sail')) {
@@ -60409,7 +60815,7 @@ function hqTalk(npc, topic) {
       if (lv < HQ.lvl[0]) return { text: `Come back when you are level ${HQ.lvl[0]}. The crown doesn't deed land to children.` };
       if (!yes) return { ask: true, text: 'Land, you say? Every hill here has an owner. But there is one island west of here, uncharted, that the crown will deed to a settler who proves themselves. Will you hear what it takes?' };
       s.step = 1; done();
-      spellFx.text(chestPos(2.1), '+1 quest point', '#ffe27a', { h: 0.18 });
+      spellFx.text(overPos(2.1), '+1 quest point', '#ffe27a', { h: 0.18 });
       return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. Ask me about Kyra, Grizzly Adams or the trial if you don't know the way. (Quest point earned.)` };
     }
     if (s.step === 1) {
@@ -60421,7 +60827,7 @@ function hqTalk(npc, topic) {
       if (!yes) return { ask: true, text: `Your record is in order. The deed costs ${HQ.deed.toLocaleString()} gold. Pay now?` };
       if (inv.gold < HQ.deed) return { text: `${HQ.deed.toLocaleString()} gold, please. You have ${inv.gold.toLocaleString()}.` };
       inv.spendGold(HQ.deed); s.step = 2; done();
-      spellFx.text(chestPos(2.1), 'Deed to Settler\'s Isle', '#ffe27a', { h: 0.18 });
+      spellFx.text(overPos(2.1), 'Deed to Settler\'s Isle', '#ffe27a', { h: 0.18 });
       return { text: 'Signed and sealed: the deed to Settler\'s Isle. Now, nobody knows the way through its reefs. Except, they say, Captain Seahorse\'s old first mate, Gully, who drinks in Kyra\'s harbour.' };
     }
     return { text: s.step >= 5 ? 'Settler\'s Isle is yours on paper and in fact. Harbourmaster Tobias at the harbour, or First Mate Gully in Kyra, will sail you there.' : 'You hold the deed. Now find First Mate Gully in Kyra\'s harbour.' };
@@ -61175,7 +61581,7 @@ function updateCallouts(dt) {
   if (calloutT > 0) { calloutT -= dt; if (Math.hypot(ctrl.vel.x, ctrl.vel.z) > 0.8) { hero.stopPreview(); calloutT = 0; } }   // moving ends the gesture
   if (heroBubble) {
     const now = performance.now() / 1000;
-    heroBubble.position.set(ctrl.pos.x, ctrl.pos.y + 2.35 * look.values.height, ctrl.pos.z);
+    heroBubble.position.copy(overPos(2.35));
     heroBubble.visible = rig.mode !== 'first';
     if (now > heroBubble.userData.until) { scene.remove(heroBubble); heroBubble = null; }
   }
@@ -61287,7 +61693,7 @@ const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
 // the usual PvP rules (level 10, not on your island, not in a protection zone).
 function canHitPlayer(p, say) {
   if (inParty(p.netPlayer)) {
-    if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 2500; hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
+    if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 600000; /* M20: once in ten minutes */ hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
     return !(inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) || inSafeZone(areaKey, p.x, p.z));
   }
   return !pvpLocked(say, p);
@@ -61331,7 +61737,7 @@ function onSocial(m) {
   } else if (m.t === 'pheal') {   // a party member's Mass Healing
     if (health.dead || !inParty(from)) return;
     const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
-    cureParalyze(); spellFx.heal(chestPos(0), { ...SPELLS.massHealing.fx, n: 2 }); spellFx.text(chestPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
+    cureParalyze(); spellFx.heal(overPos(0), { ...SPELLS.massHealing.fx, n: 2 }); spellFx.text(overPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
     hud.toast(`${String(m.name || 'A party member').slice(0, 24)} heals you.`, 1.6);
   } else if (m.t === 'pkill') {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
@@ -61342,7 +61748,7 @@ function onSocial(m) {
   } else if (m.t === 'pxp') {
     const n = staminaExp(Math.max(0, Math.round(+m.amount || 0))); if (!n || !inParty(from)) return;
     inv.addExp(n); staminaHunt();
-    spellFx.text(chestPos(2.1), `+${n} exp (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
+    spellFx.text(overPos(2.1), `+${n} exp (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
   } else if (m.t === 'ping') {
     if (m.area !== areaKey || !inParty(from)) return;
     addPing({ from, name: String(m.name || 'Someone').slice(0, 24), x: +m.x, y: +m.y, z: +m.z, kind: PING_KIND[m.kind] ? m.kind : 'place', label: String(m.label || '').slice(0, 30), area: m.area }, false);
@@ -61799,7 +62205,7 @@ creatures.onDeath = (r, opts) => {
     rollLoot(r);
     corpses.adopt(r, { victimId: r.advId, victim: r.advName, killerId: 'me', killer: playerName() });
     if (res.unjust) hud.toast(`You murdered ${r.advName}. Your eyes burn RED: you are WANTED with a bounty of ${pvp.recs.get('me').bounty} gold. If you die now you lose everything you carry.`, 5);
-    else if (res.bounty) { inv.addGold(res.bounty); sfx.playCoins(res.bounty); hud.toast(`${r.advName} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); spellFx.text(chestPos(2), '+' + res.bounty + ' bounty', '#ffd34a', { h: 0.26, life: 2.2 }); }
+    else if (res.bounty) { inv.addGold(res.bounty); sfx.playCoins(res.bounty); hud.toast(`${r.advName} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); spellFx.text(overPos(2), '+' + res.bounty + ' bounty', '#ffd34a', { h: 0.26, life: 2.2 }); }
     else hud.toast(`${r.advName} is dead (justified: they attacked you first).`, 2.5);
   }
 };
@@ -62705,7 +63111,7 @@ function interaction() {
   if (inTrouble(P)) return null;   // L53: a plot says why (plotNote)
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
   { const bb = build.berryAhead(P.x, P.z, ctrl.facing);   // v0.7.82: Tibia blueberry bush (2785)
-    if (bb) return { label: 'Pick blueberries', run: () => { const n = build.pickBerries(bb); if (n) spellFx.text(chestPos(2.1), `+${n} blueberries`, '#7fb8ff', { h: 0.16 }); } }; }
+    if (bb) return { label: 'Pick blueberries', run: () => { const n = build.pickBerries(bb); if (n) spellFx.text(overPos(2.1), `+${n} blueberries`, '#7fb8ff', { h: 0.16 }); } }; }
   { const fc = farmContext(P); if (fc) return fc; }
   const a = farm.near(P, 1.4);
   if (a) {
@@ -63760,8 +64166,8 @@ if (ONLINE) {
   net.ctx.stats = (v, was) => {
     inv.L.exp = v.xp; inv.changed();
     if (!was) return;
-    if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
-    if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(chestPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
+    if (v.xp > was.xp) spellFx.text(overPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
+    if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(overPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
     if (v.level > was.level) { noteQuiet = 0; inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
   };
   net.ctx.skillUp = (skill, level) => {
@@ -63783,21 +64189,21 @@ if (ONLINE) {
   // a creature's bite or spell on you. The server has taken armour and shield into account; `stats` brings your health
   net.ctx.bitten = (r, at, dmg, kind, blocked, soak = 0, hard = false) => {
     if (health.dead) return;
-    if (kind === 'poison' && !r) { if (dmg) spellFx.text(chestPos(1.75), String(dmg), '#7ad12a', { h: 0.17 }); return; }   // a bite of poison: `stats` brings the health
-    if (r) net.ctx.magicHits(r, ctrl.pos, kind);
+    if (kind === 'poison' && !r) { if (dmg) spellFx.text(overPos(1.75), String(dmg), '#7ad12a', { h: 0.17 }); return; }   // a bite of poison: `stats` brings the health
+    if (r) net.ctx.magicHits(r, overPos(0), kind);
     if (r && kind === 'melee') bearGrowl(r);
     if (blocked) {                                      // on your raised shield or two-hander (or parried)
       const toward = Math.atan2(at.x - ctrl.pos.x, at.z - ctrl.pos.z), parry = blocked === 'parried';
       rig.kick(0.05); blockSparks(toward, parry); net.blockFx(blockState.kind === 'weapon' ? 2 : 1, toward, parry);
-      if (parry) { spellFx.text(chestPos(1.8), 'parried', '#ffe9a0', { h: 0.2 }); sfx.play('punch_final', { vol: 0.7, rate: 1.4 }); hitStop = 0.08; return; }
+      if (parry) { spellFx.text(overPos(1.8), 'parried', '#ffe9a0', { h: 0.2 }); sfx.play('punch_final', { vol: 0.7, rate: 1.4 }); hitStop = 0.08; return; }
       sfx.play('punch_h0' + (1 + Math.floor(Math.random() * 3)), { vol: 0.6, rate: 0.75 });
     }
-    if (soak) spellFx.text(chestPos(1.75), String(soak), '#6a8cff', { h: 0.18 });   // v0.7.425: the magic shield took it, out of your mana
-    if (!dmg) { if (!soak) spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
+    if (soak) spellFx.text(overPos(1.75), String(soak), '#6a8cff', { h: 0.18 });   // v0.7.425: the magic shield took it, out of your mana
+    if (!dmg) { if (!soak) spellFx.text(overPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
     health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
     const buffs = magic.buffs; magic.buffs = {};        // the server has already counted Protector and the magic shield
     try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special' || hard, noShield: true, soft: !!blocked, counted: true }); } finally { magic.buffs = buffs; }
-    spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
+    spellFx.text(overPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
   };
   net.ctx.struck = (dmg, at, blocked) => {              // by another player: you hear it land, as a creature's
     if (dmg && !health.dead) sfx.playHurt(dmg / Math.max(20, health.max * 0.25), panTo(at.x - ctrl.pos.x, at.z - ctrl.pos.z) * 0.6, !!blocked);
@@ -63805,12 +64211,12 @@ if (ONLINE) {
   // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did
   net.ctx.thrown = (r, to, look, secs, big) => {
     if (look === 'eye' || CREATURE_BOLTS.includes(look)) {   // its spell, as creatures.onSpell draws it
-      const p = to || ctrl.pos, from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), at = new THREE.Vector3(p.x, p.y + 1, p.z), eye = look === 'eye';
+      const p = to || overPos(0), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), at = new THREE.Vector3(p.x, p.y + 1, p.z), eye = look === 'eye';
       sfxAt('atk_missile', r.x, r.z, 0.8);
       spellFx.missile(from, at, eye ? 'energy' : look, null, from.distanceTo(at) / Math.max(0.05, secs), eye ? { style: 'hmm' } : {});
       return;
     }
-    const obj = look === 'stone' ? thrownStone() : makeArt(look), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), p = to || ctrl.pos;
+    const obj = look === 'stone' ? thrownStone() : makeArt(look), from = new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), p = to || overPos(0);
     const at = new THREE.Vector3(p.x, p.y + 1, p.z);
     if (look === 'stone') obj.scale.setScalar(big ? 0.16 : 0.07);
     sfxAt('atk_missile', r.x, r.z, 0.8);
@@ -63911,7 +64317,7 @@ if (ONLINE) {
     const now = performance.now();
     words = now < until ? words + ' ' + text : text; until = now + 400;
     hud.toast(words.slice(0, 300), 2.4);
-    if (gold > 0) { sfx.playCoins(gold); spellFx.text(chestPos(2.1), '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
+    if (gold > 0) { sfx.playCoins(gold); spellFx.text(overPos(2.1), '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   }; }
   underwaterGear = () => { if (areaKey === 'underwater' && fishing.mode) fishing.putAway(); };      // the server puts lights out, and what burns into your backpack
   // a bed is home when you use it; the night is everyone's, so nobody sleeps it away
@@ -64010,7 +64416,7 @@ if (ONLINE) {
   // the golden falcon: the server decides whether it comes and where it takes you, and answers `falcon` when it does
   useFalcon = () => { if (!health.dead && !areaLoading) net.request({ t: 'falcon' }); return null; };
   net.ctx.falcon = async (to) => {
-    spellFx.text(chestPos(2.15), 'Skreee!', '#ffd23a', { life: 1.2, rise: 0.3, h: 0.17 });
+    spellFx.text(overPos(2.15), 'Skreee!', '#ffd23a', { life: 1.2, rise: 0.3, h: 0.17 });
     let veil = document.getElementById('falcon-veil');
     if (!veil) { veil = document.createElement('div'); veil.id = 'falcon-veil'; veil.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle,#fff3c4 0%,#e8b23a 55%,#7a4e0c 100%);opacity:0;transition:opacity .7s;pointer-events:none;z-index:50;display:flex;align-items:center;justify-content:center;color:#3a2604;font:600 22px Georgia,serif;text-shadow:0 1px 0 #fff6d8'; document.body.appendChild(veil); }
     veil.textContent = '🦅 The golden falcon carries you to ' + to + '…';
@@ -64078,7 +64484,7 @@ if (ONLINE) {
       if (/^Gotcha!/.test(text)) {
         won(); over(c, 0.4, 'Gotcha!', '#ffd94a', { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
         creatures.poof(c.x, c.y + (c.height || 0.3) * 0.5, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
-        if (/soul shard/.test(text)) spellFx.heal(chestPos(0), { color: 0x6ad8ff });
+        if (/soul shard/.test(text)) spellFx.heal(overPos(0), { color: 0x6ad8ff });
       }
       if (/ breaks!| tears apart!/.test(text)) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }), 150);
     });
@@ -64122,7 +64528,7 @@ if (ONLINE) {
       if (on && m.secs > 0 && Math.abs(on.until - now - m.secs) < 1.5) { on.until = now + m.secs; return; }   // L76: connected again, and it was still on here
       if (m.kind === 'poison') {
         if (m.secs > 0) magic.buffs.poison = { until: performance.now() / 1000 + m.secs, mul: 1, name: String(m.name || '☠ Poisoned') };
-        else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { look: 'cure', color: 0x9fe83a }); delete magic.buffs.poison; }
+        else { if (magic.buffs.poison) spellFx.heal(overPos(0), { look: 'cure', color: 0x9fe83a }); delete magic.buffs.poison; }
         return;
       }
       if (m.kind === 'paralyze') { if (m.secs > 0) { paralyzeMe(String(m.name || 'A player')); magic.buffs.paralyze.until = health.dazedUntil = now + m.secs; } else cureParalyze(); return; }   // v0.7.428
@@ -64177,7 +64583,7 @@ if (ONLINE) {
       o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m); carry.lay(o, m);
     },
     net, inv, invUI, npcs, carry, otherClass: (m) => net.ctx.becameClass(m), earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
-    used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } else net.does('eat', it.id); spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
+    used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } else net.does('eat', it.id); spellFx.text(overPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
   });
   giveFalcon = () => {};
   // v0.7.413: the Oracle gave you a class, or you went back to one: its own level, skills and things, and how you wore its outfit
@@ -64206,7 +64612,7 @@ if (ONLINE) {
   { const use = useItem; useItem = (i, it) => {
     if (it && it.use === 'douse' && !health.dead) {      // the water bucket: the server puts the fire out
       net.request({ t: 'douse' });
-      spellFx.burst(chestPos(0.9).add(new THREE.Vector3(Math.sin(ctrl.facing) * 1.2, 0, Math.cos(ctrl.facing) * 1.2)), 'ice', 16, 0.6, 'plain');
+      spellFx.burst(overPos(0.9).add(new THREE.Vector3(Math.sin(ctrl.facing) * 1.2, 0, Math.cos(ctrl.facing) * 1.2)), 'ice', 16, 0.6, 'plain');
       return null;
     }
     if (!it || health.dead || !['potion', 'food', 'ammo'].includes(it.kind)) return use(i, it);
@@ -64276,10 +64682,10 @@ if (ONLINE) {
       show.call(this);
       const m = made, name = m && itemById(m.id).name;
       if (m && m.lv == null && inv.L.bag.includes(m.id) && inv.count(m.id) > m.n) {
-        made = null; spellFx.text(chestPos(2.1), '+1 ' + name, '#ffd27a', { h: 0.16 });
+        made = null; spellFx.text(overPos(2.1), '+1 ' + name, '#ffd27a', { h: 0.16 });
         try { sfx.play('item_received'); } catch (_) { /* no sound */ }
       } else if (m && m.lv != null && levels(m.id) > m.lv) {
-        made = null; spellFx.heal(chestPos(0), { color: 0xffc94a }); spellFx.text(chestPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
+        made = null; spellFx.heal(overPos(0), { color: 0xffc94a }); spellFx.text(overPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
       }
       if (craftUI.open) renderCraft();
     };
@@ -64302,7 +64708,7 @@ if (ONLINE) {
         voyage: !!(D.voyageQuest || {}).completed, missions: (D.kitno || {}).m || 0, trial: (D.train || {}).q === 'done', gifts: Object.keys(D.gifts || {}).length, bank: L.bank || 0, orbs: bagCount(FT.ORB),
       };
       if (!was) return;
-      const say = (text, color = '#ffe27a') => { try { spellFx.text(chestPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
+      const say = (text, color = '#ffe27a') => { try { spellFx.text(overPos(2.1), text, color, { h: 0.18 }); } catch (_) { /* not drawn yet */ } };
       if (q.voyage && !was.voyage || q.missions > was.missions) questSound();
       if (q.trial && !was.trial) { itemSound(); say('+2 hours of training', '#ffd27a'); }
       if (q.gifts > was.gifts) itemSound();
@@ -64686,7 +65092,7 @@ const FPV = {
   // F111: in an upright window half the crossbow was outside the picture. There it is held nearer the middle and further off (all of it at 1 wide to 2 high)
   xbowUp: { hip: [0.045, -0.24, -0.72], ads: [0, -0.15, -0.62] },
   bow: { hip: [-0.17, -0.07, -0.56], ads: [-0.09, -0.04, -0.52], scale: 0.85, cant: 0.32, pull: 0.3 },
-  bowUp: { hip: [-0.06, -0.09, -0.74], ads: [0, -0.05, -0.7] },   // F115: the same for the bow
+  bowUp: { hip: [-0.06, -0.12, -0.74], ads: [0, -0.08, -0.7] },   // F115: the same for the bow (F122: 3 cm lower, so you look down on the arrow)
 };
 let fpView = null;
 const fpScene = new THREE.Scene();
@@ -64717,7 +65123,7 @@ function setFpWeapon(w) {
 function fpMuzzle() {
   const ads = fpView ? fpView.ads : 0, xb = fpView && fpView.xb;
   const off = xb ? new THREE.Vector3(0.15 * (1 - ads), -0.12 + 0.05 * ads, -0.6) : new THREE.Vector3(-0.06, -0.05, -0.5);
-  off.lerp(xb ? new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95) : new THREE.Vector3(-0.04 * (1 - ads), -0.08 + 0.03 * ads, -0.7), fpUpright());
+  off.lerp(xb ? new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95) : new THREE.Vector3(-0.04 * (1 - ads), -0.11 + 0.03 * ads, -0.7), fpUpright());
   return camera.getWorldPosition(new THREE.Vector3()).add(off.applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())));
 }
 // 0: the window is at least as wide as high, 1: twice as high as wide or more
@@ -64810,7 +65216,7 @@ const FPH = {
   fish: { elbow: [0.62, -0.62, -0.3], ready: [[0.25, -0.29, -0.55], [-0.12, 0.62, -0.75], [-1, 0, 0]], charge: [[0.3, -0.2, -0.42], [0.12, 0.95, 0.5], [-1, 0, 0]], cast: [[0.2, -0.26, -0.6], [-0.1, 0.12, -1], [-1, 0, 0]], wait: [[0.25, -0.29, -0.56], [-0.14, 0.42, -0.9], [-1, 0, 0]], reel: [[0.24, -0.27, -0.55], [-0.12, 0.72, -0.7], [-1, 0, 0]] },
   carry: { top: -0.13, near: -0.56, most: 0.42, turn: 0.42, across: 1.2, tip: 0.2, hand: 0.55, palm: [-0.05, 0.08, 0] },   // what you carry: its top edge, how far off its near side is, the largest it is shown, how it is turned to you (a long one lies across) and tipped, the hands' size and where the palm is
   // a bow and a crossbow, in the weapon's own frame (a bow: +x to the target, +z up its limbs; a crossbow: +z to the target, +y up): where the hands are and what they close round. On a bow both are a little under the arrow, so you see it
-  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0], upL: [-0.75, -0.82, -0.12], upR: [1.08, -0.55, -0.1] },
+  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0], upL: [-0.75, -0.82, -0.12], upR: [1.08, -0.55, -0.1], upGrip: [0, 0, -0.14], upString: [0.01, -0.035, -0.06] },   // up...: in an upright window. There (F122) the string hand is beside the arrow and the other one further under it: you look along the arrow, and they hid it
   xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15], up: { apart: 2.8, low: 0.2 } },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
   arm: { fore: 1, upper: 1.5, reach: 1.2 },   // the forearm and the upper arm beside the hand, and how far on the arm runs past the edge of the picture
@@ -65029,10 +65435,10 @@ function fpBowHands(A, B, place, dt) {
     const far = (q) => { const p = elbow(q); p.x *= 1 + (K.up.apart - 1) * up; p.y -= K.up.low * up; return p; };   // upright: the arms further apart, or the sleeves cover the stock
     put(A.armR, at(...K.R), way(...K.Rz), far(K.elbowR)); put(A.armL, at(...K.L), way(...K.Lz), far(K.elbowL)); return;
   }
-  put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL).lerp(elbow(K.upL), up));   // upright: the elbows out to the sides, or the sleeves cover the bow
+  put(A.armL, at(...K.L).lerp(at(...K.upGrip), up), way(0, 0, 1), elbow(K.elbowL).lerp(elbow(K.upL), up));   // upright: the elbows out to the sides, or the sleeves cover the bow
   // the other hand waits low, goes to the string as you begin to draw, and falls back when the arrow is off
   const want = B.nock == null ? 0 : 1; A.draw = (A.draw || 0) + (want - (A.draw || 0)) * (1 - Math.exp(-(want ? 26 : 12) * dt));
-  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), hold = at(B.nock == null ? B.hb.userData.stringX : B.nock, 0, K.under), e = fpEase(A.draw), er = elbow(K.elbowR).lerp(elbow(K.upR), up);
+  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), nock = B.nock == null ? B.hb.userData.stringX : B.nock, hold = at(nock, 0, K.under).lerp(at(nock + K.upString[0], K.upString[1], K.upString[2]), up), e = fpEase(A.draw), er = elbow(K.elbowR).lerp(elbow(K.upR), up);
   put(A.armR, rest.lerp(hold, e), new THREE.Vector3(...K.restZ).lerp(way(0, 0, 1), e), er, K.fingers, K.handR);
 }
 // ---- the rod: it goes from one way of holding it to the next
@@ -67761,16 +68167,16 @@ function updateTraining(dt) {
     st.swing = 1; st.wob = 0.5;
     setTimeout(() => {
       if (training.on !== T) return;
-      spellFx.text(chestPos(2.0), 'blocked', '#cfd6e6', { h: 0.16 });
+      spellFx.text(overPos(2.0), 'blocked', '#cfd6e6', { h: 0.16 });
       const up = inv.addSkillTry('shielding', TRAIN_RATE); trainGain(T);
       if (up) skillAdvanced(`You advanced in shielding (${up}).`, 2);
     }, 260);
   } else {
     // the crystal draws your mana: half of it counts towards magic level
     const draw = Math.min(magic.mana, Math.max(5, Math.round(magic.max * 0.04)));
-    if (draw < 1) { if (!T.dry) { T.dry = true; spellFx.text(chestPos(2.0), 'out of mana', '#8fb4ff', { h: 0.15 }); } return; }
+    if (draw < 1) { if (!T.dry) { T.dry = true; spellFx.text(overPos(2.0), 'out of mana', '#8fb4ff', { h: 0.15 }); } return; }
     T.dry = false; magic.mana -= draw; trainGain(T);
-    spellFx.heal(chestPos(0), { color: 0x4f8cff });
+    spellFx.heal(overPos(0), { color: 0x4f8cff });
     const up = inv.addManaSpent(draw * TRAIN_RATE); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up');
   }
 }
@@ -67809,7 +68215,7 @@ function trainBar(T) {
     const r = here && t.yards[here.name] || {}, todo = here ? Object.keys(TRAIN_KINDS).filter((x) => (r[x] || 0) < TRAIN_ROUND) : [];
     return { text: `${all.length - left.length} of ${all.length} yards done. Still to visit: ${list(left)}.` + (here && todo.length ? ` Here you still need: ${todo.map((x) => `the ${TRAIN_KINDS[x].name} (${r[x] || 0}/${TRAIN_ROUND})`).join(', ')}.` : '') };
   }
-  if (t.q === 'active') { t.q = 'done'; t.bonus += TRAIN_BONUS; inv.save(); itemSound(); spellFx.text(chestPos(2.1), '+2 hours of training', '#ffd27a', { h: 0.18 }); return { text: 'Every yard in the land knows your name now. Two full hours of training are yours, on top of your usual hour. Use them at any training yard.' }; }
+  if (t.q === 'active') { t.q = 'done'; t.bonus += TRAIN_BONUS; inv.save(); itemSound(); spellFx.text(overPos(2.1), '+2 hours of training', '#ffd27a', { h: 0.18 }); return { text: 'Every yard in the land knows your name now. Two full hours of training are yours, on top of your usual hour. Use them at any training yard.' }; }
   return { text: 'You have finished my trial already. Earn your training time by hunting now.' };
 }; }
 // v0.7.326: a blow or a shot while you train lands on the station, not on whatever is around
@@ -68277,7 +68683,7 @@ function lootable() {
 function lootAll() {
   const bodies = lootable();
   if (!bodies.length) return false;
-  let gold = 0, full = false, skipped = 0;
+  let gold = 0, full = null, skipped = 0;
   const got = new Map();
   for (const c of bodies) {
     const left = [], own = corpses.ofCreature(c)?.rec.own;
@@ -68288,7 +68694,7 @@ function lootAll() {
       if (!lootFrom(c, l.id)) { left.push(l); skipped++; continue; }   // v0.7.320: smart looting leaves it in the body
       // v0.7.140: coins go in the backpack like any item (100 to a slot); the "+N gold" shows what they're worth
       if (inv.give(l.id, l.n)) { if (isCoin(l.id)) gold += l.n * COIN_VALUE[l.id]; got.set(l.id, (got.get(l.id) || 0) + l.n); }
-      else { left.push(l); full = true; }
+      else { left.push(l); full ||= c; }
     }
     c.loot = left;
     if (own) corpses.save();
@@ -68297,7 +68703,9 @@ function lootAll() {
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => countName(n, itemById(id).name));
   const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
-  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' + inv.coinHint() : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, full && inv.coinHint() ? 5 : 2.4);
+  const news = full && inv.fullNews(full, performance.now());   // M20: not at every body
+  const text = (names.length ? 'You loot ' + names.join(', ') + '.' + (news ? ' Your backpack is full — the rest is left.' + inv.coinHint() : '') : full ? (news ? inv.fullText() : '') : 'Nothing worth taking.') + skip;
+  if (text) hud.toast(text.trim(), news && inv.coinHint() ? 5 : 2.4);
   return true;
 }
 // the "loot" prompt and a glint over bodies that still hold something
@@ -68319,6 +68727,7 @@ function updateLoot(dt) {
   const note = !act && !curAct && !npcs.talking && !build.active && !health.dead && npcs.prompt.hidden ? plotNote(ctrl.pos) : '';   // L53
   lootPrompt.hidden = !act && !note;
   lootPrompt.classList.toggle('note', !!note);
+  lootPrompt.classList.toggle('beside', !!(act && act.beside));   // F121: shown the whole ride, so not in front of you
   build.second = !build.demo && !(act && act.loot) && (!!act || !npcs.prompt.hidden);   // L44: this comes first, and demolishing goes small below it
   build.prompt.classList.toggle('second', build.second);
   placeBuildPanel();
@@ -70761,7 +71170,7 @@ function updateHazards(dt) {
     if (t >= hazards.lavaAt) {
       hazards.lavaAt = t + 0.25;
       if (t - hazards.warned > 3) { hazards.warned = t; if (!ONLINE) hud.toast('LAVA! Get out of it!', 0.8); }   // (online the server says it)
-      spellFx.burst(chestPos(0.4), 'fire', 12, 0.5);
+      spellFx.burst(overPos(0.4), 'fire', 12, 0.5);
       hurt(Math.ceil(health.max * 0.34), null, { noShield: true, what: 'lava' });
     }
   }
