@@ -470,6 +470,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug, fixed in F96's pull request: in first person, whoever attacks you has their head round your eyes** · fixed · Freddy (played by Claude), 2026-12-25
+  - What I did: stood still in first person and let a pirate come and hit me, then an Orc, a Troll and a Minotaur
+  - What happened: the pirate stood 0.69 metres away and I looked at the inside of their head. The Orc and Troll filled half the view
+  - What I expected: to see who hits me
+  - Class, level and place: Knight, level 50, the pirates' beach on Kyra (410, 97)
+  - Browser and device: Chromium on Linux, v0.7.498
+- **Feels: online the pirate ship stays empty while you're aboard** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: cleared the ship with a friend and waited on the deck for the crew to come back
+  - What happened: almost two minutes on an empty deck. Nothing returns within 20 metres of a player, and that is the whole ship. From 20 metres up the beach they all came back
+  - What I expected: that they come back, or something that tells me to go ashore
+  - Class, level and place: Knight and Druid, level 40, the ship on Kyra (350, 131)
+  - Browser and device: Chromium on Linux, v0.7.498, server 0.0.190
 - **Bug: on some ledges in caves a mage can't shoot at all, though nothing is in the way** · for Freddy (F91) · Freddy (played by Claude), 2026-12-24
   - What I did: hunted with a Druid in caves on Kyra for F70, and then stood on one of the ledges again on purpose with a Sorcerer
   - What happened: every shot was refused with "Something is in the way. Move until nothing is between you." It came by itself twice: 5 times next to the dragon lords
