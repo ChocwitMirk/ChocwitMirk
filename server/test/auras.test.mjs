@@ -61,3 +61,7 @@ test('the others hear of it', () => {
   for (const [ward, guard] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const a = codec.unpackAnim(codec.packAnim({ grounded: true, ward, guard })); assert.deepEqual([a.ward, a.guard, a.grounded], [!!ward, !!guard, true]); }
   assert.equal(codec.unpackAnim('0,0,1').ward, false, 'an older page says nothing about it');
 });
+
+test('Intense Wound Cleansing is on the wheel of the Knight, and of nobody else', () => {
+  assert.deepEqual(Object.keys(CLASS_WHEEL).filter((c) => CLASS_WHEEL[c].includes('intenseWoundCleansing')), ['knight']);
+});
