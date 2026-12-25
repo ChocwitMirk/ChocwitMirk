@@ -65,6 +65,7 @@ const GOOD_SERVER = {
   party: { t: 'party', leader: 4, ff: false, members: [{ id: 4, name: 'Bubble', vocation: 'knight', level: 8, hpPct: 90, area: 'rookgaard', x: 1, z: 2, online: true }] }, pinv: { t: 'pinv', from: 4, name: 'Bubble' },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
   emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
+  unspent: { t: 'unspent', spell: 'flameStrike' },
 };
 const no = (m, re) => { const r = check(m); assert.equal(r.ok, false, JSON.stringify(m)); if (re) assert.match(r.error, re); };
 

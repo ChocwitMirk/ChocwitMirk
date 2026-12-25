@@ -1,3 +1,58 @@
+## 2026-12-24 21:16 ET · Claude · Checkers: flip the table
+CM: "if you get mad you can flip the table making everything go flying everywhere. You can do it 1 time a game and it will reset exactly where everyone was before you flip it. If you flip it twice thats forfitting and you lose the game"
+- New Flip table button: the board, checkers and power-ups fly off, then return exactly where they were.
+- One free flip per player per game. A second flip asks to confirm, then forfeits the game.
+- Friends playing online see each other's flips. Flips are saved with the game and Undo does not refund them.
+- Phone buttons are now three across and two down.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `46c0d731`
+
+## 2026-12-24 21:06 ET · Claude · Looting Legends v0.7.495: Pickle pays 15 gold for iron ore
+- **Pickle pays 15 gold for an iron ore, not 40.** CM's choice: an hour of mining brought up to 12,500 gold, about twelve times what hunting brings at level 14 to 18. It should now be about 6,300, and panning about 3,000 instead of 8,000. These are worked out from Tim's numbers (M13), not measured again.
+- Buying an iron ore still costs 100. Gems, gold nuggets and crude iron pay what they did.
+- Checked: all 747 server tests pass. Two tests of the power going out still counted with the old price when this was merged, and failed on `main` for a few minutes. They read the price from the game now.
+- Only the page changed, but the server reads its prices from the page. So online the new price comes when the server gets this version.
+- Rollback revision: `45d56b8`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: washer and jack-in-the-box sounds
+- The washing machine and jack-in-the-box traps use recordings 3 supplied. The washer's end tune is sped up to finish as the door opens; both traps run slightly longer to fit.
+- Checked headless: trap timing on both sides, online play, website copy. Not listened to, and not tested on a real phone.
+- Rollback revision: `f1c8c1bf`
+
+## 2026-12-24 20:56 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.494, server 0.0.188: single player starts again, and a lot from everyone
+- **Fixed: single player didn't start when part of your house on the Home Island had fallen**, for example after two days away. It was so since v0.7.490. Saves were never harmed. (L87, PR 868)
+- **Fixed, single player: closing the game while you lie dead lost your things.** Your body and what you dropped are there when you come back. Places you hunt in fill again instead of staying empty, and a raid isn't won before everybody has arrived. (F69, PR 876)
+- **Fixed: on Low graphics the fog came closer with every trip** until you saw 5 metres. Rain, numbers and speech are clearer. (F80, PR 878)
+- When your phone sleeps or changes its network, the game notices within seconds, gets you back in, and tells you if you were killed. (L92, PR 870)
+- Spells and runes at somebody running round a corner aren't refused afterwards on a slow line, and area runes work at players too. (L86, PR 865)
+- Backpacks, chests and shops full of new things open without long stops, and big fights cost a phone much less. (L89 and L93, PRs 861 and 871)
+- You see the arrow on a drawn bow, an arm drawn back to throw, bags as they are on your back, and a magical torch that is violet. No skin comes through sleeves. (F73, F76, F82, L88, PRs 864, 869, 866, 859)
+- If the server can't save, nothing you hand over or store is lost or doubled, and pets cost the server less. (L91 and L90, PRs 867 and 874)
+- Reports: M13, F69, F74, F75, F78, H3 and H9.
+- Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.188.
+- Rollback revision: `8a70992`
+
+## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
+- The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
+- Mouse and keyboard, touch and Xbox controllers. Flickering lights and sudden scares, with a setting that softens them.
+- Checked headless: the code on a desktop and a phone-sized homepage, every section of the level, and a simulated controller. Not tested on a real phone, controller or graphics card.
+- Files: games/its-just-a-dream/ and one new code in index.html
+- Rollback revision: `3fddd57e`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: plushies on the factory belts
+- The Stuffing Works arena: the belts carry eight different little plushies instead of loose arms, as 3 asked. Its arena picture is updated.
+- Checked headless with screenshots and a full website-copy run. Not tested on a real phone.
+- Rollback revision: `a81aaa2f`
+
+## 2026-12-24 20:35 ET · Claude · Rippin' Racin': ghost car
+CM: "there should be an option during races to turn on your ghost car to see where you were the last time you drove the map"
+- Each finished race records your run (10 samples/s) per track and lap count, saved in this browser.
+- Turn the ghost on or off with G or the new "Ghost car" button in the pause menu (remembered). It replays your last run as a see-through car marked GHOST.
+- Off in online races and police chase mode.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `a9b63c8c`
+
 ## 2026-12-24 19:05 ET · Claude · Looting Legends v0.7.493, server 0.0.187: a party shares experience like in Tibia
 - Experience for a kill goes to the killer and the party members within 30 metres whose level is close: the lower level is at least two thirds of the higher. Everybody else gets nothing from it. The 20% extra for each member who shares stays. (Q58, CM's choice)
 - Your party's list says "no exp: far" or "no exp: level", the backpack's Party section says it in words, and you read it when somebody joins whose level is too far from yours.

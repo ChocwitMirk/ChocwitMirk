@@ -9,7 +9,7 @@ const LULL = 0.25, LULL_MAX = 5, LASTS = 1;   // seconds: shorter is no break; t
 const EARLY = 0.6;                            // how early a blow, spell or potion may come after the one before it, on any connection
 const PINGS = 5, FAST = 0.06, SLOW = 0.6;     // pings remembered; no waiting for a shield below this; and never longer than this
 const RTT_MAX = 1;                            // seconds
-const TRAIL = 1.2;                            // seconds
+const TRAIL = 1.6;                            // seconds: a slow line, how far behind others are drawn, and a spell's cast before it goes off
 
 /** a message came in: how long was it quiet before it? */
 export function heard(session, now = Date.now()) {

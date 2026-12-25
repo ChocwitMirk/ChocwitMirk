@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>It's Just a Dream: the nursing home</title>
+<meta name="description" content="A first-person horror game. Level one: the nursing home.">
+<meta name="author" content="Chocwit Mirk Studios">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="A first-person 3D horror game level played in the browser. You are a small child who wakes in Nana's room at Marigold House, a sunny nursing home, and goes looking for her through corridors that keep leading back and getting worse, ending in a yellow maze. Play with mouse and keyboard, touch or an Xbox controller: walk, look, pick things up, and keep away from the night nurse. Similar in genre to walking simulators, looping corridor horror and backrooms games.">
+<style>
+@font-face{font-family:Reenie;src:url(fonts/ReenieBeanie.woff2) format('woff2')}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b0705;color:#fff3dc;overflow:hidden;font:20px/1.4 Reenie,"Segoe Print","Comic Sans MS",cursive;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.35;box-shadow:0 0 3px #000;transition:transform .15s,opacity .15s;pointer-events:none}
+#dot.on{transform:scale(2.6);opacity:.95}
+#hint{position:fixed;left:0;right:0;top:calc(50% + 26px);text-align:center;font-size:30px;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .15s;pointer-events:none}
+#say{position:fixed;left:16px;right:16px;bottom:9%;text-align:center;font-size:34px;line-height:1.1;text-shadow:0 1px 8px #000,0 0 3px #000;opacity:0;transition:opacity .5s;pointer-events:none}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;touch-action:pan-y;padding:clamp(20px,5vw,64px);background:linear-gradient(to top,rgba(20,10,4,.88),rgba(20,10,4,.28) 62%,transparent)}
+.panel[hidden]{display:none}.panel>h1{margin-top:auto}#end>p+.row{margin-bottom:auto}h1{font-weight:400;font-size:clamp(58px,11vw,132px);line-height:.8;margin-bottom:14px;text-shadow:0 2px 24px rgba(40,15,0,.6)}
+p{margin:0 0 10px;max-width:46ch;font-size:26px;line-height:1.12}.small{font-size:22px;color:#e9d3ae}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:center}
+button{font:32px/1 Reenie,cursive;color:#2a1608;background:#f3c267;border:0;border-radius:3px;min-height:48px;padding:8px 24px 6px;cursor:pointer}button.alt{background:rgba(255,240,214,.16);color:#fff3dc}button:focus-visible,input:focus-visible{outline:3px solid #fff}
+.sel{outline:4px solid #fff;outline-offset:3px}label[hidden]{display:none!important}label{display:flex;align-items:center;gap:10px;font-size:24px;min-height:44px}input[type=range]{width:130px;accent-color:#f3c267}input[type=checkbox]{width:22px;height:22px;accent-color:#f3c267}
+#end{background:#0b0705;justify-content:center;align-items:center;text-align:center}
+#stick{position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.35)}
+@media(max-height:560px){.panel{padding:16px 24px}h1{font-size:54px}p{font-size:22px;margin-bottom:4px}.small{font-size:19px}.row{margin:6px 0}}
+</style></head><body>
+<canvas id="c"></canvas><div id="dot" hidden></div><div id="hint"></div><div id="say" aria-live="polite"></div><div id="stick"><i></i></div>
+<div class="panel" id="title"><h1>It's Just a Dream</h1>
+<p id="lead">Level one. You fell asleep in Nana's chair, and now she isn't in her bed.</p>
+<div class="row"><button id="go" disabled>Waking up…</button><button id="cont" class="alt" hidden>Go back to where I was</button></div>
+<div class="row"><label for="sens">Look speed <input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label><label for="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label><label for="calm"><input type="checkbox" id="calm"> Softer flashing and swaying</label><label for="rumble" id="rumbleL" hidden><input type="checkbox" id="rumble"> Controller rumble</label></div>
+<p class="small" id="keys">WASD or arrows to walk, mouse to look, click or E to use things, Shift to run, Esc to pause. Xbox controllers work too: press any button. Headphones help. Contains flickering lights, a chase and sudden scares.</p></div>
+<div class="panel" id="end" hidden><h1>It's Just a Dream</h1><p id="endp">End of level one. You are still asleep.</p><div class="row"><button id="again">Wake up again</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
