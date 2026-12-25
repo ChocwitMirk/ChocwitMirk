@@ -95,7 +95,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
   log.info(`Pieces running: ${[...pieces.keys()].join(', ') || 'none yet'}`);
 
   let stopping = null;
-  const stop = (message = 'The server is shutting down.') => (stopping ??= (async () => {
+  const stop = (message = 'The server is shutting down. Your character is safe.') => (stopping ??= (async () => {
     ctx.stopping = true;   // nobody chose to leave now (raids.mjs)
     tick.stop();
     clearInterval(saver);

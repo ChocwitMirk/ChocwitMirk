@@ -162,7 +162,7 @@ function pageList(me) {
   const element = () => ({ style: {}, children: [], append(...e) { this.children.push(...e); }, replaceChildren(...e) { this.children = e; }, setAttribute() {} });
   const net = { on: true, myId: me.id, area: me.area, remotes: new Map() }, { PartyNet, partyApart, PARTY_BONUS, PARTY_NEAR } = game['app/net/party.js'];
   net.party = new PartyNet(net);
-  const g = { net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, hud: { edge() {} }, playerName: () => me.name, document: { createElement: element, body: element() } };
+  const g = { net, partyApart, PARTY_BONUS, PARTY_NEAR, areaKey: me.area, CLASS_KIT: { none: { cls: 'Human' }, knight: { cls: 'Knight' } }, hud: { edge() {} }, playerName: () => me.name, setInterval() {}, document: { createElement: element, body: element() } };
   vm.createContext(g);
   vm.runInContext(part('const partyHud = {', "// ---- the party in your inventory") + part('function partyHtml() {', '\n}\n') + '\n}\nObject.assign(this, { partyHud, partyList, partyHtml });', g);
   const S = { party: net.party, ctx: { partyList: g.partyList } };
@@ -199,4 +199,26 @@ test('L99: "no exp" on the page\'s party list is what the server gives, for ever
   b.area = 'rookgaard'; agree('back'); assert.equal(A.words()[1][0], 'Knight');
   b.leave(); agree('gone'); assert.deepEqual(A.words()[1], ['no exp', 'away']); assert.match(A.window(), /Bertil <small>\(away\)/);
   b.got.length = 0; b.enter(); agree('here again'); b.party('leave'); agree('left');
+});
+
+test('L104: friend to friend, without a server, a party shares by the same rule, and its open window follows', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf(from), end = page.indexOf(to, at); assert.ok(at > 0 && end > at, from); return page.slice(at, end); };
+  const { partyApart, partyShare } = game['app/net/party.js'], paid = [];
+  const friend = (level, x, area = 'island') => ({ level, area, buf: [{ s: [x, 0, 0] }] });
+  const net = { on: true, myId: 'h', remotes: new Map(), sendTo: (id, m) => paid.push([id, m.t, m.amount]), party: { mine: () => ({ members: ['h', 'b', 'c'] }) } };
+  let drawn = 0;
+  const g = { ONLINE: null, net, partyApart, partyShare, areaKey: 'island', inv: { level: 20 }, ctrl: { pos: { x: 0, y: 0, z: 0 } }, invUI: { open: true, render() { drawn++; } }, setInterval() {} };
+  vm.createContext(g);
+  vm.runInContext(`${part('function partyExpSplit(', '\n// ---- L52')}\n${part('const partyHud = {', 'const PARTY_WHY')}\n${part("let partyWas = '';", '// ---- the party in your inventory')}\nObject.assign(this, { partyExpSplit, partyWindow });`, g);
+  const kill = (b, c) => { net.remotes = new Map([['b', b], ['c', c]].filter(([, r]) => r)); paid.length = 0; return [g.partyExpSplit(100, null), ...paid.map(([id, t, n]) => { assert.equal(t, 'pxp'); return id + n; })].join(); };
+  assert.equal(kill(friend(20, 1), friend(20, 30)), '47,b47,c47');
+  assert.equal(kill(friend(20, 1), friend(20, 30.5)), '60,b60', 'too far');
+  assert.equal(kill(friend(31, 1), friend(32, 1)), '60,b60', 'two thirds of 31, rounded down, is 20; of 32 it is 21');
+  assert.equal(kill(friend(20, 1), friend(20, 1, 'lootalulu')), '60,b60', 'another map');
+  assert.equal(kill(friend(20, 1), null), '60,b60', 'gone');
+  assert.equal(kill(friend(20, 1), friend(undefined, 1)), '47,b47,c47', 'a page from before this tells no level');
+  assert.equal(kill(friend(90, 1), friend(20, 99)), '100', 'alone');
+  g.partyWindow(); g.partyWindow(); assert.equal(drawn, 1, 'only when something changed');
+  net.remotes.set('b', friend(20, 1)); g.partyWindow(); assert.equal(drawn, 2);
+  g.invUI.open = false; net.remotes.set('b', friend(20, 99)); g.partyWindow(); assert.equal(drawn, 2, 'closed: nothing');
 });
