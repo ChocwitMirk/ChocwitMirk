@@ -27073,15 +27073,17 @@ const _fe = new THREE.Euler(), _fq = new THREE.Quaternion();
 // around"): limbs fall at about half speed (RAG_G), lose their swing faster and bend less far from the pose.
 const RAG_G = 5.2, RAG_DAMP = 13, RAG_CONE = 0.7, RAG_VMAX = 2.6;
 const RAG_STIFF = /^(spine|pelvis|hips|chest|root|tailstart)/i;   // F105: the trunk stays as it is: bent back, it held the rest up in the air
+const LOLL = /^(zombie|mummy|ghoul)$/, NECK = /^spine00[45]$/;   // F114: these stoop, so on their back they looked up. Their neck gives way until the back of the head lies on the ground
 function looseJoints(r, dt, ground) {
   if (!r.joints) {
     r.joints = [];
     r.body.traverse(bone => {
-      if (!bone.isBone || RAG_STIFF.test(bone.name) || (onBack(r) && !isLimb(bone)) || !bone.parent?.isBone || (/^Bone_/.test(bone.name) && !isLimb(bone))) return;
+      const neck = NECK.test(bone.name) && LOLL.test(r.type.file || '');
+      if (!bone.isBone || (RAG_STIFF.test(bone.name) && !neck) || (onBack(r) && !isLimb(bone)) || !bone.parent?.isBone || (/^Bone_/.test(bone.name) && !isLimb(bone))) return;
       const child = bone.children.find(c => c.isBone && c.position.lengthSq() > 1e-8);
       if (!child) return;
       const tip = child.getWorldPosition(new THREE.Vector3());
-      r.joints.push({bone, child, rest:bone.quaternion.clone(), tip, velocity:new THREE.Vector3()});
+      r.joints.push({bone, child, rest:bone.quaternion.clone(), tip, velocity:new THREE.Vector3(), pad:neck ? r.height*0.09 : 0.015});
     });
   }
   const step = Math.min(dt, 1/30);
@@ -27103,7 +27105,7 @@ function looseJoints(r, dt, ground) {
     velocity.y -= G*step;
     tip.addScaledVector(velocity,step);
     const floor = ground(tip.x,tip.z,r.y+0.35);
-    if (floor != null) tip.y = Math.max(tip.y,floor+0.015);
+    if (floor != null) tip.y = Math.max(tip.y,floor+j.pad);
     offset.subVectors(tip,pivot).clampLength(length,length);
     tip.copy(pivot).add(offset);
     local.copy(tip); bone.parent.worldToLocal(local).sub(bone.position).normalize();
@@ -27125,10 +27127,11 @@ function releaseJoints(r) {
 // ground, and whoever leans forward or is longer than tall (a dragon, a fawn, a demon) stood on its head or its tail. Now some points of its
 // own shape say how it lies lowest and flattest, and hold it up on the ground while it falls.
 const REST_POINTS = 260, REST_SINK = 0.04;        // that share of its trunk may go into the ground: a horn, a fin. The arm it lies on may too: held up by its arms it looked alive
+const HEAVY = { demon: 0.3, quara_mantassin: 0.22 };   // F114: their arms and legs are so thick that half the body went under. No more than this share may
 const ON_BACK = /^(spider|bug|quara_pincher)$/;   // these roll over onto their back, legs up
-const ON_SIDE = /^(dragon|hornwing|fawn|wasp|quara_mantassin)$/;   // and these fall onto their side, as every animal on four legs does
+const ON_SIDE = /^(dragon|hornwing|fawn|wasp|demon)$/;   // and these fall onto their side, as every animal on four legs does
 const LIMB = /arm|hand|thumb|^f_|thigh|shin|foot|toe|fore|leg/i;      // these bend where the ground is (looseJoints); the trunk and the head carry the body
-const FACE_UP = /^(orc|dummy)$/;   // on their face these knelt
+const FACE_UP = /^(orc|dummy|quara_mantassin)$/;   // on their face these knelt
 const HEAD_TAIL = /neck|head|jaw|tail|ear/i;    // an animal on its side doesn't lie on its antlers or its tail either
 const onBack = (r) => r.onBack || ON_BACK.test(r.type.file || '');
 // v0.7.154 (owner: "the deer ... need to fall more realistically and flat to the ground")
@@ -27161,10 +27164,12 @@ function restPoints(body, pick) {
   return pick.map(([o, i, limb]) => { const v = new THREE.Vector3(); if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); v.limb = limb; return v; });
 }
 /** how far up a body turned like this must go to lie on the ground, and the heights of its points. Its arms and legs don't hold it up, unless `limbs` */
-function restLift(points, q, limbs = false) {
+function restLift(points, q, limbs = false, share = 1) {
   const a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x);
   const all = points.map((p) => a * p.x + b * p.y + c * p.z), y = Float32Array.from(all.filter((_, i) => limbs || !points[i].limb)).sort();
-  return { lift: -(y[Math.floor(y.length * REST_SINK)] || 0), all };
+  let low = y[Math.floor(y.length * REST_SINK)] || 0;
+  if (share < 1) low = Math.min(low, Float32Array.from(all).sort()[Math.floor(all.length * share)]);
+  return { lift: -low, all };
 }
 /** turned over by `angle` towards `dir` (0: onto its face, a quarter of a circle: to its left) */
 const fallTurn = (dir, angle, out) => out.setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, -Math.sin(dir)), angle);
@@ -27176,7 +27181,7 @@ function fallPlan(r, points) {
   const animal = onSide(r), blow = animal ? side : FACE_UP.test(r.type.file || '') ? Math.PI : Math.atan2(d[1], d[0]), step = Math.PI / (animal ? 40 : 8), turn = new THREE.Quaternion(), h = r.height || 1;
   let best = null;
   for (let k = animal ? -5 : -8; k < (animal ? 6 : 8); k++) for (const target of [1.35, 1.57, 1.75]) {
-    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn)), y = all.sort((a, b) => a - b), n = y.length;
+    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn), false, HEAVY[r.type.file]), y = all.sort((a, b) => a - b), n = y.length;
     const middle = y.reduce((a, b) => a + Math.abs(b + lift), 0) / n, top = y[Math.floor(n * 0.96)] + lift;
     const cost = middle + 0.8 * top + h * ((animal ? 0.004 : 0.025) * Math.abs(k) + 0.05 * Math.abs(target - 1.57));
     if (!best || cost < best.cost) best = { cost, dir, target };
@@ -27202,7 +27207,7 @@ function bodyFall(r,dt) {
   fallTurn(spin.dir, spin.angle, r.body.quaternion);
   // on the ground with its own shape; one that floated, or whose legs give way, comes down to it
   const points = restPoints(r.body, spin.pick), legs = 1 - THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.3, 1);   // it still stands on its legs as it starts to fall
-  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion).lift, restLift(points, r.body.quaternion, true).lift, legs);
+  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion, false, HEAVY[r.type.file]).lift, restLift(points, r.body.quaternion, true).lift, legs);
   spin.drop += 9.8*step; spin.y -= spin.drop*step;
   if (spin.y <= lift) { spin.y = lift; spin.drop = 0; }
   r.body.position.y = spin.y;
