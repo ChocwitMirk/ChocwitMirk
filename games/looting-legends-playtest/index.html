@@ -23323,10 +23323,11 @@ const CREATURE_TYPES = {
   'Turkey':        { proc: 'chicken', turkey: true, radius: 0.2, scale: 1.4 },   // Thanksgiving week (game/holidays.js): a chicken's HP and loot
   // the user's creatures folder (11/23/26). Static models (no animations) bob, hop or float in place.
   'Dog':           { file: 'dog', size: { w: 0.95 }, radius: 0.28, hitY: 0.5 },                                       // 10 clips: idle, walk, run, tail wag...
-  'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true },
+  'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true, coat: 'hyaena' },
   // v0.7.293 (Tim, L: "We need lions, hyenas, snakes and scorpians for the desert area"): STAND-IN models until real ones are made:
-  // the lion is a bigger, golden hyaena; the scorpion is a small, dark red spider
-  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, recolor: [0xb07a34, 0xe8bc68, 0.02, 0.25], bleach: true, preyEater: true, standIn: true },
+  // the lion is a bigger hyaena in its own coat and mane (F94); the scorpion is a small, dark red spider
+  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, bleach: true, preyEater: true, standIn: true, coat: 'lion',
+                     dress: [['head', 'maneFace', [0, 0, 0], [0, 0, 0]], ['neck', 'maneNeck', [0, 0, 0], [0, 0, 0]], ['chest', 'maneChest', [0, 0, 0], [0, 0, 0]], ['pelvis', 'tailTuft', [0, 0, 0], [0, 0, 0]]] },
   'Scorpion':      { file: 'spider', size: { w: 0.95 }, radius: 0.32, hitY: 0.45, hue: SCORPION_HUE, walkSpeed: 0.8, standIn: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
   // v0.7.139 (owner, 12/07/2026: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be
@@ -23650,6 +23651,96 @@ function pose(r, dt) {
 return { get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
+// ===== app/view/creature-coats.js
+__M["app/view/creature-coats.js"] = (() => {
+// F94 (CM picked it from server/handoff/F86.md): painted coats for the Hyaena and the Lion, whose shared model carried a scrambled picture, and the
+// Lion's mane. cp is a place on the model as it was made (nose at z 0.93, feet at y -0.72, its left at +x); colours are linear.
+const COATS = {
+  _tools: `
+    varying vec3 vCoat;
+    float fur(vec3 p) { return n3(vec3(p.x * 34.0, p.y * 34.0, p.z * 9.0)) * 0.6 + n3(p * 60.0) * 0.4; }      // short strokes from nose to tail
+    float spots(vec2 q, float size) {                                                                           // 1 inside a spot, soft at its rim
+      vec2 c = floor(q); float s = 0.0;
+      for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) { vec2 g = c + vec2(float(i), float(k)); float a = h3(vec3(g, 1.7)), b = h3(vec3(g, 5.3));
+        vec2 d = q - g - vec2(0.25 + 0.5 * a, 0.25 + 0.5 * b); d.x *= 0.75 + 0.3 * b; s = max(s, 1.0 - smoothstep(size * (0.65 + 0.6 * a), size * (0.65 + 0.6 * a) + 0.1, length(d))); }
+      return s; }
+    vec3 face(vec3 col, vec3 cp, vec3 nose, vec3 iris) {                                                       // nose, mouth and eyes, the same on both
+      float x = abs(cp.x);
+      col = mix(col, nose, smoothstep(0.885, 0.90, cp.z) * smoothstep(0.342, 0.352, cp.y) * smoothstep(0.044, 0.036, x));
+      col = mix(col, vec3(0.02, 0.012, 0.01), (1.0 - smoothstep(0.002, 0.007, abs(cp.y - 0.333 + (cp.z - 0.8) * -0.06))) * smoothstep(0.70, 0.73, cp.z));
+      vec3 e = vec3(x, cp.y, cp.z) - EYE; float r = length(e * vec3(0.6, 1.25, 1.0));
+      col = mix(col, vec3(0.012, 0.008, 0.007), 1.0 - smoothstep(0.032, 0.038, r));
+      col = mix(col, iris, 1.0 - smoothstep(0.024, 0.028, r)); col = mix(col, vec3(0.006), 1.0 - smoothstep(0.015, 0.018, r));
+      col = mix(col, col * 0.35, (1.0 - smoothstep(0.006, 0.016, abs(e.y - 0.034 + e.z * 0.35))) * (1.0 - smoothstep(0.04, 0.06, abs(e.z))));   // a brow
+      return mix(col, vec3(1.0), 1.0 - smoothstep(0.005, 0.009, length(e - vec3(0.0, 0.012, 0.008)))); }`.replace('EYE', 'vec3(0.108, 0.495, 0.725)'),
+  hyaena: `{ vec3 cp = vCoat; float f = fur(cp), x = abs(cp.x), top = smoothstep(0.085, 0.035, x + 0.02 * f) * smoothstep(0.17, 0.24, cp.y - 0.36 * smoothstep(-0.8, 0.45, cp.z)) * smoothstep(0.68, 0.60, cp.z);
+      vec3 col = mix(vec3(0.30, 0.205, 0.115), vec3(0.47, 0.34, 0.20), 0.25 + 0.6 * f);
+      col = mix(col, vec3(0.50, 0.40, 0.27), smoothstep(0.02, -0.16, cp.y) * smoothstep(0.16, 0.05, x) * 0.7);                              // paler below
+      float s = spots(vec2(cp.z * 7.5, (cp.y + x * 0.7) * 7.5) + n3(cp * 9.0) * 0.35, 0.23) * smoothstep(0.62, 0.42, cp.z) * smoothstep(-0.52, -0.34, cp.y);
+      col = mix(col, vec3(0.050, 0.028, 0.017), s * 0.88);
+      col = mix(col, mix(vec3(0.085, 0.040, 0.020), vec3(0.19, 0.095, 0.045), f), top * 0.85);                                              // the crest down its back
+      col = mix(col, vec3(0.060, 0.040, 0.030), smoothstep(-0.36, -0.58, cp.y) * 0.85);                                                     // dark socks
+      col = mix(col, vec3(0.055, 0.036, 0.028), smoothstep(0.70, 0.84, cp.z) * 0.85);                                                      // dark muzzle
+      col = mix(col, vec3(0.075, 0.045, 0.032), smoothstep(0.155, 0.185, x) * smoothstep(0.48, 0.54, cp.y) * 0.8);                           // ears
+      col = mix(col, vec3(0.040, 0.026, 0.020), smoothstep(-0.05, -0.22, cp.y) * smoothstep(0.06, 0.045, x) * smoothstep(-0.80, -0.84, cp.z)); // tail
+      diffuseColor.rgb = face(col, cp, vec3(0.012), vec3(0.23, 0.10, 0.02)); }`,
+  lion: `{ vec3 cp = vCoat; float f = fur(cp), x = abs(cp.x);
+      vec3 col = mix(vec3(0.42, 0.215, 0.062), vec3(0.62, 0.36, 0.125), 0.2 + 0.65 * f);
+      col = mix(col, vec3(0.33, 0.155, 0.045), smoothstep(0.10, 0.36, cp.y - 0.3 * cp.z) * 0.45);                                           // deeper on the back
+      float low = smoothstep(0.02, -0.17, cp.y) * smoothstep(0.17, 0.06, x), chin = smoothstep(0.42, 0.33, cp.y) * smoothstep(0.60, 0.72, cp.z);
+      col = mix(col, vec3(0.74, 0.56, 0.33), max(low * smoothstep(-0.75, -0.5, cp.z), chin) * 0.85);
+      col = mix(col, vec3(0.70, 0.50, 0.28), smoothstep(-0.50, -0.68, cp.y) * 0.55);                                                       // pale paws
+      col = mix(col, vec3(0.70, 0.52, 0.30), (1.0 - smoothstep(0.035, 0.06, length(vec3(x, cp.y, cp.z) - vec3(0.1, 0.445, 0.735)))) * 0.6);  // under the eyes
+      col = mix(col, vec3(0.16, 0.070, 0.022), smoothstep(-0.12, -0.24, cp.y) * smoothstep(0.06, 0.045, x) * smoothstep(-0.80, -0.84, cp.z));
+      diffuseColor.rgb = face(col, cp, vec3(0.075, 0.028, 0.022), vec3(0.62, 0.30, 0.03)); }`,
+};
+/** puts coat `name` into a creature's shader (called by patchCreatureMat) */
+function paint(sh, name) {
+  sh.vertexShader = 'varying vec3 vCoat;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCoat = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('vec3 hueRot(', () => COATS._tools + '\n vec3 hueRot(').replace('if (uHue != 0.0)', () => COATS[name] + '\n        if (uHue != 0.0)');
+}
+const { sin, cos, PI, pow, abs, max, min } = Math;
+/** thick locks of hair as one shape. list: [root, way it grows, length, width, colour at the root, colour at the tip] */
+function locks(list) {
+  const P = [], C = [], I = [], V = THREE.Vector3, down = new V(0, -1, 0), c = new THREE.Color(), c1 = new THREE.Color();
+  for (const [root, way, len, wide, a, b, out] of list) {
+    const at = new V(...root), dir = new V(...way).normalize(), side = new V(), up = new V(), base = P.length / 3, N = 6; c.set(a); c1.set(b);
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, w = wide * (i === N ? 0.04 : 0.55 + 0.75 * sin(PI * pow(u, 0.75)) * (1 - u * 0.45)) * (1 - 0.35 * u), o = new V(...out);
+      side.crossVectors(dir, o).normalize(); up.crossVectors(side, dir).normalize();
+      for (let k = 0; k < 6; k++) { const q = k / 6 * 2 * PI, x = cos(q) * w * 0.5, y = sin(q) * w * 0.26; P.push(at.x + side.x * x + up.x * y, at.y + side.y * x + up.y * y, at.z + side.z * x + up.z * y); const s = (0.72 + 0.28 * sin(q)) * (0.75 + 0.25 * u); C.push((c.r + (c1.r - c.r) * u) * s, (c.g + (c1.g - c.g) * u) * s, (c.b + (c1.b - c.b) * u) * s); }
+      at.addScaledVector(dir, len / N); dir.addScaledVector(down, 0.13).normalize();
+    }
+    for (let i = 0; i < N; i++) for (let k = 0; k < 6; k++) { const p = base + i * 6 + k, q = base + i * 6 + (k + 1) % 6; I.push(p, q, p + 6, q, q + 6, p + 6); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+const noise = (n) => { const v = sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+/** one ring of the mane. z: where on the neck, cy: its middle, rx, ry: the neck there; back: how much the hair lies back */
+function ring(z, cy, rx, ry, n, len, back, a, b, seed, from = -PI, to = PI) {
+  const L = [];
+  for (let i = 0; i < n; i++) {
+    const r = noise(seed + i), t = from + (to - from) * (i + 0.5 + (r - 0.5) * 0.4) / n, x = sin(t), y = cos(t), low = max(0, -y);        // t: 0 on top, to its left
+    L.push([[rx * x, cy + ry * y, z], [x * 0.9, y * 0.8 - 0.12, -back * (1 - 0.75 * low)], len * (0.85 + 0.3 * r) * (1 + 0.35 * low), 0.105 * (0.9 + 0.25 * noise(seed + i + 50)), a, b, [x, y, 0.35]]);
+  }
+  return L;
+}
+const MANE = {
+  maneFace: () => [...ring(0.63, 0.485, 0.085, 0.208, 5, 0.17, 1.2, 0x9a602a, 0xc98f45, 7, -0.9, 0.9), ...ring(0.575, 0.465, 0.150, 0.190, 17, 0.16, 0.75, 0x8a5420, 0xc98f45, 1), ...ring(0.51, 0.465, 0.150, 0.205, 16, 0.20, 0.95, 0x6f4119, 0xa66a2c, 30)],
+  maneNeck: () => [...ring(0.46, 0.45, 0.155, 0.225, 16, 0.24, 0.95, 0x5c3515, 0x8a5524, 60), ...ring(0.36, 0.40, 0.165, 0.255, 16, 0.25, 1.05, 0x4c2b12, 0x74451d, 90)],
+  maneChest: () => [...ring(0.25, 0.33, 0.198, 0.29, 17, 0.25, 1.15, 0x3e230f, 0x603717, 120), ...ring(0.13, 0.26, 0.198, 0.31, 12, 0.24, 1.3, 0x341d0d, 0x523014, 150, -1.7, 1.7),
+    ...ring(0.27, 0.16, 0.11, 0.12, 7, 0.24, 0.25, 0x44260f, 0x6e401a, 180, 2.0, 4.28)],
+  tailTuft: () => Array.from({ length: 7 }, (_, i) => { const t = i / 7 * 2 * PI; return [[0.02 * sin(t), -0.33, -0.905 + 0.02 * cos(t)], [0.35 * sin(t), -1, 0.35 * cos(t)], 0.17, 0.075, 0x2c1509, 0x4a220e, [sin(t), 0, cos(t) + 0.01]]; }),
+};
+const made = {}; let mat = null;
+/** a piece of the mane, for DRESS in creature-models.js; every lion shares the shapes */
+function mane(name) {
+  const g = new THREE.Group(), m = new THREE.Mesh(made[name] || (made[name] = locks(MANE[name]())), mat || (mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })));
+  m.userData.shared = true; g.add(m); return g;
+}
+return { get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
+})();
+
 // ===== app/view/creature-models.js
 __M["app/view/creature-models.js"] = (() => {
 // Animated creature models (Meshy / Sketchfab GLBs in assets/creatures).
@@ -23785,6 +23876,7 @@ const DRESS = (() => {
       return g;
     },
     ...headwear(msh),
+    ...Object.fromEntries(['maneFace', 'maneNeck', 'maneChest', 'tailTuft'].map((n) => [n, () => __M["app/view/creature-coats.js"].mane(n)])),   // F94: the lion's
   };
 })();
 const { CREATURE_TYPES, SPAWN_LIST } = __M["app/data/creature-types.js"];   // G20: the data moved there
@@ -26255,9 +26347,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   const u = { uDiss: { value: 0 }, uBleach: { value: 0 }, uHue: { value: hue }, uRot: { value: 0 } };
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake instead of being still"): a static
   // model can slither (a wave runs down the body from head to tail in the vertex shader) and be recoloured by brightness
-  const sl = T && T.slither, rc = T && T.recolor, bd = T && T.bandage, wm = T && T.worm;
+  const sl = T && T.slither, rc = T && T.recolor, bd = T && T.bandage, ct = T && T.coat, wm = T && T.worm;
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 }, uSlB: { value: 0 } });
-  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
+  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 }, uWFall: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
   // F93: keep: [x, y, z, half width, half height, half depth, brightness] in the model file's own units: in there recolor leaves the
   // texture as it is, only brighter or darker (a white bear's nose, eyes and mouth)
@@ -26273,7 +26365,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
       // the mouth opens and closes; a swallow bulge runs from the mouth down the body; the body sways side to side more
       // the higher up it is, and ripples (caterpillar rings) run along it, faster while it crawls.
       const f = (x) => Number(x).toFixed(4), M = wm.mouth, A = wm.axis;
-      sh.vertexShader = 'uniform float uWT, uWMove, uWLive, uWBend, uWGape;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uWT, uWMove, uWLive, uWBend, uWGape, uWFall;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 mc = vec3(${f(M[0])}, ${f(M[1])}, ${f(M[2])}), ax = normalize(vec3(${f(A[0])}, ${f(A[1])}, ${f(A[2])}));
           vec3 d = transformed - mc; float along = dot(d, ax); vec3 rad = d - ax * along; float rl = length(rad);
           float mouthK = (1.0 - smoothstep(${f(wm.mouthR * 0.6)}, ${f(wm.mouthR * 1.5)}, rl)) * (1.0 - smoothstep(0.0, ${f(wm.mouthR * 1.2)}, abs(along)));
@@ -26287,7 +26379,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
           transformed.x += sin(uWT * 1.6 + transformed.y * 2.5) * ${f(wm.sway)} * hgt * hgt * (1.0 + uWMove) * uWLive;
           transformed.z += sin(uWT * 1.1 + 1.3) * ${f(wm.sway * 0.5)} * hgt * hgt * uWLive;
           float ba = uWBend * 0.8 * smoothstep(0.15, 0.75, hgt), bc = cos(ba), bs = sin(ba); vec2 bp = transformed.yz - vec2(${f(wm.ymin * 0.45)}, 0.1);   // F86: its strike
-          transformed.yz = vec2(${f(wm.ymin * 0.45)}, 0.1) + vec2(bp.x * bc - bp.y * bs, bp.x * bs + bp.y * bc); }`);
+          transformed.yz = vec2(${f(wm.ymin * 0.45)}, 0.1) + vec2(bp.x * bc - bp.y * bs, bp.x * bs + bp.y * bc);
+          float fa = uWFall * smoothstep(0.08, 0.42, hgt), fy = transformed.y - ${f(wm.ymin * 0.4)};   // F94: dead, it topples over sideways and lies beside its hole
+          transformed.xy = vec2(transformed.x * cos(fa) + fy * sin(fa), ${f(wm.ymin * 0.4)} + fy * cos(fa) - transformed.x * sin(fa)); }`);
     }
     if (sl) {
       // the body runs along the model's z (head at +z): side-to-side wave, stronger toward the tail, travelling tailward
@@ -26345,8 +26439,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
           diffuseColor.rgb = mix(diffuseColor.rgb, a.rgb, a.a * (1.0 - gap)); diffuseColor.rgb = mix(diffuseColor.rgb, b.rgb, b.a * over * (1.0 - gap)); }
         if (uHue != 0.0)`);
     }
+    if (ct) __M["app/view/creature-coats.js"].paint(sh, ct);   // F94
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (ct ? '-coat' + ct : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -26606,7 +26701,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     else if (T.proc) { m = T.proc === 'rat' ? makeRat() : makeChicken(); if (T.scale) m.root.scale.setScalar(T.scale); }
     else {
       m = await makeModelCreature(d.kind);
-      for (const mat of m.mats) { const u = patchCreatureMat(mat, T.hue || 0, T.face || null, T); if (u.uSlA) u.uSlA.value = 0; if (u.uWLive) u.uWLive.value = 0; }
+      for (const mat of m.mats) { const u = patchCreatureMat(mat, T.hue || 0, T.face || null, T); if (u.uSlA) u.uSlA.value = 0; if (u.uWLive) { u.uWLive.value = 0; u.uWFall.value = 1.5; } }
       const q = d.q || []; let i = 0;
       m.body.traverse((o) => { if (o.isBone && i + 3 < q.length) { o.quaternion.set(+q[i], +q[i + 1], +q[i + 2], +q[i + 3]).normalize(); i += 4; } });
     }
@@ -27048,9 +27143,12 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       if (r.procDie && !r.type.slither) bodyFall(r,dt);
       if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) { un.uSlA.value *= Math.exp(-2.5 * dt); un.uSlB.value *= Math.exp(-9 * dt); }   // v0.7.135: a dead snake goes still
       if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) { un.uWLive.value *= Math.exp(-2 * dt); un.uWBend.value *= Math.exp(-3 * dt); un.uWGape.value *= Math.exp(-3 * dt); }       // v0.7.139: a dead rotworm goes limp
-      if (r.type.burrow) {   // v0.7.139: it doesn't topple, it slumps back down its hole
-        r.body.rotation.set(0, 0, 0);
-        r.body.position.y = Math.max(-(r.height || 1) * 0.85, (r.body.position.y || 0) - dt * 0.35);
+      if (r.type.burrow) {
+        // F94: it topples over to one side, bounces a little and lies there
+        const W = r.topple || (r.topple = { a: 0, v: 0.6, side: r.rag?.dir && r.rag.dir[1] < 0 ? -1 : 1 }), end = 1.5, h = r.height || 1;
+        W.v += 9 * Math.sin(Math.min(1.5, W.a + 0.15)) * dt; W.a += W.v * dt; if (W.a > end) { W.a = end; W.v *= W.v > 0.8 ? -0.22 : 0; }
+        for (const un of r.uniforms) if (un.uWFall) un.uWFall.value = W.a * W.side;
+        r.body.rotation.set(0, 0, 0); r.body.position.y = -r.type.burrow.sink * h + 0.1 * h * W.a / end;
       }
       if (r.deadT > T_DISSOLVE) {
         const u = Math.min(1, (r.deadT - T_DISSOLVE) / (T_BONES - T_DISSOLVE));
