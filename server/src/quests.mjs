@@ -202,7 +202,15 @@ function card(session, { d }, ctx) {
   change(ctx, [session], () => { cardOf(inv).d = d; inv.changed(); });
 }
 
-export const messages = { star, point, card };
+/** L97: a note about a level has been shown (levelNotices in the game's main script): never again for this character */
+function noticed(session, msg, ctx) {
+  const { data } = session.character, seen = data.notices ||= {};
+  if (seen[msg.id] || Object.keys(seen).length >= 20) return;
+  seen[msg.id] = Date.now();
+  ctx.characters.saveSession(session, ctx);
+}
+
+export const messages = { star, point, card, noticed };
 
 export function tick(ctx) {   // the ring's charge runs down while it's worn (saved with the character's next save)
   const M = ctx.game['app/game/mirn.js'], dt = ctx.tick.dt;

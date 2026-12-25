@@ -93,10 +93,11 @@ export function cleanLook(look, character, ctx) {
 /** What other players need to draw this one (PlayerLook in PROTOCOL.md). */
 export function playerLook(session) {
   const c = session.character, p = session.pos || c, L = c.data.inv?.legends?.[c.vocation], e = (L && L.equip) || {};
+  const h = e.head === 5461 ? 5461 : null;   // the helmet of the deep is the only one that shows on others (F81)
   return {
     id: c.id, name: c.name, vocation: c.vocation, level: c.level, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
     ...(session.eyes && { eyes: session.eyes }),
-    look: { ...c.look, gear: { w: e.weapon ?? null, s: e.shield ?? null, p: e.pack ?? null } },
+    look: { ...c.look, gear: { w: e.weapon ?? null, s: e.shield ?? null, p: e.pack ?? null, h } },
   };
 }
 
