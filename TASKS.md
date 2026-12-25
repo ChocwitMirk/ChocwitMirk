@@ -516,6 +516,16 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Bug, animals shot from far away stand still, and so does a Dog that is hit** · fixed in F113 · Freddy (played by Claude), 2026-12-25
+  - What I did: shot a Deer, Rabbit, Horse and Seagull from 9 to 22 metres, and hit a Dog with an axe
+  - What happened: the animals stayed where they were. The Dog stood there until it had 8 health left
+  - What I expected: they run, as they do when you walk up to them
+  - Class, level and place: level 12 and 20, home island, single player
+- **Bug, a pet Seagull or Parrot pecks the air above a small creature** · fixed in F113 · Freddy (played by Claude), 2026-12-25
+  - What I did: sent one at a Rat
+  - What happened: the Rat lost health, but the bird stayed a metre above it
+  - What I expected: the bird dives down to it
+  - Class, level and place: level 20, home island, single player
 - **Bug, in first person, whoever attacks you has their head round your eyes** · fixed, v0.7.499 · Freddy (played by Claude), 2026-12-25
   - What I did: stood still in first person and let a pirate come and hit me, then an Orc, a Troll and a Minotaur
   - What happened: the pirate stood 0.69 metres away and I looked at the inside of their head. The Orc and Troll filled half the view

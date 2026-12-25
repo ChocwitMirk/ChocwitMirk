@@ -25171,12 +25171,14 @@ class CreatureSim {
     const def = r.def, F = def.flags;
     const pdC = player ? Math.hypot(player.x - r.x, player.z - r.z) : 1e9;
     const pd = pdC - r.radius;                                  // distance from its body edge
-    const fleeing = F.runonhealth && r.hp <= F.runonhealth;
+    // F113: a dog has no bite, so once hurt it runs like the other animals (it stood there until it was nearly dead)
+    const fleeing = F.runonhealth && (r.hp <= F.runonhealth || (r.hp < r.maxHp && !F.hostile && !r.provoked && !def.attacks?.length));
     // v0.7.224: animals that run from you are sneaked up on too; once one has seen you, or been hit, it stays alert a while
     const notice = noticeRange(r, player);
     if (fleeing && player && (pd < notice || r.aggro || r.hp < r.hpSeen || (r.alertUntil > this.clock && pd < SIGHT))) r.alertUntil = this.clock + ALERT_SECS;
+    if (fleeing && r.hp < r.hpSeen && pd >= SIGHT) r.hurtUntil = this.clock + ALERT_SECS;   // F113: shot from further off than it can see (a bow reaches 21 m): it runs too
     r.hpSeen = r.hp;
-    const scared = fleeing && !!player && pd < SIGHT && r.alertUntil > this.clock;
+    const scared = fleeing && !!player && (pd < SIGHT || r.hurtUntil > this.clock) && r.alertUntil > this.clock;
     // notice you inside SIGHT; once hunting, keep at it until you're LEASH away or it has strayed ROAM from its spawn
     const strayed = Math.hypot(r.x - r.origin.x, r.z - r.origin.z) > ROAM;
     // v0.7.107: one of you in a cave and the other on the ground above (or in another cave level): it can't see you
@@ -27726,7 +27728,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         P.aL.rotation.z += (-1.05 * wind + 0.35 * out - P.aL.rotation.z) * hold; P.aR.rotation.z = -P.aL.rotation.z;
         P.aL.rotation.y = -0.85 * out + 0.2 * wind; P.aR.rotation.y = -P.aL.rotation.y;
         rx += -0.6 * wind + 0.62 * out - 0.25 * beat; rz *= 1 - hold; if (T.look === 'parrot') rz += 0.5 * out;   // the parrot twists its beak in
-        y += 0.1 * wind - 0.2 * out; r.body.position.z = -0.16 * wind + 0.42 * out;
+        if (t <= dt) r.stoop = this._stoop(r, T.float || 1) / k;
+        const low = (r.stoop || 0) * (K(0.05, CM.HIT) - K(0.28, 0.65)); rx += 0.35 * Math.min(1, low);
+        y += 0.1 * wind - 0.2 * out - low; r.body.position.z = -0.16 * wind + 0.42 * out;
       } else if (kind === 'hover') {             // F103: the elemental pulls its shards in behind it, then drives them all forward as one spike
         const far = out + 0.35 * wind;
         for (let i = 0; P['sh' + i]; i++) {
@@ -27749,6 +27753,18 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     } else if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3.5); const b = Math.sin(r.bite * Math.PI); rx -= 0.3 * b; r.body.position.z = (r.radius || 0.3) * 0.4 * b; }
     else r.body.position.z = 0;
     r.body.position.y = y; r.body.rotation.x = rx; r.body.rotation.z = rz;
+  }
+
+  /** F113: how much deeper a bird has to dive to reach what it strikes at (it pecked the air a metre above a rat). Another player's page
+   *  isn't told whom it strikes, so there it's the nearest creature in front of it; with none, it's a person, as tall as it flies */
+  _stoop(r, fly) {
+    let c = r.face && r.face.height ? r.face : null, best = 1.6;
+    if (!c) for (const o of this.list) {
+      if (o === r || o.dead) continue;
+      const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz) - (o.radius || 0.3);
+      if (d < best && Math.abs(o.y - r.y) < 1.5 && dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw) > 0) { best = d; c = o; }
+    }
+    return c ? Math.max(0, Math.min(fly - 0.25, fly - 0.2 - (c.y - r.y) - c.height * 0.8)) : 0;
   }
 
   // the old build's leg swing, bob and tail wag
