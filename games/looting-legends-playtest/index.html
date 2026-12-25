@@ -25811,19 +25811,16 @@ const CHICK_RINGS = {
   grown: [[0.335, -0.2, 0.03, 0.03], [0.3, -0.165, 0.085, 0.075], [0.262, -0.1, 0.125, 0.112], [0.236, -0.02, 0.146, 0.132], [0.244, 0.055, 0.137, 0.127], [0.29, 0.105, 0.108, 0.103], [0.345, 0.125, 0.083, 0.082], [0.392, 0.137, 0.077, 0.081], [0.43, 0.143, 0.07, 0.077], [0.458, 0.146, 0.047, 0.052], [0.472, 0.147, 0.012, 0.014]],
   chick: [[0.27, -0.165, 0.03, 0.03], [0.25, -0.13, 0.085, 0.08], [0.228, -0.07, 0.125, 0.118], [0.222, -0.005, 0.138, 0.13], [0.245, 0.045, 0.13, 0.125], [0.3, 0.07, 0.118, 0.118], [0.36, 0.08, 0.122, 0.125], [0.415, 0.085, 0.115, 0.12], [0.46, 0.088, 0.09, 0.095], [0.49, 0.09, 0.052, 0.055], [0.503, 0.09, 0.012, 0.014]],
 };
-// L110: `plain` 1 and 2 are the same bird built from fewer triangles, for further away: 0 has 12,700 of them, a farm has dozens of birds. It isn't thinned
-// out like the pirates (lite-models.js): every feather is a loose piece, and the comb and the face went before the feathers did
-function chickenAssets(kind, plain = 0) {
-  const id = kind + (plain || ''); if (CHICK[id]) return CHICK[id];
-  const L = CHICKENS[kind], young = kind === 'chick', R = CHICK_RINGS[young ? 'chick' : 'grown'], V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
-  const cols = {}; for (const k in L) if (L[k] > 100) cols[k] = C(L[k]);
-  const B = { P: [], C: [], I: [] }, G = { P: [], C: [], I: [] };   // the body and a leg (their feathers lie flat, so nobody sees the underside)
+// what the birds and their things are painted with. cols.dark: the color of the shade; paint(color, height, more): another light than a bird's;
+// plain: 0 to 2, how simple its feathers are (chickenAssets)
+function plumage(cols, paint = null, plain = 0) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
   // a pile of triangles with its own colors, turned into one shape at the end
-  const pile = () => ({ P: [], C: [], I: [] });
+  const pile = (flat) => ({ P: [], C: [], I: [], flat });   // flat: its feathers lie on something, so they need no underside
   const put = (M, p, c) => { M.P.push(p.x, p.y, p.z); M.C.push(c.r, c.g, c.b); return M.P.length / 3 - 1; };
   const done = (M) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setIndex(M.I); g.computeVertexNormals(); return g; };
   // the painted shade: warm and dark underneath, light on top
-  const shade = (c, y, more = 1) => { const k = 0.62 + 0.46 * THREE.MathUtils.smoothstep(y, 0.08, 0.4); return c.clone().multiplyScalar(k * more).lerp(cols.dark, 0.3 * (1 - THREE.MathUtils.smoothstep(y, 0.07, 0.24))); };
+  const shade = paint || ((c, y, more = 1) => { const k = 0.62 + 0.46 * THREE.MathUtils.smoothstep(y, 0.08, 0.4); return c.clone().multiplyScalar(k * more).lerp(cols.dark, 0.3 * (1 - THREE.MathUtils.smoothstep(y, 0.07, 0.24))); });
   const add = (M, geo, color, y0 = 0) => {   // a round shape of one color
     const o = M.P.length / 3, p = geo.attributes.position, v = V(), ix = geo.index; geo.computeBoundingBox(); const b = geo.boundingBox, h = Math.max(1e-4, b.max.y - b.min.y);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); put(M, v, color.clone().multiplyScalar(y0 + (1 - y0) * (0.66 + 0.44 * (v.y - b.min.y) / h))); }
@@ -25844,8 +25841,19 @@ function chickenAssets(kind, plain = 0) {
     // its thick edge, in shadow
     const rim = [...rows.map(([t, w]) => [t, -w]), ...rows.slice().reverse().map(([t, w]) => [t, w])], e = rim.map(([t, w]) => [put(M, at(t, w, thick * 0.35), paint(t, 0.74)), put(M, at(t, w * 0.82, -thick), paint(t, 0.58))]);
     for (let i = 0; i + 1 < e.length; i++) M.I.push(e[i][0], e[i + 1][0], e[i][1], e[i + 1][0], e[i + 1][1], e[i][1]);
-    if (M !== B && M !== G) for (let i = 0; i + 1 < rows.length; i++) { const a = e[i][1], b = e[i + 1][1], c = e[e.length - 1 - i][1], d = e[e.length - 2 - i][1]; M.I.push(a, b, c, b, d, c); }
+    if (!M.flat) for (let i = 0; i + 1 < rows.length; i++) { const a = e[i][1], b = e[i + 1][1], c = e[e.length - 1 - i][1], d = e[e.length - 2 - i][1]; M.I.push(a, b, c, b, d, c); }
   };
+  return { pile, put, done, shade, add, feather };
+}
+const henPaint = () => chickenAssets.mat || (chickenAssets.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }));
+// L110: `plain` 1 and 2 are the same bird built from fewer triangles, for further away: 0 has 12,700 of them, a farm has dozens of birds. It isn't thinned
+// out like the pirates (lite-models.js): every feather is a loose piece, and the comb and the face went before the feathers did
+// dead: the body with its eyes shut and a neck that can go limp to either side (F100)
+function chickenAssets(kind, plain = 0, dead = false) {
+  const id = kind + (dead ? ' dead' : plain || ''); if (CHICK[id]) return CHICK[id];
+  const L = CHICKENS[kind], young = kind === 'chick', R = CHICK_RINGS[young ? 'chick' : 'grown'], V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
+  const cols = {}; for (const k in L) if (L[k] > 100) cols[k] = C(L[k]);
+  const { pile, put, done, shade, add, feather } = plumage(cols, null, plain), B = pile(true), G = pile(true);   // the body and a leg (their feathers lie flat, so nobody sees the underside)
   // a point on the body: u from the tail (0) to the crown (1), a around it (0 on top of the back, a right angle at the side)
   const mid = new THREE.CatmullRomCurve3(R.map((q) => V(0, q[0], q[1]))), size = new THREE.CatmullRomCurve3(R.map((q) => V(q[2], q[3], 0)));
   const on = (u, a) => { const c = mid.getPoint(u), t = mid.getPoint(Math.min(1, u + 0.02)).sub(mid.getPoint(Math.max(0, u - 0.02))).normalize(), s = size.getPoint(u), up = V(1, 0, 0).cross(t).negate(); return c.add(V(Math.sin(a) * s.x, 0, 0)).addScaledVector(up, Math.cos(a) * s.y); };
@@ -25870,9 +25878,12 @@ function chickenAssets(kind, plain = 0) {
   for (const s of [-1, 1]) {
     const ex = s * hw * (young ? 0.72 : 0.7), ez = hz + hf * (young ? 0.6 : 0.54), turn = s * 0.72;
     if (!young) add(B, ball(0.034, 0, 0, 0, 1, 1.05, 0.34).rotateY(turn).translate(ex, hy - 0.004, ez), cols.red);   // the red skin round the eye
-    add(B, ball(young ? 0.024 : 0.021, 0, 0, 0, 1, 1.08, 0.6).rotateY(turn).translate(ex * 1.08, hy + 0.006, ez + 0.007), C(young ? 0x20140c : 0xf2b335), 0.35);
-    if (!young) add(B, ball(0.0125, 0, 0, 0, 1, 1.1, 0.6).rotateY(turn).translate(ex * 1.16, hy + 0.005, ez + 0.0165), C(0x140d08), 0.6);
-    add(B, ball(0.0052, 0, 0, 0, 1, 1, 0.6, 6, 5).translate(ex * 1.2 - s * 0.003, hy + 0.015, ez + (young ? 0.02 : 0.024)), C(0xffffff), 1);
+    if (dead) {   // a lid over the eye, and the dark line where it closes
+      add(B, ball(young ? 0.024 : 0.021, 0, 0, 0, 1, 1.08, 0.6).rotateY(turn).translate(ex * 1.08, hy + 0.006, ez + 0.007), young ? cols.neck.clone().multiplyScalar(0.9) : cols.neck.clone().lerp(cols.red, 0.28), 0.5);
+      add(B, new THREE.TorusGeometry(0.019, 0.0028, 5, 10, Math.PI * 0.8).rotateZ(Math.PI * 1.1).translate(0, 0.006, 0.0125).rotateY(turn).translate(ex * 1.08, hy + 0.004, ez + 0.007), C(0x2a1810), 1);
+    } else add(B, ball(young ? 0.024 : 0.021, 0, 0, 0, 1, 1.08, 0.6).rotateY(turn).translate(ex * 1.08, hy + 0.006, ez + 0.007), C(young ? 0x20140c : 0xf2b335), 0.35);
+    if (!young && !dead) add(B, ball(0.0125, 0, 0, 0, 1, 1.1, 0.6).rotateY(turn).translate(ex * 1.16, hy + 0.005, ez + 0.0165), C(0x140d08), 0.6);
+    if (!dead) add(B, ball(0.0052, 0, 0, 0, 1, 1, 0.6, 6, 5).translate(ex * 1.2 - s * 0.003, hy + 0.015, ez + (young ? 0.02 : 0.024)), C(0xffffff), 1);
     if (!young) add(B, ball(0.027, 0, 0, 0, 1.08, 0.36, 0.62).rotateZ(s * 0.36).rotateY(turn).translate(ex * 1.06, hy + 0.0235, ez + 0.007), cols.neck.clone().multiplyScalar(0.8));   // a heavy brow, like the trolls
     if (!young) add(B, ball(0.019, s * 0.015, hy - 0.062 - 0.008 * L.comb, hz + hf + 0.004, 0.62, 1.25 + 0.4 * L.comb, 0.62), cols.red, 0.15);   // wattles
   }
@@ -25886,6 +25897,11 @@ function chickenAssets(kind, plain = 0) {
     add(B, ball(1, 0, 0, 0, 0.0115 + 0.002 * L.comb, h, 0.0165 + 0.002 * L.comb, 9, 8).rotateX(0.5 - t * 1.15).translate(0, 0.468 + h * 0.55 - Math.abs(t - 0.45) * 0.03, hz + hf * (0.72 - 1.6 * t)), cols.red);
   } else for (let i = 0; i < 3; i++) feather(B, V((i - 1) * 0.012, 0.49, hz), V((i - 1) * 0.5, 0.9, -0.5), V(0, 0.5, 1), 0.05, 0.03, 0.006, cols.neck, cols.tip, 0, 0.3);
 
+  if (dead) {   // both ways its neck can fall, as shapes to go over to: a turn about where the neck begins, more the higher up
+    const g = done(B), p = g.attributes.position, n = p.count, at = young ? [0.3, 0.06] : [0.3, 0.095], most = young ? 0.3 : 0.62, v = V(); g.morphTargetsRelative = true; g.morphAttributes.position = [];
+    for (const s of [1, -1]) { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); const t = most * THREE.MathUtils.smoothstep(v.y + (v.z - at[1]) * 0.6, at[0] - 0.035, at[0] + 0.1), y = v.y - at[0], c = Math.cos(t), q = Math.sin(t) * s; a[i * 3] = v.x * c + y * q - v.x; a[i * 3 + 1] = y * c - v.x * q - y; } g.morphAttributes.position.push(new THREE.Float32BufferAttribute(a, 3)); }
+    return (CHICK[id] = { body: g });
+  }
   // a wing (the left one; the right one is its mirror): long feathers at the back, two rows of short ones over them
   const wing = (s) => {
     const M = pile(), k = young ? 0.62 : 1;
@@ -25913,8 +25929,7 @@ function chickenAssets(kind, plain = 0) {
     if (!young) add(G, new THREE.ConeGeometry(0.0078, 0.026, 6).rotateX(Math.PI / 2 + 0.35).rotateY(a).translate(dx * (len + 0.014), -0.1265, dz * (len + 0.014)), C(0x4a3626));
   }
   if (kind === 'rooster') add(G, new THREE.ConeGeometry(0.0075, 0.034, 6).rotateX(-Math.PI / 2 - 0.4).translate(0, -0.082, -0.028), C(0xe9d6ae));   // spurs
-  if (!chickenAssets.mat) chickenAssets.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
-  return (CHICK[id] = { body: done(B), leg: done(G), aL: wing(-1), aR: wing(1), tail: done(T), mat: chickenAssets.mat });
+  return (CHICK[id] = { body: done(B), leg: done(G), aL: wing(-1), aR: wing(1), tail: done(T), mat: henPaint() });
 }
 function makeChicken(kind = 'hen') {
   const A = chickenAssets(kind), mat = dissolvable(A.mat);
@@ -25937,6 +25952,114 @@ function chickenLook(r, kind) {
   if (!r.bird || r.bird === kind) return;
   const A = chickenAssets(kind); r.bird = kind; r.lite = null; r.body.children[0].geometry = A.body;
   for (const [n, g] of [['lL', A.leg], ['lR', A.leg], ['aL', A.aL], ['aR', A.aR], ['tail', A.tail]]) r.parts[n].children[0].geometry = g;
+}
+
+// what goes with the hen, painted like her: her egg, a feather of hers and a plucked leg (F100). Each is one shape, made once
+const HEN_THINGS = {};
+function henThing(name) {
+  if (!HEN_THINGS[name]) HEN_THINGS[name] = HEN_MADE[name]();
+  const m = new THREE.Mesh(HEN_THINGS[name], henPaint()); m.castShadow = true; return m;
+}
+const HEN_MADE = (() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h), { sin, cos, PI, abs, min, max } = Math, step = THREE.MathUtils.smoothstep;
+  const noise = (n) => abs(sin(n * 12.9898) * 43758.5453) % 1;
+  // a round skin: at(t, a) gives a point (t from one end to the other, a around it), paint(t, a, point, normal) its color
+  const skin = (M, put, at, paint, nt, na) => {
+    const o = M.P.length / 3;
+    for (let i = 0; i <= nt; i++) for (let j = 0; j < na; j++) {
+      const t = i / nt, a = (j / na) * PI * 2, k = min(0.985, max(0.015, t)), n = at(k + 0.01, a).sub(at(k - 0.01, a)).cross(at(k, a + 0.03).sub(at(k, a - 0.03))).normalize();
+      put(M, at(t, a), paint(t, a, at(t, a), n));
+    }
+    for (let i = 0; i < nt; i++) for (let j = 0; j < na; j++) { const a = o + i * na + j, b = o + i * na + (j + 1) % na; M.I.push(a, b, a + na, b, b + na, a + na); }
+  };
+  // a round spot lying on a skin
+  const spot = (M, put, p, n, r, c, long = 1) => {
+    const x = V(0, 1, 0).cross(n).normalize(), y = n.clone().cross(x), o = put(M, p.clone().addScaledVector(n, r * 0.16), c), E = 8;
+    for (let i = 0; i < E; i++) { const a = (i / E) * PI * 2; put(M, p.clone().addScaledVector(x, cos(a) * r).addScaledVector(y, sin(a) * r * long).addScaledVector(n, -r * 0.12), c.clone().multiplyScalar(0.86)); }
+    for (let i = 0; i < E; i++) M.I.push(o, o + 1 + i, o + 1 + (i + 1) % E);
+  };
+  const egg = (shell, low, dot, spots) => () => {
+    const { pile, put, done } = plumage({ dark: C(low) }), M = pile(), H = 0.118, R = (t) => 0.0475 * Math.pow(sin(PI * Math.pow(t, 0.84)), 0.6) * (1.05 - 0.2 * t), at = (t, a) => V(sin(a) * R(t), (1 - cos(t * PI)) / 2 * H, cos(a) * R(t)).setY(t * H);
+    const base = C(shell), under = C(low), top = C(shell).lerp(C(0xfffaf0), 0.7);
+    skin(M, put, (t, a) => at((1 - cos(t * PI)) / 2, a), (t, a, p) => { const h = p.y / H; return base.clone().lerp(under, 0.75 * (1 - step(h, 0.02, 0.5))).lerp(top, 0.7 * step(h, 0.55, 1)); }, 16, 20);
+    for (let i = 0; i < spots; i++) { const t = 0.2 + 0.72 * ((i + noise(i + 3) * 0.7) / spots), a = i * 2.4 + noise(i), p = at(t, a), n = at(t + 0.01, a).sub(at(t - 0.01, a)).cross(at(t, a + 0.05).sub(at(t, a - 0.05))).normalize(); if (n.dot(V(sin(a), 0, cos(a))) < 0) n.negate(); spot(M, put, p, n, 0.0028 + 0.0042 * noise(i + 40) ** 2, C(dot).multiplyScalar(0.8 + 0.4 * noise(i + 9)), 1.2); }
+    return done(M);
+  };
+  return {
+    egg: egg(0xe8c893, 0xa87444, 0x8a4f28, 22),
+    'fertile egg': egg(0xd99a5c, 0x8a5028, 0x6e3418, 34),   // the one a chick comes out of is browner
+    // a feather off her back: thick, bent, downy at the root, split in two places, brown with a light tip. It lies along Z, the tip at +Z
+    feather() {
+      const L = CHICKENS.hen, { pile, put, done } = plumage({ dark: C(L.dark) }), M = pile(), len = 0.25, N = 30, A = 6;
+      const mid = (z) => V(0.028 * sin((z + 0.02) * 9), 0.012 + 0.05 * z * z * 4 + 0.004, z);   // the quill: a bend sideways and one upward
+      const W = (t) => 0.044 * Math.pow(sin(PI * min(1, 0.06 + t * 0.94)), 0.62) * (0.74 + 0.4 * t), root = -0.085;
+      const col = (t, k) => { const c = C(L.wing).multiplyScalar(0.8).lerp(C(L.dark), 0.7 * (1 - step(t, 0.12, 0.6))); c.lerp(C(L.tip), step(t, 0.66, 0.9)); if (t < 0.2) c.lerp(C(0xfff6e4), 0.75 * (1 - t / 0.2)); return c.multiplyScalar(k); };
+      for (const s of [-1, 1]) for (const face of [1, -1]) {   // each half, its top and its underside
+        const o = M.P.length / 3, cutAt = s > 0 ? 0.42 : 0.68;
+        for (let i = 0; i <= N; i++) for (let j = 0; j <= A; j++) {
+          const t = i / N, w = j / A, gap = max(0, 1 - abs(t - cutAt) / 0.045) * step(w, 0.25, 0.7), saw = t < 0.2 ? 0.8 + 0.4 * noise(i * 3 + s) : 1 - 0.07 * (i % 2);
+          const x = s * w * W(t) * saw * (1 - 0.55 * gap), z = root + 0.02 + t * len * 0.86 + w * W(t) * (0.34 - 0.5 * t);
+          const p = mid(z); p.x += x; p.y += (0.0075 * (1 - w * w) + 0.0015) * face * (face > 0 ? 1 : 0.4) + 0.011 * sin(w * 1.7) - (t < 0.2 ? 0.004 * noise(i + j) : 0);
+          put(M, p, col(t, (face > 0 ? 1.08 : 0.66) * (0.9 + 0.14 * ((i + j) % 2)) * (1 - 0.16 * w - 0.45 * gap)));
+        }
+        for (let i = 0; i < N; i++) for (let j = 0; j < A; j++) { const a = o + i * (A + 1) + j, b = a + 1, c = a + A + 1, d = c + 1; if (s * face > 0) M.I.push(a, c, b, b, c, d); else M.I.push(a, b, c, b, d, c); }
+      }
+      const q = Array.from({ length: 14 }, (_, i) => root - 0.035 + (i / 13) * (len * 0.9 + 0.03)), E = 6, o = M.P.length / 3;   // the quill itself
+      q.forEach((z, i) => { const f = i / 13, r = 0.0062 * (1 - 0.8 * f) * (i ? 1 : 0.45), c = mid(z); for (let j = 0; j < E; j++) { const a = (j / E) * PI * 2; put(M, V(c.x + cos(a) * r, c.y + 0.006 + sin(a) * r, z), C(0xf3e2bd).multiplyScalar(0.74 + 0.3 * (0.5 + 0.5 * sin(a)))); } });
+      for (let i = 0; i < 13; i++) for (let j = 0; j < E; j++) { const a = o + i * E + j, b = o + i * E + (j + 1) % E; M.I.push(a, a + E, b, b, a + E, b + E); }
+      return done(M);
+    },
+    // a plucked leg: fat, goose bumps, a fold of skin at the shin and a few feathers they missed. As long as the old one, the bone at the same end
+    leg() {
+      const L = CHICKENS.hen, { pile, put, done, add, feather } = plumage({ dark: C(0x8a3f34) }, (c, y, more = 1) => c.clone().multiplyScalar((0.72 + 0.36 * step(y, 0, 0.1)) * more)), M = pile();
+      const pale = C(0xe99a7e), pink = C(0xc4503f), light = C(0xffcfb0), axis = (t) => V(-0.128 + t * 0.18, 0.058 + 0.006 * sin(t * PI), 0), R = (t) => 0.059 * Math.pow(max(0, sin(PI * Math.pow(t * 0.93, 0.66))), 0.56) * (1 - 0.1 * t);
+      const at = (t, a) => { const c = axis(t), r = R(t) * (1 + 0.035 * sin(a * 2 + 1)); return V(c.x, c.y + cos(a) * r, sin(a) * r * 1.04); };
+      skin(M, put, (t, a) => at((1 - cos(t * PI)) / 2, a), (t, a, p) => pale.clone().lerp(pink, 0.7 * (1 - step(p.y, 0.0, 0.07)) + 0.45 * step(t, 0.72, 1)).lerp(light, 0.6 * step(p.y, 0.075, 0.115)).multiplyScalar(0.76 + 0.3 * step(p.y, 0, 0.09)), 22, 20);
+      for (let i = 0; i < 46; i++) { const t = 0.1 + 0.72 * ((i + 0.5) / 46), a = i * 2.39996, p = at(t, a), n = p.clone().sub(axis(t)).normalize(); spot(M, put, p, n, 0.0038, pale.clone().lerp(light, 0.75).multiplyScalar(0.8 + 0.25 * step(p.y, 0.01, 0.09))); }
+      for (const [x, r] of [[0.045, 0.026], [0.056, 0.0225]]) add(M, new THREE.TorusGeometry(r * 0.72, r * 0.36, 7, 14).rotateY(PI / 2).translate(x, 0.0585, 0), pink.clone().lerp(pale, 0.35));   // the fold of skin
+      const B = C(0xf6e8cc); add(M, new THREE.CylinderGeometry(0.0125, 0.0145, 0.075, 9).rotateZ(PI / 2).translate(0.084, 0.058, 0), B);
+      for (const s of [-1, 1]) add(M, new THREE.SphereGeometry(0.0195, 11, 9).scale(1.05, 0.95, 0.9).translate(0.1165, 0.058 + s * 0.004, s * 0.0135), B);
+      for (const [t, a, l] of [[0.6, 0.35, 0.05], [0.67, -0.75, 0.044], [0.5, 1.3, 0.036]]) { const p = at(t, a), n = p.clone().sub(axis(t)).normalize(); feather(M, p.addScaledVector(n, -0.002), V(1, -0.35, 0.25 * sin(a)), n, l, 0.026, 0.004, C(L.wing), C(L.tip), 0.14, 0.12); }
+      return done(M);
+    },
+  };
+})();
+// a dead bird (F100): the eyes shut, the neck goes limp to the ground, a wing falls open and a few feathers lie about.
+// side: which way it fell (bodyFall); k: 0 as it dies .. 1 lying there
+const BIRD_DOWN = {};
+function birdDown(r, k, side) {
+  const kind = r.bird, A = chickenAssets(kind, 0, true), P = r.parts, m = r.body.children[0], young = kind === 'chick', scale = r.birdScale || 1;
+  if (m.geometry !== A.body) { m.geometry = A.body; m.updateMorphTargets(); }
+  m.morphTargetInfluences[side > 0 ? 0 : 1] = k; m.morphTargetInfluences[side > 0 ? 1 : 0] = 0;
+  r.body.position.y = (young ? 0.115 : 0.128) * k;   // on its side, not half in the ground
+  const up = side > 0 ? P.aL : P.aR, under = side > 0 ? P.aR : P.aL;
+  up.rotation.set(-0.75 * k, 0, -side * 0.06 * k); under.rotation.set(0.55 * k, 0, 0);
+  P.tail.rotation.set(-0.5 * k, side * 0.2 * k, 0);
+  P[side > 0 ? 'lL' : 'lR'].rotation.x = 0.85 * k; P[side > 0 ? 'lR' : 'lL'].rotation.x = 0.35 * k;
+  if (!r.shed) { r.shed = new THREE.Mesh(shedFeathers(kind), r.mat); r.shed.castShadow = true; r.root.add(r.shed); }
+  r.shed.position.y = 0.3 * (1 - k); r.shed.scale.setScalar(0.35 + 0.65 * k);
+}
+function shedFeathers(kind) {
+  if (BIRD_DOWN[kind]) return BIRD_DOWN[kind];
+  const L = CHICKENS[kind], C = (h) => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z), { pile, done, feather } = plumage({ dark: C(L.dark) }, (c, y, more = 1) => c.clone().multiplyScalar(more)), M = pile(), k = kind === 'chick' ? 0.7 : 1;
+  for (const [x, z, a, l, c] of [[0.36, 0.2, 0.6, 0.1, L.wing], [-0.3, 0.27, 2.4, 0.085, L.body], [0.2, -0.36, 4.1, 0.095, L.body], [-0.36, -0.12, 5.2, 0.08, L.wing], [0.07, 0.4, 1.7, 0.07, L.neck]])
+    feather(M, V(x * k, 0.012, z * k), V(Math.sin(a), 0.02, Math.cos(a)), V(0.12, 1, 0.05), l * k, 0.045 * k, 0.005, C(c), C(L.tip), 0.14, 0.1);
+  return (BIRD_DOWN[kind] = done(M));
+}
+/** the same as one painted shape for a map (the World Editor's "dead chicken"): { pos, idx, col } */
+let henLies = null;
+function deadHen() {
+  if (henLies) return henLies;
+  const r = makeChicken('hen'); r.body.rotation.z = -Math.PI / 2; birdDown(r, 1, 1); r.root.updateMatrixWorld(true);
+  const pos = [], idx = [], col = [], v = new THREE.Vector3();
+  r.root.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry, p = g.attributes.position, c = g.attributes.color, base = pos.length / 3, f = o.morphTargetInfluences ? g.morphAttributes.position[0] : null;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (f) v.set(v.x + f.getX(i), v.y + f.getY(i), v.z + f.getZ(i)); v.applyMatrix4(o.matrixWorld); pos.push(v.x + 0.02, v.y, v.z); col.push([c.getX(i), c.getY(i), c.getZ(i)]); }
+    for (const i of g.index.array) idx.push(base + i);
+  });
+  r.mat.dispose();
+  return (henLies = { pos, idx, col });
 }
 
 // ---- v0.7.307 (Tim, 2026-12-14, notes on the Kyra map: "any creatures we do not have a model for, just do a quick filler
@@ -26709,6 +26832,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     }
     const n = (v) => (Number.isFinite(+v) ? +v : 0), rr = d.r || [];
     m.body.rotation.set(n(rr[0]), n(rr[1]), n(rr[2])); m.body.position.y = Math.max(-1, Math.min(2, n(d.y)));
+    if (m.bird) birdDown(m, 1, n(rr[2]) > 0 ? -1 : 1);   // F100
     return m.root;
   }
 
@@ -26995,7 +27119,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const cam = this.camera; if (!cam) return;
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
-      const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible) continue;
+      const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
       if (!r.lite) { r.lite = { is: 0, of: r.bird ? chickenSteps(r) : [] }; if (!r.bird) r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
@@ -27177,7 +27301,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         for (const n of ['head', 's0', 's1', 's2', 's3', 's4']) if (P[n]) { const h = P[n].userData.home; P[n].position.y += (h[1] - P[n].position.y) * u; P[n].position.z += (h[2] - P[n].position.z) * u; P[n].rotation.x *= 1 - u; }
       }
       const tw = Math.max(0, 1 - r.deadT / 2.5) * Math.sin(r.deadT * 30) * 0.4;
-      for (const n of ['lL', 'lR', 'aL', 'aR']) if (r.parts[n]) r.parts[n].rotation.x = tw * (n[0] === 'l' ? 1 : -1);
+      if (r.bird) birdDown(r, THREE.MathUtils.smoothstep(r.deadT, 0.1, 1.2), (r.rag?.dir || [0, r.rollDir || 1])[1] < 0 ? -1 : 1);
+      for (const n of ['lL', 'lR', 'aL', 'aR']) if (r.parts[n]) r.parts[n].rotation.x = (r.bird ? r.parts[n].rotation.x : 0) + tw * (n[0] === 'l' ? 1 : -1);
       if (r.deadT > T_DISSOLVE) {
         const u = Math.min(1, (r.deadT - T_DISSOLVE) / (T_BONES - T_DISSOLVE));
         for (const g of r.skeleton) g.visible = true;
@@ -27447,7 +27572,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
 }
 
-return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; }, get makeChicken() { return makeChicken; } };   // v0.7.330: makeRat for the rat trophy; makeChicken for the tests
+return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; }, get makeChicken() { return makeChicken; }, henThing, deadHen };   // v0.7.330: makeRat for the rat trophy; makeChicken for the tests
 })();
 
 // ===== app/ui/anims.js
@@ -33849,12 +33974,9 @@ vec4 cmWallNrm;
     append(M, { pos: [-0.25, 0, 0, 0.2, 0, 0, 0.12, 0.45, 0, -0.25, 0, 0.03, 0.2, 0, 0.03, 0.12, 0.45, 0.03], idx: [0, 2, 1, 3, 4, 5, 0, 3, 2, 3, 5, 2, 1, 2, 4, 4, 2, 5] }, T(), () => lin(0x5d6d7e));
     return M;
   };
-  R.deadChicken = function () {
-    const M = Mesh();
-    append(M, icosphere(1), T(0, 0.08, 0, 0.14, 0.08, 0.1), () => lin(0xf1ebe0));
-    append(M, icosphere(0), T(0.15, 0.05, 0, 0.05, 0.04, 0.04), () => lin(0xf1ebe0));
-    append(M, icosphere(0), T(0.17, 0.08, 0, 0.025, 0.02, 0.012), () => lin(0xd03a2e));
-    for (const z of [-0.04, 0.04]) append(M, rod([-0.05, 0.06, z], [-0.12, 0.18, z], 0.008), T(), () => lin(0xe2a43a));
+  R.deadChicken = function () {   // F100: the game's own hen, lying there
+    const M = Mesh(), H = __M["app/view/creatures.js"].deadHen(); let i = 0;
+    append(M, H, T(0, 0, 0, 0.625, 0.625, 0.625), () => H.col[i++]);   // maps draw it 1.6 times as big: a hen's own size
     return M;
   };
   R.bellows = function () {
@@ -50902,10 +51024,7 @@ const FARM_CONFIG = {
 const KEY = 'll-farm-v1';
 
 // ---- models: an egg, the incubator, a campfire (placeholder art in the game's low-poly style)
-const EGG_GEO = new THREE.SphereGeometry(0.05, 10, 8).scale(1, 1.3, 1);
-const EGG_MAT = new THREE.MeshStandardMaterial({ color: 0xf1e4cc, roughness: 0.6 });
-const EGG_MAT_F = new THREE.MeshStandardMaterial({ color: 0xf3d9b0, roughness: 0.55 });
-function eggMesh(fertile) { const g = new THREE.Group(), m = new THREE.Mesh(EGG_GEO, fertile ? EGG_MAT_F : EGG_MAT); m.position.y = 0.065; m.castShadow = true; g.add(m); return g; }
+function eggMesh(fertile) { const g = new THREE.Group(); g.add(__M["app/view/creatures.js"].henThing(fertile ? 'fertile egg' : 'egg')); return g; }   // F100: the hen's own
 function incubatorMesh() {
   const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.85 }), coal = new THREE.MeshStandardMaterial({ color: 0xff7a2a, emissive: 0xff5a10, emissiveIntensity: 1.2 });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
@@ -56200,7 +56319,6 @@ const PLAIN_PICS = (() => {
     5901: build((g) => { for (const [x, y] of [[-0.21, 0], [0.21, 0], [0, 0.36]]) { add(g, new THREE.CylinderGeometry(0.2, 0.2, 1.1, 14), 0x7a4f2a, x, y, 0).rotation.x = Math.PI / 2; for (const z of [-0.56, 0.56]) add(g, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 14), 0xe0b878, x, y, z).rotation.x = Math.PI / 2; } }),
     3976: build((g) => { const c = new THREE.CatmullRomCurve3([[-0.6, 0, 0], [-0.35, 0.18, 0], [-0.1, -0.05, 0], [0.2, -0.1, 0], [0.4, 0.16, 0], [0.6, 0.2, 0]].map((p) => new THREE.Vector3(...p))); add(g, new THREE.TubeGeometry(c, 40, 0.085, 10), 0xe08a8a); for (const [p, r] of [[c.getPoint(0), 0.085], [c.getPoint(1), 0.085]]) add(g, new THREE.SphereGeometry(r, 12, 8), 0xe08a8a, p.x, p.y, p.z); add(g, new THREE.TorusGeometry(0.085, 0.025, 8, 16), 0xc96f74, 0.22, -0.09, 0).rotation.y = Math.PI / 2; }),
     2005: bucket(0x4aa3df), 40203: bucket(0xf6f3ea),
-    5890: build((g) => { const f = add(g, new THREE.SphereGeometry(0.5, 20, 12), 0xf4f0e6); f.scale.set(0.3, 1, 0.05); const q = add(g, new THREE.CylinderGeometry(0.015, 0.025, 1.3, 8), 0xc9b48c, 0, -0.15, 0.03); q.renderOrder = 1; g.rotation.z = -0.6; }),
     12639: build((g) => { const p = add(g, new THREE.SphereGeometry(0.5, 24, 14), 0x4f9a3c); p.scale.set(1.3, 0.34, 0.2); for (let i = -2; i <= 2; i++) add(g, new THREE.SphereGeometry(0.13 - Math.abs(i) * 0.012, 16, 12), 0x8fd16a, i * 0.23, 0.02, 0.1); }),
   };
 })();
@@ -56228,6 +56346,8 @@ const HAM_PILES = (() => {
   ];
 })();
 const PILES = { 2666: MEAT_PILES, 2671: HAM_PILES };
+// F100: true shows meat as a leg off the new hen, plucked, in place of the red drumstick Freddy picked (v0.7.244). Freddy's choice
+const PLUCKED_MEAT = false;
 function meatModel(id, n) {
   if (!pileRoots[id]) return null;
   const g = new THREE.Group(); g.name = id === 2671 ? 'ham' : 'meat'; g.userData.flat = true;
@@ -57505,7 +57625,7 @@ heroFirst.then(() => fetch(LOOT_TOKEN_FILE)).then((r) => { if (!r.ok) throw new 
 // v0.7.244: Freddy's drumstick for meat. Meat already lying around gets it once it's loaded.
 // v0.7.245: and his marbled meat cube for ham (2671)
 for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) heroFirst.then(() => fetch('assets/items/' + file + '.glb')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
+  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = PLUCKED_MEAT && id === 2666 ? new THREE.Group().add(__M['app/view/creatures.js'].henThing('leg')) : root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
     for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
   .catch((e) => console.warn(file + ' model', e));
 heroFirst.then(() => fetch(SOUL_SHARD_FILE)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
@@ -65999,7 +66119,7 @@ function hasArmour(it) { return !!it && /^(head|body|legs|feet)$/.test(it.slot |
 // Coins, torches, fish and the egg: each a model of its own, made with the weapons' workbench (makeMeleeLib's kit) and the armour's
 // shapes (makeArmourLib's kit), so they all match. By item id. Long things lie along Z with their head at +Z, like the weapons.
 // Kept light, because they lie about by the dozen: a few hundred triangles each.
-function makeThingLib(THREE, kit, shapes) {
+function makeThingLib(THREE, kit, shapes, henThing = null) {
   const { bench, st, wd, gl, ic, mix, lite, deep } = kit, { sheet, cut, both, rnd } = shapes, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, TAU = PI * 2;
   const { sin, cos, abs, min, max, pow } = Math, BLACK = wd(0x17130f), IRON = st(0x868e9a);
   const T = {};   // id: { b: how it's made, pose: how its picture shows it (view/item-art.js), stand: upright on the ground }
@@ -66074,10 +66194,9 @@ function makeThingLib(THREE, kit, shapes) {
   };
   for (const [id, o] of Object.entries(FISHES)) T[id] = { pose: 'blade', b: (b) => fish(b, o) };
 
-  // ---- the egg: smooth, cream, with brown speckles
-  T[2695] = { pose: 'worn', stand: true, b: (b) => {
-    const R = (t) => 0.043 * pow(sin(PI * pow(t, 0.86)), 0.62) * (1.04 - 0.16 * t), pr = Array.from({ length: 11 }, (_, i) => [R((1 - cos((i / 10) * PI)) / 2), 0.114 * (1 - cos((i / 10) * PI)) / 2]); pr[0][0] = pr[10][0] = 0; b.lathe(pr, wd(0xf0dcb8), { raw: true, s: 14 });
-    const r = rnd(7); for (let i = 0; i < 15; i++) { const t = 0.16 + 0.74 * ((i + r() * 0.7) / 15), a = i * 2.4 + r(), q = R(t), sl = (R(min(1, t + 0.03)) - R(max(0, t - 0.03))) / (0.06 * 0.114); b.at([cos(a) * q, sin(a) * q, t * 0.114], [cos(a), sin(a), -sl], () => dot(b, 0.0028 + r() * 0.0034, wd(i % 3 ? 0xa8703e : 0x7c4c28), [1, 1.25, 1])); } } };
+  // ---- what the hen gives (F100): painted like her, beside her in view/creatures.js
+  const ofHen = (name) => () => { const g = new THREE.Group(); g.add(henThing(name)); return g; };
+  if (henThing) { T[2695] = { pose: 'worn', made: ofHen('egg') }; T[5890] = { pose: 'blade', made: ofHen('feather') }; }
 
   // ---- tools: the grip in the fist (z 0), the working end at +Z, and what bites toward +Y (inside b.axe that is +X)
   const plate = (b, pts, th, p, at = [0, 0, 0]) => b.put(new THREE.Matrix4().makeTranslation(...at), () => slab(b, pts.map(([x, z]) => [x, -z]), th, p));
@@ -66533,7 +66652,7 @@ function makeThingLib(THREE, kit, shapes) {
 
   const cache = new Map();
   /** a new Group with the thing's own model (its shapes and materials shared with every other one of its kind) */
-  function make(id, t) { const b = bench(); tier = t; try { T[id].b(b); } finally { tier = 0; } const g = b.done(); delete g.userData.headY; return g; }
+  function make(id, t) { if (T[id].made) return T[id].made(); const b = bench(); tier = t; try { T[id].b(b); } finally { tier = 0; } const g = b.done(); delete g.userData.headY; return g; }
   function ahead(id, t = 0) { const key = t ? id + '|' + t : id; return T[id] && !T[id].shot && !cache.has(key) ? kit.slowly(() => make(id, t), (g) => { if (!cache.has(key)) cache.set(key, g); }) : null; }   // L89, as in makeMeleeLib
   function model(id, t = 0) { if (!T[id]) return null; const key = t ? id + '|' + t : id; if (!cache.has(key)) cache.set(key, make(id, t)); return cache.get(key).clone(); }
   /** the same for its picture: posed */
@@ -66544,7 +66663,7 @@ function makeThingLib(THREE, kit, shapes) {
     hasSoul: (id) => !!T['soul ' + id], soul: (id) => icon('soul ' + id) };   // the creature in a filled soul shard (F77)
 }
 var thingLibNow = null;
-function thingLib() { return thingLibNow || (thingLibNow = makeThingLib(THREE, meleeLib().kit, armourLib().kit)); }
+function thingLib() { return thingLibNow || (thingLibNow = makeThingLib(THREE, meleeLib().kit, armourLib().kit, __M['app/view/creatures.js'].henThing)); }
 // does this thing have a model of its own there? (one picked in the shared item database still wins)
 // what a tool looks like in the hand
 // F65: the tier (data/farm_tools.js TIERS) of your own farm tool, whose metal it is shown in
