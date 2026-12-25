@@ -1,3 +1,11 @@
+## 2026-12-24 22:35 ET · Claude · Rippin' Racin': Spanish family words and real talk
+CM: "there should also be all the family names, etc for the spanish speaking learning job if that isnt one already. I also want it to have common phrases people actually use when they talk not just the classic by the book teachings"
+- New Spanish lesson Family: mom, dad, siblings, kids, grandparents, grandkids, aunts, uncles, cousins, nieces, nephews, spouse, boyfriend/girlfriend, in-laws, step-parents, godparents.
+- New Spanish lesson Real talk: casual everyday phrases (¿Qué onda?, ¡Qué padre!, Va, ¿En serio?, No pasa nada, Ahorita vuelvo, ¿Mande?, Con permiso, ...), mostly Mexican / Latin American usage.
+- Everything mode now includes both.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `136af71e`
+
 ## 2026-12-24 22:25 ET · Claude · GCA V1 v1.0.134: twenty new multiplayer maps
 - Twenty maps for Battle Royale, Team Deathmatch, Slayer and Oddball, each with a picture in the game mode screen: Nuketown, Amsterdam Drift, Megapolis, Sandy, Western, Base, Desert Town 2, City, House, Mine, Town 2, Military Base 2, Office 2, RVP Track 2, Technical Difficulties, Backrooms, Port Base, Big House, Town3f2 and Ancient Town. The places in Glitch City and the whole island are still there.
 - A map loads only when a match on it starts and is thrown away afterwards, so the city is no heavier than before. Friends who join load the same map first.
