@@ -10,6 +10,10 @@ import { loadPieces, startServer } from '../../src/main.mjs';
 import { change, classChanged, becomeClass, inventoryOf, sendStats } from '../../src/inventory.mjs';
 import { place } from '../../src/players.mjs';
 import { LIMITS } from '../../src/ws.mjs';
+import { openDb } from '../../src/db/index.mjs';
+import { createWorld } from '../../src/world/index.mjs';
+import { loadGameModules } from '../../shared/game-modules.mjs';
+import { house, spots } from '../months.mjs';
 import { percentile } from './index.mjs';
 
 let ticks = [], cost = {}, kills = 0, server, worst = { ms: 0 }, now = {};
@@ -34,13 +38,23 @@ function timed(pieces) {
   return pieces;
 }
 
-async function start(count) {
+/** houses where new players arrive on the Home Island, for the bots to walk into and round */
+const HOUSES = 8, SHORE = { x: -27, z: -325 };
+async function village(file) {
+  const world = await createWorld({ game: loadGameModules().modules, startArea: 'island', keys: ['island'] }), db = openDb(file), at = spots(world, 'island', SHORE, 6, 16);
+  const owner = db.characters.create({ accountId: db.accounts.create({ name: 'builder', passHash: '-' }).id, name: 'Old builder', vocation: 'knight', level: 8, xp: 0, area: 'island', ...world.spawnPoint('island'), hp: 100, mana: 0, look: {}, data: {} }).id;
+  db.transaction(() => { for (let i = 0; i < HOUSES; i++) for (const data of house(at.next().value, Date.now())) db.worldObjects.create({ area: 'island', kind: 'build', ownerId: owner, data }); });
+  await db.close();
+}
+
+async function start(count, houses) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-bots-'));
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   process.on('SIGTERM', () => process.exit(0));
   process.on('disconnect', () => process.exit(0));
   const { config } = parseConfig(`[server]\nport = 0\nmax_players = ${Math.max(count, 1)}`);
   config.database.file = path.join(dir, 'world.db');
+  if (houses) await village(config.database.file);
   const quiet = createLog({ quiet: true }), log = { ...quiet, warn: (m, e) => console.error('server warning:', m, e ?? ''), error: (m, e) => console.error('server error:', m, e ?? '') };
   server = await startServer({ config, log, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000, webConnectionsPerIp: 3000, apiPer10Seconds: 1e6 } });   // all from one address
   // Logins straight into the database: over the network they are limited to 10 new accounts an hour, and slow on purpose.
@@ -147,5 +161,5 @@ async function measure(seconds) {
 }
 
 process.on('message', async (m) => {
-  try { process.send(m.start ? await start(m.start) : m.hunt || m.town ? await put(m) : m.kills ? { kills } : await measure(m.measure)); } catch (e) { process.send({ error: e.stack }); }
+  try { process.send(m.start ? await start(m.start, m.village) : m.hunt || m.town ? await put(m) : m.kills ? { kills } : await measure(m.measure)); } catch (e) { process.send({ error: e.stack }); }
 });

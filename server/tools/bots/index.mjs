@@ -6,6 +6,7 @@
 //   npm run bots -- --lag --count 10        over a bad connection: 200 to 600 ms there and back, lost bits and breaks (tools/lag.mjs)
 //   npm run bots -- --arrive --hunt --count 50   everyone signs off and all come back in the same instant, as after a restart
 //   npm run bots -- --town --count 50       everybody is in the middle of one town (also with --arrive)
+//   npm run bots -- --village --count 10    there are houses where they arrive, as in a world that people have played in
 //   npm run bots -- --url http://localhost:7171 --count 5
 //
 // With --url it plays on a server that's already running, with real accounts named loadbot_1, loadbot_2, ... that stay in its
@@ -39,8 +40,8 @@ function child(name) {
 export const percentile = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0);
 
 /** one test run; returns the numbers. all: hunters go on after `seconds` until every class has landed a blow, for so many seconds at most */
-export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false, lag = false, town = false, arrive = false, all = 0 } = {}) {
-  if (url && (hunt || town || arrive)) throw new Error('--hunt, --town and --arrive only work on its own server: it puts the bots where they should be');
+export async function loadTest({ count = 50, seconds = 30, url = null, hunt = false, lag = false, town = false, arrive = false, village = false, all = 0 } = {}) {
+  if (url && (hunt || town || arrive || village)) throw new Error('--hunt, --town, --arrive and --village only work on its own server: it puts the bots and houses where they should be');
   if (url && count > REMOTE_MAX) throw new Error(`With --url at most ${REMOTE_MAX} bots`);
   const children = [], start = (name) => { const c = child(name); children.push(c); return c; };
   let bad = null;
@@ -48,7 +49,7 @@ export async function loadTest({ count = 50, seconds = 30, url = null, hunt = fa
     let server = null, logins = null;
     if (!url) {
       server = start('server.mjs');
-      ({ url, logins } = await server.ask({ start: count }));
+      ({ url, logins } = await server.ask({ start: count, village }));
     }
     if (lag) { bad = await startLag({ to: url, ...(lag === true ? { every: [6, 12] } : lag) }); url = bad.url; }
     const groups = [];
@@ -96,8 +97,8 @@ export function report(r) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values: o } = parseArgs({ options: { count: { type: 'string', default: '50' }, seconds: { type: 'string', default: '30' }, url: { type: 'string' }, hunt: { type: 'boolean', default: false }, lag: { type: 'boolean', default: false }, town: { type: 'boolean', default: false }, arrive: { type: 'boolean', default: false } } });
+  const { values: o } = parseArgs({ options: { count: { type: 'string', default: '50' }, seconds: { type: 'string', default: '30' }, url: { type: 'string' }, hunt: { type: 'boolean', default: false }, lag: { type: 'boolean', default: false }, town: { type: 'boolean', default: false }, arrive: { type: 'boolean', default: false }, village: { type: 'boolean', default: false } } });
   const count = Number(o.count), seconds = Number(o.seconds);
   if (!Number.isInteger(count) || count < 1 || count > 1000 || !(seconds >= 1)) { console.error('--count is 1 to 1000 and --seconds at least 1'); process.exit(1); }
-  try { console.log(report(await loadTest({ count, seconds, url: o.url?.replace(/\/$/, ''), hunt: o.hunt, lag: o.lag, town: o.town, arrive: o.arrive }))); } catch (e) { console.error(e.message); process.exitCode = 1; }
+  try { console.log(report(await loadTest({ count, seconds, url: o.url?.replace(/\/$/, ''), hunt: o.hunt, lag: o.lag, town: o.town, arrive: o.arrive, village: o.village }))); } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
