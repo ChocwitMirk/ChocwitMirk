@@ -24437,6 +24437,9 @@ class CreatureSim {
     return lost;
   }
 
+  // F96: how far from you its body's edge stays. It was 0.35, and in first person a pirate who swung at you had their head round your eyes.
+  // Still inside its own reach of 0.55, so it bites and swings as before. The server's faster copy of _separate uses it too
+  get armsLength() { return 0.5; }
   // creatures shove each other (and you) apart instead of overlapping; big ones barely move
   // creatures shove each other (and you) apart instead of overlapping; big ones barely move.
   // A few soft passes a frame settle a crowd without the jitter of one hard shove.
@@ -24464,7 +24467,7 @@ class CreatureSim {
           this._nudge(b, nx * push * kb, nz * push * kb);
         }
         if (player && player.alive && it === 0) {
-          const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
+          const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + this.armsLength;
           if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d));
         }
       }
@@ -24886,7 +24889,7 @@ class CreatureSim {
       else if (walled) { r.goal = { x: player.x, z: player.z }; r.run = true; }   // so near, and a wall between: it looks for a way round
       else if (pd > reach) {
         // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
-        const ang = Math.atan2(r.x - player.x, r.z - player.z), off = r.radius + 0.35;
+        const ang = Math.atan2(r.x - player.x, r.z - player.z), off = r.radius + this.armsLength;
         r.goal = { x: player.x + Math.sin(ang) * off, z: player.z + Math.cos(ang) * off }; r.run = true;
       }
       else { r.goal = null; faceOnly = true; }
