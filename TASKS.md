@@ -549,7 +549,7 @@ the rest to Tim.
   - What I expected: a word about it while I aim, such as "No room to step on: turn it"
   - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
-- **Looks: a friend's horse vanishes at once when they die riding** · job F123 · Freddy (played by Claude), 2026-12-25
+- **Looks: a friend's horse vanishes at once when they die riding** · fixed in F123 · Freddy (played by Claude), 2026-12-25
   - What I did: rode a horse beside a friend and died in the saddle (F121)
   - What happened: on the friend's screen the horse was gone within a third of a second, while the rider was still falling. The server moves pets to where you wake up at once. On my own screen the horse stayed
   - What I expected: the horse stays beside the body until the rider gets up, or goes in a puff of smoke
