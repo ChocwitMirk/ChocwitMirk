@@ -8,6 +8,18 @@
 ## 2026-12-25 · Claude · CM's server: 0.0.191 held back
 - Server 0.0.191 was tested on CM's computer and held back because of the bug with new players. The real server is unchanged at 0.0.190.
 
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.142: houses you can walk into
+3: "make some of the houses on the main city explorable"
+- **24 houses downtown** are open: 19 on the two rows of blocks by the Safe House and 5 in the north. They replace painted-box houses on the same lots and are bigger (10 x 8.8 m), so there is room for rooms.
+- Three kinds: one floor; two floors with stairs, two bedrooms and a bathroom upstairs; and one floor with stairs to a roof terrace. All have a living room and kitchen, and eight colour schemes.
+- The front door swings open when somebody comes near. You can see and shoot through the windows, but not climb through them. The lamps come on round you, and windows glow at night.
+- They are on the map (M) as "House you can explore". They can still be bought, with the same price and save; the sign stands by the front door.
+- The bulldozer and excavator still knock them down, stairs included, and they come back later like other buildings.
+- Match bots find their way in through the door and up the stairs. Every player online gets the same houses.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: walked every room and stair of all 24 with the keys; excavator bucket on one, one brought down with the player upstairs, and its return; bots sent to a player upstairs in four houses; 30 seconds each of Team Deathmatch downtown, Slayer on Nuketown and Battle Royale; day and night. Not tested: a real online match, a phone, a controller, or play by hand.
+- Rollback revision: `3ad1c1c1`
+
 ## 2026-12-25 02:50 ET · Claude · GCA V1 v1.0.141: every vehicle drives in every match type
 3: "Make sure players can drive all of the vehicles in all of the match types. Every single match type unless they turn off vehicles in the settings before the game"
 - **Every mode.** You can drive in Team Deathmatch, Slayer, Oddball and Battle Royale. Before this only Battle Royale let you drive, and the 20 match maps had no vehicles at all.
@@ -79,6 +91,7 @@
 - Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
 - Page and server changed. The server is 0.0.191.
 - Rollback revision: `24d4909`
+
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
