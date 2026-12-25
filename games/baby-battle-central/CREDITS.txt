@@ -6,6 +6,7 @@ Babies: Baby A was shared on the Meshy community by Chocwit Mirk; Baby B and Bab
 All the babies were repainted in flat toon colours (cleaned skin, new hair tones on A and C, their own diaper-tab colours);
 the Dec 25 clean-up smoothed the skin again and removed seam marks and stray specks.
 Baby D wears its own paint (warm skin, ginger hair, mint tabs) on Baby A's body.
+Baby C's arm motion is rebuilt from Baby A's arms in every clip, so its arms no longer sink into its body.
 The guitar amp model has had its brand logo removed from the grille.
 
 Licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) — optimised for the game

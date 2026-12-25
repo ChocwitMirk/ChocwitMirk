@@ -8,6 +8,8 @@
   - Babies now do a real swim stroke when moving in the pool and tread water when still, instead of crawling.
   - The body sits at the right depth for each: flat near the surface when swimming, shoulders at the surface when treading.
   - Clips are retargeted from the Looting Legends leafling's 753-clip Meshy set onto every baby's skeleton, including Baby B's Mixamo bone names, in a shared 480 KB file.
+- **Baby C's arms:** its own clips held the arms pinned against or sunk into its chubby body (behind its back when standing, hands stuck on the diaper when walking). The arms in all 50 clips are rebuilt from Baby A's arm motion, matched to Baby C's chest, so Baby C keeps its own legs and body movement.
+- **Smaller baby files:** unused leftover data removed from the three baby files: Baby A 10.3 → 9.5 MB, Baby B 12.0 → 11.3 MB, Baby C 9.5 → 7.7 MB. Renders are pixel-identical.
 - **Falling and jumping:** a long drop now plays a tucked mid-air fall. Little steps down no longer flash the jump pose.
 - **Smoother walking:** walk → run → sprint now keeps the stride's phase, so the feet don't skip, with a longer blend. Speeds hovering near a threshold no longer flicker between clips.
 - The band corner changes from Dec 24 are in this release too.
