@@ -16510,7 +16510,7 @@ class Net {
       case 'st': {      // a player's movement state
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id);
-        rp.area = m.a; rp.dead = !!m.d;
+        rp.area = m.a; rp.dead = !!m.d; if (m.l > 0) rp.level = +m.l;   // L104: a party shares by level
         rp.buf.push({ t: performance.now() / 1000, s: m.s });
         if (rp.buf.length > 20) rp.buf.shift();
         if (this.isHost) this._relay(from, m);
@@ -16668,7 +16668,7 @@ class Net {
   /** say where we are. Also right before a spell or rune (net/server.js), which would else count from up to 0.1 s ago (L86) */
   _here() {
     const c = this.ctx, s = c.heroState();
-    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
+    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0, l: c.level ? c.level() : undefined,
       s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0] });   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
   }
   /** every frame (main.js) */
@@ -59407,11 +59407,11 @@ function onSocial(m) {
     addPing({ from, name: String(m.name || 'Someone').slice(0, 24), x: +m.x, y: +m.y, z: +m.z, kind: PING_KIND[m.kind] ? m.kind : 'place', label: String(m.label || '').slice(0, 30), area: m.area }, false);
   }
 }
-// the party's hunting bonus: a kill's exp is shared by the party members on this map, +20% for each one past the first
+// the party's hunting bonus: a kill's exp is shared by the party members close by whose level is near mine (partyApart), +20% for each one past the first
 function partyExpSplit(xp, c) {
   if (!net || !net.on || !xp) return xp;
   const p = net.party.mine(); if (!p) return xp;
-  const here = p.members.filter((id) => id === net.myId || (net.remotes.get(id) && net.remotes.get(id).area === areaKey));
+  const here = p.members.filter((id) => !partyWhyNot(id));   // L104: the same rule as on a server
   if (here.length < 2) return xp;
   const share = partyShare(xp, here.length);
   for (const id of here) if (id !== net.myId) net.sendTo(id, { t: 'pxp', amount: share, what: c && c.def ? c.def.name : '' });
@@ -59425,7 +59425,9 @@ function partyWhyNot(id) {
   if (id === net.myId) return '';
   const me = partyHud.list.find((q) => q.id === net.myId), q = partyHud.list.find((o) => o.id === id);
   if (me && q) return q.online ? partyApart(me, q) : 'away';
-  const rp = net.remotes.get(id); return rp && rp.area === areaKey ? '' : 'map';   // peer to peer
+  // peer to peer: where they said they are. A page from before L104 doesn't tell its level, and shares as if it were near mine
+  const rp = net.remotes.get(id), at = rp && rp.buf.length && rp.buf[rp.buf.length - 1].s;
+  return !rp ? 'away' : !at ? 'map' : partyApart({ level: inv.level, area: areaKey, x: ctrl.pos.x, z: ctrl.pos.z }, { level: rp.level || inv.level, area: rp.area, x: at[0], z: at[2] });
 }
 const PARTY_WHY = { away: 'away', map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
 function partyList(leader, list) {
@@ -59453,6 +59455,15 @@ function partyList(leader, list) {
   });
   return list.map((q) => partyWhyNot(q.id)).join();   // the party window shows it too
 }
+
+/** peer to peer nobody tells us when a member walks off or gains a level: while the window is open, look once a second */
+let partyWas = '';
+function partyWindow() {
+  const p = !ONLINE && invUI.open && net && net.on && net.party.mine(), why = p ? p.members.map(partyWhyNot).join() : '';
+  if (p && why !== partyWas) invUI.render();
+  partyWas = why;
+}
+setInterval(partyWindow, 1000);
 
 // ---- the party in your inventory
 function partyHtml() {
@@ -61609,6 +61620,7 @@ net = new (ONLINE ? ServerNet : Net)({
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
+  level: () => inv.level,
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
