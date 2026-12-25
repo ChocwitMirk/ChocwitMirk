@@ -17,6 +17,7 @@ const GOOD = {
   point: { t: 'point' },
   card: { t: 'card', d: 'hunter' },
   falcon: { t: 'falcon' },
+  noticed: { t: 'noticed', id: 'pvpSoon10' },
   fish: { t: 'fish', caught: true, kind: 2667, x: 3, z: 4, bait: true },
   hq: { t: 'hq', act: 'light' },
   train: { t: 'train', station: 'melee', on: true },

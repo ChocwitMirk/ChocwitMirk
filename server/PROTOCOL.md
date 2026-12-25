@@ -77,9 +77,9 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 - When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
 
 `PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw, eyes? }` (`eyes`: `white` or `red` after attacking or murdering a player). `look` = `{ height, build, skin, hair { style, color, beard },
-worn { shirt, pants, shoes }, wear, outfit, dress?, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
+worn { shirt, pants, shoes }, wear, outfit, dress?, gear { w, s, p, h } }`: the fields the peer to peer `hello` sends today, plus `outfit`
 (`none` or the class) and `dress` = `{ style, hat, addons: [id], colors { head, head2, ... } }`, how that outfit is worn (only
-add-ons earned from the Oracle pass; a `look` without `dress` leaves it as it was). The server fills in `gear` (weapon, shield and pack item ids) and ignores it from the client. Mounts come
+add-ons earned from the Oracle pass; a `look` without `dress` leaves it as it was). The server fills in `gear` (weapon, shield and pack item ids, and `h` for the helmet of the deep, else null) and ignores it from the client. Mounts come
 with pets (S37). Only one character per account can be in the world at a time (`in_use`).
 
 ### Creatures (M2)
@@ -135,6 +135,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `star` | `id` (a star in `app/data/constellation.js`) | Learn this star of the skill tree (one ability point a rank). The change comes back in `invset`; a refusal as a `sys` warning |
 | client → server | `point` | – | Spend a level point (`points` in `invset`) on the attack skill, as the inventory's "Spend a level point". Answered in `sys` |
 | client → server | `card` | `d` (a design in `CARD_DESIGNS`) | Put this design on my calling card. The server counts its kills (`inv.data.card`: `k` creatures, `p` players, `d`); which designs you own follows from the counts |
+| client → server | `noticed` | `id` (`classes`, `pvpSoon`, `pvpOn` or `raidsOn`, and its level) | The game has shown me this note about a level. It's kept with my character (`data.notices`, sent back in `welcome`), so it opens once (L97) |
 | client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` It parries again only 0.6 s after the last time, a blow of mine lowers it, and I walk at half speed behind it (L11). |
 | client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
 | client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `y?`, `z?` (where an area, field or wall rune lands when there's no `target`, or when it is a player) | I want to use this rune from my backpack. Healing (on yourself, or the `nid` you aim at), missile, paralyse, area, bomb, polymorph, drunk, field, wall, convince, animate dead and chameleon runes work, and since S60 Antidote, Stealth, Destroy Field, Destroy Magic Wall and Disintegrate (aimed like an area rune) |

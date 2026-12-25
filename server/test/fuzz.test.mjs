@@ -48,6 +48,7 @@ function message(ctx, me) {
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     point: () => ({}),
     falcon: () => ({}),
+    noticed: () => ({ id: one(['classes8', 'pvpSoon10', 'raidsOn20', 'classes' + int(0, 999), word()]) }),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),
     cast: () => ({ spell: word() }),
     rune: () => ({ rune: one(['sd', 'lmm', 'uh', 'gfb', 'paralyze', word()]), ...(rnd() < 0.5 && { target: one([{ nid: one(nids) }, { player: one(ids) }]) }) }),
