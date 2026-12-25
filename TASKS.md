@@ -541,6 +541,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Feels: while you hunt, what a friend writes is pushed out of the chat in about half a minute** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: hunted for an hour in a party of two and counted the lines in the chat (M24)
+  - What happened: the chat keeps 8 lines on the screen, also when you open it. "You killed ..." and "You loot ..." fill them in 31 to 36 seconds, and now and then in 8
+  - What I expected: the last words of people stay longer than the lines about kills and loot
+  - Class, level and place: Knight and Ranger, level 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, on our own test server, v0.7.506
 - **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
   - What happened: at 17 of them it kept pushing at the wall and stood there
