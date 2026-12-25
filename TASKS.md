@@ -494,26 +494,26 @@ the rest to Claude in CM's project.
   - What I expected: that they come back, or something that tells me to go ashore
   - Class, level and place: Knight and Druid, level 40, the ship on Kyra (350, 131)
   - Browser and device: Chromium on Linux, v0.7.498, server 0.0.190
-- **Bug: feeding a farm animal doesn't use up any food** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: feeding a farm animal doesn't use up any food** · fixed in [F102](server/handoff/F102.md), waits for CM · Freddy (played by Claude), 2026-12-25
   - What I did: fed hens bread with "Feed the hen", 94 times while playing and three more times to check
   - What happened: the hen was fed each time, and I still had all 100 bread. In `Farm.feed` the food's item number goes to `inv.takeOne`, which wants its place in the backpack
   - What I expected: one bread less each time
   - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498). Farm animals only come from the testing menu for now
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: a chicken that grew up from a chick keeps a chick's health** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: a chicken that grew up from a chick keeps a chick's health** · fixed in [F102](server/handoff/F102.md), waits for CM · Freddy (played by Claude), 2026-12-25
   - What I did: hatched eggs and let the chicks grow up
   - What happened: every grown hen and rooster had 6 of 15 health, also two hours later. The most it can have grows with the bird, but its health stays what it was at hatching and never comes back
   - What I expected: health that grows along, 15 of 15 for a grown bird that nobody hurt
   - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: nothing tells you how an egg is doing** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: nothing tells you how an egg is doing** · fixed in [F102](server/handoff/F102.md), waits for CM · Freddy (played by Claude), 2026-12-25
   - What I did: laid fertile eggs near and far from the campfire
   - What happened: the button only says "Pick up fertile chicken egg". The game does work out a line like "too cold · 21°C (campfire) · 0%" (`Farm.eggState`), but shows it nowhere. An egg that goes bad does so without a word.
     Only a cooked egg gives a message, when it's too late
   - What I expected: to see that line when I stand at the egg. Without it nobody can guess that 0.8 metres from the fire is too close and 4 metres too far
   - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: with an egg in your arms by the campfire, the button opens the Farmer's Catalog** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: with an egg in your arms by the campfire, the button opens the Farmer's Catalog** · fixed in [F102](server/handoff/F102.md), waits for CM · Freddy (played by Claude), 2026-12-25
   - What I did: carried an egg to the fire and pressed E on the side where the Farmer's Catalog stands
   - What happened: the catalog opened and the egg stayed in my arms. It happened three times. In `interaction()` people and the catalog come before what you carry
   - What I expected: "Put down" while I carry something, because that spot is where eggs have to go
