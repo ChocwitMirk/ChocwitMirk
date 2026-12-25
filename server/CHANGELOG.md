@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.199 (2026-12-25)
+
+- Windows: a click in the server's window no longer marks text there, which stopped the whole server until Esc was pressed (`src/window.mjs`). When Windows refuses, the window says what to do.
+- With game v0.7.507.
+
 ## 0.0.198 (2026-12-25)
 
 - In the first 2 minutes after entering, a page may be silent for 90 seconds instead of 30, as long as its browser answers the server's pings (L129).
