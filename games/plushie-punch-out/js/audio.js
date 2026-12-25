@@ -12,7 +12,7 @@ const Snd = {
     } catch (e) { this.ctx = null; }
   },
   // --- recorded clips ---
-  buf: null, lead: 0, last: {}, busy: 0,
+  sets: {}, cried: {}, buf: null, lead: 0, last: {}, busy: 0,
   load() {
     const b = atob(CLIPS.mp3), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i);
     this.ctx.decodeAudioData(a.buffer, B => { // some browsers keep the mp3's silent start, so measure where the first clip begins
@@ -38,12 +38,14 @@ const Snd = {
     }
     this.tone(170 * (1.2 - p * .3), 42, .16 + p * .1, .5 + p * .25); this.hiss(900, .07 + p * .05, .4, .7, 'lowpass'); this.hiss(3200, .05, .12 * p, 1); if (p > .8) this.hiss(240, .3, .4, .6, 'lowpass', .02); },
   barrage(t = 1.3) { if (this.clip(['barrage'], .8, 1, 0, t)) this.busy = this.ctx.currentTime + t; else this.hit(.8); }, // a run of blows lasting t seconds, in place of single ones
+  gallop() { if (!this.clip(['gallop'], .8)) this.barrage(.55); },
+  ufo() { if (!this.clip(['ufo'], .6)) this.tone(300, 900, 1.6, .12); }, // the saucer arrives
   bell() { if (!this.clip(['bell'], .85)) this.gong(); },
   fall(p = 1) { if (!this.clip(['fall'], .5 + p * .45, 1.08 - p * .12)) this.hit(.5 * p); },
   clash() { if (!this.clip(['clash'], .6)) this.magic(); },
   oof(r = 1) { return this.clip(['oof1', 'oof2', 'oof3', 'oof4', 'oof5', 'oof6', 'oof7'], .42, r); },
   block() { this.clip(['light2', 'light3'], .5, .85); this.tone(240, 120, .08, .25, 'triangle'); this.hiss(1400, .06, .2, 2); },
-  squeak(f = 700, v = .16) { this.tone(f * 1.0, f * 1.7, .07, v, 'square'); this.tone(f * 1.7, f * .8, .13, v, 'square', .07); },
+  squeak(f = 700, v = .16) { if (this.clip(['squeak1', 'squeak2', 'squeak3'], Math.min(.55, v * 2.6), clamp((f / 650) ** .5, .72, 1.3), 0, v < .1 ? .16 : 9)) return; this.tone(f * 1.0, f * 1.7, .07, v, 'square'); this.tone(f * 1.7, f * .8, .13, v, 'square', .07); },
   rip(big) { if (big ? this.clip(['tear'], .95) : this.clip(['rip1', 'rip2', 'rip3', 'rip4', 'rip5'], .55)) return; for (let i = 0; i < 7; i++) this.hiss(1800 + i * 260, .035, .28, 3, 'bandpass', i * .024); },
   pop() { this.tone(300, 900, .06, .35); this.hiss(700, .16, .3, .8, 'lowpass'); },
   crack() { this.hiss(2600, .09, .6, 1); this.tone(90, 40, .4, .8); for (let i = 0; i < 4; i++) this.tone(1200 + i * 330, 300, .05, .12, 'square', .03 * i); },
@@ -52,7 +54,9 @@ const Snd = {
   ice() { for (let i = 0; i < 6; i++) this.tone(1500 + Math.random() * 2400, 900, .14, .1, 'triangle', i * .025); }, zap() { this.tone(1400, 180, .18, .2, 'sawtooth'); }, fire() { this.hiss(300, .5, .5, .5, 'lowpass', 0, 1200); }, wet() { this.hiss(900, .3, .3, .7, 'bandpass', 0, 2400); }, magic() { [0, 4, 7, 12, 16].forEach((n, i) => this.tone(660 * 2 ** (n / 12), 660 * 2 ** (n / 12), .22, .1, 'triangle', i * .045)); },
   ui(k) { k ? this.tone(520, 780, .09, .16, 'triangle') : this.tone(360, 420, .05, .1, 'triangle'); },
   voice(v, p = 1) { // animal calls
-    if (!this.ctx) return; const [k, f0] = v, f = f0 * p;
+    if (!this.ctx) return; const [k, f0, set] = v, f = f0 * p, hurt = p > 1.2, now = this.ctx.currentTime;
+    // set names the recordings (bear1, bear2 …). Cries of pain are cut short and never pile up.
+    if (set && this.buf) { const names = this.sets[set] ||= Object.keys(CLIPS.at).filter(n => n.replace(/\d+$/, '') === set); if (hurt && now - (this.cried[set] ?? -9) < .7) return; this.cried[set] = now; if (this.clip(names, hurt ? .45 : .7, (v[3] || 1) * p ** .5, 0, hurt ? .5 : 9)) return; }
     if (k === 'squeak') { this.squeak(f, .16); this.squeak(f * 1.2, .12); }
     else if (k === 'cluck') { for (let i = 0; i < 3; i++) this.tone(f * (i === 2 ? 1.6 : 1), f * .6, i === 2 ? .28 : .07, .2, 'sawtooth', i * .1); }
     else if (k === 'moo') { this.tone(f * .8, f * 1.15, .3, .3, 'sawtooth'); this.tone(f * 1.15, f * .75, .6, .3, 'sawtooth', .25); }

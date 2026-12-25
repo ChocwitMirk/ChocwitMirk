@@ -5,7 +5,7 @@
    sp:     the three base specials, in order: Special, forward+Special, down+Special.
    vars:   the three variations, each with a perk and its own back+Special.                       */
 const ROSTER = [
-{ id: 'rabbit', snout: 0.15, name: 'Hopscotch', kind: 'Stuffed rabbit', title: 'Last of the burrow monks', voice: ['squeak', 720], stance: 'kungfu', hp: 96, spd: 1.16, jump: 1.14,
+{ id: 'rabbit', snout: 0.15, name: 'Hopscotch', kind: 'Stuffed rabbit', title: 'Last of the burrow monks', voice: ['squeak', 720, 'rabbit'], stance: 'kungfu', hp: 96, spd: 1.16, jump: 1.14,
   body: { torso: .62, tw: .28, td: .25, leg: .6, head: .36, arm: .58, ar: .1, lr: .12, foot: .17, sh: .27 },
   col: { main: 0xd9cfc4, belly: 0xfbf3e8, paw: 0xf3e9dd, inn: 0xe59a9d, pad: 0xe59a9d },
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -24,7 +24,7 @@ const ROSTER = [
   xray: ['Hare trigger', [['sidekick', 'chest'], ['axekick', 'head'], ['spinkick', 'head']]], fin: ['Harebreaker', 'headkick'],
   taunt: ['I have buried better toys than you.', 'My feet are lucky. Yours are not.'], end: 'Hopscotch hung the champion’s ribbon in the burrow, then hid it from himself so he could win it again.' },
 
-{ id: 'bear', snout: 0.2, name: 'Grizzle', kind: 'Stuffed bear', title: 'Warlord of the toy chest', voice: ['roar', 95], stance: 'heavy', hp: 112, spd: .86, jump: .92,
+{ id: 'bear', snout: 0.2, name: 'Grizzle', kind: 'Stuffed bear', title: 'Warlord of the toy chest', voice: ['roar', 95, 'bear'], stance: 'heavy', hp: 112, spd: .86, jump: .92,
   body: { torso: .74, tw: .42, td: .38, leg: .5, head: .42, arm: .6, ar: .15, lr: .18, hand: .19, foot: .2, sh: .38, hip: .2, fur: .065, scale: 1.08 },
   col: { main: 0x7a4824, belly: 0xc08a52, paw: 0x643818, claw: 0x2a1a12, pad: 0xd9a878 },
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -43,7 +43,7 @@ const ROSTER = [
   xray: ['Unbearable', [['headbutt', 'head'], ['doublepunch', 'chest'], ['overhand', 'head']]], fin: ['Group hug', 'hug'],
   taunt: ['Come here. You look like you need a hug.', 'I hibernated through scarier fights.'], end: 'Grizzle retired to the top shelf. No one has asked for it back.' },
 
-{ id: 'chicken', snout: 0.4, name: 'General Cluck', kind: 'Stuffed chicken', title: 'Supreme commander, coop 7', voice: ['cluck', 520], stance: 'boxer', hp: 97, spd: 1.06, jump: 1.22,
+{ id: 'chicken', snout: 0.4, name: 'General Cluck', kind: 'Stuffed chicken', title: 'Supreme commander, coop 7', voice: ['cluck', 520, 'chicken'], stance: 'boxer', hp: 97, spd: 1.06, jump: 1.22,
   body: { torso: .7, tw: .37, td: .37, leg: .5, head: .29, arm: .54, ar: .1, lr: .055, foot: .14, sh: .35, hip: .14, fur: .055 },
   col: { main: 0xf6efe0, belly: 0xfffaf0, limb: 0xeadfc8, paw: 0xe2d3b4 }, wing: 'feather', bareLegs: 0xe58a1a,
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -67,7 +67,7 @@ const ROSTER = [
   xray: ['Pecking order', [['headbutt', 'head'], ['kneestrike', 'chest'], ['spinkick', 'head']]], fin: ['Over easy', 'egg'],
   taunt: ['Why did I cross the road? To get to you.', 'Fall in line or fall apart.'], end: 'General Cluck declared the coop a sovereign nation. The fox was not invited.' },
 
-{ id: 'dino', snout: 0.8, name: 'Stitchasaurus', kind: 'Stuffed dinosaur', title: 'Tyrant of the bottom bunk', voice: ['roar', 70], stance: 'beast', hp: 110, spd: .92, jump: .95,
+{ id: 'dino', snout: 0.8, name: 'Stitchasaurus', kind: 'Stuffed dinosaur', title: 'Tyrant of the bottom bunk', voice: ['roar', 70, 'dino'], stance: 'beast', hp: 110, spd: .92, jump: .95,
   body: { torso: .74, tw: .36, td: .37, leg: .58, head: .38, arm: .5, ar: .105, lr: .185, hand: .14, foot: .21, sh: .32, hip: .2, fur: .035, scale: 1.06 },
   col: { main: 0x3f8f4c, belly: 0xd9d98a, paw: 0x357a41, claw: 0xf5efdc, spike: 0xe2622a, pad: 0x9ac26a },
   paint(v, part, c) { const n = Math.sin(v.y * 21 + Math.sin(v.x * 9) * 1.6 + part.length); return part === 'body' && v.z > .05 && Math.abs(v.x) < .2 ? (Math.sin(v.y * 42) > .75 ? 0xb9b965 : c.belly) : n > .62 && v.z < .12 ? shade(c.main, .5) : c.main; },
@@ -93,7 +93,7 @@ const ROSTER = [
   xray: ['Jaw dropper', [['bite', 'chest'], ['tailwhip', 'head'], ['stomp', 'head']]], fin: ['Late lunch', 'bite'],
   taunt: ['Sixty five million years of naps. Now I am cranky.', 'My arms are short. Your fight will be shorter.'], end: 'Stitchasaurus ate the trophy, the podium and most of the judge’s table.' },
 
-{ id: 'cow', snout: 0.25, name: 'Mad Moo', kind: 'Stuffed cow', title: 'The unherdable', voice: ['moo', 150], stance: 'heavy', hp: 107, spd: .94, jump: .97,
+{ id: 'cow', snout: 0.25, name: 'Mad Moo', kind: 'Stuffed cow', title: 'The unherdable', voice: ['moo', 150, 'cow'], stance: 'heavy', hp: 107, spd: .94, jump: .97,
   body: { torso: .7, tw: .37, td: .33, leg: .56, head: .38, arm: .58, ar: .13, lr: .15, hand: .14, foot: .17, sh: .35, fur: .045, scale: 1.03 },
   col: { main: 0xf8f4ec, belly: 0xf8f4ec, spot: 0x1d191b, paw: 0x2a2022, muz: 0xf0a8a8, pad: 0x3c2e30 },
   paint(v, part, c) { const o = part.length * 3 + part.charCodeAt(part.length - 1); return Math.sin(v.x * 9 + o) + Math.sin(v.y * 8.5 + o * 2.1) + Math.sin(v.z * 9 + o * .7) > .95 ? c.spot : c.main; },
@@ -120,7 +120,7 @@ const ROSTER = [
   xray: ['Steak out', [['headbutt', 'chest'], ['kneestrike', 'head'], ['overhand', 'head']]], fin: ['Rush hour', 'herd'],
   taunt: ['You have herd of me. Good.', 'I was calm once. It was a Tuesday.'], end: 'Mad Moo jumped over the moon, landed on it, and claimed it for the herd.' },
 
-{ id: 'alien', name: 'Zorp', kind: 'Stuffed alien', title: 'Specimen collector, sector 9', voice: ['alien', 380], stance: 'float', hp: 95, spd: 1.02, jump: 1.12,
+{ id: 'alien', name: 'Zorp', kind: 'Stuffed alien', title: 'Specimen collector, sector 9', voice: ['alien', 380, 'alien'], stance: 'float', hp: 95, spd: 1.02, jump: 1.12,
   body: { torso: .58, tw: .24, td: .22, leg: .58, head: .47, arm: .64, ar: .075, lr: .095, hand: .13, foot: .15, sh: .23, hip: .13, fur: .022 },
   col: { main: 0x7fd34a, belly: 0xa9ec72, limb: 0x7fd34a, paw: 0x6cc03a, pad: 0x4a8f2a }, headShape: [1.02, .92, .92],
   paint(v, part, c) { return part === 'body' ? (Math.abs(v.x) < .02 ? 0x3a3f58 : 0x8b93b8) : part.startsWith('leg') ? 0x8b93b8 : c.main; },
@@ -140,7 +140,7 @@ const ROSTER = [
   xray: ['Exploratory surgery', [['jab', 'chest'], ['doublepunch', 'chest'], ['spinkick', 'head']]], fin: ['Abduction', 'ufo'],
   taunt: ['Your insides are... fluffy. Fascinating.', 'I come in pieces. Yours.'], end: 'Zorp filed a report: planet Bedroom, population fluffy, do not approach the cow.' },
 
-{ id: 'fox', snout: 0.7, name: 'Ember', kind: 'Stuffed fox', title: 'Assassin of the yarn clan', voice: ['yip', 460], stance: 'kungfu', hp: 98, spd: 1.1, jump: 1.08,
+{ id: 'fox', snout: 0.7, name: 'Ember', kind: 'Stuffed fox', title: 'Assassin of the yarn clan', voice: ['yip', 460, 'fox'], stance: 'kungfu', hp: 98, spd: 1.1, jump: 1.08,
   body: { torso: .64, tw: .28, td: .25, leg: .6, head: .36, arm: .58, ar: .1, lr: .125, sh: .28, fur: .05 },
   col: { main: 0xe0661c, belly: 0xfff3e2, paw: 0x33201c, limb: 0xd55c18, pad: 0x6a4a40, claw: 0x181012 }, headShape: [1.02, .88, .9],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -162,7 +162,7 @@ const ROSTER = [
   xray: ['Hot stitch', [['uppercut', 'head'], ['sidekick', 'chest'], ['axekick', 'head']]], fin: ['Unravelled', 'unravel'],
   taunt: ['Every toy has one loose thread.', 'Hold still. This will only itch.'], end: 'Ember found the thread that holds the world together, and very politely left it alone.' },
 
-{ id: 'penguin', snout: 0.3, name: 'Frostwaddle', kind: 'Stuffed penguin', title: 'Grandmaster of the ice box', voice: ['honk', 300], stance: 'boxer', hp: 102, spd: 1, jump: .98,
+{ id: 'penguin', snout: 0.3, name: 'Frostwaddle', kind: 'Stuffed penguin', title: 'Grandmaster of the ice box', voice: ['honk', 300, 'penguin'], stance: 'boxer', hp: 102, spd: 1, jump: .98,
   body: { torso: .78, tw: .38, td: .34, leg: .36, head: .35, arm: .58, ar: .1, lr: .12, foot: .17, sh: .34, hip: .18, fur: .035 },
   col: { main: 0x1e2636, belly: 0xf8fbff, limb: 0x1e2636, paw: 0x1e2636 }, wing: 'flipper', bareLegs: 0xf09a20,
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -182,7 +182,7 @@ const ROSTER = [
   xray: ['Chill factor', [['doublepunch', 'chest'], ['headbutt', 'head'], ['uppercut', 'head']]], fin: ['Ice cream headache', 'freeze'],
   taunt: ['You will want a jacket.', 'I walk funny. You will not walk.'], end: 'Frostwaddle froze the finals in place and slid home before the applause started.' },
 
-{ id: 'shark', snout: 1.1, name: 'Chompers', kind: 'Stuffed shark', title: 'Terror of the bathtub', voice: ['roar', 120], stance: 'beast', hp: 106, spd: .98, jump: 1,
+{ id: 'shark', snout: 1.1, name: 'Chompers', kind: 'Stuffed shark', title: 'Terror of the bathtub', voice: ['roar', 120, 'shark'], stance: 'beast', hp: 106, spd: .98, jump: 1,
   body: { torso: .72, tw: .35, td: .34, leg: .5, head: .4, arm: .56, ar: .12, lr: .15, hand: .15, foot: .18, sh: .33, fur: .025 },
   col: { main: 0x5f7f9a, belly: 0xf1f5f7, paw: 0x4f6d86, claw: 0xf5efe0, pad: 0x9ab4c6 }, headShape: [.95, .92, 1],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -207,7 +207,7 @@ const ROSTER = [
   xray: ['Bite radius', [['bite', 'chest'], ['headbutt', 'head'], ['tailwhip', 'head']]], fin: ['Low tide', 'shark'],
   taunt: ['The bath is full. So was the last guy.', 'Dun dun. Dun dun.'], end: 'Chompers got a bigger boat, then ate the boat.' },
 
-{ id: 'unicorn', snout: 0.3, name: 'Sparklehoof', kind: 'Stuffed unicorn', title: 'Princess of pain', voice: ['neigh', 420], stance: 'kungfu', hp: 98, spd: 1.08, jump: 1.12,
+{ id: 'unicorn', snout: 0.3, name: 'Sparklehoof', kind: 'Stuffed unicorn', title: 'Princess of pain', voice: ['neigh', 420, 'unicorn'], stance: 'kungfu', hp: 98, spd: 1.08, jump: 1.12,
   body: { torso: .64, tw: .3, td: .27, leg: .62, head: .36, arm: .58, ar: .1, lr: .125, hand: .13, foot: .16, sh: .29, fur: .04 },
   col: { main: 0xfbeef6, belly: 0xffffff, paw: 0xc58ad8, pad: 0x8a52a8 }, headShape: [.9, 1, .95],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H, R = [0xff4f7d, 0xff9a3c, 0xffe14d, 0x57d96a, 0x3fb4f5, 0x9a62f0];
@@ -227,7 +227,7 @@ const ROSTER = [
   xray: ['Point made', [['kneestrike', 'chest'], ['headbutt', 'chest'], ['axekick', 'head']]], fin: ['Taste it', 'rainbow'],
   taunt: ['I believe in magic. And uppercuts.', 'This horn is not for hugging.'], end: 'Sparklehoof granted herself one wish. It was another tournament.' },
 
-{ id: 'elephant', snout: 0.45, name: 'Trunkston', kind: 'Stuffed elephant', title: 'The maharajah of maul', voice: ['trumpet', 240], stance: 'heavy', hp: 116, spd: .82, jump: .88,
+{ id: 'elephant', snout: 0.45, name: 'Trunkston', kind: 'Stuffed elephant', title: 'The maharajah of maul', voice: ['trumpet', 240, 'elephant'], stance: 'heavy', hp: 116, spd: .82, jump: .88,
   body: { torso: .74, tw: .43, td: .38, leg: .48, head: .42, arm: .58, ar: .15, lr: .19, hand: .17, foot: .2, sh: .39, hip: .21, fur: .03, scale: 1.09 },
   col: { main: 0x8d93a3, belly: 0xb4b9c6, paw: 0x7f8595, pad: 0xc8a8b0, claw: 0xf0e8da },
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
@@ -248,7 +248,7 @@ const ROSTER = [
   xray: ['Total recall', [['trunkwhip', 'head'], ['headbutt', 'chest'], ['stomp', 'head']]], fin: ['Deflated', 'deflate'],
   taunt: ['I remember every toy that owed me a fight.', 'Bow. It saves time.'], end: 'Trunkston never forgot a single opponent, and sends each one a birthday card.' },
 
-{ id: 'boss', snout: 0.2, name: 'The Seamripper', kind: 'Patchwork of the fallen', title: 'Made from everyone who lost', voice: ['roar', 55], stance: 'heavy', hp: 125, spd: .96, jump: 1, boss: true,
+{ id: 'boss', snout: 0.2, name: 'The Seamripper', kind: 'Patchwork of the fallen', title: 'Made from everyone who lost', voice: ['roar', 55, 'boss', .95], stance: 'heavy', hp: 125, spd: .96, jump: 1, boss: true,
   body: { torso: .78, tw: .4, td: .35, leg: .62, head: .43, arm: .66, ar: .135, lr: .17, hand: .18, foot: .2, sh: .39, hip: .2, fur: .05, scale: 1.16 },
   col: { main: 0x4a3f55, belly: 0x77506a, paw: 0x2d2634, claw: 0xc9d0d8, pad: 0x1a141e },
   paint(v, part, c) { const P = [0x5b4a6b, 0x7a3e3a, 0x3f5a4a, 0x8a7a5a, 0x39465f, 0x6b5a3a], k = Math.floor(v.x * 4.2 + 9) * 3 + Math.floor(v.y * 4.2 + 9) * 5 + part.charCodeAt(part.length - 1) + (v.z > 0 ? 1 : 0); return Math.abs((v.x * 4.2 + 9) % 1 - .5) > .465 || Math.abs((v.y * 4.2 + 9) % 1 - .5) > .465 ? 0x120c12 : P[k % 6]; },

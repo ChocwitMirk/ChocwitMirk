@@ -1,3 +1,7 @@
+# v0.23 — 2026-12-24
+- Owner decision: custom services start at $99.99. Shown on the pricing, home, business and booking pages. Each job is still priced by email before work starts.
+- Rollback: 13a3cb28.
+
 # v0.22 — 2026-12-24
 - One price table, appointment times on the home and pricing pages, simpler menu and footer, clearer help answers.
 - New Terms and Conditions page (`terms.html`; `policies.html` forwards to it). Owner decisions: no liability for damage, and no return, redo or warranty visits. Marked as a draft until booking opens and a lawyer has reviewed it.

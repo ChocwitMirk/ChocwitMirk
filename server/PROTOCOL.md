@@ -260,7 +260,8 @@ number of backpack slots).
 - The rules are the game's (`app/net/party.js`): 6 members at most, and only the leader invites, removes and sets friendly fire.
 - `party` comes when you log in to a party you were in, and then at most once a second when something changed. The words to show ("Anna joined
   ...", "Anna leads the party now.", "Anna was killed by a dragon.") come as `sys`. `hpPct` is 0 for as long as a dead member lies there. Someone who loses the connection keeps their place for 2 minutes with `online: false`.
-- Everyone in the party who is in the same area shares a kill's experience: 20% more for each member past the first, split evenly.
+- A kill's experience is shared by the killer and the members in the same area within 30 metres, if the lower level is at least two thirds of the
+  higher (rounded down): 20% more for each member past the first, split evenly.
 - Members may loot each other's kills at once, use each other's doors and build next to each other.
 - It all works in chat too: `/party`, `/party invite <name>`, `/party join`, `/party no`, `/party leave`, `/party remove <name>`, `/party ff on`.
 
