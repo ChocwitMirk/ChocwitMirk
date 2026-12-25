@@ -24171,7 +24171,7 @@ const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? 
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
   dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
-  cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.83 }, goblin: { walk: 0.8 }, dwarf: { walk: 0.49, run: 1.55 },
+  cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
 };
@@ -24706,12 +24706,25 @@ const STAND = {
 };
 // F117: a walk of its own, for a model whose own walk slides (the orc's was a slow lurch). A foot that is down goes back evenly, as fast as the
 // body goes forward, so it stays put on the ground. stride: how far one full round of steps goes, in body heights (GAIT plays the clip to fit);
-// down: the share of a round each foot is on the ground; lift: how high it is carried; heel and ball: where the foot rolls, before and behind the ankle.
+// tip: how much the foot rolls (1 as the orc's); down: the share of a round each foot is on the ground; lift: how high it is carried; heel and ball: where the foot rolls, before and behind the ankle.
 const STRIDE = {
   orc: { secs: 0.8, stride: 0.5, down: 0.6, lift: 0.045, sit: 0.05, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.05, ball: 0.165, sole: 0.008,
     hold: [['spine001', 'x', 5], ['spine002', 'x', 6], ['spine003', 'x', 5], ['spine005', 'x', -13], ['upper_armL', 'z', -64], ['upper_armR', 'z', 64], ['forearmL', 'x', -26], ['forearmR', 'x', -26], ['forearmL', 'y', -14], ['forearmR', 'y', 14]],
     sway: [['spine', 'y', -7], ['spine001', 'y', 6], ['spine003', 'y', 10], ['spine005', 'y', -7], ['upper_armL', 'x', 25], ['upper_armR', 'x', -25], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],   // the shoulders turn against the hips, each arm goes with the other side's leg
     roll: [['spine', 'z', 3], ['spine002', 'z', -5], ['spine005', 'z', 2.5]] },
+  // F124: these three hovered over the ground on the leg they stood on, and dug the other foot's toes into it
+  goblin: { secs: 0.9, stride: 0.6, down: 0.6, lift: 0.075, sit: 0.075, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.065, ball: 0.205, sole: 0.012,   // a sneaking, springy step
+    hold: [['spine001', 'x', 5], ['spine002', 'x', 5], ['spine003', 'x', 3], ['spine005', 'x', -9], ['upper_armL', 'x', -12], ['upper_armR', 'x', -12], ['forearmL', 'x', -12], ['forearmR', 'x', -12]],
+    sway: [['spine', 'y', -9], ['spine001', 'y', 8], ['spine003', 'y', 11], ['spine005', 'y', -9], ['upper_armL', 'x', 26], ['upper_armR', 'x', -26], ['forearmL', 'x', 10], ['forearmR', 'x', -10]],
+    roll: [['spine', 'z', 3], ['spine002', 'z', -4], ['spine005', 'z', 3]] },
+  earth_elemental: { secs: 1, stride: 0.52, down: 0.64, lift: 0.05, sit: 0.13, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.14, ball: 0.205, sole: 0.084, tip: 0.55,   // heavy: flat feet, and the weight goes over from one to the other
+    hold: [['spine001', 'x', 4], ['spine003', 'x', 4], ['spine004', 'x', -5], ['forearmL', 'x', -12], ['forearmR', 'x', -12]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 8], ['spine004', 'y', -6], ['upper_armL', 'x', 17], ['upper_armR', 'x', -17], ['forearmL', 'x', 6], ['forearmR', 'x', -6]],
+    roll: [['spine', 'z', 4], ['spine001', 'z', -7], ['spine004', 'z', 3]] },
+  quara_hydromancer: { secs: 0.7, stride: 0.42, down: 0.6, lift: 0.05, sit: 0.11, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.095, ball: 0.175, sole: 0.087, tip: 0.8,   // short legs under a big belly: it waddles
+    hold: [['spine001', 'x', 4], ['spine005', 'x', -4], ['upper_armL', 'z', -58], ['upper_armR', 'z', 58], ['forearmL', 'x', -18], ['forearmR', 'x', -18]],
+    sway: [['spine', 'y', -13], ['spine001', 'y', 11], ['spine003', 'y', 9], ['spine005', 'y', -7], ['upper_armL', 'x', 20], ['upper_armR', 'x', -20], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
+    roll: [['spine', 'z', 6], ['spine001', 'z', -9], ['spine005', 'z', 4]] },
 };
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
@@ -24764,13 +24777,14 @@ function strideClip(file, root, h) {
   const S = STRIDE[file], far = S.down * S.stride / 2, PI2 = Math.PI * 2, front = new THREE.Vector3(0, 0, 1);
   return madeClips['walk ' + file] ||= drawClip('walk', S, root, h, 24, (K, t) => {
     const mid = S.down / 2, c = Math.cos(t * PI2);   // the left foot comes down at 0
-    K.move(0.014 * Math.cos((t - mid) * PI2), -S.sit + 0.011 * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
+    const off = (K.feet[0].at.x + K.feet[1].at.x) / 2;   // F124: some models were built beside their middle
+    K.move(0.014 * Math.cos((t - mid) * PI2) - off / h, -S.sit + 0.011 * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
     S.legs.forEach((_, n) => {
       const u = (t + n * 0.5) % 1, w = Math.max(0, (u - S.down) / (1 - S.down)), g = u / S.down, back = 2 * far * (1 - S.down) / S.down;
       const z = w ? -far * (1 - 3 * w * w + 2 * w * w * w) + far * (3 * w * w - 2 * w * w * w) - back * ((w * w * w - 2 * w * w + w) + (w * w * w - w * w)) : far * (1 - 2 * g);   // lifts off and lands as fast as the ground goes by
-      const tip = w ? 34 * (1 - soft(w, 0, 0.55)) - 16 * soft(w, 0.45, 1) : 34 * soft(g, 0.62, 1.05) / soft(1, 0.62, 1.05) - 16 * (1 - soft(g, 0, 0.18)), a = tip * Math.PI / 180;
-      const roll = (tip > 0 ? S.ball : S.heel) * h, foot = K.feet[n], up = foot.at.y;   // it rolls over its heel, then over its ball
-      const to = new THREE.Vector3(foot.at.x, 0, foot.at.z + z * h + roll), arm = new THREE.Vector3(0, up, -roll).applyAxisAngle(AXIS.x, a); to.add(arm); to.y += ((w ? S.lift * Math.sin(Math.PI * w) : 0) - S.sole) * h;
+      const tip = w ? 34 * (1 - soft(w, 0, 0.55)) - 16 * soft(w, 0.45, 1) : 34 * soft(g, 0.62, 1.05) / soft(1, 0.62, 1.05) - 16 * (1 - soft(g, 0, 0.18)), a = tip * (S.tip || 1) * Math.PI / 180;
+      const roll = (tip > 0 ? S.ball : S.heel) * h, foot = K.feet[n], up = foot.at.y - S.sole * h;   // it rolls over its heel, then over its ball
+      const to = new THREE.Vector3(foot.at.x - off, 0, foot.at.z + z * h + roll), arm = new THREE.Vector3(0, up, -roll).applyAxisAngle(AXIS.x, a); to.add(arm); to.y += w ? S.lift * Math.sin(Math.PI * w) * h : 0;
       K.leg(n, to, new THREE.Quaternion().setFromAxisAngle(AXIS.x, a).multiply(foot.q), front);
     });
   });
