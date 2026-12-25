@@ -22568,7 +22568,7 @@ __M["app/view/motes.js"] = (() => {
 // drawing, so what's near you, a little farther and far away are drawn apart: a wall of ice in front of you hides the flames behind it.
 
 const plane = new THREE.PlaneGeometry(1, 1);
-const VS = `attribute vec4 aColor; attribute vec4 aHow; varying vec4 vColor; varying vec3 vHow; varying vec2 vAt;
+const VS = `attribute vec4 aColor; attribute vec4 aHow; varying vec4 vColor; varying vec3 vHow; varying vec2 vAt; varying vec3 vPlace;
 #include <common>
 #include <fog_pars_vertex>
 void main() {
@@ -22580,11 +22580,11 @@ void main() {
   #else
     vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   #endif
-  gl_Position = projectionMatrix * mvPosition;
+  vPlace = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 // vHow: x 1 = adds light, 0 = covers; y 1 = tone mapped; z which picture
-const FS = `uniform sampler2D t0; uniform sampler2D t1; uniform sampler2D t2; uniform sampler2D t3; varying vec4 vColor; varying vec3 vHow; varying vec2 vAt;
+const FS = `uniform sampler2D t0; uniform sampler2D t1; uniform sampler2D t2; uniform sampler2D t3; varying vec4 vColor; varying vec3 vHow; varying vec2 vAt; varying vec3 vPlace;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
@@ -22594,6 +22594,10 @@ void main() {
   #endif
   #ifdef MARK
     c.a *= texture2D(t0, vAt).g;
+  #endif
+  #ifdef LIT
+    // F83: ice and stones have sides: the light comes from above, a little from one side
+    c.rgb *= 0.5 + 0.6 * max(0.0, dot(normalize(cross(dFdx(vPlace), dFdy(vPlace))), normalize((viewMatrix * vec4(0.45, 0.8, 0.35, 0.0)).xyz)));
   #endif
   gl_FragColor = c;
   #ifdef TONE_MAPPING
@@ -22618,11 +22622,11 @@ const NEAR = [2, 4, 7, 12];      // metres in front of you where the next drawin
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Vector3(), farFirst = (a, b) => a.depth - b.depth;
 /** all motes of one shape */
 class MoteSet {
-  constructor(scene, geo, { order = 0, pictures = null, mark = false } = {}) {
+  constructor(scene, geo, { order = 0, pictures = null, mark = false, lit = false } = {}) {
     this.scene = scene; this.geo = geo; this.list = []; this.seen = []; this.facing = !!pictures && !mark; this.mark = mark; this.meshes = [];      // one mesh for each distance
     const uniforms = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) };
     for (let k = 0; k < 4; k++) uniforms['t' + k] = { value: pictures ? pictures[Math.min(k, pictures.length - 1)] : null };
-    this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, defines: this.facing ? { FACING: 1 } : mark ? { MARK: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true });
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, defines: this.facing ? { FACING: 1 } : mark ? { MARK: 1 } : lit ? { LIT: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true });
     if (mark) Object.assign(this.mat, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     this.order = order;
   }
@@ -22684,7 +22688,7 @@ class Motes {
     scene.onBeforeRender = (...a) => { before.apply(scene, a); let k = 0; for (const s of this.sets.values()) s.fill(a[2], k++); };
   }
   set(geo, opts = {}) {
-    const k = geo.uuid + (opts.order || 0) + (opts.mark ? 'mark' : '');
+    const k = geo.uuid + (opts.order || 0) + (opts.mark ? 'mark' : opts.lit ? 'lit' : '');
     if (!this.sets.has(k)) this.sets.set(k, new MoteSet(this.scene, geo, opts));
     return this.sets.get(k);
   }
@@ -27223,7 +27227,7 @@ const SPELLS = {
   },
   eternalWinter: {
     name: 'Eternal Winter', words: 'exevo gran mas frigo', group: 'attack', lvl: 35, mana: 1050, cooldown: 40, range: 3.5,
-    element: 'ice', shape: 'area', formula: (s) => lm(5.5, 25, 11, 50)(s.level, s.magic),
+    element: 'ice', shape: 'area', look: 'winter', formula: (s) => lm(5.5, 25, 11, 50)(s.level, s.magic),
   },
   divineMissile: {
     name: 'Divine Missile', words: 'exori san', group: 'attack', lvl: 24, mana: 20, cooldown: 2, range: 4,
@@ -27245,17 +27249,17 @@ const SPELLS = {
   },
   berserk: {
     name: 'Berserk', words: 'exori', group: 'attack', lvl: 22, mana: 115, cooldown: 4, range: 1.6,
-    needWeapon: true, element: 'physical', blockArmor: true, shape: 'area',
+    needWeapon: true, element: 'physical', blockArmor: true, shape: 'area', look: 'berserk',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.03 + 7 + l, t * 0.05 + 11 + l]; },
   },
   groundshaker: {
     name: 'Groundshaker', words: 'exori mas', group: 'attack', lvl: 21, mana: 160, cooldown: 8, range: 2.6,
-    needWeapon: true, element: 'physical', blockArmor: true, shape: 'area', launch: true,
+    needWeapon: true, element: 'physical', blockArmor: true, shape: 'area', look: 'quake', launch: true,
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.02 + 4 + l, t * 0.03 + 6 + l]; },
   },
   frontSweep: {
     name: 'Front Sweep', words: 'exori min', group: 'attack', lvl: 40, mana: 200, cooldown: 6, range: 1.8,
-    needWeapon: true, element: 'physical', blockArmor: true, shape: 'wave',
+    needWeapon: true, element: 'physical', blockArmor: true, shape: 'wave', look: 'sweep',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.04 + 5 + l, t * 0.07 + 13 + l]; },
   },
   // ---------- support ----------
@@ -28194,13 +28198,30 @@ class SpellFx {
       this.spark(pos, colors[i % colors.length], { size: size * (0.6 + Math.random() * 0.8), vel: [rx * c + fx * f, u + 0.4, rz * c + fz * f], life: life * (0.6 + Math.random() * 0.8), gravity, stretch: 1, op: 1 });
     }
   }
+  /** F83: steel that sweeps round a spot, level with the ground: a blow that hits all round (Berserk) or everyone in front of you (Front Sweep) */
+  steel(pos, yaw, R, { arc = 2.4, turns = 0, life = 0.4, delay = 0 } = {}) {
+    const g = new THREE.Group(), lie = new THREE.Group(); g.position.set(pos.x, pos.y, pos.z); lie.rotation.x = -Math.PI / 2; g.add(lie); g.visible = false;
+    const w = Math.min(0.42, R * 0.24), parts = [];
+    for (const [k, color, op, dy, solid] of [[1.5, 0x5f7694, 0.55, -0.012, true], [1, 0xf6faff, 0.95, 0, true], [2.4, 0x8fbcff, 0.35, -0.02, false]]) {
+      const m = new THREE.Mesh(crescentGeo(R - w * k / 2, w * k, arc, 40), this._dmat(color, op, solid)); m.position.z = dy; m.renderOrder = 8; m.userData.op = op; lie.add(m); parts.push(m);
+    }
+    this._anim(g, delay + life, (t) => {
+      if (t < delay) return;
+      const u = (t - delay) / life, go = 1 - Math.pow(1 - Math.min(1, u / 0.75), 2), f = u < 0.55 ? 1 : (1 - u) / 0.45;
+      g.visible = true; g.rotation.set(0, yaw - Math.PI / 2 + (turns ? -go * turns * Math.PI * 2 : 0), 0); g.rotation.z = turns ? 0.06 : 0.1;
+      for (const m of parts) { const n = m.geometry.index.count, all = Math.floor(n / 6); m.geometry.setDrawRange(0, Math.max(1, Math.floor(all * (turns ? Math.min(1, u * 5) : Math.min(1, go * 1.3)))) * 6); m.material.opacity = m.userData.op * f; }
+    });
+  }
+  /** how big a mark on a target may be: in first person it stood in front of everything (F83) */
+  _fits(pos) { return this.camera ? Math.max(0.45, Math.min(1, this.camera.position.distanceTo(pos) / 2.8)) : 1; }
   // Knight: one big red gash ripped across the target
   brutalStrike(pos, yaw) {
-    this.slash(pos, yaw, { color: 0xd80000, core: 0x2a0000, solid: true, halo: 0xff2020, R: 0.75, w: 0.26, sweep: 2.2, tilt: 0.8, life: 0.7 });
-    this.slash(pos, yaw, { color: 0xff6040, R: 0.75, w: 0.05, sweep: 2.1, tilt: 0.8, life: 0.3 });
-    this.sprite(pos, 'glow', { size: 0.55, color: 0xff1010, life: 0.4, grow: 2.2, op: 0.9 });
-    this.sprite(pos, 'glow', { size: 0.25, color: 0xffd0c0, life: 0.15, grow: 1.4, op: 1 });
-    this._slashSparks(pos, yaw, 26, [0xff2a1a, 0xc00000, 0xff9070], { speed: 2.6, gravity: 4, size: 0.03, life: 0.55 });
+    const k = this._fits(pos);
+    this.slash(pos, yaw, { color: 0xd80000, core: 0x2a0000, solid: true, halo: 0xff2020, R: 0.75 * k, w: 0.26 * k, sweep: 2.2, tilt: 0.8, life: k < 1 ? 0.45 : 0.7 });
+    this.slash(pos, yaw, { color: 0xff6040, R: 0.75 * k, w: 0.05 * k, sweep: 2.1, tilt: 0.8, life: 0.3 });
+    this.sprite(pos, 'glow', { size: 0.55 * k, color: 0xff1010, life: 0.4 * k, grow: 2.2 * k, op: 0.9 });
+    this.sprite(pos, 'glow', { size: 0.25 * k, color: 0xffd0c0, life: 0.15, grow: 1.4 * k, op: 1 });
+    this._slashSparks(pos, yaw, 26, [0xff2a1a, 0xc00000, 0xff9070], { speed: 2.6 * k, gravity: 4, size: 0.03 * k, life: 0.55 });
   }
   // classic white sword slashes, three quick cuts in an X
   physicalStrike(pos, yaw) {
@@ -28475,6 +28496,16 @@ class SpellFx {
 
   // a cone of fire rolling forward (Practice Fire Wave)
   wave(origin, facing, length, element) {
+    if (element === 'sweep') {   // F83: Front Sweep, your weapon from one side to the other
+      const at = { x: origin.x, y: origin.y + 0.45, z: origin.z };
+      this.steel(at, facing, length + 0.1, { arc: 2.5, life: 0.38 }); this.steel({ ...at, y: at.y - 0.14 }, facing, length * 0.8, { arc: 2.1, life: 0.34, delay: 0.05 });
+      for (let i = 0; i < 12; i++) {
+        const a = facing - 1.1 + i / 11 * 2.2, x = origin.x + Math.sin(a) * length * 0.8, z = origin.z + Math.cos(a) * length * 0.8;
+        this.spark({ x, y: at.y, z }, i % 2 ? 0xffffff : 0xbfd8ff, { size: 0.016, vel: [Math.sin(a) * 1.6 + Math.cos(a), 0.4, Math.cos(a) * 1.6 - Math.sin(a)], life: 0.35, gravity: 3, op: 1 });
+        this.sprite({ x, y: (this.groundAt ? this.groundAt(x, z) : origin.y - 0.1) + 0.1, z }, 'smoke', { size: 0.26, color: 0xb8a482, vel: [Math.sin(a) * 0.8, 0.1, Math.cos(a) * 0.8], life: 0.5, grow: 0.6, op: 0.28 });
+      }
+      return;
+    }
     const st = styleOf(element);
     if (st === 'fire' || st === 'dark') {
       for (let i = 0; i < 16; i++) {
@@ -41580,6 +41611,277 @@ class SharedLink {
 return { get SharedLink() { return SharedLink; } };
 })();
 
+// ===== app/view/blasts.js
+__M["app/view/blasts.js"] = (() => {
+// F83 (Freddy's sheet F75): what the big blasts look like. Real ice, stones, lightning and light instead of white balls in a ring, a ring
+// of steel for Berserk and cracks in the ground for Groundshaker. RuneFx.blast asks for one by its look. Everything is a mote (motes.js),
+// so a whole blast is a handful of drawings. Nothing thick stays at eye height: dust, snow and smoke hug the ground.
+const { motesOf } = __M["app/view/motes.js"];
+
+const spike = new THREE.ConeGeometry(1, 1, 5); spike.translate(0, 0.5, 0);                 // stands on the ground
+const rock = new THREE.DodecahedronGeometry(1, 0);
+{ const p = rock.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.85 + 0.25 * Math.sin(x * 5 + y * 3 + z * 7); p.setXYZ(i, x * k, y * k * 0.85, z * k); } }
+const splinter = new THREE.OctahedronGeometry(1, 0);
+const rod = new THREE.CylinderGeometry(1, 1, 1, 5, 1);                                      // a piece of lightning, a crack, a ray
+const pillar = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); pillar.translate(0, 0.5, 0);
+const band = new THREE.RingGeometry(0.86, 1, 48); band.rotateX(-Math.PI / 2);
+const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.42 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ShapeGeometry(s); })();
+const ICE = [0xa6dcff, 0xe4f6ff, 0x6db6ee], STONE = [0x8a7a66, 0x6e6152, 0xa39480], EARTH = [0x6b4d30, 0x84643f, 0x574029], GOLD = [0xffd24a, 0xffb21a, 0xfff0a8], STORM = [0xf4ecff, 0x9a5cff];
+const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), Q = new THREE.Quaternion(), C = new THREE.Color(), X = new THREE.Vector3(), Z = new THREE.Vector3(), B = new THREE.Matrix4();
+const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.random() * l.length | 0];
+const popUp = (u) => (u < 1 ? 1 - Math.pow(1 - u, 3) : 1);
+
+class Blasts {
+  constructor(scene, fx, rune) {
+    this.motes = motesOf(scene); this.fx = fx; this.rune = rune;
+    this.live = [];      // { m, t, life, tick }: a mote and what it does; t < 0 = not begun
+    this.due = [];       // { t, run }: later
+    this.looks = { winter: this.winter, ice: this.avalanche, earth: this.stones, energy: this.thunder, skies: this.skies, holy: this.caldera, berserk: this.berserk, quake: this.quake, poof: this.poof, explosion: this.explosion };
+  }
+  has(look) { return Object.hasOwn(this.looks, look); }
+  draw(look, tiles, groundAt, cx, cz) { this.looks[look].call(this, tiles, groundAt, cx, cz); }
+
+  // ---- what they are made of
+  after(t, run) { if (t > 0) this.due.push({ t, run }); else run(); }
+  /** a mote that lives `life` seconds from `delay` on. tick(m, u, t): u runs from 0 to 1. lit: shaded, for solid things */
+  mote(geo, color, { op = 1, life = 1, delay = 0, adds = false, lit = false, order = 0 } = {}, tick) {
+    const m = this.motes.set(geo, { lit, order }).add({ adds: adds ? 1 : 0, toned: lit ? 1 : 0 });
+    m.material.color.set(color); if (lit) m.material.color.multiplyScalar(this.light()); m.material.opacity = op; m.visible = false;
+    this.live.push({ m, t: -delay, life, tick, op });
+    return m;
+  }
+  /** how light it is outside: what doesn't shine by itself is darker at night and in caves */
+  light() { return this.fx.daylight ? this.fx.daylight() : 1; }
+  /** right in front of your eyes: a bolt there would cross the whole screen */
+  close(t) { const c = this.fx.camera; return !!c && Math.hypot(t.x - c.position.x, t.z - c.position.z) < 1.8; }
+  /** a soft low cloud that spreads over the ground: dust, snow, smoke */
+  low(x, y, z, color, { size = 0.34, life = 0.75, op = 0.34, out = null, delay = 0, grow = 0.75 } = {}) {
+    C.set(color).multiplyScalar(this.light()); const c = C.getHex(), vel = out || [rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)];
+    this.after(delay, () => this.fx.sprite({ x, y: y + size * 0.32, z }, 'smoke', { size, color: c, life: life * rnd(0.8, 1.2), grow, op, vel: [vel[0], 0.12, vel[2]], spin: rnd(-0.6, 0.6) }));
+  }
+  /** a jagged line of lightning from a to b that flickers and is gone. bend: how far it strays */
+  bolt(a, b, { w = 0.022, life = 0.2, delay = 0, bend = 0.16, parts = 0, cols = STORM } = {}) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = parts || Math.max(3, Math.min(9, Math.round(len / 0.45)));
+    let p = a; const seed = Math.random() * 9;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, j = i < n ? bend * Math.min(1, len) : 0, q = [a[0] + (b[0] - a[0]) * u + rnd(-j, j), a[1] + (b[1] - a[1]) * u + rnd(-j, j) * 0.6, a[2] + (b[2] - a[2]) * u + rnd(-j, j)];
+      for (const [k, color, adds, op] of [[2.7, cols[1], false, 0.4], [1, cols[0], false, 1]]) {
+        const m = this.mote(rod, color, { op, life, delay, adds, order: k > 1 ? 6 : 7 }, (m, u, t) => { m.material.opacity = op * (Math.sin(t * 95 + seed) > -0.55 ? 1 : 0.25) * (1 - u * u); });
+        this.span(m, p, q, w * k * (1 - 0.3 * u));
+      }
+      p = q;
+    }
+  }
+  /** lays a rod from p to q. flat: pressed against the ground */
+  span(m, p, q, w, flat = false) {
+    D.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); const len = D.length() || 0.001;
+    m.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); m.scale.set(w, len * 1.04, flat ? 0.012 : w); D.divideScalar(len);
+    if (flat) { X.crossVectors(D, UP).normalize(); m.rotation.setFromRotationMatrix(B.makeBasis(X, D, Z.crossVectors(X, D))); } else m.rotation.setFromQuaternion(Q.setFromUnitVectors(UP, D));
+  }
+  /** a chip thrown up from a spot, that falls and tumbles */
+  chip(x, y, z, geo, color, { size = 0.04, speed = 1.5, up = 1.8, life = 0.7, delay = 0, long = 1 } = {}) {
+    const a = Math.random() * TAU, s = speed * rnd(0.5, 1.2), vy = up * rnd(0.6, 1.2), rx = rnd(4, 11), ry = rnd(3, 9), k = size * rnd(0.7, 1.4);
+    this.mote(geo, color, { life, delay, lit: true }, (m, u, t) => {
+      m.position.set(x + Math.sin(a) * s * t, Math.max(y + k * 0.5, y + 0.05 + vy * t - 4.6 * t * t), z + Math.cos(a) * s * t); m.rotation.set(rx * t, ry * t, 0);
+      const f = k * (u > 0.75 ? (1 - u) * 4 : 1); m.scale.set(f, f * long, f);
+    });
+  }
+  /** something heavy that comes down on a tile. land(x, y, z): when it hits */
+  fall(x, y, z, geo, color, { size = 0.2, from = 2.6, secs = 0.2, stay = 0.5, delay = 0, bounce = 0.12 }, land) {
+    const lx = rnd(-0.5, 0.5), lz = rnd(-0.5, 0.5), turn = rnd(3, 8), tilt = Math.random() * 6; let down = false;
+    this.mote(geo, color, { life: secs + stay, delay, lit: true }, (m, u, t) => {
+      const f = Math.min(1, t / secs), s = t - secs, end = Math.min(1, (stay - s) / 0.22);
+      const hop = s > 0 && s < 0.26 ? Math.sin(s / 0.26 * Math.PI) * bounce : 0;
+      m.position.set(x + lx * (1 - f), y + size * 0.55 + from * (1 - f * f) + hop, z + lz * (1 - f)); m.rotation.set(tilt + turn * Math.min(t, secs + 0.26), tilt, turn * 0.4 * f);
+      m.scale.setScalar(size * Math.max(0.01, end));
+      if (!down && f >= 1) { down = true; land(x, y, z); }
+    });
+  }
+  ringOut(x, y, z, R, color, { life = 0.5, op = 0.8, delay = 0, adds = false } = {}) {
+    const m = this.mote(band, color, { life, delay, adds, op }, (m, u) => { const r = R * (0.15 + 0.85 * popUp(u)); m.scale.set(r, 1, r); m.material.opacity = op * (1 - u); });
+    m.position.set(x, y + 0.04, z);
+  }
+
+  // ---- the blasts. tiles: { x, z, ring }, ring = how many tiles from the middle
+  /** Eternal Winter: ice breaks out of the ground, lower near you and higher farther out */
+  winter(tiles, groundAt, cx, cz) {
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045, tall = Math.min(0.85, 0.2 + t.ring * 0.17), away = Math.atan2(t.x - cx, t.z - cz);
+      for (let i = 0; i < 3; i++) {
+        const x = t.x + rnd(-0.36, 0.36), z = t.z + rnd(-0.36, 0.36), h = tall * rnd(0.6, 1.25), w = h * rnd(0.17, 0.26), lean = rnd(0.1, 0.45), stay = rnd(0.95, 1.25);
+        const m = this.mote(spike, ICE[i], { op: 0.94, life: stay + 0.25, delay: delay + i * 0.03, lit: true }, (m, u, s) => {
+          const g = s < 0.14 ? popUp(s / 0.14) * 1.08 : s < 0.2 ? 1.08 - (s - 0.14) * 1.33 : s < stay ? 1 : Math.max(0.01, 1 - (s - stay) / 0.25); m.scale.set(w * Math.min(1, g + 0.2), h * g, w * Math.min(1, g + 0.2));
+        });
+        m.position.set(x, y - 0.02, z); m.rotation.set(Math.cos(away) * lean, rnd(0, 3), -Math.sin(away) * lean);
+      }
+      if (Math.random() < 0.55) this.low(t.x, y, t.z, 0xe8f6ff, { delay: delay + 0.05, op: 0.26, size: 0.4 });
+      if (Math.random() < 0.7) this.chip(t.x, y, t.z, splinter, 0xf2fbff, { delay: delay + 0.08, size: 0.022, up: 2.2, speed: 0.8, life: 0.8 });
+      this.rune.scorch(t.x, y, t.z, 0.6 + Math.random() * 0.15, 0xc4e9ff, delay);
+    }
+    this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xaee4ff, 0.8);
+  }
+  /** Avalanche: lumps of ice and snow come down */
+  avalanche(tiles, groundAt, cx, cz) {
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045 + rnd(0, 0.06), x = t.x + rnd(-0.18, 0.18), z = t.z + rnd(-0.18, 0.18), size = rnd(0.13, 0.27);
+      this.fall(x, y, z, rock, pick(ICE), { size, delay, secs: 0.17, stay: rnd(0.4, 0.75), bounce: 0.05 }, (x, y, z) => {
+        for (let i = 0; i < 3; i++) this.chip(x, y, z, splinter, pick(ICE), { size: 0.045, long: 2.2, speed: 1.6, life: 0.6 });
+        this.low(x, y, z, 0xf4fbff, { op: 0.75, size: 0.48, life: 0.65 });
+      });
+      this.rune.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0xd6f0ff, delay + 0.17);
+    }
+    this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xbdf0ff, 0.6);
+  }
+  /** Stone Shower */
+  stones(tiles, groundAt, cx, cz) {
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045 + rnd(0, 0.07);
+      this.fall(t.x + rnd(-0.18, 0.18), y, t.z + rnd(-0.18, 0.18), rock, pick(STONE), { size: rnd(0.13, 0.29), delay, secs: 0.17, stay: rnd(0.6, 1), bounce: rnd(0.08, 0.2) }, (x, y, z) => {
+        for (let i = 0; i < 2; i++) this.chip(x, y, z, rock, pick(STONE), { size: 0.045, speed: 1.4 });
+        this.low(x, y, z, 0xa08a66, { op: 0.65, size: 0.45 });
+      });
+      if (Math.random() < 0.6) this.fall(t.x + rnd(-0.4, 0.4), y, t.z + rnd(-0.4, 0.4), rock, pick(STONE), { size: rnd(0.06, 0.1), delay: delay + 0.08, secs: 0.16, stay: 0.6, bounce: 0.2 }, () => {});
+      this.rune.scorch(t.x, y, t.z, 0.45 + Math.random() * 0.15, 0x3a2a14, delay + 0.17);
+    }
+  }
+  /** where lightning goes into the ground */
+  struck(x, y, z, delay) {
+    this.after(delay, () => {
+      this.fx.sprite({ x, y: y + 0.1, z }, 'glow', { size: 0.5, color: 0xa66bff, life: 0.22, grow: 1.4, op: 0.9 }); this.fx.sprite({ x, y: y + 0.08, z }, 'glow', { size: 0.2, color: 0xffffff, life: 0.14, grow: 0.8, op: 1 });
+      for (let i = 0; i < 4; i++) { const a = Math.random() * TAU, d = rnd(0.25, 0.6); this.bolt([x, y + 0.04, z], [x + Math.sin(a) * d, y + 0.05, z + Math.cos(a) * d], { w: 0.011, parts: 3, bend: 0.12, life: 0.16 }); }
+    });
+    this.rune.scorch(x, y, z, 0.32, 0x140c1c, delay);
+  }
+  /** Thunderstorm, Energy Arrow and the energy runes: lightning strikes the ground and runs over it */
+  thunder(tiles, groundAt, cx, cz) {
+    const big = tiles.length > 20, high = big ? 4.6 : 2.2, order = tiles.filter((t) => !this.close(t)).sort(() => Math.random() - 0.5), n = Math.min(16, order.length, Math.ceil(tiles.length * (big ? 0.45 : 0.6)));
+    for (let i = 0; i < n; i++) {
+      const t = order[i], y = groundAt(t.x, t.z), delay = i ? t.ring * 0.045 + rnd(0, big ? 0.45 : 0.2) : 0;
+      this.bolt([t.x + rnd(-0.7, 0.7), y + high, t.z + rnd(-0.7, 0.7)], [t.x, y + 0.02, t.z], { w: big ? 0.03 : 0.022, life: 0.24, delay, bend: 0.22 }); this.struck(t.x, y, t.z, delay);
+    }
+    for (const t of tiles) {   // it creeps from tile to tile, ankle high
+      if (Math.random() < 0.35) continue;
+      const o = tiles.find((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z) < 1.5 && Math.random() < 0.4); if (!o) continue;
+      this.bolt([t.x, groundAt(t.x, t.z) + 0.08, t.z], [o.x, groundAt(o.x, o.z) + 0.08, o.z], { w: 0.014, delay: t.ring * 0.045 + rnd(0, 0.5), life: 0.18, bend: 0.2 });
+    }
+    this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xdcc2ff, Math.min(1.4, 0.4 + tiles.length / 30));
+  }
+  /** Rage of the Skies: a dark cloud over your head full of lightning (v0.7.368, CM: wide, tall, with arcs all through it), that strikes all round you */
+  skies(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz))), puffs = [], S = Math.sqrt(this.light());
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.39996, r = R * Math.sqrt((i + 0.5) / 46), p = { x: cx + Math.sin(a) * r, y: g + rnd(2.9, 3.7), z: cz + Math.cos(a) * r }, delay = r * 0.03;
+      puffs.push({ ...p, at: delay });
+      this.after(delay, () => this.fx.sprite(p, 'smoke', { size: rnd(1.1, 1.7), color: C.set(pick([0x4a3f74, 0x5d4c94, 0x352d56])).multiplyScalar(S).getHex(), life: rnd(1.25, 1.5), grow: 0.3, op: 0.6, vel: [0, 0.08, 0], spin: rnd(-0.4, 0.4) }));
+    }
+    for (let i = 0; i < 26; i++) {   // arcs in the cloud
+      const p = pick(puffs), q = puffs.find((o) => o !== p && Math.hypot(o.x - p.x, o.z - p.z) < 2.2 && Math.random() < 0.3); if (!q) continue;
+      this.bolt([p.x, p.y - 0.25, p.z], [q.x, q.y - 0.25, q.z], { w: 0.018, life: 0.16, delay: p.at + rnd(0.05, 1.05), bend: 0.2 });
+    }
+    const far = tiles.filter((t) => t.ring > 1 && !this.close(t)).sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(18, far.length); i++) {
+      const t = far[i], y = groundAt(t.x, t.z), delay = 0.05 + t.ring * 0.045 + rnd(0, 0.65);
+      this.bolt([t.x + rnd(-0.6, 0.6), g + 3.1, t.z + rnd(-0.6, 0.6)], [t.x, y + 0.02, t.z], { w: 0.026, life: 0.24, delay, bend: 0.24 }); this.struck(t.x, y, t.z, delay);
+    }
+    for (let k = 0; k < 5; k++) this.after(k * 0.2, () => this.rune.lightFlash(cx, g, cz, k % 2 ? 0xffffff : 0xdcc2ff, 0.4 + Math.random() * 0.5));
+  }
+  /** Divine Caldera: light breaks out of the ground */
+  caldera(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(0.6, ...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz)));
+    this.ringOut(cx, g, cz, R + 0.4, 0xffc02a, { life: 0.75, op: 0.95 }); this.ringOut(cx, g, cz, R * 0.72, 0xfff0a8, { life: 0.6, op: 0.85, delay: 0.08 });
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.05, h = Math.min(1.7, 0.45 + t.ring * 0.42), x = t.x + rnd(-0.12, 0.12), z = t.z + rnd(-0.12, 0.12);
+      for (const [w, color, op] of [[0.2, 0xffc93a, 0.34], [0.09, 0xfffbe0, 0.6]]) {
+        const m = this.mote(pillar, color, { op, life: 0.95, delay, order: 5 }, (m, u) => { const f = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85; m.scale.set(w * (0.3 + 0.7 * f), h * popUp(u * 5), w * (0.3 + 0.7 * f)); m.material.opacity = op * f; });
+        m.position.set(x, y, z);
+      }
+      for (let i = 0; i < 2; i++) this.after(delay + rnd(0, 0.35), () => this.fx.spark({ x: t.x + rnd(-0.4, 0.4), y: y + 0.05, z: t.z + rnd(-0.4, 0.4) }, pick(GOLD), { size: 0.02, vel: [0, rnd(0.7, 1.5), 0], life: rnd(0.45, 0.8), dark: true, op: 1 }));
+      this.rune.scorch(t.x, y, t.z, 0.6, 0xffe27a, delay);
+    }
+    this.rune.lightFlash(cx, g, cz, 0xffd76a, 1.1);
+  }
+  /** Berserk: your weapon goes all the way round */
+  berserk(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(1, ...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz)));
+    this.fx.steel({ x: cx, y: g + 0.74, z: cz }, 0, R + 0.1, { turns: 1.5, arc: 3.3, life: 0.42 }); this.fx.steel({ x: cx, y: g + 0.5, z: cz }, 2.6, R - 0.2, { turns: 1.5, arc: 2.6, life: 0.42, delay: 0.05 });
+    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, d = R * rnd(0.75, 1), x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; this.low(x, groundAt(x, z), z, 0xb39c74, { delay: i / 18 * 0.25, size: 0.36, op: 0.5, life: 0.5, out: [Math.sin(a) * 1.2 + Math.cos(a), 0, Math.cos(a) * 1.2 - Math.sin(a)] }); }
+  }
+  /** Groundshaker: the ground cracks open round you, slabs jump and dust rolls out */
+  quake(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), R = Math.max(1, ...tiles.map((t) => Math.hypot(t.x - cx, t.z - cz))) + 0.3, n = 9, turn = Math.random();
+    for (let i = 0; i < n; i++) {
+      let a = (i + turn) / n * TAU, d = 0.3, p = null; const steps = 7;
+      for (let k = 0; k <= steps; k++) {
+        const x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, q = [x, groundAt(x, z) + 0.012, z];
+        if (p) {
+          const w = 0.075 * (1 - k / (steps + 2)), delay = k * 0.028;
+          for (const [m0, color, wide] of [[0, 0x7d5c3a, 2.1], [1, 0x140c06, 1]]) {
+            const m = this.mote(rod, color, { life: 3.2, delay, op: 1, lit: !m0, order: 0 }, (m, u) => { m.material.opacity = u > 0.7 ? (1 - u) / 0.3 : 1; });
+            this.span(m, p, q, w * wide, true); m.position.y += m0 ? 0.012 : 0.004;
+          }
+          if (Math.random() < 0.55) this.slab((p[0] + q[0]) / 2, q[1], (p[2] + q[2]) / 2, a, delay);
+          if (k === 4 && i % 2) { const b = a + 0.6, x2 = x + Math.sin(b) * 0.55, z2 = z + Math.cos(b) * 0.55, m = this.mote(rod, 0x140c06, { life: 3.2, delay: delay + 0.03 }, (m, u) => { m.material.opacity = u > 0.7 ? (1 - u) / 0.3 : 1; }); this.span(m, q, [x2, groundAt(x2, z2) + 0.012, z2], w * 0.7, true); m.position.y += 0.012; }
+        }
+        p = q; d += (R - 0.3) / steps; a += rnd(-0.24, 0.24);
+      }
+    }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, x = cx + Math.sin(a) * 0.7, z = cz + Math.cos(a) * 0.7, s = R * 1.25; this.low(x, groundAt(x, z), z, 0xa88a60, { size: 0.42, op: 0.7, life: 0.8, grow: 0.9, out: [Math.sin(a) * s, 0, Math.cos(a) * s] }); }
+    for (const t of tiles) if (Math.random() < 0.8) this.chip(t.x, groundAt(t.x, t.z), t.z, rock, pick(EARTH), { size: 0.05, up: 2, speed: 0.5, delay: t.ring * 0.05 });
+  }
+  slab(x, y, z, a, delay) {
+    const s = rnd(0.1, 0.2), up = rnd(0.12, 0.3), tilt = rnd(0.25, 0.7), side = Math.random() < 0.5 ? 1 : -1; x += Math.cos(a) * 0.13 * side; z -= Math.sin(a) * 0.13 * side;
+    this.mote(rock, pick(EARTH), { life: 2.6, delay, lit: true }, (m, u, t) => {
+      const hop = t < 0.3 ? Math.sin(t / 0.3 * Math.PI) * up : 0, k = u > 0.85 ? (1 - u) / 0.15 : 1; m.position.set(x, y + hop + s * 0.1 * k, z); m.scale.set(s * k, s * 0.42 * k, s * 0.8 * k); m.rotation.set(tilt * Math.min(1, t / 0.3), a, tilt * 0.5 * side);
+    });
+  }
+  /** Explosion: a bang of fire that throws up earth, and smoke that rolls over the ground (it hung at eye height for 4 seconds) */
+  explosion(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz);
+    this.fx.sprite({ x: cx, y: g + 0.35, z: cz }, 'glow', { size: 1.5, color: 0xff8a2a, life: 0.3, grow: 2.5, op: 1 }); this.fx.sprite({ x: cx, y: g + 0.35, z: cz }, 'glow', { size: 0.8, color: 0xfff4d0, life: 0.18, grow: 2, op: 1 });
+    this.ringOut(cx, g, cz, 2, 0xffc46a, { life: 0.3, op: 0.7 });
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
+      this.fx.flames(t.x, t.z, { y, radius: 0.4, count: t.ring ? 14 : 20, height: 2, delay, embers: 5, smoke: false });
+      for (let i = 0; i < 4; i++) this.chip(t.x, y, t.z, rock, pick(EARTH), { size: 0.05, up: 3, speed: 1.3, delay });
+      for (let k = 0; k < 3; k++) this.low(t.x + rnd(-0.25, 0.25), y, t.z + rnd(-0.25, 0.25), [0x3a3532, 0x565049, 0x746c64][k], { delay: delay + 0.15 + k * 0.1, size: 0.5, life: 0.95, op: 0.75 });
+      this.rune.scorch(t.x, y, t.z, 0.6 + Math.random() * 0.15, 0x140c08, delay);
+    }
+    this.rune.lightFlash(cx, g, cz, 0xffc23a, 1.5);
+  }
+  /** Polymorph: a puff of colored smoke with stars and feathers */
+  poof(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz);
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.05;
+      for (let i = 0; i < 2; i++) this.low(t.x + rnd(-0.25, 0.25), y + rnd(0, 0.18), t.z + rnd(-0.25, 0.25), pick([0xff9ad8, 0xc79aff, 0x9affc8, 0xfff0a0]), { delay, size: 0.62, op: 0.9, life: 0.75, grow: 0.8 });
+      for (let i = 0; i < 2; i++) this.float(star, pick([0xffe14a, 0xffffff, 0xff8ad0]), t.x + rnd(-0.4, 0.4), y, t.z + rnd(-0.4, 0.4), { size: 0.085, up: 1.7, delay, life: 0.85, spin: 6 });
+      this.float(splinter, 0xfffdf4, t.x + rnd(-0.4, 0.4), y, t.z + rnd(-0.4, 0.4), { size: 0.08, flat: true, up: 1.9, delay: delay + 0.05, life: 1.5, spin: 2.5 });
+    }
+    this.ringOut(cx, g, cz, 1.7, 0xff9ad8, { life: 0.4, op: 0.8 }); this.rune.lightFlash(cx, g, cz, 0xffa8e0, 0.8);
+  }
+  /** goes up, slows, and sways down again */
+  float(geo, color, x, y, z, { size, up, delay, life, spin, flat = false }) {
+    const ph = Math.random() * 6, sway = flat ? 0.18 : 0.05;
+    this.mote(geo, color, { life, delay }, (m, u, t) => {
+      m.position.set(x + Math.sin(ph + t * 5) * sway, y + 0.1 + up * t * Math.exp(-t * (flat ? 1.6 : 1)) , z + Math.cos(ph + t * 4) * sway);
+      m.rotation.set(flat ? 1.2 + Math.sin(ph + t * 5) * 0.5 : 0, ph + t * spin, ph + t * spin * 0.6); const k = size * Math.min(1, t * 9, (1 - u) * 4); m.scale.set(flat ? k * 0.5 : k, flat ? k * 1.7 : k, flat ? k * 0.12 : k);
+    });
+  }
+
+  clear() { for (const p of this.live) p.m.removeFromParent(); this.live = []; this.due = []; }
+  update(dt) {
+    for (let i = this.due.length - 1; i >= 0; i--) { const d = this.due[i]; d.t -= dt; if (d.t <= 0) { this.due.splice(i, 1); d.run(); } }
+    for (let i = this.live.length - 1; i >= 0; i--) {
+      const p = this.live[i]; p.t += dt; if (p.t < 0) continue;
+      if (p.t >= p.life) { p.m.removeFromParent(); const last = this.live.pop(); if (last !== p) this.live[i] = last; continue; }
+      p.m.visible = true; if (p.tick) p.tick(p.m, p.t / p.life, p.t);
+    }
+  }
+}
+
+return { get Blasts() { return Blasts; } };
+})();
+
 // ===== app/view/runefx.js
 __M["app/view/runefx.js"] = (() => {
 
@@ -41589,6 +41891,7 @@ __M["app/view/runefx.js"] = (() => {
 
 
 const { motesOf } = __M["app/view/motes.js"];   // L93: puffs and scorch marks are drawn together
+const { Blasts } = __M["app/view/blasts.js"];   // F83
 const ball = new THREE.IcosahedronGeometry(1, 2);
 const disc = new THREE.CircleGeometry(1, 28); disc.rotateX(-Math.PI / 2);
 let SMOKE = null;
@@ -41632,19 +41935,6 @@ function arcShape(geo, a, b, bow, w, jit) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.computeBoundingSphere();
 }
-
-const BLAST_COLORS = {
-  fire:     [0xfffbe0, 0xffd23a, 0xff6a14],
-  physical: [0xffffff, 0xffe08a, 0xff8a2a],
-  ice:      [0xffffff, 0xbdf0ff, 0x4aa8ff],
-  earth:    [0xf2ffb0, 0x9ad13a, 0x6b4a2a],
-  energy:   [0xffffff, 0xdcc2ff, 0x8a4cff],
-  skies:    [0xffffff, 0xdcc2ff, 0x8a4cff],   // v0.7.368: Rage of the Skies (energy, taller, with arcs)
-  death:    [0xe8d0ff, 0x6a2a8a, 0x1a0820],
-  holy:     [0xffffff, 0xfff4b0, 0xffd04a],
-  heal:     [0xffffff, 0xaef6ff, 0x3fc2ff],
-  explosion:[0xfffbe0, 0xffc23a, 0xff5a14],
-};
 
 function scorchTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -41702,7 +41992,7 @@ class RuneFx {
     this.blobs = [];      // flame puffs
     this.marks = [];      // scorch marks
     this.fields = [];     // magic fields: { x, z, y, kind, left, meshes }
-    this.storms = [];     // v0.7.368: electricity arcing through a Rage of the Skies cloud
+    this.looks = null;    // F83: the drawn blasts (blasts.js)
     this.scorchTex = scorchTexture();
     const motes = motesOf(scene);
     this.balls = motes.set(ball); this.scorches = motes.set(disc, { pictures: [this.scorchTex], mark: true });
@@ -41730,12 +42020,6 @@ class RuneFx {
     }
   }
 
-  smoke(x, y, z, delay, dark = 0x3a3330, life = 1.3, size = 0.35, op = 0.45) {
-    const m = this._ball(dark, op, false);
-    m.position.set(x, y + 0.5, z); m.scale.setScalar(0.001); m.visible = false;
-    this.blobs.push({ m, delay, t: 0, life, size: size + Math.random() * 0.2, op, rise: life > 2 ? 0.45 : 1.1, smoke: true, drift: life > 2 ? [(Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25] : null });
-  }
-
   scorch(x, y, z, r, color = 0x1a120c, delay = 0) {
     const m = this.scorches.add({ adds: 0 }); m.material.color.set(color); m.material.opacity = 0;
     m.position.set(x, y + 0.012, z); m.scale.setScalar(r); m.rotation.y = Math.random() * 6;
@@ -41748,13 +42032,13 @@ class RuneFx {
   }
 
   // a whole blast: tiles are world points; ring = how many tiles from the centre (for the pop-out wave)
-  // element 'explosion' = the Explosion rune: a real bang that leaves smoke hanging.
-  // fire: flames shoot up out of the ground. death / physical: black dark matter.
+  // element: a look of its own (blasts.js), or fire: flames shoot up out of the ground. death / physical: black dark matter.
   blast(tiles, element, groundAt) {
-    const cols = BLAST_COLORS[element] || BLAST_COLORS.fire;
     let cx = 0, cz = 0;
     for (const t of tiles) { cx += t.x; cz += t.z; }
     cx /= tiles.length; cz /= tiles.length;
+    if (!this.looks) this.looks = new Blasts(this.scene, this.fx, this);
+    if (this.looks.has(element)) { this.looks.draw(element, tiles, groundAt, cx, cz); return; }   // F83
     if (element === 'poisoncloud') {
       for (const t of tiles) {
         const y = groundAt(t.x, t.z), delay = t.ring * 0.05;
@@ -41768,126 +42052,24 @@ class RuneFx {
       }
       return;
     }
-    if ((element === 'fire' || element === 'death' || element === 'physical') && this.fx) {
-      for (const t of tiles) {
-        const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
-        if (element === 'fire') {
-          const big = tiles.length > 20;     // keep the great fireball's particle count sane
-          this.fx.flames(t.x, t.z, { y, radius: 0.42, count: t.ring === 0 ? 14 : big ? 7 : 11, height: 1.2 + Math.random() * 0.5, delay, embers: big ? 1 : 3 });
-          if (Math.random() < 0.5) this.smoke(t.x, y + 0.6, t.z, delay + 0.35, 0x3a3330, 1.6, 0.3, 0.35);
-          this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x140c08, delay);
-        } else {
-          setTimeout(() => {
-            this.fx.darkPuff({ x: t.x, y: y + 0.35, z: t.z }, t.ring === 0 ? 16 : 10, 0.8);
-            this.fx.darkPuff({ x: t.x, y: y + 0.9, z: t.z }, 5, 0.5);
-          }, delay * 1000);
-          this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x12061c, delay);
-        }
-      }
-      if (element === 'fire') this.lightFlash(cx, groundAt(cx, cz), cz, 0xff8a2a, Math.min(2, 0.5 + tiles.length / 20));
-      else this.lightFlash(cx, groundAt(cx, cz), cz, 0x5a1a9a, 0.4);
-      return;
-    }
-    if (element === 'skies') { this._skies(tiles, cols, groundAt, cx, cz); return; }
-    const boom = element === 'explosion';
-    for (const t of tiles) {
-      const y = groundAt(t.x, t.z);
-      const delay = t.ring * 0.045;
-      this.puff(t.x, y, t.z, cols, delay, t.ring === 0 ? 0.62 : 0.5);
-      // fill the gap toward the centre so the arms look like one rolling flame
-      if (t.ring > 0) {
-        const bx = t.x + (cx - t.x) / Math.max(1, t.ring) * 0.5, bz = t.z + (cz - t.z) / Math.max(1, t.ring) * 0.5;
-        this.puff(bx, groundAt(bx, bz), bz, cols, delay - 0.02, 0.4, 0.45);
-      }
-      if (boom) {
-        // a big bang: an extra white-hot pop, then thick smoke that hangs around for a few seconds
-        this.puff(t.x, y, t.z, [0xffffff, 0xfff0b0, 0xffb03a], delay - 0.01, t.ring === 0 ? 0.85 : 0.62, 0.35);
-        for (let k = 0; k < 3; k++) this.smoke(t.x + (Math.random() - 0.5) * 0.5, y + k * 0.25, t.z + (Math.random() - 0.5) * 0.5, delay + 0.2 + k * 0.15, [0x2a2624, 0x4a4542, 0x6a6460][k], 3.2 + Math.random(), 0.45, 0.55);
-      } else if (Math.random() < 0.6) this.smoke(t.x, y, t.z, delay + 0.25, element === 'ice' ? 0xcfe8ff : element === 'earth' ? 0x6b5a40 : 0x3a3330);
-      this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, element === 'ice' ? 0x9fd6ff : element === 'earth' ? 0x3a2a14 : 0x140c08, delay);
-    }
-    this.lightFlash(cx, groundAt(cx, cz), cz, cols[1], Math.min(2.5, (boom ? 1.2 : 0.5) + tiles.length / 20));
-  }
-
-  // v0.7.368 (CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs
-  // of electricity throughout the cloud"): each tile pops a stack of energy puffs (two high, three near the middle), and
-  // while the cloud is up, jagged white-and-purple arcs keep jumping between nearby puffs and down to the ground.
-  _skies(tiles, cols, groundAt, cx, cz) {
-    const pts = [];
-    let maxRing = 0;
+    const dark = element === 'death' || element === 'physical';
     for (const t of tiles) {
       const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
-      maxRing = Math.max(maxRing, t.ring);
-      const tiers = t.ring <= 2 ? 3 : 2;
-      for (let k = 0; k < tiers; k++) {
-        const ox = (Math.random() - 0.5) * 0.3, oz = (Math.random() - 0.5) * 0.3;
-        this.puff(t.x + ox, y + k * 0.55, t.z + oz, cols, delay + k * 0.03, (t.ring === 0 ? 0.66 : 0.54) - k * 0.04, 0.75 + k * 0.05);
-        pts.push({ x: t.x + ox, y: y + 0.3 + k * 0.55, z: t.z + oz, g: y, at: delay + k * 0.03 + 0.06 });
-      }
-      if (Math.random() < 0.5) this.smoke(t.x, y + 0.6, t.z, delay + 0.3, 0x2a2440, 1.4, 0.35, 0.35);
-      this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x140c1c, delay);
-    }
-    const lineMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true });
-    const arcs = [], meshes = [], n = Math.min(26, 8 + (tiles.length / 5 | 0));
-    for (let i = 0; i < n; i++) {
-      const halo = new THREE.Mesh(new THREE.BufferGeometry(), lineMat(cols[2], 0.7)), core = new THREE.Mesh(new THREE.BufferGeometry(), lineMat(0xffffff, 1));
-      for (const m of [halo, core]) { m.frustumCulled = false; m.visible = false; m.raycast = () => {}; this.scene.add(m); meshes.push(m); }
-      halo.renderOrder = 6; core.renderOrder = 7;
-      arcs.push({ halo, core, next: Math.random() * 0.06, on: false });
-    }
-    this.storms.push({ pts, arcs, meshes, t: 0, life: maxRing * 0.045 + 0.95, flashT: 0, cx, cz, y: groundAt(cx, cz), col: cols[1] });
-    this.lightFlash(cx, groundAt(cx, cz), cz, cols[1], Math.min(2.5, 0.6 + tiles.length / 20));
-  }
-
-  // one arc's purple glow: the core's jagged ribbons, each quad widened round its own centre line
-  _haloOf(core, halo, wide) {
-    const c = core.geometry.attributes.position.array, h = new Float32Array(c.length);
-    for (let i = 0; i < c.length; i += 18) {
-      const cx = (c[i] + c[i + 3]) / 2, cy = (c[i + 1] + c[i + 4]) / 2, cz = (c[i + 2] + c[i + 5]) / 2;
-      const sx = (c[i + 6] + c[i + 9]) / 2 - cx, sy = (c[i + 7] + c[i + 10]) / 2 - cy, sz = (c[i + 8] + c[i + 11]) / 2 - cz;
-      for (let v = 0; v < 6; v++) {
-        const ix = i + v * 3, e = v === 2 || v === 4 || v === 5 ? 1 : 0, mx = cx + sx * e, my = cy + sy * e, mz = cz + sz * e;
-        h[ix] = mx + (c[ix] - mx) * wide; h[ix + 1] = my + (c[ix + 1] - my) * wide; h[ix + 2] = mz + (c[ix + 2] - mz) * wide;
+      if (!dark) {
+        const big = tiles.length > 20;     // keep the great fireball's particle count sane
+        this.fx.flames(t.x, t.z, { y, radius: 0.42, count: t.ring === 0 ? 14 : big ? 7 : 11, height: 1.2 + Math.random() * 0.5, delay, embers: big ? 1 : 3, smoke: false });
+        if (Math.random() < 0.5) this.looks.low(t.x, y, t.z, 0x4a423c, { delay: delay + 0.35, life: 0.7, op: 0.3 });   // F83: low, and sooner gone
+        this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x140c08, delay);
+      } else {
+        this.looks.after(delay, () => {
+          this.fx.darkPuff({ x: t.x, y: y + 0.35, z: t.z }, t.ring === 0 ? 16 : 10, 0.8);
+          this.fx.darkPuff({ x: t.x, y: y + 0.9, z: t.z }, 5, 0.5);
+        });
+        this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x12061c, delay);
       }
     }
-    halo.geometry.setAttribute('position', new THREE.BufferAttribute(h, 3)); halo.geometry.computeBoundingSphere();
-  }
-
-  _updateStorms(dt) {
-    for (let i = this.storms.length - 1; i >= 0; i--) {
-      const s = this.storms[i];
-      s.t += dt;
-      const fade = Math.max(0, Math.min(1, (s.life - s.t) / 0.3));
-      const live = s.pts.filter((p) => p.at <= s.t);
-      for (const q of s.arcs) {
-        q.next -= dt;
-        if (q.next <= 0) {
-          q.next = 0.04 + Math.random() * 0.07; q.on = live.length > 1 && Math.random() < 0.8;
-          if (q.on) {
-            const a = live[Math.random() * live.length | 0];
-            let e = null, bow, w = 0.014;
-            if (Math.random() < 0.22) { e = [a.x + (Math.random() - 0.5) * 0.5, a.g + 0.03, a.z + (Math.random() - 0.5) * 0.5]; bow = 0.05; w = 0.014; }   // a bolt down to the ground
-            else {
-              for (let k = 0; k < 8 && !e; k++) {   // a nearby puff, 0.6 to 2.4 m away, so the arcs run all through the cloud
-                const b = live[Math.random() * live.length | 0], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-                if (b !== a && d > 0.6 && d < 2.4) e = [b.x, b.y, b.z];
-              }
-              if (!e) { const an = Math.random() * 6.283; e = [a.x + Math.cos(an) * 1.2, a.y + (Math.random() - 0.3) * 0.6, a.z + Math.sin(an) * 1.2]; }
-              bow = 0.08 + Math.random() * 0.2;
-            }
-            arcShape(q.core.geometry, [a.x, a.y, a.z], e, bow, w, 0.16);
-            this._haloOf(q.core, q.halo, 3.2);
-          }
-        }
-        q.core.visible = q.halo.visible = q.on && fade > 0.02;
-        q.core.material.opacity = fade; q.halo.material.opacity = 0.7 * fade;
-      }
-      // the cloud flickers with its own lightning
-      s.flashT -= dt;
-      if (s.flashT <= 0 && fade > 0.2) { s.flashT = 0.12 + Math.random() * 0.15; this.lightFlash(s.cx, s.y, s.cz, Math.random() < 0.5 ? 0xffffff : s.col, 0.5 + Math.random() * 0.6); }
-      if (this.fx && Math.random() < 0.5 && live.length) { const p = live[Math.random() * live.length | 0]; this.fx.sprite({ x: p.x, y: p.y, z: p.z }, 'glow', { size: 0.06, color: 0xe0d0ff, vel: [(Math.random() - 0.5) * 1.2, (Math.random() - 0.3) * 0.8, (Math.random() - 0.5) * 1.2], life: 0.3, op: 0.9 }); }
-      if (s.t >= s.life) { for (const m of s.meshes) { this.scene.remove(m); m.material.dispose(); m.geometry.dispose(); } this.storms.splice(i, 1); }
-    }
+    if (!dark) this.lightFlash(cx, groundAt(cx, cz), cz, 0xff8a2a, Math.min(2, 0.5 + tiles.length / 20));
+    else this.lightFlash(cx, groundAt(cx, cz), cz, 0x5a1a9a, 0.4);
   }
 
   // magic field tiles: flickering flames / sparks / bubbles that stay a while
@@ -41964,14 +42146,14 @@ class RuneFx {
     for (const b of this.blobs) b.m.removeFromParent();
     for (const m of this.marks) m.m.removeFromParent();
     for (const f of this.fields) for (const m of f.meshes) this.scene.remove(m);
-    for (const s of this.storms) for (const m of s.meshes) this.scene.remove(m);
-    this.blobs = []; this.marks = []; this.fields = []; this.storms = [];
+    if (this.looks) this.looks.clear();
+    this.blobs = []; this.marks = []; this.fields = [];
   }
 
   update(dt) {
     if (dt <= 0) return;
     FLAME.tick(dt);
-    if (this.storms.length) this._updateStorms(dt);
+    if (this.looks) this.looks.update(dt);
     if (this.flashT > 0) { this.flashT -= dt; this.flash.intensity *= Math.exp(-9 * dt); if (this.flashT <= 0) this.flash.intensity = 0; }
     for (let i = this.blobs.length - 1; i >= 0; i--) {
       const b = this.blobs[i];
@@ -41982,11 +42164,10 @@ class RuneFx {
       if (u >= 1) { b.m.removeFromParent(); this.blobs.splice(i, 1); continue; }
       // pop: overshoot fast, hold, then shrink (bomberman-style squash)
       const grow = u < 0.18 ? 1 - Math.pow(1 - u / 0.18, 3) * 1 : 1;
-      const k = b.smoke ? 0.6 + u * 1.2 : grow * (u < 0.6 ? 1 + 0.08 * Math.sin(u * 40) : 1 - (u - 0.6) / 0.4 * 0.85);
-      b.m.scale.set(b.size * k, b.size * k * (b.smoke ? 1 : 0.92 + 0.15 * u), b.size * k);
-      b.m.position.y += b.rise * dt * (b.smoke ? 1 : 0.4);
-      if (b.drift) { b.m.position.x += b.drift[0] * dt; b.m.position.z += b.drift[1] * dt; }
-      b.m.material.opacity = b.op * (b.smoke ? Math.sin(Math.min(1, u * 1.2) * Math.PI) : u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
+      const k = grow * (u < 0.6 ? 1 + 0.08 * Math.sin(u * 40) : 1 - (u - 0.6) / 0.4 * 0.85);
+      b.m.scale.set(b.size * k, b.size * k * (0.92 + 0.15 * u), b.size * k);
+      b.m.position.y += b.rise * dt * 0.4;
+      b.m.material.opacity = b.op * (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3);
     }
     for (let i = this.marks.length - 1; i >= 0; i--) {
       const m = this.marks[i];
@@ -42094,7 +42275,7 @@ class RuneFx {
 }
 
 
-return { FLAME, BLAST_COLORS: BLAST_COLORS, RuneFx: RuneFx };
+return { FLAME, RuneFx: RuneFx };
 })();
 
 // ===== app/ui/constellation-tree.js
@@ -52568,7 +52749,7 @@ function castSpell(slot) {
   const opts = { element: sp.element, blockArmor: !!sp.blockArmor };
   if (sp.shape === 'wave' || sp.shape === 'beam') {
     const f = ctrl.facing, beam = sp.shape === 'beam';
-    spellFx.wave(chestPos(0.1), f, sp.range, sp.element);
+    spellFx.wave(chestPos(0.1), f, sp.range, sp.look || sp.element);
     if (beam) spellFx.missile(chestPos(1.0), chestPos(1.0).add(new THREE.Vector3(Math.sin(f) * sp.range, 0, Math.cos(f) * sp.range)), sp.element, null, 40);
     for (const c of creatures.list) {
       if (c.dead) continue;
@@ -52915,6 +53096,7 @@ function updateMagic(dt) {
 const runeFx = new RuneFx(scene);
 runeFx.fx = spellFx;                       // fire and dark-matter blasts are drawn with the spell particles
 spellFx.groundAt = (x, z) => groundY(x, z, ctrl.pos.y + 1.5);
+spellFx.camera = camera; spellFx.daylight = () => 1 - 0.68 * Math.max(sky.night || 0, sky.cave || 0);   // F83
 const runes = { sel: 0, cdA: 0, cdH: 0, cdS: 0, disguise: null, disguiseLeft: 0, disguiseName: '' };
 // v0.7.22: runes are items you own (a stack's count = its charges). You buy them from Xodet (New Rook)
 // or loot them, and each needs a level and a magic level (the server's spells.xml).
@@ -53302,7 +53484,7 @@ function runeFlash(rune) {
 function throwStone(rune, to, el, onLand, speed = 16) {
   const st = runeStone(rune.id);
   if (st) st.scale.setScalar(1.3);
-  spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, look: 'rune:' + rune.id, spin: 14, arc: 0.6, trail: true } : {});
+  spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, look: 'rune:' + rune.id, spin: 14, arc: 0.6, trail: true, burst: rune.kind !== 'area' && rune.kind !== 'polymorph', style: rune.id === 'explosion' ? 'fire' : undefined } : {});
 }
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
@@ -53470,7 +53652,7 @@ function useRune() {
     const cx = point.x, cz = point.z;
     throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.kind === 'drunk' ? 'fire' : 'earth', () => {
       sfxOut('utility', {}, { x: cx, z: cz });
-      runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'fire' : 'earth', (x, z) => groundY(x, z, ctrl.pos.y + 1));
+      runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'fire' : 'poof', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       let n = 0;
       for (const c of creatures.list) {
         if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2) || !blastReaches(c, { x: cx, y: groundY(cx, cz, point.y + 1), z: cz })) continue;
