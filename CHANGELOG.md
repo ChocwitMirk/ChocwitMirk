@@ -1,3 +1,17 @@
+## 2026-12-25 01:55 ET · Claude · GCA V1 v1.0.141: every vehicle drives in every match type
+3: "Make sure players can drive all of the vehicles in all of the match types. Every single match type unless they turn off vehicles in the settings before the game"
+- **Every mode.** You can drive in Team Deathmatch, Slayer, Oddball and Battle Royale. Before this only Battle Royale let you drive, and the 20 match maps had no vehicles at all.
+- **Every map.** The fleet is parked around each match: the neon sports cars, motorbikes, monster trucks, tank, cement mixer, pickups, bulldozer, excavator, forklift, fire truck, city cars, a police car and the police helicopter. Each one gets a clear bay it can drive out of. Office 2 and Backrooms are indoors, so they get the bikes and the forklift. Mine is tight, so the biggest trucks don't fit there.
+- Planes work where there is a runway (Airport and the whole-island Battle Royale). Jet skis, speedboats and surfboards work at the island's shore and are free in a match.
+- **Vehicles option** (On or Off) in the settings of every mode. Off means no vehicles are placed and nothing can be driven.
+- Cars hit the walls of the match maps, drive up their ramps and don't climb furniture. Tank shells stop at walls.
+- Running a rival over counts as your kill in every mode; teammates are safe unless friendly fire is on. Leaving the map in the air or on wheels gets the same "Get back to the fight" countdown as on foot. You drop the ball if you fly.
+- Vehicles are small white squares on the radar. A wrecked one is back in its bay after about 20 seconds, one in the water or off the map after about 6. All of them are gone when the match ends.
+- Online, the host places the vehicles and sends them to everyone, and others see you fly.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: vehicle placement on all 20 maps and the 6 city areas; got into, drove and got out of all 27 ground vehicles; full-speed driving on every match map; the helicopter in all four modes; planes, jet ski, speedboat and surfboard; wrecks and lost cars coming back; the option in every mode at computer and phone size; the end of a match; driving in free roam. Not tested: a real online match, a real phone, a controller, play by hand. Bots don't drive.
+- Rollback revision: `24d4909`
+
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
 - Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
