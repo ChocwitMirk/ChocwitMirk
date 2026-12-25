@@ -25535,8 +25535,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _showBar(r) {
     if (r.bar || r.dead) return;
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 18;
-    const tex = new THREE.CanvasTexture(cv);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;   // F80: its own colours, not pale or lost in the fog
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
     sp.renderOrder = 15;
     const w = Math.max(0.55, Math.min(1.4, (r.radius || 0.3) * 1.6));
     sp.scale.set(w, w * 18 / 128, 1);
@@ -27219,8 +27219,10 @@ function textSprite(text, color, h = 0.24, glow = null) {
   if (Array.isArray(color)) { const gr = g.createLinearGradient(0, 22, 0, 74); gr.addColorStop(0, color[0]); gr.addColorStop(1, color[1]); g.fillStyle = gr; }
   else g.fillStyle = color;
   g.fillText(text, 256, 48);
+  // F80: no fog and no tone mapping: numbers and spoken words were dim at night and faded in the fog. The colours stay a little
+  // paler than written (no colorSpace), because true red is hard to read on brown ground
   const t = new THREE.CanvasTexture(c);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false }));
   sp.scale.set(h * 512 / 96, h, 1);
   sp.renderOrder = 20;
   return sp;
@@ -40453,7 +40455,9 @@ class Graphics {
     const sky = this.c.sky && this.c.sky();
     if (sky) sky.viewScale = G.view;
     if (!this.fogBase && scene.fog) this.fogBase = { near: scene.fog.near, far: scene.fog.far };
-    const B = sky && sky.base && sky.base.fogFar ? { near: sky.base.fogNear, far: sky.base.fogFar } : this.fogBase;
+    // F80: with a sky this leaves the fog alone. It used to scale a new area's fog, and the sky took that for the area's own fog and scaled it
+    // again: on Low, Medium and Ultra the fog changed with every trip (on Low you saw 5 m after six trips)
+    const B = sky && sky.base ? null : this.fogBase;
     if (scene.fog && B) { scene.fog.near = B.near * G.view; scene.fog.far = B.far * G.view; }
     camera.far = Math.max(150, this.farBase * Math.max(1, G.view)); camera.updateProjectionMatrix();
     // creatures, jiggle, frame limit
@@ -42239,8 +42243,8 @@ class Npcs {
     c.height = 40 * lines.length + 16;
     g.font = '800 30px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(20,10,0,.9)'; g.fillStyle = '#ffe94a';
     lines.forEach((l, i) => { g.strokeText(l, 320, 28 + i * 40); g.fillText(l, 320, 28 + i * 40); });
-    const tex = new THREE.CanvasTexture(c);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;   // F80: readable at night too
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false }));
     const s = 0.0042; sp.scale.set(c.width * s, c.height * s, 1); sp.position.set(0, (npc.height || 1.7) + 0.35 + c.height * s / 2, 0); sp.renderOrder = 20;
     npc.m.root.add(sp);
     npc.bubble = { sp, t: 3 + text.length * 0.05 };
@@ -44975,7 +44979,10 @@ class Sky {
       const grey = new THREE.Color(0x6f7884).multiplyScalar(1 - night * 0.8);
       this.scene.background.lerp(grey, rn * 0.75);
       if (B.dome) { B.dome.material.uniforms.top.value.lerp(grey, rn * 0.8); B.dome.material.uniforms.bottom.value.lerp(grey, rn * 0.7); }
-      if (this.scene.fog) { this.scene.fog.color.lerp(grey, rn * 0.7); this.scene.fog.near *= 1 - rn * 0.5; this.scene.fog.far *= 1 - rn * 0.45; }
+      // F80: the fog takes the colour the sky has at the horizon (the dome shows its numbers as they are, the fog's are turned into sRGB).
+      // It was twice as light, so far hills and towers stood white against the dark sky, most of all on Low
+      const low = B.dome && B.dome.material.uniforms.bottom.value;
+      if (this.scene.fog) { if (low) this.scene.fog.color.lerp(grey.setRGB(low.r, low.g, low.b, THREE.SRGBColorSpace), rn); else this.scene.fog.color.lerp(grey, rn * 0.7); this.scene.fog.near *= 1 - rn * 0.5; this.scene.fog.far *= 1 - rn * 0.45; }
       B.sun.intensity *= 1 - rn * 0.6;
       this.sunDisc.material.opacity *= 1 - rn;
     }
@@ -51174,8 +51181,8 @@ function updateLock(f, real) {
 // rank 2: and the experience it gives. A sprite that follows the locked creature, redrawn when the numbers change.
 const lockInfo = (() => {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
-  const tex = new THREE.CanvasTexture(cv);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;   // F80
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
   sp.renderOrder = 16; sp.visible = false; scene.add(sp);
   return { cv, tex, sp, key: '' };
 })();

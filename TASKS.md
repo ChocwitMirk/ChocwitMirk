@@ -443,6 +443,12 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: once in a long while a save is missing something (seen only in the server's own test)** · new · Freddy (made by Claude), 2026-12-25
+  - What I did: ran `crash.test.mjs` for F80, whose changes are only in how the page is drawn. The test "the power goes after any one of a thousand saves of four players" plays by chance, so I ran it over and over on `main` (v0.7.493) too
+  - What happened: it failed once on F80's branch (1 gold missing after save 573) and once in 21 finished runs on `main` (11 small stones missing after save 585). Five more runs on F80's branch passed
+  - What I expected: nothing missing after any save
+  - Class, level and place: the test's four players, who also have raids going. I don't know if the game or the test is wrong. PR 867 (L91) changes how raids are saved and may already mend it; I haven't run the test with it
+  - Browser and device: none, the server on Node
 - **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
   - What happened: the raid started anyway. Wanda got "RAID! Frost giants attack Timber's farm!" and "Wave 1 of 3", and a fence was hit, before "Timber left, so the raid is over and the raiders are gone." My report on return said "Outcome: You left"
