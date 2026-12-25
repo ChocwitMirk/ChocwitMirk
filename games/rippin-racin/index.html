@@ -965,7 +965,7 @@ function update(dt){T+=dt;
   const f=watchCar()||onFoot||player||cars.filter(c=>c.kind==='race').sort((a,b)=>b.dist-a.dist)[0];
   const base=clamp(Math.min(viewW,viewH)/720,.48,1.15);const sp=Math.hypot(f.vx,f.vy);const tz=base*(1-.16*Math.min(1,sp/700));cam.z+=(tz-cam.z)*Math.min(1,dt*2);
   const tx=f.x+f.vx*.42,ty=f.y+f.vy*.42;cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);if(mode!=='hwy'){const hx=viewW/2/cam.z,hy=viewH/2/cam.z;cam.x=hx*2>=W?W/2:clamp(cam.x,hx,W-hx);cam.y=hy*2>=H?H/2:clamp(cam.y,hy,H-hy)}shake*=Math.exp(-6*dt);
-  if(AC&&eng){const t=AC.currentTime;const on=player&&(state==='race'||state==='free'||state==='countdown'||state==='done')&&!paused;const s=player?Math.hypot(player.vx,player.vy):0;const thr=player?Math.max(0,player.in.thr):0;eng.o1.frequency.setTargetAtTime(48+s*.2+(player&&player.boost>0?30:0),t,.05);eng.o2.frequency.setTargetAtTime((48+s*.2)*.5,t,.05);eng.f.frequency.setTargetAtTime(300+s*1.4+thr*400,t,.08);eng.g.gain.setTargetAtTime(on&&!engS?.05+.04*thr:0,t,.1);skidG.gain.setTargetAtTime(on&&!scrS&&player.drifting?.06:0,t,.05);sirenUpd(t,on);sndUpd(t,on,s,thr)}
+  if(AC&&eng){const t=AC.currentTime;const lp=player||(watch&&(watchCar()||f));const on=lp&&(state==='race'||state==='free'||state==='countdown'||state==='done')&&!paused;const s=lp?Math.hypot(lp.vx,lp.vy):0;const thr=lp?Math.max(0,lp.in.thr):0;eng.o1.frequency.setTargetAtTime(48+s*.2+(lp&&lp.boost>0?30:0),t,.05);eng.o2.frequency.setTargetAtTime((48+s*.2)*.5,t,.05);eng.f.frequency.setTargetAtTime(300+s*1.4+thr*400,t,.08);eng.g.gain.setTargetAtTime(on&&!engS?.05+.04*thr:0,t,.1);skidG.gain.setTargetAtTime(on&&!scrS&&lp.drifting?.06:0,t,.05);sirenUpd(t,on);sndUpd(t,on,s,thr)}
   if(online)netSend();hud()}
 
 // ================= render
@@ -1355,7 +1355,7 @@ function mpDo(k){audioInit();if(k==='play'){musOff=!musOff;if(musOff){const el=c
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(b)mpDo(b.dataset.mp)});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('mpV')){musV=clamp(+e.target.value/100,0,1);try{localStorage.setItem('rr_mv',musV)}catch(_){}musVol();mpUI()}});
 function radioPick(){if(!radioQ.length){radioQ=[...Array(RADIO_N).keys()].map(i=>i+1);for(let i=radioQ.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[radioQ[i],radioQ[j]]=[radioQ[j],radioQ[i]]}if(radioQ[0]===radioCur)radioQ.push(radioQ.shift())}radioCur=radioQ.shift();return 'music/radio/'+radioCur+'.mp3'}
-function radioEl(){let el=musEl.radio;if(!el){el=musEl.radio=new Audio();el.preload='auto';el.onended=()=>radioNext(true);el.src=radioPick();el.currentTime=0}return el}
+function radioEl(){let el=musEl.radio;if(!el){el=musEl.radio=new Audio();el.preload='auto';el.onended=()=>radioNext(true);el.onerror=()=>{const n=(el.errN=(el.errN||0)+1);if(n<6)setTimeout(()=>radioNext(true),500)};el.onplaying=()=>{el.errN=0};el.src=radioPick();el.currentTime=0}return el}
 function radioNext(auto){const el=radioEl();if(radioCur)radioHist.push(radioCur);if(radioHist.length>20)radioHist.shift();el.src=radioPick();if(curMus==='radio'){musVol();const p=el.play();if(p&&p.catch)p.catch(()=>{});radioToast(true)}}
 function radioToast(nw){if(curMus!=='radio'||state==='menu')return;const t=document.getElementById('radioT');if(!t)return;t.innerHTML='📻 <b>Bayline FM 97.3</b> · '+(nw?'now playing ':'')+'song '+radioCur+' of '+RADIO_N+'<small>'+(isTouch?'tap here to skip':'N = next song · B = previous')+'</small>';t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),4200)}
 let raceRadio=false;try{raceRadio=!!JSON.parse(localStorage.getItem('rr_prefs')||'{}').rr}catch(e){}
@@ -1373,7 +1373,12 @@ function sndUpd(t,on,s,thr){if(!sndLoaded)return;
   for(const c of cars){if(c===p||c.net&&false)continue;const dx=c.x-p.x,dy=c.y-p.y;if(Math.abs(dx)>170||Math.abs(dy)>170)continue;if(T-(c.pbT||-9)<4)continue;const rv=Math.hypot(c.vx-p.vx,c.vy-p.vy);if(rv<300||Math.hypot(dx,dy)>150)continue;c.pbT=T;const side=clamp(dx/150,-1,1),dir=c.vx-p.vx;play(dir<0?'passR':'passL',clamp(rv/1600,.12,.4),.95+rnd()*.15,side*.8)}}
 window.__shopsF=()=>shops;window.__snd={get SB(){return SB},get logoH(){return curMus},sir:()=>sirS?sirS.g.gain.value.toFixed(3):"none",get mus(){const e=curMus&&musEl[curMus];return e?{paused:e.paused,vol:e.volume,t:e.currentTime}:null},get radio(){return musEl.radio},get engS(){return engS},get scrS(){return scrS}};
 function playerHorn(){if(T-hornT<.35)return;hornT=T;if(online){online.hn=(online.hn||0)+1;netSend(true)}play(['horn1','horn2','horn3'][G.horn||0],.5);for(const c of cars)if(c.kind==='traffic'&&player&&Math.hypot(c.x-player.x,c.y-player.y)<260&&rnd()<.5)setTimeout(()=>honk(c,.35),300+rnd()*500)}
-addEventListener('pointerdown',()=>{audioInit();musKick()},{passive:true});addEventListener('keydown',()=>{audioInit();musKick()},{passive:true});
+function audioWake(){audioInit();try{if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})}catch(e){}musKick()}
+for(const ev of['pointerdown','keydown','touchstart','touchend','click'])addEventListener(ev,audioWake,{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)audioWake()});
+// watchdog: browsers can leave audio suspended (started without a tap, controller-only play, tab switches, phone calls); keep retrying quietly
+setInterval(()=>{if(document.hidden)return;try{if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})}catch(e){}const el=curMus&&musEl[curMus];if(el&&el.paused&&!musOff&&el.readyState>0)musKick()},1000);
+{let gpPrev=0;setInterval(()=>{const gs=navigator.getGamepads?navigator.getGamepads():[];let any=0;for(const g of gs)if(g)for(const b of g.buttons)if(b.pressed)any=1;if(any&&!gpPrev)audioWake();gpPrev=any},120)}
 
 // ================= 2-player online (room capability)
 let ROOM=null,online=null,netName='';try{netName=(JSON.parse(localStorage.getItem('rr_prefs')||'{}').nn||'')}catch(e){}
@@ -2013,7 +2018,7 @@ function ghostDraw(){if(!ghostOn||mode!=='race'||online||pchase||watch||!player|
   ctx.save();ctx.globalAlpha=.4;drawCarSprite(ctx,player.sprite,x,y,an);ctx.globalAlpha=.5+.2*Math.sin(T*4);ctx.fillStyle='#bfe6ff';ctx.font='700 11px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText('GHOST',x,y-30);ctx.restore()}
 
 // ================= infinite highway cruise: 4 lanes, procedural biomes, towns, animals (solo or with a friend online)
-const HSEG=200,HRW=92,HLANES=[22,66],HCYC=[{k:'snow',n:'Frostpine Pass',len:60000,g:'#e6ecf1',s:6},{k:'grass',n:'Greenfield Valley',len:60000,g:'#5f9a46',s:2},{k:'desert',n:'Sunscorch Desert',len:50000,g:'#d8b676',s:5},{k:'plains',n:'Golden Plains',len:50000,g:'#a8b462',s:2},{k:'forest',n:'Old Timber Forest',len:55000,g:'#3f6c34',s:2},{k:'jungle',n:'Emerald Jungle',len:55000,g:'#2d683b',s:2}];
+const HSEG=200,HRW=92,HLANES=[22,66],HL4=[-66,-22,22,66],HMED=120,HOPP=-(2*HRW+HMED),HCYC=[{k:'snow',n:'Frostpine Pass',len:60000,g:'#e6ecf1',s:6},{k:'grass',n:'Greenfield Valley',len:60000,g:'#5f9a46',s:2},{k:'desert',n:'Sunscorch Desert',len:50000,g:'#d8b676',s:5},{k:'plains',n:'Golden Plains',len:50000,g:'#a8b462',s:2},{k:'forest',n:'Old Timber Forest',len:55000,g:'#3f6c34',s:2},{k:'jungle',n:'Emerald Jungle',len:55000,g:'#2d683b',s:2}];
 const HCYL=HCYC.reduce((a,b)=>a+b.len,0),HBLEND=4000;
 const TOWNS=['Maple Hollow','Cedar Bend','Dustin Creek','Fair Ridge','Lowell Falls','Pine Junction','Rook Harbor','Willow Flats','Granite Point','Juniper Springs','Ashby','Copper Mill'];
 let hwyCr={on:false,v:0},hwyBiome=-1,hwyTown='',hwyAn=[],hwyAnT=2,hwyVisB=[],hwyLamps=[],hwyLast=0;
@@ -2039,38 +2044,38 @@ let hTpl=null;function hTpls(){if(!hTpl)hTpl=buildings.filter(b=>!b.bh&&b.w>=60&
 const hSegC=new Map();
 function hSeg(i){let s=hSegC.get(i);if(s)return s;const y1=-i*HSEG,y0=y1-HSEG,d=i*HSEG+100,bi=biomeAt(d),bk=HCYC[bi.t>.5?bi.b:bi.a].k,r=hRng(i*7919+12345);s={trees:[],blds:[],signs:[],lamps:[],rocks:[]};
   const town=townAt(d);
-  if(town){const T2=hTpls();for(const sd of[-1,1]){if(r()<.85&&T2.length){const t=T2[Math.floor(r()*T2.length)],w=t.w,h=Math.min(t.h,HSEG-14),yy=y0+7+r()*(HSEG-14-h),rx=hwyX(yy+h/2),gap=HRW+46+r()*30;const b={...t,x:sd>0?rx+gap:rx-gap-w,y:yy,h};s.blds.push(b)}
+  if(town){const T2=hTpls();for(const sd of[-1,1]){if(r()<.85&&T2.length){const t=T2[Math.floor(r()*T2.length)],w=t.w,h=Math.min(t.h,HSEG-14),yy=y0+7+r()*(HSEG-14-h),rx=hwyX(yy+h/2),gap=HRW+46+r()*30;const b={...t,x:sd>0?rx+gap:rx-gap-w+HOPP,y:yy,h};s.blds.push(b)}
       const ly=y0+HSEG/2,lx=hwyX(ly)+sd*(HRW+24);s.lamps.push({x:lx,y:ly,nx:-sd,ny:0})}}
   const dens={snow:11,grass:6,desert:2,plains:3,forest:30,jungle:36}[bk]||3;const n=Math.floor(dens*(town?.25:1)+r());
-  for(let k=0;k<n;k++){const sd=r()<.5?-1:1,yy=y0+r()*HSEG,off=HRW+(bk==='forest'||bk==='jungle'?34:60)+Math.pow(r(),bk==='forest'||bk==='jungle'?1.7:1.4)*950,x=hwyX(yy)+sd*off;if(town&&off<HRW+330)continue;let img,sz=R2(r,15,25),ht=R2(r,30,58);
+  for(let k=0;k<n;k++){const sd=r()<.5?-1:1,yy=y0+r()*HSEG,off=HRW+(bk==='forest'||bk==='jungle'?80:90)+Math.pow(r(),bk==='forest'||bk==='jungle'?1.7:1.4)*950,x=hwyX(yy)+sd*off+(sd<0?HOPP:0);if(town&&off<HRW+330)continue;let img,sz=R2(r,15,25),ht=R2(r,30,58);
     if(bk==='snow')img=PINE[0];else if(bk==='forest')img=r()<.55?PINE[1]:TREE[r()<.5?0:2];else if(bk==='jungle')img=r()<.35?TREE[2]:JUNG[r()<.7?0:1];else if(bk==='desert'){img=TREE[4+(r()<.5?1:0)];sz*=.8;ht*=.6}else if(bk==='plains'){img=TREE[r()<.6?1:0];if(r()<.5){sz*=.55;ht*=.4}}else img=TREE[r()<.5?0:1];
     if(bk==='jungle'){sz*=1.25;ht*=1.2}s.trees.push({x,y:yy,img,s:sz,ht,solid:sz>12})}
-  if(bk==='desert'||bk==='snow'||bk==='plains')for(let k=0;k<(bk==='desert'?3:1);k++)if(r()<.6){const sd=r()<.5?-1:1,yy=y0+r()*HSEG;s.rocks.push({x:hwyX(yy)+sd*(HRW+50+r()*800),y:yy,s:R2(r,8,20)})}
+  if(bk==='desert'||bk==='snow'||bk==='plains')for(let k=0;k<(bk==='desert'?3:1);k++)if(r()<.6){const sd=r()<.5?-1:1,yy=y0+r()*HSEG;s.rocks.push({x:hwyX(yy)+sd*(HRW+50+r()*800)+(sd<0?HOPP:0),y:yy,s:R2(r,8,20)})}
   // deer crossing signs at the start and middle of every deer zone
   const kd=Math.floor(d/9000),zs=kd*9000;if(deerAt(d)&&(Math.floor((d-100)/HSEG)===Math.floor(zs/HSEG)||Math.floor((d-100)/HSEG)===Math.floor((zs+4500)/HSEG))){const yy=y0+HSEG/2;s.signs.push({x:hwyX(yy)+HRW+30,y:yy,f:1},{x:hwyX(yy)-HRW-30,y:yy,f:-1})}
   hSegC.set(i,s);if(hSegC.size>600){for(const k of hSegC.keys()){hSegC.delete(k);if(hSegC.size<=450)break}}return s}
 function R2(r,a,b){return a+r()*(b-a)}
-function hwySurf(x,y){const rx=hwyX(y),dd=Math.abs(x-rx);if(dd>1600)return 3;if(dd<HRW)return 0;if(dd<HRW+16)return 1;const i=Math.floor(-y/HSEG);
+function hwySurf(x,y){const rx=hwyX(y),dd=Math.abs(x-rx),od=Math.abs(x-rx-HOPP);if(dd>1600&&od>1600)return 3;if(dd<HRW||od<HRW)return 0;if(dd<HRW+16||od<HRW+16)return 1;if(x<rx&&x>rx+HOPP)return 2;const i=Math.floor(-y/HSEG);
   for(let j=i-1;j<=i+1;j++){const s=hSeg(j);for(const b of s.blds)if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return 3;for(const t of s.trees)if(t.solid&&Math.abs(t.x-x)<9&&Math.abs(t.y-y)<9)return 3}
   return HCYC[hBio(-y)].s}
 function hwyLaneX(y,lo){return hwyX(y)+lo}
 function startHwy(net){curEv=null;if(todSave==null)todSave=tod;hwyClock=900;setup('hwy');cars=cars.filter(c=>c===player);boxes=[];oils=[];proj=[];hwyAn=[];hwyAnT=3;hwyBiome=-1;hwyTown='';hwyCr={on:false,v:0};
   const P=player;const lo=net&&online&&!online.host?HLANES[0]:HLANES[1];const y=-600;P.x=hwyLaneX(y,lo);P.y=y;P.a=-PI/2+Math.atan(hwyDX(y));P.vx=P.vy=0;P.safeX=P.x;P.safeY=P.y;P.lightsOff=tod<2;hwyCycle(0);
-  for(let k=0;k<10;k++)hwySpawn(true);state='free';cam.x=P.x;cam.y=P.y;music('radio');$('lapbox').style.display='flex';$('pos').style.display='none';$('mini').style.display='none';$('itemw').style.display='none';$('itemn').style.display='none';hwyLast=0;
+  for(let k=0;k<4;k++){hwySpawn(true,true);hwySpawn(true,false)}state='free';cam.x=P.x;cam.y=P.y;music('radio');$('lapbox').style.display='flex';$('pos').style.display='none';$('mini').style.display='none';$('itemw').style.display='none';$('itemn').style.display='none';hwyLast=0;
   msg('Highway cruise · C cruise control, L lights, H horn',3,'acc small')}
-function hwyReset(c){const lo=HLANES[(Math.abs(c.x-hwyX(c.y))>HRW*.5)?1:0];c.x=hwyLaneX(c.y,lo);c.a=-PI/2+Math.atan(hwyDX(c.y));c.vx=c.vy=0;c.av=0;c.ghost=1.5;c.spin=0;c.boost=0;c.stuck=0;c.roof=null;c.safeX=c.x;c.safeY=c.y}
+function hwyReset(c){const of=c.x-hwyX(c.y);let lo=HL4[0];for(const l of HL4)if(Math.abs(l-of)<Math.abs(lo-of))lo=l;c.x=hwyLaneX(c.y,lo);c.a=-PI/2+Math.atan(hwyDX(c.y));c.vx=c.vy=0;c.av=0;c.ghost=1.5;c.spin=0;c.boost=0;c.stuck=0;c.roof=null;c.safeX=c.x;c.safeY=c.y}
 const HMODELS=()=>Object.keys(MODELS).filter(k=>k!=='stock');
-function hwySpawn(init){const P=player;if(!P)return;const north=Math.random()<.6,lo=(north?1:-1)*HLANES[Math.random()<.5?0:1];let y;
-  if(init)y=P.y-300-Math.random()*2600;else if(north)y=Math.random()<.55?P.y-1500-Math.random()*900:P.y+1100+Math.random()*500;else y=P.y-1500-Math.random()*1000;
+function hwySpawn(init,north){const P=player;if(!P)return;if(north==null)north=Math.random()<.5;const lo=(north?0:HOPP)+HL4[Math.random()*4|0];let y;
+  if(init)y=P.y-400-Math.random()*2600;else if(north)y=Math.random()<.6?P.y-1600-Math.random()*900:P.y+1200+Math.random()*500;else y=P.y-1500-Math.random()*1000;
   const x=hwyLaneX(y,lo);if(cars.some(o=>Math.abs(o.y-y)<120&&Math.abs(o.x-x)<40))return;
   const r=Math.random();let sprite,kind;if(r<.5){kind=r<.08?'taxi':r<.2?'van':'sedan';sprite=getCarSprite(kind==='taxi'?'#f4c430':TRAFFIC_COLS[Math.random()*TRAFFIC_COLS.length|0],kind)}else{const ms=HMODELS(),m=ms[Math.random()*ms.length|0];kind='sedan';sprite=getSpec({col:PAINTS[Math.random()*PAINTS.length|0],model:m,num:0,spoiler:Math.random()*3|0,rimStyle:Math.random()*3|0})}
-  const v=north?240+Math.random()*170:260+Math.random()*150;const c=makeCar({kind:'traffic',sub:kind,sprite,maxV:v+40,acc:320,turn:3});c.hw={lo,v,dir:north?-1:1};c.x=x;c.y=y;c.a=north?-PI/2:PI/2;c.a+=Math.atan(hwyDX(y))*(north?1:-1);const sp=init?v*.9:v;c.vx=Math.cos(c.a)*sp;c.vy=Math.sin(c.a)*sp;c.safeX=x;c.safeY=y;c.lightsOff=tod===0;cars.push(c)}
+  const v=north?(y>P.y?520+Math.random()*120:250+Math.random()*170):260+Math.random()*150;const c=makeCar({kind:'traffic',sub:kind,sprite,maxV:v+40,acc:320,turn:3});c.hw={lo,v,dir:north?-1:1};c.x=x;c.y=y;c.a=north?-PI/2:PI/2;c.a+=Math.atan(hwyDX(y))*(north?1:-1);const sp=init?v*.9:v;c.vx=Math.cos(c.a)*sp;c.vy=Math.sin(c.a)*sp;c.safeX=x;c.safeY=y;c.lightsOff=tod===0;cars.push(c)}
 function hwyAI(c,dt){const h=c.hw;if(!h){c.in.thr=-1;c.in.steer=0;return}const ty=c.y+h.dir*140,tx=hwyLaneX(ty,h.lo);const ang=Math.atan2(ty-c.y,tx-c.x);c.in.steer=clamp(wrapA(ang-c.a)*2.6,-1,1);c.in.hb=false;
   let tv=h.v;const ca=Math.cos(c.a),sa=Math.sin(c.a);for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dy=o.y-c.y;if(Math.abs(dy)>260||Math.abs(dx)>60)continue;const f=dx*ca+dy*sa,l=-dx*sa+dy*ca;if(f>0&&f<230&&Math.abs(l)<26){const os=o.vx*ca+o.vy*sa;tv=Math.min(tv,Math.max(0,os+(f-90)*1.4))}}
   for(const a of hwyAn){if(a.st==='gone')continue;const dx=a.x-c.x,dy=a.y-c.y,f=dx*ca+dy*sa,l=-dx*sa+dy*ca;if(f>0&&f<260&&Math.abs(l)<30)tv=Math.min(tv,Math.max(0,(f-70)*1.6))}
   const sp=c.vx*ca+c.vy*sa;c.in.thr=sp<tv-10?1:sp>tv+30?-1:.2}
 function hwyCruise(c){if(!hwyCr.on)return;const ca=Math.cos(c.a),sa=Math.sin(c.a),sp=c.vx*ca+c.vy*sa;c.in.thr=clamp((hwyCr.v-sp)/50,-.7,1);
-  if(Math.abs(c.in.steer)<.08){const off=c.x-hwyX(c.y);const lanes=[-66,-22,22,66];let best=lanes[0];for(const l of lanes)if(Math.abs(l-off)<Math.abs(best-off))best=l;const dir=Math.sin(c.a)<0?-1:1,ty=c.y+dir*170,tx=hwyLaneX(ty,best);c.in.steer=clamp(wrapA(Math.atan2(ty-c.y,tx-c.x)-c.a)*2.2,-1,1)}}
+  if(Math.abs(c.in.steer)<.08&&Math.abs(c.x-hwyX(c.y))<HRW+20){const off=c.x-hwyX(c.y);const lanes=[-66,-22,22,66];let best=lanes[0];for(const l of lanes)if(Math.abs(l-off)<Math.abs(best-off))best=l;const dir=Math.sin(c.a)<0?-1:1,ty=c.y+dir*170,tx=hwyLaneX(ty,best);c.in.steer=clamp(wrapA(Math.atan2(ty-c.y,tx-c.x)-c.a)*2.2,-1,1)}}
 function hwyToggleCruise(){const P=player;if(!P||mode!=='hwy')return;if(hwyCr.on){hwyCr.on=false;msg('Cruise off',1,'acc small');return}const sp=Math.max(0,P.vx*Math.cos(P.a)+P.vy*Math.sin(P.a));const mph=Math.max(25,Math.round(sp*.15/5)*5);hwyCr={on:true,v:mph/.15};msg('Cruise '+mph+' mph · ↑ ↓ to adjust',1.6,'acc small')}
 function hwyAdj(d){if(!hwyCr.on)return;const mph=clamp(Math.round(hwyCr.v*.15/5)*5+d*5,25,95);hwyCr.v=mph/.15;msg('Cruise '+mph+' mph',.8,'acc small')}
 function hwyLights(){const P=player;if(!P||mode!=='hwy')return;P.lightsOff=!P.lightsOff;if(online)online.lo=P.lightsOff?1:0}
@@ -2087,7 +2092,7 @@ function hwyCycle(dt){hwyClock=(hwyClock+dt)%HDAY;const ph=hwyPhase(hwyClock),k=
     else if(nt===1&&was===0)for(const c of cars)if(c.kind==='traffic'&&Math.random()<.5)c.lightsOff=false}}
 function hwyUpdate(dt){const P=player;if(!P||mode!=='hwy')return;hwyCycle(dt);
   for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.kind==='traffic'&&Math.abs(c.y-P.y)>3300)cars.splice(i,1)}
-  if(cars.filter(c=>c.kind==='traffic').length<13&&Math.random()<dt*3)hwySpawn(false);
+  {const tr=cars.filter(c=>c.kind==='traffic'),nN=tr.filter(c=>c.hw&&c.hw.dir<0).length,nS=tr.length-nN;if(Math.random()<dt*1.5){const wn=nN<5,ws=nS<5;if(wn||ws)hwySpawn(false,wn&&(!ws||Math.random()<.5))}}
   if(state==='free'){hwyAnT-=dt;if(hwyAnT<=0){hwyAnT=R(3,8)*(deerAt(-P.y)?.6:1);hwyAnimal()}}
   for(let i=hwyAn.length-1;i>=0;i--){const a=hwyAn[i];a.t+=dt;const rx=hwyX(a.y),rel=(a.x-rx)*a.dir;
     if(a.st==='walk'){if(a.fz!=null&&rel>a.fz&&!a.fzd){a.st='freeze';a.ft=R(1,2.2);a.fzd=1}else{a.x+=a.dir*a.v*dt;a.ph+=dt*a.v*.25}}
@@ -2127,11 +2132,14 @@ function renderHwy(){const z=cam.z,sx=(rnd()-.5)*shake,sy=(rnd()-.5)*shake;const
   const ya=Math.ceil(y1/40)*40+40,yb=y0-40;const pts=[];for(let y=ya;y>=yb;y-=40)pts.push([hwyX(y),y]);
   const band=(w,style)=>{ctx.fillStyle=style;ctx.beginPath();for(const[x,y]of pts)ctx.lineTo(x+w,y);for(let k=pts.length-1;k>=0;k--)ctx.lineTo(pts[k][0]-w,pts[k][1]);ctx.closePath();ctx.fill()};
   const bk=HCYC[hBio(-cy)].k;
-  band(HRW+20,bk==='snow'?'#f4f7fa':bk==='desert'?'#cfae74':'#8d8a80');band(HRW+8,'#5e6064');band(HRW,'#3a3d42');
-  ctx.globalAlpha=.06;ctx.fillStyle='#fff';for(let y=Math.ceil(y1/26)*26;y>y0;y-=26){const x=hwyX(y)+((y*7919)%160)-80;ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1;
-  const line=(off,col,w,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();for(const[x,y]of pts)ctx.lineTo(x+off,y);ctx.stroke()};
-  line(HRW-5,'#eef0f2',3);line(-HRW+5,'#eef0f2',3);line(3,'#f2c230',2.2);line(-3,'#f2c230',2.2);line(44,'rgba(240,240,240,.85)',2.4,[34,46]);line(-44,'rgba(240,240,240,.85)',2.4,[34,46]);ctx.setLineDash([]);
-  if(bk==='snow'){ctx.fillStyle='rgba(255,255,255,.55)';for(let y=Math.ceil(y1/30)*30;y>y0;y-=30){const x=hwyX(y);for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(x+sd*(HRW+4+((y*13)%7)),y,7,14,0,0,TAU);ctx.fill()}}}
+  const line=(off,col,w,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineDashOffset=dash?(((-ya)%80)+80)%80:0;ctx.beginPath();for(const[x,y]of pts)ctx.lineTo(x+off,y);ctx.stroke()};
+  // split highway: your 4 lanes (all one way) and the oncoming road beside it, a grass median between
+  for(const ro of[0,HOPP]){if(pts.every(([x])=>x+ro+HRW+30<x0||x+ro-HRW-30>x1))continue;ctx.save();ctx.translate(ro,0);
+    band(HRW+20,bk==='snow'?'#f4f7fa':bk==='desert'?'#cfae74':'#8d8a80');band(HRW+8,'#5e6064');band(HRW,'#3a3d42');
+    ctx.globalAlpha=.06;ctx.fillStyle='#fff';for(let y=Math.ceil(y1/26)*26;y>y0;y-=26){const x=hwyX(y)+((y*7919)%160)-80;ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1;
+    const ys=ro?1:-1;line(-ys*(HRW-5),'#eef0f2',3);line(ys*(HRW-5),'#f2c230',2.6);for(const l of[-44,0,44])line(l,'rgba(240,240,240,.85)',2.4,[34,46]);ctx.setLineDash([]);ctx.lineDashOffset=0;
+    if(bk==='snow'){ctx.fillStyle='rgba(255,255,255,.55)';for(let y=Math.ceil(y1/30)*30;y>y0;y-=30){const x=hwyX(y);for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(x+sd*(HRW+4+((y*13)%7)),y,7,14,0,0,TAU);ctx.fill()}}}
+    ctx.restore()}
   // ground props
   const segs=[];for(let i=i0-2;i<=i1+2;i++)segs.push(hSeg(i));
   for(const s of segs){for(const r of s.rocks)if(vis(r.x,r.y))ctx.drawImage(ROCK,r.x-r.s,r.y-r.s,r.s*2,r.s*2)}
