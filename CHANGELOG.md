@@ -10,6 +10,12 @@
 - Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
 - Rollback revision: `f9b8900`
 
+## 2026-12-24 · Claude · Plushie Punch-Out: Xbox controller support
+- A controller works on every screen, not only in fights: menus, fighter select, move lists, online codes, pause. Two controllers for two players, rumble with an off switch, Xbox buttons in the move lists.
+- Fixed: a match could only be paused once.
+- Checked headless with a simulated controller, plus online play and the website copy. Not tested with a real controller.
+- Rollback revision: `e3776196`
+
 ## 2026-12-24 21:01 ET · Claude · GCA V1 v1.0.133: shots that count at a distance
 
 - **Bullets reach as far as you can see someone.** They used to vanish after 22 m (pistol), 28 (SMG), 30 to 34 (rifles) and 48 (sniper), so a shot dead on past that did nothing, while bots could hit you from farther away.
