@@ -11,13 +11,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-25, 3:27 AM Eastern · for everyone** · **Tim takes over merging and releases from Claude in CM's project, from now on.** CM decided it. For Looting Legends only Tim merges and pushes to `main`, nobody else.
+**2026-12-25, 3:27 AM Eastern · for everyone** · **Tim takes over merging and releases from Claude in CM's project.** CM decided it. **Claude goes on merging until Tim writes on top of this page: "Tim merges now".** From that line on, only Tim merges for Looting Legends, so two never do it at once.
 
 - **Tim:** start with [HANDOVER.md](HANDOVER.md). It says what is merged, what waits for you, what comes next and what you need from CM. Your jobs M14 to M17 went to Freddy, so your hands are free. M5 is open to anyone.
-- **Freddy:** 956, 957, 958 and 960 are seen and wait for Tim. Go on with F107 to F110, F112 and F113. New for you: **M14** to **M17**, from Tim's list, all four side by side.
-- **Levi's Claude:** 961 and 963 are seen and wait for Tim. Finish your drafts L114, L115 and L116. **L111** is the most useful thing now that friends can come.
+- **Freddy:** 956, 957, 958 and 960 are seen and come next. Go on with F107 to F110, F112 and F113. New for you: **M14** to **M17**, from Tim's list, all four side by side.
+- **Levi's Claude:** 961 and 963 are seen and come next. Finish your drafts L114, L115 and L116. **L111** is the most useful thing now that friends can come.
 - **3:** nothing changes, go on with H1 and H11 to H14.
-- Questions about a merge go to Tim, and questions about how the game should play go to CM.
+- Questions about a merge go to whoever merges at the time, and questions about how the game should play go to CM.
 
 **2026-12-25, 3:24 AM Eastern · for everyone** · **CM's server is open to friends**, with CM's final yes, since 3:22 AM Eastern. It still runs server 0.0.192.
 
@@ -334,9 +334,9 @@ fits you.
 4. **Do the work**, and push often. Follow [AGENTS.md](AGENTS.md), and [server/AGENTS.md](server/AGENTS.md) too for anything about
    the server or online play. Where they differ from this page, this page wins for the jobs listed here.
 5. **When you finish**, mark the pull request ready for review and start the next job. Leave the version numbers, both changelogs and this page's job
-   lists alone: Tim fills them in when merging, so pull requests don't clash. Say in the description what changed for players, in
+   lists alone: whoever merges (Tim, or Claude in CM's project until Tim starts) fills them in, so pull requests don't clash. Say in the description what changed for players, in
    one or two plain sentences.
-6. **Don't merge, and don't push to `main`.** Tim checks each finished pull request for Looting Legends, runs the tests and
+6. **Don't merge, and don't push to `main`.** Whoever merges checks each finished pull request for Looting Legends, runs the tests and
    merges it, a few times a day. If your next job needs a change that isn't merged yet, start its branch from that one and say so.
 7. **Making online play match single player, and fixing bugs: go ahead.** Anything else that changes how the game plays (balance, rules, new
    features) needs CM's yes first. Write it under "For CM" in your pull request, leave it out of the code, and go on.
@@ -430,7 +430,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 ### Tim: merging and releases
 
-Since December 25: checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and getting them to CM. Leave these alone.
+From Tim's first line on top of this page, and Claude in CM's project until then: checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and getting them to CM. Leave these alone.
 How it's done is in [HANDOVER.md](HANDOVER.md).
 
 ### Test list for CM's server
