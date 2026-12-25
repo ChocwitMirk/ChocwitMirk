@@ -672,7 +672,7 @@ body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) kbd:empty { disp
 body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt).on { filter: brightness(1.35); }
 body.touch #interaction-prompt:has(small) { flex-direction: column; }
 #interaction-prompt.beside { left: calc(50% + 100px); transform: none; }   /* F121: getting off your mount, beside you */
-@media (orientation: portrait) { body.touch #interaction-prompt.beside { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); padding: 6px 14px; font-size: 13px; } }
+@media (orientation: portrait) { body.touch #interaction-prompt.beside { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); padding: 6px 14px; font-size: 13px; max-width: 112px; white-space: normal; text-align: center; line-height: 1.25; } }
 body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
 body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
 body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -13564,7 +13564,7 @@ const RIDE = {
 const RIDE_ANY = { at: -0.1, neck: [0.3, 0.12], lean: [0.3, 0.2] };
 const BONES = ['spine', 'spine.001', 'spine.002', 'spine.003', 'spine.004', 'spine.005', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R', 'shoulder.L', 'shoulder.R', 'upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R'];
 const ARMS = /shoulder|arm|hand/, BACK = /spine/;
-const FALL_S = 0.6, FALL_OUT = 0.95;   // falling off dead: seconds, and metres beside the animal's middle
+const FALL_S = 0.6, FALL_OUT = 0.7;   // falling off dead: seconds, and metres beside the animal's flank
 const HIP = 0.065, LEG = 0.075;     // the hip joints this far above the animal's back; half as thick as a leg
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const a1 = V(), a2 = V(), a3 = V(), a4 = V(), q1 = Q(), q2 = Q(), q3 = Q(), UP = new THREE.Vector3(0, 1, 0);
@@ -13638,8 +13638,8 @@ class Rider {
     const k = 1 - clamp01(F.t * 2);                                         // out of the riding pose
     if (k > 0) for (const n of BONES) { const b = view.rig.bone(n), q = F.was.get(n); if (b && q) { this.kept.push([b, b.quaternion.clone()]); b.quaternion.slerp(q, k); } }
     view.body.position.set(0, 0, 0); view.root.updateMatrixWorld(true);
-    const own = this.hips(view, V()), u = smooth(F.t), to = V().set(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(F.side * FALL_OUT);
-    const p = V().copy(F.at).sub(own).multiplyScalar(1 - u).addScaledVector(to, u); p.y = Math.max(0, F.at.y - own.y) * (1 - F.t * F.t);
+    const own = this.hips(view, V()), u = smooth(F.t), to = V().set(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(F.side * F.out);
+    const p = V().copy(F.at).sub(own).multiplyScalar(1 - u).addScaledVector(to, u); p.y = Math.max(0, F.at.y - own.y) * (1 - F.t * F.t); F.off = p.clone();
     view.body.position.copy(view.root.worldToLocal(p.add(own))).sub(view.root.worldToLocal(own)); view.root.updateMatrixWorld(true);
   }
 
@@ -13647,10 +13647,10 @@ class Rider {
   pose(view, dt) {
     const rig = view.rig, B = (n) => rig.bone(n);
     if (!rig || !B('thigh.L')) return true;
-    const dead = view.isDead && view.isDead();
+    const dead = view.isDead ? view.isDead() : !!view.preview && view.preview.name === 'Dead';   // (F128: another player only has the pose)
     if (!this.marked && this.on) { this.on = false; this.start = 'off'; }
     this.marked = false;
-    if (dead && this.last && this.w > 0.5 && !this.fall) this.fall = { t: 0, at: this.last.clone(), side: this.side || 1, was: new Map(BONES.map((n) => [n, B(n) && this.held.get(n)])) };
+    if (dead && this.last && this.w > 0.5 && !this.fall) this.fall = { t: 0, at: this.last.clone(), side: 1 /* the same on every screen */, out: FALL_OUT + (this.fit ? Math.max(...this.fit.wide) : 0.3), was: new Map(BONES.map((n) => [n, B(n) && this.held.get(n)])) };
     if (dead && this.fall) { this.on = false; this.start = null; this.w = 0; this.drop(view, dt); return true; }
     this.fall = null;
     if (dead || !this.fit) { this.last = null; this.w = 0; return !!this.on; }
@@ -71510,7 +71510,8 @@ function renderFrame(dt) {
     if (invUI.open && performance.now() > automapT) { automapT = performance.now() + 150; invUI.drawMaps(); }
   }
   hud.health && hud.health(health);
-  M('rig.update'); rig.update(dt, vis, { bowSide: combat.bowObj && !combat.bowObj.userData.xbow ? -1 : 0, bowUp: combat.bowObj ? (combat.bowW || 0) : 0, aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
+  const falls = hero.ride && hero.ride.fall && hero.ride.fall.off;   // F128: dying in the saddle, your view falls with you, or it ends up inside the animal
+  M('rig.update'); rig.update(dt, falls ? { ...vis, x: vis.x + falls.x, y: vis.y + falls.y, z: vis.z + falls.z } : vis, { bowSide: combat.bowObj && !combat.bowObj.userData.xbow ? -1 : 0, bowUp: combat.bowObj ? (combat.bowW || 0) : 0, aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
 
   M('capsuleDbg.position.set'); capsuleDbg.position.set(x, y, z);
   M('sun.position.set'); sun.position.set(x + sky.dir.x * 30, y + sky.dir.y * 30, z + sky.dir.z * 30);
