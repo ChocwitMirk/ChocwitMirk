@@ -5,7 +5,21 @@
 - Cops, gangs, soldiers, bots and other players use the same files, so they change too. The rocket launcher and reload sounds are as before.
 - Files: games/gca-v1/index.html, games/gca-v1/assets/gca-audio/gun_*.mp3 (20 files) and its credits, tools/gca-gunshots/bake.py, CHANGELOG.md
 - Tested headless in Chrome: every gun loads and plays its new shots, automatic fire drops none, and the mix never clips. Not tested: by ear, on a phone, or online.
-- Rollback revision: `1b8db4ea`
+- Rollback revision: `b0d0feb7`
+
+## 2026-12-24 23:27 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.498, server 0.0.190: looks for healing and shields, and fewer unfair moments in caves
+- **Every healing, haste, shield and conjuring spell has a look of its own.** Magic Shield and Protector stay visible as long as they last, for others too. (F84, PR 902)
+- **Fixed: under a low cave roof every shot and spell was refused** with "Something is in the way". (F91, PR 908)
+- **Fixed: lava on a hill burnt people in the cave below it.** (F90, PR 907)
+- The Tarantula, the Hydra and the Scarabs are no longer nearly black, and the Polar Bear has a nose, eyes and a mouth. (F93, PR 909)
+- When the server stops for an update, the reload button waits until it is back, and the message says that your character is safe. (L102, PR 911)
+- Friend to friend, without a server, a party shares experience by CM's rule too: 30 metres, and levels that are close. (L104, PR 913)
+- The Nomad, the Monk, the Necromancer, the pirates and creature strikes cost less to draw. (L100 and L101, PRs 906 and 905)
+- Report: a party that dives, rides, sleeps or loses its line agrees with the server. (L105, PR 915)
+- **Knights get an emergency heal at level 45: Intense Wound Cleansing** (`exura gran ico`), 200 mana, once in 10 minutes. CM's choice (Q75). Nobody could cast it before. (F84, PR 902)
+- Checked: all 787 server tests pass, all 41 odd saves start in the real page, and the creatures and nine of the spell looks were looked at together. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.190.
+- Rollback revision: `4d789ce`
 
 ## 2026-12-24 22:35 ET · Claude · GCA V1 v1.0.135: the game mode screen redone
 

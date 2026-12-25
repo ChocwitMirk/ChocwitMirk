@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.190 (2026-12-24)
+
+- Lava streams don't burn people in a cave below them. (F90, PR 907)
+- Under a low cave roof shots and spells aren't refused any more. (F91, PR 908)
+- "The server is shutting down. Your character is safe." (L102, PR 911)
+
 ## 0.0.189 (2026-12-24)
 
 - Raiders never start close to your chest. (L95, PR 882)
