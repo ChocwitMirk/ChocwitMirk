@@ -7,6 +7,7 @@
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Looked at headless in Chrome: every rebuilt hairstyle from three sides, the maker with mouse and keys on a computer and a phone size, saving, tattoos on arms and head, another player's model with tattoos, first person. Not tested: a real online match, a real phone, by hand.
 - Rollback revision: `24d4909`
+
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
 - Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
