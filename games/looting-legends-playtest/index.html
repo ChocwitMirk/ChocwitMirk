@@ -1407,12 +1407,13 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
 <script>
 /* L39: a browser opens only 6 connections to one server. On a slow line the models took them all, so logging in waited for them until
    it gave up ("Can't reach the server"). Played from a server, 4 models load at a time. The character and the maps don't wait in line.
-   L107: what you see first goes first. Item models, then the coin and such, then the rune tiles stand behind everything else, two at a time,
-   and none of them starts while the character or a map is still coming in. */
+   L107: what you see first goes first. The ground's pictures and the item models, then the sounds, then music and small things, then the
+   rune tiles stand behind everything else, two at a time, and none of them starts while the character or a map is still coming in.
+   (The first click asks for 70 sounds and the title's music, 8 MB: they used to go before the character.) */
 (function () {
   if (!document.querySelector('meta[name="ll-server"]')) return;
   const real = window.fetch.bind(window), line = [], HERO = 'assets/characters/leafling/leafling.glb';
-  const later = (u) => (/^assets\/runes\.glb/.test(u) ? 3 : /^assets\/items\/(loot_token|soul_shard|meat|ham|bow|crossbow)\.glb/.test(u) ? 2 : /^assets\/(items2?\.glb|tex\/)/.test(u) ? 1 : 0);
+  const later = (u) => (/^assets\/runes\.glb/.test(u) ? 4 : /^assets\/(items\/(loot_token|soul_shard|meat|ham|bow|crossbow)\.glb|sfx\/(music|amb)_)/.test(u) ? 3 : /^assets\/sfx\//.test(u) ? 2 : /^assets\/(items2?\.glb|tex\/)/.test(u) ? 1 : 0);
   const on = new Set();     // what is loading now, from the line
   let early = null;
   const must = new Map();   // the character and the maps on their way: file -> { got, all } in bytes (all: 0 when the server doesn't say)
@@ -1450,7 +1451,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
     }
     if (/^assets\/(areas\/|characters\/leafling\/leafling\.glb)/.test(input)) return first(input, init);
     const one = { later: later(input) };
-    await new Promise((go) => { one.go = go; line.push(one); next(); });
+    await new Promise((go) => { one.url = input; one.go = go; line.push(one); next(); });
     try {
       const r = await real(input, init);
       return r.ok ? new Response(await r.arrayBuffer(), { status: r.status, headers: r.headers }) : r;   // all of it has to be in before the next one starts
@@ -1468,7 +1469,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
       return { what: '', part: null };
     },
     /** how many models are still to come, the rune tiles left out: nobody is waiting for those */
-    left: () => [...on, ...line].filter((x) => x.later < 3).length,
+    left: () => [...on, ...line].filter((x) => x.later < 4 && !/^assets\/(sfx|voice)\//.test(x.url)).length,
   };
 })();
 </script>
@@ -55240,8 +55241,8 @@ let areaLoading = false;
 /** L107: what going into the online world waits for, for the character list: '' when there's nothing to say */
 function howFar() {
   const m = window.__loading && window.__loading.must(); if (!m) return '';
-  const part = m.part === null ? '…' : `, ${Math.floor(m.part * 100)}%`;
-  return m.what === 'hero' ? 'Loading your character' + part : m.what === 'map' ? 'Loading the map' + part : hero.loaded || hero.error ? 'Building the place around you…' : 'Getting your character ready…';
+  const part = m.part === null ? '…' : `, ${Math.floor(m.part * 100)}%`, coming = (what) => m.what === what && !(m.part >= 1);   // all in: the page is busy with it and can't say so later
+  return coming('hero') ? 'Loading your character' + part : coming('map') ? 'Loading the map' + part : hero.loaded || hero.error ? 'Building the place around you…' : 'Getting your character ready…';
 }
 // v0.7.266 (Freddy: "put in a quick teleport option in the dev menu to select between the different places in the game"):
 // { area: [[id, name, where]] }; where: null = the area's own spawn, or { x, z, y, cave } (cave: on that cave floor)

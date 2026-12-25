@@ -135,9 +135,9 @@ test('what you see first comes first, and the page knows how far the character a
     const { window, asked, answer } = visit(), get = (u) => { window.fetch(u).catch(() => {}); };
     let feed; const body = new ReadableStream({ start: (c) => { feed = c; } });
     window.__loading.hero(); assert.deepEqual(asked, [HERO], 'before the game asks for it');
-    for (const u of ['assets/runes.glb', 'assets/items/loot_token.glb', 'assets/items.glb', 'assets/items2.glb', 'assets/creatures/deer.glb']) get(u);
+    for (const u of ['assets/runes.glb', 'assets/items/loot_token.glb', 'assets/sfx/hit.mp3', 'assets/items.glb', 'assets/items2.glb', 'assets/creatures/deer.glb']) get(u);
     await turn(); assert.deepEqual(asked.slice(1), ['assets/creatures/deer.glb'], 'the item models wait for the character, a creature does not');
-    assert.equal(window.__loading.left(), 4, 'the rune tiles are not counted');
+    assert.equal(window.__loading.left(), 4, 'the rune tiles and the sounds are not counted');
     assert.deepEqual({ ...window.__loading.must() }, { what: 'hero', part: null });
     await answer(HERO, new Response(body, { headers: { 'x-full-size': '8', 'content-encoding': 'gzip', 'content-length': '3' } }));
     const got = window.fetch(HERO, { signal: new AbortController().signal }).then((r) => r.text());
@@ -149,7 +149,8 @@ test('what you see first comes first, and the page knows how far the character a
     await turn(); assert.equal(window.__loading.must().what, 'map'); assert.equal(asked.includes('assets/items.glb'), false, 'nor while a map is coming');
     await answer(MAP, new Response('', { status: 404 })); assert.equal((await map).status, 404);
     assert.deepEqual(asked.slice(3), ['assets/items.glb', 'assets/items2.glb'], 'two at a time, a map that is not there holds nothing up');
-    await answer('assets/items.glb'); assert.equal(asked.at(-1), 'assets/items/loot_token.glb');
+    await answer('assets/items.glb'); assert.equal(asked.at(-1), 'assets/sfx/hit.mp3', 'then the sounds');
+    await answer('assets/sfx/hit.mp3'); assert.equal(asked.at(-1), 'assets/items/loot_token.glb');
     await answer('assets/items2.glb'); assert.equal(asked.at(-1), 'assets/runes.glb', 'the rune tiles last');
     get(HERO); await turn(); assert.equal(asked.at(-1), HERO, 'asked for again: loaded again');
   }
