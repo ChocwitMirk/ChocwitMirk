@@ -24249,11 +24249,29 @@ const biped = (A, knee) => (q, w) => {
 };
 /** one leg's step: at: 1 far forward to -1 far back, going back evenly while it stands; up: how high it is lifted while it swings forward */
 const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? { at: 1 - 2 * u / 0.55, up: 0 } : { at: -cos((u - 0.55) / 0.45 * PI), up: sin((u - 0.55) / 0.45 * PI) }; };
+/** F132: two legs that keep their feet on the ground: each foot goes back evenly while it stands, and hip, knee and heel are worked out from where it is. All in body heights, [height, how far forward], as the
+    model was made. S.side: hip, knee and ankle of each side, and how far beside the middle the hip is, and how far in front of the ankle its toes end; tip: how far the heel comes up; pace: as in MOVES; sit: how much lower it walks */
+const stalk = (S) => (q, w) => {
+  const o = { up: -S.sit * w + 0.008 * cos(2 * q - 1.1 * PI) * w }, yaw = -5 * cos(q) * w, tilt = 2 * sin(q) * w, far = S.pace * 0.55 / 2, dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  o.hips = [0, yaw, tilt];
+  for (const s of ['L', 'R']) {
+    const [A, E, C, x, tz] = S.side[s], ty = -C[0], ph = q + (s === 'L' ? 0 : PI), u = ((ph / (PI * 2)) % 1 + 1) % 1, f = step(ph), l1 = len(A, E), l2 = len(E, C);
+    const tip = Math.asin(S.tip / tz) * w * (u < 0.55 ? max(0, (u - 0.36) / 0.19) ** 2 : max(0, 1 - (u - 0.55) / 0.3) ** 2);   // the heel comes up before the foot leaves the ground
+    const hip = [A[0] + o.up + x * sin(tilt * D2R), A[1] - x * sin(yaw * D2R)];   // it rolls over the tip of its toes
+    const to = [C[0] + ty - (ty * cos(tip) - tz * sin(tip)) + S.lift * f.up * w, C[1] + tz - (ty * sin(tip) + tz * cos(tip)) + far * f.at * w];
+    const d = min(len(hip, to), (l1 + l2) * 0.999), a = dir(hip, to) + Math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))) * -1;   // the knee points forward
+    const knee = [hip[0] + l1 * cos(a), hip[1] + l1 * sin(a)], turn = (v) => (v > PI ? v - 2 * PI : v < -PI ? v + 2 * PI : v), h = turn(a - dir(A, E)), k = turn(dir(knee, to) - dir(E, C));
+    o['hip' + s] = [h / D2R, 0, 0]; o['knee' + s] = [(k - h) / D2R, 0, 0]; o['heel' + s] = [(tip - k) / D2R, 0, 0];
+    o['arm' + s] = [S.arm * -f.at * w - 6 * w, 0, 0]; o['elbow' + s] = [-9 * w - 8 * max(0, -f.at) * w, 0, 0];
+  }
+  o.belly = [2 * w, -yaw * 0.6, -tilt]; o.chest = [3 * w, -yaw * 1.6, -tilt]; o.head = [-4 * w, yaw, 0];
+  return o;
+};
 /** F112: how fast the feet of a model's own walk and run go back along the ground at normal clip speed, in metres a second for a model 1 m high: the clip is played so that they match the ground. Measured for every
     model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
-  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
+  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.55 }, ghoul: { walk: 0.48 / 1.1, run: 1.12 / 0.55 },
   cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 2.2, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
@@ -24291,7 +24309,8 @@ const MOVES = {
   stalker: {
     bones: { hips: 'pelvis', belly: 'spine', chest: 'chest', neck: 'neck', head: 'head', armL: 'armL', elbowL: 'foreL', handL: 'handL', armR: 'armR', elbowR: 'foreR', handR: 'handR',
       hipL: 'legL', kneeL: 'shinL', heelL: 'footL', hipR: 'legR', kneeR: 'shinR', heelR: 'footR' },
-    pace: 0.62, quick: 4.4, walk: biped(24, 26),
+    pace: 0.8, quick: 4.4, walk: stalk({ pace: 0.8, lift: 0.09, sit: 0.035, tip: 0.095, arm: 17,
+      side: { L: [[0.551, -0.18], [0.392, -0.042], [0.127, -0.329], 0.074, 0.177], R: [[0.551, -0.191], [0.392, -0.032], [0.127, -0.292], -0.075, 0.265] } }),
     still: (t) => ({ chest: [1.5 * sin(t * 1.4), 0, 0], head: [2 * sin(t * 1.4 + 1), 7 * sin(t * 0.6), 4 * sin(t * 0.37)], elbowL: [2.5 * sin(t * 1.1), 0, 0], elbowR: [2.5 * sin(t * 1.1 + 2), 0, 0] }),
     strikes: (() => {
       const claw = { dur: 0.6, keys: [
@@ -24830,6 +24849,23 @@ const STRIDE = {
     hold: [['spine001', 'x', 9], ['spine002', 'x', 9], ['spine003', 'x', 8], ['spine005', 'x', -19], ['upper_armL', 'x', -13], ['upper_armR', 'x', -13], ['upper_armL', 'z', -10], ['upper_armR', 'z', 10], ['forearmL', 'x', -8], ['forearmR', 'x', -8]],
     sway: [['spine', 'y', -7], ['spine001', 'y', 7], ['spine003', 'y', 11], ['spine005', 'y', -9], ['upper_armL', 'x', 23], ['upper_armR', 'x', -23], ['forearmL', 'x', 12], ['forearmR', 'x', -12]],
     roll: [['spine', 'z', 5], ['spine001', 'z', -8], ['spine005', 'z', 5]] },
+  // F132: the ghoul (the Zombie and the Mummy too) shambles, the skeleton walks stiffly
+  ghoul: { secs: 1.1, stride: 0.48, down: 0.64, lift: 0.04, sit: 0.045, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.06, ball: 0.2, sole: 0.03, tip: 0.75,
+    hold: [['spine001', 'x', 4], ['spine003', 'x', 4], ['spine005', 'x', -6], ['upper_armL', 'x', -8], ['upper_armR', 'x', -8], ['forearmL', 'x', -18], ['forearmR', 'x', -10]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 9], ['spine005', 'y', -7], ['upper_armL', 'x', 15], ['upper_armR', 'x', -15], ['forearmL', 'x', 6], ['forearmR', 'x', -6]],
+    roll: [['spine', 'z', 4], ['spine001', 'z', -8], ['spine005', 'z', 9]] },
+  skeleton: { secs: 0.8, stride: 0.44, down: 0.6, lift: 0.05, sit: 0.07, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.07, ball: 0.17, sole: 0.04, tip: 0.8,
+    hold: [['spine001', 'x', 3], ['spine003', 'x', 5], ['spine005', 'x', -2], ['upper_armL', 'z', -62], ['upper_armR', 'z', 62], ['forearmL', 'x', -20], ['forearmR', 'x', -20]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 9], ['spine005', 'y', -8], ['upper_armL', 'x', 24], ['upper_armR', 'x', -24], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],
+    roll: [['spine', 'z', 3], ['spine002', 'z', -4], ['spine005', 'z', 4]] },
+};
+/** F132: a run made the same way: down is less than half, so there is a moment in every step with both feet in the air. bob: how much the body goes up over the standing leg (below 0: it sinks) */
+const DASH = {
+  // the ghoul ran upright like a jogger, a hand's breadth above the ground: it's hunched now, its hands out for you
+  ghoul: { secs: 0.55, stride: 1.12, down: 0.4, lift: 0.13, sit: 0.07, bob: -0.018, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.06, ball: 0.2, sole: 0.03, tip: 1,
+    hold: [['spine', 'x', 6], ['spine001', 'x', 8], ['spine003', 'x', 8], ['spine005', 'x', -20], ['upper_armL', 'x', -52], ['upper_armR', 'x', -52], ['forearmL', 'x', -22], ['forearmR', 'x', -22]],
+    sway: [['spine', 'y', -10], ['spine001', 'y', 9], ['spine003', 'y', 12], ['spine005', 'y', -11], ['upper_armL', 'x', 20], ['upper_armR', 'x', -20], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
+    roll: [['spine', 'z', 3], ['spine001', 'z', -6], ['spine005', 'z', 5]] },
 };
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
@@ -24883,12 +24919,12 @@ function standClip(file, root, h, walk) {
   }, walk);
 }
 /** the walking clip of a model, once for all creatures of that model */
-function strideClip(file, root, h) {
-  const S = STRIDE[file], far = S.down * S.stride / 2, PI2 = Math.PI * 2, front = new THREE.Vector3(0, 0, 1);
-  return madeClips['walk ' + file] ||= drawClip('walk', S, root, h, 24, (K, t) => {
+function strideClip(file, root, h, run) {
+  const S = (run ? DASH : STRIDE)[file], bob = S.bob ?? 0.011, far = S.down * S.stride / 2, PI2 = Math.PI * 2, front = new THREE.Vector3(0, 0, 1);
+  return madeClips[(run ? 'run ' : 'walk ') + file] ||= drawClip(run ? 'run' : 'walk', S, root, h, 24, (K, t) => {
     const mid = S.down / 2, c = Math.cos(t * PI2);   // the left foot comes down at 0
     const off = (K.feet[0].at.x + K.feet[1].at.x) / 2;   // F124: some models were built beside their middle
-    K.move(0.014 * Math.cos((t - mid) * PI2) - off / h, -S.sit + 0.011 * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
+    K.move(0.014 * Math.cos((t - mid) * PI2) - off / h, -S.sit + bob * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
     S.legs.forEach((_, n) => {
       const u = (t + n * 0.5) % 1, w = Math.max(0, (u - S.down) / (1 - S.down)), g = u / S.down, back = 2 * far * (1 - S.down) / S.down;
       const z = w ? -far * (1 - 3 * w * w + 2 * w * w * w) + far * (3 * w * w - 2 * w * w * w) - back * ((w * w * w - 2 * w * w + w) + (w * w * w - w * w)) : far * (1 - 2 * g);   // lifts off and lands as fast as the ground goes by
@@ -25008,6 +25044,8 @@ async function makeModelFromType(T) {
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
   if (stride) actions.walk = mixer.clipAction(stride);
+  const dash = DASH[T.file] && strideClip(T.file, root, height, true);   // F132
+  if (dash) actions.run = mixer.clipAction(dash);
   // v0.7.297: the game's gear in its hands (the hero's sockets: same rig)
   let gearObjs = null;   // v0.7.316: the gear in its hands (the archer turns its crossbow level to aim)
   if (T.gear) {
