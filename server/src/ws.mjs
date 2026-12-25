@@ -50,6 +50,8 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
         if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
         ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
+      /** Ask the browser for a sign of life now; the pace of the files hangs on it (pace.mjs). Returns the ping's name. */
+      ping() { const at = `f${performance.now()}`; if (ws.readyState === ws.OPEN) ws.ping(at); return at; },
       close(code = 1000, message = '') {
         end();
         // the reason in a close frame can be 123 bytes at most
@@ -85,7 +87,13 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
 
     sessions.add(session);
     ws.on('close', end);
-    ws.on('pong', (data) => { const at = data.toString('latin1'); if (asked.delete(at)) answered(session, Math.max(0, Date.now() - Number(at)) / 1000); });   // only what was asked, once
+    ws.on('pong', (data) => {   // only what was asked, once
+      const at = data.toString('latin1');
+      if (session.line?.waiting.has(at)) { ctx.pace.heard(session, performance.now() - Number(at.slice(1)), at); return; }
+      if (!asked.delete(at)) return;
+      const ms = Math.max(0, Date.now() - Number(at));
+      answered(session, ms / 1000); ctx.pace?.heard(session, ms);
+    });
     ws.on('error', () => {}); // "close" always follows
     ws.on('message', (data, binary) => {
       if (ended) return;
