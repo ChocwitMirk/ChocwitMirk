@@ -48,7 +48,7 @@ export function parseConfig(ini = '') {
   let section = null;
   ini.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw, i) => {
     // a comment starts the line or follows a space, so "a;b" can still be a password
-    const line = raw.replace(/(^|\s)[;#].*$/, '').trim();
+    const line = raw.replace(/(^|\s)[;#].*$/, '').trim(), after = /\s([;#].*)$/.exec(raw)?.[1];
     if (!line) return;
     const head = /^\[(.+)\]$/.exec(line);
     if (head) {
@@ -62,6 +62,8 @@ export function parseConfig(ini = '') {
     if (section === null) { errors.push(`line ${i + 1}: "${key}" comes before any [section]`); return; }
     if (!Object.hasOwn(SETTINGS, section)) return;
     if (!Object.hasOwn(SETTINGS[section], key)) { warnings.push(`line ${i + 1}: unknown setting "${key}" in [${section}]`); return; }
+    // "password = blue #1 dragon" would quietly be "blue". The value itself stays out of the log
+    if (key === 'password' && value && after) warnings.push(`line ${i + 1}: the join password ends before "${after[0]}", because a ${after[0]} after a space starts a comment. Pick one without that if you meant it as part of the password`);
     try { config[section][key] = SETTINGS[section][key].read(value); }
     catch (e) { errors.push(`line ${i + 1}: ${key} ${e.message} (got "${value}")`); }
   });
