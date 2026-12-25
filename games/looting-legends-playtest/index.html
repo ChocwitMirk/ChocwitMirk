@@ -18148,7 +18148,7 @@ class ServerNet extends Net {
     await this.ctx.arrive(w, first);
     if (this.ws !== ws) { if (first) throw new Error('The connection to the server was lost.'); return; }
     this.pvpOff = !!w.pvpOff;   // server.ini: pvp = false
-    this.welcomed = true; this.arrived = true; this.tries = 0; this.busy = 0;
+    this.welcomed = true; this.arrived = true; this._unseen(); this.tries = 0; this.busy = 0;
     for (const p of w.players || []) this._join(p);
     for (const m of this.early.splice(0)) this._message(m);
     this._setStatus('Online · ' + this.addr.name, 'online');
@@ -18189,6 +18189,11 @@ class ServerNet extends Net {
       this._out({ t: 'travel', to });
     });
   }
+  /** M30: a new place, and no picture of it yet. On a slow computer that takes a while (L129), and the server lets creatures and players at us
+   *  from the first `move` on. So that waits for the first picture (main.js calls seen), and so does walking. After a minute it goes on anyway. */
+  _unseen() { this.blindTill = performance.now() + 60000; }
+  seen() { this.blindTill = 0; }
+  get blind() { return this.arrived && performance.now() < (this.blindTill || 0); }
   /** the server put us in another area: everyone we knew is gone; load the map, then say where we are */
   async _area(m) {
     const ws = this.ws, trip = this.trip;
@@ -18199,7 +18204,7 @@ class ServerNet extends Net {
     this.area = m.area; this.fixSeq = this.seq; this.lastMove = '';
     try { await this.ctx.goArea(m.area, m.pos || {}); } catch (e) { console.error(e); this.lost(e.message); return; }
     if (this.ws !== ws) return;               // the connection went meanwhile: it's being made again
-    this.arrived = true;
+    this.arrived = true; this._unseen();
     for (const p of m.players || []) this._join(p);
     for (const q of this.early.splice(0)) this._message(q);
     this._renderUi(); this.sendLook();
@@ -18303,6 +18308,7 @@ class ServerNet extends Net {
     else if (m.t === 'ping' && this.party.mine()) this._out({ t: 'pin', x: m.x, y: m.y, z: m.z, kind: m.kind, ...(m.label && { label: String(m.label).slice(0, 30) }) });   // v0.7.430: your party sees your pings (`ping` itself is the connection's)
   }
   _move(m) {
+    if (this.blind) return;
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
@@ -70830,7 +70836,7 @@ function frameBody(now) {
     if (padCard(f, real, menuPressed)) menuPressed = false;
     else if (wheel.isOpen && paged && paged.mode === 'dpad' && net && net.on && input.takeUiEdge('pad:Y')) { input.takeEdges(); closeWheel(false); wheelHold = -2; net.padChat(); }
   }
-  if (sleepState.on) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep)
+  if (sleepState.on || net && net.blind) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep). M30: or you just arrived, and can't see the place yet
   const paused = ONLINE || (net && net.on) ? dt : 0;   // F39: behind the Quest Log and the menu only a game of your own stands still
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
@@ -72059,6 +72065,7 @@ function renderFrame(dt) {
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
   M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
+  if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
 
 // L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while

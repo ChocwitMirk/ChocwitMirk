@@ -574,6 +574,16 @@ the rest to Tim.
   - What happened: the body lay tilted in the air, half a metre up
   - What I expected: it lies on the ground
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: on a slow computer creatures can kill you before you see the place** · mended in M30, waits for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: logged in beside two Cyclopes, in Chromium without a graphics card
+  - What happened: the game said "Getting Lootalulu ready" for 12 seconds, and they hit me all the while. I died before the first picture came
+  - What I expected: nothing can hurt me until I can see it
+  - Class, level and place: Knight, level 40, leather armor, Lootalulu, online
+- **Feels: whoever arrives under the sea and stands still can be dead in 10 seconds** · next to Q35 · Freddy (played by Claude), 2026-12-25
+  - What I did: dived three times and stood still at the anchor
+  - What happened: Quara Scouts wait 10 to 17 metres away. Twice they left me alone, once they took all 600 health between second 4 and second 10
+  - What I expected: a moment to look round
+  - Class, level and place: Knight, level 40, Magic Plate Armor, under the sea, online
 - **Feels: a roof over a balcony can only slope towards the house** · job F134 · Freddy (played by Claude), 2026-12-25
   - What I did: stood on my balcony, chose the sloped roof and aimed at the top of the house wall behind it
   - What happened: the roof rises away from the house, and the turn buttons change nothing
