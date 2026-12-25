@@ -1,3 +1,10 @@
+## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
+- The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
+- Mouse and keyboard, touch and Xbox controllers. Flickering lights and sudden scares, with a setting that softens them.
+- Checked headless: the code on a desktop and a phone-sized homepage, every section of the level, and a simulated controller. Not tested on a real phone, controller or graphics card.
+- Files: games/its-just-a-dream/ and one new code in index.html
+- Rollback revision: `3fddd57e`
+
 ## 2026-12-24 · Claude · Plushie Punch-Out: plushies on the factory belts
 - The Stuffing Works arena: the belts carry eight different little plushies instead of loose arms, as 3 asked. Its arena picture is updated.
 - Checked headless with screenshots and a full website-copy run. Not tested on a real phone.
