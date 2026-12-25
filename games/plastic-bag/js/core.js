@@ -194,29 +194,45 @@ function makeSky(o, env) { // env: a dimmer copy, with ground, that surfaces ref
 // ---------- visible wind ----------
 // The on/off cycle has to match windPower() in game.js.
 const PULSE = 'float pw(float per,float off){if(per<=0.)return 1.;float f=fract((t+off)/per);return smoothstep(0.,.08,f)*(1.-smoothstep(.55,.65,f));}';
-function makeWind(path, vents, jets, tint) {
-  const g = new THREE.Group(), t = { value: 0 }, col = { value: lin(tint) }, R = rng(5), v = new THREE.Vector3(), w = new THREE.Vector3();
-  const P = [], A = [], B = [], cp = [], ca = [], cb = [];
-  for (const f of vents) {
-    const n = Math.round(10 + f.r * 7);
-    for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * f.r * .85; path.at(f.s + Math.sin(a) * r, f.x + Math.cos(a) * r, f.base || 0, v); P.push(v.x, v.y, v.z); A.push(R(), f.h, .32 + R() * .25); B.push(f.per || 0, f.off || 0, R() * TAU); }
-    const seg = 20;
-    for (let i = 0; i < seg; i++) for (const [j, top] of [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]) {
-      const a = j / seg * TAU, r = f.r * (top ? 1.08 : .8); path.at(f.s, f.x, (f.base || 0) + top * f.h * .92, v);
-      cp.push(v.x + Math.cos(a) * r, v.y, v.z + Math.sin(a) * r); ca.push(top, a / TAU); cb.push(f.per || 0, f.off || 0);
-    }
+// Steam sheet: four billowing puffs (rg slope for lighting, b thickness) with a tiling noise in the alpha channel.
+let steamSheet = null;
+function steamTex() {
+  if (steamSheet) return steamSheet; const N = 256, H = N / 2, d = new Uint8Array(N * N * 4), h = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = (x >= H ? 1 : 0) + (y >= H ? 2 : 0), u = (x % H) / H, v = (y % H) / H, wx = fbm(u, v, 3, 80 + c, 3) - .5, wy = fbm(u, v, 3, 90 + c, 3) - .5, r = Math.hypot(u - .5 + wx * .3, v - .5 + wy * .3) * 2, bil = 1 - Math.abs(fbm(u + wx * .2, v + wy * .2, 4, 100 + c, 4) - .5) * 3.2;
+    h[y * N + x] = smooth((1 - r) * 1.25) * clamp(.42 + bil * .6, 0, 1) * smooth((.5 - Math.max(Math.abs(u - .5), Math.abs(v - .5))) * 9);
   }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, X = x % H, Y = y % H, g = (a, b) => h[(y - Y + clamp(Y + b, 0, H - 1)) * N + x - X + clamp(X + a, 0, H - 1)]; d[i * 4] = clamp(.5 + (g(-2, 0) - g(2, 0)) * 2.4, 0, 1) * 255; d[i * 4 + 1] = clamp(.5 + (g(0, -2) - g(0, 2)) * 2.4, 0, 1) * 255; d[i * 4 + 2] = h[i] * 255; d[i * 4 + 3] = clamp((fbm(x / N, y / N, 4, 120, 5) - .5) * 1.7 + .5, 0, 1) * 255; }
+  const s = steamSheet = new THREE.DataTexture(d, N, N); s.wrapS = s.wrapT = THREE.RepeatWrapping; s.magFilter = THREE.LinearFilter; s.minFilter = THREE.LinearMipmapLinearFilter; s.generateMipmaps = true; s.needsUpdate = true; return s;
+}
+function makeWind(path, vents, jets, tint, k = 1) {
+  const g = new THREE.Group(), t = { value: 0 }, col = { value: lin(tint) }, R = rng(5), v = new THREE.Vector3(), w = new THREE.Vector3();
+  const bagAt = { value: new THREE.Vector3(0, -99, 0) }, glow = { value: k }; let geo; // the bag parts the steam as it passes through
   const mk = (V, F, geo, Obj) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t, col, px: { value: 1 } }, vertexShader: V, fragmentShader: F }); const o = new Obj(geo, m); o.frustumCulled = false; g.add(o); return o; };
-  let geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('a', new THREE.Float32BufferAttribute(A, 3)); geo.setAttribute('b', new THREE.Float32BufferAttribute(B, 3));
-  const up = mk(`attribute vec3 a,b;uniform float t,px;varying float o;${PULSE}
-    void main(){float f=fract(t*a.z+a.x);vec3 p=position;p.y+=f*a.y;p.x+=sin(f*5.+b.z)*.35;p.z+=cos(f*5.+b.z)*.35;
-    vec4 m=modelViewMatrix*vec4(p,1.);o=smoothstep(0.,.12,f)*(1.-smoothstep(.65,1.,f))*pw(b.x,b.y)*(1.-smoothstep(45.,80.,-m.z));gl_Position=projectionMatrix*m;gl_PointSize=clamp(px*1.5/-m.z,1.,90.);}`,
-    'uniform vec3 col;varying float o;void main(){vec2 p=gl_PointCoord-.5;float k=(1.-smoothstep(.03,.075,abs(p.x)))*(1.-smoothstep(.1,.5,abs(p.y)));if(k*o<.01)discard;gl_FragColor=vec4(col,k*o*.8);}', geo, THREE.Points);
-  geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); geo.setAttribute('a', new THREE.Float32BufferAttribute(ca, 2)); geo.setAttribute('b', new THREE.Float32BufferAttribute(cb, 2));
-  mk(`attribute vec2 a,b;uniform float t;varying vec2 u;varying float o;${PULSE}void main(){u=a;vec4 m=modelViewMatrix*vec4(position,1.);o=pw(b.x,b.y)*(1.-smoothstep(50.,110.,-m.z))*smoothstep(1.,5.,-m.z);gl_Position=projectionMatrix*m;}`,
-    'uniform vec3 col;uniform float t;varying vec2 u;varying float o;void main(){float k=pow(1.-u.x,1.4)*.17*(.75+.25*sin(u.y*37.7+u.x*9.-t*3.));gl_FragColor=vec4(col,k*o);}', geo, THREE.Mesh);
+  // steam: each vent has a soft column of streaming vapour, and puffs that swell, curl and thin out as they climb
+  const quads = (n, put) => { const q = new THREE.InstancedBufferGeometry(), at = [[], [], []]; q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); for (const f of vents) { path.at(f.s, f.x, f.base || 0, v); for (let i = 0; i < n; i++) put(f, i, at); } ['o', 'a', 'b'].forEach((k, i) => q.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(at[i]), 4))); q.instanceCount = vents.length * n; return q; };
+  const steam = (V, F, q, order) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t, col, glow, bagAt, map: { value: steamTex() }, uSunV: SHARE.uSunV, uSunC: SHARE.uSunC }, vertexShader: 'attribute vec4 o,a,b;uniform float t;uniform vec3 bagAt;varying vec2 u;varying vec4 k;varying float hy;' + PULSE + V, fragmentShader: 'uniform sampler2D map;uniform vec3 col,uSunV,uSunC;uniform float t,glow;varying vec2 u;varying vec4 k;varying float hy;' + F }); const x = new THREE.Mesh(q, m); x.frustumCulled = false; x.renderOrder = order; g.add(x); };
+  steam(`varying float dr;void main(){u=position.xy*.5+.5;vec3 c=o.xyz;vec3 e=cameraPosition-c;float d=length(e.xz);vec2 r=vec2(e.z,-e.x)/max(d,.01);
+    float on=pw(b.x,b.y)*(1.-smoothstep(60.,115.,d))*smoothstep(1.5,7.,d);vec3 p=c;p.xz+=r*position.x*a.y*mix(.75,1.5,u.y);p.y+=u.y*a.x*.95;hy=u.y*a.x;dr=a.z;k=vec4(on,0.,0.,a.y);
+    gl_Position=on<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    `varying float dr;void main(){float w=(u.x-.5)*2.;vec2 q=vec2(u.x*.55+dr,hy*.085-t*.34);float s=(texture2D(map,q*vec2(.5,1.)).a-.5)*.5;float n=texture2D(map,vec2(q.x+s*.22,q.y)).a*.6+texture2D(map,vec2(q.x*1.7-s*.3+.37,q.y*1.8-t*.13)).a*.4;
+    float body=1.-smoothstep(.25,1.,abs(w+s*.9));float a=smoothstep(.36+u.y*.16,.72+u.y*.1,n)*body*smoothstep(0.,.5,hy)*pow(1.-u.y,.8)*k.x*.5;if(a<.006)discard;
+    gl_FragColor=vec4(col*(.66+.32*n+.1*uSunC)*glow,a);
+    #include <colorspace_fragment>
+    }`, quads(1, (f, i, [o, a, b]) => { o.push(v.x, v.y, v.z, 0); a.push(f.h, f.r, R(), 0); b.push(f.per || 0, f.off || 0, 0, 0); }), 1);
+  steam(`varying vec2 c2;varying vec3 sv;void main(){float f=fract(t*a.z+a.x),y=1.-pow(1.-f,1.35),q=b.z+f*(2.6+b.w*2.)*(b.w>.5?1.:-1.);
+    vec3 c=o.xyz;c.y+=y*a.y*.93+.1;c.xz+=vec2(cos(q),sin(q))*o.w*(.18+.62*f)+vec2(sin(t*.5+b.z),cos(t*.4+b.z))*.35*f;
+    vec3 w=c-bagAt;float n=length(w);c+=w/max(n,.05)*max(0.,1.7-n)*.8;
+    vec4 m=viewMatrix*vec4(c,1.);float d=-m.z,z=o.w*(.42+1.05*pow(f,.7))*(.8+.4*b.w),an=b.z*3.+t*(b.w-.5)*.7;vec2 p=mat2(cos(an),-sin(an),sin(an),cos(an))*position.xy;m.xy+=p*z;
+    float on=smoothstep(0.,.1,f)*(1.-smoothstep(.4,1.,f))*pw(b.x,b.y)*(1.-smoothstep(45.,85.,d))*smoothstep(2.5,7.,d)*mix(.45,1.,smoothstep(.9,2.4,n));
+    hy=c.y-o.y+(inverse(viewMatrix)*vec4(p*z,0.,0.)).y;u=position.xy*.5+.5;c2=floor(vec2(mod(b.z*7.,2.),mod(b.z*13.,2.)));
+    sv=(viewMatrix*vec4(uSun0,0.)).xyz;sv.xy=mat2(cos(an),sin(an),-sin(an),cos(an))*sv.xy;k=vec4(on,f,0.,0.);
+    gl_Position=on<.01?vec4(2.,2.,2.,1.):projectionMatrix*m;}`.replace('varying vec2 c2;', 'uniform vec3 uSunV;varying vec2 c2;').replace('uSun0', 'uSunV'),
+    `varying vec2 c2;varying vec3 sv;void main(){vec4 s=texture2D(map,(u*.94+.03+c2)*.5);float e=.1+k.y*.42;float a=smoothstep(e,e+.42,s.b)*k.x*smoothstep(0.,.7,hy)*.5;if(a<.006)discard;
+    vec3 n=vec3(s.rg*2.-1.,.55);float l=dot(normalize(n),normalize(sv))*.5+.5,back=pow(max(-normalize(sv).z,0.),3.)*(1.-s.b);
+    gl_FragColor=vec4((col*mix(vec3(.58,.65,.75),vec3(.86),l)+uSunC*(l*l*.3+back*.3))*glow,a);
+    #include <colorspace_fragment>
+    }`, quads(15, (f, i, [o, a, b]) => { o.push(v.x, v.y, v.z, f.r); a.push((i + R() * .7) / 15, f.h, .2 + R() * .035, 0); b.push(f.per || 0, f.off || 0, R() * TAU, R()); }), 1);
   // jets: moving streaks along the push direction
   const jp = [], ja = [];
   for (const j of jets) for (let i = 0; i < 46; i++) {
@@ -231,7 +247,7 @@ function makeWind(path, vents, jets, tint) {
     mk(`attribute vec3 d,k;attribute vec2 b;uniform float t;varying float o;${PULSE}void main(){float f=fract(t*k.y+k.x);vec4 m=modelViewMatrix*vec4(position+d*clamp(f+k.z,0.,1.),1.);o=sin(f*3.14)*step(.001,k.z)*pw(b.x,b.y)*(1.-smoothstep(45.,90.,-m.z));gl_Position=projectionMatrix*m;}`,
       'uniform vec3 col;varying float o;void main(){gl_FragColor=vec4(col,o*.75);}', geo, THREE.Mesh);
   }
-  g.userData = { t, setPx: v => up.material.uniforms.px.value = v };
+  g.userData = { t, bag: bagAt.value };
   return g;
 }
 

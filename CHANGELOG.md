@@ -7,6 +7,13 @@
 - The titles use the Lilita One lettering on every computer. Impact came out smeared on Windows.
 - Phones: modes and maps swipe sideways, and Play stays in reach.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/`, seven pictures in `games/gca-v1/assets/maps/`.
+- Rollback revision: `9debefea`
+
+## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
+CM: "makle the vent steam look much better"
+- The vents now blow lit, curling steam that swells and thins out as it rises, in all five levels. It parts around the bag. It replaces the white streaks.
+- Checked headless on the website copy. Not tested on a real graphics card or phone.
+- Files: games/plastic-bag/js/core.js, js/levels.js, js/game.js, index.html (version tags so browsers fetch the new files)
 - Rollback revision: `1327f39f`
 
 ## 2026-12-24 22:35 ET · Claude · Rippin' Racin': Spanish family words and real talk
