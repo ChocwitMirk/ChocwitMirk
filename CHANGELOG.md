@@ -1,3 +1,11 @@
+## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
+3: "the fart noises are for the skunk, the clicking noises are for the crab"
+- Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
+- The washing machine's end tune plays slower and lasts about half a second longer; it starts at the same moment.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Checked headless: every combo and hitting special against every fighter, both finishers, computer matches, a brawl, online play, website copy. Not tested on a real phone.
+- Rollback revision: `9e4317bd`
+
 ## 2026-12-25 00:00 ET · Claude · GCA V1 v1.0.139: real faces with eyes that blink, and a Face tab
 3: "give the players realistic eyes that blink and some modifiable facial features"
 - **Eyes.** The two painted ovals are gone. Every character has real eyes with lids and lashes: they blink, look around, and close when somebody dies.
