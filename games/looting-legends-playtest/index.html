@@ -20569,13 +20569,15 @@ function joinWorn(root, named = false) {
 /** L68: what another player holds, in one piece for the whole thing: a weapon was up to 4 pieces and a shield up to 12, each drawn
  *  again for its shadow. How rough, how much like metal and how bright each part is goes into the shape, so it looks as it did.
  *  Glass and ice, pictures, and what has a name, userData or is hidden (a bow's string, a nocked arrow) stay as they are.
+ *  `fixed` (L100, a creature's hat or sabre): cloth you see from both sides is joined too, and so is what is marked as shared; the points are listed once, for lite-models.js.
  *  Changes `root` and returns it. */
-let oneMat = null;
+let oneMat = null, oneMat2 = null;
 const ONE = new Map(), OWN = new Set(['ownWeapon', 'headY', 'glow']), usual = new THREE.MeshStandardMaterial();
 const SAME = ['side', 'opacity', 'alphaTest', 'transparent', 'depthWrite', 'depthTest', 'fog', 'visible', 'toneMapped', 'colorWrite', 'polygonOffset', 'wireframe', 'envMapIntensity', 'premultipliedAlpha', 'blending'];
-const plainLook = (m) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k])
+const plainLook = (m, both) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k] || (both && k === 'side' && m.side === THREE.DoubleSide))
   && !Object.keys(m).some((k) => m[k] && m[k].isTexture) && Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity <= 1;
-function oneMaterial() {
+function oneMaterial(both = false) {
+  if (both) { if (!oneMat2) { const m = oneMaterial(); oneMat2 = m.clone(); oneMat2.side = THREE.DoubleSide; oneMat2.onBeforeCompile = m.onBeforeCompile; oneMat2.customProgramCacheKey = m.customProgramCacheKey; } return oneMat2; }
   if (oneMat) return oneMat;
   const m = oneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = (s) => {
@@ -20586,14 +20588,14 @@ function oneMaterial() {
   m.customProgramCacheKey = () => 'one piece';
   return m;
 }
-function onePiece(root) {
+function onePiece(root, fixed = false) {
   const sets = new Map(), idle = THREE.Object3D.prototype.onBeforeRender;
   (function walk(o, rel) {      // rel: its place in `root`, not worked out from the world, so it's the same for everyone who holds one
-    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k))))) return;
+    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k) && !(fixed && k === 'shared'))))) return;
     const g = o.geometry, a = g && g.attributes;
-    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material)
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material, fixed)
       && a.position && a.normal && !Object.keys(g.morphAttributes).length && g.drawRange.count === Infinity && (!o.material.vertexColors || (a.color && a.color.itemSize === 3))) {
-      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
+      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled, o.material.side].join();
       if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push([o, rel]); }
     }
     for (const c of o.children) { c.updateMatrix(); walk(c, new THREE.Matrix4().multiplyMatrices(rel, c.matrix)); }
@@ -20603,12 +20605,20 @@ function onePiece(root) {
     const id = list.map(([o, rel]) => { const m = o.material; return [shapeOf(o.geometry), m.color.getHex(), m.roughness, m.metalness, m.emissive.getHex(), m.emissiveIntensity, m.userData.glow || 0, m.flatShading, m.vertexColors, rel.elements.map((q) => q.toFixed(5))].join(); }).join(' ');
     let geo = ONE.get(id);
     if (!geo) { if (ONE.size > 60) ONE.clear(); ONE.set(id, geo = joinLooks(list)); }
-    const m = new THREE.Mesh(geo, oneMaterial()), f = list[0][0];
+    if (fixed && !geo.index) listOnce(geo);
+    const m = new THREE.Mesh(geo, oneMaterial(list[0][0].material.side === THREE.DoubleSide)), f = list[0][0];
     m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
     for (const [o] of list) o.removeFromParent();
     root.add(m);
   }
   return root;
+}
+/** Points that are the same in every way are kept once, with a list of triangles (joinLooks writes each triangle's three) */
+function listOnce(g) {
+  const at = new Map(), I = [], first = [], A = Object.entries(g.attributes), n = g.attributes.position.count;
+  for (let i = 0; i < n; i++) { const k = A.map(([, a]) => a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize).join()).join('|'); let q = at.get(k); if (q === undefined) { at.set(k, (q = first.length)); first.push(i); } I.push(q); }
+  for (const [name, a] of A) { const v = new a.array.constructor(first.length * a.itemSize); first.forEach((i, q) => v.set(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize), q * a.itemSize)); g.setAttribute(name, new THREE.BufferAttribute(v, a.itemSize, a.normalized)); }
+  g.setIndex(I);
 }
 function joinLooks(list) {
   let n = 0; for (const [{ geometry: g }] of list) n += g.index ? g.index.count : g.attributes.position.count;
@@ -23844,6 +23854,7 @@ async function makeModelFromType(T) {
   }
   // v0.7.314: pieces fixed to bones (DRESS), placed in the model's own rest pose (file units): each moves exactly like skin
   // weighted wholly to that bone (bone's world x its inverse bind x the mesh's bind matrix x the piece's rest placement)
+  const fixed = new Map();   // L100: the pieces at one place of one bone
   if (T.dress) {
     let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; });
     if (sk) for (const [bn, kind, p, r, arg] of T.dress) {
@@ -23852,8 +23863,15 @@ async function makeModelFromType(T) {
       const g = make(arg), M = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(1, 1, 1));
       g.matrixAutoUpdate = false; g.matrix.copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix).multiply(M);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (!o.userData.shared) o.userData.made = true; } });
-      sk.skeleton.bones[i].add(g);
+      const same = [i, p, r].join(), first = fixed.get(same);
+      if (first) first.add(...g.children); else { fixed.set(same, g); sk.skeleton.bones[i].add(g); }
     }
+  }
+  // L100: a Corsair's hat, eyepatch and beard were 12 pieces and the sabre 2, each drawn again for the shadow: now one and one
+  for (const g of [...(gearObjs || []), ...fixed.values()]) {
+    const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
+    if (all.length < 2 || !all.every((o) => o.userData.shared)) continue;   // the rest is made for this one creature, and let go with it
+    __M["app/view/cull.js"].onePiece(g, true).traverse((o) => { if (o.isMesh) { o.userData.shared = true; o.userData.piece = true; } });
   }
   return { root, body, inner, model, mixer, actions, mats, height, scale: s, gearObjs };
 }
@@ -25238,7 +25256,8 @@ return { get leavesFirst() { return leavesFirst; }, get CreatureSim() { return C
 
 // ===== app/view/lite-models.js
 __M["app/view/lite-models.js"] = (() => {
-// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference.
+// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference. L100: the Nomad, the
+// Monk and the Necromancer too, and what they wear on their heads and hold.
 //
 // A lighter copy uses the same points as the model (places, normals, texture, bones: nothing is stored twice) and only a shorter
 // list of triangles. So it moves, tears and dissolves like the whole one, and a new outfit needs no new file: the lists are worked
@@ -25249,19 +25268,20 @@ __M["app/view/lite-models.js"] = (() => {
  * moved or added: again and again the edge whose loss changes shape, shading, texture and bones the least is folded onto one of its
  * ends (quadric error, Garland & Heckbert; with the look of each point in it, Hoppe). It is sent to the worker as text: it must not use anything from outside.
  */
-function fewerTriangles({ pos, nor, uv, si, sw, index, wants }) {
+function fewerTriangles({ pos, nor, uv, si, sw, col, index, wants }) {
   const n = pos.length / 3, K = 8, W = 11 + K * 4;
   // sizes: the model is about 1 big, so that errors mean the same for a rat and a pirate
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const v of index) for (let k = 0; k < 3; k++) { const x = pos[v * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
   const size = 1 / (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1), P = new Float64Array(n * 3), S = new Float64Array(n * K);
   for (let i = 0; i < n * 3; i++) P[i] = pos[i] * size;
-  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones
+  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones (or its color, where it has no bones)
   const mix = (b, k) => { const x = Math.sin(b * 127.1 + k * 311.7 + 1) * 43758.5453; return x - Math.floor(x); };
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 3; k++) S[i * K + k] = nor[i * 3 + k] * 0.03;
     if (uv) for (let k = 0; k < 2; k++) S[i * K + 3 + k] = uv[i * 2 + k] * 1.2;
     if (si) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 4; j++) s += sw[i * 4 + j] * mix(si[i * 4 + j], k); S[i * K + 5 + k] = s * 0.1; }
+    else if (col) for (let k = 0; k < 3; k++) S[i * K + 5 + k] = col[i * 3 + k] * 0.03;
   }
   // points at the same place are one corner (the texture's seams cut them apart)
   const at = new Map(), g = new Int32Array(n).fill(-1);
@@ -25379,11 +25399,11 @@ function ask(job, done) {
 function liteLists(geo, shares) {
   let q = known.get(geo); if (q) return q;
   known.set(geo, (q = [geo])); q.ready = false;
-  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight];
+  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight, A.color && A.color.itemSize === 3 ? A.color : null];
   if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
-  const [pos, nor, uv, si, sw] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
   try {
-    ask({ pos, nor, uv, si, sw, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
+    ask({ pos, nor, uv, si, sw, col, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
       for (const l of lists) {
         const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]);
         g.setIndex(new THREE.BufferAttribute(A.position.count > 65535 ? l : Uint16Array.from(l), 1));
@@ -25422,9 +25442,9 @@ const MAX_CREATURES = 40;
 const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
-// the clothes']. The clothes keep more: they lie close on the skin, and it would show through
-const PIRATE = [[1.2, 0.25, 0.55], [4.5, 0.1, 0.35], [12, 0.04, 0.15]];
-const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE };
+// the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
+const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
+const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
 let ratGeo = null, ratMat = null;
 function decode(p) {
@@ -26512,7 +26532,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
       const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible) continue;
-      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.npcPart != null ? 2 : 1]))]); }); }
+      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
       if (!L.of.every(([, q]) => q.ready)) continue;      // not worked out yet: the whole model
