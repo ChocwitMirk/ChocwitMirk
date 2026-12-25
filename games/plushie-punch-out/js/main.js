@@ -18,7 +18,7 @@ const G = {
   },
   size() { const b = $('#stage').getBoundingClientRect(), w = Math.max(2, b.width), h = Math.max(2, b.height); this.pr = Math.min(devicePixelRatio || 1, this.lowRes ? 1 : 1.6); this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.near = w / h < 1 ? 1.35 : 1; },
   setArena(i) {
-    const shared = new Set([glowTex(), shaftTex(), cottonTex(), ...cottonMats.map(m => m.map)]);
+    const shared = new Set([glowTex(), shaftTex(), markTex(), bangTex(), flameTex(), cottonTex(), ...cottonMats.map(m => m.map)]);
     if (this.set) { this.scene.remove(this.set); this.set.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && !shared.has(m.map)) m.map.dispose(); m.dispose(); } }); }
     const A = this.arena = ARENAS[i]; this.ai = i; this.set = new THREE.Group(); this.live = A.build(this.set); if (!A.brawl) finishArena(this.set); this.hz = this.live.haz || NOHAZ; this.hz.cool = A.brawl ? 1 : 0; this.scene.add(this.set); this.scene.background = new THREE.Color(A.sky); this.scene.fog = new THREE.Fog(...A.fog); this.hemi.color.set(A.hemi[0]); this.hemi.groundColor.set(A.hemi[1]); this.hemi.intensity = A.hemi[2] * 1.15; this.key.color.set(A.key[0]); this.key.intensity = A.key[1]; this.back.color.set(A.rim); for (const q of this.items) q.m.removeFromParent(); this.items = [];
     this.key.castShadow = this.R.shadowMap.enabled; for (const f of this.f) f.M.U.uRim.value.set(A.rim).multiplyScalar(.9);
@@ -127,6 +127,7 @@ const hud = {
   hits(side, n, d) { if (n < 2 || G.mode === 'demo' || (G.brawl && side !== G.me)) return; const e = $(G.brawl ? '#bcombo' : '#c' + side); e.innerHTML = `<b>${n}</b> hit combo<small>${Math.round(d)}% damage</small>`; e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('on'), 1300); },
   note(side, t, big) { if (G.brawl && side !== G.me) return; const e = $(G.brawl ? '#bnote' : '#s' + side); e.textContent = t; e.className = 'note n' + (G.brawl ? 0 : side) + (big ? ' big' : ''); void e.offsetWidth; e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('on'), 1200); },
   banner(a, b = '', s) { const e = $('#banner'); e.innerHTML = ''; e.append(el('strong', '', a)); if (b) e.append(el('span', '', b)); e.className = ''; void e.offsetWidth; e.className = 'on' + (s ? ' slam' : ''); clearTimeout(e.t); e.t = setTimeout(() => e.className = '', b ? 2600 : 1300); },
+  warn(t) { const e = $('#hazwarn'); e.textContent = t; e.classList.toggle('on', !!t); }, // a stage hazard is about to go off
   sub(n, t) { $('#sub').hidden = !n; if (n) { $('#sub b').textContent = n; $('#sub span').textContent = t; } }, cineOn(v) { $('#stage').classList.toggle('cine', v); }
 };
 

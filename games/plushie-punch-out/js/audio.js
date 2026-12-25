@@ -59,6 +59,68 @@ const Snd = {
   ice() { for (let i = 0; i < 6; i++) this.tone(1500 + Math.random() * 2400, 900, .14, .1, 'triangle', i * .025); }, zap() { this.tone(1400, 180, .18, .2, 'sawtooth'); }, fire() { this.hiss(300, .5, .5, .5, 'lowpass', 0, 1200); }, wet() { this.hiss(900, .3, .3, .7, 'bandpass', 0, 2400); }, magic() { [0, 4, 7, 12, 16].forEach((n, i) => this.tone(660 * 2 ** (n / 12), 660 * 2 ** (n / 12), .22, .1, 'triangle', i * .045)); },
   blast(k) { // the big shouts: honk, croak, wing gust, sneeze
     if (k === 'honk') { for (const m of [1, 1.26, 1.5, 2.02]) this.tone(210 * m, 180 * m, .55, .16, 'sawtooth'); this.hiss(900, .4, .3, .8); } else if (k === 'croak') { for (let i = 0; i < 12; i++) this.tone(110, 75, .04, .4, 'sawtooth', i * .036); } else if (k === 'gust') this.hiss(300, .7, .6, .7, 'bandpass', 0, 1600); else if (k === 'sneeze') { this.tone(500, 1200, .18, .2, 'triangle'); this.hiss(1500, .5, .6, .6, 'bandpass', .14, 500); } else this.hiss(400, .5, .3, .6); },
+  cue(k) { // stage hazards: warnings first, then the thing itself
+    const T = (...a) => this.tone(...a), H = (...a) => this.hiss(...a), n = (c, f) => { for (let i = 0; i < c; i++) f(i); };
+    switch (k) {
+      case 'icecrack': n(7, i => { T(2400 - i * 160, 1500, .05, .16, 'triangle', i * .07); H(4200, .03, .24, 3, 'bandpass', i * .07 + .01); }); break;
+      case 'iceshatter': H(5200, .22, .5, .8); n(6, i => T(1800 + (i * 7 % 5) * 420, 900, .12, .1, 'triangle', i * .02)); break;
+      case 'doorknock': n(6, i => T(150, 80, .09, .6, 'triangle', (i % 3) * .13 + (i > 2 ? .62 : 0))); T(420, 700, .5, .05, 'sawtooth', .2); break;
+      case 'dooropen': this.whoosh('spin'); T(300, 520, .12, .1, 'sawtooth'); break;
+      case 'doorslam': this.hit(1); T(100, 40, .3, .9); H(700, .12, .6, .7, 'lowpass'); break;
+      case 'creak': T(240, 330, .22, .08, 'sawtooth'); T(247, 300, .2, .06, 'square', .05); break;
+      case 'stairs': n(3, i => T(200 + i * 34, 280 + i * 30, .26, .1, 'sawtooth', i * .3)); H(300, .9, .2, 1, 'lowpass'); break;
+      case 'collapse': n(11, i => { T(170 - i * 6, 60, .1, .55, 'triangle', i * .055); H(900, .06, .4, .8, 'lowpass', i * .055); }); this.boom(); break;
+      case 'rumble': T(46, 74, 1.3, .7); T(70, 110, 1.1, .3, 'sawtooth', .1); H(180, 1.3, .5, 1, 'lowpass'); n(6, i => T(300 + i * 60, 600 + i * 70, .09, .14, 'sine', .3 + i * .13)); break;
+      case 'slap': this.wet(); this.hit(1); H(1200, .25, .7, .6); T(130, 45, .3, .8); break;
+      case 'crossing': n(5, i => { T(1180, 1160, .3, .2, 'triangle', i * .3); T(1780, 1760, .2, .08, 'triangle', i * .3); }); break;
+      case 'bell': T(1180, 1160, .3, .24, 'triangle'); T(980, 970, .3, .2, 'triangle', .23); break;
+      case 'horn': for (const m of [1, 1.19, 1.5]) T(330 * m, 318 * m, .75, .12, 'sawtooth'); H(1600, .6, .12, .7); break;
+      case 'chug': H(420, .09, .5, .9, 'lowpass'); H(420, .07, .34, .9, 'lowpass', .1); T(80, 60, .06, .25, 'triangle'); break;
+      case 'sandrumble': H(260, 1.1, .5, .8, 'lowpass', 0, 120); T(60, 46, 1, .4); break;
+      case 'cavein': H(1400, .6, .6, .5, 'lowpass', 0, 160); T(110, 34, .5, .8); break;
+      case 'beepbeep': T(1050, 1050, .13, .14, 'square'); T(1050, 1050, .13, .14, 'square', .22); break;
+      case 'motor': n(5, i => T(72 + (i % 2) * 14, 66, .07, .22, 'sawtooth', i * .055)); break;
+      case 'plunger': n(8, i => T(130 + i * 26, 150 + i * 26, .05, .14, 'square', i * .1)); [523, 659, 784].forEach((f, i) => T(f, f, .1, .12, 'square', .85 + i * .11)); break;
+      case 'launch': H(900, .2, .5, 1, 'bandpass', 0, 3000); T(140, 420, .16, .4, 'sawtooth'); break;
+      case 'bumper': T(1320, 1300, .1, .2, 'square'); T(1980, 1960, .16, .14, 'square', .06); T(170, 80, .1, .5); break;
+      case 'roll': H(240, .16, .34, 1.4, 'lowpass'); break;
+      case 'potion': n(6, i => T(700 + i * 130, 1000 + i * 150, .1, .11, 'triangle', i * .08)); n(5, i => T(2300 + i * 90, 2200, .05, .09, 'sine', .1 + i * .15)); break;
+      case 'glass': H(4800, .16, .5, .9); n(5, i => T(2600 + (i * 5 % 4) * 500, 1700, .1, .09, 'triangle', i * .025)); T(100, 36, .35, .7); break;
+      case 'boil': H(300, 1.2, .3, 1, 'lowpass', 0, 900); n(9, i => T(180 + (i * 5 % 7) * 40, 420 + (i * 3 % 5) * 60, .1, .2, 'sine', i * .1)); break;
+      case 'bubble': T(200 + Math.random() * 160, 520, .09, .16, 'sine'); break;
+      case 'handcome': T(300, 90, 1.1, .16, 'triangle'); H(260, 1, .3, .8, 'lowpass'); n(4, i => T(1900 + i * 210, 1900 + i * 200, .5, .05, 'sine', .4 + i * .14)); break;
+      case 'globe': T(1500, 1450, .5, .16, 'sine'); T(2260, 2200, .4, .08, 'sine'); T(90, 34, .4, .9); H(2400, .5, .26, .6); break;
+      case 'whistle': n(3, i => T(2300, 2200, .1, .12, 'square', i * .14)); T(2300, 2500, .4, .12, 'square', .44); break;
+      case 'cannon': T(120, 34, .4, .9); H(500, .4, .6, .5, 'lowpass'); break;
+      case 'shell': T(1500, 420, .42, .12, 'sine'); break;
+      case 'explode': H(900, .5, .6, .5, 'lowpass', 0, 100); T(80, 26, .5, .7); break;
+      case 'creakbox': n(3, i => { T(190 + i * 22, 250 + i * 34, .28, .11, 'sawtooth', i * .34); H(700, .12, .14, 2, 'bandpass', i * .34 + .1); }); break;
+      case 'boxthud': this.fall(1); T(120, 48, .24, .8, 'triangle'); H(1100, .14, .5, .7, 'lowpass'); break;
+      case 'vacstart': T(60, 380, 1.5, .16, 'sawtooth'); H(300, 1.6, .3, .7, 'bandpass', 0, 1500); T(900, 500, .05, .2, 'square'); break;
+      case 'vac': T(384, 380, .26, .07, 'sawtooth'); T(192, 190, .26, .1, 'square'); H(1500, .28, .22, .5); break;
+      case 'firewarn': this.fire(); n(9, i => H(2400 + (i * 7 % 5) * 500, .03, .4, 2, 'bandpass', .1 + i * .11)); break;
+      case 'logfall': T(220, 90, .12, .5, 'triangle'); this.fire(); break; case 'logthud': T(130, 52, .22, .9, 'triangle'); H(800, .1, .5, .7, 'lowpass'); break; case 'rollog': T(92, 70, .1, .3, 'triangle'); H(2600, .04, .2, 2); break;
+      default: T(700, 900, .2, .2, 'triangle');
+    }
+  },
+  // Quiet background life for each arena. Every player hears their own.
+  ambient(k) {
+    if (!this.ctx || G.mode === 'demo') return; const T = (f, g, t, v, y, at) => this.tone(f, g, t, v * .5, y, at), H = (f, t, v, q, y, at, g) => this.hiss(f, t, v * .5, q, y, at, g), r = Math.random(), n = (c, f) => { for (let i = 0; i < c; i++) f(i); };
+    switch (k) {
+      case 'icebox': r < .6 ? T(58, 57, 2.2, .3, 'triangle') : T(1900, 1300, .06, .12, 'sine'); break;
+      case 'dollhouse': T(1500, 1200, .03, .16, 'square'); T(1100, 900, .03, .16, 'square', .5); if (r < .2) [784, 988, 1175, 1568].forEach((f, i) => T(f, f, .5, .08, 'triangle', i * .22)); break;
+      case 'aquarium': n(4, i => T(260 + r * 300 + i * 50, 700 + i * 60, .1, .12, 'sine', i * .09)); break;
+      case 'railroad': r < .3 ? [1, 1.26].forEach(m => T(620 * m, 600 * m, .5, .06, 'triangle')) : n(4, i => H(500, .07, .16, 1, 'lowpass', i * .14)); break;
+      case 'sandbox': n(3, i => T(2500 + r * 800, 3300 + i * 130, .08, .08, 'sine', i * .13)); break;
+      case 'arcade': { const s = [523, 587, 659, 784, 880, 1047]; n(5, i => T(s[(r * 97 + i * 5 | 0) % 6], s[(r * 31 + i * 3 | 0) % 6], .07, .07, 'square', i * .08)); break; }
+      case 'witch': r < .6 ? n(3, i => T(150 + i * 50 + r * 90, 340 + i * 50, .12, .2, 'sine', i * .13)) : n(5, i => T(1568 * 1.06 ** i, 1568 * 1.06 ** i, .3, .05, 'triangle', i * .09)); break;
+      case 'globe': [1047, 1319, 1568, 1319, 2093].slice(0, 2 + r * 4 | 0).forEach((f, i) => T(f, f, .7, .07, 'sine', i * .19)); break;
+      case 'battlefield': r < .5 ? n(3, i => H(1100, .04, .14, 1, 'bandpass', i * .09)) : T(70, 38, .5, .3); break;
+      case 'lost': r < .4 ? [880, 1047, 988, 784].forEach((f, i) => T(f, f * .985, .6, .05, 'triangle', i * .34)) : T(170 + r * 60, 230, .5, .06, 'sawtooth'); break;
+      case 'bed': n(4, i => T(1100 + r * 700, 1700 + i * 90, .04, .07, 'sine', i * .06)); break;
+      case 'fireplace': n(3 + r * 5 | 0, i => H(1800 + Math.random() * 2600, .02, .3, 2, 'bandpass', Math.random() * .8)); break;
+    }
+  },
   ui(k) { k ? this.tone(520, 780, .09, .16, 'triangle') : this.tone(360, 420, .05, .1, 'triangle'); },
   voice(v, p = 1) { // animal calls
     if (!this.ctx) return; const [k, f0, set] = v, f = f0 * p, hurt = p > 1.2, now = this.ctx.currentTime;

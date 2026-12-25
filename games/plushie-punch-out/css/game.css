@@ -36,6 +36,7 @@ h1,h2,h3{font-family:'Bowlby One',Impact,sans-serif;font-weight:400;line-height:
 #banner strong{font:400 clamp(40px,9.5vmin,96px)/1 'Bowlby One',Impact,sans-serif;color:var(--cream);-webkit-text-stroke:10px #8c0f22;paint-order:stroke fill;filter:drop-shadow(0 7px 0 #1c0509)}
 #banner span{font-weight:700;font-size:clamp(20px,4vmin,34px);margin-top:14px;padding:3px 16px;background:var(--red);border-radius:6px}
 #banner.on{opacity:1;animation:slam .2s cubic-bezier(.2,1.4,.5,1)}@keyframes slam{from{transform:scale(1.7);opacity:0}}
+#hazwarn{position:absolute;left:50%;top:calc(112px + var(--t));transform:translateX(-50%);z-index:3;padding:5px 18px 5px 14px;border-radius:8px;background:#ffd23a;color:#2a0408;font:400 clamp(17px,3.4vmin,25px)/1.25 'Bowlby One',Impact,sans-serif;text-align:center;box-shadow:0 0 0 3px #2a0408,0 6px 0 rgba(0,0,0,.4);opacity:0;pointer-events:none;white-space:nowrap}#hazwarn.on{opacity:1;animation:warn .32s ease-in-out infinite alternate}@keyframes warn{from{background:#ffd23a}to{background:#ff8a3a}}@media(prefers-reduced-motion:reduce){#hazwarn.on{animation:none}}
 #sub{position:absolute;left:0;right:0;bottom:9%;text-align:center;padding:0 20px;font-size:clamp(20px,3.4vmin,30px);text-shadow:0 2px 6px #000,0 0 3px #000;z-index:3;pointer-events:none}#sub b{color:var(--mint);margin-right:10px}
 /* touch controls */
 #pad{display:none}
