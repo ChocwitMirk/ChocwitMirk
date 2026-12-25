@@ -47013,6 +47013,18 @@ class Build {
     }
     return !!this.at(p.kind, p.x, p.y, p.z);
   }
+  /** M18: a staircase you couldn't step onto, because something stands right in front of its lowest step all along it. It may still go there */
+  footBlocked(p) {
+    if (p.kind !== 'stairs' || !this.world) return false;
+    const doors = new Set(this.pieces.filter((q) => q.kind === 'door' || q.kind === 'gate').flatMap((q) => q.boxes || [])), R = 0.28;   // those open
+    return [-1.1, -0.55, 0, 0.55, 1.1].every((u) => {
+      const [dx, dz] = rot(u, -CELL / 2 - 0.32, p.a), x = p.x + dx, z = p.z + dz;
+      for (const o of this.world.nearRect(x - R, z - R, x + R, z + R)) {
+        if (!doors.has(o) && o.tag !== 'ground' && o.min[0] < x + R && o.max[0] > x - R && o.min[2] < z + R && o.max[2] > z - R && o.min[1] < p.y + 1.7 && o.max[1] > p.y + 0.45) return true;
+      }
+      return false;
+    });
+  }
   // can it go here? null = yes, else the reason
   check(p, pos) {
     const z = this.zoneMsg(p.x, p.z); if (z) return z;
@@ -47320,7 +47332,8 @@ class Build {
     if (this.gHold < 0) {
       // v0.7.125: the condition of the piece you're aiming at, and how to repair it
       const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + `% · ${touchUi() ? 'tap Repair' : 'R repair'}` : '';
-      this.status(why || cond || (this.free ? 'Free building is on' : ''), !!why);
+      const foot = !why && this.footBlocked(p) ? 'No room to step on: turn it' : '';   // M18
+      this.status(why || foot || cond || (this.free ? 'Free building is on' : ''), !!(why || foot));
     }
     this.renderCost();
   }
