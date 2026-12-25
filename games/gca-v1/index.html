@@ -1025,6 +1025,8 @@ body.pad-nav #home :focus, body.pad-nav #gm-end :focus { outline: 4px solid #fff
 #home #dd-items button { display: flex; align-items: center; gap: 9px; text-align: left; padding: 10px; min-height: 48px; border-radius: 10px; background: #2c3a4c; font-weight: 600; font-size: 14px; line-height: 1.2; } #home #dd-items button:hover { background: #3a4c62; }
 #home #dd-items button[aria-pressed="true"] { background: var(--sun); color: var(--ink); } #home #dd-items button:disabled { opacity: .55; cursor: default; } #dd-items i { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px #0004; }
 #home #dd-items h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 15px; } #home #dd-items .face-any { grid-column: 1 / -1; justify-content: center; } .face-slide { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; min-height: 40px; } .face-slide input { flex: 1; min-width: 0; height: 30px; accent-color: var(--sun); }
+.ink-say { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.4; opacity: .85; } .ink-card { grid-column: 1 / -1; background: #1d2836; border-radius: 12px; padding: 8px; display: grid; gap: 7px; } .ink-row { display: flex; gap: 7px; align-items: center; } .ink-row b { font-size: 15px; overflow-wrap: anywhere; } .ink-card canvas, .ink-on canvas { flex: none; border-radius: 8px; background: #e9c9a6; } .ink-card canvas { width: 58px; height: 58px; } .ink-on canvas { width: 34px; height: 34px; }
+#home #dd-items .ink-row button { flex: 1; justify-content: center; min-height: 40px; padding: 6px; }
 .face-colours { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; } #home #dd-items .face-colours button:not(.wide) { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; } #home #dd-items .face-colours button:not(.wide)[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--night), 0 0 0 6px var(--sun); } .face-colours input { vertical-align: middle; width: 42px; height: 30px; }
 #dd-swatches { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; } #home #dd-swatches button { width: 32px; height: 32px; border-radius: 50%; } #home #dd-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--night), 0 0 0 6px var(--sun); }
 .dd-row { display: flex; gap: 14px; align-items: center; font-size: 14px; font-weight: 700; } #home .dd-row button { padding: 8px 12px; border-radius: 8px; background: #2c3a4c; } #home .dd-row button[aria-pressed="true"] { background: var(--sun); color: var(--ink); } .dd-wheel input { vertical-align: middle; width: 42px; height: 30px; }
@@ -5595,6 +5597,7 @@ class Appearance {
       uSkinOn: { value: 0 },
       uUnder: { value: new THREE.Color('#ffffff') },
       uUnder2: { value: new THREE.Color('#5a3420') },
+      uInk: { value: null }, uInkOn: { value: 0 },   // v1.0.140: tattoos (gcaInk)
     };
     this.values = { ...APPEARANCE_DEFAULTS };
   }
@@ -5655,6 +5658,7 @@ class Appearance {
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder, 0.0, 1.0 ) );
               diffuseColor.rgb = mix( diffuseColor.rgb, uUnder2 * clamp( l / ${SKIN_LUM.toFixed(4)}, 0.55, 1.1 ), clamp( vUnder2, 0.0, 1.0 ) );
             }`);
+          window.gcaInk.shader(sh, u);   // v1.0.140
         }
       };
       mat.customProgramCacheKey = () => (isBody ? 'll-app-body' : 'll-app-cloth');
@@ -8193,6 +8197,7 @@ function normalize(st, dyes) {
   if (o.hairColor !== null && !/^#[0-9a-f]{6}$/i.test(o.hairColor || '')) o.hairColor = null;
   for (const s of ['costume', 'top', 'jacket', 'bottoms', 'shoes', 'extras']) if (!ITEM[o[s]] || ITEM[o[s]].slot !== s) o[s] = NONE[s];
   o.face = window.gcaFace.clean(o.face);   // v1.0.139: saved and sent with the rest of the look
+  o.ink = window.gcaInk.clean(o.ink);   // v1.0.140: tattoos too
   return o;
 }
 /** the look DD's builder understands (lookFromOutfit), with GCA's "nothing" choices kept apart */
@@ -8406,6 +8411,7 @@ class DDWardrobe {
     for (const m of this.meshes) { m.removeFromParent(); m.geometry.dispose(); }
     this.meshes = [];
     if (this.headNode) { this.headNode.removeFromParent(); this.headNode = null; }
+    if (this.hairNode) { this.hairNode.removeFromParent(); this.hairNode.children[0].material.dispose(); this.hairNode = null; }   // v1.0.140
     if (this.dd) { try { this.dd.dispose && this.dd.dispose(); } catch (_) { /* old parts */ } this.dd = null; }
   }
   /** build DD's character for `look` and put its hair / hat / extras / details on GCA's character. anchor = GCA's head holder */
@@ -8420,6 +8426,8 @@ class DDWardrobe {
     const noTop = !look.top || look.top.kind === 'gca-none', noBottoms = !look.bottoms || look.bottoms.kind === 'gca-none';
     const ddl = { ...look, top: noTop ? { kind: 'none' } : look.top, bottoms: noBottoms ? { kind: 'briefs', color: 0xf7f7f2 } : look.bottoms,
       shoes: !look.shoes || look.shoes.kind === 'gca-none' ? { color: 0xf2f2ee, lace: 0xcccccc } : look.shoes, jacket: look.jacket || { kind: 'none' }, extras: look.extras || {} };
+    const own = !look.costume3d && window.gcaHair && gcaHair.has(look.hair);   // v1.0.140: these styles are sculpted in GCA_V1.html
+    if (own) ddl.hair = 'bald';
     const dd = this.dd = new DD.CharacterProcedural({}, ddl);
     dd.root.updateMatrixWorld(true);
     const M = dd.materials, skip = new Set();
@@ -8449,6 +8457,7 @@ class DDWardrobe {
       }
       node.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
       anchor.add(node); this.headNode = node;
+      if (own && anchor.parent) { this.hairNode = gcaHair.make(look.hair, look.hairColor); if (this.hairNode) anchor.parent.add(this.hairNode); }
       try { if (dd.hair) this.conformHair(dd.hair, node, anchor, body, hc); } catch (e) { console.warn('DD hair fit', e); }
     }
     // 2) the body and arm details, bent onto GCA's surface and skinned
@@ -8532,7 +8541,7 @@ class DDWardrobe {
     this.setVisible(visible);
     return true;
   }
-  setVisible(on) { for (const m of this.meshes) m.visible = on; if (this.headNode) this.headNode.visible = on; }
+  setVisible(on) { for (const m of this.meshes) m.visible = on; if (this.headNode) this.headNode.visible = on; if (this.hairNode) this.hairNode.visible = on; }
 }
 
 return { DDWardrobe, DD_PARTS, ITEMS, ITEM, SLOT_IDS, NONE, GCA_HAIR, STUDIO_HAIR, STUDIO_HAIR_COLOR, gcaHairId, OLD_CUT, HAIR_SWATCHES, normalize, ddLook, ymap };
@@ -29255,12 +29264,23 @@ class Vehicles {
     if(strength>5)c.collisionAge=0;
   }
   _blocked(x, z, y, r) {
+    const ar = this.ctx.world.arena; if (ar && ar.over(x, z) && !ar.clear(x, z, r, y + .4, y + 1.6)) return true;   // v1.0.141: a match map's walls
     for (const b of this.ctx.world.near(x, z)) {
       if (b.max[1] < y + 0.35 || b.min[1] > y + 1.6) continue;
       const cx = Math.max(b.min[0], Math.min(x, b.max[0])), cz = Math.max(b.min[2], Math.min(z, b.max[2]));
       if (Math.hypot(x - cx, z - cz) < r) return true;
     }
     return false;
+  }
+  /** v1.0.141: how far circle k is into a match map's walls: { x, z: the way out, d: how far } or null. Slopes you can drive up don't count. */
+  _wall(arena, k, lo, hi, vx, vz) {
+    const T = arena.T; let D = 1e-4, X = 0, Z = 0;
+    arena.near(k.x, k.z, k.r, lo, hi, (dx, dz, d, o) => { if (k.r - d <= D) return;
+      const ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], wx = T[o + 6] - T[o], wy = T[o + 7] - T[o + 1], wz = T[o + 8] - T[o + 2];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const g = Math.hypot(nx, nz); if (Math.abs(ny) > g) return;
+      if (d > 1e-4) { D = k.r - d; X = dx / d; Z = dz / d; return; }
+      nx /= g; nz /= g; if (nx * vx + nz * vz > 0) { nx = -nx; nz = -nz; } D = k.r; X = nx; Z = nz; });
+    return X || Z ? { x: X, z: Z, d: D } : null;
   }
   /** two circles along the car's length */
   _circles(c, x = c.x, z = c.z, h = c.heading) {
@@ -29296,7 +29316,7 @@ class Vehicles {
       const tgt=ok&&wIn>.25?(c.motoKind==='dirt'?.7:.58)*Math.min(1,wIn*1.2)*(gas>.1?1:.55)+.045*Math.sin(c.whT*3.1)+.025*Math.sin(c.whT*7.3):0;
       const rate=tgt>(c.wh||0)?2.2+3*Math.max(0,gas):(ok&&wIn>.25?3:5.5);c.wh=Math.max(0,(c.wh||0)+(tgt-(c.wh||0))*(1-Math.exp(-rate*dt)));if(c.wh<.004)c.wh=0;}
     const L=Math.max(2.2,(c.len||4.4)*.6),a=L*.48,b=L*.52,hcg=fam==='bus'?1.1:fam==='utility'?.7:fam==='sport'?.38:.5,m=1300*heavy,I=m*a*b*1.15,G=9.8;
-    let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
+    let onRoad=true;try{onRoad=!!world.arena||!!cityTraffic.roadAt(c.x,c.z);}catch(_){}   // v1.0.141: full grip on a match map
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
     c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
@@ -29440,8 +29460,12 @@ class Vehicles {
     }
     // walls: push the car's circles out of the map's boxes; a real hit bounces it back a little
     let hit = false;
+    // v1.0.141: a match map's walls are triangles (GcaMapSolid), not boxes. A fast bike can't skip through a thin one either.
+    const arena = world.arena;
+    if (arena) { const mx = nx - c.x, mz = nz - c.z, md = Math.hypot(mx, mz); if (md > .3) { const h = arena.ray([c.x, c.y + .8, c.z], [mx / md, 0, mz / md], md + .1); if (h < md + .1) { const q = Math.max(0, h - .1) / md; nx = c.x + mx * q; nz = c.z + mz * q; } } }
     for (let pass = 0; pass < 2; pass++) {
       for (const k of this._circles(c, nx, nz, nh)) {
+        if (arena) { const w = this._wall(arena, k, c.y + .45, c.y + clamp(c._hgt || 1.6, 1.4, 3), c.vx, c.vz); if (w) { nx += w.x * w.d; nz += w.z * w.d; k.x += w.x * w.d; k.z += w.z * w.d; impact(w.x, w.z, null, k); hit = true; } }
         for (const b of world.near(k.x, k.z)) {
           if (b.max[1] < c.y + 0.4 || b.min[1] > c.y + 1.8) continue;
           const px = Math.max(b.min[0], Math.min(k.x, b.max[0])), pz = Math.max(b.min[2], Math.min(k.z, b.max[2]));
@@ -29474,15 +29498,16 @@ class Vehicles {
       }
     }
     c.speed=c.vx*Math.sin(nh)+c.vz*Math.cos(nh);
-    c.x = nx; c.z = nz; c.heading = wrap(nh);
+    const ox = c.x, oz = c.z; c.x = nx; c.z = nz; c.heading = wrap(nh);
     // ride the ground
     // v1.0.55 (owner: you should be able to ramp cars off things): the car keeps its upward speed, so off the top of a ramp or a crest it flies
     // v1.0.96 (owner: "if you drive on too slanted of a hill cars glitch through the ground"): the ground used to be looked for
     // only 1.2 m above the car and followed with a lag, so on a steep climb at speed the hill rose past that before the car
     // caught up; the car was then inside the hill and the ground under it was lost. Now it looks higher the faster you go,
     // never sinks into a rising slope, and the body tilts with the ground under its four corners.
-    const spd = Math.hypot(c.vx, c.vz), reach = 1.2 + Math.min(3, spd * dt * 3);
+    const spd = Math.hypot(c.vx, c.vz), reach = arena ? (c.air ? .5 : 1.2) : 1.2 + Math.min(3, spd * dt * 3);   // v1.0.141: under a match map's balconies the floor above is not the ground
     let g = world.surfaceAt(c.x, c.z, c.y + reach).h;
+    if (arena && !c.air && g > c.y + .6) { c.x = ox; c.z = oz; c.vx *= .3; c.vz *= .3; c.speed *= .3; g = world.surfaceAt(ox, oz, c.y + .6).h; }   // v1.0.141: a table is not a ramp
     const mon = c.vclass === 'monster' || fam === 'monster';
     // v1.0.104 (owner: "cars are still glitching through the map when driving up large slanted hills, the cars need to just drive up
     // the hills like in GTA 5"): a last safety net. A car that was on top of the ground last step and is now just under it (a
@@ -29492,13 +29517,13 @@ class Vehicles {
     if (c._aboveT && Number.isFinite(th) && th > c.y - .05 && th - c.y < 2.5 + spd * dt * 2 && !(g >= th)) g = th;
     if (mon && Number.isFinite(g)) for (const o of this.list) if (o.crushed && o !== c && Math.abs(o.y - c.y) < 2 && Math.hypot(o.x - c.x, o.z - c.z) < (o.len + c.len) * .4) g = Math.max(g, o.y + .45);   // v1.0.96: up and over a flattened car
     if (Number.isFinite(g) && !c.air) {
-      const fx = Math.sin(c.heading), fz = Math.cos(c.heading), hl = Math.max(.6, (c.len || 4) * .38), hw = Math.max(.3, (c.wid || 1.8) * .38), top = c.y + reach + hl;
+      const fx = Math.sin(c.heading), fz = Math.cos(c.heading), hl = Math.max(.6, (c.len || 4) * .38), hw = Math.max(.3, (c.wid || 1.8) * .38), top = c.y + (arena ? Math.min(2, .6 + hl * .8) : reach + hl);
       const at = (u, v) => { const s = world.surfaceAt(c.x + fx * u + fz * v, c.z + fz * u - fx * v, top).h; return Number.isFinite(s) && Math.abs(s - g) < hl * 1.5 ? s : g; };
       const gF = at(hl, 0), gB = at(-hl, 0), gL = c.moto ? g : at(0, hw), gR = c.moto ? g : at(0, -hw);
       c._slope = Math.atan2(gF - gB, hl * 2);   // v1.0.104: + = uphill ahead (for the pull of gravity below)
       const wantP = clamp(-Math.atan2(gF - gB, hl * 2), -.75, .75), wantR = clamp(Math.atan2(gL - gR, hw * 2), -.5, .5), k = 1 - Math.exp(-14 * dt);
       c.gP = (c.gP || 0) + (wantP - (c.gP || 0)) * k; c.gR = (c.gR || 0) + (wantR - (c.gR || 0)) * k;
-      g = Math.max(g, (gF + gB) / 2 - .05);   // on a crest or in a dip, sit on the line between the axles
+      g = Math.max(g, Math.min((gF + gB) / 2 - .05, arena ? c.y + .5 : Infinity));   // on a crest or in a dip, sit on the line between the axles
       // v1.0.104: gravity along the slope, like GTA: a car slows on a steep climb (and needs the throttle to get up) and runs
       // faster downhill. A car standing still with no throttle stays put (handbrake on).
       if (Math.abs(gas) > .05 || spd > 1) { const s = -Math.sin(c._slope) * G * dt; c.vx += fx * s; c.vz += fz * s; }
@@ -34146,7 +34171,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.144';   // v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))
+const VERSION = '1.0.144';   // v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -39352,9 +39377,454 @@ const gcaFace = (() => {
     model.traverse(o => { if (o.name === 'gca-top-tuft') o.visible = false; });
   }
   function shut(model, on) { const g = find(model), l = g && g.children.find(o => o instanceof Lids); if (l) l.shut = on; }
-  return { OPTIONS, SLIDERS, EYE_COLORS, clean, random, townFace, tick, prep, add, dress, shut, cap, hat, find, on, MOUTH };
+  return { OPTIONS, SLIDERS, EYE_COLORS, clean, random, townFace, tick, prep, add, dress, shut, cap, hat, find, on, MOUTH, sheet, at, finishGeo, make, ready: () => !!R, get toBone() { return toBone; } };
 })();
 window.gcaFace = gcaFace;
+// v1.0.140 (owner: "clean up the hairstyles a bit"): the 14 hairstyles that were balls, cones and cut-out caps, made again as one
+// surface that follows the head, with combed strands and soft edges, plus locks, tails and braids swept along curves
+const gcaHair = (() => {
+  const D = Math.PI / 180, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (d, w) => Math.exp(-(d * d) / (w * w));
+  const rnd = n => { const s = Math.sin(n * 91.345 + 7.77) * 47453.5453; return s - Math.floor(s); };
+  const F = () => window.gcaFace;
+  // where the hair starts on a man's or woman's head: forehead, temples, over the ears, the neck
+  const line = (front = 31, side = 8, back = -26) => lon => { const a = Math.abs(lon); return front - (front - 13) * ss(46, 68, a) - (13 - side) * ss(70, 84, a) + (side - back) * -ss(106, 132, a)+ .5 * Math.sin(a * .21) + .25 * Math.sin(a * .53); };
+  // cap: skin-tight layer from the hairline up. up(lon, lat, d) = how thick, d = degrees above the hairline. tone = light and dark
+  function cap(o, start, up, tone = () => 1, step = 2.2, rim = 5) {
+    layer(o, lon => start(lon) - 1.2, () => 90, (lon, lat) => { const q = lat - start(lon); return -.012 + (.012 + up(lon, lat, q)) * ss(-1.2, rim, q); }, (lon, lat) => tone(lon, lat, lat - start(lon)) * (.72 + .28 * ss(0, 6, lat - start(lon))), step);
+  }
+  // rows that run along the hairline itself, so its edge is a clean curve
+  function layer(o, low, top, up, tone, step, l0 = -180, l1 = 180) {
+    const nx = Math.round((l1 - l0) / step), ny = Math.round(100 / step), id = o.p.length / 3;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const lon = l0 + (l1 - l0) * i / nx, a = low(lon), b = top(lon), v = j / ny, lat = a + (b - a) * (b > 80 ? v ** 1.25 : v), p = F().at(lon, lat, up(lon, lat)), t = tone(lon, lat); o.p.push(...p); o.c.push(t, t, t); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = id + j * (nx + 1) + i, b = a + nx + 1; o.i.push(a, a + 1, b + 1, a, b + 1, b); }
+  }
+  // combed strands from the crown down
+  const comb = (lon, lat, n = 40, sway = .5) => (Math.sin(lon * D * n + Math.sin(lat * .09) * sway * 4) * .6 + Math.sin(lon * D * n * 2.3 + lat * .05) * .4) * ss(88, 64, lat);
+  // a tuft, tail or braid: a tube along points, thick(t) wide, flat = how flat, with grooves; t = 0 .. 1
+  function lock(o, pts, thick, { flat = 1, seg = 26, round = 12, groove = .1, tone = t => 1, wave = null, out = null } = {}) {
+    const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), P = c.getSpacedPoints(seg), id = o.p.length / 3, up0 = out ? new THREE.Vector3(...out) : new THREE.Vector3(0, 0, 1), T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg; T.copy(P[Math.min(seg, i + 1)]).sub(P[Math.max(0, i - 1)]).normalize(); A.copy(up0).addScaledVector(T, -up0.dot(T)); if (A.lengthSq() < 1e-4) A.set(1, 0, 0).addScaledVector(T, -T.x); A.normalize(); B.crossVectors(T, A);
+      for (let k = 0; k <= round; k++) { const a = k / round * Math.PI * 2, r = thick(t) * (1 + groove * Math.sin(a * 5 + t * 6)) * (wave ? wave(t, a) : 1), u = Math.cos(a) * r * flat, v = Math.sin(a) * r; o.p.push(P[i].x + A.x * u + B.x * v, P[i].y + A.y * u + B.y * v, P[i].z + A.z * u + B.z * v); const q = tone(t, a) * (1 + .5 * groove * Math.sin(a * 5 + t * 6)); o.c.push(q, q, q); }
+    }
+    for (let i = 0; i < seg; i++) for (let k = 0; k < round; k++) { const a = id + i * (round + 1) + k, b = a + round + 1; o.i.push(a, a + 1, b + 1, a, b + 1, b); }
+  }
+  // a ball of curls, a bun or a puff
+  function ball(o, c, r, up = () => 0, tone = () => 1, n = 26) {
+    const id = o.p.length / 3, m = Math.round(n * 1.6);
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const la = (j / n - .5) * Math.PI, lo = i / m * Math.PI * 2, x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo), q = 1 + up(x, y, z), t = tone(x, y, z); o.p.push(c[0] + x * r[0] * q, c[1] + y * r[1] * q, c[2] + z * r[2] * q); o.c.push(t, t, t); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = id + j * (m + 1) + i, b = a + m + 1; o.i.push(a, a + 1, b + 1, a, b + 1, b); }
+  }
+  // curls: round bumps, evenly spread over a ball of directions
+  const curlCache = {}, curls = n => curlCache[n] || (curlCache[n] = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996, j = 1.9 / Math.sqrt(n), q = [Math.cos(a) * r + (rnd(i) - .5) * j, y + (rnd(i + .3) - .5) * j, Math.sin(a) * r + (rnd(i + .6) - .5) * j], l = Math.hypot(...q); return q.map(v => v / l); }));
+  const bump = (x, y, z, n) => { let m = -1; for (const q of curls(n)) { const d = q[0] * x + q[1] * y + q[2] * z; if (d > m) m = d; } const w = Math.acos(Math.min(1, m)) * Math.sqrt(n) / 2; return Math.sqrt(Math.max(0, 1 - Math.min(1, w) ** 2)); };
+  const dirOf = (lon, lat) => { const c = Math.cos(lat * D); return [Math.sin(lon * D) * c, Math.sin(lat * D), Math.cos(lon * D) * c]; };
+  const on = (lon, lat, up = 0) => F().at(lon, lat, up);
+  const tie = (o, p, q, r) => { const a = [p[0], p[1], p[2]], b = [q[0], q[1], q[2]]; lock(o, [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], t => r * (.55 + .45 * Math.sin(Math.PI * Math.min(1, Math.max(0, t)))), { seg: 8, round: 16, groove: 0, tone: () => .28 }); };
+  const slick = (o, k = .017) => cap(o, line(33, 9, -22), (lon, lat, d) => k * (.75 + .25 * ss(0, 25, d)) + .0028 * comb(lon, lat, 44), (lon, lat) => 1 + .16 * comb(lon, lat, 44));
+
+  // long hair: it follows the head down to its widest part and hangs from there, with a thick, rounded hem and front edge
+  function drape(o, front, end, { flare = .03, thick = .045, part = false } = {}) {
+    const nx = 150, ny = 46, id = o.p.length / 3, turn = 9;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const fr = part ? front * ss(.06, .4, j / ny) + 1 : front, l0 = fr, l1 = 360 - fr, u = i / nx, edge = Math.min(u, 1 - u) * (l1 - l0), v = j / ny, lon = l0 + (l1 - l0) * u, L = lon > 180 ? lon - 360 : lon, g = comb(L, 20, 38, 0) * .0055 + .003 * Math.sin(L * .19), inn = ss(0, 7, edge), at2 = part ? ss(0, .05, Math.abs(Math.sin(L * D)) * Math.cos(Math.max(14, 90 - 122 * v) * D)) : 1;
+      let p, t = 1;
+      if (v < .5) { const lat = 90 - 84 * (v / .5) ** .85; p = on(L, lat, .012 + (thick - .012) * inn * ss(90, 55, lat) * (.55 + .45 * at2) + g * ss(88, 60, lat)); }
+      else { const w = Math.min(1, (v - .5) / (.5 - turn / ny / 2)), q = on(L, 6, .012 + (thick - .012) * inn + g), a = Math.max(0, (v - (1 - turn / ny / 2)) / (turn / ny / 2)), c = Math.hypot(q[0], q[2]), e = c + flare * w * w - (1 - Math.cos(a * Math.PI)) * .024, y = q[1] + (end - q[1]) * w - Math.sin(a * Math.PI) * .014 + .006 * Math.sin(L * .33) * w; p = [q[0] / c * e, y, q[2] / c * e]; }
+      t = (1 + .2 * comb(L, 20, 38, 0)) * (.6 + .4 * inn) * (.75 + .25 * at2); o.p.push(...p); o.c.push(t, t, t);
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = id + j * (nx + 1) + i, b = a + nx + 1; o.i.push(a, b, b + 1, a, b + 1, a + 1); }
+    // the front edges, rolled in
+    for (const s of [1, -1]) { const pts = [], k = s > 0 ? 0 : nx; for (let j = part ? 2 : 5; j < ny - 5; j += part ? 2 : 3) { const n = (id + j * (nx + 1) + k) * 3; pts.push([o.p[n], o.p[n + 1], o.p[n + 2]]); } lock(o, pts, t => .021 * (.35 + .65 * ss(0, part ? .1 : .25, t)) * (1 - .4 * ss(.92, 1, t)), { seg: 44, round: 10, groove: .1, tone: () => .85 }); }
+  }
+
+  const STYLES = {
+    bob(o) {
+      drape(o, 58, 1.03, { flare: .035, thick: .05 });
+      layer(o, () => 21, () => 90, (lon, lat) => { const e = Math.min(1, ss(-.5, 5, lat - 21)); return -.01 + e * (.052 + .004 * comb(lon, lat, 40, 0)) * (.75 + .25 * ss(66, 50, Math.abs(lon))) * (1 - .45 * ss(62, 86, lat)); }, (lon, lat) => (1 + .22 * comb(lon, lat, 40, 0)) * (.7 + .3 * ss(21, 28, lat)), 2, -66, 66);
+    },
+    long(o) { drape(o, 47, .8, { flare: .012, thick: .045, part: true }); },
+    buzz(o) { const n = (lon, lat) => rnd(Math.round(lon * 2) * 3.1 + Math.round(lat * 2) * 17.7); cap(o, line(32, 7, -27), (lon, lat) => .0065 + .0016 * n(lon, lat), (lon, lat, d) => .8 + .3 * n(lon, lat), 1.7, 3); },
+    bowl(o) { const st = lon => 17 - 15 * ss(52, 74, Math.abs(lon)) - 16 * ss(74, 110, Math.abs(lon)) + .35 * Math.sin(lon * .31); cap(o, st, (lon, lat, d) => .03 + .03 * ss(60, 6, d) + .0045 * comb(lon, lat, 34), (lon, lat) => 1 + .2 * comb(lon, lat, 34), 2, 3); },
+    curtains(o) {
+      const st = lon => { const a = Math.abs(lon); return 54 - 36 * ss(0, 40, a) ** .8 - 17 * ss(46, 66, a) + (a > 92 ? 7 * ss(92, 100, a) : 0) - 28 * ss(108, 134, a); };
+      const part = (lon, lat) => ss(0, .055, Math.abs(Math.sin(lon * D) * Math.cos(lat * D)) + (Math.cos(lon * D) < 0 && lat < 82 ? .2 : 0));
+      cap(o, st, (lon, lat, d) => { const f = ss(78, 40, Math.abs(lon)); return (.012 + .034 * f * ss(0, 16, d) + .02 * ss(4, 20, d)) * (.35 + .65 * part(lon, lat)) + .0045 * comb(lon, lat, 36, 1.2); }, (lon, lat) => (1 + .2 * comb(lon, lat, 36, 1.2)) * (.7 + .3 * part(lon, lat)), 1.9, 4);
+      for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const a = 13 + k * 9, r = .034 - k * .003; lock(o, [on(s * 3, 66 - k * 3, .008), on(s * (a * .55 + 3), 58 - k * 4, .05), on(s * (a + 6), 40 - k * 4, .052), on(s * (a + 16), 22 - k * 3, .03), on(s * (a + 21), 11 - k * 2.5, .02)], t => r * (.5 + .7 * Math.sin(Math.PI * Math.min(1, t * .8 + .12))) * (1 - .8 * ss(.75, 1, t)), { flat: .5, groove: .13, out: [0, .5, 1] }); }
+    },
+    pompadour(o) {
+      const quiff = (lon, lat) => ss(62, 26, Math.abs(lon)) * ss(26, 44, lat) * ss(92, 58, lat);
+      cap(o, line(34, 4, -26), (lon, lat, d) => .02 + .15 * quiff(lon, lat) + .004 * comb(lon, lat, 40) * (1 + quiff(lon, lat)), (lon, lat) => 1 + .3 * comb(lon, lat, 40), 2);
+      for (let k = -4; k <= 4; k++) { const x = k * 8.5, h = 1 - Math.abs(k) * .09; lock(o, [on(x, 33, .0), on(x * 1.05, 40, .1 * h), on(x * .95, 55, .165 * h), on(x * .8, 74, .1 * h), on(x * .5, 88, .03)], t => .036 * (.7 + .5 * Math.sin(Math.PI * Math.min(1, t * 1.1))) * (1 - .6 * ss(.7, 1, t)), { flat: .75, groove: .12, out: [0, 0, 1] }); }
+      for (const s of [1, -1]) for (let k = 0; k < 3; k++) lock(o, [on(s * (60 + k * 5), 34 - k * 7, .006), on(s * 100, 30 - k * 6, .017), on(s * 140, 14 - k * 6, .017), on(s * 174, -4 - k * 5, .012)], t => .021 * Math.sin(Math.PI * (.12 + .8 * t)), { flat: .6, groove: .14, out: [0, 1, 0] });
+    },
+    ponytail(o) {
+      slick(o); const a = on(180, 38, .0), b = on(180, 40, .055); tie(o, on(180, 38, -.005), on(180, 41, .062), .056);
+      const tail = (dx, r, l) => lock(o, [b, [dx * .3, b[1] + .055, b[2] - .07], [dx * .8, b[1] - .02, b[2] - .155], [dx, b[1] - .2, b[2] - .16], [dx * .9, b[1] - .4 * l, b[2] - .1], [dx * .5, b[1] - .5 * l, b[2] - .075]], t => r * (.55 + .75 * Math.sin(Math.PI * Math.min(1, t * .85 + .08))) * (1 - .92 * ss(.7, 1, t)), { seg: 34, round: 18, groove: .13, flat: .85 });
+      tail(0, .062, 1); tail(.05, .04, .92); tail(-.05, .04, .95);
+    },
+    bun(o) {
+      slick(o); const c = on(180, 58, .08), q = on(180, 58, 0); tie(o, on(180, 58, -.01), on(180, 58, .03), .062);
+      const v = new THREE.Vector3(c[0] - q[0], c[1] - q[1], c[2] - q[2]).normalize(), wrap = (x, y, z) => { const al = x * v.x + y * v.y + z * v.z, an = Math.atan2(x, y * v.z - z * v.y); return Math.sin(an * 2 + al * 9); };
+      ball(o, c, [.108, .095, .1], (x, y, z) => .055 * wrap(x, y, z), (x, y, z) => .95 + .22 * wrap(x, y, z), 34);
+      for (let k = 0; k < 3; k++) lock(o, [[c[0] + (k - 1) * .03, c[1] + .06, c[2] + .02], [c[0] + (k - 1) * .06, c[1] + .1, c[2] - .03], [c[0] + (k - 1) * .085, c[1] + .095, c[2] - .075]], t => .009 * (1 - t), { seg: 10, round: 6 });
+    },
+    afro(o) { const f = (lon, lat) => bump(...dirOf(lon, lat), 420), st = lon => 25 - 12 * ss(44, 70, Math.abs(lon)) - 4 * ss(70, 90, Math.abs(lon)) - 26 * ss(98, 130, Math.abs(lon)); cap(o, st, (lon, lat, d) => .03 + .17 * ss(-4, 34, d) + .021 * f(lon, lat), (lon, lat) => .66 + .5 * f(lon, lat), 1.7, 7); },
+    coils(o) {
+      cap(o, line(33, 14, -20), (lon, lat) => .02, () => .6); const st = line(33, 14, -20);
+      curls(260).forEach((q, i) => { const lat = Math.asin(q[1]) / D, lon = Math.atan2(q[0], q[2]) / D; if (lat < st(lon) + 1) return; const c = on(lon, lat, .036 + .012 * rnd(i)), r = .036 + .01 * rnd(i + 40), tw = i * 1.7; ball(o, c, [r, r, r], (x, y, z) => .17 * Math.sin(Math.atan2(x * Math.cos(tw) + z * Math.sin(tw), y) * 1 + (z * Math.cos(tw) - x * Math.sin(tw)) * 8), (x, y, z) => .84 + .3 * Math.sin(Math.atan2(x * Math.cos(tw) + z * Math.sin(tw), y) + (z * Math.cos(tw) - x * Math.sin(tw)) * 8), 10); });
+    },
+    puffs(o) {
+      const mid = (lon, lat) => 1 - .8 * bell(Math.sin(lon * D) * Math.cos(lat * D), .022);
+      cap(o, line(33, 9, -22), (lon, lat) => .017 * mid(lon, lat) + .0026 * comb(lon, lat, 44), (lon, lat) => (1 + .15 * comb(lon, lat, 44)) * (.6 + .4 * mid(lon, lat)));
+      for (const s of [1, -1]) { const c = on(s * 104, 50, .125); tie(o, on(s * 104, 50, -.01), on(s * 104, 50, .035), .06); ball(o, c, [.135, .135, .135], (x, y, z) => .11 * bump(x, y, z, 130), (x, y, z) => .66 + .5 * bump(x, y, z, 130), 44); }
+    },
+    dreads(o) {
+      cap(o, line(33, 10, -24), (lon, lat) => .016 + .006 * comb(lon, lat, 22), (lon, lat) => .8 + .2 * comb(lon, lat, 22));
+      let n = 0; for (const [lat, num, a0] of [[62, 9, 62], [44, 13, 56], [26, 15, 74], [8, 13, 98]]) for (let k = 0; k < num; k++) {
+        const lon = a0 + (k + .5) / num * (360 - 2 * a0), L = lon > 180 ? lon - 360 : lon, i = n++, j = (rnd(i) - .5) * 5, low = lat - 26, drop = .98 - .1 * rnd(i + 9), e = on(L + j, Math.max(-14, low - 18), .05 + lat * .0006), s = Math.sign(L) || 1;
+        const pts = [on(L, lat + 5, .004), on(L + j * .4, lat, .04), on(L + j, (lat + Math.max(-14, low - 18)) / 2, .052 + lat * .0004), e, [e[0] * 1.03, (e[1] + drop) / 2, e[2] * 1.03 - .005], [e[0] * 1.02, drop, e[2] - .005]];
+        lock(o, pts, t => .0215 * (1 - .35 * t) * (1 - .8 * ss(.95, 1, t)), { seg: 34, round: 9, groove: 0, wave: (t, a) => 1 + .1 * Math.sin(t * 60 + i) + .07 * Math.sin(a * 3 + t * 30), tone: t => .82 + .2 * Math.sin(t * 60 + i) });
+        if (i % 4 === 1) { const c = o.cuffs || (o.cuffs = []), y = drop + .05; c.push([e[0] * 1.022, y, e[2] * 1.01 - .005]); }
+      }
+    },
+    braids(o) {   // cornrows from the forehead to the neck, ending in hanging braids
+      const N = 15, row = (lon, lat) => { const p = F().at(lon, lat), a = Math.atan2(p[0], (p[1] - 1.2)) / D; return a / 200 * N; }, plait = (lon, lat) => { const r = row(lon, lat), u = Math.abs((r - Math.floor(r)) - .5) * 2, p = F().at(lon, lat), s = Math.atan2(p[2], p[1] - 1.333) * 24; return { h: Math.sqrt(Math.max(0, 1 - u * u)), v: Math.sin(s + (r - Math.floor(r) > .5 ? 1 : -1) * u * 2.6) }; };
+      cap(o, line(34, 11, -18), (lon, lat) => { const q = plait(lon, lat); return .004 + .022 * q.h + .009 * q.h * q.v; }, (lon, lat) => { const q = plait(lon, lat); return .42 + .55 * q.h + .16 * q.v * q.h; }, 1.35, 3);
+      for (let k = 0; k < 9; k++) { const lon = 180 + (k - 4) * 19, L = lon > 180 ? lon - 360 : lon, a = on(L, -6, .012), b = on(L, -20, .03), y = .93 - .03 * rnd(k); lock(o, [a, b, [b[0] * 1.04, (b[1] + y) / 2, b[2] - .012], [b[0] * 1.04, y, b[2] - .008]], t => .021 * (1 - .25 * t) * (1 - .7 * ss(.93, 1, t)), { seg: 40, round: 10, groove: 0, wave: (t, u) => 1 + .2 * Math.sin(t * 52 + (Math.cos(u) > 0 ? 0 : Math.PI)), tone: (t, u) => .85 + .25 * Math.sin(t * 52 + (Math.cos(u) > 0 ? 0 : Math.PI)) }); (o.cuffs || (o.cuffs = [])).push([b[0] * 1.04, y + .035, b[2] - .008]); }
+    },
+    mohawk(o) {   // liberty spikes over shaved sides
+      const n = (lon, lat) => rnd(Math.round(lon * 2) * 3.1 + Math.round(lat * 2) * 17.7); cap(o, line(33, 8, -24), (lon, lat) => .004 + .001 * n(lon, lat) + .035 * bell(Math.sin(lon * D) * Math.cos(lat * D), .13) * (lat > 0 ? 1 : ss(-24, 0, lat)), (lon, lat) => .5 + .2 * n(lon, lat) + .4 * bell(Math.sin(lon * D) * Math.cos(lat * D), .13), 1.8, 3);
+      for (let k = 0; k < 8; k++) { const g = 37 + k * 19.5, front = g <= 90, lon = front ? 0 : 180, lat = front ? g : 180 - g, h = .2 + .13 * Math.sin(Math.PI * (k + 1.2) / 10), d = dirOf(lon, lat), p = on(lon, lat, -.02), q = on(lon, lat, h), side = [0, d[2], -d[1]]; lock(o, [p, on(lon, lat, h * .35), [q[0], q[1] - side[1] * .0, q[2]], [q[0], q[1] + d[1] * .05 - .01, q[2] + d[2] * .05 - .018]], t => .066 * (1 - t) ** .85 + .0015, { seg: 22, round: 20, groove: .13, flat: 1, out: [1, 0, 0] }); }
+    },
+    spiky(o) {
+      cap(o, line(32, 8, -24), (lon, lat) => .022 + .004 * comb(lon, lat, 30), (lon, lat) => .85 + .2 * comb(lon, lat, 30)); const st = line(32, 8, -24);
+      curls(150).forEach((q, i) => { const lat = Math.asin(q[1]) / D, lon = Math.atan2(q[0], q[2]) / D, a = Math.abs(lon); if (lat < st(lon) + 3) return; const top = ss(0, 55, lat), h = (.07 + .12 * top) * (.8 + .5 * rnd(i)), p = on(lon, lat, -.004), d = dirOf(lon, lat), up = [d[0] * .75, d[1] + .55 * top - .35 * (1 - top), d[2] * .75 + (a < 60 ? .15 : -.15)], l = Math.hypot(...up), e = up.map(v => v / l * h), j = (rnd(i + 3) - .5) * .05; lock(o, [p, [p[0] + d[0] * h * .5, p[1] + d[1] * h * .5, p[2] + d[2] * h * .5], [p[0] + d[0] * .02 + e[0] + j, p[1] + d[1] * .02 + e[1], p[2] + d[2] * .02 + e[2]]], t => .043 * (1 - t) ** .8 + .001, { seg: 9, round: 9, groove: .12, tone: t => .8 + .3 * t }); });
+    },
+    horseshoe(o) {
+      const top = lon => 25 - 5 * ss(110, 170, Math.abs(lon)) - 13 * ss(92, 62, Math.abs(lon)), low = lon => 9 - 33 * ss(104, 130, Math.abs(lon)), fluff = (L, lat) => { const lon = Math.abs(L); return Math.sin(lat * .55 + Math.sin(lon * .11) * 1.5 + lon * .06) * .6 + Math.sin(lat * 1.3 + lon * .13) * .4; };
+      for (const [a, b] of [[64, 180], [-180, -64]]) layer(o, low, top, (lon, lat) => { const e = Math.min(lat - low(lon), top(lon) - lat, (Math.abs(lon) - 64) * .5); return -.01 + ss(-.4, 7, e) * (.036 + .007 * fluff(lon, lat)); }, (lon, lat) => .88 + .17 * fluff(lon, lat), 1.8, a, b);
+      for (let k = 0; k < 5; k++) lock(o, [on(-88, 12 + k * 1.5, .012), on(-60 + k * 12, 62 - k * 2, .012), on(20 - k * 4, 78 - k * 4, .012), on(56, 60 - k * 5, .011)], t => .0042 * Math.sin(Math.PI * (.08 + .88 * t)), { seg: 30, round: 5, groove: 0 });   // the last brave strands
+    },
+  };
+  const NAMES = { 'gca:Twin puffs': 'puffs', 'gca:Coils': 'coils', 'gca:Braids': 'braids', 'studio:bob': 'bob', 'studio:long_straight': 'long' }, id = s => typeof s === 'string' ? STYLES[s] ? s : NAMES[s] || null : null;
+  // the same light on both sides of a seam
+  function weld(g) {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, at = new Map();
+    for (let i = 0; i < P.length; i += 3) { const k = Math.round(P[i] * 2e4) + ',' + Math.round(P[i + 1] * 2e4) + ',' + Math.round(P[i + 2] * 2e4), q = at.get(k); if (q) { q[0] += N[i]; q[1] += N[i + 1]; q[2] += N[i + 2]; q.push(i); } else at.set(k, [N[i], N[i + 1], N[i + 2], i]); }
+    for (const q of at.values()) if (q.length > 4) { const l = Math.hypot(q[0], q[1], q[2]) || 1; for (let j = 3; j < q.length; j++) { N[q[j]] = q[0] / l; N[q[j] + 1] = q[1] / l; N[q[j] + 2] = q[2] / l; } }
+    return g;
+  }
+  const cache = {};
+  let gold = null;
+  function make(style, color) {
+    const k = id(style); if (!k || !F() || !F().ready()) return null;
+    const c = cache[k] || (cache[k] = (() => { const o = { p: [], c: [], uv: [], i: [] }; STYLES[k](o); return { geo: weld(F().finishGeo(o)), cuffs: o.cuffs || [] }; })());
+    const g = new THREE.Group(); g.name = 'gca-hair'; F().toBone.decompose(g.position, g.quaternion, g.scale);
+    const m = new THREE.Mesh(c.geo, new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: ['afro', 'coils', 'puffs', 'buzz', 'dreads', 'braids', 'horseshoe'].includes(k) ? .82 : .46, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; g.add(m);
+    if (c.cuffs.length) { gold = gold || { geo: new THREE.CylinderGeometry(.0225, .0225, .032, 14), mat: new THREE.MeshStandardMaterial({ color: 0xf0b93a, metalness: .75, roughness: .28 }) }; for (const p of c.cuffs) { const q = new THREE.Mesh(gold.geo, gold.mat); q.position.set(...p); q.castShadow = true; g.add(q); } }
+    return g;
+  }
+  return { has: s => !!id(s) && !!F() && F().ready(), make };
+})();
+window.gcaHair = gcaHair;
+// v1.0.140 (owner: "let the player customize tattoos like black ops cod emblems where you can make your own and place it on the
+// characters arms or face"). A tattoo is a stack of layers, each one shape with a place, size, turn, colour and opacity. The
+// tattoos you put on are drawn on one picture (whole head on top, left and right arm below) that the skin's shader looks up by
+// where a point of the skin was before any pose, so ink bends with the arm, hides under sleeves and costs nothing when unused.
+//   ink = { d: [{ n: name, l: [[shape, x, y, w, h, turn, 'rrggbb', flip, opacity%], ...] }], p: [{ d, a: 'L'|'R'|'F', x, y, s, r }] }
+const gcaInk = (() => {
+  const MAX_D = 6, MAX_L = 24, MAX_P = 8, D = Math.PI / 180;
+  // ---------- shapes, each in a box from -1 to 1. Saved by their number in this list, so only ever add at the end ----------
+  const SHAPES = [], CATS = ['Basic', 'Symbols', 'Wild', 'Tribal', 'Letters'];
+  const add = (cat, name, draw) => SHAPES.push({ cat, name, draw });
+  const path = d => { let p; return c => { p = p || new Path2D(d); c.save(); c.scale(.02, .02); c.fill(p, 'evenodd'); c.restore(); }; };   // drawn in a box from -50 to 50
+  const poly = pts => c => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fill('evenodd'); };
+  const ngon = (n, r = 1, t = 0) => Array.from({ length: n }, (_, i) => [Math.sin((i + t) / n * 2 * Math.PI) * r, -Math.cos((i + t) / n * 2 * Math.PI) * r]);
+  const star = (n, r) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * Math.PI, q = i % 2 ? r : 1; return [Math.sin(a) * q, -Math.cos(a) * q]; });
+  const ring = (outer, inner) => c => { c.beginPath(); for (const l of [outer, inner]) { l.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); } c.fill('evenodd'); };
+  const stroke = (w, f) => c => { c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle; c.beginPath(); f(c); c.stroke(); };
+  const disc = (c, x, y, r) => { c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); };
+  const cut = (c, f) => { c.globalCompositeOperation = 'destination-out'; c.beginPath(); f(c); c.fill(); c.globalCompositeOperation = 'source-over'; };
+  const both = f => c => { f(c); c.scale(-1, 1); f(c); };
+
+  add('Basic', 'Circle', c => { c.beginPath(); disc(c, 0, 0, 1); c.fill(); });
+  add('Basic', 'Square', c => c.fillRect(-1, -1, 2, 2));
+  add('Basic', 'Soft square', c => { c.beginPath(); c.roundRect(-1, -1, 2, 2, .4); c.fill(); });
+  add('Basic', 'Triangle', poly([[0, -1], [1, 1], [-1, 1]]));
+  add('Basic', 'Corner', poly([[-1, -1], [1, 1], [-1, 1]]));
+  add('Basic', 'Diamond', poly(ngon(4)));
+  add('Basic', 'Pentagon', poly(ngon(5)));
+  add('Basic', 'Hexagon', poly(ngon(6)));
+  add('Basic', 'Half circle', c => { c.beginPath(); c.ellipse(0, 1, 1, 2, 0, Math.PI, 0); c.fill(); });
+  add('Basic', 'Ring', c => { c.beginPath(); disc(c, 0, 0, 1); disc(c, 0, 0, .74); c.fill('evenodd'); });
+  add('Basic', 'Thin ring', c => { c.beginPath(); disc(c, 0, 0, 1); disc(c, 0, 0, .9); c.fill('evenodd'); });
+  add('Basic', 'Frame', ring([[-1, -1], [1, -1], [1, 1], [-1, 1]], [[-.78, -.78], [.78, -.78], [.78, .78], [-.78, .78]]));
+  add('Basic', 'Triangle frame', ring([[0, -1], [1, 1], [-1, 1]], [[0, -.45], [.62, .78], [-.62, .78]]));
+  add('Basic', 'Hexagon frame', ring(ngon(6), ngon(6, .78)));
+  add('Basic', 'Crescent', c => { c.beginPath(); disc(c, 0, 0, 1); c.fill(); cut(c, k => disc(k, .42, -.12, .84)); });
+  add('Basic', 'Arc', stroke(.24, c => c.arc(0, .55, .88, Math.PI * 1.08, Math.PI * 1.92)));
+  add('Basic', 'Bar', c => c.fillRect(-1, -.18, 2, .36));
+  add('Basic', 'Line', c => { c.beginPath(); c.roundRect(-1, -.06, 2, .12, .06); c.fill(); });
+  add('Basic', 'Spike', poly([[-1, .16], [1, 0], [-1, -.16]]));
+  add('Basic', 'Chevron', poly([[0, -.8], [1, .2], [1, .8], [0, -.2], [-1, .8], [-1, .2]]));
+  add('Basic', 'Arrow', poly([[0, -1], [.8, -.1], [.3, -.1], [.3, 1], [-.3, 1], [-.3, -.1], [-.8, -.1]]));
+  add('Basic', 'Plus', poly([[-.3, -1], [.3, -1], [.3, -.3], [1, -.3], [1, .3], [.3, .3], [.3, 1], [-.3, 1], [-.3, .3], [-1, .3], [-1, -.3], [-.3, -.3]]));
+  add('Basic', 'Star', poly(star(5, .42)));
+  add('Basic', 'Four-point star', poly(star(4, .3)));
+  add('Basic', 'Six-point star', poly(star(6, .56)));
+  add('Basic', 'Burst', poly(star(14, .66)));
+  add('Basic', 'Drop', path('M0-50C12-22 32-4 32 18A32 32 0 0 1-32 18C-32-4-12-22 0-50Z'));
+  add('Basic', 'Leaf shape', path('M0-50C38-22 38 22 0 50C-38 22-38-22 0-50Z'));
+  add('Basic', 'Wave', stroke(.2, c => { c.moveTo(-.9, 0); for (let x = -.9; x <= .91; x += .05) c.lineTo(x, Math.sin(x * 10.4) * .3); }));
+  add('Basic', 'Zigzag', stroke(.18, c => { for (let i = 0; i < 7; i++) c.lineTo(-.9 + i * .3, i % 2 ? -.35 : .35); }));
+  add('Basic', 'Spiral', stroke(.14, c => { for (let a = 0; a < 17; a += .15) c.lineTo(Math.cos(a) * a / 18.4, Math.sin(a) * a / 18.4); }));
+  add('Basic', 'Stripes', c => { for (let i = 0; i < 4; i++) c.fillRect(-1, -1 + i * .572, 2, .286); });
+  add('Basic', 'Dots', c => { c.beginPath(); for (let i = 0; i < 25; i++) disc(c, -.84 + (i % 5) * .42, -.84 + (i / 5 | 0) * .42, .13); c.fill(); });
+  add('Basic', 'Checks', c => { for (let i = 0; i < 16; i++) if ((i + (i / 4 | 0)) % 2) c.fillRect(-1 + (i % 4) * .5, -1 + (i / 4 | 0) * .5, .505, .505); });
+  const see = c => { const m = /^#(..)(..)(..)/.exec(c.fillStyle) || [0, '0', '0', '0']; return a => `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})`; };
+  add('Basic', 'Soft spot', c => { const q = see(c), g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, q(1)); g.addColorStop(.5, q(.5)); g.addColorStop(1, q(0)); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); });
+  add('Basic', 'Fade', c => { const q = see(c), g = c.createLinearGradient(0, -1, 0, 1); g.addColorStop(0, q(1)); g.addColorStop(1, q(0)); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); });
+
+  add('Symbols', 'Heart', path('M0 46C-34 20-50 4-50-18C-50-36-37-46-24-46C-13-46-4-40 0-30C4-40 13-46 24-46C37-46 50-36 50-18C50 4 34 20 0 46Z'));
+  add('Symbols', 'Lightning', path('M10-50L-30 8L-4 8L-14 50L30-14L4-14Z'));
+  add('Symbols', 'Flame', path('M2-50C10-28 34-16 34 14C34 36 18 50 0 50C-20 50-34 36-34 16C-34 2-27-8-20-16C-19-6-15 0-9 2C-13-18-8-36 2-50ZM1 42C10 42 16 35 16 26C16 16 8 12 6 0C-4 8-14 16-14 28C-14 36-8 42 1 42Z'));
+  add('Symbols', 'Skull', path('M0-50C-30-50-44-30-44-8C-44 6-38 14-28 20L-26 34L-20 34L-20 48L-8 48L-8 40L-4 40L-4 48L4 48L4 40L8 40L8 48L20 48L20 34L26 34L28 20C38 14 44 6 44-8C44-30 30-50 0-50ZM-18-12C-8-12-6-4-8 3C-10 10-28 12-31 3C-33-5-27-12-18-12ZM18-12C27-12 33-5 31 3C28 12 10 10 8 3C6-4 8-12 18-12ZM0 10L7 24L0 21L-7 24Z'));
+  add('Symbols', 'Crossbones', c => { for (const s of [1, -1]) { c.save(); c.rotate(s * .72); c.fillRect(-.8, -.1, 1.6, .2); c.beginPath(); for (const x of [-.84, .84]) for (const y of [-.13, .13]) disc(c, x, y, .16); c.fill(); c.restore(); } });
+  add('Symbols', 'Crown', path('M-50-24L-26-2L0-40L26-2L50-24L40 26L-40 26ZM-40 32L40 32L40 42L-40 42Z'));
+  add('Symbols', 'Anchor', c => { stroke(.17, k => { k.arc(0, -.76, .15, 0, 7); k.moveTo(0, -.58); k.lineTo(0, .85); k.moveTo(-.4, -.36); k.lineTo(.4, -.36); k.moveTo(-.78, .22); k.quadraticCurveTo(-.7, .85, 0, .88); k.quadraticCurveTo(.7, .85, .78, .22); })(c); for (const s of [1, -1]) poly([[s * .78, 0], [s * .99, .4], [s * .56, .36]])(c); });
+  add('Symbols', 'Dagger', path('M0 50L-9 34L-9-14L9-14L9 34ZM-28-24L28-24L28-15L-28-15ZM-5-42L5-42L5-24L-5-24ZM-8-50L8-50L8-42L-8-42Z'));
+  add('Symbols', 'Shield', path('M0-50C14-40 30-37 44-37C46 4 34 34 0 50C-34 34-46 4-44-37C-30-37-14-40 0-50Z'));
+  add('Symbols', 'Eye', path('M-50 0C-28-30 28-30 50 0C28 30-28 30-50 0ZM-40 0C-20 21 20 21 40 0C20-21-20-21-40 0ZM0-15A15 15 0 1 1 0 15A15 15 0 1 1 0-15ZM5-9A5 5 0 1 0 5 1A5 5 0 1 0 5-9Z'));
+  add('Symbols', 'Key', c => { c.beginPath(); disc(c, 0, -.62, .37); disc(c, 0, -.62, .19); c.fill('evenodd'); c.fillRect(-.09, -.28, .18, 1.26); c.fillRect(0, .5, .38, .15); c.fillRect(0, .8, .32, .15); });
+  add('Symbols', 'Crosshair', c => { stroke(.11, k => { k.arc(0, 0, .68, 0, 7); })(c); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.fillRect(-.055, -1, .11, .62); } c.beginPath(); disc(c, 0, 0, .09); c.fill(); });
+  add('Symbols', 'Bullet', path('M0-50C11-40 14-26 14-12L-14-12C-14-26-11-40 0-50ZM-14-8L14-8L14 38L-14 38ZM-17 42L17 42L17 50L-17 50Z'));
+  add('Symbols', 'Peace', stroke(.16, c => { c.arc(0, 0, .9, 0, 7); c.moveTo(0, -.9); c.lineTo(0, .9); c.moveTo(-.63, .63); c.lineTo(0, 0); c.lineTo(.63, .63); }));
+  add('Symbols', 'Infinity', stroke(.2, c => { for (let a = 0; a < 6.4; a += .08) { const k = .88 / (1 + Math.sin(a) ** 2); c.lineTo(Math.cos(a) * k, Math.sin(a) * Math.cos(a) * k * 1.25); } }));
+  add('Symbols', 'Music note', path('M-14-46L36-50L36 24C36 34 28 40 18 40C8 40 2 35 2 28C2 20 10 15 18 15C22 15 24 15 27 17L27-30L-5-27L-5 34C-5 44-13 50-23 50C-33 50-39 45-39 38C-39 30-31 25-23 25C-19 25-17 25-14 27Z'));
+  add('Symbols', 'Sun', c => { c.beginPath(); disc(c, 0, 0, .46); c.fill(); for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); poly([[-.1, -.56], [.1, -.56], [0, i % 2 ? -1 : -.82]])(c); } });
+  add('Symbols', 'Snowflake', stroke(.09, c => { for (let i = 0; i < 6; i++) { const p = (r, t) => { const a = i * Math.PI / 3 + t; return [Math.sin(a) * r, Math.cos(a) * r]; }; c.moveTo(0, 0); c.lineTo(...p(.94, 0)); for (const [r, q] of [[.42, .68], [.64, .86]]) { c.moveTo(...p(q, .28)); c.lineTo(...p(r, 0)); c.lineTo(...p(q, -.28)); } } }));
+  add('Symbols', 'Rose', c => { const N = [[0, 0, .2, 0]]; for (const [n, r, s, t] of [[7, .64, .36, 0], [6, .4, .3, .5], [4, .2, .22, .2]]) { for (let i = 0; i < n; i++) { const a = (i + t) / n * 6.283; c.beginPath(); disc(c, Math.cos(a) * r, Math.sin(a) * r, s); c.fill(); } c.save(); c.globalCompositeOperation = 'destination-out'; c.lineWidth = .05; c.beginPath(); for (let i = 0; i < n; i++) { const a = (i + t) / n * 6.283; c.moveTo(Math.cos(a) * r * .86 + s * .8 * Math.cos(a + 1.9), Math.sin(a) * r * .86 + s * .8 * Math.sin(a + 1.9)); c.arc(Math.cos(a) * r * .86, Math.sin(a) * r * .86, s * .8, a + 1.9, a - 1.5, true); } c.stroke(); c.restore(); } });
+  add('Symbols', 'Banner', path('M-34-16C-12-8 12-8 34-16L34 10C12 18-12 18-34 10ZM-37-8L-50-4L-43 8L-50 22L-28 17L-37 13ZM37-8L50-4L43 8L50 22L28 17L37 13Z'));
+  add('Symbols', 'Gear', c => { c.beginPath(); for (let i = 0; i < 40; i++) { const a = (i + .5) / 40 * 6.283, r = i % 5 < 2 ? 1 : .76; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); disc(c, 0, 0, .34); c.fill('evenodd'); });
+
+  add('Wild', 'Wing', path('M-46-34C-20-46 20-46 50-30C42-26 36-25 30-25C36-20 40-18 46-16C36-11 28-12 21-13C26-7 30-5 35-2C25 3 17 1 10-2C14 5 17 8 21 12C10 15 3 12-3 7C-1 14 1 18 4 23C-10 23-22 14-29 0C-35-12-40-22-46-34Z'));
+  add('Wild', 'Pair of wings', both(path('M4 10C8-14 26-36 50-40C49-32 47-27 43-22L49-22C47-14 43-9 37-5L43-3C39 4 33 8 27 10L31 14C23 21 13 22 4 10Z')));
+  add('Wild', 'Paw', c => { c.beginPath(); c.ellipse(0, .4, .56, .46, 0, 0, 7); for (const [x, y, a] of [[-.72, -.12, -.4], [-.28, -.62, -.12], [.28, -.62, .12], [.72, -.12, .4]]) { c.moveTo(x, y); c.ellipse(x, y, .2, .3, a, 0, 7); } c.fill(); });
+  add('Wild', 'Claw marks', c => { for (let i = 0; i < 4; i++) { c.beginPath(); const x = -.72 + i * .48, k = i % 3 ? 1 : .8; c.moveTo(x + .22, -k); c.quadraticCurveTo(x + .16, 0, x - .24, k); c.quadraticCurveTo(x - .08, 0, x + .22, -k); c.fill(); } });
+  add('Wild', 'Snake', c => { stroke(.2, k => { k.moveTo(-.1, -.72); k.bezierCurveTo(.95, -.72, .85, -.08, 0, -.08); k.bezierCurveTo(-.95, -.08, -.85, .56, .05, .56); k.quadraticCurveTo(.5, .56, .78, .82); })(c); c.beginPath(); c.ellipse(-.3, -.72, .3, .19, 0, 0, 7); c.fill(); stroke(.05, k => { k.moveTo(-.58, -.72); k.lineTo(-.8, -.72); k.lineTo(-.93, -.82); k.moveTo(-.8, -.72); k.lineTo(-.93, -.62); })(c); cut(c, k => disc(k, -.38, -.78, .045)); });
+  add('Wild', 'Spider', c => { c.beginPath(); c.ellipse(0, .3, .3, .38, 0, 0, 7); c.moveTo(.2, -.2); c.ellipse(0, -.2, .2, .2, 0, 0, 7); c.fill(); for (const s of [1, -1]) stroke(.07, k => { for (const [a, b, d, e] of [[.6, -.62, .5, -.96], [.72, -.34, .94, -.6], [.72, .12, .95, .42], [.56, .32, .66, .92]]) { k.moveTo(s * .12, -.16); k.lineTo(s * a, b); k.lineTo(s * d, e); } })(c); });
+  add('Wild', 'Spider web', stroke(.045, c => { for (let i = 0; i < 8; i++) { const p = (n, r) => [Math.sin(n * Math.PI / 4) * r, Math.cos(n * Math.PI / 4) * r]; c.moveTo(0, 0); c.lineTo(...p(i, .97)); for (const r of [.28, .52, .78]) { c.moveTo(...p(i, r)); c.quadraticCurveTo(...p(i + .5, r * .72), ...p(i + 1, r)); } } }));
+  add('Wild', 'Butterfly', both(path('M2-14C10-40 34-48 48-40C50-22 38-4 18 0C36 4 40 20 32 34C20 40 6 26 2 12ZM14-14C18-26 28-34 38-34C38-22 30-12 14-14ZM-2-18L4-18L4 26L-1 32ZM0-18C4-34 8-40 13-44L15-42C10-36 6-28 3-16Z')));
+  add('Wild', 'Bat', both(path('M0-22L6-32L10-18C20-20 26-28 28-36C40-28 48-14 50 6C42 0 36 0 31 6C26 0 20 1 16 8C12 8 6 12 0 24Z')));
+  add('Wild', 'Fish', path('M-50 0C-30-26 6-28 28-4L50-22C46-8 46 8 50 22L28 4C6 28-30 26-50 0ZM-32-7A5 5 0 1 0-32 3A5 5 0 1 0-32-7Z'));
+  add('Wild', 'Feather', path('M34-50C-8-42-34-10-26 22L-40 48L-34 50L-20 28C14 26 36-2 34-50ZM22-34C10-14-6 4-20 20C-10 0 6-20 22-34Z'));
+  add('Wild', 'Cat head', path('M-40-46L-16-28C-6-31 6-31 16-28L40-46C44-22 46 0 38 18C30 36 14 44 0 44C-14 44-30 36-38 18C-46 0-44-22-40-46ZM-28-4C-24 8-16 10-8 6C-10-2-18-6-28-4ZM28-4C18-6 10-2 8 6C16 10 24 8 28-4ZM-6 18L6 18L0 26Z'));
+  add('Wild', 'Shark fin', path('M-44 34C-30-10 0-42 38-46C24-24 24 6 40 34Z'));
+  add('Wild', 'Palm tree', path('M-4 50C-2 26 0 4 4-14C-10-20-26-16-36 0C-38-18-26-30-10-28C-20-36-32-36-42-32C-30-48-8-48 5-28C14-46 32-48 44-36C32-36 22-32 16-26C32-26 42-14 40 4C32-10 22-16 12-14C10 6 8 28 10 50Z'));
+  add('Wild', 'Leaf', c => { for (let i = -3; i <= 3; i++) { c.save(); c.translate(0, .35); c.rotate(i * .5); const l = 1.3 - Math.abs(i) * .2; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(.17, -l * .55, 0, -l); c.quadraticCurveTo(-.17, -l * .55, 0, 0); c.fill(); c.restore(); } c.fillRect(-.035, .3, .07, .65); });
+
+  // blades: a line that swells and ends in a point, along a curve
+  const blade = (p, w) => c => { const q = t => { const u = 1 - t; return [0, 1].map(k => u ** 3 * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t ** 3 * p[3][k]); }, a = [], b = []; for (let i = 0; i <= 24; i++) { const t = i / 24, [x, y] = q(t), [x2, y2] = q(t + .01), l = Math.hypot(x2 - x, y2 - y) || 1, r = w * Math.sin(Math.PI * t ** .7) ** 1.1; a.push([x - (y2 - y) / l * r, y + (x2 - x) / l * r]); b.unshift([x + (y2 - y) / l * r, y - (x2 - x) / l * r]); } poly([...a, ...b])(c); };
+  const blades = (...l) => c => { for (const [p, w] of l) blade(p, w)(c); };
+  const T1 = [[[-1, .3], [-.4, -.7], [.3, -.5], [1, -.1]], .17], T2 = [[[-.6, .7], [-.3, 0], [.3, .1], [.8, .55]], .12];
+  add('Tribal', 'Blade', blades([[[-.95, .3], [-.4, -.5], [.4, -.5], [.95, .3]], .2]));
+  add('Tribal', 'Hook', blades([[[-.8, .9], [-.9, -.9], [.9, -1.2], [.6, .2]], .19]));
+  add('Tribal', 'S blade', blades([[[-.95, .5], [-.1, -1.5], [.1, 1.5], [.95, -.5]], .19]));
+  add('Tribal', 'Twin blades', blades(T1, T2));
+  add('Tribal', 'Horns', both(blades([[[.05, .8], [.9, .6], [1.1, -.3], [.55, -.95]], .17], [[[.05, .5], [.5, .3], [.5, -.1], [.25, -.5]], .1])));
+  add('Tribal', 'Sun blades', c => { for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); blade([[.25, 0], [.5, -.35], [.8, -.3], [.98, .05]], .11)(c); } stroke(.09, k => k.arc(0, 0, .25, 0, 7))(c); });
+  add('Tribal', 'Tribal flame', blades([[[-.6, .95], [-1, .1], [-.3, 0], [-.4, -.7]], .15], [[[-.1, .95], [-.4, .2], [.35, 0], [.05, -1]], .17], [[[.45, .95], [.1, .4], [.8, .1], [.55, -.6]], .14]));
+  add('Tribal', 'Tribal wings', both(blades([[[.05, .2], [.4, -.7], [.8, -.6], [.98, -.75]], .12], [[[.05, .4], [.4, -.2], [.7, -.1], [.9, -.25]], .1], [[[.05, .6], [.3, .25], [.5, .3], [.7, .2]], .08])));
+  add('Tribal', 'Swirl', blades([[[-.9, .6], [-1.1, -1.3], [1.3, -1.1], [.7, .3]], .16], [[[.7, .3], [.4, .9], [-.5, .6], [-.2, -.1]], .1], [[[-.1, .9], [.4, .9], [.8, .8], [.95, .5]], .07]));
+  add('Tribal', 'Arm band', c => { c.fillRect(-1, -.62, 2, .1); c.fillRect(-1, .52, 2, .1); for (let i = 0; i < 6; i++) poly([[-1 + i / 3, .42], [-.835 + i / 3, -.42], [-.67 + i / 3, .42]])(c); });
+  add('Tribal', 'Barbed wire', c => { stroke(.07, k => { for (let x = -1; x <= 1.01; x += .05) k.lineTo(x, Math.sin(x * 9.42) * .1); k.moveTo(-1, 0); for (let x = -1; x <= 1.01; x += .05) k.lineTo(x, -Math.sin(x * 9.42) * .1); })(c); for (let i = 0; i < 3; i++) stroke(.06, k => { const x = -.67 + i * .667; k.moveTo(x - .14, -.34); k.lineTo(x + .14, .34); k.moveTo(x + .14, -.34); k.lineTo(x - .14, .34); })(c); });
+  add('Tribal', 'Knot', c => { for (let i = 0; i < 3; i++) { c.rotate(Math.PI * 2 / 3); stroke(.13, k => { k.ellipse(0, -.42, .3, .5, 0, 0, 7); })(c); } });
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&#') add('Letters', ch, c => { c.font = '900 200px Impact, "Arial Black", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const m = c.measureText(ch), w = Math.max(60, m.actualBoundingBoxLeft + m.actualBoundingBoxRight), h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent; const k = 2 / Math.max(w, h); c.scale(k, k); c.fillText(ch, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); });
+  const shapeNo = n => SHAPES.findIndex(s => s.name === n);
+
+  // ---------- data: everything that comes from a save or another player goes through here ----------
+  const num = (v, a, b, d = 0) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }, fix = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.round(Math.max(a, Math.min(b, v)) * 1000) / 1000 : d; };
+  const turn = v => ((num(v, -36e4, 36e4) % 360) + 360) % 360;
+  const cleanLayer = l => Array.isArray(l) && SHAPES[l[0]] ? [l[0], num(l[1], -120, 120), num(l[2], -120, 120), num(l[3], 2, 300, 50), num(l[4], 2, 300, 50), turn(l[5]), /^[0-9a-f]{6}$/i.test(l[6]) ? l[6].toLowerCase() : '15171c', l[7] ? 1 : 0, num(l[8], 5, 100, 100)] : null;
+  function clean(k) {
+    const o = { d: [], p: [] }; if (!k || typeof k !== 'object') return o; const at = [];
+    for (const d of Array.isArray(k.d) ? k.d.slice(0, MAX_D) : []) { const l = (d && Array.isArray(d.l) ? d.l.slice(0, MAX_L) : []).map(cleanLayer).filter(Boolean); at.push(l.length ? o.d.length : -1); if (l.length) o.d.push({ n: String(d.n || 'Tattoo').slice(0, 20), l }); }
+    for (const p of Array.isArray(k.p) ? k.p.slice(0, MAX_P) : []) { const d = p && at[p.d]; if (!(d >= 0) || !['L', 'R', 'F'].includes(p.a)) continue; const A = AREA[p.a]; o.p.push({ d, a: p.a, x: num(p.x, -180, 180), y: fix(p.y, A.y[0], A.y[1], A.y[2]), s: fix(p.s, .03, .4, .14), r: turn(p.r) }); }
+    return o;
+  }
+  // x = degrees round the arm (0 = the outside) or round the head (0 = the nose); y = 0 shoulder .. 1 wrist, or degrees up the head; s = metres
+  const AREA = { L: { name: 'Left arm', y: [0, 1, .62] }, R: { name: 'Right arm', y: [0, 1, .62] }, F: { name: 'Face', y: [-60, 85, 0] } };
+
+  // ---------- drawing ----------
+  let scratch = null;
+  function layer(c, l, size) {
+    const [s, x, y, w, h, r, col, f, a] = l, S = SHAPES[s], k = size / 200, big = Math.max(8, Math.ceil(Math.max(w, h) * k)), t = scratch || (scratch = document.createElement('canvas')), px = Math.min(1024, big + 8);
+    if (t.width < px) t.width = t.height = px; const g = t.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, t.width, t.height);
+    g.save(); g.translate(px / 2, px / 2); const q = Math.min(1, (px - 8) / big); g.scale(w * k * q / 2, h * k * q / 2); g.fillStyle = '#' + col; S.draw(g); g.restore();
+    c.save(); c.globalAlpha = a / 100; c.translate((x + 100) * k, (y + 100) * k); c.rotate(r * D); c.scale((f ? -1 : 1) / q, 1 / q); c.drawImage(t, 0, 0, px, px, -px / 2, -px / 2, px, px); c.restore();
+  }
+  function paint(c, design, size) { for (const l of design.l) layer(c, l, size); }
+  function picture(design, size) { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), design, size); return c; }
+
+  // the skin picture: head (all the way round, lat 90 at the top to -84) on the top half, left arm and right arm on the bottom half
+  const X0 = .2, LEN = .4, HR = .335, THICK = [[.17, .0905], [.25, .087], [.32, .078], [.39, .069], [.44, .068], [.52, .056], [.58, .046], [.6, .0445]];
+  const thick = x => { for (let i = 1; i < THICK.length; i++) if (x <= THICK[i][0]) { const [a, r] = THICK[i - 1], [b, q] = THICK[i]; return r + (q - r) * (x - a) / (b - a); } return .0445; };
+  function skin(ink, cv) {
+    const S = cv.width, H = S / 2, c = cv.getContext('2d'); c.clearRect(0, 0, S, S);
+    for (const p of ink.p) {
+      const head = p.a === 'F', W = head ? S : H, ox = p.a === 'R' ? H : 0, oy = head ? 0 : H, tall = head ? HR * 174 * D : LEN, m = H / tall, cx = ox + (p.x + 180) / 360 * W, cy = oy + (head ? (90 - p.y) / 174 : p.y) * H;
+      const n = Math.min(1024, Math.max(64, Math.ceil(p.s * m * 1.45))), t = document.createElement('canvas'); t.width = t.height = n; const g = t.getContext('2d'); g.translate(n / 2, n / 2); g.rotate(p.r * D); const inner = n / 1.42; g.drawImage(picture(ink.d[p.d], Math.max(32, Math.round(inner))), -inner / 2, -inner / 2, inner, inner);
+      const out = p.s * 1.42 * m, rows = Math.max(12, Math.min(160, Math.ceil(out / 3)));
+      c.save(); c.beginPath(); c.rect(ox, oy, W, H); c.clip(); c.imageSmoothingQuality = 'high';
+      for (let i = 0; i < rows; i++) {   // row by row, so a round thing stays round where the arm or the head gets narrower
+        const y = cy - out / 2 + out * i / rows, v = (y + out / rows / 2 - oy) / H, round = 2 * Math.PI * (head ? HR * Math.max(.12, Math.cos((90 - v * 174) * D)) : thick(X0 + LEN * v)), w = Math.min(W, p.s * 1.42 / round * W);
+        for (const o of [-W, 0, W]) if (cx + o + w / 2 > ox && cx + o - w / 2 < ox + W) c.drawImage(t, 0, n * i / rows, n, n / rows, cx + o - w / 2, y, w, out / rows + .6);
+      }
+      c.restore();
+    }
+  }
+  const GLSL = `uniform sampler2D uInk; uniform float uInkOn; varying vec3 vInkP;
+vec3 gcaInked(vec3 col, vec3 p) {
+  float ax = abs(p.x), q = atan(p.z + .0135, p.y - .9495) / 6.2831853; vec3 h = p - vec3(-.002, 1.333, 0.); float l = max(length(h), .001);
+  bool arm = ax > .2 && ax < .6 && length(p.yz - vec2(.9495, -.0135)) < .112, head = !arm && p.y > 1.03 && l > .2;
+  vec2 c = arm ? vec2(.5 + (p.x > 0. ? -q : q), (ax - .2) / .4) : vec2(.5 + atan(h.x, h.z) / 6.2831853, (90. - degrees(asin(clamp(h.y / l, -1., 1.)))) / 174.);
+  vec2 dx = dFdx(c), dy = dFdy(c); float o = fract(c.x + .5), ox = dFdx(o), oy = dFdy(o); if (abs(ox) < abs(dx.x)) dx.x = ox; if (abs(oy) < abs(dy.x)) dy.x = oy;
+  if (!arm && !head || c.y < 0. || c.y > 1.) return col;
+  vec2 k = arm ? vec2(.5, -.5) : vec2(1., -.5), u = arm ? vec2(clamp(c.x, .002, .998) * .5 + (p.x > 0. ? 0. : .5), .5 - c.y * .5) : vec2(c.x, 1. - c.y * .5);
+  vec4 t = textureGrad(uInk, u, dx * k, dy * k); return col * (1. - t.a * .94) + t.rgb * .94;
+}
+`;
+  function shader(sh, u, where = 'position') {   // adds the lookup to a skin material's shader
+    sh.uniforms.uInk = u.uInk; sh.uniforms.uInkOn = u.uInkOn;
+    sh.vertexShader = 'varying vec3 vInkP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvInkP = ' + where + ';');
+    sh.fragmentShader = GLSL + sh.fragmentShader.replace('#include <alphamap_fragment>', 'if ( uInkOn > .5 ) diffuseColor.rgb = gcaInked( diffuseColor.rgb, vInkP );\n\t#include <alphamap_fragment>');
+  }
+  function patch(m, u, where, key = '') { if (m.userData.gcaInk === u) return; m.userData.gcaInk = u; m.onBeforeCompile = sh => shader(sh, u, where); m.customProgramCacheKey = () => 'gca-ink' + key; m.needsUpdate = true; }
+  // puts tattoos on a character: u = its Appearance uniforms
+  function wear(u, ink, { model = null, on = true, size = 1024 } = {}) {
+    const face = model && gcaFace.find(model); if (face) for (const m of face.children) if (m.userData.gcaSkin) patch(m.material, u);
+    const any = on && ink && ink.p.length > 0; u.uInkOn.value = any ? 1 : 0; if (!any) return;
+    const key = JSON.stringify(ink) + size; if (u.inkKey === key) return; u.inkKey = key;
+    let t = u.uInk.value; if (!t || t.image.width !== size) { if (t) t.dispose(); const c = document.createElement('canvas'); c.width = c.height = size; t = u.uInk.value = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.anisotropy = 4; }
+    skin(ink, t.image); t.needsUpdate = true;
+  }
+
+  // ---------- ready-made ones to start from ----------
+  const L = (n, x, y, w, h, r = 0, c = '15171c', f = 0, a = 100) => [shapeNo(n), x, y, w, h, r, c, f, a];
+  const READY = [
+    { n: 'Skull & bones', l: [L('Crossbones', 0, 40, 170, 120), L('Skull', 0, -14, 112, 128, 0, 'f2ede0'), L('Skull', 0, -14, 104, 120)] },
+    { n: 'Winged heart', l: [L('Wing', 60, -12, 88, 96, 0, '2c3440'), L('Wing', -60, -12, 88, 96, 0, '2c3440', 1), L('Heart', 0, 6, 96, 94, 0, '5c0f16'), L('Heart', 0, 5, 82, 80, 0, 'd0202e'), L('Soft spot', -20, -16, 26, 20, 330, 'ffffff', 0, 70)] },
+    { n: 'Tribal', l: [L('Horns', 0, -24, 176, 140), L('Horns', 0, 56, 104, 80, 180), L('Leaf shape', 0, 14, 20, 84)] },
+    { n: 'Rose dagger', l: [L('Dagger', 0, 0, 120, 194, 0, '3a4350'), L('Leaf shape', 36, 34, 26, 54, 120, '2f7a3c'), L('Leaf shape', -36, 34, 26, 54, 240, '2f7a3c'), L('Rose', 0, 6, 88, 88, 0, 'c41f33')] },
+    { n: 'Cobra', l: [L('Thin ring', 0, 0, 186, 186), L('Snake', 0, 0, 130, 140, 0, '2f7a3c'), L('Lightning', 58, -42, 30, 56, 10, 'e2b007'), L('Lightning', -58, 40, 30, 56, 10, 'e2b007')] },
+    { n: 'Ace', l: [L('Shield', 0, 0, 150, 176), L('Shield', 0, 0, 132, 156, 0, 'b81f2c'), L('A', 0, -4, 74, 82, 0, 'f5efe2'), L('Star', 0, -66, 26, 26, 0, 'e2b007')] },
+    { n: 'Arm band', l: [L('Arm band', 0, 0, 200, 90)] },
+    { n: 'Teardrop', l: [L('Drop', 0, 0, 90, 160)] },
+  ];
+
+  // ---------- the editor ----------
+  const COLORS = ['15171c', '3a4350', '7a828c', 'f5f2ea', 'b81f2c', 'e4572e', 'e2b007', '2f7a3c', '1f8a8a', '2262b8', '6a3fb0', 'd84f9a', '6b4023', 'e0ac7e'];
+  const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (t === 'button') e.type = 'button'; return e; };
+  const thumb = (design, px = 84, cls = '') => { const c = picture(design, px * 2); c.className = cls; return c; };
+  let CSS = null;
+  function open(design, { skin: tone = '#ffcc99', done }) {
+    if (!CSS) { CSS = document.head.appendChild(el('style')); CSS.textContent = `
+#ink-ed { position: fixed; inset: 0; z-index: 60; background: #131b26; color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); font: 600 14px/1.25 inherit; font-family: inherit; }
+#ink-ed header { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; } #ink-ed header input { flex: 1; min-width: 0; max-width: 320px; font: 700 18px/1 inherit; font-family: inherit; padding: 11px 12px; border-radius: 10px; border: 0; background: #2c3a4c; color: #fff; } #ink-ed header span { flex: 1; }
+#home #ink-ed button { min-height: 42px; padding: 8px 13px; border-radius: 10px; border: 0; background: #2c3a4c; color: #fff; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; } #home #ink-ed button:hover:not(:disabled):not(.go):not([aria-pressed="true"]):not([data-c]) { background: #3a4c62; } #home #ink-ed button:disabled { opacity: .4; cursor: default; } #home #ink-ed button.go, #home #ink-ed button[aria-pressed="true"] { background: var(--sun, #ffc83d); color: var(--ink, #1a2230); }
+#ink-ed button:focus-visible, #ink-ed input:focus-visible, #ink-ed .stage canvas:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#ink-ed .left { display: flex; flex-direction: column; gap: 10px; min-height: 0; } #ink-ed .stage { flex: 1; min-height: 0; display: grid; place-items: center; } #ink-ed .stage canvas { touch-action: none; border-radius: 14px; cursor: grab; max-width: 100%; max-height: 100%; }
+#ink-ed .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#ink-ed .right { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; padding: 3px; } #ink-ed .right > * { flex: none; } #ink-ed h4 { margin: 4px 0 0; font-size: 15px; }
+#ink-ed .cats { display: flex; flex-wrap: wrap; gap: 6px; } #ink-ed .shapes { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); grid-auto-rows: 54px; gap: 6px; max-height: 246px; overflow: auto; padding: 3px; } #home #ink-ed .shapes button { padding: 6px; display: grid; place-items: center; } #ink-ed .shapes canvas { width: 42px; height: 42px; }
+#ink-ed .cols { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } #home #ink-ed .cols button { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px #fff4; } #home #ink-ed .cols button[aria-pressed="true"] { box-shadow: 0 0 0 3px #131b26, 0 0 0 6px var(--sun, #ffc83d); } #ink-ed .cols label { display: flex; align-items: center; gap: 6px; } #ink-ed input[type=color] { width: 42px; height: 32px; border: 0; padding: 0; background: none; }
+#ink-ed .sl { display: grid; grid-template-columns: 74px 1fr 46px; align-items: center; gap: 10px; min-height: 34px; } #ink-ed .sl input { min-width: 0; width: 100%; height: 28px; accent-color: var(--sun, #ffc83d); } #ink-ed .sl output { text-align: right; font-variant-numeric: tabular-nums; }
+#ink-ed .layers { display: flex; flex-direction: column; gap: 6px; } #home #ink-ed .layers button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 5px 10px; } #ink-ed .layers canvas { width: 32px; height: 32px; border-radius: 6px; }
+@media (max-width: 820px) { #ink-ed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 46%) minmax(0, 1fr); gap: 8px; padding-left: 10px; padding-right: 10px; } #ink-ed .acts { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; } #home #ink-ed .acts button { flex: none; } #ink-ed header span { display: none; } #ink-ed .cats, #ink-ed .cols { flex-wrap: nowrap; overflow-x: auto; padding: 6px 3px; } #home #ink-ed .cats button, #home #ink-ed .cols button, #ink-ed .cols label { flex: none; } #ink-ed .shapes { max-height: 150px; } }
+@media (max-height: 520px) and (min-width: 600px) { #ink-ed { grid-template-columns: minmax(0, 1fr) minmax(280px, 46%); grid-template-rows: auto minmax(0, 1fr); gap: 6px; } #ink-ed .acts { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; } #home #ink-ed .acts button { flex: none; } }`; }
+    let d = JSON.parse(JSON.stringify(design || { n: '', l: [] })), sel = d.l.length - 1, cat = 'Basic', undo = [], redo = [], color = '15171c', soon = 0;
+    const box = el('div'); box.id = 'ink-ed'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Tattoo maker');
+    const was = document.activeElement, start = JSON.stringify(d.l), close = r => { cancelAnimationFrame(soon); removeEventListener('resize', fit); box.remove(); if (was && was.isConnected) was.focus(); done(r); };
+    const mark = () => { undo.push(JSON.stringify(d.l)); if (undo.length > 60) undo.shift(); redo = []; }, go = (a, b) => { if (!a.length) return; b.push(JSON.stringify(d.l)); d.l = JSON.parse(a.pop()); sel = Math.min(sel, d.l.length - 1); if (sel < 0) sel = d.l.length - 1; all(); };
+    const head = el('header'), name = el('input'), cancel = el('button', '', 'Cancel'), save = el('button', 'go', 'Save tattoo'); name.value = d.n; name.maxLength = 20; name.placeholder = 'Name your tattoo'; name.setAttribute('aria-label', 'Tattoo name');
+    let sure = false; cancel.onclick = () => { if (JSON.stringify(d.l) !== start && !sure) { sure = true; cancel.textContent = 'Lose changes?'; setTimeout(() => { sure = false; cancel.textContent = 'Cancel'; }, 3000); return; } close(null); };
+    save.onclick = () => close({ n: (name.value.trim() || 'My tattoo').slice(0, 20), l: d.l.map(cleanLayer).filter(Boolean) });
+    head.append(name, el('span'), cancel, save);
+    const left = el('div', 'left'), stage = el('div', 'stage'), cv = el('canvas'), acts = el('div', 'acts'); cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Your tattoo. Drag to move the chosen layer; arrow keys move it, plus and minus change its size, comma and full stop turn it.'); stage.append(cv); left.append(stage, acts);
+    const right = el('div', 'right'), cats = el('div', 'cats'), shapes = el('div', 'shapes'), cols = el('div', 'cols'), sliders = el('div'), layers = el('div', 'layers'), count = el('h4'); right.append(el('h4', '', 'Add a shape'), cats, shapes, el('h4', '', 'Colour'), cols, sliders, count, layers);
+    box.append(head, left, right);
+
+    let px = 400; const dpr = Math.min(2, devicePixelRatio || 1);
+    function fit() { const r = stage.getBoundingClientRect(); px = Math.max(140, Math.floor(Math.min(r.width, r.height))); cv.width = cv.height = Math.round(px * dpr); cv.style.width = cv.style.height = px + 'px'; draw(); }
+    const PAD = .12, un = () => px * (1 - 2 * PAD) / 200, toPx = (x, y) => [px / 2 + x * un(), px / 2 + y * un()];
+    function grips(l) { const [x, y] = toPx(l[1], l[2]), k = un() / 2, a = l[5] * D, c = Math.cos(a), s = Math.sin(a), w = l[3] * k, h = l[4] * k, q = (u, v) => [x + u * c - v * s, y + u * s + v * c]; return { box: [q(-w, -h), q(w, -h), q(w, h), q(-w, h)], size: q(w, h), wide: q(w, 0), tall: q(0, h), turn: q(0, -h - 26), top: q(0, -h) }; }
+    function draw() {
+      soon = 0; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = tone; c.fillRect(0, 0, cv.width, cv.height);
+      const S = Math.round(cv.width * (1 - 2 * PAD)), o = cv.width * PAD; c.translate(o, o); paint(c, d, S); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.strokeStyle = '#0003'; c.lineWidth = 1; c.setLineDash([5, 5]); c.strokeRect(px * PAD, px * PAD, px * (1 - 2 * PAD), px * (1 - 2 * PAD)); c.setLineDash([]);
+      const l = d.l[sel]; if (!l) { if (!d.l.length) { c.fillStyle = '#0009'; c.font = '700 16px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('Pick a shape to start', px / 2, px / 2); } return; }
+      const g = grips(l), line = (p, shut) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); if (shut) c.closePath(); c.lineWidth = 4; c.strokeStyle = '#fffc'; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#1668e3'; c.stroke(); };
+      line(g.box, true); line([g.top, g.turn]); for (const k of ['wide', 'tall', 'size', 'turn']) { c.beginPath(); if (k === 'turn') c.arc(...g[k], 9, 0, 7); else { const r = k === 'size' ? 9 : 6; c.rect(g[k][0] - r, g[k][1] - r, r * 2, r * 2); } c.fillStyle = k === 'turn' ? '#ffc83d' : '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#1668e3'; c.stroke(); }
+    }
+    const later = () => { if (!soon) soon = requestAnimationFrame(draw); };
+    const lim = l => { const q = cleanLayer(l); for (let i = 0; i < q.length; i++) l[i] = q[i]; };
+    // fingers and mouse: drag moves, the corner sizes, the round handle turns, two fingers do both
+    const pts = new Map(); let act = null; const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const inside = (l, p) => { const [x, y] = toPx(l[1], l[2]), a = -l[5] * D, u = p[0] - x, v = p[1] - y, k = un() / 2, m = 7; return Math.abs(u * Math.cos(a) - v * Math.sin(a)) < Math.max(m, l[3] * k) && Math.abs(u * Math.sin(a) + v * Math.cos(a)) < Math.max(m, l[4] * k); };
+    cv.onpointerdown = e => {
+      e.preventDefault(); cv.focus({ preventScroll: true }); const p = pos(e); pts.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      const l0 = d.l[sel];
+      if (pts.size === 2 && l0) { const [a, b] = [...pts.values()]; act = { k: 'two', r: dist(a, b), a: Math.atan2(b[1] - a[1], b[0] - a[0]), l: [...l0], m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], did: act && act.did }; return; }
+      if (pts.size > 1) return; let k = null; if (l0) { const g = grips(l0); for (const n of ['turn', 'size', 'wide', 'tall']) if (!k && dist(g[n], p) < (e.pointerType === 'touch' ? 24 : 14)) k = n; }
+      if (!k) { if (!(l0 && inside(l0, p))) { let hit = -1; for (let i = d.l.length - 1; i >= 0 && hit < 0; i--) if (inside(d.l[i], p)) hit = i; if (hit < 0) return; sel = hit; all(); } k = 'move'; }
+      act = { k, p, l: [...d.l[sel]] };
+    };
+    cv.onpointermove = e => {
+      const p = pos(e); if (pts.has(e.pointerId)) pts.set(e.pointerId, p); const l = d.l[sel]; if (!act || !l || !pts.has(e.pointerId)) return; const L0 = act.l, [cx, cy] = toPx(L0[1], L0[2]);
+      if (!act.did) { if (act.k !== 'two' && dist(p, act.p) < 3) return; act.did = true; mark(); }
+      if (act.k === 'move') { l[1] = L0[1] + (p[0] - act.p[0]) / un(); l[2] = L0[2] + (p[1] - act.p[1]) / un(); if (Math.abs(l[1]) < 2.5) l[1] = 0; if (Math.abs(l[2]) < 2.5) l[2] = 0; }
+      else if (act.k === 'turn') { let a = Math.atan2(p[0] - cx, cy - p[1]) / D; if (e.shiftKey || Math.abs(a - Math.round(a / 45) * 45) < 3) a = Math.round(a / (e.shiftKey ? 15 : 45)) * (e.shiftKey ? 15 : 45); l[5] = a; }
+      else if (act.k === 'two') { if (pts.size < 2) return; const [a, b] = [...pts.values()], q = Math.max(.05, dist(a, b) / Math.max(20, act.r)); l[3] = L0[3] * q; l[4] = L0[4] * q; l[5] = L0[5] + (Math.atan2(b[1] - a[1], b[0] - a[0]) - act.a) / D; l[1] = L0[1] + ((a[0] + b[0]) / 2 - act.m[0]) / un(); l[2] = L0[2] + ((a[1] + b[1]) / 2 - act.m[1]) / un(); }
+      else { const a = -L0[5] * D, u = p[0] - cx, v = p[1] - cy, x = Math.abs(u * Math.cos(a) - v * Math.sin(a)) * 2 / un(), y = Math.abs(u * Math.sin(a) + v * Math.cos(a)) * 2 / un(); if (act.k === 'wide') l[3] = x; else if (act.k === 'tall') l[4] = y; else { const q = Math.hypot(x, y) / Math.hypot(L0[3], L0[4]); l[3] = L0[3] * q; l[4] = L0[4] * q; } }
+      lim(l); later(); nums();
+    };
+    cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); if (act && act.did) rows(); act = null; };
+    let wheel = 0; cv.addEventListener('wheel', e => { const l = d.l[sel]; if (!l) return; e.preventDefault(); if (Date.now() - wheel > 500) mark(); wheel = Date.now(); if (e.shiftKey) l[5] += (e.deltaY || e.deltaX) > 0 ? 5 : -5; else { const q = e.deltaY > 0 ? .94 : 1.065; l[3] = Math.max(l[3] * q, 2); l[4] = Math.max(l[4] * q, 2); } lim(l); later(); nums(); }, { passive: false });
+    // the game must not hear the keys
+    for (const t of ['keydown', 'keyup', 'keypress']) box.addEventListener(t, e => {
+      e.stopPropagation(); if (t !== 'keydown') return;
+      if (e.key === 'Escape') { e.preventDefault(); cancel.onclick(); return; }
+      if (e.key === 'Tab') { const f = [...box.querySelectorAll('button:not(:disabled), input, canvas[tabindex]')], a = f[0], b = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); } else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); } return; }
+      if (e.target === name) return; if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); e.key.toLowerCase() === 'y' || e.shiftKey ? go(redo, undo) : go(undo, redo); return; }
+      if (e.target.tagName === 'INPUT') return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); A.del(); return; }
+      const l = d.l[sel], s = e.shiftKey ? 10 : 2, m = { ArrowLeft: [1, -s], ArrowRight: [1, s], ArrowUp: [2, -s], ArrowDown: [2, s], ',': [5, -5], '.': [5, 5] }[e.key]; if (!l || !m && !/^[-+=]$/.test(e.key)) return; e.preventDefault(); if (!e.repeat) mark();
+      if (m) l[m[0]] += m[1]; else { const q = e.key === '-' ? .94 : 1.065; l[3] = l[3] * q + (q > 1 ? .5 : 0); l[4] = l[4] * q + (q > 1 ? .5 : 0); } lim(l); later(); nums();
+    });
+    const A = {
+      del() { if (!d.l[sel]) return; mark(); d.l.splice(sel, 1); sel = Math.min(sel, d.l.length - 1); all(); },
+      copy() { const l = d.l[sel]; if (!l || d.l.length >= MAX_L) return; mark(); const n = [...l]; n[1] += 8; n[2] += 8; lim(n); d.l.splice(++sel, 0, n); all(); },
+      mirror() { const l = d.l[sel]; if (!l || d.l.length >= MAX_L) return; mark(); const n = [...l]; n[1] = -n[1]; n[5] = -n[5]; n[7] = n[7] ? 0 : 1; lim(n); d.l.splice(++sel, 0, n); all(); },
+      flip() { const l = d.l[sel]; if (!l) return; mark(); l[7] = l[7] ? 0 : 1; all(); },
+      move(k) { const n = sel + k; if (!d.l[sel] || !d.l[n]) return; mark(); [d.l[sel], d.l[n]] = [d.l[n], d.l[sel]]; sel = n; all(); },
+    };
+    const B = {}; for (const [k, t, f] of [['undo', 'Undo', () => go(undo, redo)], ['redo', 'Redo', () => go(redo, undo)], ['copy', 'Copy', A.copy], ['mirror', 'Mirror copy', A.mirror], ['flip', 'Flip', A.flip], ['up', 'Forward', () => A.move(1)], ['down', 'Back', () => A.move(-1)], ['del', 'Delete', A.del]]) { B[k] = el('button', '', t); B[k].onclick = f; acts.append(B[k]); }
+    for (const c of CATS) { const b = el('button', '', c); b.onclick = () => { cat = c; grid(); }; cats.append(b); }
+    function grid() { [...cats.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === cat))); shapes.textContent = ''; shapes.scrollTop = 0;
+      SHAPES.forEach((s, i) => { if (s.cat !== cat) return; const b = el('button'); b.title = s.name; b.setAttribute('aria-label', 'Add ' + s.name); const c = el('canvas'); c.width = c.height = 80; layer(c.getContext('2d'), [i, 0, 0, 180, 180, 0, 'ffffff', 0, 100], 80); b.append(c); b.disabled = d.l.length >= MAX_L; b.onclick = () => { if (d.l.length >= MAX_L) return; mark(); d.l.push([i, 0, 0, 90, 90, 0, color, 0, 100]); sel = d.l.length - 1; all(); }; shapes.append(b); }); }
+    const paintIt = (c, first) => { color = c; const l = d.l[sel]; if (l) { if (first) mark(); l[6] = c; } later(); };
+    const wheelIn = el('input'); wheelIn.type = 'color'; let wheeling = false; wheelIn.oninput = () => { paintIt(wheelIn.value.slice(1), !wheeling); wheeling = true; }; wheelIn.onchange = () => { wheeling = false; all(); };
+    for (const c of COLORS) { const b = el('button'); b.style.background = '#' + c; b.dataset.c = c; b.setAttribute('aria-label', 'Colour #' + c); b.onclick = () => { paintIt(c, true); all(); }; cols.append(b); } { const l = el('label', '', 'Any '); l.append(wheelIn); cols.append(l); }
+    const SL = [['Width', 3, 2, 300], ['Height', 4, 2, 300], ['Turn', 5, 0, 359], ['Opacity', 8, 5, 100]].map(([t, k, a, b]) => { const l = el('label', 'sl', t), i = el('input'), o = el('output'); let on = false; i.type = 'range'; i.min = a; i.max = b; i.oninput = () => { const q = d.l[sel]; if (!q) return; if (!on) { mark(); on = true; } q[k] = +i.value; lim(q); later(); o.textContent = q[k] + (k === 5 ? '°' : k === 8 ? '%' : ''); }; i.onchange = () => { on = false; rows(); }; l.append(i, o); sliders.append(l); return [i, o, k]; });
+    function nums() { const l = d.l[sel]; for (const [i, o, k] of SL) { i.disabled = !l; if (l) { i.value = l[k]; o.textContent = l[k] + (k === 5 ? '°' : k === 8 ? '%' : ''); } else o.textContent = ''; } }
+    function rows() { count.textContent = `Layers (${d.l.length} of ${MAX_L}), top one first`; layers.textContent = ''; for (let i = d.l.length - 1; i >= 0; i--) { const b = el('button'), c = el('canvas'), l = [...d.l[i]]; c.width = c.height = 64; c.style.background = tone; const k = 170 / Math.max(l[3], l[4]); l[1] = l[2] = 0; l[3] *= k; l[4] *= k; layer(c.getContext('2d'), l, 64); b.append(c, SHAPES[l[0]].name); b.setAttribute('aria-pressed', String(i === sel)); b.onclick = () => { sel = i; all(); }; layers.append(b); }
+      B.undo.disabled = !undo.length; B.redo.disabled = !redo.length; const no = !d.l[sel], full = d.l.length >= MAX_L; B.copy.disabled = B.mirror.disabled = no || full; B.flip.disabled = B.del.disabled = no; B.up.disabled = no || sel === d.l.length - 1; B.down.disabled = no || sel < 1; save.disabled = !d.l.length; for (const b of shapes.children) b.disabled = full; }
+    function all() { const l = d.l[sel]; if (l) color = l[6]; for (const b of cols.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.c === color)); wheelIn.value = '#' + color; nums(); rows(); later(); }
+    (document.getElementById('home') || document.body).append(box); grid(); all(); fit(); addEventListener('resize', fit); cv.focus({ preventScroll: true });
+  }
+  return { SHAPES, CATS, READY, AREA, MAX_D, MAX_L, MAX_P, clean, picture, thumb, shader, patch, wear, open };
+})();
+window.gcaInk = gcaInk;
 window.gcaBody = gcaBody;   // the character classes are made in another scope
 const gcaGun = (() => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -39439,7 +39909,9 @@ const gcaGun = (() => {
     const arm = () => { const g = new THREE.Group();   // elbow at 0, wrist at 1: a forearm that swells below the elbow, and a sleeve with a hem
       const a = bare(lathe([[.036, 0], [.0385, .16], [.0375, .34], [.032, .58], [.0245, .82], [.0205, .95], [.0195, 1.02]], skin)), c = lathe([[.05, 0], [.0485, .2], [.0465, .4], [.048, .405], [.0485, .44], [.0465, .447], [.042, .447], [.041, .38]], shirt), l = lathe([[.05, 0], [.047, .4], [.036, .74], [.0315, .86], [.033, .865], [.0335, .91], [.0315, .917], [.0265, .915], [.026, .85]], shirt);
       c.name = 'short'; l.name = 'long'; g.add(a, c, l); return g; };
-    armR = arm(); armL = arm(); vmScene.add(handR, handL, armR, armL); pose(handR, 'grip'); pose(handL, 'cup');
+    armR = arm(); armL = arm();
+    // v1.0.140: your arm tattoos: a point of this forearm is looked up where it would be on the character's own arm
+    for (const [a, s] of [[armR, -1], [armL, 1]]) { const m = a.children[0].material = skin.clone(); m.color = skin.color; gcaInk.patch(m, look.u, `vec3(${s}. * (.4 + .195 * position.y), .9495 + .05 * normalize(position.xz + vec2(1e-5)).y, -.0135 + .05 * normalize(position.xz + vec2(1e-5)).x * ${s}.)`, 'fp' + s); } vmScene.add(handR, handL, armR, armL); pose(handR, 'grip'); pose(handL, 'cup');
     vmScene.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   }
   function pose(h, name) { for (const c of h.children) c.visible = c.name === name; }
@@ -43728,7 +44200,12 @@ function regrowPlants() {
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
 function interaction() {
-  if (window.gcaBR && gcaBR.on) return gcaBR.canDrive ? vehicles.interaction(ctrl.pos) : null;   // v1.0.125 (owner: "you need to be able to drive the cars still in the battle royale mode")
+  // v1.0.141 (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before the game")
+  if (window.gcaBR && gcaBR.on) {
+    if (!gcaBR.canDrive) return null;
+    if (gcaChopper.flying) return gcaChopper.interaction(); if (gcaPlanes.flying) return gcaPlanes.interaction(); if (gcaIsland.riding) return gcaIsland.interaction();
+    return gcaWork.interaction() || vehicles.interaction(ctrl.pos) || gcaChopper.interaction() || gcaPlanes.interaction() || gcaIsland.interaction() || gcaBike.interaction();
+  }
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   { const hc = window.gcaChopper && gcaChopper.interaction(); if (hc) return hc; if (window.gcaChopper && gcaChopper.flying) return null; }   // v1.0.71: the police helicopter
   { const pl = window.gcaPlanes && gcaPlanes.interaction(); if (pl) return pl; if (window.gcaPlanes && gcaPlanes.flying) return null; }   // v1.0.72: planes
@@ -44605,7 +45082,7 @@ const stylePick=(id,options,fallback)=>{
 const cut=stylePick('cut',cuts,'Bald'), dye=stylePick('dye',Object.keys(dyes),'Espresso'), extra=stylePick('extra',extras,'None');
 function ddLookNow(){return DDW.ddLook(ddState);}
 // GCA's own hairstyles (the ones DD doesn't have) still use the shapes below; a costume's own hair wins
-function gcaCutNow(st=ddState){const h=DDW.ddLook(st).hair;return typeof h==='string'&&h.startsWith('gca:')?h.slice(4):'Bald';}
+function gcaCutNow(st=ddState){const h=DDW.ddLook(st).hair;return typeof h==='string'&&h.startsWith('gca:')&&!gcaHair.has(h)?h.slice(4):'Bald';}
 function ddCostumeSkin(){if(!ddWear)return;const cs=ddWear.costumeSkin;if(cs){look.u.uSkin.value.set(cs);look.u.uSkinOn.value=1;ddSkinOn=true;}else if(ddSkinOn){look.set(look.values);ddSkinOn=false;}}
 function ddJelly(now){if(!ddWear||!ddWear.dd||!ddWear.headNode)return;const dt=ddJellyT?Math.min(.05,(now-ddJellyT)/1000):0;ddJellyT=now;if(dt>0)ddWear.dd._jellyHair(dt);}
 function saveStyle(){settings.data.cityStyle={cut:cut.value,dye:dye.value,extra:extra.value,dd:{...ddState}};settings.save();if(net)net.sendLook();}
@@ -44639,7 +45116,7 @@ function gcaCrownWear(){
 }
 function studioHairTint(){if(!studioHairObj)return;const c=ddState.hairColor||'#'+DDW.STUDIO_HAIR_COLOR.toString(16).padStart(6,'0');studioHairObj.traverse(o=>{if(o.isMesh)o.material.color.set(c);});}
 function studioHair(){
-  const h=ddLookNow().hair,id=typeof h==='string'&&h.startsWith('studio:')?h.slice(7):null;
+  const h=ddLookNow().hair,id=typeof h==='string'&&h.startsWith('studio:')&&!gcaHair.has(h)?h.slice(7):null;
   if(studioHairObj&&(studioHairId!==id||studioHairObj.parent!==cosmeticAnchor)){studioHairObj.removeFromParent();studioHairObj.traverse(o=>{if(o.isMesh)o.material.dispose();});studioHairObj=null;studioHairId=null;}
   if(!id||!cosmeticAnchor)return;
   if(studioHairObj){studioHairTint();return;}
@@ -44679,7 +45156,8 @@ function styleParts(st=ddState,ex=extra.value){
 }
 // v1.0.139: your face, or another player's. Brows and beard have the hair's colour unless they got one of their own
 // Costumes with a face of their own cover it, and ears stay under hair that hangs over them
-const FACE_MASK={ninja:'eyes',unicorn:'eyes',panda:'dark',grumble:'plain',reaper:'plain'}, EARS_UNDER=/bob|long|dreads|curtains|afro|bowl|braids/i;
+const FACE_MASK={ninja:'eyes',unicorn:'eyes',panda:'dark',grumble:'plain',reaper:'plain'}, EARS_UNDER=/bob|long|bowl/i;
+function wearInk(model,st,u,size){gcaInk.wear(u,st.ink,{model,size,on:!FACE_MASK[DDW.ddLook(st).costume3d]});}   // v1.0.140
 function wearFace(model,st,fine){
   if(!model)return;const it=DDW.ITEM[st.hair],L=DDW.ddLook(st);
   gcaFace.dress(model,!(/headphones/.test(st.extras)||!L.costume&&EARS_UNDER.test(st.hair))?st.face:{...st.face,ears:'none'},null,{fine,mode:FACE_MASK[L.costume3d]||'',hair:st.hairColor||(it&&it.id!=='hair-bald'?ddHex(it.value.color):null)});
@@ -44693,6 +45171,7 @@ function updatePlayerStyle(){
     const L=ddLookNow();hero.model.traverse(o=>{if(o.name==='gca-seasonal-hat')o.visible=(L.hair==='bald')&&!L.hat&&!L.costume3d;});
   }
   wearFace(hero.model,ddState,true);   // v1.0.139
+  wearInk(hero.model,ddState,look.u,2048);
   refreshClothes();   // v1.0.20: DD clothes and details (they need the head holder too)
   try{studioHair();}catch(e){console.warn('GCA studio hair',e);}
   try{gcaCrownWear();}catch(e){console.warn('GCA crown',e);}   // v1.0.76
@@ -44763,7 +45242,7 @@ const gcaStyleDebug={get mouth(){return burpMouthMesh;},burp:(sec)=>gcaBurpMouth
   attach:()=>attachPlayerStyle(),update:()=>updatePlayerStyle()};
 extra.onchange=()=>{saveStyle();updatePlayerStyle();};
 // v1.0.20: the Customize panel: tabs like Downhill Delinquents' CUSTOMIZE screen, every item free
-const DD_TABS=[['hair','Hair'],['face','Face'],['costume','Costumes'],['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['shoes','Shoes'],['extras','Extras']];
+const DD_TABS=[['hair','Hair'],['face','Face'],['ink','Tattoos'],['costume','Costumes'],['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['shoes','Shoes'],['extras','Extras']];
 const ddHex=(c)=>'#'+(c>>>0).toString(16).padStart(6,'0').slice(-6);
 // v1.0.139 (owner: "some modifiable facial features"): eyes, brows, nose, mouth, ears, facial hair and skin, four sliders, colours
 function faceMenu(list){
@@ -44785,11 +45264,37 @@ function faceMenu(list){
   }
   head('Eyebrow and beard colour');colours('hairColor',true,['#111111','#2a1c14','#5a3620','#8a5a2e','#c0392b','#d9aa62','#e8c36a','#bbc0cb'],'Eyebrow and beard colour');
 }
+// v1.0.140: the Tattoos tab: your designs (make, edit, copy, delete) and where you wear them
+let inkSel=0,inkTurn=null;   // the chosen tattoo on your body, and the way the character should face to show it
+function inkMenu(list){
+  const K=ddState.ink=gcaInk.clean(ddState.ink),again=()=>{const y=list.scrollTop;renderDD();list.scrollTop=y;},el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(t==='button')e.type='button';return e;};
+  let wait=0;const save=()=>{ddState.ink=gcaInk.clean(ddState.ink);wearInk(hero.model,ddState,look.u,2048);clearTimeout(wait);wait=setTimeout(saveStyle,150);};
+  const face=p=>{const a=p.x*Math.PI/180;inkTurn=p.a==='F'?-a:-Math.atan2(p.a==='L'?Math.cos(a):-Math.cos(a),Math.sin(a));};
+  const edit=(design,at)=>gcaInk.open(design,{skin:(settings.data.look||APPEARANCE_DEFAULTS).skin||'#ffcc99',done:n=>{if(n&&n.l.length){if(at==null){K.d.push(n);if(!K.p.length)put(K.d.length-1,'L');}else K.d[at]=n;save();}again();}});
+  const put=(d,a)=>{if(K.p.length>=gcaInk.MAX_P)return;const n=K.p.filter(p=>p.a===a).length;K.p.push(a==='F'?{d,a,x:n%2?-38:38,y:-12,s:.12,r:0}:{d,a,x:0,y:[.68,.4,.85][n%3],s:.16,r:0});inkSel=K.p.length-1;face(K.p[inkSel]);save();};
+  const head=t=>list.appendChild(el('h4','',t)),say=t=>list.appendChild(el('p','ink-say',t));
+  const mk=el('button','face-any','Make a new tattoo');mk.disabled=K.d.length>=gcaInk.MAX_D;mk.onclick=()=>edit(null);list.appendChild(mk);
+  if(K.p.length){inkSel=Math.max(0,Math.min(inkSel,K.p.length-1));head('On your body');
+    K.p.forEach((p,i)=>{const b=el('button','ink-on');b.append(gcaInk.thumb(K.d[p.d],30),`${K.d[p.d].n}, ${gcaInk.AREA[p.a].name.toLowerCase()}`);b.setAttribute('aria-pressed',String(i===inkSel));b.onclick=()=>{inkSel=i;face(p);again();};list.appendChild(b);});
+    const p=K.p[inkSel],slide=(t,k,a,b,s,turn)=>{const l=el('label','face-slide',t),i=el('input');i.type='range';i.min=a;i.max=b;i.step=s;i.value=p[k]>180&&k==='r'?p[k]-360:p[k];i.oninput=()=>{Object.assign(K.p[inkSel],{[k]:+i.value});ddState.ink=K;if(turn)face(K.p[inkSel]);wearInk(hero.model,ddState,look.u,2048);clearTimeout(wait);wait=setTimeout(saveStyle,250);};l.append(i);list.appendChild(l);};
+    if(p.a==='F'){slide('Left and right','x',-180,180,1,true);slide('Down and up','y',-60,85,1);}else{slide('Around the arm','x',-180,180,1,true);slide('Shoulder to wrist','y',0,1,.01);}
+    slide('Size','s',.03,p.a==='F'?.4:.3,.005);slide('Turn','r',-180,180,1);
+    const off=el('button','face-any','Take this one off');off.onclick=()=>{K.p.splice(inkSel,1);inkSel=0;save();again();};list.appendChild(off);
+    if(K.p.some(q=>q.a!=='F'))say('Long sleeves cover arm tattoos. Pick a T-shirt or tank top under Tops to show them.');
+  }
+  if(K.d.length){head(`Your tattoos (${K.d.length} of ${gcaInk.MAX_D})`);
+    K.d.forEach((d,i)=>{const c=el('div','ink-card'),t=el('div','ink-row'),full=K.p.length>=gcaInk.MAX_P;t.append(gcaInk.thumb(d,58),el('b','',d.n));c.append(t);
+      const go=el('div','ink-row');for(const [a,x] of [['L','Left arm'],['R','Right arm'],['F','Face']]){const b=el('button','',x);b.disabled=full;b.setAttribute('aria-label','Put '+d.n+' on: '+x);b.onclick=()=>{put(i,a);again();};go.append(b);}c.append(go);
+      const ed=el('div','ink-row'),e=el('button','','Edit'),y=el('button','','Copy'),x=el('button','','Delete');e.onclick=()=>edit(d,i);y.disabled=K.d.length>=gcaInk.MAX_D;y.onclick=()=>{K.d.push({n:d.n,l:d.l.map(l=>[...l])});save();again();};
+      x.onclick=()=>{if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='Delete';},2500);return;}K.d.splice(i,1);K.p=K.p.filter(p=>p.d!==i);for(const p of K.p)if(p.d>i)p.d--;inkSel=0;save();again();};ed.append(e,y,x);c.append(ed);list.appendChild(c);});
+  }
+  if(K.d.length<gcaInk.MAX_D){head('Start from one of these');for(const d of gcaInk.READY){const b=el('button','ink-on');b.append(gcaInk.thumb(d,44),d.n);b.onclick=()=>edit(d);list.appendChild(b);}}
+}
 function renderDD(){
   const tabs=document.getElementById('dd-tabs'),list=document.getElementById('dd-items'),hc=document.getElementById('dd-hair-colour'),note=document.getElementById('dd-note');
   if(!tabs||!list)return;
   tabs.textContent='';
-  for(const [id,name] of DD_TABS){const b=document.createElement('button');b.type='button';b.role='tab';b.textContent=name;b.setAttribute('aria-selected',String(id===ddTab));b.onclick=()=>{ddTab=id;renderDD();updatePlayerStyle();};tabs.appendChild(b);}
+  for(const [id,name] of DD_TABS){const b=document.createElement('button');b.type='button';b.role='tab';b.textContent=name;b.setAttribute('aria-selected',String(id===ddTab));b.onclick=()=>{ddTab=id;inkTurn=null;renderDD();updatePlayerStyle();};tabs.appendChild(b);}
   list.textContent='';
   for(const it of DDW.ITEMS.filter(i=>i.slot===ddTab)){
     const b=document.createElement('button');b.type='button';b.dataset.id=it.id;b.setAttribute('aria-pressed',String(ddState[ddTab]===it.id));
@@ -44798,7 +45303,7 @@ function renderDD(){
     if(locked){b.disabled=true;b.title='Locked: a secret mission unlocks this';}
     b.onclick=()=>{if(locked)return;ddState[ddTab]=it.id;saveStyle();updatePlayerStyle();renderDD();};list.appendChild(b);
   }
-  if(ddTab==='face')faceMenu(list);
+  if(ddTab==='face')faceMenu(list);if(ddTab==='ink')inkMenu(list);
   hc.hidden=ddTab!=='hair';document.getElementById('dd-gca-extra').hidden=ddTab!=='extras';
   const cos=DDW.ITEM[ddState.costume];
   note.hidden=!(cos&&cos.value.look&&ddTab!=='costume');note.textContent=cos&&cos.value.look?`Costume on: ${cos.name}. It goes over your other choices (Costumes → No Costume to take it off).`:'';
@@ -44820,11 +45325,11 @@ function dressRemote(rp){
   let a=rp.ddA;if(!a){a=rp.ddA=new THREE.Group();a.name='gca-hair-anchor';a.position.copy(cosmeticAnchor.position);a.quaternion.copy(cosmeticAnchor.quaternion);a.scale.copy(cosmeticAnchor.scale);v.headBone.add(a);rp.ddW=new DDW.DDWardrobe(v,rp.look);}
   const st=DDW.normalize({dd:I.dd},dyes),L=I.lk||DDW.ddLook(st),key=JSON.stringify([st,I.ex]);   // v1.0.144: lk, plain = a match bot's
   if(rp.ddKey===key)return;rp.ddKey=key;
-  wearFace(v.model,st,!I.plain);   // v1.0.139
+  wearFace(v.model,st,!I.plain);if(!I.plain)wearInk(v.model,st,rp.look.u,1024);   // v1.0.139
   rp.ddW.build(L,a,true);if(rp.ddW.costumeSkin){rp.look.u.uSkin.value.set(rp.ddW.costumeSkin);rp.look.u.uSkinOn.value=1;}
   if(rp.ddP)rp.ddP.removeFromParent();const g=rp.ddP=new THREE.Group();a.add(g);
   for(const o of styleParts(st,extras.includes(I.ex)?I.ex:'None')){const m=new THREE.Mesh(cosmeticSphere,new THREE.MeshStandardMaterial({color:o.color,roughness:.82}));m.position.set(o.x,o.y,o.z);m.scale.set(o.w,o.h,o.d);m.castShadow=true;g.add(m);}
-  const h=L.hair,id=typeof h==='string'&&h.startsWith('studio:')?h.slice(7):null;
+  const h=L.hair,id=typeof h==='string'&&h.startsWith('studio:')&&!gcaHair.has(h)?h.slice(7):null;
   if(id)studioHairLoad(id).then(src=>{if(!src||rp.ddKey!==key)return;const o=src.clone(true),c=st.hairColor||'#'+DDW.STUDIO_HAIR_COLOR.toString(16).padStart(6,'0');o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.set(c);m.material.vertexColors=!!m.geometry.attributes.color;m.castShadow=true;}});g.add(o);});
 }
 // the very first time: make your character, body (skinny, average, heavy) and skin tone from a palette (v0.7.15, ui/skin-palette.js)
@@ -48813,6 +49318,7 @@ guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},figAnim:animate,
     get level(){return S.level;},state:S,cops,cruisers,T,CRIMES,
     setWanted(n){setLevel(n,'Debug');if(n>0){S.heat=Math.max(S.heat,HEAT[S.level]);S.seenT=now();S.search={x:ctrl.pos.x,z:ctrl.pos.z};if(n===1&&!S.fine){S.fine=100;S.fineWhy='Debug';}}return S.level;},
     spawnCop(d=14,state,soldier){return spawnCopNear(d,d+4,state||(S.level>0?'chase':'patrol'),soldier);},
+    cruiserModel:()=>{try{prepareCars();}catch(_){}return carTpls.find(m=>/citypack/.test(m.carId))||carTpls[0]||null;},   // v1.0.141
     spawnCruiser(d=40){return spawnCruiserNear(d,d+25);},
     clear:clearAll,prepareCars,carTpls,livery,addCruiser,set copShot(id){COP_SHOT=id;},get copShot(){return COP_SHOT;},
     debug(){return {enabled,failed,level:S.level,heat:+S.heat.toFixed(1),fine:S.fine,ticket:S.ticket&&{fine:S.ticket.fine,t:+S.ticket.t.toFixed(1)},helis:helis.map(h=>({army:h.army,leave:h.leave,d:+Math.hypot(h.x-ctrl.pos.x,h.z-ctrl.pos.z).toFixed(1),y:+(h.y-ctrl.pos.y).toFixed(1)})),darts:darts.length,seenAgo:+(now()-S.seenT).toFixed(1),evade:+S.evade.toFixed(1),loseAt:S.level?T.loseBase+T.losePerStar*S.level:0,
@@ -52099,6 +52605,7 @@ const gcaIsland=(()=>{
   function dry(){try{if(gcaSwim.on)gcaSwim.stop();}catch(_){}try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}}
   function startRide(r){
     if(!r.rented&&r.kind==='surf'&&window.gcaGear&&gcaGear.owns('surf'))r.rented=true;   // v1.0.50: your own board
+    if(gcaBR.on)r.rented=true;   // v1.0.141: nobody pays in a match
     if(!r.rented){if(!inv.spendGold(RIDE[r.kind].cost)){hud.toast('The '+RIDE[r.kind].name+' is $'+RIDE[r.kind].cost+'.',1.6);return;}r.rented=true;}
     dry();
     I.ride={r,speed:0,vy:0,air:false,airT:0,spin:0,waveT:0,beached:0,pts:0};
@@ -52438,7 +52945,8 @@ const gcaIsland=(()=>{
     if(!I.builtFor||I.builtFor!==world||vehicles.driving||health.dead)return null;
     const P=ctrl.pos;let best=null,bd=4.2;
     for(const r of [...I.ski,...I.surf,...I.boat]){const d=Math.hypot(P.x-r.x,P.z-r.z);if(d<bd&&Math.abs(P.y-r.y)<3){bd=d;best=r;}}
-    if(best)return {label:best.rented?'Ride the '+RIDE[best.kind].name:'Rent the '+RIDE[best.kind].name+' ($'+RIDE[best.kind].cost+')',run:()=>startRide(best)};
+    if(best)return {label:best.rented||gcaBR.on?'Ride the '+RIDE[best.kind].name:'Rent the '+RIDE[best.kind].name+' ($'+RIDE[best.kind].cost+')',run:()=>startRide(best)};
+    if(gcaBR.on)return null;
     if(I.wsSpot&&Math.hypot(P.x-I.wsSpot.x,P.z-I.wsSpot.z)<2.2&&Math.abs(P.y-I.wsSpot.y)<1.5)return {label:'Go water skiing ($20 a run)',run:startTow};
     if(I.rack&&Math.hypot(P.x-I.rack.x,P.z-I.rack.z)<2)return {label:'Read the rack',run:()=>hud.toast('Surfboards rent at the end of the dock. Catch a swell and ride it in!',2.4)};
     return null;
@@ -52620,6 +53128,7 @@ const gcaNet=(()=>{
     const o={},d=vehicles.driving;
     if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];}
     try{if(gcaSkate.on)o.sk=1;}catch(_){}
+    try{const H=gcaChopper.H,p=gcaPlanes.P.cur;if(H.flying)o.hc=[H.x,H.y,H.z,H.yaw,H.pitch,H.roll].map(r2);else if(p)o.pl=[gcaPlanes.P.list.indexOf(p),...[p.x,p.y,p.z,p.yaw,p.pitch,p.roll].map(r2)];}catch(_){}   // v1.0.141
     try{if(gcaBike.on)o.bk=gcaBike.colour();}catch(_){}
     try{if(gcaIsland.riding){const R=gcaIsland.I.ride,T=gcaIsland.I.tow;o.rd=[{ski:1,surf:2,boat:3,wski:4}[R.r.kind]||1,r2(R.r.x),r2(R.r.y),r2(R.r.z),r2(R.r.yaw)];if(T)o.rd.push(r2(T.bx),r2(T.bz),r2(T.byaw));}}catch(_){}
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
@@ -52651,7 +53160,8 @@ const gcaNet=(()=>{
     if(!here||!m||t-(rp.gxT||0)>3)return;
     if(m.jk){try{gcaJunk.netApply(m.jk,t);}catch(e){console.warn('GCA net crane:',e);}}   // v1.0.88
     if(m.golf){const P=g.golf.position,[x,y,z]=m.golf;g.golf.visible=true;if(P.distanceTo(new THREE.Vector3(x,y,z))>25)P.set(x,y+.09,z);else{P.x+=(x-P.x)*k;P.y+=(y+.09-P.y)*k;P.z+=(z-P.z)*k;}}
-    if(m.car&&m.cp){const c=carByKey(m.car);
+    if(m.hc||m.pl){try{if(m.hc)gcaChopper.net(m.hc,t);else gcaPlanes.net(m.pl,t);}catch(_){}R.visible=false;return;}   // v1.0.141
+    if(m.car&&m.cp){const c=carByKey(m.car);if(!c)gcaRides.want(m.car);
       if(c&&c!==vehicles.driving){const [x,y,z,h,sp]=m.cp,fresh=!c.netT||t-c.netT>1;
         c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
         try{vehicles._place(c);}catch(_){}R.visible=false;return;}}
@@ -52680,7 +53190,7 @@ const gcaNet=(()=>{
       b.onclick=e=>{e.stopPropagation();try{menu.tab='multi';menu.show(true);}catch(_){}};document.body.append(b);}
     const n=net&&net.on?net.remotes.size+1:0,txt=n?'👥'+n:'👥';if(b.textContent!==txt){b.textContent=txt;b.style.fontSize=n?'13px':'17px';}
     b.hidden=!hud.started||!!vehicles.driving;}
-  return {mine,show,drop,event,onEvent,carByKey,tick(){try{button();}catch(_){}}};
+  return {mine,show,drop,event,onEvent,carByKey,recar(){carMap=null;},tick(){try{button();}catch(_){}}};
 })();
 window.gcaNet=gcaNet;
 // ===== GCA V1 1.0.47 (owner: "bikes"): a BMX bike you can pull out anywhere, like the skateboard. Shift+Y or the 🚲 button
@@ -52709,6 +53219,7 @@ const gcaBike=(()=>{
   }
   function blocked(){
     if(vehicles.driving)return 'Get out of the car first';if(health.dead)return 'Not right now';
+    if(gcaBR.on&&!gcaBR.canDrive)return gcaBR.S.cfg.veh?'Not right now':'Vehicles are off in this match';   // v1.0.141
     if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No bikes in jail';if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
     if(state.flying)return 'Land first';if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaTown&&gcaTown.inClub)return 'Not in the club';if(window.gcaBank&&gcaBank.inside)return 'Not in the bank';
@@ -52722,7 +53233,8 @@ const gcaBike=(()=>{
     if(!a||B.on){if(PK.g)PK.g.visible=false;return;}
     const ci=(settings.data.gcaBikeCol|0)%COLS.length;if(!PK.g||PK.g.userData.ci!==ci){if(PK.g)PK.g.removeFromParent();PK.g=mk(ci).g;PK.g.userData.ci=ci;scene.add(PK.g);}
     PK.g.visible=true;PK.g.position.set(a.x,a.y,a.z);PK.g.rotation.set(0,a.yaw,.13);}
-  function park(x,y,z,yaw){PK.at={x,y,z,yaw};PK.for=world;settings.data.gcaBikeAt=PK.at;try{settings.save();}catch(_){}showParked();}
+  function park(x,y,z,yaw){PK.at={x,y,z,yaw};PK.for=world;if(!gcaBR.on){settings.data.gcaBikeAt=PK.at;try{settings.save();}catch(_){}}showParked();}
+  function lend(on){if(on){PK.for=world;PK.at=null;}else PK.for=null;}   // v1.0.141
   const nearBike=()=>{const a=parkedAt();return a&&Math.hypot(ctrl.pos.x-a.x,ctrl.pos.z-a.z)<2.6&&Math.abs(ctrl.pos.y-a.y)<1.6;};
   function interaction(){
     if(vehicles.driving||health.dead)return null;
@@ -52777,7 +53289,7 @@ const gcaBike=(()=>{
   function button(){if(document.getElementById('gca-bike-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-bike-btn';b.textContent='🚲';b.title='Bike (Shift+Y) · right-click: change colour';
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 144px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();recolor();};document.body.append(b);}
-  return {interaction,park,parkedAt,toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
+  return {interaction,lend,park,parkedAt,toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
 })();
 window.gcaBike=gcaBike;
 // ===== GCA V1 1.0.48 (owner: "street racing"): checkered start pads on the road. Drive onto one in any car and stop:
@@ -54426,6 +54938,7 @@ const gcaChopper=(()=>{
   function place(){if(!H.M)return;H.M.g.position.set(H.x,H.y+SKID,H.z);H.M.g.rotation.set(H.pitch,H.yaw,H.roll,'YXZ');}
   // ---------- getting in and out ----------
   function interaction(){
+    if(!H.flying&&H.netT)return null;   // v1.0.141: a friend is flying it
     if(H.flying)return {label:H.ground?'Get out of the helicopter':'Jump out of the helicopter',run:()=>exit(false)};
     if(!H.M||H.wreckT>0||vehicles.driving||health.dead)return null;
     const d=Math.hypot(ctrl.pos.x-H.x,ctrl.pos.z-H.z);if(d>4.2||Math.abs(ctrl.pos.y-H.y)>2.2)return null;
@@ -54465,6 +54978,8 @@ const gcaChopper=(()=>{
       if(d<1e-4){ddx=-H.vx;ddz=-H.vz;d=Math.hypot(ddx,ddz)||1;}
       if(hs>15){crash('Smashed into a building');return;}
       nx+=ddx/d*(1.8-Math.min(d,1.8));nz+=ddz/d*(1.8-Math.min(d,1.8));const nd=(H.vx*ddx+H.vz*ddz)/d;if(nd<0){H.vx-=nd*ddx/d*1.3;H.vz-=nd*ddz/d*1.3;}}
+    if(world.arena){let D=0,X=0,Z=0;world.arena.near(nx,nz,1.8,ny+.45,ny+2.6,(dx,dz,d)=>{if(1.8-d>D){D=1.8-d;if(d>1e-4){X=dx/d;Z=dz/d;}else{const v=hs||1;X=-H.vx/v;Z=-H.vz/v;}}});   // v1.0.141
+      if(D>0){if(hs>15){crash('Smashed into a building');return;}nx+=X*D;nz+=Z*D;const nd=H.vx*X+H.vz*Z;if(nd<0){H.vx-=nd*X*1.3;H.vz-=nd*Z*1.3;}}}
     // the ground, a roof or a road under the skids
     const g=world.surfaceAt(nx,nz,ny+1.2).h;
     if(Number.isFinite(g)&&ny<=g){
@@ -54501,6 +55016,7 @@ const gcaChopper=(()=>{
       if(health.dead||vehicles.driving){exit(true);}
       else{if(hero.root)hero.root.visible=false;rig.distTarget=13+Math.min(6,Math.hypot(H.vx,H.vz)*.15);
         const sp=Math.hypot(H.vx,H.vz);if(sp>8)rig.yaw+=wrap(H.yaw-rig.yaw)*(1-Math.exp(-1.1*dt));}}
+    else if(H.netT)H.rotor=1;
     else if(!H.ground&&H.wreckT<=0){   // left in the air (you jumped): it drops
       H.vy-=12*dt;H.y+=H.vy*dt;H.rotor=Math.max(0,H.rotor-dt*.3);const g=world.surfaceAt(H.x,H.z,H.y+1.2).h;
       if(Number.isFinite(g)&&H.y<=g){H.y=g;if(H.vy<-9)crash('The helicopter crashed');else{H.ground=true;H.vy=0;}}place();}
@@ -54508,13 +55024,17 @@ const gcaChopper=(()=>{
     // rotor
     H.M.rotor.rotation.y+=H.rotor*dt*32;H.M.tail.rotation.x+=H.rotor*dt*45;
     if(H.M.red){const lit=H.rotor>.2,ph=Math.floor(performance.now()/350)%2;H.M.red.material.color.setHex(lit&&ph===0?0xff2222:0x550000);H.M.blue.material.color.setHex(lit&&ph===1?0x2a55ff:0x000a55);}
+    if(H.netT){if(performance.now()/1000-H.netT>1.5){H.netT=0;H.ground=false;H.vy=0;}else return;}
     // a wreck, or one left far from you, goes home after a while
     const home=H.home;if(!H.flying&&home){
-      if(H.wreckT>0){H.wreckT-=dt;if(H.wreckT<=0&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>40)park();else if(H.wreckT<=0)H.wreckT=5;}
+      if(H.wreckT>0){H.wreckT-=dt;if(H.wreckT<=0&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>(H.own?8:40))park();else if(H.wreckT<=0)H.wreckT=5;}
       else if(Math.hypot(H.x-home.x,H.z-home.z)>2||Math.abs(H.y-home.y)>1){const far=Math.hypot(ctrl.pos.x-H.x,ctrl.pos.z-H.z)>120&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>60;
         H.awayT=far?H.awayT+dt:0;if(H.awayT>60)park();}}
   }
-  return {tick,step,interaction,enter,exit,crash,H,get flying(){return H.flying;},get home(){return H.home;},bail(){exit(true);}};
+  // v1.0.141: a match has it parked at p (null: back on the police station)
+  function lend(p){if(H.flying)exit(true);H.netT=0;if(p){if(!H.M)return;if(!H.own)H.own=H.home;H.home={...p};park();}else if(H.own){H.home=H.own;H.own=null;park();}}
+  function net(a,t){if(!H.M||H.flying)return;[H.x,H.y,H.z,H.yaw,H.pitch,H.roll]=a;H.vx=H.vy=H.vz=0;H.ground=true;H.netT=t;H.M.g.visible=true;place();}
+  return {tick,step,interaction,enter,exit,crash,lend,net,H,get flying(){return H.flying;},get home(){return H.home;},bail(){exit(true);}};
 })();
 window.gcaChopper=gcaChopper;
 
@@ -54605,7 +55125,7 @@ const gcaPlanes=(()=>{
   function interaction(){
     const c=P.cur;if(c)return c.ground&&c.speed<3?{label:'Get out of the '+c.T.name,run:()=>exit(false)}:{label:'Bail out',run:()=>exit(false)};
     if(!P.built||vehicles.driving||health.dead||(window.gcaChopper&&gcaChopper.flying))return null;
-    for(const p of P.list){if(p.wreckT>0||!p.ground)continue;const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d>4.6||Math.abs(ctrl.pos.y-p.y)>2.5)continue;
+    for(const p of P.list){if(p.wreckT>0||!p.ground||p.netT)continue;const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d>4.6||Math.abs(ctrl.pos.y-p.y)>2.5)continue;
       return {label:(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3?'Steal the ':'Fly the ')+p.T.name+(p.T.jet?' jet':' plane'),run:()=>enter(p)};}
     return null;}
   function enter(p){
@@ -54715,13 +55235,15 @@ const gcaPlanes=(()=>{
       if(p.M.prop)p.M.prop.rotation.z+=(p.flying||p.thr>0?6+p.thr*50:0)*dt;
       if(p.M.glow)p.M.glow.material.opacity=p.flying?.25+p.thr*.6:0;
       if(p.M.fire)jetFire(p,dt);
+      if(p.netT){if(performance.now()/1000-p.netT>1.5){p.netT=0;p.flying=false;p.ground=false;p.speed=p.T.stall;}else continue;}   // v1.0.141: a friend is flying it
       if(p!==c&&!p.ground&&p.wreckT<=0){sim(p,{},Math.min(dt,.05),false);}   // left in the air: it glides down
       if(p===c)continue;
       if(p.wreckT>0){p.wreckT-=dt;if(p.wreckT<=0){if(Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>60)park(p);else p.wreckT=5;}}
       else if(p.ground&&Math.hypot(p.x-p.home.x,p.z-p.home.z)>3){const far=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z)>150&&Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>80;
         p.awayT=far?p.awayT+dt:0;if(p.awayT>60)park(p);}}
   }
-  return {tick,step,interaction,enter,exit,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
+  function net(a,t){const p=P.list[a[0]];if(!p||p===P.cur)return;[,p.x,p.y,p.z,p.yaw,p.pitch,p.roll]=a;p.gam=p.pitch;p.flying=true;p.ground=true;p.thr=.8;p.wreckT=0;p.netT=t;place(p);}   // v1.0.141
+  return {tick,step,interaction,enter,exit,net,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
     spots(){return P.list.map(p=>({n:p.T.name,x:p.home.x,z:p.home.z}));}};
 })();
 window.gcaPlanes=gcaPlanes;
@@ -54871,8 +55393,9 @@ const gcaMoto=(()=>{
     c.heading=o.yaw;c.speed=0;c.moto=o.P;c.motoKind=o.family;c._hgt=1.2;c.lean=0;vehicles._place(c);
     try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
     B.list.push({k:null,c,home:{x:o.x,z:o.z},gone:0,ext:true});return c;}
+  function make(k,x,y,z,yaw){const K=KINDS[k],P=K.mk();return addBike({obj:P.g,P,x,y,z,yaw,name:K.name,family:K.family,len:K.len,wid:K.wid,carId:K.carId});}   // v1.0.141
   function dropBike(c){const i=B.list.findIndex(e=>e.c===c);if(i>=0)B.list.splice(i,1);}
-  return {tick,pose,places,addBike,dropBike,B,KINDS,get riding(){return !!riding();}};
+  return {tick,pose,places,make,addBike,dropBike,B,KINDS,get riding(){return !!riding();}};
 })();
 window.gcaMoto=gcaMoto;
 
@@ -54971,21 +55494,20 @@ const gcaMeshy=(()=>{
       const q=W(u,0),ln=new THREE.Mesh(new THREE.PlaneGeometry(.12,L.hz*1.4),line);ln.rotation.set(-Math.PI/2,0,face);ln.position.set(q.x,o.y+.05,q.z);o.g.add(ln);}
     S.lots[key]=o;return o;}
   // ---------- the vehicles ----------
-  function spawn(o,s){
-    if(s.loading)return;s.loading=true;const k=s.k;
-    model(k.f,k.len).then(M=>{s.loading=false;if(!M)return;
-      const y0=world.surfaceAt(s.x,s.z,o.y+2).h,y=Number.isFinite(y0)?y0:o.y;
+  // v1.0.141: one of them standing somewhere (a promise of the car, null when its model can't be loaded)
+  function make(k,x,y,z,yaw){return model(k.f,k.len).then(M=>{if(!M)return null;
       if(k.bike){
         const g=new THREE.Group(),Lg=new THREE.Group();g.add(Lg);Lg.add(M.obj.clone(true));
         const P={g,L:Lg,wheels:[],R:.34,seat:new THREE.Vector3(0,k.bike.seat[0],k.bike.seat[1]),bars:new THREE.Vector3(0,k.bike.bars[0],k.bike.bars[1]),kick:.1,rearZ:-k.len*.34};
-        s.veh=gcaMoto.addBike({obj:g,P,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:Math.max(2,M.len),wid:Math.max(.85,Math.min(1.1,M.wid)),carId:'gca-meshy-'+k.f});
-      }else{
-        const obj=M.obj.clone(true);areaGroup.add(obj);
-        const c=vehicles.add({obj,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:M.len,wid:M.wid,axisYaw:0,carId:'gca-meshy-'+k.f,ambient:false,traffic:false,noTraffic:true,path:null});
-        c.heading=o.face;c.speed=0;c._hgt=M.h;c.meshy=k.f;c.meshyM=M;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
-        try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
-        s.veh=c;}
-      s.gone=0;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
+        return gcaMoto.addBike({obj:g,P,x,y,z,yaw,name:k.name,family:k.family,len:Math.max(2,M.len),wid:Math.max(.85,Math.min(1.1,M.wid)),carId:'gca-meshy-'+k.f});}
+      const obj=M.obj.clone(true);areaGroup.add(obj);
+      const c=vehicles.add({obj,x,y,z,yaw,name:k.name,family:k.family,len:M.len,wid:M.wid,axisYaw:0,carId:'gca-meshy-'+k.f,ambient:false,traffic:false,noTraffic:true,path:null});
+      c.heading=yaw;c.speed=0;c._hgt=M.h;c.meshy=k.f;c.meshyM=M;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
+      try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
+      return c;});}
+  function spawn(o,s){
+    if(s.loading)return;s.loading=true;const y=world.surfaceAt(s.x,s.z,o.y+2).h;
+    make(s.k,s.x,Number.isFinite(y)?y:o.y,s.z,o.face).then(c=>{s.loading=false;s.gone=0;if(c)s.veh=c;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
   // ---------- v1.0.89 (owner: "i want it to shoot missiles like the halo 3 tank"): the battle tank's cannon ----------
   // Click / RT / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
   // the barrel and flies straight, with a smoke trail). It blows up on the first thing it meets: the ground, a building, a car,
@@ -54993,7 +55515,8 @@ const gcaMeshy=(()=>{
   const TK={reload:0,told:false,held:false,R:7,DMG:240,RANGE:240,SPEED:70};
   const _d=new THREE.Vector3(),_m=new THREE.Vector3();
   function shellPath(from,dir){
-    let max=TK.RANGE;try{const h=window.gcaCars&&gcaCars.rayCars(from,dir,max);if(h)max=from.distanceTo(h.point);}catch(_){}
+    let max=TK.RANGE;if(world.arena)max=Math.max(.5,world.arena.ray(from.toArray(),dir.toArray(),max)-.15);   // v1.0.141: a match map's walls stop a shell
+    try{const h=window.gcaCars&&gcaCars.rayCars(from,dir,max);if(h)max=from.distanceTo(h.point);}catch(_){}
     const people=[...((typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[]),...(gcaBR.on?gcaBR.targets():[])],wl=world.waterLevel??-1e9;
     for(let t=1;t<=max;t+=.8){const x=from.x+dir.x*t,y=from.y+dir.y*t,z=from.z+dir.z*t;
       const g=world.surfaceAt(x,z,y+.4).h;if(Number.isFinite(g)&&y<=g+.05)return new THREE.Vector3(x,Math.max(y,g+.1),z);
@@ -55109,7 +55632,7 @@ const gcaMeshy=(()=>{
         if(s.gone>45&&far&&vehicles.driving!==c){try{if(c.moto)gcaMoto.dropBike(c);if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}s.veh=null;}}}
   }
   function places(){return Object.values(S.lots).map(o=>({n:o.L.sign==='NEON MOTORS'?'Neon Motors (cars and bikes)':'Big Wheels (monster trucks, tank)',x:o.x,z:o.z}));}
-  return {tick,places,model,S,LOTS,TK,CM,statue,fireTank(){const c=vehicles.driving;if(c&&c.meshy==='tank')fire(c);}};
+  return {tick,places,model,make,RATIO,S,LOTS,TK,CM,statue,fireTank(){const c=vehicles.driving;if(c&&c.meshy==='tank')fire(c);}};
 })();
 window.gcaMeshy=gcaMeshy;
 
@@ -55829,7 +56352,7 @@ const gcaWork=(()=>{
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     helpTick();
     for(const e of W.list){const c=e.c;
-      if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
+      if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&!e.ext&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
       e.gone=0;
       if(c.workKind==='dozer'){if(vehicles.driving===c)bladeTick(c,dt);else{const tgt=c.bladeUp?1:0;c.bladeAnim=(c.bladeAnim||0)+(tgt-(c.bladeAnim||0))*Math.min(1,dt*4);c.work.blade.position.y=.7+c.bladeAnim*.9;}}
       else if(c.workKind==='digger'){const tp=armPose(c,dt);if(vehicles.driving===c&&dt>0)bucketHits(c,tp);else if(c.arm)c.arm.slam=null;}
@@ -55852,7 +56375,10 @@ const gcaWork=(()=>{
       const t=ladderTop(c);if(Math.hypot(P.x-t.x,P.z-t.z)<3.2&&Math.abs(P.y-t.y)<2.5)return {label:'Climb down the ladder',run:()=>startClimb(c,true)};}
     return null;}
   function places(){const out=[];if(W.yard)out.push({n:'Public Works (bulldozer, excavator, forklift)',x:W.yard.lot.x,z:W.yard.lot.z});if(W.station)out.push({n:'Fire station',x:W.station.lot.x,z:W.station.lot.z});return out;}
-  return {tick,interaction,armStep,bucket,smash,climbStep,places,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
+  // v1.0.141: one more of them somewhere, for a match (gcaRides takes it away again)
+  function make(k,x,y,z,yaw){const e=spawn({k,p:{x,z},yaw});e.ext=true;e.c.y=y;vehicles._place(e.c);W.list.push(e);return e.c;}
+  function drop(c){const i=W.list.findIndex(e=>e.c===c);if(i>=0)W.list.splice(i,1);if(c.forkHeld)c.forkHeld.workHeld=false;if(c.arm&&c.arm.held)c.arm.held.workHeld=false;if(W.climb)W.climb=null;}
+  return {tick,interaction,armStep,bucket,smash,climbStep,places,make,drop,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
     get drops(){return drops.length;},get spraying(){const c=vehicles.driving;return !!(c&&c.workKind==='fire');},_collapse:e=>collapse(e),_tag:tagBuildings};
 })();
 window.gcaWork=gcaWork;
@@ -56020,7 +56546,7 @@ const gcaUnstick=(()=>{
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
     const P=ctrl.pos;
     for(const c of [...vehicles.list]){
-      if(c===vehicles.driving||c.work||c.workHeld||c.junkHeld||c.craneTruck||c.moto||c.netT)continue;
+      if(c===vehicles.driving||c.match||c.work||c.workHeld||c.junkHeld||c.craneTruck||c.moto||c.netT)continue;
       if(Math.abs(c.speed||0)>1||Math.hypot(c.vx||0,c.vz||0)>1)continue;
       if(Math.hypot(c.x-P.x,c.z-P.z)>260||!c.obj||!Number.isFinite(c.y))continue;
       const b=inside(c,c.x,c.z,c.y,true);if(!b)continue;
@@ -56086,7 +56612,7 @@ const gcaCitySweep=(()=>{
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
     const P=ctrl.pos;
     for(const c of vehicles.list){
-      if(c===vehicles.driving||c.ambient||c.moto||c.work||c.craneTruck||c.netT)continue;
+      if(c===vehicles.driving||c.match||c.ambient||c.moto||c.work||c.craneTruck||c.netT)continue;
       if(Math.hypot(c.x-P.x,c.z-P.z)>180||!c.obj)continue;
       if(Math.abs(c.speed||0)>.4)continue;
       seat(c);
@@ -58638,6 +59164,113 @@ const gcaBots = (() => {
   return { deal, body, release, prepare, hold, drop, get ready() { return !!base; }, _dbg: () => ({ free: free.length, geos: Object.keys(geos), keeps: Object.keys(keeps) }) };
 })();
 window.gcaBots = gcaBots;
+// ===================== v1.0.141: the vehicles of a match =====================
+// (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before
+// the game"): every match, in every mode and on every map, has the whole fleet parked around it: the neon sports cars, the motorbikes, the
+// monster trucks, the tank, the cement mixer, the pickups, the bulldozer, excavator, forklift and fire truck, city cars, a police car and the
+// police helicopter. Each one needs a clear bay with a way out, so a small or indoor map gets the ones that fit (bikes in the Backrooms).
+//  · plan: the host picks the places and sends them with the start of the match, so everyone has the same cars under the same names (mv0, mv1...).
+//  · A car is only built once you are near its place, or when somebody drives it. Wrecks and cars in the sea are back in their bay after a while.
+const gcaRides = (() => {
+  const M = { list: [], told: false, heli: null }, now = () => performance.now() / 1000;
+  const parts = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
+  const meshy = f => { for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) if (k.f === f) return k; return null; };
+  const civil = () => { const m = new Map(); for (const c of vehicles.list) if (!c.ambient && !c.noTraffic && !c.wrecked && !c.crushed && c.carId && !m.has(c.carId)) m.set(c.carId, c); return m; };
+  function fleet() {   // [kind, length, width, height] of everything there is to drive
+    const out = [];
+    for (const L of Object.values(gcaMeshy.LOTS)) for (const k of L.list) out.push(['m:' + k.f, k.len, k.bike ? 1 : k.len * (gcaMeshy.RATIO[k.f] || .6), k.bike ? 1.6 : k.vclass ? 3.2 : 2]);
+    out.push(['b:moto', 2.2, 1, 1.6], ['b:dirt', 2.2, 1, 1.6], ['w:dozer', 5.6, 3.3, 3.6], ['w:digger', 9.5, 2.9, 3.6], ['w:fork', 5, 1.5, 2.7], ['w:fire', 8.7, 2.7, 3.6]);
+    const C = [...civil().values()].sort(() => Math.random() - .5), seen = {};
+    for (const c of C) { const f = c.family || 'sedan'; if ((seen[f] = (seen[f] || 0) + 1) <= (f === 'sedan' ? 2 : 1)) out.push(['c:' + c.carId, c.len, c.wid, 2]); }
+    gcaPolice.cruiserModel(); out.push(['p:', 5, 2.2, 2]);
+    return out;
+  }
+  // is there room at (x, z) for something this big, with a way to drive off? The height it stands at, or null
+  function fits(x, z, y0, yaw, L, W, H) {
+    const A = gcaArena.on ? world.arena : null, s = Math.sin(yaw), k = Math.cos(yaw), P = (u, v) => [x + s * u + k * v, z + k * u - s * v], wl = (world.waterLevel || 0) + .3;
+    const floor = (u, v, up) => { const [a, b] = P(u, v), f = world.surfaceAt(a, b, y0 + up); return Number.isFinite(f.h) && f.h > wl ? f.h : null; };
+    const clear = (u, v, r) => { const [a, b] = P(u, v); if (A) return A.clear(a, b, r, y0 + .4, y0 + H); return !vehicles._blocked(a, b, y0, r) && world.raycast([a, y0 + .6, b], [0, 1, 0], 40) > 39; };
+    const y = floor(0, 0, .6); if (y === null || Math.abs(y - y0) > .3) return null;
+    const hl = L / 2 + .3, hw = W / 2 + .1, n = Math.max(1, Math.ceil(L / Math.max(1, W)));
+    for (const u of [-hl, -hl / 2, hl / 2, hl]) for (const v of [-hw, hw]) { const h = floor(u, v, .9); if (h === null || Math.abs(h - y) > .3) return null; }
+    for (let i = 0; i <= n; i++) if (!clear((i / n * 2 - 1) * Math.max(0, L / 2 - W / 2 + .1), 0, W / 2 + .25)) return null;
+    if (![1, -1].some(q => clear(0, q * (W / 2 + .75), .4) && floor(0, q * (W / 2 + .75), .6) !== null)) return null;   // a side to get in from
+    if (![1, -1].some(q => { let p = y; for (let d = 1.2; d <= 7.2; d += 1.5) { const u = q * (L / 2 + d), h = floor(u, 0, 1.4); if (h === null || Math.abs(h - p) > .7 || !clear(u, 0, W / 2 + .1)) return false; p = h; } return true; })) return null;
+    return y;
+  }
+  function plan(C, Z, loot) {
+    const own = gcaArena.on, inn = gcaArena.indoor, out = [], used = [], island = C.mode === 'br' && !own, wl = (world.waterLevel || 0) + .5;
+    const F = fleet().filter(k => !inn || k[1] < 6 && k[2] < 1.6).sort((a, b) => b[1] * b[2] - a[1] * a[2]);
+    if (!inn && !island && gcaChopper.H.M) F.unshift(['h:', 6.5, 5, 4]);   // on the whole island it stands on the police station's roof
+    const R = Z.r * .92, spots = own ? gcaArena.S.spots.map(s => [gcaArena.S.X + s[0] / 100, gcaArena.S.Y + s[1] / 100, gcaArena.S.Z + s[2] / 100, s[3]]).filter(s => inn || s[3]) : [], t0 = performance.now();
+    const cars = own ? [] : vehicles.list.filter(c => !c.match && !c.ambient && Math.hypot(c.x - Z.x, c.z - Z.z) < Z.r + 10);
+    for (const [kind, L, W, H] of F) {
+      if (performance.now() - t0 > 1500) break;   // never hold up the match
+      for (let t = 0; t < (own ? 160 : 90); t++) {
+        let x, y, z;
+        if (own) { const s = spots[Math.floor(Math.random() * spots.length)]; x = s[0] + (Math.random() - .5) * 5; z = s[2] + (Math.random() - .5) * 5; y = s[1]; }
+        else { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R; x = Z.x + Math.sin(a) * d; z = Z.z + Math.cos(a) * d; }
+        if (Math.hypot(x - Z.x, z - Z.z) + L / 2 > Z.r - 1 || used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + L / 2 + 2) || cars.some(c => Math.hypot(c.x - x, c.z - z) < c.len / 2 + L / 2 + 1.5)) continue;
+        if (loot.some(q => Math.hypot(q[2] - x, q[4] - z) < L / 2 + .8)) continue;
+        if (!own) { y = cityPedestrians.safe(x, z); if (y === null || y < wl) continue; }
+        const y0 = own ? world.surfaceAt(x, z, y + .6).h : y; if (!Number.isFinite(y0) || Math.abs(y0 - y) > .6) continue;
+        const a = Math.random() * Math.PI * 2; let h = null, yaw = 0; for (let q = 0; q < 6 && h === null; q++) { yaw = a + q * Math.PI / 6; h = fits(x, z, y0, yaw, L, W, H); }
+        if (h === null) continue;
+        used.push([x, z, L / 2]); out.push([kind, +x.toFixed(2), +h.toFixed(2), +z.toFixed(2), +yaw.toFixed(2)]); break;
+      }
+    }
+    return out;
+  }
+  function set(list) {
+    end(); M.told = false; const N = v => Number.isFinite(+v) ? +v : 0;
+    for (const p of Array.isArray(list) ? list.slice(0, 60) : []) {
+      const [kind, x, y, z, yaw] = [String(p[0]), ...p.slice(1, 5).map(N)];
+      if (kind === 'h:') { M.heli = [kind, x, y, z, yaw]; gcaChopper.lend({ x, y, z, yaw }); continue; }
+      M.list.push({ kind, x, y, z, yaw, at: p.length > 8 ? p.slice(5, 9).map(N) : null, key: 'mv' + M.list.length, c: null, busy: false, gone: 0, wet: 0, want: 0 });
+    }
+  }
+  const pack = () => [...(M.heli ? [M.heli] : []), ...M.list.map(s => { const c = s.c, a = [s.kind, s.x, s.y, s.z, s.yaw]; return c && !c.wrecked && !s.wet ? [...a, ...[c.x, c.y, c.z, c.heading].map(v => +v.toFixed(2))] : a; })];
+  function remove(c) {
+    if (!c) return; try { if (vehicles.driving === c) vehicles.exit(true); if (c.moto) gcaMoto.dropBike(c); if (c.work) gcaWork.drop(c); } catch (_) {}
+    const i = vehicles.list.indexOf(c); if (i >= 0) vehicles.list.splice(i, 1); c.obj.removeFromParent(); gcaNet.recar();
+    if (c.own) c.obj.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } });
+  }
+  function end() { for (const s of M.list) { const c = s.c; s.c = null; s.dead = true; remove(c); } M.list = []; if (M.heli) { M.heli = null; gcaChopper.lend(null); } }
+  function copy(src, x, y, z, yaw, extra) {
+    const obj = (src.tpl || src.obj).clone(true); obj.traverse(o => { if (o.isMesh) o.userData.sharedMapItem = true; }); areaGroup.add(obj);
+    return vehicles.add({ obj, x, y, z, yaw: yaw - (src.axisYaw || 0), name: src.name, family: src.family || 'sedan', len: src.len, wid: src.wid, axisYaw: src.axisYaw || 0, carId: src.carId, ambient: false, traffic: false, noTraffic: true, path: null, ...extra });
+  }
+  async function build(s) {
+    const [t, id] = parts(s.kind), [x, y, z, yaw] = s.at || [s.x, s.y, s.z, s.yaw];
+    if (t === 'm') { const k = meshy(id); return k ? gcaMeshy.make(k, x, y, z, yaw) : null; }
+    if (t === 'b' && gcaMoto.KINDS[id]) { const c = gcaMoto.make(id, x, y, z, yaw); c.own = true; return c; }
+    if (t === 'w' && ['dozer', 'digger', 'fork', 'fire'].includes(id)) { const c = gcaWork.make(id, x, y, z, yaw); c.own = true; return c; }
+    if (t === 'p') { let m = null; for (let i = 0; i < 30 && !(m = gcaPolice.cruiserModel()); i++) await new Promise(r => setTimeout(r, 500)); if (s.dead) return null; return m ? copy(m, x, y, z, yaw, { name: 'Police cruiser', policeModel: true }) : null; }
+    if (t === 'c') { const L = civil(), src = L.get(id) || [...L.values()][0]; return src ? copy(src, x, y, z, yaw, { name: src.family === 'sport' ? 'Sports car' : src.family === 'utility' ? 'Truck' : 'Car' }) : null; }
+    return null;
+  }
+  function spawn(s) {
+    if (s.busy) return; s.busy = true;
+    build(s).then(c => { s.busy = false; if (!c) { s.dead = true; return; } if (s.dead) { remove(c); return; }
+      s.c = c; s.gone = s.wet = 0; s.at = null; c.match = true; c.netKey = s.key; c.speed = c.vx = c.vz = 0; c.fuel = 100; vehicles._place(c); gcaNet.recar(); }).catch(e => { s.busy = false; s.dead = true; console.warn('GCA match vehicle ' + s.kind + ':', e); });
+  }
+  function want(key) { const s = M.list.find(q => q.key === key); if (s) s.want = now(); }   // somebody online is driving it
+  function tick(dt) {
+    const P = ctrl.pos, far = TOUCH ? 60 : 130, t = now(), low = gcaArena.on ? gcaArena.S.low - .8 : (world.waterLevel || 0) - 1.2, Z = gcaBR.S.zone, br = gcaBR.S.cfg.mode === 'br';
+    for (const s of M.list) {
+      if (s.dead) continue; const c = s.c;
+      if (!c) { const [x, , z] = s.at || [s.x, s.y, s.z]; if (Math.hypot(P.x - x, P.z - z) < far || t - s.want < 2 && s.want) spawn(s); continue; }
+      if (c === vehicles.driving || vehicles.takeover && vehicles.takeover.c === c || c.workHeld || c.netT && t - c.netT < 2) { s.gone = s.wet = 0; continue; }
+      if (c.wrecked || !vehicles.list.includes(c)) { s.gone += dt; if (s.gone > 20 && free(s)) { s.c = null; remove(c); spawn(s); } continue; }
+      // in the water, or left outside the edge of the map: back to its bay
+      s.wet = c.y < low || !br && Math.hypot(c.x - Z.x, c.z - Z.z) > Z.r + 3 ? s.wet + dt : 0;
+      if (s.wet > 6 && free(s)) { s.wet = 0; Object.assign(c, { x: s.x, y: s.y, z: s.z, heading: s.yaw, speed: 0, vx: 0, vz: 0, vy: 0, air: false, coasting: false, gP: 0, gR: 0 }); vehicles._place(c); }
+    }
+  }
+  const free = s => !vehicles.list.some(o => o !== s.c && Math.hypot(o.x - s.x, o.z - s.z) < o.len / 2 + 3) && !(Math.hypot(ctrl.pos.x - s.x, ctrl.pos.z - s.z) < 5);
+  return { plan, set, pack, end, tick, want, M };
+})();
+window.gcaRides = gcaRides;
 const GCA_MAP_AT = { x: 300, z: 1650 };   // open sea, out of sight of both islands
 const GCA_AREAS = {
   downtown: { n: 'Downtown', x: 1530, z: -260 }, east: { n: 'Police District', x: 1770, z: -210 }, bank: { n: 'Bank Blocks', x: 1420, z: -400 },
@@ -58665,17 +59298,18 @@ const GCA_RULES = {
   teams: ['Teams', [0, 1], v => v ? 'Blue against Red' : 'Free for all'],
   ff: ['Friendly fire', [0, 1], v => v ? 'On' : 'Off'],
   storm: ['Darkness speed', [.6, 1, 1.6], v => ({ .6: 'Slow', 1: 'Normal', 1.6: 'Fast' })[v]],
+  veh: ['Vehicles', [1, 0], v => v ? 'On' : 'Off'],   // v1.0.141
   city: ['People and traffic', [0, 1], v => v ? 'On' : 'Off'],
 };
 const GCA_MODES = {
   br: { n: 'Battle Royale', s: 'One life. Drop in, find a gun, stay ahead of the darkness, be the last one standing.',
-    d: { bmap: 'island', size: 16, bots: 1, diff: 1, storm: 1, life: 1, city: 0 } },
+    d: { bmap: 'island', size: 16, bots: 1, diff: 1, storm: 1, life: 1, veh: 1, city: 0 } },
   tdm: { n: 'Team Deathmatch', s: 'Blue against Red. The first team to the kill limit wins.',
-    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, ff: 0, city: 0 } },
+    d: { score: 50, time: 12, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, ff: 0, veh: 1, city: 0 } },
   slayer: { n: 'Slayer', s: 'Free for all. Every kill counts, and you drop back in from the sky.',
-    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, city: 0 } },
+    d: { score: 25, time: 10, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, hs: 0, veh: 1, city: 0 } },
   oddball: { n: 'Oddball', s: 'Grab the ball and hold it. You can\'t shoot while you carry it, and everyone wants it.',
-    d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, ff: 0, city: 0 } },
+    d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, ff: 0, veh: 1, city: 0 } },
 };
 const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
@@ -58856,6 +59490,7 @@ const gcaBR = (() => {
     const ring = (x, z, r, col, dash) => { const p = at(x, z); c.strokeStyle = col; c.lineWidth = 2; c.setLineDash(dash || []); c.beginPath(); c.arc(p[0], p[1], r * sc, 0, 7); c.stroke(); c.setLineDash([]); };
     if (S.zone && isBr()) { const p = at(S.zone.x, S.zone.z); c.fillStyle = 'rgba(0,0,0,.85)'; c.beginPath(); c.rect(0, 0, 150, 150); c.arc(p[0], p[1], S.zone.r * sc, 0, TAU); c.fill('evenodd'); }   // v1.0.125: the darkness
     if (S.zone) { ring(S.zone.x, S.zone.z, S.zone.r, isBr() ? '#b197fc' : '#ffffff88'); if (isBr()) ring(S.zone.nx, S.zone.nz, S.zone.nr, '#fff', [4, 3]); }
+    if (S.cfg.veh) { c.fillStyle = 'rgba(255,255,255,.8)'; for (const v of vehicles.list) { if (v.wrecked || v.ambient || v === vehicles.driving || Math.abs(v.x - ctrl.pos.x) > rng || Math.abs(v.z - ctrl.pos.z) > rng) continue; const p = at(v.x, v.z); c.fillRect(p[0] - 2, p[1] - 2, 4, 4); } }   // v1.0.141
     const M = me();
     for (const e of S.ents.values()) { if (e === M || e.dead || e.x == null) continue; const mate = !foe(e, M); if (!mate && (isBr() || !(e.noise > 0)) ) continue; const p = at(e.x, e.z); if (Math.hypot(p[0] - C, p[1] - C) > R) continue; c.fillStyle = mate ? '#4dabf7' : '#ff6b6b'; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); }
     if (S.ball) { let p = at(S.ball.x, S.ball.z), d = Math.hypot(p[0] - C, p[1] - C); if (d > R - 7) p = [C + (p[0] - C) / d * (R - 7), C + (p[1] - C) / d * (R - 7)]; c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(p[0], p[1], 5.5, 0, 7); c.fill(); }
@@ -58888,7 +59523,8 @@ const gcaBR = (() => {
       { const looks = gcaBots.deal(C.size); for (const p of list) if (p.bot) p.lk = looks.pop(); }   // v1.0.144
       const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] ? 0 : 1; n[p.team]++; }
       S.cfg = C; S.zone = zone;
-      begin({ cfg: C, zone, list, loot: makeLoot(C, zone), clock: 0, team: [0, 0] });
+      const loot = makeLoot(C, zone); let cars = []; if (C.veh) try { cars = gcaRides.plan(C, zone, loot); } catch (e) { console.warn('GCA match vehicles:', e); }
+      begin({ cfg: C, zone, list, loot, cars, clock: 0, team: [0, 0] });
       send({ o: 'start', ...packStart() });
     };
     go(); return true;
@@ -58907,7 +59543,7 @@ const gcaBR = (() => {
     return out;
   }
   const packStart = () => ({ cfg: S.cfg, zone: S.zone, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, place: e.place || 0, ...(e.lk ? { lk: e.lk } : null) })),
-    loot: S.loot.map(L => [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0 });
+    loot: S.loot.map(L => [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack() });
   function addEnt(p) {
     const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: p.team ? 1 : 0, k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0, lk: p.bot && p.lk && typeof p.lk === 'object' ? p.lk : null,
       get hp() { return this.h + this.sh; } };
@@ -58917,7 +59553,7 @@ const gcaBR = (() => {
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => begin({ ...P, clock: fin(P.clock) + (performance.now() - t0) / 1000 })); return; }
     gcaBots.prepare(); buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
-      S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
+      gcaBike.lend(true); S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
       try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
       for (const f of [() => gcaSkyDrop.end(), () => gcaCheats.reset(true), () => gcaSkate.on && gcaSkate.stop(null), () => gcaBike.on && gcaBike.stop(null), () => gcaIsland.riding && gcaIsland.stop(), () => gcaSnow.busy && gcaSnow.bail(), () => gcaPlanes.flying && gcaPlanes.bail(), () => gcaChopper.flying && gcaChopper.bail(), () => gcaLoot.clear()]) try { f(); } catch (_) {}
     }
@@ -58928,6 +59564,7 @@ const gcaBR = (() => {
     for (const p of P.list || []) addEnt(p);
     if (!S.ents.has(myId())) addEnt({ pid: myId(), name: playerName() });
     for (const L of P.loot || []) S.loot.push({ kind: L[0], id: L[1], x: fin(L[2]), y: fin(L[3]), z: fin(L[4]), g: lootMesh(L[0], L[1]), off: L[5] ? isBrCfg(S.cfg) ? 1e9 : 20 : 0 });
+    if (S.cfg.veh) gcaRides.set(P.cars);
     if (isBall()) { S.ball = { by: '', x: S.zone.x, y: 0, z: S.zone.z, cool: 0, loose: 0, g: makeBall(), smash: 0 }; if (isHost()) resetBall(); }
     if (isHost()) for (const e of S.ents.values()) if (e.bot) spawnBot(e, true);
     const M = me(); M.dead = false; spawnMe(true);
@@ -58938,10 +59575,10 @@ const gcaBR = (() => {
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     if (S.ball && S.ball.g) S.ball.g.removeFromParent();
     NAV.clear(); S.ents.clear(); S.loot = []; S.ball = null; S.dropping = false; S.chute = false;
-    leaveCar(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
+    leaveCar(); gcaRides.end(); document.body.classList.remove('br-drive'); if (S.wall) S.wall.visible = false; if (S.darkWall) S.darkWall.visible = false; S.dark = 0; if (darkEl) darkEl.hidden = true; if (S.chuteG) S.chuteG.visible = false;
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
-  function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); } catch (_) {} }   // v1.0.125
+  function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
   function dropEnt(e) { if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.chuteG) { e.chuteG.removeFromParent(); e.chuteG = null; } }
   function stop(free) {   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
@@ -58950,7 +59587,7 @@ const gcaBR = (() => {
     try { gcaPolice.enabled = S.police0 !== false; } catch (_) {}
     try { selectCityWeapon(S.weap0 && gcaArms.has(S.weap0) ? S.weap0 : ''); } catch (_) {}
     if (S.home) { ctrl.reset({ x: S.home.x, y: S.home.y, z: S.home.z }, S.home.facing || Math.PI); prev = ctrl.snapshot(); rig.pivotInit = false; }
-    gcaArena.use('');
+    gcaArena.use(''); gcaBike.lend(false);
     if (free && hud.started) { hud.toast('Free Roam', 1.4); try { if (!TOUCH) input.requestLock(); } catch (_) {} }
   }
 
@@ -58971,7 +59608,7 @@ const gcaBR = (() => {
     if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.134: indoors you start on your feet
   }
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
-  function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); }
+  function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
   function dropStep(wx, wz, f, e, dt) {
     S.dropT += dt; const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 24 : 36))) deploy();
@@ -59159,7 +59796,7 @@ const gcaBR = (() => {
     blackout(br && !S.ended && (M.dead ? inDark(S.spec) : out), dt, M.dead ? .8 : 1);
     if (S.dark > 0 && !M.dead && invUI.open) toggleInventory(false);   // its map would show the way
     if (M.dead || S.dropping || S.ended) { S.out = S.wet = 0; return; }
-    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.134: some of these maps drop straight into the sea with no way up
+    if (gcaArena.on) { S.wet = window.gcaSwim && gcaSwim.on || ctrl.pos.y < gcaArena.S.low - .6 ? (S.wet || 0) + dt : 0; if (S.wet > 3) { S.wet = 0; const p = gcaArena.landSpot(ctrl.pos.x, ctrl.pos.z, 0); if (p) { leaveCar(); gcaSwim.stop(); ctrl.reset({ x: p.x, y: p.y + .05, z: p.z }, ctrl.yaw || 0); } } }   // v1.0.134: some of these maps drop straight into the sea with no way up
     if (out) { S.out += dt; S.stormT = (S.stormT || 0) + dt; if (S.stormT > (br ? 1 : .5) && (br || S.out > 6)) { S.stormT = 0; hurt(br ? darkHurt() : 9, null, { storm: true, noShield: true }); } } else S.out = 0;
   }
   function next() { const Z = S.zone; Z.nr = Math.max(14, Z.r * .6); let p = gcaArena.on ? gcaArena.landSpot(Z.x, Z.z, Math.max(0, Z.r - Z.nr)) : { x: Z.x, z: Z.z }; if (gcaArena.on) { const d = Math.hypot(p.x - Z.x, p.z - Z.z), m = Math.max(0, Z.r - Z.nr); if (d > m) p = { x: Z.x + (p.x - Z.x) / d * m, z: Z.z + (p.z - Z.z) / d * m }; } else for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, d = Math.random() * Math.max(0, Z.r - Z.nr), x = Z.x + Math.sin(a) * d, z = Z.z + Math.cos(a) * d; if (safe(x, z) !== null) { p = { x, z }; break; } } Z.nx = p.x; Z.nz = p.z; }
@@ -59453,8 +60090,9 @@ const gcaBR = (() => {
     for (const e of S.ents.values()) { e.noise = Math.max(0, (e.noise || 0) - dt); if (e.bot) { if (isHost()) { botTick(e, dt); if (e.mv && e.run) e.noise = Math.max(e.noise, .3); } else if (e.tx != null) { const k = 1 - Math.exp(-11 * dt); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k; turn(e, e.tyaw, dt, 11); if (e.mv) e.noise = Math.max(e.noise, .3); } } }
     if (!S.on) return;
     for (const e of S.ents.values()) if (e.bot) drawBot(e, dt);
-    if (isBr() && !M.dead && !S.ended) carHits(dt);
-    ballTick(dt); lootTick(dt); zoneTick(dt);
+    if (!M.dead && !S.ended) carHits(dt);   // v1.0.141: in every mode
+    if (isBall() && S.ball.by === M.pid && (gcaChopper.flying || gcaPlanes.flying)) dropBall();   // nobody hides in the sky with the ball
+    gcaRides.tick(dt); ballTick(dt); lootTick(dt); zoneTick(dt);
     if (M.dead && !S.ended) { if (!isBr()) { S.respT -= dt; if (S.respT <= 0) spawnMe(false); } else if (!S.spec || S.spec.dead) S.spec = [...S.ents.values()].find(e => !e.dead && e !== M) || null; }
     if (isHost() && !S.ended) { S.sendT -= dt; if (S.sendT <= 0) { S.sendT = .5; sendState(); check(); } S.botT -= dt; if (online() && S.botT <= 0) { S.botT = .1; sendBots(); } }
     if (S.ended && S.again > 0) { S.again -= dt; const a = ui.end && ui.end.querySelector('.again'); if (a) a.textContent = 'Play again (' + Math.ceil(S.again) + ')'; if (S.again <= 0) start(S.cfg); }
@@ -59468,7 +60106,7 @@ const gcaBR = (() => {
   const targets = () => { const M = me(); return S.on && M ? [...S.ents.values()].filter(e => e !== M && !e.dead && !e.drop && e.x != null && (foe(M, e) || S.cfg.ff)) : []; };
   return { start, stop, tick, dropStep, hit, blast, bucket, onDeath,
     inSight: () => inDark(me()) ? [] : targets().filter(t => !inDark(t)),   // v1.0.125: for the aim help and the red crosshair: nobody through the black wall
-    get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && isBr() && !S.dropping && !S.ended && me() && !me().dead); },
+    get blind() { return !!(S.on && S.dark > 0 && me() && !me().dead); }, get canDrive() { return !!(S.on && S.cfg.veh && !S.dropping && !S.ended && me() && !me().dead); },
     drawMap, targets, incoming, smash, dropBall, remote, dropRemote, onNet, onPlayer, onLeave, onNetEnd, cam, isBot: t => !!(t && t.br), send,
     has: id => S.inv.has(id), nades: () => S.nades, useNade() { if (S.nades <= 0) return false; S.nades--; if (!S.nades) { S.inv.delete('grenade'); setTimeout(() => { if (S.on) selectCityWeapon([...S.inv].find(i => i !== 'bat') || [...S.inv][0] || ''); }, 400); } return true; },
     speedMul: () => S.on && S.ball && S.ball.by === myId() ? .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
@@ -59830,11 +60468,12 @@ const gcaHome = (() => {
   // instead of the city, while this screen is open (from renderFrame)
   function render(dt) {
     if (!stage) build(); H.t += dt; for (const q of clouds) { q.position.x += dt * .5; if (q.position.x > 95) q.position.x = -95; }
-    if (!H.drag) { if (H.tab !== 'locker') H.spin += (.25 - H.spin) * Math.min(1, dt * .6); }
+    if (H.drag) inkTurn = null;
+    if (!H.drag) { if (H.tab === 'locker' && ddTab === 'ink' && inkTurn != null) { const d = inkTurn - H.spin; H.spin += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); } if (H.tab !== 'locker') H.spin += (.25 - H.spin) * Math.min(1, dt * .6); }
     const W = innerWidth, Hh = innerHeight, tall = W / Hh < .9, lock = H.tab === 'locker';
     if (hero.root) { if (hero.root.parent !== stage) H.back = hero.root.parent || scene; place(hero.root, 0, 0, H.spin); if (cityModel) cityModel.visible = false; }
     let i = 0; for (const rp of net.remotes.values()) { if (!rp.view.loaded || i >= SLOTS.length) continue; const s = SLOTS[i++]; place(rp.view.root, s[0], s[1], -s[0] * .13 + .1); if (rp.tag) { rp.tag.visible = true; } }
-    const face = ddTab === 'face', close = lock && ['hair', 'extras', 'face'].includes(ddTab), D = close ? (face ? tall ? 5.6 : 2.5 : tall ? 10 : 4.7) : tall ? 11 : lock ? 6.6 : 7.4, ty = face && lock ? 1.16 : close ? (tall ? 1.05 : 1.2) : .86, k = H.cy == null ? 1 : 1 - Math.exp(-dt * 7);
+    const face = ddTab === 'face', close = lock && ['hair', 'extras', 'face', 'ink'].includes(ddTab), arm = ddTab === 'ink' && !(ddState.ink.p[inkSel] && ddState.ink.p[inkSel].a === 'F'), D = close ? (face || ddTab === 'ink' ? tall ? 5.6 : 2.5 : tall ? 10 : 4.7) : tall ? 11 : lock ? 6.6 : 7.4, ty = (face || ddTab === 'ink') && lock ? arm ? .74 : 1.16 : close ? (tall ? 1.05 : 1.2) : .86, k = H.cy == null ? 1 : 1 - Math.exp(-dt * 7);
     H.cd = H.cd == null ? D : H.cd + (D - H.cd) * k; H.cy = H.cy == null ? ty : H.cy + (ty - H.cy) * k; const sx = lock && !tall ? .23 : 0; H.sx = H.sx == null ? sx : H.sx + (sx - H.sx) * k;
     cam.aspect = W / Hh; cam.position.set(0, H.cy + .32, H.cd); cam.lookAt(0, H.cy, 0); cam.setViewOffset(W, Hh, H.sx * W, tall ? Hh * (close ? .265 : lock ? .23 : .16) : 0, W, Hh); cam.updateProjectionMatrix();
     const exp = renderer.toneMappingExposure; renderer.toneMappingExposure = 1; try { renderer.render(stage, cam); } finally { renderer.toneMappingExposure = exp; }
