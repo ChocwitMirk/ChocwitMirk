@@ -1,3 +1,15 @@
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.144: match bots that look and move like people
+3: "the bots / ai computers especially in the free for all / battle royal need to be smarter and move around more like real people. They run sideways and seem very gltichy. They also look like the old models instead of the updated models. Give them all ranom faces, skin colors, and body builds"
+- **Looks.** Every bot is the current player model with a random face, one of ten skin tones, height, build, hair and clothes. The host deals the looks, so everybody online is sent the same bots. In team matches they wear the team's shirt.
+- **Running.** Bots face the way they run. Speed builds up and bends in turns, and their legs follow the direction they move. They hold guns in both hands.
+- **Smarter.** They only see what is in front of them, hear shots and footsteps, remember where you were and go looking, take cover when hurt or reloading, and in a fight they strafe, stand to aim, or sprint to a new spot. In Battle Royale they move before the darkness does. They step up kerbs and walk round cars.
+- Bots hurt each other 1.5 times as much as before, so their fights end. Damage to you is unchanged.
+- Shopkeepers, club staff and other people made the same way (gcaTown.figure) have their faces and hands back; v1.0.139 had hidden them.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: Slayer, Team Deathmatch, Oddball, bats, and Battle Royale, on Downtown, the island, Nuketown, Office 2, Western, Backrooms and Mine, several matches in a row, and one Battle Royale down to the last bot. Downtown: running sideways with a forward-run animation 73% of the time before, 3 to 7% of fast running now; sudden turns 53 a minute before, 18 now. Not tested: a real online match, a phone, a controller, or play by hand.
+- Known: the locker's shirts show small spikes at the collar when the arms are raised, on you as well. Bots do not wear jackets or hoodies because of it.
+- Rollback revision: `83c52d3`
+
 ## 2026-12-25 01:54 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.499, server 0.0.191: new animals, spells that look like what they do, and ready for friends over the internet
 - **New Lion with a mane, Hyaena, Frog, Toad, both Tortoises, Seagull and Parrot**, in the style of the trolls. (F94, F97 and F98, PRs 935, 940 and 934)
 - **Strikes of their own** for the Hornwing, Bug, Wasp, Bonelord, Beholder, Snake, Centipede, frogs and tortoises. When and how hard they hit is as before. (F92, PR 931)
