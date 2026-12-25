@@ -54,6 +54,7 @@ chat with a `/` in front, such as `/kick Bob`. Only `account` works in the windo
 
 - Don't forward port 7171 on your router, and don't put this computer in the router's "DMZ". Passwords would travel unprotected.
 - Don't turn Windows Firewall off, and don't allow the program on **public** networks.
+- To keep somebody out who knows the join password, pick a new one and restart. Everybody then has to log in again with the new one.
 - Don't send anyone your `server.ini` or the `data` folder. Friends only need the address and the join password.
 
 ## What your friend does
