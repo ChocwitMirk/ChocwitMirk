@@ -516,6 +516,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Feels: "Friendly fire is off in your party" comes up all the time** · Freddy (played by Claude), 2026-12-25
+  - What I did: hunted for an hour in a party of three (F109), with friendly fire off
+  - What happened: "Friendly fire is off in your party. The leader can type /party ff on." came up at the top and in the chat every time a shot or spell touched a friend: 121 times for the Ranger, 41 times for the Druid. It pushes real chat away
+  - What I expected: to read it once, or once in a long while
+  - Class, level and place: Ranger and Druid, level 20, Kyra and Lootalulu
+  - Browser and device: Chromium on Linux, v0.7.504, server 0.0.195
 - **Bug, in first person, whoever attacks you has their head round your eyes** · fixed, v0.7.499 · Freddy (played by Claude), 2026-12-25
   - What I did: stood still in first person and let a pirate come and hit me, then an Orc, a Troll and a Minotaur
   - What happened: the pirate stood 0.69 metres away and I looked at the inside of their head. The Orc and Troll filled half the view
