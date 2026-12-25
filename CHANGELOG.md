@@ -1,3 +1,13 @@
+## 2026-12-24 21:01 ET · Claude · GCA V1 v1.0.133: shots that count at a distance
+
+- **Bullets reach as far as you can see someone.** They used to vanish after 22 m (pistol), 28 (SMG), 30 to 34 (rifles) and 48 (sniper), so a shot dead on past that did nothing, while bots could hit you from farther away.
+- **Guns hit people harder.** Through a full shield an M4 now takes about 12 body shots (it took 19), an AK 10 (16) and a sniper rifle 2. Damage fades slowly with distance. Rockets and grenades do more in matches. Cars take the same damage as before.
+- **The whole head counts.** The top of the head used to let shots through, and the body is a touch wider to match what you see.
+- Tighter hip fire, and every hit shows a marker in matches in third person too.
+- Aim assist for controllers and touch reaches farther (60 to 70 m).
+- Files: `games/gca-v1/index.html`
+- Rollback revision: `a5842303`
+
 ## 2026-12-24 22:20 ET · Claude · Plastic Bag: new game under the orange book, code "bag"
 CM: "this one needs to go on the chocwitmirkgames website under the orange book with the code "bag""
 - New game at `games/plastic-bag/`: fly a plastic bag on the wind through a city, forest, subway, beach and snowy rooftops to the waste basket. Keyboard and touch.
