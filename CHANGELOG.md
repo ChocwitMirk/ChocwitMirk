@@ -8,6 +8,34 @@
 - Tested headless in Chrome: standing, AK, shotgun, Desert Eagle, bat, fists, skin colours, hair, a cop, townspeople, another player's model loading, and first person with the AK and bat. Not tested: a real online match, a phone, a controller, or play by hand.
 - Rollback revision: `87473771`
 
+## 2026-12-24 18:50 ET · Freddy, 3 and Claude · Looting Legends v0.7.492: 44 more looks, and a tidier phone screen
+- A filled soul shard shows the creature inside it. Six bags, statues, trophies, charms, the golden falcon, the glider and more have a look of their own. Looks only. (F77, PR 851)
+- On a phone the Training bar no longer hides behind the quest box, the chat or your friends' bars, and the Ability Tree says "Tap a star". (H10, PR 852)
+- With a controller the hints stay on the controller's buttons, and the lines of help on the pet wheel no longer lie over each other. (H2, PR 852)
+- `TASKS.md`: CM's server runs game v0.7.490 with server 0.0.186, and its test list has four new rows.
+- Checked: all 713 server tests pass, and the page runs without errors with the new things on the ground. Not tested on a real phone, controller or graphics card.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `eb16f92`
+
+## 2026-12-24 18:18 ET · Freddy, Tim and Claude · Looting Legends v0.7.491: rings and necklaces of their own
+- Every one of the 39 necklaces and amulets has its own pendant and chain, and every one of the 35 rings its own band and face, in the backpack, in shops and on the ground. Looks only. (F68 and F72, PRs 846 and 848)
+- In first person a spear, arrow or bolt that sticks out of a creature toward your eyes is drawn shorter, so you see what you fight. From outside and for others it stays whole. (F67, PR 847)
+- Checked: all server tests pass, and the page runs without errors with rings and necklaces on the ground. Not tested on a real graphics card or phone.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `588001b`
+
+## 2026-12-24 18:14 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.490: single player starts again, and hands on bows
+- **Fixed: a shield on the ground kept single player from starting.** Your save was never harmed: it opens again. Things on the ground that stayed plain sacks get their own look. (L83, PR 836)
+- In first person bows and crossbows have the character's own hands on them, and the fishing rod, the net and what you carry are held in front of you. The torch in your hand is the one from the backpack. New models for the four fishing rods, the watering can and the pan. (F65, PR 842)
+- Copper, steel, gold and iridium tools show their metal, in the hand and in the backpack. (F65, PR 842)
+- When a floor or table goes, what lay on it falls to where you can pick it up. It hung in the air before. (L83, PR 822)
+- Things on the ground cost next to nothing to draw: 200 pieces of loot took 10 to 12 ms a frame, now less than 1. (L84, PR 824)
+- Other players see your net, hoe or axe in your hand. A thrown spear leaves the hand. A blow from beside you no longer puts a white sheet over your view. (L85, PR 823)
+- Skin no longer comes through the Ranger's sleeve in first person.
+- Checked: all 708 server tests pass. In the real page: single player with two shields and eight other things on the ground, and bow, crossbow, sword and shield and fishing rod in first person, with seven looks. Not tested on a real graphics card or phone.
+- Page and server go together: put both on the server at the same time.
+- Rollback revision: `8747377`
+
 ## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
 - Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.
 - Nothing else changed.
