@@ -8,7 +8,7 @@ const { Build } = loadGameModules().modules['app/game/build.js'];
 let touch = false;
 // the page's own code for the button, with a screen that is touched or not
 const at = Build.prototype.update.toString(), from = at.indexOf('if (this.gHold >= 0) {'), holding = at.slice(from, at.indexOf('if (this.onPad && this.onPad() !== this.pad)', from));
-const buttons = new Function('touchUi', 'keyOf', 'BY_K', `return { ${['gDown', 'gUp', 'removeKey'].map((k) => Build.prototype[k]).join(',\n')}, holding(dt) { ${holding} } };`)(() => touch, (b, a) => b[a][0].slice(3), { foundation: { name: 'Foundation' } });
+const buttons = new Function('touchUi', 'keyOf', 'BY_K', `return { ${['gDown', 'gUp', 'removeKey', 'inHand'].map((k) => Build.prototype[k]).join(',\n')}, holding(dt) { ${holding} } };`)(() => touch, (b, a) => b[a][0].slice(3), { foundation: { name: 'Foundation' } });
 
 /** a foundation with three walls, a ceiling, a door in its frame and a table (which only comes down, so it isn't lost) */
 function hut() {
@@ -91,4 +91,16 @@ test('outside build mode: hold the interact key, let go, and hold it again', () 
   assert.equal(b.demoFrame(input, () => true, pos), false, 'the key still down does not count as the second time');
   hold();
   assert.equal(b.pieces.length, 0);
+});
+
+test('by touch only build mode demolishes: no button for it while you walk through your house (M19)', () => {
+  const b = hut(), pos = { x: 0, y: 1, z: 0 }; b.active = false;
+  let took = 0; const input = { peekEdge: () => true, swallow() { took++; } };
+  assert.ok(b.inHand(pos), 'with keys you still can');
+  touch = true;
+  try {
+    assert.equal(b.inHand(pos), null);
+    assert.equal(b.demoFrame(input, () => true, pos), false); assert.ok(!b.demo); assert.equal(took, 0, 'the tap stays the door\'s');
+    b.onPad = () => true; assert.ok(b.inHand(pos), 'with a controller too');
+  } finally { touch = false; }
 });
