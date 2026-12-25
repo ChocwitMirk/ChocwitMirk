@@ -105,6 +105,21 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   const soaked = await until('the shield takes it', () => a.got.find((m) => m.t === 'hit' && m.to.player === a.id && m.soak));   // a stone thrown before may still be on its way
   assert.ok(soaked.soak > 0); assert.equal(soaked.dmg, 0); assert.ok(hp(a) >= was); assert.ok(a.me.character.mana < 400);
   a.me.buffs = {};
+  // L86: an area rune aimed at a player goes off where they stand; and nobody loses mana or a wait to a wall they couldn't know of
+  const { RUNES } = ctx.game['app/data/runes.js'], gfb = RUNES.find((r) => r.id === 'gfb'); change(ctx, [c.me], () => { c.inv.L.mlvl = 20; c.inv.L.exp = Math.max(c.inv.L.exp, 700000); c.inv.give(gfb.item, 5); c.inv.changed(); });
+  a.me.character.hp = 150; was = hp(a); c.me.magic = null; c.send({ t: 'rune', rune: 'gfb', target: { player: a.id }, x: a.me.pos.x, z: a.me.pos.z });
+  await until('the great fireball hits', () => hp(a) < was);
+  // and up a stair from her, by the height it lands at (a moment later: so much magic at once is held back)
+  await new Promise((r) => setTimeout(r, 500));
+  const up = a.me.pos.y; a.me.pos.y += 3.6; const { heightAt } = ctx.world; ctx.world.heightAt = (area, x, z, y) => (y > up + 3 ? up + 3.6 : heightAt(area, x, z, y));
+  a.me.character.hp = 150; was = hp(a); c.me.magic = null; c.send({ t: 'rune', rune: 'gfb', target: { player: a.id }, x: a.me.pos.x, y: a.me.pos.y, z: a.me.pos.z });
+  await until('the great fireball hits up there', () => hp(a) < was); ctx.world.heightAt = heightAt; a.me.pos.y = up;
+  ctx.world.hidden = () => true; const { wallBetween } = ctx.world.get('rookgaard').world; ctx.world.get('rookgaard').world.wallBetween = () => true;
+  a.me.character.hp = 150; c.me.magic = null; c.me.character.mana = 500; c.got.length = 0;
+  c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
+  await until('Cecilia is told', () => c.said(/Something is in the way/)); await until('and gets it back', () => c.got.some((m) => m.t === 'unspent' && m.spell === bolt) && c.got.some((m) => m.t === 'stats' && m.mana === c.me.character.mana));
+  assert.ok(c.me.character.mana >= 500); assert.ok(hp(a) >= 150);
+  ctx.world.hidden = hidden; ctx.world.get('rookgaard').world.wallBetween = wallBetween;
 
   // marked eyes stay out of town and off the ship
   place(ctx, a.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', 10, 5) });

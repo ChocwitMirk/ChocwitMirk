@@ -49,17 +49,35 @@ const rules = (ctx) => ctx.game['app/sim/combat-rules.js'], hiddenIn = (ctx, are
 /** Nothing between you and r that stops a shot (clearShot in the game's combat-rules.js). L78: the page says so when the shot lands, and
  *  by then either of you may have run behind something: it also counts from where you let it fly, and at where r was on your screen.
  *  `slowest`: metres a second */
-export const clearShot = (ctx, session, r, slowest = SLOWEST) => everClear(ctx, session, r, slowest, rules(ctx).clearShot);
-/** the same for wands, rods, attack spells and runes (MAGIC_STOPS_AT_WALLS in combat-rules.js switches it off) */
-export const boltReaches = (ctx, session, r) => everClear(ctx, session, r, BOLT, rules(ctx).boltReaches);
-function everClear(ctx, session, r, slowest, clear) {
-  const P = session.pos, now = Date.now() / 1000, hid = hiddenIn(ctx, session.area);
-  if (clear(hid, P, r)) return true;
-  const then = lately(session, P, now, Math.min(1, Math.hypot(r.x - P.x, r.z - P.z) / slowest)).pop(), spots = [r, ...lately(r, r, now, behind(session, r))];
-  return (then ? [P, then] : [P]).some((p) => spots.some((q) => (p !== P || q !== r) && clear(hid, p, { x: q.x, y: q.y, z: q.z, height: r.height, radius: r.radius, player: r.player })));
+export function clearShot(ctx, session, r, slowest = SLOWEST) {
+  const P = session.pos, hid = hiddenIn(ctx, session.area), then = () => lately(session, P, Date.now() / 1000, Math.min(1, flight(P, r, slowest))).slice(-1);
+  return everClear(ctx, session, r, 0, then, (p, q) => rules(ctx).clearShot(hid, p, q));
 }
-/** no closed wall between where a wave, a blast or a field starts (from) and r */
-export const blastReaches = (ctx, area, from, r) => rules(ctx).blastReaches(hiddenIn(ctx, area), ctx.world.get(area).world, from, r);
+const flight = (P, r, speed) => Math.hypot(r.x - P.x, r.z - P.z) / speed;
+/** The same for wands, rods, attack spells and runes (MAGIC_STOPS_AT_WALLS in combat-rules.js switches it off). The page looks once, as you
+ *  press the button. `ago`: how many seconds before its message that was (L86): both of you have run on since */
+export const boltReaches = (ctx, session, r, ago = 0) => {
+  const hid = hiddenIn(ctx, session.area);
+  return everClear(ctx, session, r, ago, () => before(session, ago), (p, q) => rules(ctx).boltReaches(hid, p, q));
+};
+/** a wand or rod tells when its bolt lands */
+export const wandReaches = (ctx, session, r) => boltReaches(ctx, session, r, Math.min(1, flight(session.pos, r, BOLT)));
+/** a missile or strike tells when the hands have come forward (updatePendingCast in main.js): so many seconds after the look */
+export function castTime(ctx) { const { from, hit, speed } = ctx.game['app/data/attacks.js'].MOVES.castPush.clip; return (hit - from) / speed; }
+/** No closed wall between where a wave, a blast or a field starts and r. `from`: that place; without it, it starts at the player */
+export const blastReaches = (ctx, session, r, { from = null, ago = 0 } = {}) => {
+  const hid = hiddenIn(ctx, session.area), { world } = ctx.world.get(session.area);
+  return everClear(ctx, session, r, ago, () => (from ? [] : before(session, ago)), (p, q) => rules(ctx).blastReaches(hid, world, p, q), from || session.pos);
+};
+const TICKS = 0.1;   // seconds: places are written down once a tick
+const before = (session, ago) => lately(session, session.pos, Date.now() / 1000, ago + TICKS);
+/** clear(p, q) from P to r now; or from where you stood (`stood()`) and to where r was on your screen, with the doors that were still open there */
+function everClear(ctx, session, r, ago, stood, clear, P = session.pos) {
+  if (clear(P, r)) return true;
+  const spots = [r, ...lately(r, r, Date.now() / 1000, behind(session, r) + ago)].map((q) => (q === r ? r : { x: q.x, y: q.y, z: q.z, height: r.height, radius: r.radius, player: r.player })), from = [P, ...stood()];
+  const look = () => from.some((p) => spots.some((q) => (p !== P || q !== r) && clear(p, q)));
+  return look() || !!ctx.buildings?.asSeen?.(session.area, P, (session.rtt || 0) + (session.jitter || 0) + ago + TICKS, () => clear(P, r) || look());
+}
 export const IN_THE_WAY = 'Something is in the way. Move until nothing is between you.';
 
 /** L73: r is too far up or down for a shot of `far` metres that you didn't aim an arrow at yourself. 6 m is as far as the page looks for

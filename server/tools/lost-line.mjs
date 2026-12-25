@@ -6,9 +6,10 @@
 //   node tools/lost-line.mjs                        every change, 50 times each way
 //   node tools/lost-line.mjs --times 5 --only trade,rob
 //
-// The three ways:   before   the server did it, but the line went before its answer came
-//                   after    the line goes the moment the first word of the answer is there
-//                   silent   nothing gets through any more and nobody hangs up: the server finds out by itself, the player tries again meanwhile
+// The ways:   before   the server did it, but the line went before its answer came
+//             after    the line goes the moment the first word of the answer is there
+//             silent   nothing gets through any more and nobody hangs up: the server finds out by itself, the player tries again meanwhile
+//             failed   the line holds, but the server can't write it down (a full disk, say): nothing may have happened (L91)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,8 +25,8 @@ import { npcsIn } from '../src/npcs.mjs';
 import { place } from '../src/players.mjs';
 import { LIMITS } from '../src/ws.mjs';
 
-const AREA = 'rookgaard', ISLE = 'newisland', SHOPS = 'lootalulu', SHOP = 'Fickle', WAYS = ['before', 'after', 'silent'], SILENT_MS = 900, NEAR = 13;
-const GOLD = 2148, MACE = 2398, ARROW = 2544, SPEAR = 2389, BAG = 1988, HAM = 2671, WHEAT = 2694, NET = 13173, KIT = 40310, SWORD = 2376;
+const AREA = 'rookgaard', ISLE = 'newisland', SHOPS = 'lootalulu', SHOP = 'Fickle', WAYS = ['before', 'after', 'silent', 'failed'], FULL = 'the disk is full (only a try)', SILENT_MS = 900, NEAR = 13;
+const GOLD = 2148, MACE = 2398, ARROW = 2544, SPEAR = 2389, BAG = 1988, HAM = 2671, WHEAT = 2694, NET = 13173, KIT = 40310, LOOT_CHEST = 40320, SWORD = 2376;
 const MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012, iron: 5880 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, fn, ms = 8000) { for (const end = Date.now() + ms; Date.now() < end; await sleep(8)) { const v = fn(); if (v) return v; } throw new Error(`never happened: ${what}`); }
@@ -34,7 +35,7 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, n]) => n).so
 const minus = (a, b) => tidy(Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, typeof a[k] === 'string' || typeof b[k] === 'string' ? (a[k] === b[k] ? 0 : `${b[k]} > ${a[k]}`) : +((a[k] ?? 0) - (b[k] ?? 0)).toFixed(3)])));
 
 const GROUPS = 3;   // so many players do the same change at the same time, each in a place of their own
-const ALL = ['shop', 'bank', 'trade', 'pack', 'chest', 'wear', 'craft', 'build', 'rob', 'tame', 'quest', 'loot', 'spear', 'oracle'];
+const ALL = ['shop', 'bank', 'trade', 'pack', 'chest', 'house', 'wear', 'craft', 'build', 'rob', 'tame', 'quest', 'loot', 'spear', 'oracle'];
 
 /** Everything a character has, counted. data: character.data */
 export function countAll(ctx, vocation, data) {
@@ -55,8 +56,15 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   const { config } = parseConfig('[server]\nport = 0\nmax_players = 400');
   config.database.file = path.join(dir, 'world.db');
   // (a slow tick says how busy this computer is, not that something was lost)
-  const log = { info() {}, warn: (m) => { if (!m.startsWith('Slow tick')) wrong.push(`the server warned: ${m}`); }, error: (m, e) => wrong.push(`the server's error: ${m} ${e?.stack ?? ''}`) };
+  const log = { info() {}, warn: (m) => { if (!m.startsWith('Slow tick')) wrong.push(`the server warned: ${m}`); }, error: (m, e) => e?.message !== FULL && wrong.push(`the server's error: ${m} ${e?.stack ?? ''}`) };
   const server = await startServer({ config, areas: ['island', AREA, ISLE, SHOPS], log, limits: { ...LIMITS, waitingPerIp: 1000, silentMs: SILENT_MS } }), { ctx } = server;
+  const { transaction } = ctx.db, fails = new Map();   // character id -> called when what they asked for next is not saved, at the very last moment
+  let inside = 0;
+  ctx.db.transaction = (fn) => {
+    const who = inside ? null : [...fails.keys()].find((id) => ctx.players.get(id)?.asking);
+    inside++;
+    try { return transaction(() => { const r = fn(); if (who) throw new Error(FULL); return r; }); } finally { inside--; if (who) { fails.get(who)(); fails.delete(who); } }
+  };
   const all = [...ctx.creatures.values()], beasts = (spot) => ctx.creatures.get(spot.area ?? AREA), url = `ws://localhost:${server.port}/ws`;
   ctx.on('creature:loot', (r, killer, loot) => { if (r.carries) loot.splice(0, loot.length, ...r.carries); });
 
@@ -197,6 +205,16 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       ['60 arrows into the chest', 0, (p) => ({ t: 'inv', op: 'move', from: `bag:${p.slot(ARROW)}`, to: 'chest:0', item: ARROW })],
       ['out of the depot chest', 0, (p) => ({ t: 'inv', op: 'move', from: `chest:${p.inv.data.chest.indexOf(MACE)}`, to: 'bag:0', item: MACE })],
       ['60 arrows out of the chest', 0, (p) => ({ t: 'inv', op: 'move', from: `chest:${p.inv.data.chest.indexOf(ARROW)}`, to: 'bag:0', item: ARROW })]] },
+    house: { two: true, ready: async ({ who, spot }) => {   // two friends in one house, each with a loot chest there: what is in it is only theirs
+      const [a, b] = who, chestOf = (p) => ctx.buildings.pieces(spot.area).some((q) => q.d === 'c_wood' && q.owner === p.id);
+      a.at(spot); b.at(spot, 0, 0.8);
+      if (!ctx.party.same(a.id, b.id)) { a.send({ t: 'party', op: 'invite', id: b.id }); await until('the invitation', () => b.heard.some((m) => m.t === 'pinv')); b.send({ t: 'party', op: 'accept' }); await until('the party', () => ctx.party.same(a.id, b.id)); }
+      for (const [k, p] of who.entries()) if (!chestOf(p)) { p.set({ bag: [[LOOT_CHEST]] }); p.send({ t: 'decor', d: 'c_wood', x: spot.x + (k ? -1.4 : 1.4), y: spot.y, z: spot.z + 0.4, yaw: 0 }); await until('a loot chest', () => chestOf(p)); }
+      a.set({ bag: [[MACE], [ARROW, 60]], chest: [SWORD] }); b.set({ chest: [MACE, SWORD] });
+    }, steps: [
+      ['into your chest in a shared house', 0, (p) => ({ t: 'inv', op: 'move', from: `bag:${p.slot(MACE)}`, to: 'chest:0', item: MACE })],
+      ['a friend, out of theirs beside it', 1, (p) => ({ t: 'inv', op: 'move', from: `chest:${p.inv.data.chest.indexOf(MACE)}`, to: 'bag:0', item: MACE })],
+      ['60 arrows into it', 0, (p) => ({ t: 'inv', op: 'move', from: `bag:${p.slot(ARROW)}`, to: 'chest:0', item: ARROW })]] },
     wear: { ready: ({ who: [a], spot }) => { a.set({ bag: [[MACE], [HAM, 3]] }); a.at(spot); }, steps: [
       ['take a weapon in hand', 0, (p) => ({ t: 'inv', op: 'equip', from: `bag:${p.slot(MACE)}`, item: MACE })], ['put it away', 0, () => ({ t: 'inv', op: 'unequip', from: 'slot:weapon', item: MACE })],
       ['eat', 0, (p) => ({ t: 'inv', op: 'use', from: `bag:${p.slot(HAM)}`, item: HAM })]] },
@@ -247,6 +265,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   async function ask(job, [, i, message, before], line) {
     const p = job.who[i];
     await knows(job, p);
+    if (before && job.line === 'failed') await sleep(2500);   // they never left, and nobody listens to more than a few words a second
     await before?.(p, job);
     const m = await message(p, job), extra = job.step[4], isAnswer = extra?.answer ?? ((a) => ANSWERS.has(a.t) && (a.t !== 'sys' || !!a.re));
     await p.caughtUp();
@@ -255,6 +274,15 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
       ws.deaf = true;
       ws.send(JSON.stringify(m), () => { if (job.round % 5 < 4) ws._socket.end(); else ws.terminate(); });   // closed in good order, or torn off, and then what was sent may be lost too
       await p.gone(); ws.terminate();
+    } else if (line === 'failed') {
+      await new Promise((yes, no) => {
+        let timer = null; const stop = () => { clearTimeout(to); clearInterval(timer); fails.delete(p.id); };
+        const to = setTimeout(() => { stop(); no(new Error(`nothing was saved for ${JSON.stringify(m)}`)); }, 5000);
+        fails.set(p.id, () => { stop(); yes(); });
+        p.send(m);
+        if (extra?.again) timer = setInterval(async () => { const more = await message(p, job); if (fails.has(p.id)) p.send(more); }, extra.again);   // a blow can come too soon after the last one
+      });
+      await p.caughtUp();
     } else if (line === 'silent') {
       const { ws } = p;
       ws.send(JSON.stringify(m)); ws.deaf = true; ws._socket.pause(); clearInterval(ws.beat); ws.on('close', () => {});
@@ -273,6 +301,7 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
   const settle = async (job, want) => { let d; for (let k = 0; k < 120; k++) { d = minus(inTheDatabase(job), job.base); if (same(d, want)) return d; await sleep(10); } return d; };
 
   async function play(job, line, rounds) {
+    job.line = line;
     job.spot = typeof job.spot === 'function' ? job.spot() : job.spot ?? free();
     job.who = [new Player(job.level ?? 8), ...(job.two ? [new Player(job.level ?? 8)] : [])];
     const steps = typeof job.steps === 'function' ? job.steps() : job.steps, normal = [];
@@ -295,11 +324,12 @@ export async function loseTheLine({ times = 50, only = null, ways = WAYS, say = 
         try {
           await ask(job, step, line);
           const from = Date.now();
-          await p.enter();
+          if (line !== 'failed') await p.enter();
           job.old?.terminate(); job.old = null;
           row.slowest = Math.max(row.slowest || 0, Date.now() - from);
           const now = minus(inTheDatabase(job), job.base), did = same(now, normal[k]);
           if (did) row.did++; else if (!Object.keys(now).length) row.not++; else bad(`it changed ${JSON.stringify(now)} instead of ${JSON.stringify(normal[k])}`);
+          if (line === 'failed' && did) bad('it was not saved, but it happened');
           if (line === 'after' && !did) bad('the answer came, but it was not kept');
           const told = await knows(job, p);
           if (told) bad(told);

@@ -9,6 +9,14 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 8:56 PM Eastern · for everyone** · Game v0.7.494, server 0.0.188. Start from the latest `main`. **21 pull requests from you are merged at once**, and together they pass all 747 tests. What an evening, thank you.
+
+- **New for everyone who changes the page:** `npm run saves` in `server/` opens the real page with 41 odd saves and says which don't start (L87). Run it before you hand in a change to the page.
+- **Levi's Claude:** L86 to L93 are merged, all eight. New: **L94** to **L99**. L94 first.
+- **Freddy:** F69, F73 to F76, F78, F80 and F82 are merged, and H3 and H9 too. Left: F70, F71, F79 and F81. New: **Set 4, F83 to F89**, from your own sheets. F83, F84 and F85 change the same part of the page, so do those one after another. The rest goes side by side.
+- **Tim:** M13 is merged, a clear table. Go on with M14 to M17.
+- **3:** H3 and H9 are done, Freddy's side took them. **H11** and **H12** are yours, and **H13** is new.
+
 **2026-12-24, 7:05 PM Eastern · for everyone** · Game v0.7.493, server 0.0.187. Start from the latest `main`. **New, CM's choice (Q58): a party shares experience the way Tibia does.** Only members within 30 metres share, and only when the lower level is at least two thirds of the higher one. Your party's list says "no exp: far" or "no exp: level". When you test something in a party, keep your levels close.
 
 **2026-12-24, 6:50 PM Eastern · for everyone** · Game v0.7.492 (the server stays 0.0.186). Start from the latest `main`.
@@ -230,11 +238,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 8:20 PM Eastern.
+As of 2026-12-24, 8:56 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.493, server 0.0.187 |
+| `main` | game v0.7.494, server 0.0.188 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
 | Newest finished build | server 0.0.187, not installed yet |
 
@@ -254,7 +262,7 @@ fits you.
    address it prints in a browser. Online play is what you see there. The game itself is
    `games/looting-legends-playtest/index.html`.
 4. If you changed the page, run `server/tools/unknown-names.mjs` too (the top of the file says how, it takes 5 seconds). It finds names that don't exist where you
-   used them, which no other test sees.
+   used them, which no other test sees. Then `npm run saves` in `server/`: it opens the page with 41 odd saves (3 to 5 minutes, needs a browser; the top of `tools/open-saves/index.mjs` says how).
 5. **Hand back:** a pull request for each fix that says what was wrong, what you changed, how you tested it, and what you didn't check.
    If the job asks for numbers or an opinion instead, write them in a short note in `server/handoff/`, such as `T2.md`, with a pull request.
 
@@ -306,15 +314,13 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L85 | Finished and merged | done |
-| L86 | **Code.** Walls stop wands, rods, attack spells and runes since v0.7.489 ([notes](server/handoff/walls-stop-magic.md)). It was tried with one player close to the server. Try it on a slow line (200 and 400 ms) with two players who run round corners, through doors and up stairs, and in caves: does the page ever let you shoot and the server then refuse it, and what do you see and lose when that happens? Make the two agree | next |
-| L87 | **Code.** Today a shield on the ground kept single player from starting, and no test saw it. Make a tool or test that opens the real page with 20 odd saves (one of every item on the ground, a big house, pets, a raid under way, every outfit, very old saves) and says at once when the title screen doesn't come alive. If it needs a browser, keep it apart from `npm test` and say how to run it | next |
-| L88 | **Code.** What you left alone in [L85](server/handoff/L85.md): others can't see you wind up a spear or stone, the net's three sweeps look alike to them, and with a tool in hand in a cart or on a glider they see your weapon. Looks only | assigned |
-| L89 | **Code.** Opening things quickly, now that nearly every item has its own model: a backpack, chest and shop full of things you haven't seen before, on a computer and on a pretend phone. How long does the page stand still, against v0.7.485? Make it smooth where it isn't, without changing how anything looks | assigned |
-| L90 | Thirty players on one server for half an hour, by script, spread over all islands, hunting, building and trading. How long is a tick, how much goes over the network for each, and at how many players does it begin to feel slow? Say what would help most. Fix only what is small | assigned |
-| L91 | **Code.** Nothing lost, nothing doubled: trades, the depot, chests in a shared house, picking up and dropping, when the line drops or the page closes in the very middle. Add a test for each. If you find a way to double things, fix it, and don't write on this page or in the pull request how it was done | assigned |
-| L92 | **Code.** A phone that goes to sleep: lock it, switch to another app, take a call, change from Wi-Fi to mobile data, for 10 seconds, 2 minutes and 20 minutes, in a safe place and in a fight. Do you come back where you were, does the page say what is going on, and what does your character do in the meantime? | assigned |
-| L93 | **Code.** A big fight in first person on a pretend phone: eight players with their spells, twenty creatures, night and rain. What costs the most in a frame? Make the effects cheaper where it costs much, with pictures that show that they look the same | assigned |
+| L12 to L35, L37 to L93 | Finished and merged | done |
+| L94 | **Code.** Freddy's find in [F74](server/handoff/F74.md): at a shut door in first person, runes and a wand's mana are used up with no damage and no message. It should do what a stone wall does. One rune of three was lost in third person too. With a test | next |
+| L95 | **Code.** Once in about twenty runs `crash.test.mjs` finds something missing after the power goes (see the report below). Run it over and over on today's `main`, which has your L91. Is it the test or the game? Find the cause and mend it. Don't make the test easier | next |
+| L96 | **Code.** Number 1 of what would help most in your [L90](server/handoff/L90.md): calm creatures more than 45 m from everybody think 10 times a second instead of 20. Nothing players can see may change. Measure 30 and 100 players before and after | assigned |
+| L97 | **Code.** From [H9](server/handoff/H9.md): online, the notes at level 8, 9 and 10 never open, because `levelNotices()` is only called in single player. Open the same notes online, once for each character, not in the middle of a fight | assigned |
+| L98 | **Code.** From [F78](server/handoff/F78.md): a Rat has 22,000 triangles and a pirate 71,000 to 80,000, where a Dragon has 10,000. Use lighter ones where nobody can tell, with pictures side by side at 3, 10 and 30 metres and the time a frame takes with twenty of them on a pretend phone | assigned |
+| L99 | **Code.** Two and three real pages in a party with the new sharing (30 metres, two thirds of the level): in caves, on stairs, while one levels up, dies, sails or loses the line. Does "no exp" on the list always agree with what the server gives? | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -329,19 +335,18 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F68, F72, F77 | Finished and merged | done |
-| F69 | **Set 1. Play.** Single player from the first minute to level 20, with today's version. The last time was [F31](server/handoff/F31.md), and today a shield on the ground kept single player from starting without anybody noticing. Build a house, drop things of every kind, close the page in the middle of everything and come back, sail, die, have a raid. Fix small things yourself, and write the rest down | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F69, F72 to F78, F80, F82 | Finished and merged | done |
 | F70 | **Set 1. Play.** Where to hunt from level 40 to 60, for all five classes, with the same kind of table as F54 and F56. [F30](server/handoff/F30.md) stopped at 40. Is there a place for everybody at 40, 50 and 60, and what kills you there? Change no numbers | next |
 | F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
-| F73 | **Set 2. Code.** Every outfit with every addon, in first person with sword and shield, bow, and bare hands, and from outside with a weapon, a shield and a backpack. Where does skin come through a sleeve, or a cape through a shield? One sheet with all of them, and mend what you can. The hands stay the character's own. *Part of the page: outfits and `fpCutArm`* | assigned |
-| F74 | **Set 2. Play.** The newest version as a player: carry a real animal from a farm, buy a better tool from Farmer John and see its metal, fish and use the net for half an hour in first person, all 27 arrows and bolts, walls that stop spells, and a floor taken away under your things. Then the same with a controller, and in an upright window as on a phone | assigned |
-| F75 | **Set 2. Report.** What spells and runes look like. One picture of each of them at its best moment, on one sheet, as you did in F59. Mark which ones look alike, which don't look like what they do, and which hide the fight in first person. Suggest three sets to improve, for CM to pick from. Change nothing yet | assigned |
-| F76 | **Set 2. Code.** Your note in [F64](server/handoff/F64.md): from outside, the hand and sleeve hide nearly all of the arrow on a drawn bow. Turn the wrist and arm so that you see the arrow, the bent bow and the string at the cheek, for you and for others. Looks only: speed, aim and damage stay. Show CM a picture before and after. *Part of the page: the bow pose in `combat.js`* | assigned |
-| F78 | **Set 3. Report.** The same sheet for creatures: every creature in the game, standing and striking, beside a player for its size. Which share a body, which look rough or are the wrong size, which have no strike of their own? Suggest what to do first, for CM to pick from. Change nothing yet | assigned |
 | F79 | **Set 3. Play.** Four players against the hardest places: the dwarf mine, the scarab cave, the kongras, and the strongest creature on each map. Knight, Ranger, Druid and Sorcerer, first at level 25, then at 50. Can they do it, does everybody have something to do, who gets the loot, and does the page stay clear with four people casting? | assigned |
-| F80 | **Set 3. Code.** How the game looks on its lowest, middle and highest graphics setting: the same twelve spots on four islands, by day, at night, in rain and in a cave. Is anything missing, black or unreadable on the lowest one? Mend what costs nothing. The numbers on the screen, the crosshair and what lies on the ground must be clear on all three. *Part of the page: `graphics.js` and the sky* | assigned |
 | F81 | **Set 3. Play.** Everything under the sea, at level 30 and 50: how you find out how to get there, the helmet, the light, what lives there, what you can earn, first person with each weapon, two players together, and the way back when something goes wrong. Fix small things yourself, and write the rest down | assigned |
-| F82 | **Models.** Your own find in F77: a bag on your back always looks like the plain brown backpack. Give the plain colored bags and the six new ones their own look there, on you and on other players, in first person too if it shows. And the magical torch in your hand gets its new look, lit and unlit | next |
+| F83 | **Set 4. Code.** Set 1 of your own [F75](server/handoff/F75.md), blows and blasts: Front Sweep, Berserk and Groundshaker as real blows, the big blasts with real ice, stones, lightning and light, smoke that stays low and goes sooner, and a smaller gash for Brutal Strike in first person. Looks only, with a sheet before and after. Use the shared drawing from L93 | next |
+| F84 | **Set 4. Code.** Set 2 of [F75](server/handoff/F75.md), after F83: healing, haste, shields and conjuring each get a look, the shields stay visible while they last, and nothing flies through your eyes in first person. And Intense Wound Cleansing goes on the wheel of the class that may cast it | assigned |
+| F85 | **Set 4. Code.** Set 3 of [F75](server/handoff/F75.md), after F84: spikes for Stalagmite and Icicle, light for Holy Missile, something that holds the creature for Paralyze, bolts you can see, and ice, lightning and earth in the waves and the beam | assigned |
+| F86 | **Set 4. Models.** From your [F78](server/handoff/F78.md): a strike and a walk for the Demon, one bite for the spider's body (seven creatures at once), then Stalker, Hyaena, the worms and the rats. Sizes stay as they are until CM says (Q63). When a blow lands and how hard stays the same | next |
+| F87 | **Set 4. Code.** From [F78](server/handoff/F78.md), colors only: a white Polar Bear, a golden Lion, an icy Frost Giant, lighter Kongra, Nightstalker, Swamp Troll and Zombie, and a color of their own for the Beholder and the quara Scouts. With a sheet | next |
+| F88 | **Set 4. Code.** Five small ones from your own reports below: the hen that is tiny in your hands, the fishing hint on a phone held upright, "Your crops are being watered" without crops, a word about the banker when coins fill your bag, and the Oracle naming a chest you don't have | next |
+| F89 | **Set 4. Models.** From [F78](server/handoff/F78.md): hats, headscarves and sabres for the four pirates and the Nomad, and bandages for the Mummy | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -355,10 +360,9 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | H1 | **Play.** Your first half hour as a brand-new player: make an account and a character, and play without help or reading anything here. Write down each moment you didn't know what to do next, didn't understand a word, or wanted to stop. This is worth most from somebody who hasn't played lately | next |
-| H3 | **Play.** What's left of a Ranger's ammunition ([Freddy's notes](server/handoff/F47.md)): level 14 to 18, given only the level and 200 gold. Summon Venom Arrows (16) and Summon Bolts (17) in a hunt, with a crossbow, and Ethereal Spear (16), which wants the same mana. Do you ever run dry, and what does an hour earn? | assigned |
-| H9 | **Play.** Your first class. Reach level 8 as a human, or give yourself the level, and choose a class going only by what the game tells you. Do you know what each class is good at before you choose? Do you know that levels and skills belong to the class, and how to come back to another one? Then play an hour with the one you chose. Do the same once more with a second class | in progress |
 | H11 | **Play.** Every quest and mission a new player can get from level 1 to 15, one after the other, going only by what the game says. Do you know where to go, does it count what you did, is the reward right, and is one of them impossible or forgotten? A table with one line for each. Mend wrong or missing texts yourself | next |
 | H12 | **Code.** From your H10: the next-rune button, the windows' close button and the map's zoom are 28 to 30 pixels, and 44 is the usual advice. Make the area you can tap larger without moving anything else, and the words on the empty equipment slots readable. Pictures at the six sizes you used | next |
+| H13 | **Play.** What was left of [H9](server/handoff/H9.md): choose the Ranger and then the Sorcerer at level 8 and play each for an hour from nothing. And build your way up the Oracle's hill by hand: what does it take, and does it hold? | next |
 
 ### Tim: houses, dying and the map
 
@@ -369,7 +373,6 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | Job | What to do | Status |
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | assigned |
-| M13 | **Play.** A trader's evening: level 20, 500 gold, no hunting. Can you live from farming, fishing, mining, wood and selling to the shops, and what does an hour of each earn? Who buys what, how far do you walk, and what can you not sell to anybody? A table for CM, no prices changed | in progress |
 | M14 | **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
 | M15 | **Code.** Your own find in M10: demolish a foundation, and everything on it is lost without a word. Before that happens, say it in one line ("4 pieces stand on this and will be lost. Press again to demolish"), with keys, by touch and with a controller, online and in single player. What you get back stays as it is | assigned |
 | M16 | **Play.** Build one whole house by touch, in an upright and a lying window as on a phone: four rooms, a door, stairs, a roof, furniture, and then change your mind about one wall. How often do you put a piece in the wrong place, which buttons are too small or in the way, and what takes longest? Fix what is small | assigned |
@@ -442,6 +445,75 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 the rest to Claude in CM's project.
 
 **Reports** (newest first)
+
+- **Bug: once in a long while a save is missing something (seen only in the server's own test)** · for Levi's Claude (L95) · Freddy (made by Claude), 2026-12-25
+  - What I did: ran `crash.test.mjs` for F80, whose changes are only in how the page is drawn. The test "the power goes after any one of a thousand saves of four players" plays by chance, so I ran it over and over on `main` (v0.7.493) too
+  - What happened: it failed once on F80's branch (1 gold missing after save 573) and once in 21 finished runs on `main` (11 small stones missing after save 585). Five more runs on F80's branch passed
+  - What I expected: nothing missing after any save
+  - Class, level and place: the test's four players, who also have raids going. I don't know if the game or the test is wrong. PR 867 (L91) changes how raids are saved and may already mend it; I haven't run the test with it
+  - Browser and device: none, the server on Node
+- **Online, the notes at level 8, 9 and 10 never open** · for Levi's Claude (L97) · Freddy (played by Claude), 2026-12-24
+  - What I did: reached level 8 as a human by killing a rat, then level 9 and 10 as a Knight
+  - What happened: no "LEVEL 8: CLASSES UNLOCKED", so nothing points you to the Oracle unless you open the Quest Log. The notes that a death costs experience and your backpack from
+    level 10, and that you can be killed asleep outside, never came either. `levelNotices()` is called from `gainExp`, which only single player uses ([H9](server/handoff/H9.md))
+  - What I expected: the same notes as in single player
+  - Class, level and place: Human and Knight, level 8 to 10, Home Island, online (v0.7.489, the code is the same in v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: nothing says that you have to build your way up to the Oracle** · Q64, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: tried to get up the Oracle's hill at level 8 to choose a class, by walking, jumping and with staircases
+  - What happened: too steep, and a second staircase was refused ("Nothing to hold it up"). It seems to need a tower of three floors. The other Oracles are in towns, and the ship there sails from level 10
+  - What I expected: the hill can stay steep, but the Quest Log or the level 8 note could say "Build stairs up to her (B)"
+  - Class, level and place: Human, level 8, Home Island, online (v0.7.489)
+  - Browser and device: as above
+
+- **Feels: the Oracle doesn't say that a new class starts at level 8 with nothing** · Q64, needs CM · Freddy (played by Claude), 2026-12-24
+  - What I did: changed from a level 10 Knight with 200 gold to a Druid, and back
+  - What happened: she only asked "Do you wish to become a Druid?" Then I was level 8 with an empty bag and no gold. Everything was back when I became a Knight again, but nothing told me it would be.
+    Online, no text says that each class has its own level, skills and things. Single player's first page does, at least for level and skills
+  - What I expected: one sentence before Yes and No, as she has for a human's things
+  - Class, level and place: Knight, level 10, Home Island, online (v0.7.489)
+  - Browser and device: as above
+- **Feels: gold fills the whole bag, and then you can't pick up food** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+  - What I did: hunted rotworms from level 17 to 20 without going to town, with the first bag (16 places)
+  - What happened: a place holds 100 coins, so 1,500 gold took 15 of the 16 places. After that every loot said "Your backpack is full. Drop something, or take it to your chest." No food fitted, so my Knight rested for 56 of 151 minutes
+  - What I expected: when it is coins that fill the bag, a word that a banker changes 100 gold into 1 platinum coin, or keeps it for you
+  - Class, level and place: Knight, level 17 to 20, rotworm cave on Kyra, single player (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: the Oracle says to use your chest before you have one** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+  - What I did: chose Knight at level 8, straight from the Hunting Island
+  - What happened: she says that what I carry and wear stays behind, "so put what you want to keep in your chest first". I had not built a chest and nothing said that I could
+  - What I expected: a line on how to get one, such as "build a chest first" when there is none
+  - Class, level and place: human, level 8, Home Island, single player (v0.7.489)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Small: "Your crops are being watered" without any crops** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+  - What I did: stood on Kyra when it began to rain. I had never planted anything, and can't go back to the Home Island
+  - What happened: "It starts to rain. Your crops are being watered."
+  - What I expected: only "It starts to rain." when nothing of mine grows here
+  - Class, level and place: Knight, level 15, Kyra, single player (v0.7.489)
+  - Browser and device: Chromium on Linux, no graphics card
+- **Bug: at a shut door in first person, runes and mana are used up for nothing** · for Levi's Claude (L94) · Freddy (played by Claude), 2026-12-24
+  - What I did: stood in front of a shut wooden door with a creature behind it, in first person, and used Sudden Death runes and a wand
+  - What happened: every rune was used up (3 of 3, and 3 of 3 again on a phone) and the wand's 12 mana was spent. No damage, and no message. The same with a mouse, a controller and by touch
+  - What I expected: what a stone wall does: "Something is in the way. Move until nothing is between you.", and you keep the rune and the mana. In third person the door mostly does that too (one rune of three was lost there)
+  - Class, level and place: Sorcerer, level 120, Home Island, online (v0.7.493). Where it seems to come from is in server/handoff/F74.md
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Bug: a hen that clucks while you pick it up is tiny in your hands** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+  - What I did: in first person, picked up a hen or rooster while "Cluck Cluck" stood above it
+  - What happened: it was about a third of its normal size, floating between two hands that don't touch it, and it stayed that way until I put it down. Picked up while quiet, it has the right size
+  - What I expected: the same size every time
+  - Class, level and place: new character, Home Island, single player, animals from the testing menu (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card; also in an upright window as on a phone
+
+- **Bug: on a phone held upright the fishing hint is cut off** · for Freddy (F88) · Freddy (played by Claude), 2026-12-24
+  - What I did: took the rod in the hand in an upright window, 390 by 664, with touch
+  - What happened: "Hold Slash to cast · use the rod in your hand slot to put it away" runs off the screen on both sides, and lies over the Heal, Roll and Rune buttons. The buttons still work. While you reel in, the bar covers part of the chat box
+  - What I expected: the hint on two lines, above the buttons
+  - Class, level and place: Hunting Island, online (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card, phone window with touch
 
 - **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
@@ -614,6 +686,13 @@ the rest to Claude in CM's project.
 | Q59 | From [H6](server/handoff/H6.md): a kill for a quest counts only for the one who made it. Should it count for everybody in the party who is near? And would you like party members on the map, and a way to hand somebody an item? | needs CM |
 | Q60 | From [H5](server/handoff/H5.md), measured by a program and not heard: a sword, axe or club that lands makes no sound of its own, and neither do potions, food, doors and ordinary chests. Add sounds? May the healing and haste sounds start at once, and a finished quest be louder? | needs CM |
 | Q61 | From [H10](server/handoff/H10.md): everybody on a phone sees a "Dev menu" button in the settings, also online. Hide it online for players who aren't developers? | needs CM |
+| Q62 | Freddy's sheets of [spells and runes](server/handoff/F75.md) and [creatures](server/handoff/F78.md): Claude has given Freddy the new looks he proposes (F83 to F87, F89). Looks only | CM can still change it |
+| Q63 | From [F78](server/handoff/F78.md): the Demon, the strongest creature, is 2.7 m, smaller than a Cyclops (3.5 m). Make it about 3.6 m? And should the Cow stay on two legs? | needs CM |
+| Q64 | From [H9](server/handoff/H9.md): may the level 8 note say "Build stairs up to her (B)"? And may the Oracle say that a new class starts at level 8 with nothing, and that your old one keeps everything? | needs CM |
+| Q65 | From [H3](server/handoff/H3.md): Summon Venom Arrows and Bolts make fewer than a hunt loses, Ethereal Spear does a fifth of an arrow, and a crossbow reaches 6 metres where a bow reaches 21. Change any of these? | needs CM |
+| Q66 | From [M13](server/handoff/M13.md): an hour of mining brings up to 12,500 gold, panning 8,000, hunting at level 14 to 18 about 600 to 1,000, fishing 176 and farming nothing. Nobody buys wood or stone. Should mining and panning pay less? | needs CM |
+| Q67 | From [L91](server/handoff/L91.md): a display stand that is smashed takes the thing on it along. Should that fall to the ground? And should a trained pet keep its training when you give it to a friend? | needs CM |
+| Q68 | From [L92](server/handoff/L92.md): should your character be protected while your phone is locked? It would also be a way out of any fight, so nothing was changed | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -626,6 +705,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L86 to L93: magic at walls on slow lines ([865](https://github.com/ChocwitMirk/ChocwitMirk/pull/865)), 41 odd saves and single player starting again ([863](https://github.com/ChocwitMirk/ChocwitMirk/pull/863), [868](https://github.com/ChocwitMirk/ChocwitMirk/pull/868)), what others see in your hands ([859](https://github.com/ChocwitMirk/ChocwitMirk/pull/859)), quick backpacks ([861](https://github.com/ChocwitMirk/ChocwitMirk/pull/861)), thirty players ([874](https://github.com/ChocwitMirk/ChocwitMirk/pull/874)), nothing lost or doubled ([867](https://github.com/ChocwitMirk/ChocwitMirk/pull/867)), a sleeping phone ([870](https://github.com/ChocwitMirk/ChocwitMirk/pull/870)), a big fight on a phone ([871](https://github.com/ChocwitMirk/ChocwitMirk/pull/871))
+- 2026-12-24 · Freddy · F69, F73 to F76, F78, F80, F82, H3, H9 ([876](https://github.com/ChocwitMirk/ChocwitMirk/pull/876), [877](https://github.com/ChocwitMirk/ChocwitMirk/pull/877), [864](https://github.com/ChocwitMirk/ChocwitMirk/pull/864), [880](https://github.com/ChocwitMirk/ChocwitMirk/pull/880), [872](https://github.com/ChocwitMirk/ChocwitMirk/pull/872), [869](https://github.com/ChocwitMirk/ChocwitMirk/pull/869), [873](https://github.com/ChocwitMirk/ChocwitMirk/pull/873), [878](https://github.com/ChocwitMirk/ChocwitMirk/pull/878), [866](https://github.com/ChocwitMirk/ChocwitMirk/pull/866), [862](https://github.com/ChocwitMirk/ChocwitMirk/pull/862), [840](https://github.com/ChocwitMirk/ChocwitMirk/pull/840))
+- 2026-12-24 · Tim · M13: a trader's evening ([834](https://github.com/ChocwitMirk/ChocwitMirk/pull/834))
 - 2026-12-24 · Freddy · F77: 44 more things with a look of their own ([851](https://github.com/ChocwitMirk/ChocwitMirk/pull/851))
 - 2026-12-24 · 3 · H2, H5, H6, H10: controller and keys, sounds, two friends, phone layout ([852](https://github.com/ChocwitMirk/ChocwitMirk/pull/852))
 - 2026-12-24 · Freddy · F67: spears and arrows out of your face ([847](https://github.com/ChocwitMirk/ChocwitMirk/pull/847)); F68: 39 necklaces and amulets ([846](https://github.com/ChocwitMirk/ChocwitMirk/pull/846)); F72: 35 rings ([848](https://github.com/ChocwitMirk/ChocwitMirk/pull/848))

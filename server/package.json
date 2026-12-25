@@ -1,6 +1,6 @@
 {
   "name": "looting-legends-server",
-  "version": "0.0.187",
+  "version": "0.0.188",
   "private": true,
   "description": "Dedicated server for Looting Legends: runs the world with no screen, keeps accounts in SQL. See PLAN.md.",
   "type": "module",
@@ -13,6 +13,7 @@
     "build": "node tools/build-exe.mjs",
     "bots": "node --disable-warning=ExperimentalWarning tools/bots/index.mjs",
     "months": "node --disable-warning=ExperimentalWarning tools/months.mjs",
+    "saves": "node --disable-warning=ExperimentalWarning tools/open-saves/index.mjs",
     "modules": "node tools/module-report.mjs"
   },
   "dependencies": {
