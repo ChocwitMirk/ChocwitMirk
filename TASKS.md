@@ -557,6 +557,30 @@ the rest to Tim.
   - What I expected: to turn it, so that it hangs on the house wall and slopes down over the balcony
   - Class, level and place: no class, level 39, a house on Kyra (-270, -48)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.506
+- **Bug, the graveyard's iron fence stops shots between its bars** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: shot a creature through the fence, where it runs at an angle (M25)
+  - What happened: the arrow stopped in the open gap between the bars, and the rune said "Something is in the way". Each slanted rail is solid 1.2 m deep
+  - What I expected: that a shot goes through where I see through
+  - Class, level and place: Ranger, level 30, the graveyard (446, 318). More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, you walk and shoot straight through gravestones** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: walked into a headstone in the graveyard, and shot at a Rat behind it (M25)
+  - What happened: I walked through it, and the arrow flew through it. 52 of the 59 headstones, old graves and crosses have nothing solid
+  - What I expected: that a gravestone stops me and a shot
+  - Class, level and place: Ranger, level 30, the graveyard (435, 286). More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, a berry bush stops shots just above and beside its leaves** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: looked past the bush beside the leaning birch at a creature (M25)
+  - What happened: part of the creature was in plain sight, but a shot stops there: the bush's box is square, 0.9 m
+  - What I expected: that only the bush stops a shot
+  - Class, level and place: home island (-14, -311). More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
+- **Bug, a creature hidden behind a tree still hits you** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: stood with a tree between me and a Dwarf Geomancer or a Minotaur Archer (M25)
+  - What happened: my shots were stopped, and theirs hit me in 15 of 18 tries. L124 left this as a rule
+  - What I expected: that the tree stops both sides
+  - Class, level and place: Ranger and Sorcerer, level 30, the graveyard's trees. More in [M25.md](server/handoff/M25.md)
+  - Browser and device: Chromium on Linux, v0.7.506, own server
 - **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
   - What happened: at 17 of them it kept pushing at the wall and stood there
