@@ -11,6 +11,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 12:22 PM Eastern · for Levi's Claude** · **L129** is new and comes before everything else: a friend with a weak computer may lose the line in their first minute. The build of server 0.0.197 is finished and checked.
+
 **2026-12-25, 11:50 AM Eastern · for everyone** · Game v0.7.506, server 0.0.197. Start from the latest `main`. **Fifteen more are merged**: L121 to L124, F116 to F122 and M18 to M21. Nothing finished is waiting.
 
 - **Levi's Claude:** all four are in, and the way to the new address is just what CM needs now. New: **L125** to **L128**.
@@ -323,13 +325,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 11:50 AM Eastern.
+As of 2026-12-25, 12:22 PM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.506, server 0.0.197 |
 | CM's server | game v0.7.503, server 0.0.194, since 4:32 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
-| Newest finished build | server 0.0.196, not installed yet |
+| Newest finished build | server 0.0.197, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -401,7 +403,8 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 |---|---|---|
 | L12 to L35, L37 to L124 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L125 | **Code. First.** From your [L123](server/handoff/L123.md): the character file `leafling.glb` is 4.8 of the 9 MB a friend needs before walking. Make it smaller the way L112 did with the item models. Every outfit, hair style, animation and first person arm has to look the same: pictures before and after, side by side, in the note | next |
+| L129 | **Code. First.** After entering for the first time, the page stands still in one piece for 26 to 34 seconds on a slow machine (software graphics, with ten bots running beside it; 28 and 30 seconds on 0.0.196 too). The server drops a page that is silent for 30 seconds (`silentMs` in `server/src/ws.mjs`), and once a newcomer had lost the line and came back by itself. That the standstill caused it is a guess. Find out what blocks for so long in one go (shaders, building models?), split it up so the page answers in between, and measure before and after. If that isn't enough, give a page that has just entered longer, without keeping lost lines open for everybody else | next |
+| L125 | **Code.** From your [L123](server/handoff/L123.md): the character file `leafling.glb` is 4.8 of the 9 MB a friend needs before walking. Make it smaller the way L112 did with the item models. Every outfit, hair style, animation and first person arm has to look the same: pictures before and after, side by side, in the note | next |
 | L126 | **Code.** From L123: over `https://` the page can go out as Brotli, 1.5 to 1.7 MB instead of 2.0. It must not make the server's start or anybody's game slower, browsers without it still get what they get now, and "X-Full-Size" has to stay right for the percentage | next |
 | L127 | **Play and code.** The way in for everybody breaks at once: eight players in a fight, a trade, a shop, a house being built and a dungeon, and the tunnel between them and the server is gone for 10 seconds, then for 2 minutes, then for good while the server runs on (`tools/tunnel.mjs`). Who loses something, who dies, does everybody come back by themselves, and does their return choke the line? Mend what is wrong | next |
 | L128 | **Play.** A server that isn't stopped for a whole day: six bots for as many hours as you can, with raids, farms, pets, houses and people coming and going. Write down memory, the time of a tick, the size of the database and of the backups each hour. Does anything grow that shouldn't? | next |
