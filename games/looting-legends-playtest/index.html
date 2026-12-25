@@ -24906,6 +24906,173 @@ function leavesFirst(list, player) {
 return { get leavesFirst() { return leavesFirst; }, get CreatureSim() { return CreatureSim; }, get MAX_GRADE() { return MAX_GRADE; }, get FLIERS() { return FLIERS; }, get TILE() { return TILE; }, get SIGHT() { return SIGHT; }, get SNEAK_FRONT() { return SNEAK_FRONT; }, get SNEAK_BEHIND() { return SNEAK_BEHIND; }, get ALERT_SECS() { return ALERT_SECS; }, get noticeRange() { return noticeRange; }, get LEASH() { return LEASH; }, get PET_PREY() { return PET_PREY; }, get PET_AI() { return PET_AI; }, get ROAM() { return ROAM; }, get bell() { return bell; }, get rollRange() { return rollRange; }, get meleeDamage() { return meleeDamage; }, get ELEMENT_OF() { return ELEMENT_OF; }, get CREATURE_FALL() { return CREATURE_FALL; }, get CULL_DIST() { return CULL_DIST; }, get T_DISSOLVE() { return T_DISSOLVE; }, get T_BONES() { return T_BONES; }, get T_POOF() { return T_POOF; } };
 })();
 
+// ===== app/view/lite-models.js
+__M["app/view/lite-models.js"] = (() => {
+// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference.
+//
+// A lighter copy uses the same points as the model (places, normals, texture, bones: nothing is stored twice) and only a shorter
+// list of triangles. So it moves, tears and dissolves like the whole one, and a new outfit needs no new file: the lists are worked
+// out once for each model, in a worker, and until they're there the whole model is drawn.
+
+/**
+ * Shorter lists of triangles for one mesh, one for each of `wants` (how many triangles, most first). Points are only left out, never
+ * moved or added: again and again the edge whose loss changes shape, shading, texture and bones the least is folded onto one of its
+ * ends (quadric error, Garland & Heckbert; with the look of each point in it, Hoppe). It is sent to the worker as text: it must not use anything from outside.
+ */
+function fewerTriangles({ pos, nor, uv, si, sw, index, wants }) {
+  const n = pos.length / 3, K = 8, W = 11 + K * 4;
+  // sizes: the model is about 1 big, so that errors mean the same for a rat and a pirate
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const v of index) for (let k = 0; k < 3; k++) { const x = pos[v * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+  const size = 1 / (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1), P = new Float64Array(n * 3), S = new Float64Array(n * K);
+  for (let i = 0; i < n * 3; i++) P[i] = pos[i] * size;
+  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones
+  const mix = (b, k) => { const x = Math.sin(b * 127.1 + k * 311.7 + 1) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < 3; k++) S[i * K + k] = nor[i * 3 + k] * 0.03;
+    if (uv) for (let k = 0; k < 2; k++) S[i * K + 3 + k] = uv[i * 2 + k] * 1.2;
+    if (si) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 4; j++) s += sw[i * 4 + j] * mix(si[i * 4 + j], k); S[i * K + 5 + k] = s * 0.1; }
+  }
+  // points at the same place are one corner (the texture's seams cut them apart)
+  const at = new Map(), g = new Int32Array(n).fill(-1);
+  for (const v of index) if (g[v] < 0) { const k = pos[v * 3] + ',' + pos[v * 3 + 1] + ',' + pos[v * 3 + 2]; let q = at.get(k); if (q === undefined) at.set(k, (q = v)); g[v] = q; }
+  let T = []; for (let t = 0; t < index.length; t += 3) { const a = index[t], b = index[t + 1], c = index[t + 2]; if (g[a] !== g[b] && g[b] !== g[c] && g[a] !== g[c]) T.push(a, b, c); }
+  T = Uint32Array.from(T);
+
+  // sums of squared distances to planes: G for each corner (the shape), Q for each point (its look). The last number of G's 11 is the area
+  const Q = new Float64Array(n * W), G = new Float64Array(n * 11);
+  const plane = (A, o, x, y, z, d, w) => { A[o] += w * x * x; A[o + 1] += w * y * y; A[o + 2] += w * z * z; A[o + 3] += w * x * y; A[o + 4] += w * x * z; A[o + 5] += w * y * z; A[o + 6] += w * x * d; A[o + 7] += w * y * d; A[o + 8] += w * z * d; A[o + 9] += w * d * d; };
+  const form = (A, o, x, y, z) => A[o] * x * x + A[o + 1] * y * y + A[o + 2] * z * z + 2 * (A[o + 3] * x * y + A[o + 4] * x * z + A[o + 5] * y * z + A[o + 6] * x + A[o + 7] * y + A[o + 8] * z) + A[o + 9];
+  const edges = (L) => { const m = new Map(); for (let t = 0; t < L.length; t += 3) for (let k = 0; k < 3; k++) { const a = L[t + k], b = L[t + (k + 1) % 3], x = g[a], y = g[b], q = x < y ? x * n + y : y * n + x; const e = m.get(q); if (e) { e.c++; if (!((e.a === a && e.b === b) || (e.a === b && e.b === a))) e.seam = true; } else m.set(q, { a, b, c: 1, t, seam: false }); } return m; };
+  const nrm = (a, b, c, out) => {
+    const x1 = P[b * 3] - P[a * 3], y1 = P[b * 3 + 1] - P[a * 3 + 1], z1 = P[b * 3 + 2] - P[a * 3 + 2], x2 = P[c * 3] - P[a * 3], y2 = P[c * 3 + 1] - P[a * 3 + 1], z2 = P[c * 3 + 2] - P[a * 3 + 2];
+    out[0] = y1 * z2 - z1 * y2; out[1] = z1 * x2 - x1 * z2; out[2] = x1 * y2 - y1 * x2; const l = Math.hypot(out[0], out[1], out[2]); if (l > 0) { out[0] /= l; out[1] /= l; out[2] /= l; } return l;
+  };
+  const N = [0, 0, 0], N2 = [0, 0, 0];
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t], b = T[t + 1], c = T[t + 2], area = nrm(a, b, c, N); if (!area) continue;
+    const d = -(N[0] * P[a * 3] + N[1] * P[a * 3 + 1] + N[2] * P[a * 3 + 2]);
+    for (const v of [a, b, c]) { plane(G, g[v] * 11, N[0], N[1], N[2], d, area); G[g[v] * 11 + 10] += area; }
+    // how each part of the look changes along the triangle
+    const x1 = P[b * 3] - P[a * 3], y1 = P[b * 3 + 1] - P[a * 3 + 1], z1 = P[b * 3 + 2] - P[a * 3 + 2], x2 = P[c * 3] - P[a * 3], y2 = P[c * 3 + 1] - P[a * 3 + 1], z2 = P[c * 3 + 2] - P[a * 3 + 2];
+    const d00 = x1 * x1 + y1 * y1 + z1 * z1, d01 = x1 * x2 + y1 * y2 + z1 * z2, d11 = x2 * x2 + y2 * y2 + z2 * z2, den = d00 * d11 - d01 * d01; if (den < 1e-24) continue;
+    for (let k = 0; k < K; k++) {
+      const s0 = S[a * K + k], s1 = S[b * K + k] - s0, s2 = S[c * K + k] - s0, u = (d11 * s1 - d01 * s2) / den, w = (d00 * s2 - d01 * s1) / den;
+      const gx = x1 * u + x2 * w, gy = y1 * u + y2 * w, gz = z1 * u + z2 * w, gd = s0 - gx * P[a * 3] - gy * P[a * 3 + 1] - gz * P[a * 3 + 2];
+      for (const v of [a, b, c]) { const o = v * W; plane(Q, o, gx, gy, gz, gd, area); const q = o + 11 + k * 4; Q[q] += gx * area; Q[q + 1] += gy * area; Q[q + 2] += gz * area; Q[q + 3] += gd * area; }
+    }
+    for (const v of [a, b, c]) Q[v * W + 10] += area;
+  }
+  // rims (sleeves, hems) and seams keep their line: a wall stands on each of their edges
+  const rim = new Uint8Array(n);
+  for (const e of edges(T).values()) {
+    if (e.c > 1 && !e.seam) continue;
+    const { a, b, t } = e; if (!nrm(T[t], T[t + 1], T[t + 2], N)) continue;
+    const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], l = Math.hypot(x, y, z);
+    let nx = y * N[2] - z * N[1], ny = z * N[0] - x * N[2], nz = x * N[1] - y * N[0]; const q = Math.hypot(nx, ny, nz); if (!q) continue; nx /= q; ny /= q; nz /= q;
+    const d = -(nx * P[a * 3] + ny * P[a * 3 + 1] + nz * P[a * 3 + 2]); for (const v of [a, b]) plane(G, g[v] * 11, nx, ny, nz, d, l * l * (e.c === 1 ? 10 : 1));
+    if (e.c === 1) rim[g[a]] = rim[g[b]] = 1;
+  }
+  const look = (a, b) => {      // what point a's surroundings lose when b stands for a
+    const o = a * W, x = P[b * 3], y = P[b * 3 + 1], z = P[b * 3 + 2]; let e = form(Q, o, x, y, z);
+    for (let k = 0; k < K; k++) { const s = S[b * K + k], q = o + 11 + k * 4; e += s * s * Q[o + 10] - 2 * s * (Q[q] * x + Q[q + 1] * y + Q[q + 2] * z + Q[q + 3]); }
+    return Math.abs(e);
+  };
+
+  const out = [], to = new Int32Array(n), busy = new Uint8Array(n), first = new Int32Array(n + 1), mate = new Map();
+  for (const want of wants) {
+    for (let round = 0; round < 60 && T.length / 3 > want; round++) {
+      const m = T.length / 3;
+      // the triangles round each corner
+      first.fill(0); for (let i = 0; i < T.length; i++) first[g[T[i]] + 1]++; for (let i = 0; i < n; i++) first[i + 1] += first[i];
+      const fan = new Uint32Array(T.length), fill = first.slice(0, n); for (let i = 0; i < T.length; i++) fan[fill[g[T[i]]]++] = Math.floor(i / 3) * 3;
+      const E = edges(T), list = [];
+      // each point of corner A goes to the point of corner B it shares a triangle with, or A can't go to B
+      const pair = (A, B) => {
+        mate.clear();
+        for (let i = first[A]; i < first[A + 1]; i++) { const t = fan[i]; let a = -1, b = -1; for (let k = 0; k < 3; k++) { const v = T[t + k]; if (g[v] === A) a = v; else if (g[v] === B) b = v; } if (!mate.has(a)) mate.set(a, -1); if (b >= 0) { const w = mate.get(a); if (w >= 0 && w !== b) return false; mate.set(a, b); } }
+        for (const b of mate.values()) if (b < 0) return false;
+        return true;
+      };
+      for (const e of E.values()) {
+        const A = g[e.a], B = g[e.b]; let best = Infinity, x = 0, y = 0;
+        for (const [p, q] of [[A, B], [B, A]]) {
+          if (rim[p] && e.c !== 1) continue;
+          if (!pair(p, q)) continue;
+          let c = form(G, p * 11, P[q * 3], P[q * 3 + 1], P[q * 3 + 2]) / (G[p * 11 + 10] || 1), s = 0, w = 0; for (const [a, b] of mate) { s += look(a, b); w += Q[a * W + 10]; } c = Math.abs(c) + s / (w || 1);
+          if (c < best) { best = c; x = p; y = q; }
+        }
+        if (best < Infinity) list.push([best, x, y]);
+      }
+      list.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < n; i++) to[i] = i; busy.fill(0);
+      let gone = 0; const over = m - want, stop = list.length ? list[Math.min(list.length - 1, Math.floor(over / 2))][0] * 1.5 : 0;
+      for (const [c, A, B] of list) {
+        if (gone >= over || c > stop) break;
+        if (busy[A] || busy[B]) continue;
+        // no more than the edge's own triangles may touch both ends (or the surface folds onto itself), and none may turn over
+        const near = new Set(); let share = 0, ok = true, both = 0;
+        for (let i = first[A]; i < first[A + 1]; i++) for (let k = 0; k < 3; k++) near.add(g[T[fan[i] + k]]);
+        const seen = new Set(); for (let i = first[B]; i < first[B + 1]; i++) for (let k = 0; k < 3; k++) { const q = g[T[fan[i] + k]]; if (q !== A && q !== B && near.has(q) && !seen.has(q)) { seen.add(q); both++; } }
+        for (let i = first[A]; i < first[A + 1] && ok; i++) {
+          const t = fan[i], v = [T[t], T[t + 1], T[t + 2]]; if (v.some((q) => g[q] === B)) { share++; continue; }
+          const l = nrm(v[0], v[1], v[2], N), w = v.map((q) => (g[q] === A ? B : q)), l2 = nrm(w[0], w[1], w[2], N2);
+          if (!l2 || (l && N[0] * N2[0] + N[1] * N2[1] + N[2] * N2[2] < 0.3)) ok = false;
+        }
+        if (!ok || both > share || !pair(A, B)) continue;
+        for (const [a, b] of mate) { to[a] = b; for (let k = 0; k < W; k++) Q[b * W + k] += Q[a * W + k]; }
+        for (let k = 0; k < 11; k++) G[B * 11 + k] += G[A * 11 + k];
+        for (const q of near) busy[q] = 1; for (const q of seen) busy[q] = 1; busy[B] = 1;
+        gone += share;
+      }
+      if (!gone) break;
+      const L = []; for (let t = 0; t < T.length; t += 3) { const a = to[T[t]], b = to[T[t + 1]], c = to[T[t + 2]]; if (g[a] !== g[b] && g[b] !== g[c] && g[a] !== g[c]) L.push(a, b, c); }
+      T = Uint32Array.from(L);
+    }
+    out.push(T.slice());
+  }
+  return out;
+}
+
+// one worker for all, gone again when there's nothing left to do
+let worker = null; const waiting = new Map(), known = new WeakMap(); let nr = 0;
+function ask(job, done) {
+  if (!worker) {
+    const url = URL.createObjectURL(new Blob([fewerTriangles.toString() + '\nonmessage = (e) => { const lists = fewerTriangles(e.data.job); postMessage({ id: e.data.id, lists }, lists.map((l) => l.buffer)); };'], { type: 'text/javascript' }));
+    worker = new Worker(url); URL.revokeObjectURL(url);
+    worker.onmessage = (e) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (!waiting.size) { worker.terminate(); worker = null; } f(e.data.lists); };
+    worker.onerror = () => { worker.terminate(); worker = null; waiting.clear(); };      // then the whole models stay
+  }
+  waiting.set(++nr, done); worker.postMessage({ id: nr, job });
+}
+/** The lighter copies of a geometry: [the whole one, the first step, the second ...], once `ready`. shares: how much of the triangles each keeps */
+function liteLists(geo, shares) {
+  let q = known.get(geo); if (q) return q;
+  known.set(geo, (q = [geo])); q.ready = false;
+  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight];
+  if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
+  const [pos, nor, uv, si, sw] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  try {
+    ask({ pos, nor, uv, si, sw, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
+      for (const l of lists) {
+        const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]);
+        g.setIndex(new THREE.BufferAttribute(A.position.count > 65535 ? l : Uint16Array.from(l), 1));
+        g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; q.push(g);
+      }
+      q.ready = true;
+    });
+  } catch (e) { console.warn('lighter models', e); }
+  return q;
+}
+/** Which step to draw `far` away (steps: [[from metres, ...] ...], 0: the whole one), when step `is` is drawn now: it changes back a little nearer than it changed, so it doesn't flicker on the line. */
+function liteLevel(steps, is, far) {
+  let n = 0; while (n < steps.length && far >= steps[n][0] * (n < is ? 0.9 : 1)) n++;
+  return n;
+}
+
+return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get liteLevel() { return liteLevel; } };
+})();
+
 // ===== app/view/creatures.js
 __M["app/view/creatures.js"] = (() => {
 const HOL = __M["app/game/holidays.js"];   // holiday hats and turkeys
@@ -24917,10 +25084,16 @@ const { CreatureSim, leavesFirst, meleeDamage, CREATURE_FALL, T_DISSOLVE, T_BONE
 const { RAT } = __M["app/view/rat-data.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
 const { CREATURE_TYPES, makeModelCreature } = __M["app/view/creature-models.js"];
+const { liteLists, liteLevel } = __M["app/view/lite-models.js"];   // L98
 
 const RAT_SCALE = 0.27;       // old-build units -> metres (about 0.6 m nose to rump, plus tail)
 const MAX_CREATURES = 40;
 const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
+
+// L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
+// the clothes']. The clothes keep more: they lie close on the skin, and it would show through
+const PIRATE = [[1.2, 0.25, 0.55], [4.5, 0.1, 0.35], [12, 0.04, 0.15]];
+const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE };
 
 let ratGeo = null, ratMat = null;
 function decode(p) {
@@ -25887,6 +26060,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
   // ---- G20: the drawing half of update() (CreatureSim.update in app/sim/creature-ai.js calls these)
   _tickFx(dt) {
+    this._lite();
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i];
       p.t += dt; p.vx *= Math.exp(-3 * dt); p.vz *= Math.exp(-3 * dt); p.vy *= Math.exp(-2 * dt);
@@ -25894,6 +26068,19 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       p.m.scale.setScalar(1 + p.t * 5);
       p.m.material.opacity = Math.max(0, 0.85 * (1 - p.t / 0.7));
       if (p.t > 0.7) { this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); this.puffs.splice(i, 1); }
+    }
+  }
+  // L98: the Rat and the pirates are drawn with fewer triangles the farther they are (view/lite-models.js)
+  _lite() {
+    const cam = this.camera; if (!cam) return;
+    const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
+    for (const r of this.list) {
+      const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible) continue;
+      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.npcPart != null ? 2 : 1]))]); }); }
+      const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
+      if (want === L.is) continue;
+      if (!L.of.every(([, q]) => q.ready)) continue;      // not worked out yet: the whole model
+      L.is = want; for (const [mesh, q] of L.of) mesh.geometry = q[want];
     }
   }
   _viewAsleep(r, dt) {
