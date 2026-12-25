@@ -55588,14 +55588,28 @@ function pvpLocked(say, other) {
 function maxLevel() { return Math.max(inv.level, ...Object.entries(inv.data.legends || {}).filter(([key]) => allowedClass(key)).map(([, L]) => levelFor(L?.exp || 0))); }
 const NOTICE_KEY = 'll-notices-v1';
 let notices = {}; try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) || '{}') || {}; } catch (_) { notices = {}; }
+// L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment.
+const NOTE_QUIET = 10, NOTE_FOE = 12;   // seconds since the last blow, given or taken, and metres to the nearest hostile creature (it sees you from 8)
+function quietMoment() {
+  if (!net || !net.on || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
+  if (!reportEl.hidden || menu.open || invUI.open || craftUI.open || wheel.isOpen || build.active || npcs.talking || voyage || askEl || petUi.renaming || sleepState.on || !net.chatInput.hidden || cartRide || ctrl.glide) return false;
+  const p = ctrl.pos;
+  return !creatures.list.some((r) => !r.dead && !r.friend && !r.pet && (r.aggro || (r.def && r.def.flags && r.def.flags.hostile)) && Math.abs(r.y - p.y) < 5 && Math.hypot(r.x - p.x, r.z - p.z) < NOTE_FOE);
+}
+// how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
+let noteQuiet = 0;
+function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
 function levelNotices() {
-  const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
+  if (ONLINE && noteQuiet < 3) return;   // noticeStep asks again every second
+  const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
+  if (ONLINE && lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
       ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
+    if (ONLINE) return;   // the next note waits for a quiet moment of its own
   }
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL);
@@ -60897,7 +60911,8 @@ menu.ctx.net = net;
 net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearHat(v.model, 'santa', { bone: v.headBone || undefined }); } catch (e) { console.warn('holiday hat', e); } } };   // v0.7.405: the others wear the Santa hat too
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
-  for (const n of ['classes' + CLASS_LEVEL, 'pvpSoon' + PROTECT_LEVEL, 'pvpOn' + PROTECT_LEVEL]) notices[n] = 1;   // these tell about the single-player islands
+  notices = {};   // what this browser has seen says nothing about this character (L97)
+  setInterval(noticeStep, 1000);
   net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
   net.ctx.dress = () => {
     const key = state.outfit; if (!outfits.piecesOf(key)) return undefined;   // no class outfit on (yet): the server keeps what it has
@@ -60935,6 +60950,7 @@ if (ONLINE) {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
     if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
     if (first) {
+      notices = { ...d.notices };
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
       if (c.name) localStorage.setItem('ll.playerName', String(c.name));
       if (d.inv && d.inv.legends) { inv.data = d.inv; inv.data.constellation = Array.isArray(inv.data.constellation) ? inv.data.constellation : []; inv.perks = __M["app/data/constellation.js"].constellationBonuses(inv.data.constellation); }
@@ -61008,7 +61024,7 @@ if (ONLINE) {
     if (!was) return;
     if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
     if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(chestPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
-    if (v.level > was.level) { inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
+    if (v.level > was.level) { noteQuiet = 0; inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
   };
   net.ctx.skillUp = (skill, level) => {
     tens(level - 1, level, skill === 'magic' ? 'magic level' : SKILL_NAME[skill] || skill);

@@ -114,6 +114,7 @@ easily (S44). Extra keys for the player's other progress, each the same shape as
 | `pvp` | `ll-pvp-v1` |
 | `wheel` | `ll-wheel-v1` |
 | `seen` | `ll-seen-v1` |
+| `notices` | `ll-notices-v1` (the notes about levels this character has seen, and when) |
 
 Settings that belong to a computer (graphics, sound, voice, key layout, hotkeys) stay in the browser.
 
