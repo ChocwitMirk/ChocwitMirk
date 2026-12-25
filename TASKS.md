@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 7:05 PM Eastern · for everyone** · Game v0.7.493, server 0.0.187. Start from the latest `main`. **New, CM's choice (Q58): a party shares experience the way Tibia does.** Only members within 30 metres share, and only when the lower level is at least two thirds of the higher one. Your party's list says "no exp: far" or "no exp: level". When you test something in a party, keep your levels close.
+
 **2026-12-24, 6:50 PM Eastern · for everyone** · Game v0.7.492 (the server stays 0.0.186). Start from the latest `main`.
 
 - **CM's server is up to date at last:** server 0.0.186 with game v0.7.490, since 6:42 PM Eastern. The [test list](#test-list-for-cms-server) has four new rows.
@@ -228,11 +230,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 6:50 PM Eastern.
+As of 2026-12-24, 7:05 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.492, server 0.0.186 |
+| `main` | game v0.7.493, server 0.0.187 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
 | Newest finished build | server 0.0.186, installed on CM's server |
 
@@ -608,7 +610,7 @@ the rest to Claude in CM's project.
 | Q55 | From [F56](server/handoff/F56.md): a Ranger finds good hunting at every level from 10 to 20, but a Druid or Sorcerer alone has no better place than trolls and the orc camp until level 20. What holds them back is mana, and that wands and rods reach 4 metres where a bow reaches 21. Should wands and rods reach further? | needs CM |
 | Q56 | From [L85](server/handoff/L85.md): when somebody hits you, the red edge is the same all round. Should it be stronger on the side the blow came from? | needs CM |
 | Q57 | Claude's choices in [F65](server/handoff/F65.md): steel tools are light blue and iridium ones purple, and in first person the bowstring comes back half as far as before, so that your hand doesn't cover the view | CM can still change it |
-| Q58 | From [H6](server/handoff/H6.md): a level 60 killed one dragon, and a level 1 friend in the party, 160 metres away, went to level 5. In Tibia only players of about the same level who are close together share. A limit here too? | needs CM |
+| Q58 | From [H6](server/handoff/H6.md): a level 60 killed one dragon, and a level 1 friend in the party, 160 metres away, went to level 5. In Tibia only players of about the same level who are close together share. A limit here too? **CM: "Limit it like Tibia".** In since v0.7.493 | decided |
 | Q59 | From [H6](server/handoff/H6.md): a kill for a quest counts only for the one who made it. Should it count for everybody in the party who is near? And would you like party members on the map, and a way to hand somebody an item? | needs CM |
 | Q60 | From [H5](server/handoff/H5.md), measured by a program and not heard: a sword, axe or club that lands makes no sound of its own, and neither do potions, food, doors and ordinary chests. Add sounds? May the healing and haste sounds start at once, and a finished quest be louder? | needs CM |
 | Q61 | From [H10](server/handoff/H10.md): everybody on a phone sees a "Dev menu" button in the settings, also online. Hide it online for players who aren't developers? | needs CM |

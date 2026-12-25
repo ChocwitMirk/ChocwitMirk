@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.492 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.493 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -721,6 +721,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #party-hud .pm { justify-content: flex-start; gap: 6px; height: 21px; }
 #party-hud .pm b { flex: 0 1 auto; min-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.3; }
 #party-hud .pm small { position: relative; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1.3 var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
+#party-hud .pm .noexp { flex: none; color: #ffe08a; }
 #party-hud .pm .how { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 #party-hud .pm.off { opacity: .65; } #party-hud .pm.off > i { filter: grayscale(1); }
 body.touch #party-hud { top: calc(env(safe-area-inset-top, 0px) + 58px); left: max(14px, env(safe-area-inset-left, 0px)); right: auto; width: 176px; gap: 2px; }
@@ -14858,10 +14859,18 @@ __M["app/net/party.js"] = (() => {
 
 const PARTY_MAX = 6;
 const PARTY_BONUS = 0.2;        // +20% exp for each member past the first
+const PARTY_NEAR = 30;          // metres: who is further off gets no share (Tibia: 30 squares)
 const INVITE_SECS = 60;
 
 /** each member's share of a kill's experience, for a party of n on the same map */
 function partyShare(xp, n) { return n < 2 ? xp : Math.round(xp * (1 + PARTY_BONUS * (n - 1)) / n); }
+/** why two members don't share experience, as in Tibia: 'map', 'far' (more than PARTY_NEAR metres, up and down not counted) or 'level' (the lower
+ *  level is under two thirds of the higher, rounded down, so that levels 1 and 2 share). '' when they do. Each is { level, area, x, z } */
+function partyApart(a, b) {
+  if (a.area !== b.area) return 'map';
+  if (Math.hypot(a.x - b.x, a.z - b.z) > PARTY_NEAR) return 'far';
+  return Math.min(a.level, b.level) < Math.floor(Math.max(a.level, b.level) * 2 / 3) ? 'level' : '';
+}
 
 class PartyNet {
   constructor(net) {
@@ -14962,7 +14971,7 @@ class PartyNet {
   _changed() { if (this.onChange) try { this.onChange(); } catch (e) { console.warn('party', e); } }
 }
 
-return { get PARTY_MAX() { return PARTY_MAX; }, get PARTY_BONUS() { return PARTY_BONUS; }, get INVITE_SECS() { return INVITE_SECS; }, get partyShare() { return partyShare; }, get PartyNet() { return PartyNet; } };
+return { get PARTY_MAX() { return PARTY_MAX; }, get PARTY_BONUS() { return PARTY_BONUS; }, get INVITE_SECS() { return INVITE_SECS; }, get PARTY_NEAR() { return PARTY_NEAR; }, get partyShare() { return partyShare; }, get partyApart() { return partyApart; }, get PartyNet() { return PartyNet; } };
 })();
 
 // ===== app/view/hair.js
@@ -45571,7 +45580,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.492';   // v0.7.492: 44 more things with their own looks, and a tidier phone screen
+const VERSION = '0.7.493';   // v0.7.493: a party shares experience like in Tibia
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -50685,7 +50694,7 @@ const { Fishing, makeRod } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones, scatterSmallStones, smallStoneMesh, SMALL_STONE } = __M["app/view/pebbles.js"];
 const { glowSprite, flicker, makeBeam, makePhoenix } = __M["app/view/loot-fx.js"];   // v0.7.156
-const { partyShare, PARTY_BONUS } = __M["app/net/party.js"];   // v0.7.158
+const { partyShare, partyApart, PARTY_BONUS, PARTY_NEAR } = __M["app/net/party.js"];   // v0.7.158
 const { PHOENIX, currentDrop, dropTime, dropRandom, birdAt, chestAt, phoenixLoot, opened: phoenixOpened } = __M["app/game/phoenix.js"];
 const { MIRN, MIRN_FULL, MIRN_CUT, mirnState, mirnActive, mirnMinutes, mirnTalk, makeMirnRing } = __M["app/game/mirn.js"];
 const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
@@ -58279,9 +58288,17 @@ function partyExpSplit(xp, c) {
 }
 
 // ---- L52: the party on the screen, online: who leads (★), class and health. The server says it once a second at most
-const partyHud = { el: null, key: '', rows: [] };
+const partyHud = { el: null, key: '', rows: [], list: [] };
+/** why a member doesn't share my kills now ('map', 'far', 'level'), or '' */
+function partyWhyNot(id) {
+  if (id === net.myId) return '';
+  const me = partyHud.list.find((q) => q.id === net.myId), q = partyHud.list.find((o) => o.id === id);
+  if (me && q) return q.online ? partyApart(me, q) : 'map';
+  const rp = net.remotes.get(id); return rp && rp.area === areaKey ? '' : 'map';   // peer to peer
+}
+const PARTY_WHY = { map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
 function partyList(leader, list) {
-  const H = partyHud;
+  const H = partyHud; H.list = list;
   if (!H.el) { if (!list.length) return; H.el = document.createElement('div'); H.el.id = 'party-hud'; H.el.setAttribute('aria-label', 'Your party'); document.body.append(H.el); hud.edge(H.el, '--party-end'); }
   H.el.hidden = !list.length;
   const key = JSON.stringify([leader, ...list.map((q) => [q.id, q.name, q.vocation])]);
@@ -58290,15 +58307,17 @@ function partyList(leader, list) {
     H.rows = list.map((q) => {
       const el = document.createElement('div'), bar = document.createElement('i'), name = document.createElement('b'), cls = document.createElement('small'), how = document.createElement('small');
       name.textContent = (q.id === leader ? '★ ' : '') + String(q.name).slice(0, 24); cls.textContent = (CLASS_KIT[q.vocation] || CLASS_KIT.none).cls;       el.append(bar, name, cls, how);
-      return { el, bar, how };
+      return { el, bar, how, cls, was: cls.textContent };
     });
     H.el.replaceChildren(...H.rows.map((q) => q.el));
   }
   list.forEach((q, i) => {
-    const { el, bar, how } = H.rows[i], pct = Math.max(0, Math.min(100, +q.hpPct || 0));
+    const { el, bar, how, cls, was } = H.rows[i], why = partyWhyNot(q.id), pct = Math.max(0, Math.min(100, +q.hpPct || 0));
     el.className = 'vbar hp pm' + (pct < 20 ? ' low' : pct < 50 ? ' mid' : '') + (q.online && q.area === net.area ? '' : ' off');
     bar.style.width = pct + '%';
     const word = !q.online ? 'away' : !pct ? 'fallen' : q.area !== net.area ? 'far off' : '';
+    cls.textContent = why === 'far' ? 'no exp: far' : why === 'level' ? 'no exp: level' : was;   // they get no share of my kills now
+    cls.className = cls.textContent === was ? '' : 'noexp';
     how.textContent = word || pct + '%'; how.className = word ? 'how' : 'how pct';
   });
 }
@@ -58310,16 +58329,16 @@ function partyHtml() {
   const nm = (id) => (id === me ? playerName() + ' (you)' : id === 'h' && !net.remotes.get('h') ? 'Host' : (net.remotes.get(id) || {}).name || (p && p.names && p.names[id]) || 'Someone');
   let h = '<section class="inv-party"><div class="inv-bar"><b>Party</b>';
   if (p) {
-    const here = p.members.filter((id) => id === me || (net.remotes.get(id) && net.remotes.get(id).area === areaKey)).length;
+    const here = p.members.filter((id) => !partyWhyNot(id)).length;
     h += `<em>${p.members.length} · +${Math.round(PARTY_BONUS * 100 * Math.max(0, here - 1))}% exp</em></div><ul class="party-list">`;
     for (const id of p.members) {
-      const away = id !== me && !(net.remotes.get(id) && net.remotes.get(id).area === areaKey);
-      h += `<li>${id === p.leader ? '★ ' : ''}${esc(nm(id))}${away ? ' <small>(another map)</small>' : ''}${P.isLeader() && id !== me ? ` <button data-a="party:kick:${esc(id)}">Remove</button>` : ''}</li>`;
+      const why = partyWhyNot(id);
+      h += `<li>${id === p.leader ? '★ ' : ''}${esc(nm(id))}${why ? ` <small>(${PARTY_WHY[why]})</small>` : ''}${P.isLeader() && id !== me ? ` <button data-a="party:kick:${esc(id)}">Remove</button>` : ''}</li>`;
     }
     h += '</ul>';
     if (P.isLeader()) h += `<button class="inv-quest" data-a="party:ff">Friendly fire: ${p.ff ? 'ON' : 'OFF'}</button>`;
     else h += `<p class="inv-hint">Friendly fire is ${p.ff ? 'ON' : 'OFF'} (the leader decides).</p>`;
-    h += '<p class="inv-hint">Kills shared with party members on this map: +20% exp for each extra member, split evenly.</p>';
+    h += `<p class="inv-hint">Kills are shared with party members within ${PARTY_NEAR} metres whose level is close to yours (at least two thirds of the higher one): +20% exp for each extra member, split evenly.</p>`;
   } else h += '<em>none</em></div>';
   if (P.invited && P.invited.until > Date.now()) h += `<p class="inv-hint">${esc(P.invited.name)} invited you.</p><button class="inv-quest" data-a="party:accept">Join ${esc(P.invited.name)}'s party</button><button class="inv-quest" data-a="party:decline">No thanks</button>`;
   if (!p || P.isLeader()) {
