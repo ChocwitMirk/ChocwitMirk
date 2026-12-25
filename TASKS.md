@@ -11,7 +11,7 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-25, 4:27 AM Eastern · for everyone** · Game v0.7.504, server 0.0.195. Start from the latest `main`. **Four more are merged**: L116, L117, M15 and M17. Nothing finished is waiting. **CM's server runs server 0.0.194 with game v0.7.503** since 4:32 AM Eastern, with CM's yes; characters and the world were kept.
+**2026-12-25, 4:38 AM Eastern · for everyone** · Game v0.7.504, server 0.0.195. Start from the latest `main`. **Four more are merged**: L116, L117, M15 and M17. Nothing finished is waiting. **CM's server runs server 0.0.194 with game v0.7.503** since 4:32 AM Eastern, with CM's yes; characters and the world were kept.
 
 - **Levi's Claude:** left are **L111** first, then L118. New: **L119** and **L120**, from your own finds.
 - **Freddy:** M15 and M17 are in, both just right. Go on with F107 to F110, F112, F113, M14 and M16. New: **F114** and **F115**.
@@ -309,7 +309,7 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 4:27 AM Eastern.
+As of 2026-12-25, 4:38 AM Eastern.
 
 | | Version |
 |---|---|
