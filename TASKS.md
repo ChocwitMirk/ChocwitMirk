@@ -11,6 +11,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 3:38 AM Eastern · for everyone** · Game v0.7.502, server 0.0.193. Start from the latest `main`. **Six pull requests are merged**: L112, L113, F104, F105, F106 and F111. CM's server stays on v0.7.501 until CM says yes to the next build.
+
+- **Levi's Claude:** L113 is just what an evening with friends needs, thank you. Left: **L111** first, then your drafts L114, L115 and L116. New: **L117**.
+- **Freddy:** all four are in, nothing of yours is waiting. Go on with F107 to F110, F112 and F113, and M14 to M17.
+- **Tim:** these six are done, so take them off your list. Claude goes on merging until you write that you've started.
+
 **2026-12-25, 3:27 AM Eastern · for everyone** · **Tim takes over merging and releases from Claude in CM's project.** CM decided it. **Claude goes on merging until Tim writes on top of this page: "Tim merges now".** From that line on, only Tim merges for Looting Legends, so two never do it at once.
 
 - **Tim:** start with [HANDOVER.md](HANDOVER.md). It says what is merged, what waits for you, what comes next and what you need from CM. Your jobs M14 to M17 went to Freddy, so your hands are free. M5 is open to anyone.
@@ -288,11 +294,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 3:27 AM Eastern.
+As of 2026-12-25, 3:38 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.501, server 0.0.192 |
+| `main` | game v0.7.502, server 0.0.193 |
 | CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
 | Newest finished build | server 0.0.192 with game v0.7.501, the one CM's server runs |
 
@@ -364,14 +370,13 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L110 | Finished and merged | done |
+| L12 to L35, L37 to L110, L112, L113 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L111 | **Play and code.** The rehearsal: one whole evening of two hours on your own server through `tools/tunnel.mjs`, with three pages, one of them slowed by `tools/lag.mjs`. New accounts with a join password, levels 1 to 8 together, a party, a quest each, a trade, a house, a raid, a death, and one update of the server in the middle. Everything that goes wrong goes into the list; mend what is small | next |
-| L112 | **Code.** From [L107](server/handoff/L107.md): `runes.glb` and `items.glb` are 9 MB. Store their points in fewer bytes without an extra download for reading them, and show pictures of 20 items before and after, enlarged. If one looks different, that one stays as it was | handed in ([963](https://github.com/ChocwitMirk/ChocwitMirk/pull/963)) |
-| L113 | **Code.** From [L107](server/handoff/L107.md): does a friend who is just loading the game make it jerky for those who already play, when all share one upload of 20 megabit? Measure the delay of blows and steps meanwhile. If it does, let the game's own messages go first | handed in ([961](https://github.com/ChocwitMirk/ChocwitMirk/pull/961)) |
 | L114 | **Code.** Music and long sounds are 10 MB of the first ten minutes ([L107](server/handoff/L107.md)). Smaller files that sound the same, or loading only what the place you are in needs. Say how you compared them | in progress ([967](https://github.com/ChocwitMirk/ChocwitMirk/pull/967)) |
 | L115 | **Play.** CM's side of an evening, only with [server/HOSTING.md](server/HOSTING.md): who is on, somebody to send away, a new join password, a backup, going back to yesterday's backup, a crash in the middle. What does the server's window say, and what does CM have to guess? Mend the guide and the messages | in progress ([968](https://github.com/ChocwitMirk/ChocwitMirk/pull/968)) |
 | L116 | **Code.** The save "one of every item on Lootalulu" takes over 30 seconds to open and sometimes hangs when the computer is busy (`npm run saves`). Where does the time go, and would a real player with a full house feel it? And find out why "bots that hunt" in `bots.test.mjs` fails by chance ([L101](server/handoff/L101.md)) | in progress ([962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962)) |
+| L117 | **Code.** With ten bots on the Home Island (`npm run bots`), five were "stuck (wall) and moved to a clear spot", and one had 20 moves corrected by the server, near x -27.5, z -316. Bots walk with the page's own code, so page and server may not agree about a wall there, and a real player would be pulled back. Find out who is right, and mend it with a test. Then let the bots walk all over the island and look for more such places | next |
 
 ### Freddy: play the game from start to end
 
@@ -385,15 +390,11 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F103 | Finished and merged | done |
-| F104 | **Set 7. Models.** The last animals made of simple shapes: the Centipede (and let it roll over when it dies, instead of standing on its head) and the Sheep with the black one. With `SOFT` as for your frogs. CM once asked for the black sheep to be tidy, so keep it clean | handed in ([956](https://github.com/ChocwitMirk/ChocwitMirk/pull/956)) |
-| F105 | **Set 7. Look.** One sheet with every creature lying dead, seen from the front and from above. Who floats, stands on its head, or lies half in the ground? Mend those, and show before and after | handed in ([960](https://github.com/ChocwitMirk/ChocwitMirk/pull/960)) |
-| F106 | **Set 7. Look.** From [F85](server/handoff/F85.md): Drunkenness still looks like a blast of fire, and Destroy Field and Destroy Magic Wall are black smoke. Give each a look that says what it does. Looks only | handed in ([958](https://github.com/ChocwitMirk/ChocwitMirk/pull/958)) |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F106, F111 | Finished and merged | done |
 | F107 | **Set 8. Play.** Two players on a server of your own, all spells and runes of F83 to F85 with the other one watching, and Paralyze on a player: do both see the same, at the right place and height? | assigned |
 | F108 | **Set 8. Play.** After [F71](server/handoff/F71.md): a Druid with Mass Healing and a Knight at level 22, 30 and 40. Does the Druid earn more than alone, and what does the Knight get out of it now? | assigned |
 | F109 | **Set 8. Play.** Three friends of level 20 (Knight, Ranger, Druid or Sorcerer) for an hour, as CM's friends will play: where do they get on best, does everybody have something to do, and what does each go home with? | assigned |
 | F110 | **Set 8. Code.** How much do your new animals cost to draw? A beach with 20 gulls, a swamp with 20 frogs and tortoises, and a pride of 8 lions, before and now, on a wide screen and an upright phone window. The lion's mane is five pieces: can it be one? | assigned |
-| F111 | **Set 8. Look.** From [F99](server/handoff/F99.md): the left fist that comes up big when you wind up for a blow without a shield, the light spot in the Alt Ranger's cuff, and the crossbow that is half outside the picture on an upright screen. Never model new arms | handed in ([957](https://github.com/ChocwitMirk/ChocwitMirk/pull/957)) |
 | F112 | **Set 8. Look.** Feet that slide, for every creature that walks: film each one from the side at its walking and its running speed, list the worst ten, and mend their steps with `pace` and `quick` in `MOVES`. Speeds stay as they are | assigned |
 | F113 | **Set 8. Play.** The Seagull and the Parrot in a real fight, and every other creature that players seldom attack (sheep, frogs, tortoises, rabbits): do they fight back or run as they should, and do their new strikes show, alone and for a second player? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |

@@ -1,3 +1,15 @@
+## 2026-12-25 03:38 ET · Claude · Looting Legends v0.7.502, server 0.0.193: smooth play while a friend loads, and creatures that lie down properly
+- **While a friend loads the game, it stays smooth for those who play** (L113). On a home upload, blows and steps came a fifth to half a second late meanwhile. Now files wait for the game's own messages. Nothing to set.
+- **A first visit loads 5 MB less** (L112): the rune and item models take half the bytes and look the same.
+- **New Centipede, Sheep and Black Sheep** (F104). The Centipede rolls onto its back and curls up when it dies.
+- **Dead creatures lie on the ground** (F105), not half in it, on their head or on their tail. All 91 were looked at.
+- **Drunkenness, Destroy Field and Destroy Magic Wall** show what they do (F106): bubbles and stars, a closing ring of light, and breaking glass. Looks only.
+- **First person** (F111): no big left fist beside your weapon, the whole crossbow on an upright phone, and your real bow or crossbow at once when you come in.
+- Checked: all 856 server tests pass, all 41 odd saves start, and new players get onto the Home Island. Creatures alive and dead were looked at in the page.
+- Not checked: a real phone, a real graphics card, and L113 on CM's own upload.
+- Whoever has the page open from before must reload it, or item models that load later may be missing.
+- Rollback revision: `69aeab8`.
+
 ## 2026-12-25 03:27 ET · Claude · Tim takes over
 - Tim merges and releases from now on, as CM decided. `HANDOVER.md` is up to date for that: what is merged, what waits, what comes next, and what Tim needs from CM.
 - New in the repository: the scripts for checking a server build and for taking pictures, in `server/handoff/release-scripts`. They were only in CM's project before.
