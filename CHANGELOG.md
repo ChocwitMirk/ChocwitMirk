@@ -1,3 +1,12 @@
+## 2026-12-24 23:55 ET · Claude · GCA V1 v1.0.136: better gunshots
+3: "please look at motorcycle metalhead apocolypse for good gunshot sounds"
+- The pistol, Desert Eagle, AK, M4, SMG, rifle, sniper, shotgun and auto shotgun have new shots, mixed from Motorcycle Metalhead Apocalypse's recordings. GCA's old clips were cut short, so the bang died almost at once.
+- As in Metalhead, a deep, slowed rifle shot sits under the blast (every gun but the SMG). The AK, SMG, sniper and auto shotgun keep some of their old crack on top.
+- Cops, gangs, soldiers, bots and other players use the same files, so they change too. The rocket launcher and reload sounds are as before.
+- Files: games/gca-v1/index.html, games/gca-v1/assets/gca-audio/gun_*.mp3 (20 files) and its credits, tools/gca-gunshots/bake.py, CHANGELOG.md
+- Tested headless in Chrome: every gun loads and plays its new shots, automatic fire drops none, and the mix never clips. Not tested: by ear, on a phone, or online.
+- Rollback revision: `e3ed3466`
+
 ## 2026-12-24 23:47 ET · Claude · Looting Legends: build steps in HANDOVER.md corrected
 - Zip the server folder before starting it, so that no `data` or `server.ini` gets into the zip. The right folder, and what a build behind a proxy needs.
 - Documents only.
