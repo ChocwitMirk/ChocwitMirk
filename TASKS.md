@@ -471,6 +471,26 @@ the rest to Claude in CM's project.
   - What I expected: one sentence before Yes and No, as she has for a human's things
   - Class, level and place: Knight, level 10, Home Island, online (v0.7.489)
   - Browser and device: as above
+- **Feels: gold fills the whole bag, and then you can't pick up food** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: hunted rotworms from level 17 to 20 without going to town, with the first bag (16 places)
+  - What happened: a place holds 100 coins, so 1,500 gold took 15 of the 16 places. After that every loot said "Your backpack is full. Drop something, or take it to your chest." No food fitted, so my Knight rested for 56 of 151 minutes
+  - What I expected: when it is coins that fill the bag, a word that a banker changes 100 gold into 1 platinum coin, or keeps it for you
+  - Class, level and place: Knight, level 17 to 20, rotworm cave on Kyra, single player (v0.7.493)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Feels: the Oracle says to use your chest before you have one** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: chose Knight at level 8, straight from the Hunting Island
+  - What happened: she says that what I carry and wear stays behind, "so put what you want to keep in your chest first". I had not built a chest and nothing said that I could
+  - What I expected: a line on how to get one, such as "build a chest first" when there is none
+  - Class, level and place: human, level 8, Home Island, single player (v0.7.489)
+  - Browser and device: Chromium on Linux, no graphics card
+
+- **Small: "Your crops are being watered" without any crops** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: stood on Kyra when it began to rain. I had never planted anything, and can't go back to the Home Island
+  - What happened: "It starts to rain. Your crops are being watered."
+  - What I expected: only "It starts to rain." when nothing of mine grows here
+  - Class, level and place: Knight, level 15, Kyra, single player (v0.7.489)
+  - Browser and device: Chromium on Linux, no graphics card
 
 - **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
