@@ -47382,9 +47382,24 @@ class Build {
     const spots = this.sockets(k, aim).map((s) => { const [x, y, z] = s.by || [s.x, s.cy ?? s.y, s.z]; return { s, d: Math.hypot(x - aim.x, y - aim.y, z - aim.z) }; }).filter((o) => o.d < 2.6).sort((a, b) => a.d - b.d);
     const best = (spots.find((o) => !this.slotTaken({ kind: k, x: o.s.x, y: o.s.y, z: o.s.z, a: o.s.a })) || spots[0] || {}).s;   // the nearest free one
     if (best) return { kind: k, x: best.x, y: best.y, z: best.z, a: normA(best.a), snapped: true };
+    if (k === 'door') { const q = this.lookThrough(aim); if (q) return { kind: k, x: q.x, y: q.y, z: q.z, a: normA(q.a + (this.rot % 2) * Math.PI), snapped: true }; }
     if (FOUND.has(k)) { const [y, ok] = this.foundationY(aim.x, aim.z, free, k); return { kind: k, x: aim.x, y, z: aim.z, a: free, snapped: false, groundOk: ok }; }
     if (k === 'pillar' || FENCES.has(k) || SLEEP_KINDS.has(k) || k === 'stairs') return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, onGround: true };
     return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, needSnap: true };
+  }
+  /** M26: the nearest doorframe you look through at `aim`: the dot goes through the opening and lands on the ground far behind it, and the door
+   *  wouldn't go in. One without a door comes first */
+  lookThrough(aim) {
+    if (!this.camera) return null;
+    const o = this.camera.getWorldPosition(new THREE.Vector3()), found = [];
+    for (const q of this.pieces) {
+      if (q.kind !== 'doorframe') continue;
+      const [nx, nz] = rot(0, 1, q.a), [tx, tz] = rot(1, 0, q.a), A = (o.x - q.x) * nx + (o.z - q.z) * nz, B = (aim.x - q.x) * nx + (aim.z - q.z) * nz;
+      if (A * B >= 0) continue;     // both on one side of it
+      const t = A / (A - B), x = o.x + (aim.x - o.x) * t, y = o.y + (aim.y - o.y) * t, z = o.z + (aim.z - o.z) * t;
+      if (Math.abs((x - q.x) * tx + (z - q.z) * tz) < CELL / 2 && y > q.y - 0.1 && y < q.y + WALL_H) found.push({ q, t: t + (this.at('door', q.x, q.y, q.z) ? 1 : 0) });
+    }
+    return found.length ? found.sort((a, b) => a.t - b.t)[0].q : null;
   }
   /** the floor of a building under (x, z), no higher than y: a foundation or a ceiling, or null */
   floorUnder(x, z, y) {
