@@ -174,6 +174,13 @@ test('closing the game while it says "You died": you hear what happened when you
   await a.enter();
   await new Promise((r) => setTimeout(r, 200));
   assert.ok(!a.of('sys').some((m) => /Just before you left/.test(m.text)), 'once');
+  // L92: a phone slept through it, and the connection went long after the death screen would have been over
+  for (const [moved, tells] of [[false, true], [true, false]]) {
+    a.session.motion.first = false; die(ctx, a.session, 'an orc'); a.session.fell.until = Date.now() - 1;
+    if (moved) a.session.wakes = false;   // the page showed it, and they walked on
+    a.ws.close(); await until('gone', () => !ctx.players.size); await a.enter(); await new Promise((r) => setTimeout(r, 200));
+    assert.equal(a.of('sys').some((m) => /^While you were away you were killed by an orc\./.test(m.text)), tells);
+  }
   // the words themselves
   const say = (by, lost, player) => fellWords(ctx, { by, player, lost });
   assert.equal(say('Dragon', { exp: 0, items: [], protectedLevel: true }), 'Just before you left you were killed by a dragon. You lost nothing.');
