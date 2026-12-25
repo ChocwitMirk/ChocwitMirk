@@ -1,4 +1,4 @@
-## 2026-12-25 11:32 ET · Claude · GCA V1 v1.0.148: shots you can feel
+## 2026-12-25 18:55 ET · Claude · GCA V1 v1.0.148: shots you can feel
 3: "gameplay shooting and getting shot needs to feel a little more like fornite as far as the feedback you get when shooting someone or getting shot by someone"
 - **Your shots:** a damage number on whoever you hit, counting up while you keep hitting: blue on a shield, white on health, yellow for the head. Hit, shield and headshot each have their own sound and hit marker. A shield that breaks bursts into blue glass with a crack and a broken-shield badge, and a kill has its own knock and chime. In Free Roam too, where third person only marked kills.
 - **Getting shot:** an arc round the crosshair points at who shot you and turns with the view (blue while the shield holds, red when it's your health), the screen edge flashes blue or red, the thump comes from that side, the view tilts, and your shield bar flashes and shatters. Bullets that just miss crack past your ear. A heartbeat and a red edge under 30% health in a match.
@@ -7,7 +7,52 @@
 - **Bots aim better.** To kill someone who keeps strafing 10 to 35 m away, a Normal bot now needs about 12 to 17 s (before: not within 30 s), Hard about 8 to 10 s, Legendary 4 to 11 s, Easy still close to 30 s. Their first shots go wide, then they find you; several bots on you each aim a little worse; misses fly past into the wall behind.
 - Fixed: a hit that didn't count (Headshots only) still showed a hit marker.
 - Checked headless: rifle, sniper, shotgun and rocket on bots, a person in town, hits from left, right and behind in first and third person, bot fights in Team Deathmatch and Battle Royale. Not tested: how it sounds by ear, a real controller, a phone, a real online match, play by hand.
-- Rollback revision: `8c71518b0cbcfee70460f3a4243f6e83277ecf1a`
+- Rollback revision: `6ad4fd9729bf7b838b01448acee2a51b0791fe90`
+
+## 2026-12-25 18:34 ET · Claude · Looting Legends v0.7.508: a place gets ready quickly in a covered window too
+- "Getting Home Island ready" could take a minute or more in a window that is partly covered, because the page took the rare pictures for a slow graphics card. Now it tells the two apart. Without a graphics card, the first picture came after 15 seconds instead of more than 100 at one picture a second, and after 10 instead of 24 at full speed. The longest standstill stayed the same, 2 to 3 seconds.
+- **CM's server** moved from 0.0.194 to 0.0.199 with game v0.7.507 at 6:32 PM ET, with CM's yes. Nobody was playing, there is a backup, and accounts, characters and the world were the same afterwards.
+- Checked: 939 of 940 server tests passed in the full run. The one that failed cuts the line right after an answer (`lost-line.test.mjs`, "put it away"). It passed four times out of four when it ran again, and 225 more cuts of that kind lost nothing. This version changes nothing it covers. Why it can fail is job L134. All 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real graphics card, a real slow computer, and a real click in the server's window. Each time was measured once.
+- Rollback revision: `03e9ee1`.
+
+## 2026-12-25 17:37 ET · Claude · Looting Legends server 0.0.199: a click in the server's window no longer freezes it
+- On Windows, a click in the server's window marked text, and Windows then stopped the server until somebody pressed Esc. CM's server stood still for six hours like that, and nobody could play. The server now turns that off for its own window at the start. Commands are typed as before, and the window gets its old way back when the server ends.
+- `server/HOSTING.md` says how to recognise a stopped window and what to do.
+- The game's page is the same (v0.7.507).
+- Checked: all 939 server tests pass. The finished Windows program ran under Wine, a stand-in for Windows: the setting was off while it ran and back afterwards, and typed commands worked.
+- Not checked: a real click on a real Windows computer.
+- Rollback revision: `c041490`.
+
+## 2026-12-25 14:55 ET · Claude · Looting Legends v0.7.507, server 0.0.198: a quicker first minute, furry rats, and birds you can hit
+- **A slow computer no longer stands still after entering.** A new place is made ready a little at a time, and says how far it is. The longest standstill went from 14 to 24 seconds down to 5 to 7. The server waits longer for a page that has just entered, as long as its browser answers (L129).
+- **When the server's own line breaks,** nothing hurts the friends from outside until they are back, and their party waits 15 minutes. The server's window says what happened. This is a new rule, and CM said yes to it (L127, Q90).
+- **The character file is a third of the size**, 1.5 MB instead of 4.8, and looks the same (L125). Over `https://` the page itself goes out a fifth smaller (L126).
+- **The Rat and the Cave Rat** have fur, ears, eyes, teeth and paws (F126). **The Goblin, the Earth Elemental and the Quara Hydromancer** have a walk of their own (F124).
+- **Standing still:** Goblins, Skeletons and spiders breathe, chickens peck, sheep graze, tortoises look about (F125). Rabbits, rats and spiders lie along a slope (F127).
+- **Riding:** when a friend dies in the saddle, the horse stays by the body (F123), they fall beside any mount, and in first person your view falls with you (F128).
+- **What hovers is hit where you see it.** In first person no arrow ever hit a Seagull. A body beside a fence lies on the ground (M23).
+- **Building:** a door goes in the doorway you look through (M26). A staircase over an edge says so, and so does a wall that blocks stairs (M22).
+- "Only dust" and its like are said once in ten minutes, and tools explain themselves twice (M24).
+- **The World Editor** shows rocks, town houses and bushes as the game does, and no longer stops drawing at a blueberry bush. Saved maps are the same files (F129).
+- Checked: all 937 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, Safari and Firefox, and the World Editor by hand.
+- Rollback revision: `0a3d2c0`.
+
+## 2026-12-25 11:50 ET · Claude · Looting Legends v0.7.506, server 0.0.197: moving to a new address, bears that stand, and shots past boulders
+- **A server that moves shows its friends the way:** with `moved_to` in `server.ini`, the old address shows the new one, and a button takes settings, keys and the uncovered map along. Without that line nothing changes (L121).
+- **Eight friends who come at once play sooner:** the first after 34 seconds instead of 60 on a 10 megabit line, the last after 70 instead of 80 (L123).
+- **Shots go past a boulder, a leaning tree or an ore vein when you see past it.** Walking is as before (L124).
+- **Bears stand on all fours and breathe** (F116), **the Orc has a walk of its own** (F117), and **rabbits, rats, small spiders, the Bug and the Quara Pincher leap when they run** (F118). Speeds are the same.
+- **Riding:** your arms cast in the saddle, numbers and spells are where you sit, you slide off when you die, and "Get off" is beside you (F121).
+- **Water:** pools end at the rock, falls begin where their river ends, and mist thins out toward the ground (F119). The World Editor shows the same water, and saves the same maps (F120).
+- **Building:** a staircase nobody could step on says so while you aim (M18), and on a phone "Hold to demolish" only comes while you build (M19).
+- "Friendly fire is off" and "Your backpack is full" come once in ten minutes (M20). In an upright window you see the arrow while you draw (F122).
+- **A frightened animal finds its way out of a corner** (M21). With that, a bow brings home more than before and an axe less.
+- Tried: updating a full world from 0.0.194 to 0.0.196 and going back, with and without the backup (L122).
+- Checked: all 912 server tests pass, all 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real phone, a real graphics card, and the World Editor by hand.
+- Rollback revision: `8c71518`.
 
 ## 2026-12-25 08:57 ET · Claude · Looting Legends v0.7.505, server 0.0.196: riding, waterfalls, steps that fit, and friends who drop out
 - **Riding:** you sit on the animal's back with a leg on each side, move with it, and hop on and off. Asked for by Freddy.

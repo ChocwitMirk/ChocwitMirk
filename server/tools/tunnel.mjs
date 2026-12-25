@@ -16,20 +16,23 @@ import { parseArgs } from 'node:util';
 
 const ofItsOwn = /^(connection|keep-alive|proxy-.*|te|trailer|transfer-encoding|upgrade)$/i;   // headers of one line, not of the message
 const NOBODY = '<html><body><h1>502 Bad Gateway</h1></body></html>';
+const NOT_NOW = `HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: ${NOBODY.length}\r\n\r\n${NOBODY}`;
 
 /** starts it. host: rewrites the Host header, as some proxies do. who(req): the visitor's address, usually where the line comes from.
- *  Returns { port, url, cut(): every open line breaks, quiet(on): the lines of the game stay open but carry nothing, stop() } */
+ *  Returns { port, url, cut(): every open line breaks, quiet(on): the lines of the game stay open but carry nothing,
+ *  shut(on): nobody new gets through either, as when the tunnel has lost its server (502 for everything), stop() } */
 export async function startTunnel({ to, port = 0, tls = null, host = null, who = (req) => req.socket.remoteAddress.replace(/^::ffff:/, '') }) {
   const { hostname, port: there } = new URL(to), agent = new http.Agent({ keepAlive: true, maxFreeSockets: 100, timeout: 0 }), lines = new Set();
   // node's own agent closes a free line a little before the server said it would. The real ones don't listen to that
   agent.keepSocketAlive = (socket) => { socket.setKeepAlive(true); socket.unref(); return true; };
-  let quiet = false;
+  let quiet = false, closed = false;
   const told = (req) => {
     const seen = req.headers['x-forwarded-for'], h = { ...req.headers, 'x-forwarded-for': `${seen ? `${seen}, ` : ''}${who(req)}`, 'x-forwarded-proto': tls ? 'https' : 'http', 'x-forwarded-host': req.headers.host };
     if (host) h.host = host;
     return h;
   };
   const server = (tls ? https : http).createServer(tls ?? {}, (req, res) => {
+    if (closed) { req.resume(); res.writeHead(502, { 'Content-Type': 'text/html' }).end(NOBODY); return; }
     const headers = Object.fromEntries(Object.entries(told(req)).filter(([k]) => !ofItsOwn.test(k)));
     const ask = http.request({ hostname, port: there, method: req.method, path: req.url, headers, agent }, (r) => {
       const out = Object.fromEntries(Object.entries(r.headers).filter(([k]) => !ofItsOwn.test(k)));
@@ -42,10 +45,11 @@ export async function startTunnel({ to, port = 0, tls = null, host = null, who =
     req.pipe(ask);
   });
   server.on('upgrade', (req, a, head) => {
+    if (closed) { a.on('error', () => {}); a.end(NOT_NOW); return; }
     const b = net.connect({ host: hostname, port: Number(there), noDelay: true }), line = { a, b };
     let up = false;
     lines.add(line);
-    const gone = () => { if (!up && a.writable) a.write(`HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: ${NOBODY.length}\r\n\r\n${NOBODY}`); lines.delete(line); a.end(); b.destroy(); };
+    const gone = () => { if (!up && a.writable) a.write(NOT_NOW); lines.delete(line); a.end(); b.destroy(); };
     for (const s of [a, b]) { s.on('error', gone); s.on('close', gone); }
     b.on('connect', () => {
       b.write(`${req.method} ${req.url} HTTP/1.1\r\n${Object.entries(told(req)).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`); if (head.length) b.write(head);
@@ -59,6 +63,7 @@ export async function startTunnel({ to, port = 0, tls = null, host = null, who =
     port: mine, url: `${tls ? 'https' : 'http'}://localhost:${mine}`,
     cut() { for (const { a, b } of lines) { a.destroy(); b.destroy(); } },
     quiet(on) { quiet = on; },
+    shut(on) { closed = on; },
     stop() { this.cut(); agent.destroy(); server.closeAllConnections(); return new Promise((r) => server.close(r)); },
   };
 }

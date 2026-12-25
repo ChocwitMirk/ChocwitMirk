@@ -3,6 +3,29 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.199 (2026-12-25)
+
+- Windows: a click in the server's window no longer marks text there, which stopped the whole server until Esc was pressed (`src/window.mjs`). When Windows refuses, the window says what to do.
+- With game v0.7.507.
+
+## 0.0.198 (2026-12-25)
+
+- In the first 2 minutes after entering, a page may be silent for 90 seconds instead of 30, as long as its browser answers the server's pings (L129).
+- When nobody from outside is heard any more, nothing hurts them until they are, and after 14 seconds they leave the world, so they get back in at the first try. A party whose members are all away waits 15 minutes. The window tells the host (`src/outage.mjs`, L127).
+- The page goes out packed with Brotli to browsers that read it, which they say only over `https://`. It is packed once, in the background (L126).
+- `sys` has a new kind, `quiet`: a try that found nothing, said again within ten minutes. Only the page reads it (M24).
+- `tools/small-character.mjs` makes the character's file small and turns it back (L125).
+- With game v0.7.507.
+
+## 0.0.197 (2026-12-25)
+
+- `moved_to` in `server.ini`: whoever still opens an old address is shown the new one. `/api/info` says it as `movedTo` (L121).
+- When many load at once, the page goes first, then what you need to walk, then the rest, one friend after the other (L123).
+- Shots, bites and blasts go by the shape of boulders, trees and ore veins, with the page's own code (L124).
+- "Friendly fire is off" and "Your backpack is full" are sent once in ten minutes (M20). A frightened animal finds its way out of a corner (M21).
+- HOSTING.md: moving to a new address, and going back to the old version after an update (L121, L122).
+- With game v0.7.506.
+
 ## 0.0.196 (2026-12-25)
 
 - Whoever loses the line is said to have "lost the connection". `refuse` with `in_use` tells whether somebody really plays there (L118).

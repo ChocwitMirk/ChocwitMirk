@@ -10,6 +10,7 @@ import { createHttp } from './http.mjs';
 import { createLog } from './log.mjs';
 import { present } from './players.mjs';
 import { startTick } from './tick.mjs';
+import { keepRunning } from './window.mjs';
 import { createWs } from './ws.mjs';
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
@@ -127,6 +128,7 @@ export async function run({ home = ROOT, hold = async () => {} } = {}) {
     const server = await startServer({ config, log, onStopped: () => { if (!crashed) fs.rmSync(running, { force: true }); } });
     fs.writeFileSync(running, 'The server is running, or was cut off before it could stop.\n');
     server.ctx.hold = hold;
+    if (keepRunning() === false) log.warn('A click in this window can stop the server until you press Esc: Windows calls it QuickEdit. Turn it off under Properties, by a right click on the title.');
 
     const leave = async (why, code) => {
       if (leaving) { if (why === 'Ctrl+C') { log.warn('Stopping without waiting'); process.exit(1); } return; }

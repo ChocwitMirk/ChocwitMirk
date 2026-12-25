@@ -268,7 +268,7 @@ const SERVER = {
   pinv: { from: id, name: str(1, 40) },
   pin: { from: id, name: str(1, 40), x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
-  sys: { text: line, kind: oneOf('info', 'warn', 'loot', 'note'), re: opt(word), gold: opt(int(0, 1e9)) },
+  sys: { text: line, kind: oneOf('info', 'warn', 'loot', 'note', 'quiet'), re: opt(word), gold: opt(int(0, 1e9)) },
   emote: { from: id, id: word },
   fx: { from: id, ...CLIENT.fx },
 };

@@ -27,10 +27,13 @@ import { buffOf } from './spells.mjs';
 
 const FAR = 60;                    // metres: nothing in the game reaches further
 const WARN_S = 3;                  // seconds between two times of hearing why not
+const PARTY_WARN_MS = 600000;     // milliseconds between two times of hearing that friendly fire is off (M20)
+const FRIENDLY = 'Friendly fire is off in your party. The leader can type /party ff on.';
 const PVP_AREA = 'rookgaard';      // the only area where the game lets strangers fight (pvpLocked in its main script)
 
 const states = new WeakMap();      // ctx -> { P: PvP, dying: [{ victim, killer }], second }
 const warned = new WeakMap();      // session -> when (s)
+const friendlyTold = new WeakMap(); // session -> when they last heard FRIENDLY (ms)
 const idOf = (session) => session.character.id;
 const zones = (ctx) => ctx.game['app/game/zones.js'];
 const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
@@ -44,7 +47,7 @@ export function spared(ctx, a, b) {
   if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
   if (gettingUp(b)) return `${b.character.name} is only just getting up again.`;
   if (ctx.party?.same(idOf(a), idOf(b))) {
-    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party. The leader can type /party ff on.';
+    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return FRIENDLY;
     return zones(ctx).inSafeZone(a.area, a.pos.x, a.pos.z) || zones(ctx).inSafeZone(b.area, b.pos.x, b.pos.z) ? "You can't fight in a protection zone." : null;
   }
   if (a.area !== PVP_AREA) return 'This is a no-PvP area: nobody can attack another player here.';
@@ -86,6 +89,10 @@ function foe(ctx, session, id, shot = 0, more = 0) {
   if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
   const why = spared(ctx, session, other) ?? (unseen(ctx, session, other, shot, more) ? 'Something is in the way. Move until nothing is between you.' : null);
   if (!why) return paced(ctx, session) ? (unsafe(session), standIn(other)) : null;
+  if (why === FRIENDLY) {   // shots and spells touch friends all the time in a party: this would push the chat away
+    if (Date.now() - (friendlyTold.get(session) ?? -Infinity) >= PARTY_WARN_MS) { friendlyTold.set(session, Date.now()); tell(session, why, 'warn'); }
+    return null;
+  }
   const now = ctx.tick.now / 1000;
   if (typeof shot === 'function' || now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
   return null;
