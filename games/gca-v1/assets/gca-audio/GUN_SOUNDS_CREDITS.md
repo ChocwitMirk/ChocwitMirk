@@ -8,7 +8,7 @@ not opened (unverified). Processing: trimmed to one shot / one event at its star
 
 | Clip(s) | Source file (folder) | Source page (derived) |
 |---|---|---|
-| gun_pistol, gun_magnum, gun_smg, gun_rifle (AK), gun_carbine (M4), gun_huntrifle, gun_sniper, gun_shotgun, gun_autoshotgun | v1.0.129: see "Gunshots" below | |
+| gun_pistol, gun_magnum, gun_smg, gun_rifle (AK), gun_carbine (M4), gun_huntrifle, gun_sniper, gun_shotgun, gun_autoshotgun | v1.0.136: see "Gunshots" below | |
 | gun_launcher_01, gun_launcher_02 | 080902_shotgun-39753 (slowed) mixed with freesound_community-woosh_northern87-91714.mp3 | https://pixabay.com/sound-effects/woosh-northern87-91714/ |
 | gun_throw_01 | freesound_community-woosh_northern87-91714.mp3 (snd_fx) | as above |
 | gun_shell_01 (shell / dry click) | freesound_community-shotgun-shell-ejection-34378.mp3 (snd_fx) | https://pixabay.com/sound-effects/shotgun-shell-ejection-34378/ |
@@ -26,7 +26,7 @@ sources above; the game no longer plays them for gunshots.
 `assets\sfx\punch_h01..03.mp3` (GCA's existing melee sounds, already credited with the combat set), never the same one twice in a row.
 The bat model is made in code (`makeBat()` in GCA_V1.html: a 10-sided lathe, wood colour, black grip tape, red ring); no model file.
 
-**Gunshots (v1.0.129):** mixed by `tools/gca-gunshots/bake.py` from the clips Motorcycle Metalhead Apocalypse uses
+**Gunshots (v1.0.136):** mixed by `tools/gca-gunshots/bake.py` from the clips Motorcycle Metalhead Apocalypse uses
 (`games/motorcycle-metalhead/assets/audio/`: rifle_cand_1, 2, 3 = M16 burst, rifle_cand_5 = rifle gunshot, rifle_cand_6 = single gunshot,
 rifle_cand_7 = short gunshot, shotgun_fire). Every shot has a low, slowed rifle shot under it, except the SMG. The AK, SMG, sniper and auto
 shotgun also keep some of their v1.0.21 clip. The recordings behind the v1.0.21 clips, some of which Metalhead's clips match:

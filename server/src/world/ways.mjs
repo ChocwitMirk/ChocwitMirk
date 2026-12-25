@@ -119,11 +119,13 @@ export function trips(game, key, area, get) {
   }
   // diving with the helmet of the deep (spotsFor and spotAt in app/game/diving.js)
   if (key !== 'underwater') {
-    const marked = M.diveAreas || [], spots = marked.length ? marked : key === 'island' ? [game['app/game/diving.js'].HOME_DIVE_AREA] : [];
+    const { HOME_DIVE_AREA, diveReach } = game['app/game/diving.js'];
+    const marked = M.diveAreas || [], spots = marked.length ? marked : key === 'island' ? [HOME_DIVE_AREA] : [];
     for (const s of spots) {
+      const r = diveReach(w, s);
       out.push({
         to: 'underwater', helmet: true, arrive: () => null,
-        at: (p) => flat(p, s) < s.r + 2 && p.y > w.waterLevel - 3 && w.terrainHeight(p.x, p.z) <= w.waterLevel + 0.6 && !(w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)),
+        at: (p) => flat(p, s) < r + 2 && p.y > w.waterLevel - 3 && w.terrainHeight(p.x, p.z) <= w.waterLevel + 0.6 && !(w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)),
       });
     }
   }

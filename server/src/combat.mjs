@@ -13,7 +13,7 @@ import { mirnCut } from './quests.mjs';
 import { SPEAR, isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
 import { lands, seen, shaky, soon, waitFor } from './late.mjs';
-import { DRAW, FAR, IN_THE_WAY, SLOWEST, arrowKept, arrowReached, blastReaches, boltReaches, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
+import { DRAW, FAR, IN_THE_WAY, SLOWEST, arrowKept, arrowReached, blastReaches, clearShot, tooSteep, comesDown, drawn, stoneReached, wandReaches } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -204,7 +204,6 @@ export function die(ctx, session, by, { player = false } = {}) {
   ctx.emit('player:died', session, by, lost, { area, ...rest });   // where they fell (spells.mjs: the beacon)
 }
 
-const WAND_FLIES = 0.25;   // seconds: a bolt goes after the one it was meant for, 4 m at 16 m a second
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
 export function attack(session, msg, ctx) {
   const c = session.character;
@@ -212,7 +211,7 @@ export function attack(session, msg, ctx) {
   arrived(session);
   session.stealth = 0;   // attacking breaks invisibility (main.js damageCreature; spells.mjs: the Stealth rune)
   const C = ctx.creatures && ctx.creatures.get(session.area);
-  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player, msg.kind !== 'ranged' ? 0 : msg.move === 'spearThrow' ? SPEAR.speed[0] : SLOWEST, msg.kind === 'wand' ? WAND_FLIES : 0) : C.byNid(msg.target.nid));
+  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player, msg.kind === 'wand' ? (o) => wandReaches(ctx, session, o) : msg.kind !== 'ranged' ? 0 : msg.move === 'spearThrow' ? SPEAR.speed[0] : SLOWEST) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;
   ctx.pets?.getOff(session);   // you don't fight from the saddle (S37)
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
@@ -401,7 +400,7 @@ function shoot(ctx, session, msg, r, C) {
   const aimed = bow && !!msg.aimed;
   if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && tooSteep(ctx, session, r, dist, shotRange(G, move, weapon) + SLACK))) return;
   if (bow && !clearShot(ctx, session, r)) return warn(session, IN_THE_WAY);
-  if (move.shot === 'wand' && !boltReaches(ctx, session, r)) { sendStats(ctx, session); return warn(session, IN_THE_WAY); }   // (the page has taken the mana already)
+  if (move.shot === 'wand' && !wandReaches(ctx, session, r)) { sendStats(ctx, session); return warn(session, IN_THE_WAY); }   // (the page has taken the mana already)
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
   if (from === null) return;
   const { SHOTS } = G['app/data/attacks.js'], k = G['app/sim/combat-rules.js'].pointPower(inv.L.attackSkill);
@@ -423,8 +422,8 @@ function shoot(ctx, session, msg, r, C) {
     const lost = C.sim.hit(r, dmg, P.x, P.z, { element: el, blockArmor: false, special: move.power >= 0.7, by: session });
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
     const kills = [r];
-    if (move.heavy) for (const o of [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session) : [])]) {
-      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea || Math.abs(o.y - r.y) > 3 || !blastReaches(ctx, session.area, r, o)) continue;
+    if (move.heavy) for (const o of [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session, true) : [])]) {
+      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea || Math.abs(o.y - r.y) > 3 || !blastReaches(ctx, session, o, { from: r })) continue;
       const l2 = C.sim.hit(o, Math.round(dmg * 0.5), P.x, P.z, { element: el, blockArmor: false, by: session });
       tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: l2, kind: 'wand', ...(l2 ? {} : { miss: true }) });
       kills.push(o);

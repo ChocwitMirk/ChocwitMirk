@@ -1,11 +1,244 @@
-## 2026-12-24 17:50 ET · Claude · GCA V1 v1.0.129: better gunshots
+## 2026-12-24 23:55 ET · Claude · GCA V1 v1.0.136: better gunshots
 3: "please look at motorcycle metalhead apocolypse for good gunshot sounds"
 - The pistol, Desert Eagle, AK, M4, SMG, rifle, sniper, shotgun and auto shotgun have new shots, mixed from Motorcycle Metalhead Apocalypse's recordings. GCA's old clips were cut short, so the bang died almost at once.
 - As in Metalhead, a deep, slowed rifle shot sits under the blast (every gun but the SMG). The AK, SMG, sniper and auto shotgun keep some of their old crack on top.
 - Cops, gangs, soldiers, bots and other players use the same files, so they change too. The rocket launcher and reload sounds are as before.
 - Files: games/gca-v1/index.html, games/gca-v1/assets/gca-audio/gun_*.mp3 (20 files) and its credits, tools/gca-gunshots/bake.py, CHANGELOG.md
 - Tested headless in Chrome: every gun loads and plays its new shots, automatic fire drops none, and the mix never clips. Not tested: by ear, on a phone, or online.
-- Rollback revision: `eb6a5b32`
+- Rollback revision: `1b8db4ea`
+
+## 2026-12-24 22:35 ET · Claude · GCA V1 v1.0.135: the game mode screen redone
+
+- Owner: "this menu is terrible and need to look better". **Every mode has a big picture** made from the game's own characters and city, and the picked mode's picture fills the screen behind the menu.
+- Modes and maps are on the left. The picked mode, bots or online players, its options and a big Play button are on the right, so a wide window has no empty half any more.
+- **The Glitch City maps and the whole island have pictures too**, next to the twenty new maps from v1.0.134.
+- The home screen's game mode button shows the picked mode's picture.
+- The titles use the Lilita One lettering on every computer. Impact came out smeared on Windows.
+- Phones: modes and maps swipe sideways, and Play stays in reach.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/`, seven pictures in `games/gca-v1/assets/maps/`.
+- Rollback revision: `4d789cee`
+
+## 2026-12-24 23:30 ET · Claude · Looting Legends: a handover page
+CM: "can you make sure you have a changelog setup for someone to take over your work if needed"
+- New: `HANDOVER.md`, for whoever takes over: how to check and merge, release, build the server, put it on CM's PC, and go back. `TASKS.md` and `server/README.md` point to it.
+- `server/CHANGELOG.md` had stopped at 0.0.184. 0.0.185 to 0.0.189 are in it now.
+- Documents only. The game and the server are unchanged.
+- Rollback revision: `58fb0c7`
+
+## 2026-12-24 23:10 ET · Claude · Looting Legends v0.7.497: the character's real arms in first person, and new chickens
+- **Fixed: the arms in first person looked like thin sticks.** They were the character's own arms, but since v0.7.488 a mistake in the code squashed them. They have their real, chunky shape again, bare and in every outfit. In a wide sleeve you no longer see a ragged end of skin.
+- **New chickens in the style of the trolls and the other creatures:** thick feathers that overlap, a grumpy brow, a fat comb and real claws. The rooster looks different from the hen now, and a chick is yellow until it is more than half grown. The turkey and the polymorph spell use the new bird too. How they behave is as before.
+- Checked: all 769 server tests pass, all 41 odd saves start in the real page, and pictures of the arms standing, striking, blocking and with bow, crossbow, spear, rod and two-hander, in a normal, a wide and an upright window. Not tested on a real phone or graphics card.
+- Only the page changed. The server stays 0.0.189.
+- Rollback revision: `58fb0c7`
+
+## 2026-12-24 23:10 ET · Claude · Rippin' Racin': cruise control lane keeping
+CM: "when driving with cruise control on it should keep you within the lines on both sides of the road, for some reason it only works with oncoming traffic"
+- Cruise control now holds the lane you're in on all 4 lanes (it could slide a lane over before). Tap left/right to change lanes; it settles into the new lane.
+- Edge guard: with cruise on you can't steer over the edge line on either side; holding a direction stops at the outer lane.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8f1b63e1`
+
+## 2026-12-24 23:00 ET · Claude · Rippin' Racin': separate music and sound effects toggles
+CM: "turning off the music shouldnt turn off the sound fx but it does"
+- The ♪ button now turns only the music on/off (remembered). A new 🔊 button next to it turns sound effects on/off.
+- Anyone who had the old ♪ mute on gets music off and sound effects back on.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `cb6a00fd`
+
+## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
+CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
+- Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
+- Highway is now a split highway: all 4 lanes go your way, oncoming traffic drives on its own 4-lane road on the other side of a grass median. Traffic cut to about 5 cars each way.
+- Lane dashes are anchored to the road so they no longer jump around.
+- Roadside trees moved back so their tops no longer cover the outer lane and hide cars.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `6f8e05bc`
+
+## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
+CM: "makle the vent steam look much better"
+- The vents now blow lit, curling steam that swells and thins out as it rises, in all five levels. It parts around the bag. It replaces the white streaks.
+- Checked headless on the website copy. Not tested on a real graphics card or phone.
+- Files: games/plastic-bag/js/core.js, js/levels.js, js/game.js, index.html (version tags so browsers fetch the new files)
+- Rollback revision: `1327f39f`
+
+## 2026-12-24 22:35 ET · Claude · Rippin' Racin': Spanish family words and real talk
+CM: "there should also be all the family names, etc for the spanish speaking learning job if that isnt one already. I also want it to have common phrases people actually use when they talk not just the classic by the book teachings"
+- New Spanish lesson Family: mom, dad, siblings, kids, grandparents, grandkids, aunts, uncles, cousins, nieces, nephews, spouse, boyfriend/girlfriend, in-laws, step-parents, godparents.
+- New Spanish lesson Real talk: casual everyday phrases (¿Qué onda?, ¡Qué padre!, Va, ¿En serio?, No pasa nada, Ahorita vuelvo, ¿Mande?, Con permiso, ...), mostly Mexican / Latin American usage.
+- Everything mode now includes both.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `136af71e`
+
+## 2026-12-24 22:25 ET · Claude · GCA V1 v1.0.134: twenty new multiplayer maps
+- Twenty maps for Battle Royale, Team Deathmatch, Slayer and Oddball, each with a picture in the game mode screen: Nuketown, Amsterdam Drift, Megapolis, Sandy, Western, Base, Desert Town 2, City, House, Mine, Town 2, Military Base 2, Office 2, RVP Track 2, Technical Difficulties, Backrooms, Port Base, Big House, Town3f2 and Ancient Town. The places in Glitch City and the whole island are still there.
+- A map loads only when a match on it starts and is thrown away afterwards, so the city is no heavier than before. Friends who join load the same map first.
+- Walls, floors, stairs and roofs are solid for players, bots and bullets. Fall in the water on one of these maps and you are back on land after three seconds.
+- Authors, licences and links: `games/gca-v1/CITY_PACKS_CREDITS.md`. The licence of Town3f2, Ancient Town, Big House and Port Base does not allow changed copies; the owner says they have permission.
+- Checked headless: a bot match on every map, a random sprint and jump run on every map with a check that no wall lets you through, the map picker at 1280x720, 390x844 and 844x390, city and island matches, going back to the city, and joining as a friend with a simulated host. Not tested: two real machines online, a real phone, a real controller, play by hand.
+- The maps need the website: there are no `assets-js` copies for opening the page straight from a drive.
+- Rollback revision: `04b5e862e55d48c9119075b9f73bfe540b372060`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: Xbox controller support
+- A controller works on every screen, not only in fights: menus, fighter select, move lists, online codes, pause. Two controllers for two players, rumble with an off switch, Xbox buttons in the move lists.
+- Fixed: a match could only be paused once.
+- Checked headless with a simulated controller, plus online play and the website copy. Not tested with a real controller.
+- Rollback revision: `e3776196`
+
+## 2026-12-24 21:01 ET · Claude · GCA V1 v1.0.133: shots that count at a distance
+
+- **Bullets reach as far as you can see someone.** They used to vanish after 22 m (pistol), 28 (SMG), 30 to 34 (rifles) and 48 (sniper), so a shot dead on past that did nothing, while bots could hit you from farther away.
+- **Guns hit people harder.** Through a full shield an M4 now takes about 12 body shots (it took 19), an AK 10 (16) and a sniper rifle 2. Damage fades slowly with distance. Rockets and grenades do more in matches. Cars take the same damage as before.
+- **The whole head counts.** The top of the head used to let shots through, and the body is a touch wider to match what you see.
+- Tighter hip fire, and every hit shows a marker in matches in third person too.
+- Aim assist for controllers and touch reaches farther (60 to 70 m).
+- Files: `games/gca-v1/index.html`
+- Rollback revision: `a5842303`
+
+## 2026-12-24 22:20 ET · Claude · Plastic Bag: new game under the orange book, code "bag"
+CM: "this one needs to go on the chocwitmirkgames website under the orange book with the code "bag""
+- New game at `games/plastic-bag/`: fly a plastic bag on the wind through a city, forest, subway, beach and snowy rooftops to the waste basket. Keyboard and touch.
+- Three.js and the fonts are kept in the game's folder, so it loads nothing from other sites.
+- Files: games/plastic-bag/, index.html (one new code)
+- Rollback revision: `f85f080e`
+
+## 2026-12-24 22:10 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.496, server 0.0.189: raiders that can't steal at once, new spells and creatures to look at
+- **Fixed: raiders could come ashore right beside your chest** and be gone with your things before you could do anything, when the house stood far from it. This was also the rare loss in the crash test. (L95, PR 882)
+- **Fixed: a shut door in first person used up your rune or mana for nothing.** Magic aimed over a fence gets through in first person too. (L94, PR 893)
+- **On a server the notes at level 8, 9 and 10 open now**, once for each character and not during a fight. Characters already there get the ones they missed. (L97, PR 883)
+- The party list says "no exp" for friends on another map or away. (L99, PR 895)
+- **New looks for the big spells:** Berserk, Front Sweep, Groundshaker, Eternal Winter, Avalanche, Stone Shower, Thunderstorm, Rage of the Skies, Divine Caldera, Explosion and Polymorph. (F83, PR 896)
+- **Real strikes for 16 creatures** and a walk for the Demon, Stalkers and Hyaena (F86, PR 891), **new colors for 13** (F87, PR 899), and hats, headscarves and sabres for the pirates and the Nomad, bandages for the Mummy (F89, PR 901). When a blow lands and how hard is as before.
+- The dive spots at Lootalulu and Kyra can be reached, and others see your helmet of the deep. Nobody can get that helmet yet. (F81, PR 894)
+- Five small ones: a hen's size in your hands, the fishing hint on a phone, rain without crops, a word about the banker, the Oracle's chest. (F88, PR 890)
+- Less work for the server with creatures far from everybody (L96, PR 884), and the Rat and pirates lighter to draw from afar (L98, PR 889).
+- Reports: F70 (where to hunt from level 40 to 60) and F79 (four classes against the hardest places).
+- Checked: all 769 server tests pass, all 41 odd saves start in the real page, and the new creatures and four of the new spells were looked at together. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.189.
+- Rollback revision: `500efd0`
+
+## 2026-12-24 22:25 ET · Claude · Rippin' Racin': pattern and Flip & Simon day jobs, online lobby, highway day cycle
+CM: "we are adding a pattern logic game as a day job, spot the rule and finish the pattern or spot the one thing that doesnt fit.. Rule flip and simon style sequence memory game will be another day job (it will alternate between the two)" / "Make sure if you back out of a game it still keeps your friend in the game and you can choose different games to play together" / "while playing the endless highway I want 1 hour to be 1 day, nighttime needs to be 5 minutes, dawn needs to be 10 and dusk needs to be 10"
+- Patterns day job (2 new map spots): finish number and shape patterns or pick the odd one out; 3 levels; wrong answers show the rule.
+- Flip & Simon day job (2 new map spots): 4 rounds alternating Rule flip (sort cards left/right by a rule that suddenly changes) and Simon (repeat a growing light sequence).
+- Online: backing out of a game (pause menu or results) sends both players back to the lobby, still connected, so the host can pick another mode. Disconnect button in the lobby actually leaves.
+- Highway: real-time day cycle, 1 hour = 1 day: 35 min day, 10 min dusk, 5 min night, 10 min dawn. Headlights switch on at nightfall; friends share the host's time of day. Highway starts in the morning.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `ee9bed4f`
+
+## 2026-12-24 21:55 ET · Claude · Rippin' Racin': day job spots, Spanish and focus tables
+CM: "the day job also needs to be a couple places on the map. Day jobs are either math exercises, basic language exercises (basically a tiny version of duo lingo but just with very basic spanish words ...)" / "there should be another day job thats schulte tables that you get a certain amount of money based off how quickly you do the tables"
+- Six green $ day job spots in the city (2 math, 2 Spanish, 2 focus tables), on the minimap and full map. Drive in and press Enter / Y / tap to work; Back to driving returns you to the spot. The menu Day job button still works.
+- Spanish: 60 s shifts of everyday words and phrases (greetings, yes/no, help, prices, how many, up/down/above/below, where to put this, I can/can't, numbers, colors, days, months). Pick from 4, answers are spoken aloud, missed words listed at the end.
+- Focus tables (Schulte): tap 1 to N in order on 3×3 to 6×6 grids; pay scales with speed, wrong tap +1 s, best times saved.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `b2e3833d`
+
+## 2026-12-24 22:40 ET · Claude · Rippin' Racin': highway cruise, animals, online on the website
+CM: "the online play for this should work by having one person host then the friends join with a code ... free drive ... watch races together and bet on them ... an infinite highway thats 4 lines wide ... biomes ... cruise control ... horn ... headlights" / "little animals ... racoons, opossums, and deer" / "deer crossing signs"
+- New mode Highway cruise (main menu and online): endless 4-lane highway that loops through Frostpine Pass (snow), Greenfield Valley (grass, small towns), Sunscorch Desert, Golden Plains, Old Timber Forest and Emerald Jungle. Built from the game's own cars, buildings and trees; traffic both ways.
+- Cruise control (C / tap Y / CRUISE button) holds speed and keeps your lane; up/down change it 5 mph at a time so friends can match. L / View / LIGHTS toggles headlights, H / HORN honks; your friend sees and hears both.
+- Raccoons and opossums cross the road and dent your car; deer can total it above ~50 mph. Yellow deer crossing signs mark deer zones.
+- Online modes: Race (with $ or pink slip bets), Police chase, Free drive (city together), Highway cruise, Watch & bet (host lines up a race, both place their own bets, race waits for both).
+- Online now works on the website: host gets a code and friends join peer-to-peer through the free PeerJS service (bundled, MIT). On Claude it still uses Claude's room.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `91f2b476`
+
+## 2026-12-24 21:16 ET · Claude · Checkers: flip the table
+CM: "if you get mad you can flip the table making everything go flying everywhere. You can do it 1 time a game and it will reset exactly where everyone was before you flip it. If you flip it twice thats forfitting and you lose the game"
+- New Flip table button: the board, checkers and power-ups fly off, then return exactly where they were.
+- One free flip per player per game. A second flip asks to confirm, then forfeits the game.
+- Friends playing online see each other's flips. Flips are saved with the game and Undo does not refund them.
+- Phone buttons are now three across and two down.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `46c0d731`
+
+## 2026-12-24 21:06 ET · Claude · Looting Legends v0.7.495: Pickle pays 15 gold for iron ore
+- **Pickle pays 15 gold for an iron ore, not 40.** CM's choice: an hour of mining brought up to 12,500 gold, about twelve times what hunting brings at level 14 to 18. It should now be about 6,300, and panning about 3,000 instead of 8,000. These are worked out from Tim's numbers (M13), not measured again.
+- Buying an iron ore still costs 100. Gems, gold nuggets and crude iron pay what they did.
+- Checked: all 747 server tests pass. Two tests of the power going out still counted with the old price when this was merged, and failed on `main` for a few minutes. They read the price from the game now.
+- Only the page changed, but the server reads its prices from the page. So online the new price comes when the server gets this version.
+- Rollback revision: `45d56b8`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: washer and jack-in-the-box sounds
+- The washing machine and jack-in-the-box traps use recordings 3 supplied. The washer's end tune is sped up to finish as the door opens; both traps run slightly longer to fit.
+- Checked headless: trap timing on both sides, online play, website copy. Not listened to, and not tested on a real phone.
+- Rollback revision: `f1c8c1bf`
+
+## 2026-12-24 20:56 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.494, server 0.0.188: single player starts again, and a lot from everyone
+- **Fixed: single player didn't start when part of your house on the Home Island had fallen**, for example after two days away. It was so since v0.7.490. Saves were never harmed. (L87, PR 868)
+- **Fixed, single player: closing the game while you lie dead lost your things.** Your body and what you dropped are there when you come back. Places you hunt in fill again instead of staying empty, and a raid isn't won before everybody has arrived. (F69, PR 876)
+- **Fixed: on Low graphics the fog came closer with every trip** until you saw 5 metres. Rain, numbers and speech are clearer. (F80, PR 878)
+- When your phone sleeps or changes its network, the game notices within seconds, gets you back in, and tells you if you were killed. (L92, PR 870)
+- Spells and runes at somebody running round a corner aren't refused afterwards on a slow line, and area runes work at players too. (L86, PR 865)
+- Backpacks, chests and shops full of new things open without long stops, and big fights cost a phone much less. (L89 and L93, PRs 861 and 871)
+- You see the arrow on a drawn bow, an arm drawn back to throw, bags as they are on your back, and a magical torch that is violet. No skin comes through sleeves. (F73, F76, F82, L88, PRs 864, 869, 866, 859)
+- If the server can't save, nothing you hand over or store is lost or doubled, and pets cost the server less. (L91 and L90, PRs 867 and 874)
+- Reports: M13, F69, F74, F75, F78, H3 and H9.
+- Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.188.
+- Rollback revision: `8a70992`
+## 2026-12-24 22:50 ET · Claude · Simply Tech Service Works v0.24: made-up content removed
+- Removed the sample reviews, gallery, demo account, sample plans and the "Preview" banner. Customers now send booking requests by email.
+- Checked headless on phone and desktop widths. No other part of the website changed.
+- Files: simply-tech-works/
+- Rollback revision: `9debefea`
+
+## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
+- The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
+- Mouse and keyboard, touch and Xbox controllers. Flickering lights and sudden scares, with a setting that softens them.
+- Checked headless: the code on a desktop and a phone-sized homepage, every section of the level, and a simulated controller. Not tested on a real phone, controller or graphics card.
+- Files: games/its-just-a-dream/ and one new code in index.html
+- Rollback revision: `3fddd57e`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: plushies on the factory belts
+- The Stuffing Works arena: the belts carry eight different little plushies instead of loose arms, as 3 asked. Its arena picture is updated.
+- Checked headless with screenshots and a full website-copy run. Not tested on a real phone.
+- Rollback revision: `a81aaa2f`
+
+## 2026-12-24 20:35 ET · Claude · Rippin' Racin': ghost car
+CM: "there should be an option during races to turn on your ghost car to see where you were the last time you drove the map"
+- Each finished race records your run (10 samples/s) per track and lap count, saved in this browser.
+- Turn the ghost on or off with G or the new "Ghost car" button in the pause menu (remembered). It replays your last run as a see-through car marked GHOST.
+- Off in online races and police chase mode.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `a9b63c8c`
+
+## 2026-12-24 19:05 ET · Claude · Looting Legends v0.7.493, server 0.0.187: a party shares experience like in Tibia
+- Experience for a kill goes to the killer and the party members within 30 metres whose level is close: the lower level is at least two thirds of the higher. Everybody else gets nothing from it. The 20% extra for each member who shares stays. (Q58, CM's choice)
+- Your party's list says "no exp: far" or "no exp: level", the backpack's Party section says it in words, and you read it when somebody joins whose level is too far from yours.
+- Loot and doors work in a party as before.
+- Checked: all 715 server tests pass, two of them new, and the lists were looked at in the page. Not tried by two real players yet.
+- Page and server changed. The server is 0.0.187.
+- Rollback revision: `5520c55`
+
+## 2026-12-24 18:50 ET · Freddy, 3 and Claude · Looting Legends v0.7.492: 44 more looks, and a tidier phone screen
+- A filled soul shard shows the creature inside it. Six bags, statues, trophies, charms, the golden falcon, the glider and more have a look of their own. Looks only. (F77, PR 851)
+- On a phone the Training bar no longer hides behind the quest box, the chat or your friends' bars, and the Ability Tree says "Tap a star". (H10, PR 852)
+- With a controller the hints stay on the controller's buttons, and the lines of help on the pet wheel no longer lie over each other. (H2, PR 852)
+- `TASKS.md`: CM's server runs game v0.7.490 with server 0.0.186, and its test list has four new rows.
+- Checked: all 713 server tests pass, and the page runs without errors with the new things on the ground. Not tested on a real phone, controller or graphics card.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `eb16f92`
+
+## 2026-12-24 18:18 ET · Freddy, Tim and Claude · Looting Legends v0.7.491: rings and necklaces of their own
+- Every one of the 39 necklaces and amulets has its own pendant and chain, and every one of the 35 rings its own band and face, in the backpack, in shops and on the ground. Looks only. (F68 and F72, PRs 846 and 848)
+- In first person a spear, arrow or bolt that sticks out of a creature toward your eyes is drawn shorter, so you see what you fight. From outside and for others it stays whole. (F67, PR 847)
+- Checked: all server tests pass, and the page runs without errors with rings and necklaces on the ground. Not tested on a real graphics card or phone.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `588001b`
+
+## 2026-12-24 18:14 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.490: single player starts again, and hands on bows
+- **Fixed: a shield on the ground kept single player from starting.** Your save was never harmed: it opens again. Things on the ground that stayed plain sacks get their own look. (L83, PR 836)
+- In first person bows and crossbows have the character's own hands on them, and the fishing rod, the net and what you carry are held in front of you. The torch in your hand is the one from the backpack. New models for the four fishing rods, the watering can and the pan. (F65, PR 842)
+- Copper, steel, gold and iridium tools show their metal, in the hand and in the backpack. (F65, PR 842)
+- When a floor or table goes, what lay on it falls to where you can pick it up. It hung in the air before. (L83, PR 822)
+- Things on the ground cost next to nothing to draw: 200 pieces of loot took 10 to 12 ms a frame, now less than 1. (L84, PR 824)
+- Other players see your net, hoe or axe in your hand. A thrown spear leaves the hand. A blow from beside you no longer puts a white sheet over your view. (L85, PR 823)
+- Skin no longer comes through the Ranger's sleeve in first person.
+- Checked: all 708 server tests pass. In the real page: single player with two shields and eight other things on the ground, and bow, crossbow, sword and shield and fishing rod in first person, with seven looks. Not tested on a real graphics card or phone.
+- Page and server go together: put both on the server at the same time.
+- Rollback revision: `8747377`
 
 ## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
 - Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.

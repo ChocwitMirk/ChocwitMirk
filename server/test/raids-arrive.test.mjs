@@ -197,3 +197,18 @@ test('creatures: none slips through the crack between a door and its frame', () 
     M.C.list.length = 0;
   }
 });
+
+test('raiders: one never starts beside the chest, also when the house is far from it (L95)', async () => {
+  // it goes home to where it came from: one that came ashore 2 m from the chest was away with your things the moment it had them
+  const { createWorld } = await import('../src/world/index.mjs');
+  const W = await createWorld({ game: modules, keys: [], startArea: 'island' }), w = W.get('island').world, { coop } = w.plan;
+  const chest = W.standSpot('island', coop.x + 3.6, coop.z + 7.8);
+  for (const [x, z] of [[0, 0], [40, 0], [60, 0], [-60, 0], [0, 60], [0, 80]]) for (let turn = 0; turn < 24; turn++) {
+    const R = Object.create(Raids.prototype), spots = [];
+    R.ctx = { area: () => 'island', world: () => w, toast() {}, stash: () => chest, build: { pieces: [] }, creatures: { list: [], spawn: async (_, sx, sz) => { spots.push([sx, sz]); return {}; } } };
+    R.live = { type: 'goblin', T: RAID_TYPES.goblin, wave: 0, waves: 1, per: 6, list: [], centre: { x: chest.x + x / 2, z: chest.z + z / 2 }, ang: turn / 24 * 2 * Math.PI };
+    await R.spawnWave();
+    assert.equal(spots.length, 6);
+    for (const [sx, sz] of spots) assert.ok(Math.hypot(sx - chest.x, sz - chest.z) >= 14, `the house ${x}, ${z} from the chest: a raider starts ${Math.hypot(sx - chest.x, sz - chest.z).toFixed(1)} m from it`);
+  }
+});
