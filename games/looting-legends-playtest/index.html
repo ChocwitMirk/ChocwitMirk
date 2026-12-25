@@ -18358,7 +18358,8 @@ class ServerNet extends Net {
   // ------------------------------------------------------------------ the server's creatures and fights (C20)
   _forgetWild() {
     const C = this.ctx.creatures;
-    for (const w of this.wild.values()) { w.gone = true; if (w.r) C.despawn(w.r); }
+    for (const w of new Set([...this.wild.values(), ...(this.waiting || [])])) { w.gone = true; w.by = null; if (w.r) C.despawn(w.r); }
+    if (this.waiting) this.waiting.clear();
     for (const r of this.bodies.values()) C.despawn(r);
     this.wild.clear(); this.bodies.clear();
   }
@@ -18420,7 +18421,7 @@ class ServerNet extends Net {
   /** what the server last said about a creature, on the one drawn here */
   _wildNow(w) {
     const r = w.r, C = this.ctx.creatures;
-    r.net = { x: w.x, y: w.y, z: w.z, yaw: w.yaw, speed: w.speed };
+    r.net = w.by ? { x: w.by.x, y: w.by.y, z: w.by.z, yaw: w.by.yaw, speed: 0 } : { x: w.x, y: w.y, z: w.z, yaw: w.yaw, speed: w.speed };
     r.hp = Math.max(1, Math.round(r.maxHp * w.pct / 100));
     if (w.pct < 100 && !r.dead) C._showBar(r);
   }
@@ -18438,7 +18439,7 @@ class ServerNet extends Net {
     for (const w of this.wild.values()) {
       const d = Math.hypot(w.x - P.x, w.z - P.z);
       if (w.r && !C.list.includes(w.r)) w.r = null;      // v0.7.458 (F29): it was put away to make room for another. It lives, so it's drawn again
-      if (w.r) { if (d > far + AWAY) { C.despawn(w.r); w.r = null; } else { n++; if (d > ld) { ld = d; last = w; } } continue; }
+      if (w.r) { if (d > far + AWAY && !w.by) { C.despawn(w.r); w.r = null; } else { n++; if (d > ld) { ld = d; last = w; } } continue; }
       if (!w.loading && !w.failed && d < bd) { bd = d; best = w; }
     }
     if (!best || this.loading >= LOADING) return;
@@ -18460,7 +18461,7 @@ class ServerNet extends Net {
     const w = this.wild.get(m.nid); if (!w) return;
     this.wild.delete(m.nid); w.gone = true;
     const r = w.r; if (!r) return;
-    if (!m.dead) { this.ctx.creatures.despawn(r); return; }
+    if (!m.dead) { if (!w.by) this.ctx.creatures.despawn(r); return; }   // (F123: by its rider's body: _mountsGo)
     const from = w.hitFrom || { x: r.x, z: r.z - 0.01 };
     r.netKilled = true;
     this.ctx.creatures.hit(r, 1e9, from.x, from.z, { by: 'net', blockArmor: false, special: !!w.hard });
@@ -18556,8 +18557,26 @@ class ServerNet extends Net {
   _fell(m) {
     const rp = this.remotes.get(m.id), last = rp && rp.buf[rp.buf.length - 1]; if (!last || !rp.view.loaded || ![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) return;
     rp.fell = { until: performance.now() / 1000 + FELL_S, left: false, s: [m.x, m.y, m.z, m.yaw, 0, 0, 0, 0, true, 0, false, false, 0, false, 0, 0, false, false, 0, 0] };
-    rp.dead = true; rp.draw = null; rp.fight.cancel();
+    rp.dead = true; rp.draw = null; rp.fight.cancel(); this._mountWaits(rp);
     this._shareClip(rp, 'Dead'); rp.view.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 });
+  }
+  /** F123: they died in the saddle. The server has their mount beside their bed at once; here it stands by the body as long as they lie there */
+  _mountWaits(rp) {
+    const g = rp.rideGhost, w = g && !g.dead && [...this.wild.values()].find((q) => q.r === g); if (!w) return;
+    w.by = { x: g.x, y: g.y, z: g.z, yaw: g.yaw, rp, fell: rp.fell }; (this.waiting || (this.waiting = new Set())).add(w); this._wildNow(w);
+  }
+  /** and then it goes to them in a puff, as pets do */
+  _mountsGo() {
+    const C = this.ctx.creatures;
+    for (const w of this.waiting || []) {
+      const { by, r } = w, here = r && !r.dead && C.list.includes(r);
+      if (here && by.rp.fell === by.fell && this.remotes.get(by.rp.id) === by.rp) continue;
+      this.waiting.delete(w); w.by = null; if (!here) continue;
+      const far = w.gone || Math.hypot(w.x - r.x, w.z - r.z) > 3; if (far) C.poof(r.x, r.y + 0.3, r.z, 0.9);
+      if (w.gone) { C.despawn(r); continue; }
+      if (far) { r.x = w.x; r.y = w.y; r.z = w.z; C.poof(r.x, r.y + 0.3, r.z, 0.9); }
+      this._wildNow(w);
+    }
   }
   /** still lying there? If not they get up, or are gone */
   _lies(rp) {
@@ -18651,7 +18670,7 @@ class ServerNet extends Net {
   update(dt) {
     super.update(dt);
     if (!this.on) return;
-    this._wildBodies();
+    this._wildBodies(); this._mountsGo();
     // v0.7.405: my outfit's style, add-ons, hat or colours changed: tell everyone (checked once a second, like the hair)
     { const now = performance.now() / 1000; if (!(now < this.dressT)) { this.dressT = now + 1; const k = JSON.stringify(this.ctx.dress()); if (k !== this.dressKey) { this.dressKey = k; this.sendLook(); } } }
     // the others' class outfits, put on after their body and clothes (again whenever their look changes)

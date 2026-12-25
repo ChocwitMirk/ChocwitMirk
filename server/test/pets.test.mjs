@@ -37,6 +37,26 @@ test("the page takes a dead pet's body away when it's gone, and no other", () =>
   assert.ok(body.removeMe && !net.bodies.size && poofs.length === 1);
 });
 
+test('F123: a rider who dies leaves their mount by the body until they get up; then it goes in a puff', (t) => {
+  let now = 1000; t.mock.method(performance, 'now', () => now);
+  const { ServerNet } = loadGameModules().modules['app/net/server-net.js'];
+  const look = (gone, far = 200) => {
+    const list = [], puffs = [], g = { x: 1, y: 2, z: 3, yaw: 0.5, maxHp: 10, root: {} }; list.push(g);
+    const rp = { id: 1, rideGhost: g, buf: [{ s: [] }], fight: { cancel() {} }, view: { loaded: true, clips: {}, playPreview() {}, stopPreview() {} } };
+    const w = { nid: 7, x: 1, y: 2, z: 3, yaw: 0.5, pct: 100, r: g }, net = Object.assign(Object.create(ServerNet.prototype), { wild: new Map([[7, w]]), bodies: new Map(), remotes: new Map([[1, rp]]), loading: 0,
+      ctx: { hero: {}, myPos: () => ({ x: 0, z: 0 }), creatures: { list, despawn(r) { list.splice(list.indexOf(r), 1); }, poof(x) { puffs.push(x); } } } });
+    const frame = (ms) => { now += ms; if (rp.fell) net._lies(rp); net._wildBodies(); net._mountsGo(); };
+    net._fell({ id: 1, x: 1, y: 2, z: 3, yaw: 0 });
+    if (gone) net._cgone({ nid: 7, dead: false }); else { Object.assign(w, { x: far, z: 3 }); net._wildNow(w); }   // the server has it by their bed
+    frame(3000); assert.ok(list.includes(g) && g.x === 1 && g.net.x === 1 && !puffs.length, 'it waits');
+    return { g, w, net, list, puffs, frame };
+  };
+  let q = look(true); q.frame(2000); assert.ok(!q.list.length && q.puffs.length === 1); q.frame(100); assert.equal(q.puffs.length, 1);
+  q = look(false, 60); q.frame(2000); assert.ok(q.list.includes(q.g) && q.g.x === 60 && q.g.net.x === 60); assert.deepEqual(q.puffs, [1, 60]);
+  q = look(false, 2); q.frame(2000); assert.ok(q.g.net.x === 2 && !q.puffs.length, 'their bed is right there: it walks');
+  q = look(true); q.net._forgetWild(); assert.ok(!q.list.length && !q.net.waiting.size, 'you went to another area');
+});
+
 test('the training net works on the Home Island, and not on the Hunting Island or anywhere else', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8');
   assert.match(page, /const starterShore = \(z\) => areaKey === 'island' && \(!world\.home \|\| z < CROSSING_Z\);/);
