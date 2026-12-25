@@ -23953,7 +23953,7 @@ const SCORPION_HUE = 0.3;   // v0.7.293 (Tim): a stand-in tint, picked from test
 const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', look: 'cave', radius: 0.2, scale: 1.12 },
-  'Rabbit':        { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] } },
+  'Rabbit':        { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, rabbit: 'brown' },
   'Poison Spider': { file: 'spider', size: { w: 0.62 }, radius: 0.25, hitY: 0.5, hue: 1.9 },
   'Giant Spider':  { file: 'spider', size: { w: 4.45 }, radius: 1.95, hitY: 0.45 },   // 135% of the first size
   'Spider':        { file: 'spider', size: { w: 0.6 }, radius: 0.22, hitY: 0.5 },     // v0.7.273 (Freddy): a giant spider the size of a rat
@@ -24021,7 +24021,7 @@ const CREATURE_TYPES = {
                      keep: [[0.012, 0.13, 0.94, 0.052, 0.04, 0.05, 0.9], [-0.058, 0.23, 0.8, 0.025, 0.018, 0.05, 0.6], [0.108, 0.212, 0.8, 0.025, 0.018, 0.05, 0.6], [0, -0.02, 0.82, 0.056, 0.082, 0.13, 2.2]],   // F93: nose, eyes, mouth
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
-  'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
+  'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, rabbit: 'silver' },
   // v0.7.296 (Tim): stand-ins for the New Island until they have their own models: pirates on the people's body in the alt
   // ranger, ranger, alt knight and alt sorcerer clothes; a wyrm on the dragon (brown, no fire); scarabs on the spider (gold
   // and black); a mummy on the ghoul (bandage-pale)
@@ -24477,7 +24477,109 @@ function mane(sk) {
   const m = new THREE.SkinnedMesh(made, mat); m.name = 'mane'; m.castShadow = true; m.frustumCulled = false; m.userData.shared = m.userData.piece = true;
   m.position.copy(sk.position); m.quaternion.copy(sk.quaternion); m.scale.copy(sk.scale); sk.parent.add(m); m.updateMatrixWorld(true); m.bind(sk.skeleton, sk.bindMatrix); return m;
 }
-return { get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
+// F133: the rabbit's coat, drawn like the rat (F126) and hung on the rabbit's own bones, so it hops, leaps, bites and dies as it did. Nose
+// towards +z, its left at +x, in the units of rabbit.glb. The Silver Rabbit is the white one, with red eyes
+const RABBITS = {
+  brown: { fur: 0xa8764a, back: 0x70482c, tip: 0xdcb283, belly: 0xf0e0c4, ear: 0xd8917c, nose: 0xb5645a, dark: 0x2a1a12, iris: 0x7a3c16 },
+  silver: { fur: 0xdde2e8, back: 0xaeb8c4, tip: 0xffffff, belly: 0xffffff, ear: 0xf0aaa4, nose: 0xe88a88, dark: 0x4a3a40, iris: 0xc02830 },
+};
+const RABBIT_MADE = {};
+let rabbitSkin = null;   // which bones move each point: the same for every color
+/** the new shape for a rabbit whose old meshes are given: their skin says which bones move each point */
+function rabbitCoat(look, old) {
+  return RABBIT_MADE[look] ||= (() => {
+    const { V, C, sm, pile, put, noise, lit, skin, blob, limb } = __M["app/view/creatures.js"].SOFT, K = RABBITS[look], c = {}; for (const k in K) c[k] = C(K[k]);
+    const M = pile(), from = [], parts = [];   // from: another place whose bones a point follows (a lock of fur goes with its root)
+    const part = (which, make) => { const a = M.P.length / 3; make(); parts.push([which, a, M.P.length / 3]); };
+    const under = (p) => sm(0.62, 0.42, p.y) * sm(0.3, 0.12, Math.abs(p.x)), coat = (p) => c.fur.clone().lerp(c.back, 0.8 * sm(1.0, 1.32, p.y) * sm(1.75, 1.35, p.z)).lerp(c.belly, Math.max(under(p), 0.95 * sm(1.08, 0.98, p.y) * sm(1.42, 1.6, p.z)));
+    const fur = (p, n, open = 1) => lit(coat(p).multiplyScalar(0.84 + 0.26 * noise(p, 9)), n, 0.45 + 0.55 * open);
+    let body;
+    part(/spine|pelvis|tail|belly|Breast|shoulder|thigh|face/, () => {
+      const balls = [[0, 0.8, 0.2, 0.35, 0.53, 0.45], [0, 0.84, 0.55, 0.34, 0.55, 0.45], [0, 0.82, 1.08, 0.3, 0.46, 0.42], [0, 1.02, 1.38, 0.21, 0.3, 0.28], [0, 1.22, 1.66, 0.27, 0.27, 0.29], [0, 1.1, 1.87, 0.19, 0.15, 0.17]];
+      for (const s of [-1, 1]) balls.push([s * 0.27, 0.66, 0.24, 0.23, 0.42, 0.4], [s * 0.2, 0.78, 1.14, 0.14, 0.3, 0.2], [s * 0.13, 1.08, 1.82, 0.14, 0.12, 0.16]);
+      body = blob(M, balls, 0.09, (p, n, open) => fur(p, n, open).lerp(lit(c.belly.clone(), n), 0.75 * sm(0.11, 0.05, Math.hypot(Math.abs(p.x) - 0.22, (p.y - 1.29) * 0.9, (p.z - 1.78) * 0.7))), -0.3, 2.06, 0.8, 1.13, 19, 12);
+    });
+    // the fur: pointed locks, wide at the root, that lie over each other from the head to the rump
+    const lock = (z, a, len, wide, up) => {
+      const [p, n] = body.at(z, a), h = noise(p, 17), q = noise(p, 11) - 0.5, k = 0.86 + 0.28 * h, l = V(n.x * 0.1 + q * 0.5, -0.3 * Math.abs(Math.sin(a)), -1); l.addScaledVector(n, -l.dot(n)).normalize();
+      const side = n.clone().cross(l).normalize(), i = M.P.length / 3, at = (t, w, o, col) => { from[M.P.length / 3] = p; return put(M, p.clone().addScaledVector(l, t * len).addScaledVector(side, w * wide).addScaledVector(n, o), lit(col, n)); };
+      at(0, -0.5, -0.03, coat(p).multiplyScalar(0.8 * k)); at(0, 0.5, -0.03, coat(p).multiplyScalar(0.8 * k)); at(0.42, 0, 0.025 + up * 0.4, coat(p).multiplyScalar(k)); at(1, q * 0.5, up, coat(p).lerp(c.tip, 0.6).multiplyScalar(k));
+      M.I.push(i, i + 1, i + 2, i, i + 2, i + 3, i + 2, i + 1, i + 3);
+    };
+    part(/spine|pelvis|tail|belly|Breast|shoulder|thigh|face/, () => {
+      const N = 15, m = 6;
+      for (let i = N - 1; i >= 0; i--) for (let j = 0; j <= m * 2; j++) { const a = (j - m + (i % 2) * 0.5) * 2.1 / m; if (Math.abs(a) < 2.15) lock(1.5 - i * 1.62 / (N - 1), a, 0.27, 0.25, 0.035 + 0.03 * Math.max(0, 1 - Math.abs(a))); }
+      for (const s of [-1, 1]) for (const [z, a] of [[1.62, 1.75], [1.55, 1.3], [1.66, 2.2]]) lock(z, s * a, 0.24, 0.16, 0.07);   // cheeks
+      for (const a of [-0.35, 0, 0.35]) lock(1.62, a, 0.2, 0.13, 0.06);   // between the ears
+    });
+    // a tail like a powder puff, white below
+    part(/tail/, () => {
+      const at = V(0, 0.76, -0.29), rows = [];
+      for (let i = 0; i <= 4; i++) { const t = i / 4 * Math.PI, row = []; for (let j = 0; j < 7; j++) { const a = (j + (i % 2) * 0.5) / 7 * Math.PI * 2, n = V(Math.sin(t) * Math.sin(a), Math.cos(t), Math.sin(t) * Math.cos(a)), r = 0.19 * (i % 2 ? 1.14 : 0.95); row.push(put(M, at.clone().add(V(n.x * r, n.y * r * 1.25 + n.z * -0.03, n.z * r)), lit((n.y > 0.4 ? coat(V(0, 1.1, 0)) : c.belly.clone().lerp(c.tip, 0.2)).multiplyScalar(i % 2 ? 1.05 : 0.9), n))); } rows.push(row); }
+      skin(M, rows, 7);
+    });
+    // a dome that looks along dir. rows: [how far round (0 in front), color]
+    const dome = (at, r, dir, nv, rows, tall = 1) => {
+      const d = V(...dir).normalize(), x = V(0, 1, 0).cross(d).normalize(), y = d.clone().cross(x), R = rows.map(([t, col]) => { const o = []; for (let j = 0; j < nv; j++) { const a = j / nv * Math.PI * 2; o.push(put(M, V(...at).addScaledVector(d, Math.cos(t) * r).addScaledVector(x, Math.sin(t) * Math.cos(a) * r).addScaledVector(y, Math.sin(t) * Math.sin(a) * r * tall), typeof col === 'function' ? col(a) : col)); } return o; });
+      const mid = put(M, V(...at).addScaledVector(d, r), typeof rows[0][1] === 'function' ? rows[0][1](0) : rows[0][1]);
+      for (let j = 0; j < nv; j++) { M.I.push(mid, R[0][j], R[0][(j + 1) % nv]); for (let i = 0; i + 1 < R.length; i++) { const a = R[i][j], b = R[i][(j + 1) % nv], e = R[i + 1][j], f = R[i + 1][(j + 1) % nv]; M.I.push(a, e, b, b, e, f); } }
+      return [d, x, y];
+    };
+    part(/spine006|face/, () => {
+      const iris = C(K.iris), black = C(0x0c0706);
+      for (const s of [-1, 1]) {
+        const at = [s * 0.205, 1.285, 1.76], r = 0.08, [d, x, y] = dome(at, r, [s * 0.93, 0.1, 0.36], 9, [[0.5, black], [0.58, iris.clone().multiplyScalar(0.8)], [1.0, (a) => iris.clone().multiplyScalar(1.25 - 0.45 * Math.sin(a))], [1.08, c.dark], [1.6, c.dark]]);
+        const g = V(...at).addScaledVector(d, r * 0.95).addScaledVector(y, r * 0.42).addScaledVector(x, -s * r * 0.25), w = C(0xffffff), q = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => put(M, g.clone().addScaledVector(x, a * r * 0.24).addScaledVector(y, b * r * 0.24), w)); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+        for (const [yy, x2, y2, z2] of [[1.12, 0.5, 1.2, 1.8], [1.1, 0.53, 1.08, 1.74], [1.08, 0.47, 0.96, 1.76]]) { const o = [V(s * 0.15, yy, 1.96), V(s * 0.15, yy - 0.016, 1.96), V(s * x2, y2, z2)].map((p) => put(M, p, c.dark)); M.I.push(...o); }
+      }
+      dome([0, 1.165, 1.985], 0.075, [0, 0.35, 1], 7, [[0.7, lit(c.nose.clone(), V(0, 0.6, 0.6))], [1.5, lit(c.nose.clone().multiplyScalar(0.8), V(0, 0, 1))]], 0.72);
+      // the split lip and two teeth
+      const l = [V(0.014, 1.12, 2.055), V(-0.014, 1.12, 2.055), V(0, 1.03, 2.04)].map((p) => put(M, p, c.dark)); M.I.push(l[0], l[1], l[2]);
+      const t = [V(-0.036, 1.04, 2.02), V(0.036, 1.04, 2.02), V(0.03, 0.955, 2.0), V(-0.03, 0.955, 2.0)].map((p) => put(M, p, C(0xfff4da))); M.I.push(t[0], t[2], t[1], t[0], t[3], t[2]);
+    });
+    for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+      // an ear: a long dish, pink inside, with a pale rim
+      part(new RegExp('ear\\d' + S), () => {
+        const mid = [[0.1, 1.38, 1.5], [0.15, 1.56, 1.45], [0.21, 1.78, 1.37], [0.27, 2.0, 1.31], [0.3, 2.15, 1.31], [0.31, 2.24, 1.335]], w = [0.065, 0.105, 0.125, 0.105, 0.06, 0.006], out = V(s * 0.3, 0.1, 1).normalize(), rows = mid.map(([x, y, z], i) => {
+          const p = V(s * x, y, z), t = V(s * (mid[Math.min(5, i + 1)][0] - mid[Math.max(0, i - 1)][0]), mid[Math.min(5, i + 1)][1] - mid[Math.max(0, i - 1)][1], mid[Math.min(5, i + 1)][2] - mid[Math.max(0, i - 1)][2]).normalize(), n = out.clone().addScaledVector(t, -out.dot(t)).normalize(), e = t.clone().cross(n), back = c.fur.clone().lerp(c.back, 0.3 + 0.6 * sm(1.75, 2.2, y));
+          return [[-1, 0.3, 1], [-0.45, -0.2, 0], [0, -0.32, 0], [0.45, -0.2, 0], [1, 0.3, 1], [0.6, -0.55, 2], [0, -0.8, 2], [-0.6, -0.55, 2]].map(([a, b, k]) => put(M, p.clone().addScaledVector(e, a * w[i]).addScaledVector(n, b * w[i]), k === 0 ? c.ear.clone().multiplyScalar((a ? 0.95 : 0.72) * (0.75 + 0.25 * sm(1.4, 1.8, y))) : k === 1 ? c.tip.clone().multiplyScalar(0.95) : lit(back, n.clone().negate().setY(0.4))));
+        });
+        skin(M, rows, 8);
+      });
+      const paw = (p, n) => lit(c.fur.clone().multiplyScalar(0.84 + 0.26 * noise(p, 9)).lerp(c.belly, 0.7 * sm(0.17, 0.05, p.y)), n);
+      part(new RegExp('(shoulder|arm|hand)' + S), () => limb(M, [[s * 0.24, 0.62, 1.12, 0.12, 0.17], [s * 0.2, 0.33, 1.1, 0.1, 0.115], [s * 0.15, 0.13, 1.2, 0.09], [s * 0.12, 0.075, 1.47, 0.1, 0.068]], paw, 5, 6));
+      part(new RegExp('(thigh|shin|foot|toe)' + S), () => limb(M, [[s * 0.33, 0.5, 0.24, 0.15, 0.24], [s * 0.34, 0.23, 0.2, 0.11, 0.14], [s * 0.32, 0.1, 0.42, 0.105, 0.085], [s * 0.3, 0.08, 0.77, 0.12, 0.07]], paw, 5, 6));
+    }
+    // the bones: each point follows the nearest points of the old skin, of the same part of the body
+    const P = M.P;
+    if (!rabbitSkin) {
+      const L = [], met = new Set(); for (const o of old) { const g = o.geometry.attributes, B = o.skeleton.bones; for (let i = 0; i < g.position.count; i++) { const place = [g.position.getX(i), g.position.getY(i), g.position.getZ(i)].join(); if (met.has(place)) continue; met.add(place); const w = []; let most = 0, name = ''; for (let k = 0; k < 4; k++) { const v = g.skinWeight.getComponent(i, k), b = g.skinIndex.getComponent(i, k); if (v > 0) w.push([b, v]); if (v > most) { most = v; name = B[b].name; } } L.push([g.position.getZ(i), g.position.getY(i), -g.position.getX(i), w, name]); } }
+      const SI = [], SW = [];
+      for (const [which, a, b] of parts) {
+        const near = L.filter((q) => which.test(q[4]));
+        for (let i = a; i < b; i++) {
+          const f = from[i], x = f ? f.x : P[i * 3], y = f ? f.y : P[i * 3 + 1], z = f ? f.z : P[i * 3 + 2], best = [];
+          for (const q of near) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (best.length < 4 || d < best[3][0]) { let k = Math.min(best.length, 3); while (k > 0 && best[k - 1][0] > d) { best[k] = best[k - 1]; k--; } best[k] = [d, q[3]]; } }
+          const sum = {}; for (const [d, w] of best) for (const [k, v] of w) sum[k] = (sum[k] || 0) + v / (d + 0.0004);
+          const top = Object.entries(sum).sort((m, n) => n[1] - m[1]).slice(0, 4), all = top.reduce((m, e) => m + e[1], 0); for (let k = 0; k < 4; k++) { SI.push(top[k] ? +top[k][0] : 0); SW.push(top[k] ? top[k][1] / all : 0); }
+        }
+      }
+      rabbitSkin = [new THREE.Uint16BufferAttribute(SI, 4), new THREE.Float32BufferAttribute(SW, 4)];
+    }
+    const Q = []; for (let i = 0; i < P.length; i += 3) Q.push(-P[i + 2], P[i + 1], P[i]);   // the file's rabbit looks along -x
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('skinIndex', rabbitSkin[0]); g.setAttribute('skinWeight', rabbitSkin[1]);
+    const I = []; for (let i = 0; i < M.I.length; i += 3) { const [x, y, z] = M.I.slice(i, i + 3), k = (v) => Q.slice(v * 3, v * 3 + 3).join(); if (k(x) !== k(y) && k(y) !== k(z) && k(x) !== k(z)) I.push(x, y, z); }   // the closed ends of the body leave empty triangles
+    g.setIndex(I); g.computeVertexNormals(); return g;
+  })();
+}
+/** gives a rabbit its coat, in place of the four plain pieces of the file */
+function dressRabbit(model, look, mats) {
+  const old = []; model.traverse((o) => { if (o.isSkinnedMesh) old.push(o); });
+  const g = rabbitCoat(look, old), [first, ...rest] = old, m = first.material;
+  first.geometry = g; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide;
+  for (const o of rest) { o.removeFromParent(); const i = mats.indexOf(o.material); if (i >= 0) mats.splice(i, 1); }
+}
+return { dressRabbit, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -24917,6 +25019,7 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
+  if (T.rabbit) __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
@@ -28650,7 +28753,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
 }
 
-return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
+return { SOFT, get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
 })();
 
 // ===== app/ui/anims.js
