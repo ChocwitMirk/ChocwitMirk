@@ -31,7 +31,7 @@ async function open(t, { proxied = true, host = null } = {}) {
     const ws = new WebSocket(`${tunnel.url.replace('http', 'ws')}/ws`, { origin: tunnel.url }), got = [];
     ws.on('message', (d) => got.push(JSON.parse(d)));
     const status = await new Promise((r) => { ws.on('open', () => r(101)); ws.on('unexpected-response', (q, a) => { r(a.statusCode); ws.terminate(); }); ws.on('error', () => {}); });
-    return { ws, status, until: async (kind) => { for (let i = 0; i < 300; i++) { const m = got.find((q) => q.t === kind); if (m) return m; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`no ${kind}`); } };
+    return { ws, got, status, until: async (kind) => { for (let i = 0; i < 300; i++) { const m = got.find((q) => q.t === kind); if (m) return m; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`no ${kind}`); } };
   };
   w.join = async (name) => {   // makes an account and a character, and enters
     w.from(name); await w.post('/api/register', { account: name, password: PASSWORD });
@@ -92,4 +92,26 @@ test('the address comes from the proxy only when a proxy at home is calling', ()
   for (const away of ['203.0.113.9', '172.32.0.1', '2001:db8::9', '::ffff:203.0.113.9']) assert.equal(ip(away), away.replace('::ffff:', ''), away);
   assert.equal(ip('127.0.0.1', false), '127.0.0.1');
   assert.equal(ip('127.0.0.1', true, ''), '127.0.0.1');
+});
+
+// L118: people from different homes who drop out
+test('a second window is told that somebody plays, and a lost line that the server keeps the place', { timeout: 60000 }, async (t) => {
+  const w = await open(t), version = await w.ctx.pageVersion(), ben = await w.join('ben'); ben.enter(version); await ben.until('welcome');
+  const anna = await w.join('anna'); anna.enter(version); await anna.until('welcome');
+  const second = async () => { const p = await w.from('198.51.100.9').line(); p.ws.send(JSON.stringify({ t: 'enter', token: w.token, characterId: w.id, protocol: 1, gameVersion: version })); return p; };
+  let no = await (await second()).until('refuse');
+  assert.deepEqual([no.code, no.playing], ['in_use', true]); assert.match(no.message, /^Anna is being played right now, in another window or on another device/);
+  const s = w.ctx.players.get(w.id); s.aliveAt -= 6000;      // no answer for 6 seconds
+  no = await (await second()).until('refuse');
+  assert.deepEqual([no.code, no.playing], ['in_use', undefined]); assert.match(no.message, /^Anna's connection was cut a moment ago/);
+  assert.equal(w.ctx.players.get(w.id), s, 'and Anna still stands there');
+  // her line breaks: Ben reads that, and gets her back with everything
+  const lines = () => ben.got.filter((m) => m.t === 'sys').map((m) => m.text), before = JSON.stringify(s.character.data.inv.legends);
+  anna.ws.terminate(); for (let i = 0; i < 200 && !lines().includes('Anna lost the connection.'); i++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(lines().includes('Anna lost the connection.'), lines().join('\n'));
+  const back = await second(); const hi = await back.until('welcome'); assert.equal(hi.you, w.id); assert.equal(w.ctx.players.get(w.id).ip, '198.51.100.9');
+  assert.equal(JSON.stringify(w.ctx.players.get(w.id).character.data.inv.legends), before);
+  back.ws.close(1000); for (let i = 0; i < 200 && !lines().includes('Anna left the game.'); i++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(lines().includes('Anna left the game.'), 'who closes the page isn\'t said to have lost the connection');
+  assert.deepEqual(w.said, []);
 });

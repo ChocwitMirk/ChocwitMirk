@@ -44,10 +44,11 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
   function connect(ws, ip, home, page) {
     const session = {
       id: nextId++, ws, ip, home, page, account: null, character: null, area: null, pos: null,
+      aliveAt: Date.now(), dropped: false,   // the last sign of life, also from the browser by itself; and whether the line was lost instead of closed (L118)
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
-        if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
+        if (ws.bufferedAmount > limits.bufferedBytes) { session.dropped = true; end(); ws.terminate(); return; }
         ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
       /** Ask the browser for a sign of life now; the pace of the files hangs on it (pace.mjs). Returns the ping's name. */
@@ -82,12 +83,13 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       const now = Date.now();
       if (now - pingAt >= (limits.pingMs ?? 2000) && ws.readyState === ws.OPEN) { pingAt = now; asked.add(String(now)); if (asked.size > 30) asked.delete(asked.values().next().value); ws.ping(String(now)); }
       if (!session.character && now - since > limits.enterMs) session.close(1008, 'No character entered in time');
-      else if (now - lastHeard > limits.silentMs) session.close(1001, 'No message for too long');
+      else if (now - lastHeard > limits.silentMs) { session.dropped = true; session.close(1001, 'No message for too long'); }
     }, Math.min(1000, limits.enterMs, limits.silentMs));
 
     sessions.add(session);
-    ws.on('close', end);
+    ws.on('close', (code) => { if (!ended && code === 1006) session.dropped = true; end(); });   // 1006: nobody said goodbye
     ws.on('pong', (data) => {   // only what was asked, once
+      session.aliveAt = Date.now();
       const at = data.toString('latin1');
       if (session.line?.waiting.has(at)) { ctx.pace.heard(session, performance.now() - Number(at.slice(1)), at); return; }
       if (!asked.delete(at)) return;
@@ -98,7 +100,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     ws.on('message', (data, binary) => {
       if (ended) return;
       const now = Date.now();
-      lastHeard = now;
+      lastHeard = session.aliveAt = now;
       // so many a second; what a break in the connection held up comes all at once and is no flood
       const gap = heard(session, now), full = gap > 0.25 ? limits.perSecond * (limits.saved ?? 10) : Math.max(limits.perSecond, left);
       left = Math.min(full, left + gap * limits.perSecond);
