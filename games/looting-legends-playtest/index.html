@@ -23408,8 +23408,7 @@ const CREATURE_TYPES = {
   'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true, coat: 'hyaena' },
   // v0.7.293 (Tim, L: "We need lions, hyenas, snakes and scorpians for the desert area"): STAND-IN models until real ones are made:
   // the lion is a bigger hyaena in its own coat and mane (F94); the scorpion is a small, dark red spider
-  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, bleach: true, preyEater: true, standIn: true, coat: 'lion',
-                     dress: [['head', 'maneFace', [0, 0, 0], [0, 0, 0]], ['neck', 'maneNeck', [0, 0, 0], [0, 0, 0]], ['chest', 'maneChest', [0, 0, 0], [0, 0, 0]], ['pelvis', 'tailTuft', [0, 0, 0], [0, 0, 0]]] },
+  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, bleach: true, preyEater: true, standIn: true, coat: 'lion', mane: true },
   'Scorpion':      { file: 'spider', size: { w: 0.95 }, radius: 0.32, hitY: 0.45, hue: SCORPION_HUE, walkSpeed: 0.8, standIn: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
   // v0.7.139 (owner, 12/07/2026: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be
@@ -23839,11 +23838,20 @@ const MANE = {
     ...ring(0.27, 0.16, 0.11, 0.12, 7, 0.24, 0.25, 0x44260f, 0x6e401a, 180, 2.0, 4.28)],
   tailTuft: () => Array.from({ length: 7 }, (_, i) => { const t = i / 7 * 2 * PI; return [[0.02 * sin(t), -0.33, -0.905 + 0.02 * cos(t)], [0.35 * sin(t), -1, 0.35 * cos(t)], 0.17, 0.075, 0x2c1509, 0x4a220e, [sin(t), 0, cos(t) + 0.01]]; }),
 };
-const made = {}; let mat = null;
-/** a piece of the mane, for DRESS in creature-models.js; every lion shares the shapes */
-function mane(name) {
-  const g = new THREE.Group(), m = new THREE.Mesh(made[name] || (made[name] = locks(MANE[name]())), mat || (mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })));
-  m.userData.shared = true; g.add(m); return g;
+let made = null, mat = null;
+// F110: the mane and the tail's tuft were four more meshes on the lion's bones (ten drawn things for a lion with its shadow). Now they are one skin on
+// the lion's own bones: every lock belongs wholly to one bone, so it moves as before
+const ON = { maneFace: 'head', maneNeck: 'neck', maneChest: 'chest', tailTuft: 'pelvis' };
+/** the lion's mane and tuft as one skinned mesh beside its body `sk`; every lion shares the shape */
+function mane(sk) {
+  if (!made) {
+    const lists = Object.keys(MANE).map((n) => MANE[n]()), g = locks(lists.flat()), n = g.attributes.position.count, per = n / lists.flat().length, at = new Uint16Array(n * 4), w = new Float32Array(n * 4); let v = 0;
+    Object.keys(MANE).forEach((k, i) => { const b = sk.skeleton.bones.findIndex((o) => o.name === ON[k]); for (const end = v + lists[i].length * per; v < end; v++) { at[v * 4] = max(0, b); w[v * 4] = 1; } });
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(at, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+    made = g; mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+  }
+  const m = new THREE.SkinnedMesh(made, mat); m.name = 'mane'; m.castShadow = true; m.frustumCulled = false; m.userData.shared = m.userData.piece = true;
+  m.position.copy(sk.position); m.quaternion.copy(sk.quaternion); m.scale.copy(sk.scale); sk.parent.add(m); m.updateMatrixWorld(true); m.bind(sk.skeleton, sk.bindMatrix); return m;
 }
 return { get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
 })();
@@ -24197,6 +24205,7 @@ async function makeModelFromType(T) {
   // v0.7.314: pieces fixed to bones (DRESS), placed in the model's own rest pose (file units): each moves exactly like skin
   // weighted wholly to that bone (bone's world x its inverse bind x the mesh's bind matrix x the piece's rest placement)
   const fixed = new Map();   // L100: the pieces at one place of one bone
+  if (T.mane) { let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (sk) __M["app/view/creature-coats.js"].mane(sk); }   // F94: the lion's
   if (T.dress) {
     let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; });
     if (sk) for (const [bn, kind, p, r, arg] of T.dress) {
@@ -25790,8 +25799,9 @@ const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
 // the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
 const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
-const LITE = { sheep: [[1.6, 0.35], [5, 0.12]], centipede: [[1, 0.35], [3, 0.12]], chicken: [[2.6], [4.2]], rat: [[0.6, 0.3], [2.3, 0.08]],   // the chicken's are built (chickenSteps); nearer than about 4.5 m it's whole, CM likes how it looks
-  tortoise: [[1.6, 0.35], [5, 0.12]], frog: [[0.7, 0.35], [2.4, 0.12]], bird: [[0.8, 0.35], [2.8, 0.12]],
+const LITE = { sheep: [[1.6, 0.35], [5, 0.12], [9, 0.05]], centipede: [[1, 0.35], [3, 0.12]], chicken: [[2.6], [4.2]], rat: [[0.6, 0.3], [2.3, 0.08]],   // the chicken's are built (chickenSteps); nearer than about 4.5 m it's whole, CM likes how it looks
+  tortoise: [[1.6, 0.35], [5, 0.12], [9, 0.05]], frog: [[0.7, 0.35], [2.4, 0.12], [5.5, 0.05]], bird: [[0.8, 0.35], [2.8, 0.12], [9, 0.05]],
+  Lion: [[2, 0.6, 1, 0.6], [5, 0.35, 1, 0.3], [10, 0.15, 1, 0.12]],   // F110
   'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
 let ratGeo = null, ratMat = null;
@@ -27304,7 +27314,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const cam = this.camera; if (!cam) return;
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
-      const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
+      const steps = LITE[r.type.proc || r.kind]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
       if (!r.lite) { r.lite = { is: 0, of: r.bird ? chickenSteps(r) : [] }; if (!r.bird) r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
