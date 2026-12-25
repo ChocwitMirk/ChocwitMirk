@@ -13229,6 +13229,221 @@ function equip(rig, index) {
 return { get bowStart() { return bowStart; }, get xbowStart() { return xbowStart; }, get ELEMENT_GLOW() { return ELEMENT_GLOW; }, get GEAR() { return GEAR; }, get SOCKETS() { return SOCKETS; }, get loadOverrides() { return loadOverrides; }, get saveOverrides() { return saveOverrides; }, get Rig() { return Rig; }, get LOADOUTS() { return LOADOUTS; }, get equip() { return equip; } };
 })();
 
+// ===== app/view/riding.js
+__M["app/view/riding.js"] = (() => {
+// How a character sits on a mount (Freddy: "clean up all the mounting animations so the characters look better on top of them").
+// It finds the animal's back, middle and width once, when somebody climbs on, and remembers which bone of the animal is under the
+// seat. After that the rider stays on that spot while the animal walks and gallops: legs down both sides, hands on its neck, the
+// back leaning with the speed and the slope. Climbing on and off is a short hop from where they stood. Looks only: where you
+// are, how fast you go and when you get off is decided elsewhere (mountFrame in game/main.js, net/p2p.js for other players).
+
+// at: the seat, ahead (+) or behind (-) the animal's middle · neck: how far ahead of the seat the hands hold on, and how high above
+// it · lean: how far the back tips forward standing, and more at a full run (radians), all in metres for the animal at its usual size
+const RIDE = {
+  'Wolf':        { at: -0.1, neck: [0.32, 0.17], lean: [0.24, 0.28] },
+  'Winter Wolf': { at: -0.1, neck: [0.32, 0.17], lean: [0.24, 0.28] },
+  'Bear':        { at: -0.14, neck: [0.34, 0.1], lean: [0.4, 0.18] },
+  'Polar Bear':  { at: -0.14, neck: [0.34, 0.1], lean: [0.4, 0.18] },
+  'Sheep':       { at: -0.1, neck: [0.3, 0.07], lean: [0.42, 0.14] },
+  'Black Sheep': { at: -0.1, neck: [0.3, 0.07], lean: [0.42, 0.14] },
+  'Horse':       { at: -0.22, neck: [0.32, 0.16], lean: [0.24, 0.24] },
+};
+const RIDE_ANY = { at: -0.1, neck: [0.3, 0.12], lean: [0.3, 0.2] };
+const BONES = ['spine', 'spine.001', 'spine.002', 'spine.003', 'spine.004', 'spine.005', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R', 'shoulder.L', 'shoulder.R', 'upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R'];
+const ARMS = /shoulder|arm|hand/, BACK = /spine/;
+const HIP = 0.065, LEG = 0.075;     // the hip joints this far above the animal's back; half as thick as a leg
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const a1 = V(), a2 = V(), a3 = V(), a4 = V(), q1 = Q(), q2 = Q(), q3 = Q(), UP = new THREE.Vector3(0, 1, 0);
+const smooth = (u) => u * u * (3 - 2 * u), clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+/** turn a bone by a rotation given in the world */
+function turn(b, q) { b.parent.getWorldQuaternion(q3); q2.copy(q3).invert().multiply(q).multiply(q3); b.quaternion.premultiply(q2); b.updateMatrixWorld(true); }
+/** point a bone (from it to its child) along dir */
+function aim(b, child, dir) { b.getWorldPosition(a3); child.getWorldPosition(a4).sub(a3).normalize(); turn(b, q1.setFromUnitVectors(a4, dir)); }
+
+/** the animal's back: a spot on it that moves with its skin, how it slopes, and how wide it is further down */
+function fitSaddle(r, R) {
+  const root = r.root; root.updateMatrixWorld(true);
+  const yaw = root.rotation.y, f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), o = root.position;
+  // its shape as it stands right now, once, for all the rays (a ray through a skinned mesh works out every bone again)
+  const meshes = [], p = V(), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  root.traverse((m) => {
+    if (!m.isMesh || !m.visible || m.name === 'friendRing' || !m.geometry.attributes.position) return;
+    if (!m.isSkinnedMesh) { meshes.push(m); return; }
+    const n = m.geometry.attributes.position.count, at = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld).toArray(at, i * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setIndex(m.geometry.index);
+    const c = new THREE.Mesh(g, mat); c.userData.of = m; meshes.push(c);
+  });
+  const ray = new THREE.Raycaster(); ray.layers.enableAll();
+  const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObjects(meshes, false).find((h) => h.face && h.point.y > o.y + 0.12) || null; };
+  const down = (z) => cast(p.copy(o).addScaledVector(f, z).addScaledVector(UP, 4), a1.set(0, -1, 0));
+  // the bone that skin belongs to
+  const pin = (h) => {
+    const m = h.object.userData.of || h.object; let b = m;
+    if (m.isSkinnedMesh) {
+      const J = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight; let best = -1;
+      for (let k = 0; k < 4; k++) { const w = W.getComponent(h.face.a, k); if (w > best) { best = w; b = m.skeleton.bones[J.getComponent(h.face.a, k)]; } }
+    }
+    return { b, at: b.worldToLocal(h.point.clone()) };
+  };
+  const s = down(R.at), a = down(R.at + 0.16), c = down(R.at - 0.16);
+  if (!s) return null;
+  const wide = [];
+  for (let d = 0; d <= 0.5; d += 0.1) {
+    let w = 0;
+    for (const k of [1, -1]) { const h = cast(p.copy(s.point).addScaledVector(side, k * 1.5).addScaledVector(f, 0.05).addScaledVector(UP, -d - 0.02), a1.copy(side).multiplyScalar(-k)); if (h) w += Math.abs(a2.copy(h.point).sub(s.point).dot(side)) / 2; }
+    wide.push(Math.max(w, wide.length ? wide[wide.length - 1] * 0.9 : 0));
+  }
+  return { r, seat: pin(s), fore: a && pin(a), aft: c && pin(c), wide };
+}
+
+class Rider {
+  constructor() { this.fit = null; this.on = false; this.t = 1; this.dur = 0.5; this.from = V(); this.yaw = 0; this.w = 0; this.kept = []; this.pos = V(); this.turnY = 0; this.bob = 0; this.bobV = 0; this.pitch = 0; this.slope = 0; this.roll = 0; this.clock = 0; this.run = 0; }
+
+  /** every frame they ride: the animal under them, and how fast it goes (0 to 1 is standing to running) */
+  sit(r, run) {
+    this.marked = true; this.goal = run;
+    if (this.fit && this.fit.r === r && this.on) return;
+    if (this.bad === r) return;
+    let fit = null; try { fit = fitSaddle(r, RIDE[r.def && r.def.name] || RIDE_ANY); } catch (e) { console.warn('saddle', e); }
+    if (!fit) { this.bad = r; return; }
+    this.fit = fit; this.R = RIDE[r.def && r.def.name] || RIDE_ANY; this.start = 'on'; this.on = true;
+  }
+
+  /** the bones as the animations left them, before the next animation step */
+  undo() { for (const k of this.kept) k[0].quaternion.copy(k[1]); this.kept.length = 0; }
+  /** no time passes (a menu is open): the character is where it was */
+  hold(view) { if (this.w > 0) { view.body.position.copy(this.pos); view.body.rotation.y = this.turnY; } }
+
+  hips(view, out) { const L = view.rig.bone('thigh.L'), D = view.rig.bone('thigh.R'); L.getWorldPosition(out); return out.add(D.getWorldPosition(a1)).multiplyScalar(0.5); }
+
+  /** after the animations: put the character on the animal's back. False: they're off, and nothing is left to do */
+  pose(view, dt) {
+    const rig = view.rig, B = (n) => rig.bone(n);
+    if (!rig || !B('thigh.L')) return true;
+    const dead = view.isDead && view.isDead();
+    if (!this.marked && this.on) { this.on = false; this.start = 'off'; }
+    this.marked = false;
+    if (dead || !this.fit) { this.last = null; this.w = 0; return !!this.on; }
+    view.root.updateMatrixWorld(true);
+    const own = this.hips(view, V());                                       // where the hips are without us
+    if (this.start) {                                                       // a hop starts where they stood (or sat)
+      const at = this.start === 'on' ? this.stood || own : this.last || own, to = this.start === 'on' ? this.fit.r.root.position : own, far = Math.hypot(at.x - to.x, at.z - to.z);
+      this.from.copy(at); this.t = far > 4.5 ? 1 : 0; this.dur = 0.42 + 0.06 * Math.min(4, far); this.yaw = this.start === 'on' && this.stood ? Math.atan2(Math.sin(this.stoodYaw - view.root.rotation.y), Math.cos(this.stoodYaw - view.root.rotation.y)) : 0;
+      this.side = (at.x - to.x) * Math.cos(view.root.rotation.y) - (at.z - to.z) * Math.sin(view.root.rotation.y) >= 0 ? 1 : -1;
+      if (this.start === 'on') { this.bob = this.bobV = 0; this.lastY = null; this.slope = 0; }
+      this.start = null; this.stood = null;
+    }
+    this.t = Math.min(1, this.t + dt / this.dur); this.clock += dt;
+    const u = smooth(this.t); this.w = this.on ? clamp01(this.t * 1.8) : 1 - u;
+    if (!this.on && this.t >= 1) { this.fit = null; this.w = 0; this.last = null; return false; }
+    const w = this.w, F = this.fit, R = this.R, H = V();
+    this.run += ((this.on ? this.goal || 0 : 0) - this.run) * Math.min(1, dt * 5);
+
+    // ---- the animal's back now
+    const yaw = view.root.rotation.y, f = V().set(Math.sin(yaw), 0, Math.cos(yaw)), side = V().set(Math.cos(yaw), 0, -Math.sin(yaw));
+    const at = (P, out) => P.b.localToWorld(out.copy(P.at));
+    if (this.on) {
+      F.r.root.updateMatrixWorld(true);
+      const seat = at(F.seat, V());
+      if (F.fore && F.aft) { const x = at(F.fore, a1).clone().sub(at(F.aft, a2)); const s = Math.atan2(x.y, Math.max(0.05, Math.hypot(x.x, x.z))); this.slope += (Math.max(-0.6, Math.min(0.6, s)) - this.slope) * Math.min(1, dt * 14); }
+      // their weight: the back comes up and they sink into it, it drops and they are light for a moment
+      const y = seat.y - F.r.root.position.y; if (this.lastY == null) this.lastY = y;
+      const n = Math.max(1, Math.ceil(dt / 0.012)), h = Math.min(dt, 0.1) / n;
+      for (let i = 0; i < n; i++) { this.bobV += (-this.bob * 260 - this.bobV * 20) * h; this.bob += this.bobV * h; }
+      this.bob = Math.max(-0.05, Math.min(0.05, this.bob - (y - this.lastY) * 0.5)); this.lastY = y;
+      seat.y += HIP + Math.max(-0.02, this.bob * 0.5);
+      // upright across the animal: straight over the seat, whatever the skin does sideways
+      H.copy(seat); this.seat = seat;
+    }
+    // ---- the hop
+    const goal = this.on ? H : own, p = V().lerpVectors(this.from, goal, u);
+    if (this.t < 1) p.y += Math.sin(Math.PI * this.t) * (this.on ? 0.3 : 0.22);
+    this.last = (this.last || V()).copy(p);
+
+    // ---- the pose: from the standing model, then every joint where it belongs
+    const other = view.preview && view.preview.name !== view.rideClip ? view.preview.w : 0;   // (a spell or a hit plays over it: the legs keep riding)
+    if (!this.rest) this.rest = restPose(view);
+    for (const n of BONES) {
+      const b = B(n), q = this.rest.get(n); if (!b || !q) continue;
+      this.kept.push([b, b.quaternion.clone()]);
+      const k = w * (ARMS.test(n) || (BACK.test(n) && n !== 'spine') ? 1 - other : 1);
+      this[n] = this[n] || Q(); this[n].copy(b.quaternion);
+      b.quaternion.slerp(q, k);
+    }
+    this.turnY = this.yaw * (1 - u); view.body.rotation.y = this.turnY; view.body.position.set(0, 0, 0);
+    view.root.updateMatrixWorld(true);
+
+    const lean = (R.lean[0] + R.lean[1] * this.run - this.slope * 0.35 - this.bob * 3 + Math.sin(this.clock * 1.6) * 0.012) * w;
+    const right = V().copy(side), pitch = (x) => Q().setFromAxisAngle(right, x);
+    // turning: they lean into it
+    const tr = this.py == null ? 0 : Math.atan2(Math.sin(yaw - this.py), Math.cos(yaw - this.py)) / Math.max(dt, 1e-3); this.py = yaw;
+    this.roll += (Math.max(-0.22, Math.min(0.22, -tr * 0.07 * this.run)) - this.roll) * Math.min(1, dt * 7);
+    turn(B('spine'), pitch(lean * 0.45).premultiply(Q().setFromAxisAngle(f, this.roll * w)));
+    const k = w * (1 - other);
+    for (const n of ['spine.001', 'spine.002', 'spine.003']) if (B(n) && k > 0) turn(B(n), pitch(lean * 0.25 * (1 - other)));
+    // the head stays level and looks ahead, a little around when the animal stands
+    const neck = B('spine.005') || B('spine.004');
+    if (neck && k > 0) turn(neck, pitch(-lean * 1.05 * k).premultiply(Q().setFromAxisAngle(UP, Math.sin(this.clock * 0.5) * 0.14 * (1 - Math.min(1, this.run * 2)) * k)));
+
+    // to the seat
+    const now = this.hips(view, V()), d = view.root.worldToLocal(p.clone()).sub(view.root.worldToLocal(now));
+    this.pos.copy(d); view.body.position.copy(d); view.root.updateMatrixWorld(true);
+
+    // legs: each joint as far out as the animal is wide there
+    const width = (down) => { const x = Math.max(0, Math.min(F.wide.length - 1.001, down / 0.1)), i = Math.floor(x); return F.wide[i] + (F.wide[i + 1] - F.wide[i]) * (x - i); };
+    for (const [n, s] of [['L', 1], ['R', -1]]) {
+      const T = B('thigh.' + n), S = B('shin.' + n), A = B('foot.' + n), toe = A && A.children.find((c) => c.isBone);
+      if (!T || !S || !A) continue;
+      const q0 = [T, S, A].map((b) => b.quaternion.clone());
+      const L1 = T.getWorldPosition(V()).distanceTo(S.getWorldPosition(a1)), L2 = S.getWorldPosition(V()).distanceTo(A.getWorldPosition(a1));
+      // over and round the animal's side: the smallest angle outward that clears it
+      const clear = (x0, y0, len, max) => { for (let g = 0.1; g < max; g += 0.05) { const x = x0 + Math.sin(g) * len, y = y0 - Math.cos(g) * len; if (y > 0 || x > width(-y) + LEG) return g; } return max; };
+      const hip = T.getWorldPosition(V()).sub(p), x0 = Math.abs(hip.dot(side)), fwd = 0.5 - 0.12 * this.run, reach = Math.cos(fwd);
+      const g1 = clear(x0, HIP, L1 * reach, 1.5), kx = x0 + Math.sin(g1) * L1 * reach, ky = HIP - Math.cos(g1) * L1 * reach, back = 0.3 + 0.35 * this.run, g2 = clear(kx, ky, L2 * Math.cos(back), g1);
+      const dir = (g, z) => V().copy(side).multiplyScalar(s * Math.sin(g) * Math.cos(z)).addScaledVector(UP, -Math.cos(g) * Math.cos(z)).addScaledVector(f, Math.sin(z));
+      aim(T, S, dir(g1, fwd)); aim(S, A, dir(g2, -back));
+      if (toe) aim(A, toe, V().copy(f).addScaledVector(side, s * 0.3).addScaledVector(UP, -0.1).normalize());
+      // the hop: the far leg swings over its back, both come in from how they stood
+      if (w < 1) { [T, S, A].forEach((b, i) => { b.quaternion.copy(q0[i].slerp(b.quaternion, w)); }); T.updateMatrixWorld(true); }
+      if (this.t < 1 && s !== this.side) { const o = Math.sin(Math.PI * clamp01(this.on ? this.t * 1.15 : this.t * 1.3)); turn(T, Q().setFromAxisAngle(f, s * 0.9 * o)); }
+    }
+
+    // arms: hands on its neck (a bow is held out at the side: Combat.bowRest)
+    if (k > 0.01) for (const [n, s] of [['L', 1], ['R', -1]]) {
+      const U = B('upper_arm.' + n), E = B('forearm.' + n), D = B('hand.' + n); if (!U || !E || !D) continue;
+      const q0 = [U, E, D].map((b) => this[(b === U ? 'upper_arm.' : b === E ? 'forearm.' : 'hand.') + n]);
+      const g = Math.cos(this.slope), hold = V().copy(p).addScaledVector(f, R.neck[0] * g).addScaledVector(UP, R.neck[1] - HIP + Math.sin(this.slope) * R.neck[0]).addScaledVector(side, n === 'L' && this.bow ? 0.2 : s * 0.12);
+      const S = U.getWorldPosition(V()), L1 = S.distanceTo(E.getWorldPosition(a1)), L2 = a1.distanceTo(D.getWorldPosition(a2)), v = hold.sub(S), L = Math.max(Math.abs(L1 - L2) + 0.01, Math.min(L1 + L2 - 0.015, v.length())); v.normalize();
+      const x = (L1 * L1 - L2 * L2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, L1 * L1 - x * x)), pole = V().copy(side).multiplyScalar(s * 0.9).addScaledVector(UP, -0.6).addScaledVector(f, -0.3); pole.addScaledVector(v, -pole.dot(v)).normalize();
+      const el = V().copy(v).multiplyScalar(x).addScaledVector(pole, h);
+      const end = V().copy(v).multiplyScalar(L).sub(el).normalize();
+      aim(U, E, el.normalize()); aim(E, D, end);
+      if (n === 'R') turn(D, Q().setFromUnitVectors(V().set(0, 0, 1).applyQuaternion(D.getWorldQuaternion(q1)), V().copy(f).addScaledVector(side, -0.75).addScaledVector(UP, 0.7).normalize()));   // what they hold lies along the hand: ahead and outward, clear of the face and the animal's head
+      if (k < 1) { [U, E, D].forEach((b, i) => { b.quaternion.copy(Q().copy(q0[i]).slerp(b.quaternion, k)); }); U.updateMatrixWorld(true); }
+    }
+    this.bow = false;
+    return true;
+  }
+}
+/** each bone's turn in the model as it was made (standing, arms out) */
+function restPose(view) {
+  let sk = null; view.model.traverse((o) => { if (!sk && o.isSkinnedMesh && !o.userData.outfit) sk = o.skeleton; });
+  const out = new Map(), M = new Map(); if (!sk) return out;
+  sk.bones.forEach((b, i) => M.set(b, sk.boneInverses[i].clone().invert()));
+  const p = V(), s = V();
+  for (const n of BONES) { const b = view.rig.bone(n); if (!b || !M.has(b)) continue; const q = Q(); const m = M.has(b.parent) ? M.get(b.parent).clone().invert().multiply(M.get(b)) : null; if (m) m.decompose(p, q, s); else q.copy(b.quaternion); out.set(n, q); }
+  return out;
+}
+/** r: the animal under this character this frame, run: 0 standing to 1 running, clip: the sitting animation underneath */
+function rideOn(view, r, run, clip) { if (!view.loaded || !view.rig) return; view.rideClip = clip; (view.ride || (view.ride = new Rider())).sit(r, run); }
+/** where they stand just before they climb on, for the hop */
+function rideFrom(view) { if (!view.loaded || !view.rig) return; const R = view.ride || (view.ride = new Rider()); view.root.updateMatrixWorld(true); R.stood = R.hips(view, R.stood || V()); R.stoodYaw = view.root.rotation.y; }
+
+return { get RIDE() { return RIDE; }, get rideOn() { return rideOn; }, get rideFrom() { return rideFrom; } };
+})();
+
 // ===== app/view/character.js
 __M["app/view/character.js"] = (() => {
 // Character view: loads the shared-rig model and drives its animation from
@@ -14039,7 +14254,8 @@ class CharacterView {
     // v0.7.160: the cheeks (view/cheeks.js), put on the body the first time it updates, then kept dressed and coloured
     if (this.model && this.cheeks === undefined) { let b = null; this.model.traverse((o) => { if (!b && o.isSkinnedMesh && !o.userData.outfit) b = o; }); this.cheeks = b && b.parent ? addCheeks(b) : null; }
     if (this.cheeks) this.cheeks.update(dt);
-    if (!(dt > 0)) return;   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
+    if (!(dt > 0)) { if (this.ride) this.ride.hold(this); return; }   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
+    if (this.ride) this.ride.undo();
     this.mixer.update(dt);
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview);
     if (this.capeLegs) this.tameLegsForCape();
@@ -14056,6 +14272,7 @@ class CharacterView {
       const a = swW * (SWIM_HEAD_TILT.idle + (SWIM_HEAD_TILT.stroke - SWIM_HEAD_TILT.idle) * (this.swimMv || 0));
       this.headBone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), SWIM_HEAD_TILT.sign * a));
     }
+    if (this.ride && !this.ride.pose(this, dt)) this.ride = null;   // on a mount (view/riding.js)
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
       const hide = !!s.hideHead;
@@ -15799,6 +16016,10 @@ class Combat {
     const U = new THREE.Vector3(0, 1, 0).applyQuaternion(mq), F = new THREE.Vector3(0, 0, 1).applyQuaternion(mq);
     const axis = U.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(F, Math.sin(BOW_REST_TIP)).normalize();
     const belly = F.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(U, -Math.sin(BOW_REST_TIP)).normalize();
+    if (this.hero.ride && this.hero.ride.on) {   // on a mount it lies along your left side, clear of the face and the animal's neck
+      const X = new THREE.Vector3(1, 0, 0).applyQuaternion(mq);
+      this.hero.ride.bow = true; axis.copy(F).multiplyScalar(0.8).addScaledVector(U, 0.5).addScaledVector(X, 0.35).normalize(); belly.copy(X).addScaledVector(U, -0.3).normalize();
+    }
     this._placeBow(axis, belly, 1);
     this._bowString(0);
   }
@@ -16845,7 +17066,7 @@ class Net {
         if (rp.rideGhost && rp.rideGhost !== g) { rp.rideGhost.ridden = null; if (rp.rideGhost.bar) rp.rideGhost.bar.sp.visible = true; rp.rideGhost = null; }
         if (lift > 0) {
           if (SIT && (!v.preview || v.preview.name !== SIT || v.preview.stopping)) { this._shareClip(rp, SIT); v.playPreview(SIT, true, false, true, { fade: 8 }); }
-          if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6])); rp.rideGhost = g; }
+          if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6]), v); rp.rideGhost = g; }
         } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
         rp.riding = lift > 0; }
       if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now, dt, st[4]);   // v0.7.241 (v0.7.348: + how fast they move, for a creature disguise)
@@ -53151,6 +53372,7 @@ const { Sfx } = __M["app/view/sfx.js"];
 const { Ambience, ambienceTargets } = __M["app/view/ambience.js"];
 const { Settings } = __M["app/settings.js"];
 const { CameraRig } = __M["app/view/camera.js"];
+const { rideOn, rideFrom } = __M["app/view/riding.js"];
 const { CharacterView } = __M["app/view/character.js"];
 const { Net } = __M["app/net/p2p.js"];
 const { OnlineLogin } = __M["app/ui/online-login.js"];
@@ -58499,7 +58721,7 @@ const MOUNTS = {
 // red: worn out below this share of health · calm: seconds a worn-out one keeps still (each feed starts it again) ·
 // again: seconds before a worn-out one gives up again · reach: metres to feed it, ride: to climb on ·
 // sitH: the sitting pose's seat height above the hero's feet · seatBack: how far its hips sit behind the hero's feet · forget: seconds a half-tamed creature remembers your feeding
-const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, sitH: 0.46, seatBack: 0.22, seatSide: 0.1, sitClip: 'Chair_Sit_Idle_M', forget: 180 };
+const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, sitH: 0.46, seatBack: 0.22, sitClip: 'Chair_Sit_Idle_M', forget: 180 };
 let mount = null;   // { c, rec, lift, back, area, last }
 const mountDef = (c) => (c && c.def && MOUNTS[c.def.name]) || null;
 const lowName = (c) => c.def.name.toLowerCase();
@@ -58637,6 +58859,7 @@ function mountStart(c) {
   if (sneak.on) sneak.on = false;
   if (catchNet.out) putNetAway();
   mount = { c, rec: c.petRec, lift: 0, liftTo: S.lift, back: S.back, area: areaKey, last: { x: c.x, y: Math.max(ctrl.pos.y, c.y), z: c.z } };
+  rideFrom(hero);   // (the hop up starts where you stood)
   // you climb on: you move to its back, it stays where it is
   ctrl.reset({ x: c.x, y: Math.max(ctrl.pos.y, c.y), z: c.z }, c.yaw); prev = ctrl.snapshot();
   c.ridden = { x: c.x, y: c.y, z: c.z, yaw: c.yaw, speed: 0 }; c.goal = null; c.petTarget = null;
@@ -58675,6 +58898,7 @@ function mountFrame(dt, vis, facing) {
   const c = R.c;
   R.lift += (R.liftTo - R.lift) * Math.min(1, dt * 10);
   placeMount(c, vis.x, ctrl.grounded ? vis.y : ctrl.pos.y, vis.z, facing, ctrl.horizSpeed);
+  rideOn(hero, c, rideRun(c), MOUNT.sitClip);
   R.last = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z };
   vis.y += R.lift;
   // the sitting pose stays on (a spell or a hit can play over it for a moment)
@@ -58683,11 +58907,11 @@ function mountFrame(dt, vis, facing) {
 // a mount under its rider (you, or another player whose pet it is: net/p2p.js): rider's feet at x, y, z, facing, moving at speed
 function placeMount(c, x, y, z, facing, speed) {
   const fx = Math.sin(facing), fz = Math.cos(facing), b = -MOUNT.seatBack;
-  const sx = Math.cos(facing) * MOUNT.seatSide, sz = -Math.sin(facing) * MOUNT.seatSide;   // (the pose sits a little to one side)
-  c.ridden = { x: x + fx * b + sx, y, z: z + fz * b + sz, yaw: facing, speed: speed / ((mountDef(c) || { speed: 1 }).speed * 0.9) };
+  c.ridden = { x: x + fx * b, y, z: z + fz * b, yaw: facing, speed: speed / ((mountDef(c) || { speed: 1 }).speed * 0.9) };
   c.x = c.ridden.x; c.y = c.ridden.y; c.z = c.ridden.z; c.yaw = facing;
   if (c.root) { c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = facing; }
 }
+const rideRun = (c) => Math.min(1, (c.ridden ? c.ridden.speed : 0) / 6);   // how hard it runs, 0 to 1, for the rider's pose
 const mountSpeedMul = () => (mount ? (mountDef(mount.c) || { speed: 1 }).speed : 1);
 // ---- the look-at card, the info card and the aiming hint (beside the crosshair)
 const petCard = (() => {
@@ -63108,7 +63332,7 @@ net = new (ONLINE ? ServerNet : Net)({
   shields: () => shieldsUp(),   // F84: and our magic shield
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
-  rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
+  rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed, view) => { placeMount(g, x, y, z, facing, speed); rideOn(view, g, rideRun(g), MOUNT.sitClip); },
   act: heroAct, hand: heroHand, showAct, otherDoes,   // L45
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
