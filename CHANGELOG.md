@@ -8,7 +8,65 @@
 - Works on people in town, cops, match bots and you (in first person the blood goes behind you).
 - Speed: all blood is four draw calls (it was one per drop and per stain), and its shaders are built while the game loads.
 - Checked headless: AK and shotgun, hits on head, chest, arm and leg, deaths from the front and behind, on grass, road, pavement, by a wall and in water; you being shot in third and first person; knock-downs and getting up; a 7-bot team match; a simulated online player. Not tested: a real online match, a phone, play by hand.
-- Rollback revision: `72aa7a82262d219458b638fa844ddc129e316023`
+- Rollback revision: `de83d98de0912389bd74be546124fc9e3b14d676`
+
+## 2026-12-25 03:50 ET · Claude · Looting Legends v0.7.503: smaller music
+- **The first ten minutes load 5 MB less** (L114). The songs and long sounds have a smaller copy. A browser that can't play it gets the old file.
+- Checked: all 860 server tests pass, and all 41 odd saves start. Loudness, length and loops were measured by the helper.
+- **Not checked: nobody has listened yet**, and no real iPhone, Safari or Firefox. If a song sounds different, take its name out of `SMALL` in the page, and it is the old file again.
+- The server's code is the same as in 0.0.193.
+- Rollback revision: `6df8e17`.
+
+## 2026-12-25 03:17 ET · Claude · GCA V1 v1.0.145: the people in town look like the new bots
+3: "this is what all the civilians need to look like as well"
+- **People in town, drivers pulled out of cars, gang members, shopkeepers and club staff** are the current character with random faces, skin tones, builds, heights, hair and clothes. About one in five is old: shorter, grey hair, a cane. Gangs keep their colours and hats, and the Santa hats stay on until December 25. Cops keep their uniform and look.
+- **Speed.** Dressing one character took 115 to 260 ms, so they are made in small steps on the home screen and while you play, kept in stock (up to 26, 14 on touch screens) and used again. If none is ready, nobody appears until one is, and after 60 tries one of the old plain people does.
+- **Fixed:** since v1.0.143 old people's canes stuck up through their backs. Canes stay upright now.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: first 25 seconds in town had 24 to 29 slow frames, against 31 and 32 without this change; 35 to 40 shots and blows into the crowd, with lost limbs and heads, after which every body came back whole; gangs, shopkeepers, old people, Santa hats, and taking a car from its driver. Not tested: online, a phone, a controller, or play by hand.
+- Rollback revision: `6df8e171`
+
+## 2026-12-25 03:38 ET · Claude · Looting Legends v0.7.502, server 0.0.193: smooth play while a friend loads, and creatures that lie down properly
+- **While a friend loads the game, it stays smooth for those who play** (L113). On a home upload, blows and steps came a fifth to half a second late meanwhile. Now files wait for the game's own messages. Nothing to set.
+- **A first visit loads 5 MB less** (L112): the rune and item models take half the bytes and look the same.
+- **New Centipede, Sheep and Black Sheep** (F104). The Centipede rolls onto its back and curls up when it dies.
+- **Dead creatures lie on the ground** (F105), not half in it, on their head or on their tail. All 91 were looked at.
+- **Drunkenness, Destroy Field and Destroy Magic Wall** show what they do (F106): bubbles and stars, a closing ring of light, and breaking glass. Looks only.
+- **First person** (F111): no big left fist beside your weapon, the whole crossbow on an upright phone, and your real bow or crossbow at once when you come in.
+- Checked: all 856 server tests pass, all 41 odd saves start, and new players get onto the Home Island. Creatures alive and dead were looked at in the page.
+- Not checked: a real phone, a real graphics card, and L113 on CM's own upload.
+- Whoever has the page open from before must reload it, or item models that load later may be missing.
+- Rollback revision: `69aeab8`.
+
+## 2026-12-25 03:27 ET · Claude · Tim takes over
+- Tim merges and releases from now on, as CM decided. `HANDOVER.md` is up to date for that: what is merged, what waits, what comes next, and what Tim needs from CM.
+- New in the repository: the scripts for checking a server build and for taking pictures, in `server/handoff/release-scripts`. They were only in CM's project before.
+- No change to the game or the server.
+
+## 2026-12-25 03:22 ET · Claude · CM's server is open to friends
+- With CM's final yes, CM's server (still 0.0.192) is open to friends through a Cloudflare quick tunnel. Everybody needs the join password to sign in. Characters and the world are unchanged, and there is a backup.
+- Checked through the outside address: the page and the island's map load, the game connection works, signing in and signing up are refused without the join password, and the private files that were tried can't be read.
+- Not tried yet: a character playing through it, a phone, and two people from different homes (T4).
+- To close it: close the tunnel's window on the server's computer. To open it again: `Open to friends.bat` there. The address changes each time.
+
+## 2026-12-25 03:19 ET · Claude · CM's server moved to 0.0.192
+- CM's server went from 0.0.190 to 0.0.192 (game v0.7.501). A backup was made first, and characters and the world were identical to it afterwards.
+- `behind_proxy = true` is set, so that the server can tell visitors apart once friends come through a tunnel.
+- The check for new players passed on a copy of the world on the same computer.
+- `cloudflared` 2026.12.2 is there and checked, but not running. Nothing in the firewall, network or router was changed. The server stays closed to the internet until CM's final yes.
+
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.144: match bots that look and move like people
+3: "the bots / ai computers especially in the free for all / battle royal need to be smarter and move around more like real people. They run sideways and seem very gltichy. They also look like the old models instead of the updated models. Give them all ranom faces, skin colors, and body builds"
+- **Looks.** Every bot is the current player model with a random face, one of ten skin tones, height, build, hair and clothes. The host deals the looks, so everybody online is sent the same bots. In team matches they wear the team's shirt.
+- **Running.** Bots face the way they run. Speed builds up and bends in turns, and their legs follow the direction they move. They hold guns in both hands.
+- **Smarter.** They only see what is in front of them, hear shots and footsteps, remember where you were and go looking, take cover when hurt or reloading, and in a fight they strafe, stand to aim, or sprint to a new spot. In Battle Royale they move before the darkness does. They step up kerbs and walk round cars.
+- Bots hurt each other 1.5 times as much as before, so their fights end. Damage to you is unchanged.
+- Shopkeepers, club staff and other people made the same way (gcaTown.figure) have their faces and hands back; v1.0.139 had hidden them.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: Slayer, Team Deathmatch, Oddball, bats, and Battle Royale, on Downtown, the island, Nuketown, Office 2, Western, Backrooms and Mine, several matches in a row, and one Battle Royale down to the last bot. Downtown: running sideways with a forward-run animation 73% of the time before, 3 to 7% of fast running now; sudden turns 53 a minute before, 18 now. Not tested: a real online match, a phone, a controller, or play by hand.
+- Known: the locker's shirts show small spikes at the collar when the arms are raised, on you as well. Bots do not wear jackets or hoodies because of it.
+- In the walk-in houses (v1.0.142) they use the door, the stairs and the upstairs.
+- Rollback revision: `666c6951`
 
 ## 2026-12-24 22:45 ET · Claude · GCA V1 v1.0.143: twenty-two new animations
 - From the owner's 690-animation model, which has the same skeleton as the game's character: 22 clips for moments that had no animation or always the same one. They come as one 0.2 MB file (`leafling_moves.glb`), not the 55 MB model.
@@ -146,6 +204,56 @@
 - Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
 - Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
 
+## 2026-12-25 03:19 ET · Claude · Plushie Punch-Out: one tile per animal, 3's versions worn as outfits
+L: "lets use 3s as alternate outfits", "make sure 3 didnt do any good fighting updates that we are removing by doing this"
+- Bongo, Goosifer, Croakley, Madame Webster, Clawdius, Lord Stinkerton and Hoodini are now a fifth outfit on Ragz, The Honkfather, Ribbit Riot, Webster, Pinchy, Stinkbomb and Hoots. They are open from the start.
+- Wearing one brings all of 3's fighter: body, voice and recorded sounds, stats, combos, variations, specials and Plushality. 3's shared changes (Trunkston's trunk moves, squish and splash sounds, the guard fix) were checked line by line and are all still in.
+- Not reachable for now: the three extra outfits each of 3's seven had. Their code is still in `outfits.js`.
+- Wins and tower clears earned with 3's seven move to the fighter that wears them. Fighter numbers did not change.
+- Checked headless: saves, select screen on desktop and phone sizes, tower, computer matches, simulated online play. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (outfits, outfits2, fight, main, net), css/game.css, index.html
+- Rollback revision: `a02e727`
+
+## 2026-12-25 02:46 ET · Claude · Plushie Punch-Out: the expansion joined with 3's frog, owl, monkey, spider and goose
+- 3's five newest fighters (Croakley, Hoodini, Bongo, Madame Webster, Goosifer) and L's own frog, owl, monkey, spider and goose are all playable. With the skunks and crabs that makes seven animals that appear twice. L: "go ahead and keep them and ill make the decision on which one to keep."
+- 3's keep their ids and saved numbers. L's now go by `ribbit`, `hoots`, `ragz`, `webster` and `honkfather`, and their props and finishers have names of their own.
+- Checked headless: every special of all ten, Plushalities of five, a computer match for each pair, simulated online play, and the select screen on desktop and phone sizes. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (roster2, outfits2, specials2, props2, plush, fight, net, newcomers), index.html
+- Rollback revision: `1bd7846`
+
+## 2026-12-25 01:43 ET · Claude · Plushie Punch-Out: the expansion joined with 3's skunk and crab
+- Lord Stinkerton and Clawdius (3's, already live) and Stinkbomb and Pinchy (L's) are all playable side by side. 3's two keep their saved numbers and sounds. L's two now go by the ids `stinkbomb` and `pinchy`. So there are two skunks and two crabs until L and 3 choose.
+- Trunkston's new trunk moves and the slower washer tune are in too.
+- Checked: every special and Plushality of the four, computer matches, and simulated online games.
+- Files: games/plushie-punch-out/js (newcomers, roster2, outfits2, specials2, props2, arenas2, fight, net, main), index.html
+- Rollback revision: `24d4909`
+
+## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
+L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
+- Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
+- Checked: his four outfits, X-ray, arm rip and sewing, throws, two computer matches, a brawl and a simulated online game.
+- Files: games/plushie-punch-out (js/plush.js, js/roster2.js, js/outfits2.js, index.html)
+- Rollback revision: `851292e`
+
+## 2026-12-25 00:30 ET · Claude · Plushie Punch-Out: 12 new arenas with hazards that strike
+L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 12 fighting arenas."
+- **New small arenas:** The Icebox, The Dollhouse, The Aquarium, The Toy Railroad, The Sandbox, The Arcade, The Witch's Workshop, The Snow Globe, The Toy Soldier Battlefield, The Lost and Found, Under the Bed, and Christmas Fireplace (Season's Beatings). There are 18 small arenas now, plus the four brawl maps.
+- **Hazards strike by themselves:** icicles, slamming doors and a falling staircase, a giant tentacle, trains, cave-ins and a digger, a giant pinball, exploding potions and a boiling cauldron, a hand that shakes the globe, toy artillery, falling boxes, a vacuum cleaner, and burning logs. Each shows a warning at the top of the screen and a mark or a clear approach before it hits. Computer fighters try to get out of the way too.
+- The Icebox floor is slippery, the Arcade has bumpers at its edges, and fire leaves a plushie charred and smoking for a few seconds.
+- Under the Bed has seven dust bunnies that wander, chase each other, hide, and run from fighters and the vacuum.
+- **Lint is a secret fighter.** Win a fight Under the Bed to unlock him. Until then his tile shows "???", and he never turns up as a random opponent.
+- Tower floors use the new arenas. Bosses still wait in The Stuffing Works. Online play has the new fighters, arenas and hazards.
+- Checked: a full computer match in each of the 12 new arenas, matches in the six old ones, four brawls with the new fighters, every hazard for warning, hit and a way to dodge it, a simulated online game (host and guest compared), and the menus at desktop and phone size. Not tested on a real phone, on a real graphics card, or over a real online connection.
+- Files: games/plushie-punch-out (new: js/arenas2.js, js/hazards2.js, js/props2.js, img/ for the 12 arenas; changed: main, net, fight, audio, stage, css/game.css, index.html)
+- Rollback revision: `90807f0`
+
+## 2026-12-25 00:25 ET · Claude · Plushie Punch-Out: 10 new fighters
+- **New fighters:** Ragz the sock monkey, Captain Squish the octopus, The Honkfather the goose, Ribbit Riot the frog, Shellshock the turtle, Webster the spider, Pinchy the crab, Stinkbomb the skunk, Hoots the owl, and Lint the dust bunny. No animal repeated one in the game when they were made, except that Lint is a dust bunny and Hopscotch is a rabbit.
+- Each has its own stance and way of moving, normal attacks, four combos, four specials (one changes with the variation), an X-ray, a way to rip arms off, a Plushality, a voice, and three outfits to unlock.
+- They tear, lose stuffing, shed loose threads, lose arms and get sewn up like the first 14. The selection grid shows regular fighters first, then bosses, then the secret one.
+- Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.
+- Files: games/plushie-punch-out (new: js/roster2.js, js/moves2.js, js/outfits2.js, js/specials2.js; changed: plush, anim, fight, brawl, index.html)
+- Rollback revision: `90807f0`
 ## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
 - The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
 - The washing machine's end tune starts half a second later.

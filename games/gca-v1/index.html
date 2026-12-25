@@ -5088,6 +5088,20 @@ class CharacterView {
     // measure each locomotion clip on the real skeleton
     for (const k of ['walk', 'run', 'sprint']) this.calib[k] = this.measure(this.clips[CLIPS[k]], k);
 
+    return this.wire(model);
+  }
+
+  // v1.0.144: a character on a model that is ready, with the clips and measurements of another one (the match bots)
+  adopt(model, from) {
+    this.model = model; this.clips = from.clips; this.calib = from.calib; this.rootBoneName = from.rootBoneName;
+    this.previewClips = from.botPreviews || (from.botPreviews = {});
+    this.rig = new Rig(model); this.headBone = this.rig.bone('spine.005');
+    this.twistBones = ['spine.001', 'spine.002', 'spine.003'].map((n) => this.rig.bone(n)).filter(Boolean);
+    this.footL = this.rig.bone('foot.L'); this.footR = this.rig.bone('foot.R');
+    return this.wire(model);
+  }
+
+  wire(model) {
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = {};
     const mk = (key, clip, manual) => {
@@ -6239,25 +6253,27 @@ function shoulderWeights(pts, bones, armMax = Infinity) {
 
 // v0.7.90: blur the bone weights over the cloth by distance (not along the body's triangles, which are long and
 // thin across the chest and made the weights, and so the cloth, zig-zag when the body moved). Hems keep theirs.
-function blurWeights(pts, R) {
-  const cell = new Map(), key = (x, y, z) => `${x},${y},${z}`, c = (v) => Math.floor(v / R);
-  pts.forEach((q, i) => { const k = key(c(q.p[0]), c(q.p[1]), c(q.p[2])); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i); });
-  const s2 = (R * 0.5) ** 2, out = new Array(pts.length);
-  for (let i = 0; i < pts.length; i++) {
-    const q = pts[i], keep = Math.max(1 - Math.min(1, Math.max(0, (q.g - 0.01) / 0.05)), 1 - Math.min(1, Math.max(0, (q.p[1] - BELT - 0.02) / 0.06)));
+function blurWeights(pts, R) {   // v1.0.145: the same sums as before, in plain arrays (it took most of the time of cutting a shirt)
+  const n = pts.length, cell = new Map(), c = (v) => Math.floor(v / R) + 512, key = (x, y, z) => (x * 1024 + y) * 1024 + z;
+  const X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n), J = new Int32Array(n * 4), W = new Float64Array(n * 4); let bones = 0;
+  pts.forEach((q, i) => { X[i] = q.p[0]; Y[i] = q.p[1]; Z[i] = q.p[2]; for (let k = 0; k < 4; k++) { J[i * 4 + k] = q.j[k]; W[i * 4 + k] = q.w[k]; bones = Math.max(bones, q.j[k] + 1); }
+    const k = key(c(X[i]), c(Y[i]), c(Z[i])); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i); });
+  const s2 = (R * 0.5) ** 2, out = new Array(n), sum = new Float64Array(bones), hit = [], on = new Uint8Array(bones);
+  for (let i = 0; i < n; i++) {
+    const q = pts[i], x = X[i], y = Y[i], z = Z[i], keep = Math.max(1 - Math.min(1, Math.max(0, (q.g - 0.01) / 0.05)), 1 - Math.min(1, Math.max(0, (y - BELT - 0.02) / 0.06)));
     if (keep >= 1) { out[i] = null; continue; }
-    const cx = c(q.p[0]), cy = c(q.p[1]), cz = c(q.p[2]), w = new Map(); let tot = 0;
+    const cx = c(x), cy = c(y), cz = c(z); let tot = 0; hit.length = 0;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       const l = cell.get(key(cx + dx, cy + dy, cz + dz)); if (!l) continue;
       for (const o of l) {
-        const p = pts[o].p, d2 = (p[0] - q.p[0]) ** 2 + (p[1] - q.p[1]) ** 2 + (p[2] - q.p[2]) ** 2;
-        if (d2 > R * R || (p[0] > 0) !== (q.p[0] > 0) && Math.abs(p[0] - q.p[0]) > 0.05) continue;
+        const d2 = (X[o] - x) ** 2 + (Y[o] - y) ** 2 + (Z[o] - z) ** 2;
+        if (d2 > R * R || (X[o] > 0) !== (x > 0) && Math.abs(X[o] - x) > 0.05) continue;
         const f = Math.exp(-d2 / (2 * s2)); tot += f;
-        for (let k = 0; k < 4; k++) if (pts[o].w[k] > 0) w.set(pts[o].j[k], (w.get(pts[o].j[k]) || 0) + pts[o].w[k] * f);
+        for (let k = o * 4; k < o * 4 + 4; k++) if (W[k] > 0) { const j = J[k]; if (!on[j]) { on[j] = 1; sum[j] = 0; hit.push(j); } sum[j] += W[k] * f; }
       }
     }
     const mix = new Map();
-    for (const [j, x] of w) mix.set(j, (x / tot) * (1 - keep));
+    for (const j of hit) { mix.set(j, (sum[j] / tot) * (1 - keep)); on[j] = 0; }
     for (let k = 0; k < 4; k++) if (q.w[k] > 0) mix.set(q.j[k], (mix.get(q.j[k]) || 0) + q.w[k] * keep);
     out[i] = mix;
   }
@@ -8296,16 +8312,22 @@ function measure(body) {
   }
   // nearest body point per region (skin weights + build-slider push for the bent details)
   const cell = 0.03, grids = {};
-  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  // v1.0.145: numbers as keys, and every place is looked up once (dressing somebody took a tenth of a second)
+  const at3 = (cx, cy, cz) => ((cx + 512) * 1024 + cy + 512) * 1024 + cz + 512, key = (x, y, z) => at3(Math.floor(x / cell), Math.floor(y / cell), Math.floor(z / cell));
+  const PX = Float64Array.from({ length: n }, (_, i) => P.getX(i)), PY = Float64Array.from({ length: n }, (_, i) => P.getY(i)), PZ = Float64Array.from({ length: n }, (_, i) => P.getZ(i)), known = new Map();
   for (let i = 0; i < n; i++) { const rg = region[i]; const G = grids[rg] || (grids[rg] = new Map()); const k = key(P.getX(i), P.getY(i), P.getZ(i)); let l = G.get(k); if (!l) G.set(k, (l = [])); l.push(i); }
   const nearest = (rgs, x, y, z) => {
+    const id = rgs.join() + '|' + x + '|' + y + '|' + z, was = known.get(id); if (was !== undefined) return was;
+    const b = search(rgs, x, y, z); if (known.size > 60000) known.clear(); known.set(id, b); return b;
+  };
+  const search = (rgs, x, y, z) => {
     let best = -1, bd = Infinity;
     for (let ring = 0; ring < 8 && best < 0; ring++) {
       const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
       for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) for (let dz = -ring; dz <= ring; dz++) {
         if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== ring) continue;
-        for (const rg of rgs) { const l = grids[rg] && grids[rg].get(`${cx + dx},${cy + dy},${cz + dz}`); if (!l) continue;
-          for (const i of l) { const d = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2 + (P.getZ(i) - z) ** 2; if (d < bd) { bd = d; best = i; } } }
+        for (const rg of rgs) { const l = grids[rg] && grids[rg].get(at3(cx + dx, cy + dy, cz + dz)); if (!l) continue;
+          for (const i of l) { const d = (PX[i] - x) ** 2 + (PY[i] - y) ** 2 + (PZ[i] - z) ** 2; if (d < bd) { bd = d; best = i; } } }
       }
     }
     return best;
@@ -34309,7 +34331,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.146';   // v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
+const VERSION = '1.0.146';   // v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -40791,6 +40813,35 @@ const gcaGun = (() => {
     camera.updateProjectionMatrix();
     hud2(true, fp, scoped, e, holding);
   }
+  // v1.0.144: a match bot holds its gun the way you do in third person (the same poses as frame() below). H = { gunG, gunId, turned,
+  // kick }; raise 0 = low and ready, 1 = up at the shoulder; `at` = the point it aims at. Call it after the body was posed
+  function carry(v, H, facing, at, raise, dt) {
+    const g = H.gunG, d = GCA_GUN[H.gunId], rb = v.rig, A = rb && rb.bone('upper_arm.R'), B = rb && rb.bone('forearm.R'), C = rb && rb.bone('hand.R'); if (!g || !d || !A || !B || !C) return '';
+    const U = g.userData.gun, K = (g.userData.holdScale || (g.userData.holdScale = g.scale.x)) * (d.pistol ? 1.3 : 1.15), e = smooth(Math.max(0, Math.min(1, raise))), F = V().set(Math.sin(facing), 0, Math.cos(facing)), R = V().set(-Math.cos(facing), 0, Math.sin(facing));
+    if (!d.pistol && !d.shoulder) fitStock(g, STOCK);
+    const sp = rb.bone('spine.002'), hb = v.headBone, blade = d.pistol ? 0 : d.shoulder ? -1 : -.68 - .3 * e, T = H.turned || (H.turned = { was: Q(), put: Q().set(9, 9, 9, 9) });
+    if (sp) {
+      if (sp.quaternion.equals(T.put)) sp.quaternion.copy(T.was); else T.was.copy(sp.quaternion);
+      if (blade) { v.root.updateMatrixWorld(true); const hw = hb && hb.getWorldQuaternion(Q());
+        sp.quaternion.copy(sp.parent.getWorldQuaternion(Q()).invert().multiply(Q().setFromAxisAngle(up, blade).multiply(sp.getWorldQuaternion(Q())))); sp.updateWorldMatrix(false, true);
+        if (hb) { hb.quaternion.copy(hb.parent.getWorldQuaternion(Q()).invert().multiply(hw)); hb.updateWorldMatrix(false, true); } }
+      T.put.copy(sp.quaternion);
+    }
+    const S = A.getWorldPosition(V()), h = v.model.scale.y, off = (f, u, r) => V().copy(S).addScaledVector(F, f * h).addScaledVector(up, u * h).addScaledVector(R, r * h);
+    const low = d.pistol ? off(.2, -.24, .05) : d.shoulder ? off(.36, .04, .18) : off(.4, -.08, 0), high = d.pistol ? off(.41, .02, -.11) : d.shoulder ? off(.38, .06, .18) : off(.44, -.05, .08), pos = low.lerp(high, e);
+    const lowD = d.pistol ? V().copy(F).addScaledVector(up, -.75) : d.shoulder ? V().copy(F) : V().copy(F).addScaledVector(up, -.3).addScaledVector(R, -.8), q = basis(lowD, Q()).slerp(basis(V().subVectors(at, pos), Q()), e);
+    const hq = Q().copy(q).multiply(HAND_R), grip = sockOffset(C, hq, [-.01, .115, 0]);
+    ik(A, B, C, V().subVectors(pos, grip), V().copy(S).addScaledVector(up, -1).addScaledVector(R, 1.1).addScaledVector(F, .1), hq);
+    const got = C.getWorldPosition(V()).add(sockOffset(C, hq, [-.01, .115, 0])); if (got.distanceTo(pos) < .5) pos.copy(got);
+    const A2 = rb.bone('upper_arm.L'), B2 = rb.bone('forearm.L'), C2 = rb.bone('hand.L'), fore = U.fore ? U.fore.clone().multiplyScalar(K) : d.pistol && e > .3 ? V().set(.016, -.022, .012).multiplyScalar(K) : null, L = !fore ? 'open' : U.fore ? 'cup' : 'hold';
+    if (A2 && B2 && C2 && fore) {
+      const SL = A2.getWorldPosition(V()), o2 = sockOffset(C2, hq, gcaBody.sock(L)), b2 = B2.getWorldPosition(V()), arm = SL.distanceTo(b2) + b2.distanceTo(C2.getWorldPosition(V())), w = V();
+      for (let i = 0; i < 12; i++) { w.copy(fore).applyQuaternion(q).add(pos).sub(o2); if (L !== 'cup' || w.distanceTo(SL) < arm * .985 || fore.z < .08) break; fore.z -= .025; }
+      ik(A2, B2, C2, w, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.6).addScaledVector(F, -.2), hq);
+    }
+    const k = H.kick = (H.kick || 0) * Math.exp(-12 * dt);
+    g.position.copy(pos).add(V().set(0, 0, -1).applyQuaternion(q).multiplyScalar(.05 * k)); g.quaternion.copy(q).multiply(Q().setFromAxisAngle(AX, -.16 * k)); g.scale.setScalar(K); return L;
+  }
   function viewKick(sway) {
     camera.rotateX(recP + sway * (Math.sin(swayT * 1.3) * .7 + Math.sin(swayT * 2.9 + 1) * .3));
     camera.rotateY(recY + sway * (Math.sin(swayT * .9 + 2) * .7 + Math.sin(swayT * 2.3) * .3));
@@ -41024,7 +41075,7 @@ const gcaGun = (() => {
     reloadT = -1; const need = d.mag - Math.max(0, ammo[cityEquipped] || 0);
     ammo[cityEquipped] = Math.max(0, ammo[cityEquipped] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(cityEquipped, need) : need));
   }
-  return { handShapes, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
+  return { handShapes, carry, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile, hitmark,
     cancelReload, canCancelReload, finishReload, threw() { M.threw = 0; },
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
     _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
@@ -45703,8 +45754,9 @@ renderDD();
 function dressRemote(rp){
   const I=rp.info,v=rp.view;if(!I||!I.dd||!v.headBone||!cosmeticAnchor||cosmeticAnchor.parent!==hero.headBone)return;
   let a=rp.ddA;if(!a){a=rp.ddA=new THREE.Group();a.name='gca-hair-anchor';a.position.copy(cosmeticAnchor.position);a.quaternion.copy(cosmeticAnchor.quaternion);a.scale.copy(cosmeticAnchor.scale);v.headBone.add(a);rp.ddW=new DDW.DDWardrobe(v,rp.look);}
-  const st=DDW.normalize({dd:I.dd},dyes),L=DDW.ddLook(st),key=JSON.stringify([st,I.ex]);if(rp.ddKey===key)return;rp.ddKey=key;
-  wearFace(v.model,st,true);wearInk(v.model,st,rp.look.u,1024);   // v1.0.139
+  const st=DDW.normalize({dd:I.dd},dyes),L=I.lk||DDW.ddLook(st),key=JSON.stringify([st,I.ex]);   // v1.0.144: lk, plain = a match bot's
+  if(rp.ddKey===key)return;rp.ddKey=key;
+  wearFace(v.model,st,!I.plain);if(!I.plain)wearInk(v.model,st,rp.look.u,1024);   // v1.0.139
   rp.ddW.build(L,a,true);if(rp.ddW.costumeSkin){rp.look.u.uSkin.value.set(rp.ddW.costumeSkin);rp.look.u.uSkinOn.value=1;}
   if(rp.ddP)rp.ddP.removeFromParent();const g=rp.ddP=new THREE.Group();a.add(g);
   for(const o of styleParts(st,extras.includes(I.ex)?I.ex:'None')){const m=new THREE.Mesh(cosmeticSphere,new THREE.MeshStandardMaterial({color:o.color,roughness:.82}));m.position.set(o.x,o.y,o.z);m.scale.set(o.w,o.h,o.d);m.castShadow=true;g.add(m);}
@@ -45970,6 +46022,7 @@ const gcaGore = (() => {
       if (!o.gone && (!o.small || Math.random() < .45) && todo.length < 6) todo.push([root, point.clone().addScaledVector(dir, -.35), dir, (part === 'torso' ? .15 : .105) * (o.small ? .75 : 1)]);   // one a frame: finding the spot takes a few ms
       jolt(root, model, part, point, dir, (o.small ? .3 : .55 + power * .6));
     }
+    if (t.fig && t.yaw != null) t.shotFrom = Math.cos(Math.atan2(dir.x, dir.z) - t.yaw) > 0 ? 'back' : 'front';   // a match bot falls the way it was shot
     if (o.watch !== false) watch(t);
   }
   // blood spreads under them once they lie still
@@ -45984,12 +46037,15 @@ const gcaGore = (() => {
     else blood.shot(point.addScaledVector(dir, .1), dir, { power: .2 + power * .3, body: .25 });   // first person: behind you, not in your eyes
   }
 
-  // before the gun is put in your hands, so the hands stay on it: only your chest and head
-  function hold(dt) { const j = jolts.get(hero.root); if (!j) return; if (rig.blend > .5) { settle(j); jolts.delete(hero.root); return; } if (!pose(hero.root, j, dt, ['chest', 'head'])) { settle(j); jolts.delete(hero.root); } }
+  // before the gun is put in your hands, so the hands stay on it: everything but the arms
+  function hold(dt, root = hero.root) {   // (match bots call it too, from drawBot)
+    const j = jolts.get(root); if (!j) return; j.held = true;
+    if (root === hero.root && rig.blend > .5 || !pose(root, j, dt, ['chest', 'head', 'legL', 'legR'])) { settle(j); jolts.delete(root); }
+  }
   let was = false;
   function tick(dt) {
     warm(); blood.camera = camera; const next = todo.shift(); if (next && next[0].parent) wound(...next);
-    for (const [root, j] of jolts) { if (root === hero.root) continue; j.t += dt; if (!root.parent || j.t > 3) { settle(j); jolts.delete(root); continue; } if (root.visible && !pose(root, j, dt)) { settle(j); jolts.delete(root); } }
+    for (const [root, j] of jolts) { if (root === hero.root) continue; j.t += dt; if (j.held && root.parent && j.t <= 3) continue; if (!root.parent || j.t > 3) { settle(j); jolts.delete(root); continue; } if (root.visible && !pose(root, j, dt)) { settle(j); jolts.delete(root); } }
     for (const w of [...wounds]) {
       w.t += dt; const m = w.d.material; if (w.t > FRESH + 4 || !w.root.parent || w.d.parent !== w.home) { drop(w); continue; }
       m.userData.grow.value = .3 + .7 * (1 - Math.exp(-w.t * .9)); m.opacity = .96 * Math.min(1, Math.max(0, (FRESH + 4 - w.t) / 4));
@@ -46228,7 +46284,7 @@ function frameBody(now) {
 
   const f = input.poll(real);
   streetSound.tick(vehicles.driving,f);
-  if (gcaHome.on) { gcaHome.frame(f, real, dt); acc = 0; return; }   // v1.0.121
+  if (gcaHome.on) { gcaBots.work(real); gcaHome.frame(f, real, dt); acc = 0; return; }   // v1.0.121 (v1.0.145: the people in town are dressed meanwhile)
   if (gcaBR.S.ended) { lastInput = f; f.attackHeld = f.aim = false; gcaHome.endFrame(f, real, dt); acc = 0; return; }   // v1.0.121: the scoreboard
   if(armory.open){input.takeEdges();acc=0;return;}
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
@@ -47030,7 +47086,7 @@ const cityPedestrians = (() => {
   const pants=['#273952','#25272b','#7a6149','#6d757a','#425c48','#374a6a'];
   const skins=['#fff2e3','#efd0a8','#d2a077','#a97755','#80573f','#563524'];
   const hairColors=['#211a17','#39251b','#76502f','#c69a52','#a34e29','#99928a'];
-  const people=[]; let template=null, pending=false, failed=false, spawnClock=0, serial=0, activeWorld=null;
+  const people=[]; let template=null, pending=false, failed=false, spawnClock=0, serial=0, emptyT=0, activeWorld=null;
   const hairGeo=new THREE.SphereGeometry(.30,28,12,0,Math.PI*2,0,Math.PI*.52);
   const PED_HP_MIN=75, PED_HP_MAX=110;   // v1.0.19 (was 30-49)
   // v1.0.19 (owner: "theyre just as fast as you so its kind of hard to catch people"): running away is 78% of your sprint (run) speed
@@ -47076,6 +47132,7 @@ const cityPedestrians = (() => {
   }
   function remove(p){
     if(p.dizzy)dizzy(p,false);
+    if(p.civ){if(p.dog){dropDog(p.dog);p.dog=null;}p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);p.root.removeFromParent();gcaBots.give(p.civ);p.civ=null;return;}   // v1.0.145
     if(p.dog){dropDog(p.dog);p.dog=null;}   // v1.0.32
     p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);
     p.root.removeFromParent();p.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))if(!m.userData.gcaShared)m.dispose();});
@@ -47151,6 +47208,7 @@ const cityPedestrians = (() => {
     return floor.h;
   }
   function spawn(px,pz,loc=null){
+    const drive=!!loc;
     for(let i=0;!loc&&i<40;i++){
       const a=Math.random()*Math.PI*2,r=10+Math.random()*20,x=px+Math.sin(a)*r,z=pz+Math.cos(a)*r;
       if(people.some(p=>Math.hypot(p.x-x,p.z-z)<2.8))continue;
@@ -47158,10 +47216,13 @@ const cityPedestrians = (() => {
       const y=safe(x,z);if(y!==null&&y>1.15&&!vehicles.list.some(c=>Math.hypot(c.x-x,c.z-z)<c.len*.55+1.2)){loc={x,y,z};break;}
     }
     if(!loc)return;
-    const model=cloneSkinned(template.model), root=new THREE.Group();root.add(model);
-    const female=(serial++%2===0), h=(female?.90:.97)+Math.random()*.10, width=.90+Math.random()*.18;
-    model.scale.set(width,h,width); const skin=pick(skins), shirt=pick(shirts), trouser=pick(pants);
-    model.traverse(o=>{if(o.isMesh){
+    // v1.0.145 (owner: "this is what all the civilians need to look like as well"): the match bots' characters. While the first ones are
+    // being dressed the street stays empty for a moment; only if they can't be made does it go back to the plain people.
+    const root=new THREE.Group(),civ=gcaBots.take({root},!!drive);if(!civ&&!drive&&++emptyT<60)return;if(civ){emptyT=0;civ.used={root};}
+    const model=civ?civ.model:cloneSkinned(template.model);root.add(model);
+    const female=civ?civ.female:(serial++%2===0), h=civ?civ.height/template.height:(female?.90:.97)+Math.random()*.10, width=.90+Math.random()*.18;
+    if(!civ)model.scale.set(width,h,width); const skin=pick(skins), shirt=pick(shirts), trouser=pick(pants);
+    if(!civ)model.traverse(o=>{if(o.isMesh){
       o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
       const color=o.userData.clothes==='shirt'?shirt:o.userData.clothes==='pants'?trouser:o.userData.clothes==='shoes'?'#242426':skin;
       for(const m of [].concat(o.material))if(m.color)m.color.set(color);
@@ -47169,33 +47230,36 @@ const cityPedestrians = (() => {
     }});
     // v1.0.30 (owner: "there needs to be old men and old woman pedestrians"): about 1 in 5 is old: white or grey hair, a little
     // shorter, a slow shuffle and a walking cane
-    const elder=Math.random()<.2;
-    if(elder){model.scale.y*=.93;}
-    hair(model,elder?pick(female?['bob','curly','short']:['bald','short','swept']):pick(female?['bob','long','pony','curly','swept']:['bald','bald','swept','short','curly','pony']),elder?pick(['#ececec','#d6d6d2','#b8b8b4','#9c9c98']):pick(hairColors),template.height);
+    const elder=civ?civ.elder:Math.random()<.2;
+    if(elder&&!civ){model.scale.y*=.93;}
+    if(!civ)hair(model,elder?pick(female?['bob','curly','short']:['bald','short','swept']):pick(female?['bob','long','pony','curly','swept']:['bald','bald','swept','short','curly','pony']),elder?pick(['#ececec','#d6d6d2','#b8b8b4','#9c9c98']):pick(hairColors),template.height);
     if(elder){const hand=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('hand.R'))||model.getObjectByName('hand.R');
       if(hand){const cane=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:0x5a3a1e,roughness:.6});
         const stick=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.8,8),wm);stick.position.y=-.36;cane.add(stick);
         const hook=new THREE.Mesh(new THREE.TorusGeometry(.05,.014,6,12,Math.PI),wm);hook.position.set(.05,.04,0);cane.add(hook);
-        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);}}
+        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);
+        // v1.0.145: it stays upright whatever the arm does (the old people's walk of v1.0.143 turned it up through their back)
+        const q=new THREE.Quaternion(),t=new THREE.Quaternion(),e=new THREE.Euler();cane.updateMatrixWorld=function(){const p=root.userData.caneOf;if(!(p&&(p.dead||p.rag||p.up))){hand.getWorldQuaternion(q);this.quaternion.copy(q.invert()).multiply(t.setFromEuler(e.set(-.12,root.rotation.y,0,'YXZ')));}THREE.Group.prototype.updateMatrixWorld.call(this,true);};}}
     const mixer=new THREE.AnimationMixer(model),idle=template.clips.idle&&mixer.clipAction(template.clips.idle),walk=template.clips.walk&&mixer.clipAction(template.clips.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);walk.time=Math.random()*walk.getClip().duration;}
     const anim={};
     for(const n of ['run','guard','kick','hit','die'])if(template.clips[n]){anim[n]=mixer.clipAction(template.clips[n]);anim[n].enabled=true;anim[n].play().setEffectiveWeight(0);if(['kick','hit','die'].includes(n)){anim[n].setLoop(THREE.LoopOnce,1);anim[n].clampWhenFinished=true;anim[n].stop();}}
     const yaw=Math.random()*6.28;root.position.set(loc.x,loc.y,loc.z);root.rotation.y=yaw;areaGroup.add(root);
-    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,female,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
+    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,female,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,civ,skinC:civ?civ.skinC:null,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
     // v1.0.19 (owner: "give the people walking around a little more health so it takes a bit to beat someone up"): 75-110 HP (was 30-49),
     // about 2.3x the punches. 55% fighters (was 45%).
     person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     moodOf(person);   // v1.0.32
-    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}   // v1.0.63
-    if(gang)model.traverse(o=>{if(o.name==='gca-town-hair')o.visible=false;});   // the crew hats sit close to the head
+    const hb=civ&&person.headBone,hs=hb&&hb.scale.clone();if(hb)hb.scale.setScalar(1);   // v1.0.145: the crew hats are fitted on a head at full size
+    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)hb.scale.copy(hs);   // v1.0.63
+    if(gang)model.traverse(o=>{if(o.name==='gca-town-hair'||o.name==='gca-hair-anchor'||o.name==='gca-hair')o.visible=false;});   // the crew hats sit close to the head
     else if(HOL.townHats())gcaFace.hat(model,HOL.townHat());
-    gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
+    if(!civ)gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     try{gcaMoves.dress(person);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
-    people.unshift(person);return person;
+    if(elder)root.userData.caneOf=person;if(civ)civ.used=person;people.unshift(person);return person;
   }
 
   function takeCar(c,cop){
@@ -47586,7 +47650,7 @@ const cityPedestrians = (() => {
     hit(p,p.hp);p.gibbed=true;p.root.visible=false;p.downFor=99;
     if(!goreGeo)goreGeo=[new THREE.IcosahedronGeometry(1,0),new THREE.BoxGeometry(1.4,1,1.2),new THREE.DodecahedronGeometry(1,0)];
     const cy=p.y+p.height*.5;let shirt=0xc8141c,skin=0xd2a077;
-    try{p.model.traverse(o=>{if(o.isMesh){const m=[].concat(o.material)[0];if(m&&m.color){if(o.userData.clothes==='shirt')shirt=m.color.getHex();else if(!o.userData.clothes)skin=m.color.getHex();}}});}catch(_){}
+    try{p.model.traverse(o=>{if(o.isMesh){const m=[].concat(o.material)[0];if(m&&m.color){if(o.userData.clothes==='shirt')shirt=m.color.getHex();else if(!o.userData.clothes)skin=m.color.getHex();}}});if(p.skinC)skin=p.skinC.getHex();}catch(_){}
     for(let i=0;i<18;i++){
       const col=i<2?shirt:i<3?skin:GORE_RED[i%GORE_RED.length];
       const m=new THREE.Mesh(goreGeo[i%3],new THREE.MeshStandardMaterial({color:col,roughness:.55,flatShading:true,transparent:true}));
@@ -47737,7 +47801,7 @@ const cityPedestrians = (() => {
     return best;
   }
   const limbGeo={arm:new THREE.CapsuleGeometry(.055,.42,4,8),leg:new THREE.CapsuleGeometry(.075,.6,4,8)},flyingLimbs=[];
-  function skinColor(p){let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&!o.userData.clothes&&o.material&&!Array.isArray(o.material)&&o.material.color)c=o.material.color;});return c||new THREE.Color('#d2a077');}
+  function skinColor(p){if(p.skinC)return p.skinC;let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&!o.userData.clothes&&o.material&&!Array.isArray(o.material)&&o.material.color)c=o.material.color;});return c||new THREE.Color('#d2a077');}
   function clothColor(p,part){let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&o.userData.clothes===part&&o.material&&o.material.color)c=[].concat(o.material)[0].color;});return c;}
   function sever(p,limb,dir,point){
     p.cuts=p.cuts||{};if(p.cuts[limb])return false;p.cuts[limb]=true;
@@ -48037,6 +48101,7 @@ const cityPedestrians = (() => {
     const limit=window.gcaBR&&gcaBR.quiet?0:(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;   // v1.0.121: a match clears the streets
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
     {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding)&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    if(limit)gcaBots.work(dt);   // v1.0.145
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
     goreTick(dt);   // v1.0.21
@@ -48983,13 +49048,13 @@ const gcaPolice=(()=>{
   function makeCop(x,y,z,yaw,opt={}){
     if(!copTpl)return null;
     const soldier=!!opt.soldier;
-    const model=cloneSkinned(copTpl.model),root=new THREE.Group();root.add(model);
-    const h=.97+Math.random()*.08,w=.98+Math.random()*.12;model.scale.set(w,h,w);
-    model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
+    const root=new THREE.Group(),civ=opt.civ?gcaBots.take({root}):null,model=civ?civ.model:cloneSkinned(copTpl.model);root.add(model);
+    const h=civ?civ.height/copTpl.height:.97+Math.random()*.08,w=.98+Math.random()*.12;if(!civ)model.scale.set(w,h,w);
+    if(!civ)model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
       if(soldier&&o.userData.clothes){const col=/shoe/.test(o.userData.clothes)?'#2b2418':/vest/.test(o.userData.clothes)?'#3d4426':/pant/.test(o.userData.clothes)?'#4a5230':'#55603a';for(const m of [].concat(o.material))if(m.color){m.color.set(col);if(m.map&&/long|shirt/.test(o.userData.clothes))m.map=null;}}   // v1.0.24: army olive
       if(!o.userData.clothes&&!o.userData.copGear){const skins=['#f2d2b0','#d2a077','#a97755','#80573f','#563524'],s=skins[(cops.length+Math.floor(x))%skins.length|0]||'#d2a077';for(const m of [].concat(o.material))if(m.color&&o.isSkinnedMesh)m.color.set(s);}
       o.castShadow=false;o.receiveShadow=true;}});
-    dressHead(model,copTpl.height,soldier);gcaBody.finish(model);
+    if(!civ){dressHead(model,copTpl.height,soldier);gcaBody.finish(model);}
     const mixer=new THREE.AnimationMixer(model),cl=copTpl.clips;
     const idle=cl.idle&&mixer.clipAction(cl.idle),walk=cl.walk&&mixer.clipAction(cl.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);}
@@ -49001,12 +49066,12 @@ const gcaPolice=(()=>{
     // v1.0.24: a baton (3 stars) and a yellow taser (3 stars) in the same hand
     const baton=batonMesh(),tz=taserGun();baton.visible=tz.visible=false;if(hand){baton.position.set(-.01,.1,0);tz.position.set(-.01,.115,0);hand.add(baton,gcaBody.aimed(tz));}
     const hp=soldier?T.soldierHp:T.copHp;
-    const p={x,y,z,model,root,mixer,idle,walk,yaw,goal:yaw,timer:1,speed:T.copWalk,weight:0,anim,hp,maxHp:hp,radius:.32,height:copTpl.height*h,soldier,baton,taserObj:tz,gear:'?',
+    const p={x,y,z,model,root,mixer,idle,walk,yaw,goal:yaw,timer:1,speed:T.copWalk,weight:0,anim,hp,maxHp:hp,radius:.32,height:copTpl.height*h,civ,skinC:civ?civ.skinC:null,soldier,baton,taserObj:tz,gear:'?',
       personality:'cop',mode:'cop',react:0,cooldown:0,attackTime:0,dead:false,cop:true,state:S.level>0?'chase':'patrol',fireT:rnd(.6,1.4),bustT:0,gun,hand,
       arm:findBone(model,/^upper_arm\.?R$/),fore:findBone(model,/^forearm\.?R$/),seenT:-99,stuckT:0};
     p.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     try{gcaMoves.dress(p);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
-    cops.push(p);cityPedestrians.people.push(p);
+    if(civ)civ.used=p;cops.push(p);cityPedestrians.people.push(p);
     return p;
   }
   function removeCop(p){
@@ -49014,6 +49079,7 @@ const gcaPolice=(()=>{
     const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);
     const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);
     try{p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);}catch(_){}
+    if(p.civ){p.root.removeFromParent();gcaBots.give(p.civ);p.civ=null;return;}   // v1.0.145
     p.root.removeFromParent();p.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))m.dispose();});
   }
   function inView(x,y,z){
@@ -49971,7 +50037,7 @@ const gcaPolice=(()=>{
   const api={copInside,copForCar,pistolMesh:()=>pistol(),pointArm,tracer,   // v1.0.63: gangs borrow the cops' pistol, aiming arm and tracers
     tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,heliMesh,startTicket,payTicket,   // v1.0.24
     jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},
-    figure(x,y,z,yaw){if(!copTpl)prepareCop();const p=makeCop(x,y,z,yaw);if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},prepareFigure:prepareCop,   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them. v1.0.106: club staff can start the Leafling template even before the police tick.
+    figure(x,y,z,yaw,plain){if(!copTpl)prepareCop();const p=makeCop(x,y,z,yaw,{civ:plain});if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},prepareFigure:prepareCop,   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them. v1.0.106: club staff can start the Leafling template even before the police tick.
 guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},figAnim:animate,   // v1.0.33
     toggleSiren,wearUniform,takeUniform,get uniform(){return uniform;},get playerSiren(){return playerSiren;},   // v1.0.26
     get enabled(){return enabled;},set enabled(v){enabled=!!v;if(!enabled){clearAll();sirenStop();}},
@@ -52333,12 +52399,14 @@ const gcaTown=(()=>{
   const bone=(p,re)=>{let b=null;p.model.traverse(o=>{if(!b&&o.isBone&&re.test(o.name))b=o;});return b;};
   // a person who is not part of the street crowd (nothing in the game targets them), dressed in the given colours
   function figure(x,y,z,yaw,o){
-    const p=gcaPolice.figure(x,y,z,yaw);if(!p)return null;
+    const p=gcaPolice.figure(x,y,z,yaw,!o.keep);if(!p)return null;   // v1.0.145: dressed like the people in town
     try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;
       if(o.scale){p.root.scale.setScalar(o.scale);p.height*=o.scale;}
-      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){q.visible=false;return;}const c=q.userData.clothes;if(!c)return;
+      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){let own=!!q.userData.gcaHand||q.parent.name==='gca-face';for(let a=q.parent;p.civ&&a&&!own&&a!==p.root;a=a.parent)own=a.name==='gca-hair-anchor'||a.name==='gca-hair';if(!own)q.visible=false;return;}   // v1.0.144: the hat and badge go, the new face and hands stay
+        const c=q.userData.clothes;if(!c)return;
         for(const m of [].concat(q.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set(o.shoes||'#222');else if(/pant/.test(c)){m.color.set(o.pants||'#333');}else{m.color.set(o.shirt||'#fff');m.map=null;}
           if(o.shine&&!/shoe/.test(c)){m.metalness=.55;m.roughness=.25;m.emissive=new THREE.Color(o.shine);m.emissiveIntensity=.25;}m.needsUpdate=true;}});
+      if(!o.keep)gcaBots.tint(p.civ,o.shirt||'#fff',o.pants||'#333');   // v1.0.145
       p.armL=bone(p,/^upper_arm\.?L$/);p.armR=bone(p,/^upper_arm\.?R$/);p.spine=bone(p,/^spine\.?00[12]$/);
     }catch(e){console.warn('GCA figure:',e);}
     return p;
@@ -57928,6 +57996,7 @@ const gcaGangs=(()=>{
     let g=t;if(Math.random()<.18){const o=makeTurfs().filter(q=>q!==t);g=pick(o)||t;}
     model.traverse(o=>{if(!o.isMesh||!o.userData.clothes)return;for(const m of [].concat(o.material)){if(!m.color)continue;
       if(o.userData.clothes==='shirt'){m.color.set(g.col);m.map=null;m.needsUpdate=true;}else if(o.userData.clothes==='pants')m.color.set(g.dark);}});
+    gcaBots.tint(p.civ,g.col,g.dark);   // v1.0.145
     hat(model,g.hat==='mix'?(Math.random()<.5?'beanie':'bandana'):g.hat,g.col,g.dark,height);
     p.gang=g.id;p.personality='fighter';p.mood='grumpy';p.hp=p.maxHp=Math.round(p.maxHp*1.15);p.speed=Math.min(p.speed,.95);
     p.gScan=rnd(.2,1);p.fireT=rnd(.5,1.2);
@@ -59741,6 +59810,144 @@ const gcaArena = (() => {
   return { use, drop, landSpot, get on() { return !!S.g; }, get id() { return S.id; }, get indoor() { return !!(S.g && GCA_MAPS[S.id].indoor); }, get S() { return S; } };
 })();
 window.gcaArena = gcaArena;
+// ===================== v1.0.144: the match bots' bodies =====================
+// (owner: "They also look like the old models instead of the updated models. Give them all random faces, skin colors, and body
+// builds"): bots used to be a police officer painted in one colour, with the new eyes, face and hands switched off. Now each is
+// the player's own character (CharacterView): a face, skin, height, build, hair and clothes of its own.
+//   deal(n)       n looks for one match, as plain data (the host sends them, so everybody sees the same bots)
+//   body(look)    a dressed character, or null while the first one is still being made. release(body) keeps it for the next match
+// All bodies share one mesh and one copy of each piece of clothing; only colours and the list of drawn triangles are their own.
+const gcaBots = (() => {
+  const any = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), HEX = /^#[0-9a-f]{6}$/i;
+  const SKINS = ['#ffe0c7', '#f7cfa9', '#f0bd90', '#e0a878', '#cf935f', '#b97a48', '#9c6238', '#7d4a28', '#5f371e', '#472816'];
+  const HAIR_F = ['studio-hair-bob', 'studio-hair-long_straight', 'studio-hair-top_bun', 'studio-hair-dutch_braid', 'hair-ponytail', 'hair-afro-purple', 'gca-hair-twin-puffs', 'gca-hair-coils', 'gca-hair-braids', 'studio-hair-side_quiff'];
+  const HAIR_M = ['studio-hair-short_crop', 'studio-hair-side_quiff', 'studio-hair-pompadour', 'studio-hair-mohawk', 'hair-buzz', 'hair-bald', 'hair-curtains', 'hair-dreads', 'hair-afro-purple', 'hair-spiky-orange', 'hair-bowl', 'hair-bun', 'hair-horseshoe'];
+  const DARK = ['#17110d', '#2a1c14', '#3b2a1e', '#312323'], FAIR = ['#5a3620', '#794832', '#ba5e35', '#d9aa62', '#e8c36a', '#8a8a86'], WILD = ['#7dff1f', '#29e0ff', '#ff4fb8', '#8a4fff', '#c0392b'];
+  const OFF = /none$|briefs$|hoodie/, slot = s => DDW.ITEMS.filter(i => i.slot === s && !OFF.test(i.id)).map(i => i.id);
+  // a tail or locks on an otherwise bald head: only with the rebuilt hairstyles (gcaHair), if this version has them
+  const TAIL = /ponytail|dreads/, cuts = l => typeof gcaHair === 'undefined' ? l.filter(h => !TAIL.test(h)) : l;
+  // a shuffled pack that is dealt to the end before anything comes up twice
+  const deck = list => { let d = []; return () => { if (!d.length) { d = list.slice(); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } } return d.pop(); }; };
+  // faces are sculpted when first seen, so a session settles on a few dozen of them
+  const faces = { f: [], m: [] }, face = female => { const l = faces[female ? 'f' : 'm']; if (l.length < 18) { const f = gcaFace.random({ female }); f.hairColor = null; l.push(f); return f; } return any(l); };
+  function deal(n) {
+    const skin = deck(SKINS), hf = deck(cuts(HAIR_F)), hm = deck(cuts(HAIR_M)), top = deck(slot('top')), bottoms = deck(slot('bottoms')), shoes = deck(slot('shoes')), extras = deck(slot('extras').filter(i => !/crown/.test(i)));
+    const build = deck([-1, -.6, -.2, .15, .5, .8, 1]), tall = deck([.92, .95, .98, 1.01, 1.04, 1.08]);
+    return Array.from({ length: n }, () => {
+      const female = Math.random() < .5, s = skin(), c = Math.random() < .14 ? any(WILD) : SKINS.indexOf(s) > 5 || Math.random() < .35 ? any(DARK) : any(FAIR);
+      return { look: { skin: s, build: +Math.max(-1, Math.min(1, build() + rnd(-.12, .12))).toFixed(2), height: +(tall() * (female ? .985 : 1)).toFixed(3) },
+        dd: { hair: female ? hf() : hm(), hairColor: c, costume: 'costume-none', top: top(), jacket: 'jacket-none', bottoms: bottoms(), shoes: shoes(), extras: Math.random() < .3 ? extras() : 'extras-none', face: { ...face(female) } } };
+    });
+  }
+
+  // ---------- one shared body and wardrobe ----------
+  let base = null, busy = false, failT = 0; const geos = {}, keeps = {}, free = [];
+  const BALL = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 1.7);   // in any pose; three would measure every point otherwise
+  function prepare() {
+    if (base || busy || !hero.loaded || performance.now() < failT) return !!base; busy = true;
+    loadPuppet('none', { bot: 'Calm_Idle' }).then(t => {
+      let body = null; t.scene.traverse(o => { if (!body && o.isSkinnedMesh) body = o; });
+      const a = new Appearance(); a.attachBody(body); const full = body.geometry.index.clone();
+      Object.defineProperty(body.userData, 'fullIndex', { value: full, writable: true, configurable: true, enumerable: false });
+      const wd = new DDW.DDWardrobe({ model: t.scene }, a); base = { scene: t.scene, body, full, a, m: wd.measured() };
+    }).catch(e => { failT = performance.now() + 3000; console.warn('GCA bots: body', e); }).finally(() => { busy = false; });
+    return false;
+  }
+  function share(g, own) {   // the same points, with a triangle list (and the attribute `own`) of its own
+    const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, k === own ? g.attributes[k].clone() : g.attributes[k]);
+    o.setIndex(g.index); o.userData = { ...g.userData }; o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; return o;
+  }
+  function piece(part, paint) {   // a piece of clothing, cut once; once more for each paint job (soles and laces, a jacket's cuffs)
+    let g = geos[part]; if (!g) { g = __M["app/view/clothes.js"].cutPiece(base.body, part, base.full); if (!g) return null; geos[part] = g; base.a.addFatMask({ geometry: g, skeleton: base.body.skeleton }); }
+    if (!paint) return g; const k = part + '|' + paint; return geos[k] || (geos[k] = share(g, 'color'));
+  }
+  function make() {
+    const model = cloneSkinned(base.scene), junk = []; let body = null;
+    model.traverse(o => { if (o.isSkinnedMesh && !body) body = o; if (o.name === 'gca-face') junk.push(o); }); for (const o of junk) o.removeFromParent();
+    body.geometry = share(base.body.geometry); body.geometry.setIndex(base.full); Object.defineProperty(body.userData, 'fullIndex', { value: base.full, writable: true, configurable: true, enumerable: false });
+    model.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); delete o.material.userData.llAppearance; } });
+    const look = new Appearance(); gcaFace.dress(model, {}, look.u.uSkin.value); look.attachBody(body);
+    const view = new CharacterView(scene); view.adopt(model, hero); view.armFix = null; view.root.visible = false; view.root.name = 'GCA match bot';
+    const clothes = new Clothes(view); clothes.body = body; clothes.keeps = keeps; clothes.onMesh = m => look.attachOutfit(m);
+    const a = new THREE.Group(); a.name = 'gca-hair-anchor'; a.position.copy(cosmeticAnchor.position); a.quaternion.copy(cosmeticAnchor.quaternion); a.scale.copy(cosmeticAnchor.scale); view.headBone.add(a);
+    const ddW = new DDW.DDWardrobe(view, look); ddW.m = base.m; ddW.mBody = body;
+    const bone = n => view.rig.bone(n);
+    return { view, root: view.root, model, body, look, clothes, ddA: a, ddW, arm: bone('upper_arm.R'), fore: bone('forearm.R'), hand: bone('hand.R'), spare: true };
+  }
+  function dress(p, L) { for (const _ of dressing(p, L)); }
+  function* dressing(p, L) {   // v1.0.145: in parts, so the people in town can be dressed over several frames
+    const s = L && L.look || {}; p.look.set({ height: +s.height || 1, build: +s.build || 0, skin: String(s.skin || SKINS[2]) }, p.model); p.height = 1.7 * p.look.values.height;
+    const st = DDW.normalize({ dd: L && L.dd }, dyes), k = DDW.ddLook(st); if (L && HEX.test(L.shirt || '')) { k.top = { kind: k.top.kind === 'none' || k.top.kind === 'gca-none' ? 'tee' : k.top.kind, color: parseInt(L.shirt.slice(1), 16) }; k.jacket = { kind: 'none' }; }
+    const worn = p.ddW.pieces(k);
+    for (const part in worn) { if (!geos[part]) yield; const g = piece(part, worn[part].paint && worn[part].paintKey); if (!g) continue; p.clothes.geo[part] = g; if (p.clothes.meshes[part]) p.clothes.meshes[part].geometry = g; }
+    p.clothes.apply(worn, true, true); if (p.clothes.bodyKey) keeps[p.clothes.bodyKey] = p.body.geometry.index;
+    yield; wearFace(p.model, st, false); yield;
+    p.info = { dd: st, ex: 'None', lk: k, plain: true }; p.ddKey = ''; dressRemote(p);
+    p.model.traverse(o => { if (o.isMesh) o.castShadow = false; if (o.isSkinnedMesh) { o.boundingSphere = BALL; o.frustumCulled = true; } });
+  }
+  function body(L) {
+    if (!cosmeticAnchor || cosmeticAnchor.parent !== hero.headBone || !prepare()) return null;
+    const p = free.pop() || make(); p.spare = false; dress(p, L); p.root.visible = false; return p;
+  }
+  function release(p) {
+    if (!p || p.spare) return; p.spare = true; p.root.visible = false; drop(p); const v = p.view; if (v.previewAction) v.previewAction.stop(); v.preview = v.previewAction = null; v.air = v.fallMix = v.legYaw = 0; v.prevFacing = null;
+    free.push(p);
+  }
+  // ---------- v1.0.145: the people in town (owner: "this is what all the civilians need to look like as well") ----------
+  // They are the same characters. Dressing one takes a while, so a stock of them is made in small parts while you play and used
+  // again and again: somebody new on the pavement costs next to nothing. take({female}) hands one out with all that is on it noted
+  // down; give(c) puts everything back (a gang's colours, hats, canes, lost arms).
+  const stock = [], TAG = { 'dd-tee': 'shirt', 'dd-tank': 'shirt', 'dd-long': 'shirt', 'dd-pants': 'pants', 'dd-shorts': 'pants', 'dd-briefs': 'pants', 'dd-shoes': 'shoes' };
+  const GREY = ['#ececec', '#d6d6d2', '#b8b8b4', '#9c9c98'], OLD_F = /bob|short|bun|coils|bald/, WILD_CUT = /mohawk|spiky|liberty/, UNDER_HAT = /bob|long_straight|short_crop|buzz|bald|bowl|curtains|braids|horseshoe/, HEADGEAR = /headphones|cap|beanie|hat|horn|crown/;
+  let job = null, wait = 0, decks = null, made = 0;
+  function citizen() {
+    const D = decks || (decks = { skin: deck(SKINS), f: deck(cuts(HAIR_F)), m: deck(cuts(HAIR_M)), top: deck(slot('top')), bottoms: deck(slot('bottoms')), shoes: deck(slot('shoes')), extras: deck(slot('extras').filter(i => !/crown/.test(i))), build: deck([-1, -.6, -.2, .15, .5, .8, 1]), tall: deck([.92, .95, .98, 1.01, 1.04, 1.08]) });
+    const female = made++ % 2 === 0, elder = made % 5 === 0, hats = HOL.townHats(), s = D.skin(), fits = h => !(elder && (female ? !OLD_F.test(h) : WILD_CUT.test(h))) && !(hats && !UNDER_HAT.test(h));
+    let hair = 'hair-bald', extra = Math.random() < .3 ? D.extras() : 'extras-none'; for (let i = 0; i < 20; i++) { const h = female ? D.f() : D.m(); if (fits(h)) { hair = h; break; } } if (female && hair === 'hair-bald') hair = 'studio-hair-bob'; if (hats && HEADGEAR.test(extra)) extra = 'extras-none';
+    return { female, elder, look: { skin: s, build: +Math.max(-1, Math.min(1, D.build() + rnd(-.12, .12))).toFixed(2), height: +(elder ? rnd(.88, .95) : D.tall() * (female ? .985 : 1)).toFixed(3) },
+      dd: { hair, hairColor: elder ? any(GREY) : Math.random() < .08 ? any(WILD) : SKINS.indexOf(s) > 5 || Math.random() < .35 ? any(DARK) : any(FAIR), costume: 'costume-none', top: D.top(), jacket: 'jacket-none', bottoms: D.bottoms(), shoes: D.shoes(), extras: extra, face: { ...gcaFace.townFace({ female, elder }), hairColor: null } } };
+  }
+  function* tailor() {
+    const C = citizen(), p = make(); p.root.removeFromParent(); yield; yield* dressing(p, C);
+    Object.assign(p, { female: C.female, elder: C.elder, skinC: new THREE.Color(C.look.skin), spare: false, busy: false }); p.model.removeFromParent();
+    for (const k in p.clothes.meshes) p.clothes.meshes[k].userData.clothes = TAG[k] || k;
+    p.model.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); stock.push(p);
+  }
+  // one small part at a time; the whole stock is there after about ten seconds in town
+  function work(dt) {
+    if ((wait -= dt) > 0 || !cosmeticAnchor || cosmeticAnchor.parent !== hero.headBone || !prepare()) return; wait = .05;
+    if (!job) { for (let i = stock.length - 1; i >= 0; i--) if (stock[i].busy && !stock[i].used.root.parent) { const u = stock[i].used; stock[i].gone = (stock[i].gone || 0) + 1; if (stock[i].gone > 200 && !cityPedestrians.people.includes(u)) stock.splice(i, 1); } else stock[i].gone = 0;
+      const free = stock.reduce((n, p) => n + !p.busy, 0); if (stock.length >= (TOUCH ? 14 : 26) || free >= (TOUCH ? 3 : 6) && stock.length >= (TOUCH ? 8 : 16)) { wait = 1; return; } job = tailor(); }
+    try { if (job.next().done) job = null; } catch (e) { job = null; wait = 20; console.warn('GCA people: dressing', e); }
+  }
+  function take(who, now) {   // who = the person it is for; now: make one on the spot if there is none
+    let l = stock.filter(p => !p.busy); if (!l.length && now && base && cosmeticAnchor) { for (const _ of tailor()); l = [stock[stock.length - 1]]; } if (!l.length) return null;
+    const p = l[Math.floor(Math.random() * Math.min(l.length, 6))]; stock.splice(stock.indexOf(p), 1); stock.push(p);   // the longest unused come first
+    p.busy = true; p.used = who; const was = p.was = new Map(), hair = p.ddP;
+    p.model.traverse(o => { const r = { v: o.visible }; if (o.isBone) { r.p = o.position.clone(); r.q = o.quaternion.clone(); r.s = o.scale.clone(); } if (o.isMesh) r.m = [].concat(o.material).map(m => [m, m.color && m.color.getHex(), m.map, m.metalness, m.roughness, m.emissive && m.emissive.getHex(), m.emissiveIntensity]); was.set(o, r); });
+    p.keepHair = hair; return p;
+  }
+  // a uniform or a gang's colours: the hems and waistband change along with the shirt and trousers, and the print goes
+  function tint(p, shirt, pants) {
+    if (!p) return; const k = p.info.lk, near = (c, o) => { if (o === undefined) return 0; const q = new THREE.Color(o), a = Math.hypot(c.r, c.g, c.b), b = Math.hypot(q.r, q.g, q.b); if (b < .02 || a < .01) return 0; return (c.r * q.r + c.g * q.g + c.b * q.b) / a / b > .99 && a / b > .25 && a / b < 1.3 ? a / b : 0; };
+    for (const m of p.ddW.meshes) { const t = m.material, c = t.color; if (t.map) { m.visible = false; continue; } if (!c || t.metalness > .3) continue; const s = near(c, k.top && k.top.color), l = s ? 0 : near(c, k.bottoms && k.bottoms.color); if (s && shirt) c.set(shirt).multiplyScalar(Math.min(1, s)); else if (l && pants) c.set(pants).multiplyScalar(Math.min(1, l)); }
+  }
+  function give(p) {
+    if (!p || !p.busy) return; p.busy = false; p.used = null; p.model.removeFromParent(); const extra = [];
+    for (let o = p.ddP; o && o !== p.model; o = o.parent) if (o === p.ddP) o.traverse(q => { if (!p.was.has(q)) p.was.set(q, { v: q.visible }); });   // hair that arrived later
+    p.model.traverse(o => { const r = p.was.get(o); if (!r) { extra.push(o); return; } o.visible = r.v; if (r.p) { o.position.copy(r.p); o.quaternion.copy(r.q); o.scale.copy(r.s); }
+      if (r.m) for (const [m, c, map, me, ro, em, ei] of r.m) { if (m.color && c != null && !m.userData.gcaShared) m.color.setHex(c); if (m.map !== map) { m.map = map; m.needsUpdate = true; } if (me !== undefined) { m.metalness = me; m.roughness = ro; } if (m.emissive) { m.emissive.setHex(em); m.emissiveIntensity = ei; } } });
+    for (const o of extra) if (!extra.includes(o.parent)) o.removeFromParent(); p.was = null;
+  }
+  // what it holds: a gun in both hands (gcaGun.carry), or a bat in one
+  function drop(p) { if (p.gunG) releaseCityModel(p.gunG); p.gunG = null; p.gunId = ''; }
+  function hold(p, id) {
+    if ((p.gunId || '') === (id || '')) return; drop(p); p.gunId = id || ''; if (!id || id === 'bat' || !GCA_GUN[id]) return;
+    p.gunG = gcaMakeGun(id); p.gunG.visible = false; scene.add(p.gunG);
+  }
+  return { deal, body, release, prepare, hold, drop, work, take, give, tint, get stock() { return stock; }, get ready() { return !!base; }, _dbg: () => ({ free: free.length, geos: Object.keys(geos), keeps: Object.keys(keeps) }) };
+})();
+window.gcaBots = gcaBots;
 // ===================== v1.0.141: the vehicles of a match =====================
 // (owner: "Make sure players can drive all of the vehicles in all of the match types ... unless they turn off vehicles in the settings before
 // the game"): every match, in every mode and on every map, has the whole fleet parked around it: the neon sports cars, the motorbikes, the
@@ -59896,7 +60103,6 @@ const gcaBR = (() => {
   const BOT_GUN = { glock: [14,.5,38], 'desert-eagle': [30,.95,42], tactical: [8,.17,26], ak: [12,.27,46], m4: [11,.23,48], rifle: [42,1.5,80], shotgun: [48,1.15,13], 'auto-shotgun': [36,.75,13], sniper: [72,2.5,110], launcher: [60,2.8,45], bat: [38,.85,2.1] };
   const SKILL = [{ acc: .15, cd: 1.7, react: 1.1, dmg: .7 }, { acc: .27, cd: 1.25, react: .7, dmg: .85 }, { acc: .42, cd: 1, react: .4, dmg: 1 }, { acc: .6, cd: .8, react: .2, dmg: 1.1 }];
   const TEAM = [{ n: 'Blue', c: '#339af0', shirt: '#1c7ed6', pants: '#1b3a5c' }, { n: 'Red', c: '#ff6b6b', shirt: '#e03131', pants: '#5c1f1f' }];
-  const FFA = [['#e03131','#343a40'],['#f08c00','#25272b'],['#2f9e44','#273952'],['#9c36b5','#25272b'],['#0c8599','#343a40'],['#e64980','#25272b'],['#e4ae35','#273952'],['#f1f3f5','#343a40']];
   const S = { on: false, ended: false, cfg: null, ents: new Map(), order: [], loot: [], feed: [], clock: 0, limit: 0, t: 0, team: [0, 0], zone: null, inv: new Set(), nades: 0,
     dropping: false, chute: false, dropT: 0, quick: false, armor: 0, hurtT: 9, safeT: 0, respT: 0, home: null, ball: null, spec: null, wall: null, chuteG: null, out: 0, sendT: 0, botT: 0, ot: false, streak: 0, multi: 0, multiT: 0, again: 0, token: 0 };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], TAU = Math.PI * 2;
@@ -59981,14 +60187,8 @@ const gcaBR = (() => {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,40,8,1,true), new THREE.MeshBasicMaterial({ color: 0xffd43b, transparent: true, opacity: .3, depthWrite: false, fog: false })); beam.position.y = 20; g.add(beam); g.userData.beam = beam;
     scene.add(g); return g;
   }
-  // a bot's body: the town's people (gcaTown.figure), in its team's or its own colours, with a sock hat and the gun in its hand
-  function dressBot(e) {
-    if (e.fig || !e.bot) return;
-    const i = +e.pid.slice(1) || 0, c = teams() ? [TEAM[e.team].shirt, TEAM[e.team].pants] : FFA[i % FFA.length];
-    const p = gcaTown.figure(e.x, e.y, e.z, e.yaw || 0, { shirt: c[0], pants: c[1], shoes: '#222222' }); if (!p) return;
-    try { gcaGangs.hat(p.model, i % 3 === 1 ? 'bandana' : 'beanie', c[0], c[1], p.height); } catch (_) {}
-    e.fig = p; e.height = p.height || 1.7;
-  }
+  // v1.0.144: a bot's body is a player's (gcaBots), in its team's shirt when there are teams
+  function dressBot(e) { if (e.fig || !e.bot) return; if (!e.lk) e.lk = gcaBots.deal(1)[0]; const p = gcaBots.body(teams() ? { ...e.lk, shirt: TEAM[e.team].shirt } : e.lk); if (p) { e.fig = p; e.height = p.height; e.fell = false; p.air = false; } }
   function holdGun(o, root, id, dir) {   // o: { hand, arm, fore }: the gun follows the hand, muzzle along dir
     if (o.gunId !== id) { if (o.gunG) o.gunG.removeFromParent(); o.gunG = null; o.gunId = id;
       if (id && id !== 'bat' && GCA_GUN[id]) o.gunG = gcaMakeGun(id);
@@ -60104,6 +60304,7 @@ const gcaBR = (() => {
       const zone = { x: Z.x, z: Z.z, r: Z.r, nx: Z.x, nz: Z.z, nr: Z.r, wait: 40 / (C.storm || 1), phase: 0 };
       const list = [{ pid: myId(), name: playerName() }]; if (online()) for (const rp of net.remotes.values()) list.push({ pid: rp.id, name: rp.name });
       if (C.bots) for (let i = 0; list.length < C.size; i++) list.push({ pid: 'b' + i, name: NAMES[i % NAMES.length], bot: 1 });
+      { const looks = gcaBots.deal(C.size); for (const p of list) if (p.bot) p.lk = looks.pop(); }   // v1.0.144
       const n = [0, 0]; for (const p of list) { p.team = n[0] <= n[1] ? 0 : 1; n[p.team]++; }
       S.cfg = C; S.zone = zone;
       const loot = makeLoot(C, zone); let cars = []; if (C.veh) try { cars = gcaRides.plan(C, zone, loot); } catch (e) { console.warn('GCA match vehicles:', e); }
@@ -60125,16 +60326,16 @@ const gcaBR = (() => {
     else if (C.pick) { const n = Math.round(Math.min(Z.r, 110) / 8); for (let i = 0; i < n; i++) add('gun', PICK_GUNS[i % PICK_GUNS.length], Z.r * .8); for (let i = 0; i < 2; i++) add('gun', 'bat', Z.r * .8); for (let i = 0; i < 3; i++) add('nade', '', Z.r * .8); }
     return out;
   }
-  const packStart = () => ({ cfg: S.cfg, zone: S.zone, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, place: e.place || 0 })),
+  const packStart = () => ({ cfg: S.cfg, zone: S.zone, list: [...S.ents.values()].map(e => ({ pid: e.pid, name: e.name, bot: e.bot ? 1 : 0, team: e.team, k: e.k, d: e.d, s: +e.s.toFixed(1), dead: e.dead ? 1 : 0, place: e.place || 0, ...(e.lk ? { lk: e.lk } : null) })),
     loot: S.loot.map(L => [L.kind, L.id, L.x, L.y, L.z, L.off > 0 ? 1 : 0]), clock: +S.clock.toFixed(1), team: S.team, ot: S.ot ? 1 : 0, cars: gcaRides.pack() });
   function addEnt(p) {
-    const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: p.team ? 1 : 0, k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0,
+    const e = { br: true, pid: String(p.pid), name: String(p.name || 'Player').slice(0, 24), bot: !!p.bot, team: p.team ? 1 : 0, k: fin(p.k), d: fin(p.d), s: fin(p.s), place: fin(p.place), x: null, y: 0, z: 0, yaw: 0, h: 100, sh: 0, dead: !!p.dead, drop: false, height: 1.7, radius: .34, noise: 0, streak: 0, lk: p.bot && p.lk && typeof p.lk === 'object' ? p.lk : null,
       get hp() { return this.h + this.sh; } };
     S.ents.set(e.pid, e); return e;
   }
   function begin(P) {   // v1.0.134: a friend's game: the map has to be here before the match can start
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => begin({ ...P, clock: fin(P.clock) + (performance.now() - t0) / 1000 })); return; }
-    buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
+    gcaBots.prepare(); buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
       gcaBike.lend(true); S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
       try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
@@ -60162,7 +60363,7 @@ const gcaBR = (() => {
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
   function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
-  function dropEnt(e) { if (e.fig) { try { if (e.fig.gunG) e.fig.gunG.removeFromParent(); gcaTown.drop(e.fig); } catch (_) {} e.fig = null; } if (e.chuteG) { e.chuteG.removeFromParent(); e.chuteG = null; } }
+  function dropEnt(e) { if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.chuteG) { e.chuteG.removeFromParent(); e.chuteG = null; } }
   function stop(free) {   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
     window.gcaWantMode = 'freeroam'; if (!was) return;
@@ -60229,7 +60430,8 @@ const gcaBR = (() => {
   function hurtBot(b, n, by, head) {
     if (b.dead || b.drop || S.ended) return;
     b.hurtT = 0; const s = Math.min(b.sh, n); b.sh -= s; b.h -= (n - s) / (S.cfg.life || 1);
-    const a = S.ents.get(by); if (a && !a.dead && (!b.prey || b.prey.dead || Math.random() < .5)) { b.prey = a; b.react = Math.min(b.react || 0, .25); b.think = .2; }
+    const a = S.ents.get(by); if (a && !a.dead && (!b.prey || b.prey.dead || Math.random() < .5)) { b.prey = a; b.react = Math.min(b.react || 0, .25); b.think = Math.min(b.think, .15); if (a.x != null) b.last = { x: a.x, y: a.y, z: a.z, t: S.t }; b.idle = 0; }   // v1.0.144: turns to where it came from
+   
     if (b.h <= 0) onHostMsg({ o: 'die', v: b.pid, kr: by, h: head ? 1 : 0, p: [b.x, b.y, b.z] }, b.pid);
   }
   function hurtEnt(v, n, by, head) {   // host: a bot's shot landed
@@ -60386,112 +60588,252 @@ const gcaBR = (() => {
   function next() { const Z = S.zone; Z.nr = Math.max(14, Z.r * .6); let p = gcaArena.on ? gcaArena.landSpot(Z.x, Z.z, Math.max(0, Z.r - Z.nr)) : { x: Z.x, z: Z.z }; if (gcaArena.on) { const d = Math.hypot(p.x - Z.x, p.z - Z.z), m = Math.max(0, Z.r - Z.nr); if (d > m) p = { x: Z.x + (p.x - Z.x) / d * m, z: Z.z + (p.z - Z.z) / d * m }; } else for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, d = Math.random() * Math.max(0, Z.r - Z.nr), x = Z.x + Math.sin(a) * d, z = Z.z + Math.cos(a) * d; if (safe(x, z) !== null) { p = { x, z }; break; } } Z.nx = p.x; Z.nz = p.z; }
 
   // ---------- bots (the host moves them) ----------
+  // v1.0.144 (owner: "the bots ... need to be smarter and move around more like real people. They run sideways and seem very
+  // glitchy"): they used to slide at one speed in whatever direction the next square lay, facing their enemy, with a forward run
+  // on the legs. Now a bot has a speed that builds up and bends (b.vx, b.vz), legs that go where it goes (CharacterView's strafe),
+  // eyes that only see ahead, ears, a memory of where you were, a magazine to reload, and sense enough to take cover.
+  //   b.fy = the floor it stands on, b.up = how high it is above it (a jump), b.y = both together, for everyone who shoots at it
   const los = (a, b) => { const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + 1.15, b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) >= l - .5; } catch (_) { return true; } };
+  const PACE = { sprint: 6.7, jog: 4.6, fight: 3.7, walk: 2 }, RANK = { glock: 0, bat: 0, 'desert-eagle': 1, shotgun: 2, tactical: 3, 'auto-shotgun': 3, launcher: 3, rifle: 4, sniper: 4, m4: 5, ak: 5 };
+  const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), magOf = id => (GCA_GUN[id] || {}).mag || 1e9;
+  const unseen = b => { const c = camera.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (d > 110) return true; mv.set(b.x, b.y + 1, b.z).project(camera); return d > 25 && (mv.z > 1 || Math.abs(mv.x) > 1.2 || Math.abs(mv.y) > 1.3); };
+  function setDown(b, q) { b.x = q.x; b.z = q.z; b.y = b.fy = b.fs = q.y; b.up = b.vy = b.vx = b.vz = 0; b.path = null; b.stuck = 0; b.line = null; }
   function spawnBot(b, first) {
-    const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: isBr() ? 25 : maxShield(), prey: null, goal: null, path: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false });
+    const p = spawnSpot(b); Object.assign(b, { x: p.x, z: p.z, land: p.y, y: p.y + (isBr() ? rnd(100, 125) : first ? rnd(70, 85) : 62), drop: true, chute: false, dead: false, h: 100, sh: isBr() ? 25 : maxShield(), prey: null, goal: null, path: null, line: null, think: rnd(0, .4), cd: rnd(.4, 1.2), react: .5, stuck: 0, hurtT: 9, yaw: rnd(0, TAU), mv: false,
+      fy: p.y, fs: p.y, up: 0, vy: 0, vx: 0, vz: 0, sees: false, last: null, hide: null, hideT: 0, idle: 0, scan: 0, scanT: 0, rl: 0, dash: null, burst: 0, trap: 0, want: '', heard: null, err: 0 });
     if (gcaArena.indoor) { b.drop = false; b.y = p.y; }   // v1.0.134: no sky to drop from
-    b.gun = isBr() ? 'glock' : S.cfg.gun === 'random' ? pick(BR_GUNS) : START[S.cfg.gun][0];
+    b.gun = isBr() ? 'glock' : S.cfg.gun === 'random' ? pick(BR_GUNS) : START[S.cfg.gun][0]; b.mag = magOf(b.gun);
+    b.who = b.who || { nerve: rnd(.15, .95), hop: rnd(0, 1), side: Math.random() < .5 ? 1 : -1, range: rnd(.75, 1.3) };   // everyone plays a little differently
   }
-  function botThink(b) {
-    const Z = S.zone, K = SKILL[S.cfg.diff ?? 1], B = S.ball, near = [];
-    for (const o of S.ents.values()) { if (!foe(b, o) || o.dead || o.drop || o.x == null) continue; const d = Math.hypot(o.x - b.x, o.z - b.z); if (d < 75) near.push([B && B.by === o.pid ? d * .4 : o === b.prey ? d * .7 : d, o]); }
-    near.sort((p, q) => p[0] - q[0]); let seen = null; for (const [, o] of near.slice(0, 3)) if (!inDark(b) && !inDark(o) && los(b, o)) { seen = o; break; }
-    if (seen !== b.prey && seen) b.react = K.react * rnd(.7, 1.3);
-    b.prey = seen || (b.prey && !b.prey.dead && b.lost++ < 8 ? b.prey : null); if (seen) b.lost = 0; b.sees = !!seen;
-    const W = BOT_GUN[b.gun] || BOT_GUN.glock, carry = B && B.by === b.pid;
-    const roam = r => { if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.5 || b.stuck > 1.5) { b.goal = landSpot(Z.x, Z.z, Z.r * r, 12); b.stuck = 0; } };
-    b.run = true;
-    if (Math.hypot(b.x - Z.x, b.z - Z.z) > Z.r - 4) { b.goal = { x: isBr() ? Z.nx : Z.x, z: isBr() ? Z.nz : Z.z }; return; }
-    if (carry) { roam(.8); return; }
-    if (B && !B.by) { b.goal = { x: B.x, z: B.z }; return; }
-    if (B && B.by && S.ents.get(B.by) && foe(b, S.ents.get(B.by)) && !(seen && near[0] && near[0][0] < 12)) { b.goal = { x: B.x, z: B.z }; if (B.by !== (seen && seen.pid)) return; }
-    if (b.prey) { const q = b.prey, d = Math.hypot(q.x - b.x, q.z - b.z), want = Math.min(W[2] * .5, 18);
-      if (!seen || d > want + 6) b.goal = { x: q.x, z: q.z, y: q.y };
-      else { const a = Math.atan2(b.x - q.x, b.z - q.z) + (b.side = Math.random() < .25 ? -(b.side || 1) : b.side || 1) * rnd(.3, .7), r = b.gun === 'bat' ? .8 : want; b.goal = { x: q.x + Math.sin(a) * r, z: q.z + Math.cos(a) * r }; b.run = d < want * .5; } return; }
-    if (isBr() && b.gun === 'glock' || isBr() && Math.random() < .3) { let L = null, bd = 60; for (const l of S.loot) if (!(l.off > 0) && (l.kind !== 'gun' || b.gun === 'glock' && l.id !== 'bat')) { const d = Math.hypot(l.x - b.x, l.z - b.z); if (d < bd) { bd = d; L = l; } } if (L) { b.goal = { x: L.x, z: L.z }; return; } }
-    roam(.85);
+  // what a bot notices: people in front of it, very near ones, and the noise of shots and running feet
+  function botSee(b) {
+    const B = S.ball, near = []; let ear = null, ed = 1e9;
+    for (const o of S.ents.values()) { if (!foe(b, o) || o.dead || o.drop || o.x == null) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d > 75) continue;
+      const ang = Math.abs(wrapA(Math.atan2(dx, dz) - b.yaw)), open = o === b.prey || d < 4 || ang < 1.25 || B && B.by === o.pid;
+      if (open) near.push([B && B.by === o.pid ? d * .4 : o === b.prey ? d * .7 : d, o]); else if (o.noise > 0 && d < (o.noise > .5 ? 48 : 13) && d < ed) { ed = d; ear = o; }
+      if (open && o.noise > .5 && d < 48 && d < ed) { ed = d; ear = o; } }
+    near.sort((p, q) => p[0] - q[0]); let seen = null; if (!inDark(b)) for (const [, o] of near.slice(0, 3)) if (!inDark(o) && los(b, o)) { seen = o; break; }
+    return [seen, ear];
   }
+  // a place nearby that the enemy can't see (at most five looks at a time)
+  function findCover(b, q) {
+    const away = Math.atan2(b.x - q.x, b.z - q.z); let tries = 0;
+    for (let k = 0; k < 12 && tries < 5; k++) { const a = away + (k % 2 ? 1 : -1) * (k * .22 + rnd(0, .3)), r = rnd(4, 14), x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r, y = foot(x, z, b.fy); if (y === null || Math.abs(y - b.fy) > 1.2 || Math.hypot(x - S.zone.x, z - S.zone.z) > S.zone.r - 3) continue;
+      tries++; if (!los(q, { x, y, z })) return { x, y, z }; }
+    return null;
+  }
+  // another place to fight from: off to one side, not much nearer or farther, that it can run straight to
+  function dashTo(b, q, d) {
+    const a = Math.atan2(b.x - q.x, b.z - q.z);
+    for (let i = 0; i < 4; i++) { const s = i % 2 ? -b.side : b.side, r = rnd(4.5, 9), t = a + s * rnd(.9, 2.4), x = b.x + Math.sin(t) * r, z = b.z + Math.cos(t) * r; if (Math.hypot(x - q.x, z - q.z) > 5 && Math.hypot(x - S.zone.x, z - S.zone.z) < S.zone.r - 3 && clearWay(b, x, z)) { b.side = s; return { x, z }; } }
+    return null;
+  }
+  function botThink(b, el) {
+    const Z = S.zone, K = SKILL[S.cfg.diff ?? 1], B = S.ball, [seen, ear] = botSee(b), W = BOT_GUN[b.gun] || BOT_GUN.glock, carry = B && B.by === b.pid, was = b.prey;
+    if (seen) { if (seen !== was) { b.react = Math.max(b.react || 0, K.react * rnd(.7, 1.3)); b.sideT = 0; } b.prey = seen; b.last = { x: seen.x, y: seen.y, z: seen.z, t: S.t, vx: seen.x - (b.px ?? seen.x), vz: seen.z - (b.pz ?? seen.z) }; b.px = seen.x; b.pz = seen.z; b.heard = null; }
+    else { b.px = b.pz = null; if (was && (was.dead || !b.last || S.t - b.last.t > (inHouse(b.last.x, b.last.z) ? 16 : 7))) { b.prey = null; b.last = null; } }
+    if (!b.prey && ear && !b.heard && Math.random() < .35 + b.who.nerve * .5) b.heard = { x: ear.x + rnd(-5, 5), z: ear.z + rnd(-5, 5), y: ear.y, t: S.t };
+    if (b.heard && (S.t - b.heard.t > 9 || Math.hypot(b.heard.x - b.x, b.heard.z - b.z) < 4 && !wrongFloor(b.heard, b.fy))) { b.heard = null; b.goal = null; }
+    b.sees = !!seen; b.want = 'sprint'; if (!seen) b.dash = null;
+    const to = q => { b.goal = { x: q.x, z: q.z, y: q.y }; b.idle = 0; }, hp = (b.h + b.sh) / (100 + maxShield()), r = Math.hypot(b.x - Z.x, b.z - Z.z), q = b.prey, d = q ? Math.hypot((b.last || q).x - b.x, (b.last || q).z - b.z) : 0;
+    if (r > Z.r - 4) { b.hide = null; to(isBr() ? { x: Z.nx, z: Z.nz } : Z); return; }
+    if (isBr() && Z.wait < 16 && Math.hypot(b.x - Z.nx, b.z - Z.nz) > Z.nr - 3 && !(seen && d < 25)) {   // the darkness is about to move: be inside the next circle first
+      if (!b.safeAt || Math.hypot(b.safeAt.x - Z.nx, b.safeAt.z - Z.nz) > Z.nr) { const a = rnd(0, TAU), k = Math.sqrt(Math.random()) * Z.nr * .7; b.safeAt = { x: Z.nx + Math.sin(a) * k, z: Z.nz + Math.cos(a) * k }; } to(b.safeAt); return; }
+    if (B && !carry) {
+      if (!B.by) { to(B); return; }
+      const h = S.ents.get(B.by); if (h && foe(b, h) && h !== seen && !(seen && d < 12)) { to(B); return; }
+    }
+    // hurt or empty: out of sight until it is over
+    b.hideT -= el;
+    if (b.hide) { const done = (hp > .7 || b.hurtT > 6) && b.rl <= 0 || S.t - b.hide.t > 5 || seen && Math.hypot(b.hide.x - b.x, b.hide.z - b.z) < 1.5; if (!done) { to(b.hide); return; } b.hide = null; b.hideT = rnd(3, 6); }
+    if (!carry && seen && b.gun !== 'bat' && b.hideT <= 0 && (hp < .5 - b.who.nerve * .3 && b.hurtT < 3 || b.rl > .8 && d > 7 && Math.random() < .5)) { b.hideT = rnd(2, 4); const c = findCover(b, seen); if (c) { b.hide = { ...c, t: S.t }; to(b.hide); return; } }
+    if (!carry && q && seen) {   // the fight: keep your distance for this gun, never stand still for long
+      if ((b.sideT -= el) <= 0) { b.sideT = rnd(.55, 1.7); b.side = Math.random() < .62 ? -(b.side || b.who.side) : b.side || b.who.side; const u = Math.random(); b.still = !b.still && d > 8 && u < (W[2] > 60 ? .5 : .24); b.dash = null;
+        if (b.gun !== 'bat' && !b.still && d > 8 && u > .55) b.dash = dashTo(b, q, d);   // turn, run to another spot, and shoot from there
+        if (b.dash) b.sideT = 3; if (d < 22 && !b.up && Math.random() < b.who.hop * .3) hopUp(b, 6.6); }
+      let want = b.gun === 'bat' ? .9 : Math.max(5, Math.min(W[2] * .42, 24) * b.who.range); b.want = 'fight';
+      if ((b.push = (b.push || 0) - el) < -6 && Math.random() < b.who.nerve * .12) b.push = rnd(1.5, 3.5); if (b.push > 0) want *= .45;   // now and then somebody goes for it
+      if (b.gun === 'bat' && d < 2.4) { const a = Math.atan2(b.x - q.x, b.z - q.z) + b.side * .8, k = b.cd > .3 ? 1.9 : 1.3; to({ x: q.x + Math.sin(a) * k, z: q.z + Math.cos(a) * k }); return; }   // round each other, in for the swing and out again
+      if (b.gun === 'bat' || d > want + 14) { b.want = 'sprint'; to(q); return; }
+      if (b.dash) { if (b.hurtT > .25 && Math.hypot(b.dash.x - b.x, b.dash.z - b.z) > 1.4) { b.want = 'sprint'; to(b.dash); return; } b.dash = null; b.sideT = rnd(.6, 1.3); b.still = d > 8 && Math.random() < .5; }
+      if (b.still && b.push <= 0) { b.goal = null; return; }
+      const a = Math.atan2(b.x - q.x, b.z - q.z), t = Math.min(1.1, 5 / Math.max(3, d)), near = d > want ? Math.max(-6, (want - d) * .9) : Math.min(3.5, want - d);
+      for (const [s, f, e] of [[1, 1, near], [-1, 1, near], [1, .5, 0], [-1, .5, 0], [1, .6, -3], [-1, .6, -3], [0, 0, 3]]) { const k = Math.max(3, d + e), g = { x: q.x + Math.sin(a + b.side * s * f * t) * k, z: q.z + Math.cos(a + b.side * s * f * t) * k }; if (Math.hypot(g.x - Z.x, g.z - Z.z) < Z.r - 3 && clearWay(b, g.x, g.z)) { if (s < 0) b.side = -b.side; to(g); return; } }
+      if (d > 4) { b.want = 'jog'; to(q); } else b.goal = null; return;
+    }
+    if (!carry && q && b.last) {   // lost sight of them: go and look where they were heading
+      const home = inHouse(b.last.x, b.last.z), g = home ? b.last : { x: b.last.x + (b.last.vx || 0) * 3, z: b.last.z + (b.last.vz || 0) * 3 }; b.want = 'jog';
+      if (Math.hypot(g.x - b.x, g.z - b.z) < 2.2 && !wrongFloor(g, b.fy) || S.t - b.last.t > (home ? 14 : 5)) { b.prey = null; b.last = null; b.goal = null; b.idle = rnd(.3, .9); } else { to(g); return; } }
+    if (!carry && b.heard) { b.want = S.t - b.heard.t > 1 && Math.hypot(b.heard.x - b.x, b.heard.z - b.z) < 14 ? 'jog' : 'sprint'; to(b.heard); return; }
+    // nobody about: pick up what helps, or move on to somewhere people are
+    if (!carry && S.loot.length && (b.gun === 'glock' || Math.random() < .3)) { let L = null, bd = isBr() ? 60 : 28; for (const l of S.loot) if (!(l.off > 0) && wants(b, l)) { const k = Math.hypot(l.x - b.x, l.z - b.z); if (k < bd) { bd = k; L = l; } } if (L) { to(L); return; } }
+    if (b.idle > 0) { b.idle -= el; b.goal = null; return; }
+    if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2.2 || b.stuck > 1.5) {
+      b.stuck = 0; let g = null;
+      if (!carry && Math.random() < .55) { let n = null, nd = 1e9; for (const o of S.ents.values()) if (foe(b, o) && !o.dead && !o.drop && o.x != null) { const k = Math.hypot(o.x - b.x, o.z - b.z) * rnd(.6, 1.5); if (k < nd) { nd = k; n = o; } } if (n) g = landSpot(n.x, n.z, 20, 8); }
+      if (!g || Math.hypot(g.x - Z.x, g.z - Z.z) > Z.r * .9) g = landSpot(Z.x, Z.z, Z.r * (carry ? .8 : .85), 12); const pause = b.goal && !carry && Math.random() < .45; b.goal = { x: g.x, z: g.z }; b.calm = Math.random() < .3; if (pause) { b.idle = rnd(.4, 1.6); b.goal = null; return; } }
+    b.want = b.calm ? 'jog' : 'sprint';
+  }
+  const wants = (b, L) => L.kind === 'gun' ? L.id !== 'bat' && (RANK[L.id] || 0) > (RANK[b.gun] || 0) : isBr() && (L.kind === 'armor' ? b.sh < 75 : L.kind === 'med' ? b.h < 75 : false);
   // the way round buildings: A* over the ground in steps of 1.25 m. What is walkable is looked up once per match (NAV), at most one
   // search a frame, and a far goal gets the best way so far (the bot looks again when it gets there).
   const CELL = 1.25, NAV = new Map(), DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42]]; let navT = -1;
   const cellKey = (i, j) => (i + 40000) * 100000 + j + 40000, nodeKey = (i, j, y) => { const k = cellKey(i, j); return k + (gcaArena.on ? Math.round(y / 1.5 + 60) * 1e10 : gcaOpenHouses.cells.has(k) ? Math.round(y / .4 + 60) * 1e10 : 0); };   // v1.0.134: on a match map each floor of a house has its own squares
   // where a bot can go from height y: on a match map it hops up what a player can jump up, and jumps down
-  const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, safe) : safe(x, z, y + .1), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
+  const UP = 1.05, DOWN = 2.6, foot = (x, z, y) => gcaArena.on ? hop(x, z, y) : inHouse(x, z) ? gcaOpenHouses.foot(x, z, y, indoors) : tread(x, z, y), can = (to, from, x, z) => gcaArena.on ? to - from < UP + .02 && from - to < DOWN : Math.abs(to - from) < (inHouse(x, z) ? .95 : .75);
   // v1.0.142: the city's walk-in houses have thin walls, stairs and an upstairs
-  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.6 && inHouse(G.x, G.z);
+  const inHouse = (x, z) => gcaOpenHouses.cells.has(cellKey(Math.round(x / CELL), Math.round(z / CELL))), wrongFloor = (G, y) => !gcaArena.on && G.y != null && Math.abs(G.y - y) > 1.1 && inHouse(G.x, G.z);
   const hop = (x, z, y) => { const f = world.surfaceAt(x, z, y + UP); return !Number.isFinite(f.h) || f.slope > .8 || f.h < (world.waterLevel || 0) + .05 || !world.arena.clear(x, z, .28, f.h + (f.h > y - .6 ? UP + .05 : .5), f.h + 1.72) ? null : f.h; };
+  // v1.0.144: in the city, like cityPedestrians.safe, but a kerb is a step and not a wall: they used to get caught on every one of them
+  const indoors = (x, z, y) => tread(x, z, y - .1, .12);   // only the doorstep
+  const tread = (x, z, y, step = .5) => {
+    const t = world.terrain, w = t && (t.n ? t.n - 1 : (t.nx || 0) - 1) * t.cs, l = t && (t.n ? t.n - 1 : (t.nz || 0) - 1) * t.cs; if (w > 0 && (x < t.x0 + 1 || z < t.z0 + 1 || x > t.x0 + w - 1 || z > t.z0 + l - 1)) return null;
+    const f = world.surfaceAt(x, z, y + .6); if (!f || !Number.isFinite(f.h) || f.h < -1000 || f.slope > .65 || world.isDeepWater?.(x, z) || world.lavaAt?.(x, z)) return null;
+    if (t) { const wl = world.waterAt ? world.waterAt(x, z) : t.waterLevel; if (Number.isFinite(wl) && f.h < wl + .02) return null; }
+    for (const b of world.nearRect(x - .28, z - .28, x + .28, z + .28)) if (!(b.max[0] < x - .28 || b.min[0] > x + .28 || b.max[2] < z - .28 || b.min[2] > z + .28) && b.max[1] > f.h + step && b.min[1] < f.h + 1.72) return null;
+    return f.h; };
+  // v1.0.144: cars are in the way too (they ran straight through them)
+  let carsT = -9, carList = []; const carAt = (x, z, y) => { if (S.t - carsT > .25) { carsT = S.t; carList = vehicles.list.filter(c => Math.hypot(c.x - S.zone.x, c.z - S.zone.z) < S.zone.r + 20).map(c => ({ c, q: vehicles._circles(c), l: c.len * .5 + 1 })); }
+    for (const { c, q, l } of carList) if (Math.abs(c.x - x) < l && Math.abs(c.z - z) < l && Math.abs(c.y - y) < 1.8) for (const o of q) { const k = Math.hypot(o.x - x, o.z - z); if (k < o.r + .3) return o.r + .3 - k; } return 0; };
   function cell(i, j, y) { const k = nodeKey(i, j, y); let c = NAV.get(k); if (c === undefined) { c = foot(i * CELL, j * CELL, y); NAV.set(k, c); } return c; }
   function findPath(b, G) {
     const gx = G.x, gz = G.z, floor = y => wrongFloor(G, y) ? 6 : 0;
     const si = Math.round(b.x / CELL), sj = Math.round(b.z / CELL), gi = Math.round(gx / CELL), gj = Math.round(gz / CELL), h = (i, j) => { const a = Math.abs(i - gi), c = Math.abs(j - gj); return Math.max(a, c) + .42 * Math.min(a, c); };
     const seen = new Map(), heap = [], push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; }, pop = () => { const top = heap[0], n = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= n.f) break; heap[i] = heap[c]; i = c; } heap[i] = n; } return top; };
-    const first = { i: si, j: sj, g: 0, y: inHouse(b.x, b.z) ? foot(si * CELL, sj * CELL, b.y) ?? b.y : b.y, from: null }; first.f = h(si, sj) + floor(b.y); push(first); seen.set(nodeKey(si, sj, b.y), 0); let best = first, bh = first.f, n = 0;
+    const first = { i: si, j: sj, g: 0, y: inHouse(b.x, b.z) ? foot(si * CELL, sj * CELL, b.fy) ?? b.fy : b.fy, from: null }; first.f = h(si, sj) + floor(first.y); push(first); seen.set(nodeKey(si, sj, first.y), 0); let best = first, bh = first.f, n = 0;
     while (heap.length && n++ < 1600) {
       const q = pop(), hh = q.f - q.g; if (hh < bh) { bh = hh; best = q; } if (hh < 1.1) { best = q; break; } if (seen.get(nodeKey(q.i, q.j, q.y)) < q.g) continue;
-      for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
+      for (const [di, dj, w] of DIRS) { const i = q.i + di, j = q.j + dj, y = cell(i, j, q.y), X = i * CELL, Z = j * CELL; if (y === null || !can(y, q.y, X, Z)) continue; if (!gcaArena.on && (inHouse(X, Z) || inHouse(q.i * CELL, q.j * CELL)) && [.25, .5, .75].some(t => foot(X - di * CELL * t, Z - dj * CELL * t, Math.max(y, q.y)) === null && foot(X - di * CELL * t, Z - dj * CELL * t, Math.min(y, q.y)) === null)) continue; if (di && dj && (cell(q.i + di, q.j, q.y) === null || cell(q.i, q.j + dj, q.y) === null)) continue; if (carList.length && carAt(i * CELL, j * CELL, y)) continue; const g = q.g + w + (y - q.y > .55 ? 1.5 : 0), k = nodeKey(i, j, y), o = seen.get(k); if (o !== undefined && o <= g) continue; seen.set(k, g); push({ i, j, g, y, from: q, f: g + h(i, j) + floor(y) }); }
     }
     const out = []; for (let q = best; q && q.from; q = q.from) out.push({ x: q.i * CELL, z: q.j * CELL, y: q.y }); return out.reverse();
   }
+  // can it walk straight there? (looks every 45 cm, the way its feet would go)
+  function clearWay(b, x, z, ty) {
+    const d = Math.hypot(x - b.x, z - b.z), home = !gcaArena.on && (inHouse(b.x, b.z) || inHouse(x, z)), n = Math.ceil(d / (home ? .2 : .45)); let y = b.fy;   // stairs: on at the foot, not over the side
+    for (let i = 1; i <= n; i++) { const px = b.x + (x - b.x) * i / n, pz = b.z + (z - b.z) * i / n, h = foot(px, pz, y); if (h === null || !can(h, y, px, pz) || home && Math.abs(h - y) > .3 || carList.length && carAt(px, pz, h)) return false; y = h; } return ty == null || gcaArena.on || !inHouse(x, z) || Math.abs(ty - y) < 1;
+  }
+  function hopUp(b, v) { if (b.up > 0 || b.vy > 0) return; b.vy = v; b.up = .001; b.airT = 0; }
+  // where to head this moment: the goal itself, or the farthest corner of the way there that can be walked to in a straight line
+  function steer(b, dt) {
+    const G = b.goal; if (!G) { b.path = b.line = null; return null; } const d = Math.hypot(G.x - b.x, G.z - b.z), off = wrongFloor(G, b.fy); if (d < .6 && !off) return null;
+    b.wait = Math.max(0, (b.wait || 0) - dt); b.pathT = (b.pathT || 0) - dt; b.lineT = (b.lineT || 0) - dt;
+    if (b.lineT <= 0 || !b.line) {
+      b.lineT = rnd(.12, .2); const P = b.path; b.line = null;
+      if (d < 14 && !off && clearWay(b, G.x, G.z, G.y)) { b.line = G; b.path = null; }
+      else if (P && P.length) {
+        while (P.length > 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .6) P.shift();
+        for (const k of [7, 4, 2, 1]) if (P.length > k && Math.hypot(P[k].x - b.x, P[k].z - b.z) < 12 && clearWay(b, P[k].x, P[k].z, P[k].y)) { P.splice(0, k); break; } b.line = P[0]; if (P.length === 1 && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .8) { b.path = null; b.line = null; } }
+    }
+    if (b.line === G || b.line && b.path && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) < 3) return b.line;
+    if (navT !== S.t && !b.wait && b.pathT <= 0) {
+      navT = S.t; b.wait = rnd(.25, .45); b.pathT = rnd(.4, .8); const P = findPath(b, G), e = P[P.length - 1]; b.pg = { x: G.x, z: G.z };
+      if (!e || Math.hypot(e.x - b.x, e.z - b.z) < 3 && (d > 5 || off) && !(off && !wrongFloor(G, e.y))) { b.goal = b.path = b.line = b.hide = b.heard = null; b.stuck = 0; if (b.prey && !b.sees) { b.prey = b.last = null; } b.trap = (b.trap || 0) + 1; if (b.trap > 5 && unseen(b)) { setDown(b, landSpot(b.x, b.z, 30)); b.trap = 0; } return null; }
+      b.trap = 0; b.path = P; b.line = P[0]; b.lineT = 0;
+    }
+    return b.line;
+  }
   function botMove(b, dt) {
-    b.mv = false; if (!b.goal) return; const G = b.goal, d = Math.hypot(G.x - b.x, G.z - b.z), off = wrongFloor(G, b.y); if (d < .8 && !off) return;
-    const step = (a, l) => { const x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l, y = foot(x, z, b.y); return y !== null && can(y, b.y, x, z) ? { x, y, z } : null; };
-    b.nodir = Math.max(0, (b.nodir || 0) - dt); b.wait = Math.max(0, (b.wait || 0) - dt); const direct = !b.nodir && !off && d < 9 && [.33, .66, 1].every(k => step(Math.atan2(G.x - b.x, G.z - b.z), d * k)); if (direct) { b.path = null; b.wait = 0; } else if (!b.nodir) b.nodir = .8; b.pathT = (b.pathT || 0) - dt;
-    if (!direct && (!b.path || !b.path.length || b.pathT <= 0 && Math.hypot(b.pg.x - G.x, b.pg.z - G.z) > 3) && navT !== S.t && !b.wait) { navT = S.t; b.wait = rnd(.6, .9); b.path = findPath(b, G); b.pg = { x: G.x, z: G.z }; b.pathT = rnd(.8, 1.4); const e = b.path[b.path.length - 1]; if (!e || Math.hypot(e.x - b.x, e.z - b.z) < 4 && !(off && !wrongFloor(G, e.y))) { b.goal = null; b.trap = (b.trap || 0) + 1; if (b.trap > 3) { const q = landSpot(b.x, b.z, 30); b.x = q.x; b.z = q.z; b.y = q.y; b.trap = 0; b.path = null; } } else b.trap = 0; }
-    let to = G; if (!direct) { const P = b.path; if (!P || !P.length) return; while (P.length && Math.hypot(P[0].x - b.x, P[0].z - b.z) < .7) P.shift(); if (!P.length) return; to = P[0]; }
-    const near = !direct && Math.hypot(to.x - b.x, to.z - b.z) < 2.7;   // the next square of the path is known to be free: go there even when a corner is close
-    const sp = S.ball && S.ball.by === b.pid ? 4.1 : b.run ? 4.8 : 2.8, a = Math.atan2(to.x - b.x, to.z - b.z), l = sp * dt, p = step(a, l) || (near ? { x: b.x + Math.sin(a) * l, z: b.z + Math.cos(a) * l, y: cell(Math.round(to.x / CELL), Math.round(to.z / CELL), b.y) ?? b.y } : step(a + .7, l) || step(a - .7, l));
-    if (p) { b.x = p.x; b.z = p.z; b.y = p.y; b.mv = true; b.sp = sp; b.dir = a; b.stuck = Math.max(0, b.stuck - dt * .5); }
-    else { b.stuck += dt; b.path = null; b.nodir = 1; if (b.stuck > 4) { const q = landSpot(b.x, b.z, 8, 20); b.x = q.x; b.z = q.z; b.y = q.y; b.stuck = 0; b.goal = null; } }
+    const T = steer(b, dt), carry = S.ball && S.ball.by === b.pid, K = S.cfg.diff ?? 1; let wx = 0, wz = 0;
+    if (T) {
+      const dx = T.x - b.x, dz = T.z - b.z, d = Math.hypot(dx, dz) || 1, end = T === b.goal, back = Math.abs(wrapA(Math.atan2(dx, dz) - b.yaw)) > 1.9;
+      let sp = carry ? 4.1 : b.want === 'sprint' && b.raise > .5 ? PACE.jog : (PACE[b.want] || PACE.jog) * (b.want === 'sprint' ? .94 + K * .04 : 1); if (back) sp *= .75; if (end && b.want !== 'fight') sp = Math.min(sp, Math.max(1.4, d * 3));
+      wx = dx / d * sp; wz = dz / d * sp;
+    }
+    for (const o of S.ents.values()) if (o !== b && !o.dead && !o.drop && o.x != null) { const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz); if (d < 1 && Math.abs(o.y - b.y) < 1.5 && !(b.gun === 'bat' && o === b.prey)) { const k = (1 - d) * 4; wx += (dx / (d || 1) || .5) * k; wz += (dz / (d || 1)) * k; } }   // not through each other
+    // speed builds up and bends like a person's: about a fifth of a second to turn round
+    const air = b.up > 0, k = 1 - Math.exp(-(air ? 3 : T ? 9 : 12) * dt); b.vx += (wx - b.vx) * k; b.vz += (wz - b.vz) * k;
+    let v = Math.hypot(b.vx, b.vz); if (v < .08 && !T) { b.vx = b.vz = v = 0; }
+    if (v > 0) {
+      const a = Math.atan2(b.vx, b.vz), l = v * dt, stuckIn = carList.length ? carAt(b.x, b.z, b.fy) : 0; let p = null, t = 0;
+      for (t of [0, .35, -.35, .8, -.8, 1.3, -1.3]) { const x = b.x + Math.sin(a + t) * l * Math.cos(t), z = b.z + Math.cos(a + t) * l * Math.cos(t), y = foot(x, z, b.fy); if (y === null || !can(y, b.fy, x, z)) continue; if (carList.length) { const c = carAt(x, z, y); if (c && c >= stuckIn) continue; } p = { x, y, z }; break; }
+      if (!p && T && b.path && Math.hypot(T.x - b.x, T.z - b.z) < 2.7) { const g = Math.atan2(T.x - b.x, T.z - b.z); p = { x: b.x + Math.sin(g) * l, z: b.z + Math.cos(g) * l, y: b.fy }; const y = T.y; if (Math.hypot(T.x - p.x, T.z - p.z) < .7) p.y = y; t = 0; }   // the next square of the way is known to be free, even when a corner is close
+      if (!p && T && foot(b.x, b.z, b.fy) === null) {   // wedged against something: step out to the nearest free spot
+        let q = b.out; if (!q || Math.hypot(q.x - b.x, q.z - b.z) < .06 || Math.hypot(q.x - b.x, q.z - b.z) > 1.6) { q = b.out = null; for (const r of [.25, .5, .8, 1.2]) { for (let i = 0; i < 12 && !q; i++) { const t = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 12, x = b.x + Math.sin(t) * r, z = b.z + Math.cos(t) * r, y = foot(x, z, b.fy); if (y !== null && can(y, b.fy, x, z)) q = b.out = { x, y, z }; } if (q) break; } }
+        if (q) { const g = Math.atan2(q.x - b.x, q.z - b.z), l2 = Math.min(Math.hypot(q.x - b.x, q.z - b.z), 2.5 * dt); p = { x: b.x + Math.sin(g) * l2, z: b.z + Math.cos(g) * l2, y: b.fy }; b.vx = Math.sin(g) * 2.5; b.vz = Math.cos(g) * 2.5; t = 0; } }
+      if (p) {
+        const up = p.y - b.fy; b.x = p.x; b.z = p.z; b.fy = p.y;
+        if (up > .32) { b.up -= up; b.fs += up; if (b.vy <= 0 || !air) { b.vy = 5 + up * 1.6; b.airT = 0; } } else if (up < -.4) { b.up -= up; b.fs += up; if (!air) { b.vy = 0; b.airT = 0; } }   // hop up a ledge, drop off one
+        if (t) { const c = Math.cos(t), na = a + t; b.vx = Math.sin(na) * v * c; b.vz = Math.cos(na) * v * c; }
+      } else { b.vx *= .3; b.vz *= .3; b.line = null; }
+      const got = p ? Math.hypot(b.vx, b.vz) : 0; if (T && got < 1) { b.stuck += dt; if (b.stuck > .5 && !b.redo) { b.redo = true; b.path = b.line = null; b.lineT = b.pathT = b.wait = 0; }   // one new way, and time to get going on it
+        if (b.stuck > 2.2) { b.goal = b.hide = b.heard = null; b.trap = (b.trap || 0) + 1; b.stuck = 0; b.redo = false; if (b.trap > 2 && unseen(b)) { setDown(b, landSpot(b.x, b.z, 8, 20)); b.trap = 0; } } } else if ((b.stuck = Math.max(0, b.stuck - dt * 2)) < .1) b.redo = false;
+    }
+    if (b.up !== 0 || b.vy > 0) { b.vy -= 20 * dt; b.up += b.vy * dt; b.airT = (b.airT || 0) + dt; if (b.vy <= 0 && b.up <= 0) { b.landV = -b.vy; b.up = b.vy = 0; } }
+    b.fs += (b.fy - b.fs) * (1 - Math.exp(-16 * dt)); if (Math.abs(b.fy - b.fs) > 1.2) b.fs = b.fy; b.y = b.fs + b.up;
+    b.sp = Math.hypot(b.vx, b.vz); b.mv = b.sp > .4; b.run = b.sp > 4; b.dir = Math.atan2(b.vx, b.vz);
   }
   function shotSeen(a, b, vol) {   // a bot's shot: the streak and the sound, here and for everyone online
     try { gcaGun.tracer(a, b, false); gcaGun.flash(a, .2); } catch (_) {} try { const d = a.distanceTo(camera.position); if (d < 110) streetSound.play(vol, Math.max(.05, .34 * (1 - d / 110)), 'bot' + Math.floor(Math.random() * 5), .05); } catch (_) {}
     if (online()) gcaNet.event({ k: 'shot', a: a.toArray().map(v => +v.toFixed(1)), b: b.toArray().map(v => +v.toFixed(1)) });
   }
-  function botShoot(b, dt) {
-    const q = b.prey, B = S.ball, carry = B && B.by === b.pid; b.cd -= dt; b.react = Math.max(0, (b.react || 0) - dt);
-    if (!q || q.dead || q.drop || !b.sees && !carry) { if (b.mv) turn(b, b.dir, dt); return; }
-    const d = Math.hypot(q.x - b.x, q.z - b.z), W = carry ? [400, .9, 2] : BOT_GUN[b.gun] || BOT_GUN.glock, K = SKILL[S.cfg.diff ?? 1];
-    if (carry && d > 3) { if (b.mv) turn(b, b.dir, dt); return; }
-    turn(b, Math.atan2(q.x - b.x, q.z - b.z), dt, 9);
-    if (b.react > 0 || b.cd > 0 || d > W[2]) return;
-    b.cd = W[1] * K.cd * rnd(.85, 1.3); b.noise = 1.5; if (W[1] < .4) { b.burst = (b.burst || 0) + 1; if (b.burst > 5) { b.burst = 0; b.cd += rnd(.5, 1); } }
-    if (carry || b.gun === 'bat') { b.swing = .35; hurtEnt(q, W[0], b, false); return; }
-    const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = Math.max(.05, Math.min(.9, K.acc * (1.35 - d / W[2] * .8) * (1 - Math.min(.45, mv * .06)))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
-    const from = b.fig && b.fig.hand ? b.fig.hand.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(b.x, b.y + 1.3, b.z), to = new THREE.Vector3(q.x, q.y + (head ? 1.5 : 1.1), q.z); if (!hitIt) to.add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(-.5, .9), rnd(-1.2, 1.2)));
-    shotSeen(from, to, W[0] > 40 ? 'gun_shotgun_01' : W[1] < .4 ? 'gun_carbine_01' : 'gun_pistol_01');
-    if (hitIt && (!S.cfg.hs || head)) hurtEnt(q, Math.max(1, Math.round(W[0] * K.dmg * (head ? 1.6 : 1) * rnd(.85, 1.15))), b, head);
+  // where a bot looks: at who it fights, at where they were a moment ago, else along its way with a glance to the side now and then
+  function botLook(b, dt) {
+    const q = b.prey, K = S.cfg.diff ?? 1, B = S.ball, carry = B && B.by === b.pid, near = q && Math.hypot(q.x - b.x, q.z - b.z) < 3.5; let a = b.yaw, fast = 7;
+    b.err += (rnd(-1, 1) * (.09 - K * .018) - b.err) * Math.min(1, dt * 3);
+    if (b.dash && b.sp > 1) { a = b.dir; fast = 9; }
+    else if (q && b.sees && (!carry || near)) { a = Math.atan2(q.x - b.x, q.z - b.z) + b.err; fast = 9 + K; }
+    else if (b.last && S.t - b.last.t < 1.6 && !carry && !b.hide) a = Math.atan2(b.last.x - b.x, b.last.z - b.z);
+    else {
+      if ((b.scanT -= dt) <= 0) { b.scanT = rnd(.9, 2.6); b.scan = b.mv ? b.sp > 5.4 || Math.random() < .55 ? 0 : rnd(-.75, .75) : rnd(-1.3, 1.3); if (!b.mv) b.face = b.yaw; }
+      if (b.mv && b.sp > .8) a = b.dir + (b.sp > 5.4 ? 0 : b.scan); else if (b.heard) a = Math.atan2(b.heard.x - b.x, b.heard.z - b.z); else { a = (b.face ?? b.yaw) + b.scan; fast = 3.5; } }
+    const d = wrapA(a - b.yaw), step = Math.min(Math.abs(d) * (1 - Math.exp(-fast * dt)), (8 + K * 1.5) * dt); b.yaw = wrapA(b.yaw + Math.sign(d) * step); return Math.abs(d) - step;
   }
+  function botShoot(b, dt) {
+    const q = b.prey, B = S.ball, carry = B && B.by === b.pid, off = botLook(b, dt); b.cd -= dt; b.react = Math.max(0, (b.react || 0) - dt); b.swing = Math.max(0, (b.swing || 0) - dt);
+    if (b.rl > 0) { b.rl -= dt; if (b.rl <= 0) b.mag = magOf(b.gun); } else if (b.mag <= 0 || !q && b.mag < magOf(b.gun) * .5) b.rl = ((GCA_GUN[b.gun] || {}).reload || 1.5) * 1.15;
+    b.aim = !!(q && !b.dash && !carry && b.gun !== 'bat' && b.rl <= 0 && (b.sees || b.last && S.t - b.last.t < 1.6 && !b.hide)); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-(b.aim ? 11 : 6) * dt));
+    if (!q || q.dead || q.drop || !b.sees) return;
+    const d = Math.hypot(q.x - b.x, q.z - b.z), W = carry ? [400, .9, 2] : BOT_GUN[b.gun] || BOT_GUN.glock, K = SKILL[S.cfg.diff ?? 1], club = carry || b.gun === 'bat';
+    if (b.react > 0 || b.cd > 0 || d > W[2] || off > (club ? .7 : .22) || !club && (b.rl > 0 || b.raise < .7)) return;
+    b.cd = W[1] * K.cd * rnd(.85, 1.3); b.noise = 1.5; if (W[1] < .4) { b.burst = (b.burst || 0) + 1; if (b.burst > 5) { b.burst = 0; b.cd += rnd(.5, 1); } }
+    if (club) { b.swing = .35; hurtEnt(q, W[0], b, false); return; }
+    b.mag--;
+    const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = Math.max(.05, Math.min(.9, K.acc * (1.35 - d / W[2] * .8) * (1 - Math.min(.45, mv * .06)) * (b.up > 0 ? .6 : b.sp < .5 ? 1.12 : 1))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
+    const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (head ? 1.5 : 1.1), q.z); if (!hitIt) to.add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(-.5, .9), rnd(-1.2, 1.2))); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
+    shotSeen(from, to, W[0] > 40 ? 'gun_shotgun_01' : W[1] < .4 ? 'gun_carbine_01' : 'gun_pistol_01');
+    if (hitIt && (!S.cfg.hs || head)) hurtEnt(q, Math.max(1, Math.round(W[0] * K.dmg * (q.bot ? 1.5 : 1) * (head ? 1.6 : 1) * rnd(.85, 1.15))), b, head);
+  }
+  function muzzleOf(b) { const g = b.fig && b.fig.gunG, u = g && g.visible && g.userData.gun; return u && u.muzzle ? g.localToWorld(u.muzzle.clone()) : new THREE.Vector3(b.x + Math.sin(b.yaw) * .6, b.y + 1.2, b.z + Math.cos(b.yaw) * .6); }
   const turn = (b, a, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, dt * k); };
   function botTick(b, dt) {
-    if (S.ended) { b.mv = false; return; }
-    if (b.dead) { if (!isBr() && (b.rt -= dt) <= 0) spawnBot(b); return; }
-    if (b.drop) { if (b.y - b.land < 32) b.chute = true; b.y -= (b.chute ? 7 : 26) * dt; if (b.y <= b.land) { b.y = b.land; b.drop = b.chute = false; } return; }
+    if (S.ended) { b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
+    if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && (b.rt -= dt) <= 0) spawnBot(b); return; }
+    if (b.drop) { if (b.y - b.land < 32) b.chute = true; b.y -= (b.chute ? 7 : 26) * dt; if (b.y <= b.land) { b.y = b.land; b.drop = b.chute = false; b.landV = 7; } return; }
+    dt = Math.min(dt, .1);
     b.hurtT += dt; if (!isBr() && b.hurtT > 5) { b.sh = Math.min(maxShield(), b.sh + dt * 40); if (b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12); }
-    b.think -= dt; if (b.think <= 0) { b.think = rnd(.3, .5); botThink(b); }
+    b.think -= dt; if (b.think <= 0) { const el = b.thinkN || .3; b.think = b.thinkN = rnd(.22, .38); botThink(b, el); }
     botMove(b, dt); botShoot(b, dt);
-    if (isBr()) { if (inDark(b)) { b.h -= darkHurt() / (S.cfg.life || 1) * dt; if (b.h <= 0) { onHostMsg({ o: 'die', v: b.pid, kr: '', dk: 1, p: [b.x, b.y, b.z] }, b.pid); return; } }
-      S.loot.forEach((L, i) => { if (L.off > 0 || Math.hypot(L.x - b.x, L.z - b.z) > 1.6) return; if (L.kind === 'gun' && (b.gun !== 'glock' || L.id === 'bat')) return; if (L.kind === 'gun') b.gun = L.id; else if (L.kind === 'armor') b.sh = Math.min(100, b.sh + 50); else if (L.kind === 'med') b.h = Math.min(100, b.h + 40); takeLoot(i, false); send({ o: 'loot', i }); }); }
+    if (isBr() && inDark(b)) { b.h -= darkHurt() / (S.cfg.life || 1) * dt; if (b.h <= 0) { onHostMsg({ o: 'die', v: b.pid, kr: '', dk: 1, p: [b.x, b.y, b.z] }, b.pid); return; } }
+    if (S.ball && S.ball.by === b.pid) return;
+    S.loot.forEach((L, i) => { if (L.off > 0 || Math.abs(L.x - b.x) > 1.6 || Math.hypot(L.x - b.x, L.z - b.z) > 1.6 || Math.abs(L.y - b.y) > 2 || !wants(b, L)) return; if (L.kind === 'gun') { b.gun = L.id; b.mag = magOf(L.id); b.rl = 0; b.cd = Math.max(b.cd, .5); } else if (L.kind === 'armor') b.sh = Math.min(100, b.sh + 50); else if (L.kind === 'med') b.h = Math.min(100, b.h + 40); takeLoot(i, false); send({ o: 'loot', i }); });
   }
+  const FALLS = [['Fall_Back', { from: 1, speed: 1.35 }], ['Fall_Back_2', { from: .4, speed: 1.1 }], ['Fall_Front', { from: .3, speed: 1.25 }]]; let dressAt = -9;
   function drawBot(b, dt) {
-    if (b.x == null) return; if (!b.fig) dressBot(b);
+    if (b.x == null) return; if (!b.fig && performance.now() - dressAt > 90) { dressBot(b); if (b.fig) dressAt = performance.now(); }   // one at a time, so nobody drops frames
     if (b.chute && !b.chuteG) b.chuteG = makeChute(); if (b.chuteG) { b.chuteG.visible = b.chute && !b.dead; b.chuteG.position.set(b.x, b.y + 4.2, b.z); }
-    b.vy = !gcaArena.on || b.drop || b.dead || b.vy == null || Math.abs(b.vy - b.y) > 4 ? b.y : b.vy + (b.y - b.vy) * (1 - Math.exp(-14 * dt)); const by = b.vy;   // v1.0.134: hops and stairs look smooth
-    const p = b.fig; if (!p) return; const d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z);
-    p.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!p.root.visible) return;
-    p.x = b.x; p.y = by; p.z = b.z; p.yaw = b.yaw;
-    if (b.dead) { if (!b.fell) { b.fell = true; for (const k of ['idle', 'walk']) if (p[k]) p[k].setEffectiveWeight(0); for (const k in p.anim) p.anim[k].setEffectiveWeight(0); const a = p.anim.die; if (a) { a.reset(); a.setEffectiveWeight(1); a.setEffectiveTimeScale(1.5); a.play(); } if (p.gunG) p.gunG.visible = false; } b.dieT = (b.dieT || 0) + dt; p.mixer.update(dt); p.root.position.set(b.x, ground(b.x, b.z, b.y), b.z); return; }
-    if (b.fell) { b.fell = false; b.dieT = 0; if (p.anim.die) p.anim.die.stop(); if (p.gunG) p.gunG.visible = true; }
-    if (d > 95) { p.root.position.set(b.x, b.y, b.z); p.root.rotation.y = b.yaw; return; }
-    gcaPolice.figAnim(p, dt, b.mv && !b.drop, b.sp || 4.5, !b.mv && !b.drop);
-    const q = b.prey, carry = S.ball && S.ball.by === b.pid, dir = new THREE.Vector3(Math.sin(b.yaw), b.pt || 0, Math.cos(b.yaw)); if (q && q.x != null && b.sees) { dir.set(q.x - b.x, q.y - b.y, q.z - b.z).normalize(); b.pt = dir.y; } b.swing = Math.max(0, (b.swing || 0) - dt); if (b.swing > 0) dir.y += Math.sin(b.swing / .35 * Math.PI) * 1.2; dir.normalize();
-    if (!b.drop) { try { gcaPolice.pointArm(p, b.x + dir.x * 20, b.y + 1.3 + dir.y * 20, b.z + dir.z * 20); } catch (_) {} }
-    holdGun(p, p.root, carry || b.drop ? '' : b.gun, dir);
+    const p = b.fig; if (!p) return; const V = p.view, d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z), carry = S.ball && S.ball.by === b.pid;
+    if (!isHost() && dt > 0) { const k = 1 - Math.exp(-10 * dt), vx = (b.x - (b.ox ?? b.x)) / dt, vz = (b.z - (b.oz ?? b.z)) / dt; if (Math.hypot(vx, vz) < 14) { b.vx = (b.vx || 0) + (vx - (b.vx || 0)) * k; b.vz = (b.vz || 0) + (vz - (b.vz || 0)) * k; } b.ox = b.x; b.oz = b.z; b.sp = Math.hypot(b.vx || 0, b.vz || 0); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-10 * dt)); }
+    V.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!V.root.visible) { if (p.gunG) p.gunG.visible = false; if (b.dead) b.dieT = (b.dieT || 0) + dt; return; }
+    if (b.dead && !b.fell) { b.fell = true; b.dieT = 0; const f = b.shotFrom === 'back' ? FALLS[2] : b.shotFrom ? FALLS[Math.random() < .5 ? 0 : 1] : pick(FALLS), on = V.clips[f[0]]; V.playPreview(on ? f[0] : 'Dead', false, true, true, on ? { ...f[1], fade: 18 } : { from: 1.3, speed: 1.25, fade: 14 }); }
+    if (!b.dead && b.fell) { b.fell = false; b.dieT = 0; if (V.previewAction) V.previewAction.stop(); V.previewAction = V.preview = null; }
+    if (b.dead) b.dieT += dt;
+    if (d > 95) { V.root.position.set(b.x, b.y, b.z); V.root.rotation.set(0, b.yaw, 0); if (p.gunG) p.gunG.visible = false; return; }
+    p.skip = (p.skip || 0) + dt; if (d > 45 && (p.odd = !p.odd)) { V.root.position.set(b.x, b.y, b.z); return; } const t = Math.min(.1, p.skip); p.skip = 0;   // far away: every other frame
+    const air = !b.dead && (b.drop || b.airB || b.up > .02); if (air && !p.air) V.onEvent({ type: b.vy > 2 ? 'jump' : 'leave' }, {}); if (!air && p.air) V.onEvent({ type: 'land', speed: b.landV || 4 }, { speed: b.sp || 0 }); p.air = air;
+    const still = b.dead || b.drop || S.ended; V.update(t, { x: b.x, y: b.dead ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 });
+    try { gcaGore.hold(t, V.root); } catch (_) {}   // v1.0.146: the jerk of a hit, before the hands go on the gun
+    const id = carry || b.drop || b.dead ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
+    const q = b.prey, f = b.yaw, dir = new THREE.Vector3(Math.sin(f), isHost() ? 0 : b.pt || 0, Math.cos(f)); if (isHost()) { if (q && q.x != null && b.sees) dir.y = Math.max(-.8, Math.min(.8, (q.y - b.y) / Math.max(1, Math.hypot(q.x - b.x, q.z - b.z)))); b.pt = dir.y; } dir.normalize();
+    let hl = null, hr = null;
+    if (id === 'bat') { const s = b.swing > 0 ? Math.sin(b.swing / .35 * Math.PI) : 0; dir.y += .9 - s * 1.5; dir.normalize(); if (s) gcaPolice.pointArm(p, b.x + dir.x * 20, b.y + 1.2 + dir.y * 20, b.z + dir.z * 20); if (!p.bat) p.bat = { hand: p.hand }; holdGun(p.bat, V.root, 'bat', dir); hr = 'bar'; }
+    else { if (p.bat) holdGun(p.bat, V.root, '', dir); if (id && p.gunG) { p.gunG.visible = true; hl = gcaGun.carry(V, p, f, new THREE.Vector3(b.x, b.y + 1.1, b.z).addScaledVector(dir, 20), b.raise || 0, t); hr = 'grip'; } else if (carry) gcaPolice.pointArm(p, b.x + Math.sin(f) * 3, b.y + 20, b.z + Math.cos(f) * 3); }
+    gcaBody.set(p.model, hl, hr);
   }
 
   // ---------- online ----------
   const GUN_IDS = Object.keys(BOT_GUN);
   function sendState() { if (!online() || !isHost()) return; const Z = S.zone, B = S.ball; send({ o: 'st', t: +S.clock.toFixed(1), ot: S.ot ? 1 : 0, tm: S.team.map(v => +v.toFixed(1)), p: [...S.ents.values()].map(e => [e.pid, e.k, e.d, +e.s.toFixed(1), e.dead ? 1 : 0, e.team]), z: isBr() ? [Z.x, Z.z, Z.r, Z.nx, Z.nz, Z.nr, Z.wait, Z.phase].map(v => +v.toFixed(1)) : 0, b: B ? [B.by, +B.x.toFixed(2), +B.y.toFixed(2), +B.z.toFixed(2)] : 0 }); }
-  function sendBots() { const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
+  function sendBots() { const b = []; for (const e of S.ents.values()) if (e.bot && e.x != null) b.push([e.pid, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), +e.yaw.toFixed(2), (e.dead ? 1 : 0) | (e.drop ? 2 : 0) | (e.chute ? 4 : 0) | (e.mv ? 8 : 0) | (e.noise > 0 ? 16 : 0) | (e.aim ? 32 : 0) | (e.up > .02 ? 64 : 0), Math.max(0, Math.round(e.h)), Math.round(e.sh), GUN_IDS.indexOf(e.gun), +(e.pt || 0).toFixed(2)]); if (b.length) send({ o: 'bs', b }); }
   function onNet(m) {
     if (!m || m.k !== 'gm') return false; const from = String(m.id || 'h'), fromHost = from === 'h';
     if (m.o === 'hit') { const v = S.ents.get(m.v), a = S.ents.get(m.by && fromHost ? m.by : from); if (!S.on || !v || !a || a.dead && !a.bot) return true; const n = Math.max(1, Math.min(400, fin(m.n, 1))); if (!foe(a, v) && !S.cfg.ff) return true; if (v === me()) hurtMe(n, a.x != null ? a : { ...a, x: ctrl.pos.x, z: ctrl.pos.z }, !!m.h); else if (v.bot && isHost()) hurtBot(v, n, a.pid, !!m.h); return true; }
@@ -60509,7 +60851,7 @@ const gcaBR = (() => {
     else if (m.o === 'st') { S.clock = fin(m.t); S.ot = !!m.ot; S.team = [fin(m.tm[0]), fin(m.tm[1])]; for (const [id, k, d, s, dead, tm] of m.p) { const e = S.ents.get(id); if (!e) continue; e.k = k; e.d = d; e.s = s; e.team = tm ? 1 : 0; if (e !== me() && !e.bot) e.dead = !!dead; }
       if (m.z) { const Z = S.zone; const q = m.z.map(v => fin(v)); Z.to = q.slice(0, 3); [Z.nx, Z.nz, Z.nr, Z.wait, Z.phase] = q.slice(3); if (Math.abs(Z.r - q[2]) + Math.hypot(Z.x - q[0], Z.z - q[1]) > 25) [Z.x, Z.z, Z.r] = Z.to; }
       if (m.b && S.ball) { setHolder(String(m.b[0])); if (!m.b[0]) { S.ball.x = fin(m.b[1]); S.ball.y = fin(m.b[2]); S.ball.z = fin(m.b[3]); } } }
-    else if (m.o === 'bs') for (const q of m.b || []) { const e = S.ents.get(q[0]); if (!e || !e.bot) continue; const f = q[5]; e.tx = fin(q[1]); e.ty = fin(q[2]); e.tz = fin(q[3]); e.tyaw = fin(q[4]); if (e.x == null || Math.hypot(e.x - e.tx, e.z - e.tz) > 8 || Math.abs(e.y - e.ty) > 20) { e.x = e.tx; e.y = e.ty; e.z = e.tz; e.yaw = e.tyaw; } e.dead = !!(f & 1); e.drop = !!(f & 2); e.chute = !!(f & 4); e.mv = !!(f & 8); if (f & 16) e.noise = 1; e.h = fin(q[6]); e.sh = fin(q[7]); e.gun = GUN_IDS[q[8]] || 'glock'; e.pt = fin(q[9]); }
+    else if (m.o === 'bs') for (const q of m.b || []) { const e = S.ents.get(q[0]); if (!e || !e.bot) continue; const f = q[5]; e.tx = fin(q[1]); e.ty = fin(q[2]); e.tz = fin(q[3]); e.tyaw = fin(q[4]); if (e.x == null || Math.hypot(e.x - e.tx, e.z - e.tz) > 8 || Math.abs(e.y - e.ty) > 20) { e.x = e.tx; e.y = e.ty; e.z = e.tz; e.yaw = e.tyaw; } e.dead = !!(f & 1); e.drop = !!(f & 2); e.chute = !!(f & 4); e.mv = !!(f & 8); e.aim = !!(f & 32); e.airB = !!(f & 64); if (f & 16) e.noise = 1; e.h = fin(q[6]); e.sh = fin(q[7]); e.gun = GUN_IDS[q[8]] || 'glock'; e.pt = fin(q[9]); }
     return true;
   }
   function onPlayer(id) {   // host: somebody came in: into the match, in a bot's place if it is full
@@ -60560,6 +60902,7 @@ const gcaBR = (() => {
     has: id => S.inv.has(id), nades: () => S.nades, useNade() { if (S.nades <= 0) return false; S.nades--; if (!S.nades) { S.inv.delete('grenade'); setTimeout(() => { if (S.on) selectCityWeapon([...S.inv].find(i => i !== 'bat') || [...S.inv][0] || ''); }, 400); } return true; },
     speedMul: () => S.on && S.ball && S.ball.by === myId() ? .9 : 1, full: () => { const n = net.remotes.size + 1; return n >= (S.on ? Math.max(2, S.cfg.size) : 16); },
     net: () => S.on ? { dr: S.dropping ? 1 : 0, ch: S.chute ? 1 : 0 } : null,
+    _ai: { foot: (...a) => foot(...a), clearWay: (...a) => clearWay(...a), findPath: (...a) => findPath(...a), carAt: (...a) => carAt(...a), think: (...a) => botThink(...a) },   // tests
     get on() { return S.on; }, get dropping() { return S.dropping; }, get carrying() { return !!(S.on && S.ball && S.ball.by === myId()); }, get quiet() { return !!(S.on && S.cfg && !S.cfg.city); }, get S() { return S; }, _hud: () => ui };
 })();
 window.gcaBR = gcaBR;

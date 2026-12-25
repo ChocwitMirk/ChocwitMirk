@@ -19,7 +19,7 @@ const circle = (R) => { const out = []; for (let x = -R; x <= R; x++) for (let z
 
 test('every blast draws something on uneven ground, and leaves nothing behind', () => {
   const { blasts, calls } = place(), names = Object.keys(blasts.looks);
-  assert.equal(names.length, 10);
+  assert.equal(names.length, 14);
   for (const R of [0, 1, 6]) for (const look of names) {
     const before = JSON.stringify(calls); let most = 0;
     blasts.draw(look, circle(R), (x, z) => 5 + x * 0.1 - z * 0.2, 0, 0);
