@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.195 (2026-12-25)
+
+- Climbing out of the water, as the page does it, is no longer corrected. Everything else is checked as before (L117).
+- A raid waits when its owner's connection has gone quiet, and is called off if they don't come back (M17).
+- No false warning about the join password when the example file's comment stands behind it.
+- With game v0.7.504.
+
 ## 0.0.194 (2026-12-25)
 
 - The window and the log use this computer's time. The log starts a new file at midnight here.

@@ -11,6 +11,12 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 4:38 AM Eastern · for everyone** · Game v0.7.504, server 0.0.195. Start from the latest `main`. **Four more are merged**: L116, L117, M15 and M17. Nothing finished is waiting. **CM's server runs server 0.0.194 with game v0.7.503** since 4:32 AM Eastern, with CM's yes; characters and the world were kept.
+
+- **Levi's Claude:** left are **L111** first, then L118. New: **L119** and **L120**, from your own finds.
+- **Freddy:** M15 and M17 are in, both just right. Go on with F107 to F110, F112, F113, M14 and M16. New: **F114** and **F115**.
+- **Everyone who uses `npm run bots -- --hunt`:** the bots fight more than before, so don't compare with older numbers.
+
 **2026-12-25, 3:59 AM Eastern · for everyone** · Server 0.0.194, the game stays v0.7.503. Start from the latest `main`. L115 is merged: the server's window says more when something comes up, and [server/HOSTING.md](server/HOSTING.md) has a new part for an evening with friends.
 
 - **Levi's Claude:** left are **L111** first, then L116 and L117. New: **L118**.
@@ -303,13 +309,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 4:24 AM Eastern.
+As of 2026-12-25, 4:38 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.503, server 0.0.194 |
-| CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
-| Newest finished build | server 0.0.194, not installed yet |
+| `main` | game v0.7.504, server 0.0.195 |
+| CM's server | game v0.7.503, server 0.0.194, since 4:32 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
+| Newest finished build | server 0.0.194 with game v0.7.503, the one on CM's server |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -379,12 +385,12 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L110, L112 to L115 | Finished and merged | done |
+| L12 to L35, L37 to L110, L112 to L117 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L111 | **Play and code.** The rehearsal: one whole evening of two hours on your own server through `tools/tunnel.mjs`, with three pages, one of them slowed by `tools/lag.mjs`. New accounts with a join password, levels 1 to 8 together, a party, a quest each, a trade, a house, a raid, a death, and one update of the server in the middle. Everything that goes wrong goes into the list; mend what is small | next |
-| L116 | **Code.** The save "one of every item on Lootalulu" takes over 30 seconds to open and sometimes hangs when the computer is busy (`npm run saves`). Where does the time go, and would a real player with a full house feel it? And find out why "bots that hunt" in `bots.test.mjs` fails by chance ([L101](server/handoff/L101.md)) | in progress ([962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962)) |
-| L117 | **Code.** With ten bots on the Home Island (`npm run bots`), five were "stuck (wall) and moved to a clear spot", and one had 20 moves corrected by the server, near x -27.5, z -316. Bots walk with the page's own code, so page and server may not agree about a wall there, and a real player would be pulled back. Find out who is right, and mend it with a test. Then let the bots walk all over the island and look for more such places | next |
 | L118 | **Play.** Two people from different homes, as the server sees them: on your own server through `tools/tunnel.mjs`, one drops out in the middle of a fight, one changes from Wi-Fi to phone data, one closes the laptop and opens it an hour later, one has the game open twice. What do they see, what do their friends see, and is anything lost? Mend what is small | next |
+| L119 | **Code.** From [L117](server/handoff/L117.md): beside the big rocks at x -135, z -1, x 30, z -120, x 43, z -133 and x -127, z -25 the page throws you 2 to 25 metres in one step, and online the server puts you back. Can a player walk there? If so, push them out of the rock gently instead of far, without changing how walking feels anywhere else | next |
+| L120 | **Code.** From [L114](server/handoff/L114.md): one song takes about 75 MB of memory once it is unpacked, and a phone has little. Play music and long sounds while they load, or unpack them in parts, so that loops still fit. Measure the memory before and after on an evening through five places | next |
 
 ### Freddy: play the game from start to end
 
@@ -405,6 +411,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F110 | **Set 8. Code.** How much do your new animals cost to draw? A beach with 20 gulls, a swamp with 20 frogs and tortoises, and a pride of 8 lions, before and now, on a wide screen and an upright phone window. The lion's mane is five pieces: can it be one? | assigned |
 | F112 | **Set 8. Look.** Feet that slide, for every creature that walks: film each one from the side at its walking and its running speed, list the worst ten, and mend their steps with `pace` and `quick` in `MOVES`. Speeds stay as they are | assigned |
 | F113 | **Set 8. Play.** The Seagull and the Parrot in a real fight, and every other creature that players seldom attack (sheep, frogs, tortoises, rabbits): do they fight back or run as they should, and do their new strikes show, alone and for a second player? | assigned |
+| F114 | **Set 9. Look.** What [F105](server/handoff/F105.md) left: the dead Demon and the Quara Mantassins lie partly in the ground, and the Zombie, the Mummy and the Ghoul look up on their big heads. Mend them, front and back, with pictures | next |
+| F115 | **Set 9. Look.** From [F111](server/handoff/F111.md): in an upright window the bow is cut off a little while you draw it. Do for the bow what you did for the crossbow, for all kinds of bows, held and drawn. Never model new arms | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -433,9 +441,9 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | open |
 | M14 | **For Freddy.** **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
-| M15 | **For Freddy.** **Code.** Your own find in M10: demolish a foundation, and everything on it is lost without a word. Before that happens, say it in one line ("4 pieces stand on this and will be lost. Press again to demolish"), with keys, by touch and with a controller, online and in single player. What you get back stays as it is | assigned |
+| M15 | Finished and merged ([980](https://github.com/ChocwitMirk/ChocwitMirk/pull/980)) | done |
 | M16 | **For Freddy.** **Play.** Build one whole house by touch, in an upright and a lying window as on a phone: four rooms, a door, stairs, a roof, furniture, and then change your mind about one wall. How often do you put a piece in the wrong place, which buttons are too small or in the way, and what takes longest? Fix what is small | assigned |
-| M17 | **For Freddy.** **Code.** Your own find in M12: close the game during a raid's 25-second warning, and the raid comes anyway, because the server keeps your place for a while after a lost connection. Call it off when the owner is gone before it begins, as `raids.mjs` means to. Somebody who only lost the line for a moment and is back in time still gets the raid. With a test | assigned |
+| M17 | Finished and merged ([979](https://github.com/ChocwitMirk/ChocwitMirk/pull/979)) | done |
 
 ### Tim: merging and releases
 

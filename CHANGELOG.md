@@ -1,3 +1,14 @@
+## 2026-12-25 04:27 ET · Claude · Looting Legends v0.7.504, server 0.0.195: out of the water, a safer house, and a quicker way home
+- **Climbing out of the water onto a steep bank no longer pulls you back in** online (L117).
+- **Before you demolish something that holds up other pieces, the game says how many will be lost** and asks you to do it again (M15).
+- **Close the game during a raid's warning, and the raid doesn't come** (M17).
+- **Coming home to a house with hundreds of different things no longer stands still for seconds** (L116). Those furthest away may be a sack for a moment.
+- The server no longer warns about the join password because of the example file's own comment.
+- **CM's server** moved from 0.0.192 to 0.0.194 (game v0.7.503) at 4:32 AM Eastern, with CM's yes. Characters and the world were the same as in the backup afterwards, and it stayed open to friends.
+- Checked: all 878 server tests pass, all 41 odd saves start, new players get onto the Home Island, and ten bots walked among houses without one correction.
+- Not checked: climbing out of the water in a real browser, a real phone, a real graphics card.
+- Rollback revision: `d6fea08`.
+
 ## 2026-12-25 03:20 ET · Claude · GCA V1 v1.0.146: better blood and getting shot
 3: "make the blood and gettin shot animations look better as well"
 - **Blood.** A bullet sends a fine mist and a cone of drops out of the far side, blood hits a wall behind within 3.5 m and runs down it, drops are drawn-out streaks, stains start wet and darken, and a pool spreads under a body.
