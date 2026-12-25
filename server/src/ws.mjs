@@ -1,7 +1,6 @@
 // The WebSocket side: accepts connections on /ws, enforces the limits in PROTOCOL.md, checks every message with
 // shared/protocol.mjs and hands it to the piece that owns it.
 import { WebSocketServer } from 'ws';
-import { addressKey } from './accounts.mjs';
 import { clientIp } from './http.mjs';
 import { answered, heard } from './late.mjs';
 import { addressKey, Limiter } from './limiter.mjs';
