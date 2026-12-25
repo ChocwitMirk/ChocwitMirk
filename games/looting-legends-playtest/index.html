@@ -54236,16 +54236,18 @@ function spellTarget(range, shot = false, ok = null) {
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
   }
-  // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend)
+  // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend). L111: whoever you may
+  // not hurt (your party, most places) only when there is nothing else: a friend in front of you took the shot meant for the Troll
+  let spared = null, ss = 1e9;
   for (const p of netFoes()) {
     const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z, d = Math.hypot(dx, dz);
     if (d - p.radius > range + 0.5 || (ok && !ok(p))) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (a > 0.3) continue;
     const score = d + a * 2.2 + 1.5;
-    if (score < bs) { bs = score; best = p; }
+    if (!canHitPlayer(p, false)) { if (score < ss) { ss = score; spared = p; } } else if (score < bs) { bs = score; best = p; }
   }
-  return best;
+  return best || spared;
 }
 // walls stop wands, rods, attack spells and runes, by the same rules as on the server (sim/combat-rules.js MAGIC_STOPS_AT_WALLS)
 const sightHidden = (a, b) => COMBAT_RULES.hidden(world, a, b);
