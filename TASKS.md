@@ -9,6 +9,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-24, 9:06 PM Eastern · for everyone** · Game v0.7.495, server still 0.0.188. CM chose that **Pickle pays 15 gold for an iron ore**, not 40 (Q66). He still sells one for 100. By Tim's numbers mining should now bring about 6,300 gold an hour and panning about 3,000. Nobody has measured that yet, so write down what you earn when you mine for one of your jobs.
+
 **2026-12-24, 8:56 PM Eastern · for everyone** · Game v0.7.494, server 0.0.188. Start from the latest `main`. **21 pull requests from you are merged at once**, and together they pass all 747 tests. What an evening, thank you.
 
 - **New for everyone who changes the page:** `npm run saves` in `server/` opens the real page with 41 odd saves and says which don't start (L87). Run it before you hand in a change to the page.
@@ -238,11 +240,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 8:56 PM Eastern.
+As of 2026-12-24, 9:06 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.494, server 0.0.188 |
+| `main` | game v0.7.495, server 0.0.188 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
 | Newest finished build | server 0.0.187, not installed yet |
 
@@ -690,7 +692,7 @@ the rest to Claude in CM's project.
 | Q63 | From [F78](server/handoff/F78.md): the Demon, the strongest creature, is 2.7 m, smaller than a Cyclops (3.5 m). Make it about 3.6 m? And should the Cow stay on two legs? | needs CM |
 | Q64 | From [H9](server/handoff/H9.md): may the level 8 note say "Build stairs up to her (B)"? And may the Oracle say that a new class starts at level 8 with nothing, and that your old one keeps everything? | needs CM |
 | Q65 | From [H3](server/handoff/H3.md): Summon Venom Arrows and Bolts make fewer than a hunt loses, Ethereal Spear does a fifth of an arrow, and a crossbow reaches 6 metres where a bow reaches 21. Change any of these? | needs CM |
-| Q66 | From [M13](server/handoff/M13.md): an hour of mining brings up to 12,500 gold, panning 8,000, hunting at level 14 to 18 about 600 to 1,000, fishing 176 and farming nothing. Nobody buys wood or stone. Should mining and panning pay less? | needs CM |
+| Q66 | From [M13](server/handoff/M13.md): should mining and panning pay less? **CM: "Pay 15 gold per ore".** Pickle paid 40. In since v0.7.495 | decided |
 | Q67 | From [L91](server/handoff/L91.md): a display stand that is smashed takes the thing on it along. Should that fall to the ground? And should a trained pet keep its training when you give it to a friend? | needs CM |
 | Q68 | From [L92](server/handoff/L92.md): should your character be protected while your phone is locked? It would also be a way out of any fight, so nothing was changed | needs CM |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
