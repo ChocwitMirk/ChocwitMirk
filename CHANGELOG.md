@@ -1,3 +1,8 @@
+## 2026-12-25 03:27 ET · Claude · Tim takes over
+- Tim merges and releases from now on, as CM decided. `HANDOVER.md` is up to date for that: what is merged, what waits, what comes next, and what Tim needs from CM.
+- New in the repository: the scripts for checking a server build and for taking pictures, in `server/handoff/release-scripts`. They were only in CM's project before.
+- No change to the game or the server.
+
 ## 2026-12-25 03:22 ET · Claude · CM's server is open to friends
 - With CM's final yes, CM's server (still 0.0.192) is open to friends through a Cloudflare quick tunnel. Everybody needs the join password to sign in. Characters and the world are unchanged, and there is a backup.
 - Checked through the outside address: the page and the island's map load, the game connection works, signing in and signing up are refused without the join password, and the private files that were tried can't be read.
