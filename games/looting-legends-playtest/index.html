@@ -23471,10 +23471,10 @@ function bonesOf(r) {
   let sk = null; r.body.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return (r.mv = null);
   const L = sk.skeleton.bones, turn = (b) => { const i = L.indexOf(b), q = new THREE.Quaternion(); if (i >= 0) { _m.copy(sk.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), q, new THREE.Vector3()); } return q; };
   const B = {}; for (const k in M.bones) { const b = L.find((o) => o.name === M.bones[k]); if (b) { const p = turn(b.parent); B[k] = { b, p, pi: p.clone().invert(), was: b.quaternion.clone() }; } }
-  return (r.mv = { M, B, t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
+  return (r.mv = { M, B, J: Object.entries(B).map(([k, j]) => Object.assign(j, { k, turned: false })), t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
 }
 /** before the clips move: the bones as they left them, so a turn is never added twice */
-function letGo(r) { const V = bonesOf(r); if (V) for (const k in V.B) V.B[k].b.quaternion.copy(V.B[k].was); return V; }
+function letGo(r) { const V = bonesOf(r); if (V) for (const j of V.J) if (j.turned) { j.b.quaternion.copy(j.was); j.turned = false; } return V; }
 /** after the clips: steps, breath and strike on top. Returns { up, fwd } in body heights */
 function pose(r, dt) {
   const V = r.mv, M = V.M, out = {};
@@ -23487,8 +23487,9 @@ function pose(r, dt) {
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
   }
   if (V.t < V.S.dur) poseAt(V.S, V.t, out);
-  for (const k in V.B) {
-    const J = V.B[k], a = out[k]; J.was.copy(J.b.quaternion); if (!a) continue;
+  for (const J of V.J) {   // L101: only the bones that turn are written, once each (every write to a bone also works out its angles anew)
+    const a = out[J.k]; if (!a || !(a[0] || a[1] || a[2])) continue;
+    J.was.copy(J.b.quaternion); J.turned = true;
     _t.setFromEuler(_e.set(a[0] * D2R, a[1] * D2R, a[2] * D2R, 'YXZ')); J.b.quaternion.premultiply(_t.premultiply(J.pi).multiply(J.p));
   }
   return out;
