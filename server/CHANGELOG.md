@@ -3,6 +3,34 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.189 (2026-12-24)
+
+- Raiders never start close to your chest. (L95, PR 882)
+- The notes at level 8, 9 and 10 open online, once for each character: the page answers `noticed`, and characters keep `notices`. (L97, PR 883)
+- Less work with creatures far from everybody. (L96, PR 884)
+- Others see your helmet of the deep, and the dive spots at Lootalulu and Kyra can be reached. (F81, PR 894)
+
+## 0.0.188 (2026-12-24)
+
+- If the server can't save, nothing you hand over or store is lost or doubled. A new message `unspent`. (L91, PR 867)
+- Spells and runes at somebody running round a corner aren't refused on a slow line, and `rune` takes an optional `y`. (L86, PR 865)
+- A phone that slept gets back in, and is told if its character was killed. (L92, PR 870)
+- Pets cost less. (L90, PR 874)
+
+## 0.0.187 (2026-12-24)
+
+- Experience is shared only by party members within 30 metres and of close levels: the lower one at least two thirds of the higher. (Q58)
+
+## 0.0.186 (2026-12-24)
+
+- When a floor or table goes, what lay on it falls to where you can pick it up. (L83, PR 822)
+- Others see your net, hoe or axe in your hand. (L85, PR 823)
+
+## 0.0.185 (2026-12-24)
+
+- Walls stop wands, rods, attack spells and runes. (Q54)
+- Raid fires go out when the owner leaves.
+
 ## 0.0.184 (2026-12-24)
 
 - Things on a floor somebody built don't crumble, the oldest 100 for each owner, and don't count toward the area's 200. (H8, PR 812)
