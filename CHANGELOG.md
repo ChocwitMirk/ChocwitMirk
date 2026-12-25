@@ -1,3 +1,10 @@
+## 2026-12-25 · Claude · Plushie Punch-Out: frog, owl, monkey, spider and goose
+- Five new playable fighters using 3's recorded sounds: Croakley (frog), Hoodini (owl), Bongo (monkey), Madame Webster (spider) and Goosifer (goose), each with their own specials, combos, three outfits and a Plushality.
+- The wet squish sound plays when frog slime or a web hits someone. The fighter select screen fits 21 fighters.
+- Checked headless: specials, combos, Plushalities, computer matches, brawls, online by code in a simulated room, and phone-sized screens. Not tested on a real phone, and nobody at Claude's end can hear the sounds.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Rollback revision: `b431fa60`
+
 ## 2026-12-25 02:20 ET · Claude · New game: The Leash of Dust, Chapter 1 prototype
 - The orange book has a new code, `leash`. It opens The Leash of Dust, a first-person story game: Chapter 1, the consciousness scene, and It's Just a Dream as a demo inside it.
 - It's Just a Dream itself and its code `dream` are unchanged.
