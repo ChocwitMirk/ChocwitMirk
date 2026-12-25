@@ -141,6 +141,43 @@ test('raids: an away raid is called off when you sign off before it comes', asyn
   assert.equal(inv.data.raids.pending, null, 'no raid waits for when you come back');
 });
 
+test('raids: a connection that goes dead during the warning holds the raid back: called off if they stay away, on if they are back (M17)', async (t) => {
+  const { ctx, until, join } = await setup(t), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const a = await join('Cilla'), b = await join('Doris');
+  await base(ctx, a, until);
+  const warn = () => { assert.equal(ctx.raids.start(a.session, 'goblin'), null); };
+  const over = async () => { await wait(300); ctx.raids.of(a.session).pending.at = Date.now(); };   // the warning is over now; what was on its way has arrived
+
+  // the line hangs without closing, as when a computer loses its internet, and works again
+  warn();
+  a.ws.pause();
+  await over();
+  await wait(3500);
+  assert.ok(ctx.players.has(a.session.character.id), 'the server still counts them as here');
+  assert.equal(ctx.raids.of(a.session).live, null, 'no raid on somebody who may be gone');
+  a.ws.resume();
+  await until('the raid comes once they are heard again', () => ctx.raids.of(a.session).live, 400);
+  assert.equal(ctx.raids.of(b.session).live, null);
+
+  // the same, but they never come back
+  ctx.raids.of(a.session).live.list.length = 0;
+  a.ws.close();
+  await until('left', () => !ctx.players.has(a.session.character.id));
+  const c = await join('Cilla', a.session.character.id), k = c.got.length;
+  assert.equal(ctx.raids.start(c.session, 'goblin'), null);
+  c.ws.pause();
+  await wait(300);
+  ctx.raids.of(c.session).pending.at = Date.now();
+  const inv = inventoryOf(ctx, c.session);
+  await wait(3500);
+  assert.equal(ctx.raids.of(c.session).live, null);
+  c.session.close(1001, 'No message for too long');   // what ws.mjs does after 30 quiet seconds
+  await until('left', () => !ctx.players.has(c.session.character.id));
+  assert.equal(inv.data.raids.pending, null, 'called off');
+  assert.ok(!c.got.slice(k).some((m) => m.t === 'raid' && m.start), 'the horn never sounded');
+  c.ws.terminate();
+});
+
 test('raids: goblins steal from the chest; a dead one gives it back, one that gets away keeps it, and the report says so', async (t) => {
   const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
   const a = await join('Cecil'), s = a.session, C = ctx.creatures.get('island'), chest = () => inventoryOf(ctx, s).data.chest;
