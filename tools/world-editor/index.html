@@ -2094,11 +2094,14 @@ return {holeScore,alignHole,sandFind};})();
   });
   A.define({
     id: 'nature.bush', name: 'Bush', category: 'Nature', tags: ['shrub', 'hedge', 'foliage'], profiles: BOTH, randomize: vegetation, collision: 'none', groundOffset: -0.1,
-    build: () => S.group('Bush', [
+    // v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"): the bush is
+    // built like the Tibia trees (leaf cards over soft clumps, CM.Biomes.tibiaTreeSized with Tibia's bush 2767), not three
+    // flat icosahedrons; the old shapes stay as the fallback before the trees' code has loaded
+    build: () => (CM.Biomes && CM.Biomes.tibiaTreeSized ? CM.Biomes.tibiaTreeSized(2767, 0, 1.05) : S.group('Bush', [
       S.ico(0.6, 0, C.leaf, [0, 0.45, 0]),
       S.ico(0.45, 0, C.leafDark, [0.45, 0.35, 0.15]),
       S.ico(0.4, 0, C.leaf, [-0.4, 0.32, -0.15]),
-    ]),
+    ])),
   });
   A.define({
     id: 'nature.flowers', name: 'Flower Patch', category: 'Nature', tags: ['flower', 'decor', 'garden'], profiles: BOTH, randomize: vegetation, collision: 'none',
@@ -2138,7 +2141,8 @@ return {holeScore,alignHole,sandFind};})();
   A.define({
     id: 'nature.rocks', name: 'Rock Cluster', category: 'Nature', tags: ['rock', 'stone', 'pebbles'], profiles: BOTH, randomize: { rot: true, scale: [0.8, 1.3] }, groundOffset: -0.1,
     build: () => S.group('Rock Cluster', [
-      S.dodeca(0.45, C.rock, [0, 0.3, 0]), S.dodeca(0.3, C.stoneDark, [0.55, 0.2, 0.2]), S.dodeca(0.25, C.stone, [-0.45, 0.16, -0.2]),
+      ...(CM.style.rockMesh ? [CM.style.rockMesh('cluster_a', 81, [0.47, 0.52, 0.45], 0xa49d91, [0, -0.08, 0]), CM.style.rockMesh('cluster_b', 82, [0.34, 0.33, 0.31], 0x8c867b, [0.52, -0.06, 0.18]), CM.style.rockMesh('cluster_c', 83, [0.28, 0.26, 0.26], 0xbdb6a9, [-0.45, -0.06, -0.2])]
+        : [S.dodeca(0.45, C.rock, [0, 0.3, 0]), S.dodeca(0.3, C.stoneDark, [0.55, 0.2, 0.2]), S.dodeca(0.25, C.stone, [-0.45, 0.16, -0.2])]),
     ]),
   });
 // v0.69.20 (owner, 12/07/2026: "mushrooms need more detail and should be 'springy' when hopping on them"): a fuller toadstool:
@@ -2257,7 +2261,6 @@ return {holeScore,alignHole,sandFind};})();
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);
-
 </script>
 <script>/* src/assets/lib-city-skate-gameplay.js */
 /* Placeholder assets: road & city, skate & extreme sports, gameplay markers.
@@ -4814,13 +4817,13 @@ float cmFoamAmt; vec3 cmWN;
     /** Line-up helpers for big imported pieces. */
     sitOnTerrain(obj) {
       obj.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(obj);
+      const box = this.withRealMaterials(obj, () => new THREE.Box3().setFromObject(obj));
       const c = box.getCenter(new THREE.Vector3());
       obj.position.y += this.editor.heightfield.heightAt(c.x, c.z) - box.min.y;
     }
     centreOnMap(obj) {
       obj.updateMatrixWorld(true);
-      const c = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
+      const c = this.withRealMaterials(obj, () => new THREE.Box3().setFromObject(obj)).getCenter(new THREE.Vector3());
       obj.position.x -= c.x; obj.position.z -= c.z;
     }
     records() { return this.all().map((o) => this.toRecord(o)); }
@@ -9859,6 +9862,7 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
           model = rmModel(kind, row ? row[8] : '', row ? row[1] : 0, row);
           const look = /^nature\/(tree|pine|palm|dead_tree)$/.test(kind) && CM.Biomes && CM.Biomes.treeLook ? CM.Biomes.treeLook(sid) : null;
           if (look) model = ['tt' + look, 2];   // v0.72.0: the Looting Legends island's tree for this id (metres, at 1 m squares)
+          else if (kind === 'nature/bush' && CM.Biomes && CM.Biomes.bushLook && CM.Biomes.bushLook(sid)) model = ['tt' + sid, 2];   // game v0.7.349: Tibia's bush in the trees' style
           else if (kind === 'nature/boulder' && CM.style.rockGeo && row && /^(stone|stones|mossy stone|stone pile|rock|jagged stones)$/i.test(row[8] || '')) model = ['ts' + (/mossy/i.test(row[8]) ? 'm' : /pile|stones/i.test(row[8]) ? 'p' : ''), 1];   // v0.72.0: a weathered stone
           key += '|' + v + (wood ? 'w' : '') + (model ? '|' + model[0] + model[1] : '');
         }
@@ -15688,7 +15692,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
           lg.add(c);
           this._stats.objects++;
           if (opts.collision && (d.collision === 'box' || d.collision === 'mesh' || d.collision === 'trigger')) {
-            const proxy = this.buildCollider(o, d, colMat);
+            const proxy = ed.objects.withRealMaterials(o, () => this.buildCollider(o, d, colMat));
             if (proxy) { colGroup.add(proxy); this._stats.colliders++; }
           }
         }
@@ -24133,10 +24137,10 @@ function addCanopyLeaves(group, crown, rnd) {
 // v0.7.82: Tibia 9.86 server ids (items.xml, global.lua): 2785 blueberry bush, 2786 the same bush picked bare (it turns
 // back into 2785 after 5 minutes), 2677 blueberry. Client sprites in Tibia.spr: 4315 (2785), 1049 (2786), 4307 (2677).
 // Berry colours are measured from those sprites.
-const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.27, 0.58, 0.13], BUSH_TOP = [0.64, 0.86, 0.25];
+const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.25, 0.54, 0.12], BUSH_TOP = [0.42, 0.68, 0.17];
 const BERRY_BLUES = [0x1466e0, 0x1a78f2, 0x0d52b8];
 const BERRY_SHINE = 0xc8e2ff;
-const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide, vertexColors: true });
+const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, envMapIntensity: 0.45 });   // v0.7.129: less sky sheen
 const BUSH_CORE_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0x2a5e1c });
 const BERRY_MAT = new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.05 });
 const SHINE_MAT = new THREE.MeshBasicMaterial({ color: BERRY_SHINE });
@@ -24198,7 +24202,8 @@ function berryBushGeometry(variant) {
   const a = berryBushArrays(variant + 1), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(a.nrm, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(a.col, 3));
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);   // v0.7.128: screen colours to linear light, or the tops are nearly white
+  g.setAttribute('color', new THREE.Float32BufferAttribute(a.col.map(lin), 3));
   g.setIndex(a.idx);
   g.computeBoundingSphere();
   bushGeos.set(variant, g);
@@ -24221,6 +24226,7 @@ function berryBushBerries(rnd) {
   }
   return out;
 }
+const berryGeo = new THREE.IcosahedronGeometry(1, 2), shineGeo = new THREE.IcosahedronGeometry(1, 1);      // L24: all berries share these: there are many bushes
 /** A Tibia blueberry bush (2785), about 1 m tall. picked = the bare bush (2786): the berries are hidden. */
 function makeBerryBush(rnd, picked = false) {
   const group = new THREE.Group();
@@ -24240,8 +24246,8 @@ function makeBerryBush(rnd, picked = false) {
     const l = Math.hypot(x, y - BUSH_CY, z) || 1;
     shine.push({ position: [x + x / l * s * 0.45 - s * 0.2, y + s * 0.55, z + z / l * s * 0.45], rotation: [0, 0, 0], scale: [s * 0.3, s * 0.3, s * 0.3], color: 0xffffff });
   });
-  batch(berries, new THREE.IcosahedronGeometry(1, 2), BERRY_MAT, fruit);
-  batch(berries, new THREE.IcosahedronGeometry(1, 1), SHINE_MAT, shine);
+  batch(berries, berryGeo, BERRY_MAT, fruit);
+  batch(berries, shineGeo, SHINE_MAT, shine);
   for (const m of berries.children) m.castShadow = false;
   group.add(berries);
   group.userData.berries = berries;
@@ -24324,6 +24330,12 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
     /** v0.7.268: the leaves of the great trees, lying on the floor above the trunk: the trunk's model has them already. */
     const CANOPY = new Set(); for (let id = 8800; id <= 8818; id++) CANOPY.add(id);
     const TREE_VARIANTS = 2;
+/** v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"): Tibia's plain
+ *  bush (2767), drawn like the trees: leaf cards over a few soft clumps close to the ground, on short hidden stems. Kept
+ *  apart from TREE_SPECIES so it isn't listed, chopped or felled as a tree. */
+const BUSH_SPECIES = {
+  2767: { name: 'bush', crown: 'bush', h: 1.1, r: 0.8, trunkR: 0.05, leaf: [0x24480c, 0x3f7a18, 0x7ab034], bark: [0x4a3020, 0x6e4a30] },
+};
 
     /** The look used for a Tibia id (itself, an alias, or null when it isn't a tree we draw). */
     function treeLook(id) { return TREE_SPECIES[id] ? id : ALIAS[id] || null; }
@@ -24335,8 +24347,8 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
 
     /** One tree as plain arrays: { bark, leaf } each { pos, nrm, col, idx } (metres, y up), plus its height. */
     function treeArrays(id, variant, lite) {
-      const S = TREE_SPECIES[treeLook(id) || 2701];
-      let s = ((treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
+      const S = BUSH_SPECIES[id] || TREE_SPECIES[treeLook(id) || 2701];
+      let s = ((BUSH_SPECIES[id] ? id : treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
       const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
       const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((v) => v ** 2.2);   // sRGB -> linear
       const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -24388,7 +24400,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
 
       // the trunk: tapering, leaning a little, bent (twisted ones more)
       const lean = S.lean || 0.08, la = r() * Math.PI * 2, twist = S.twist ? 0.35 : 0.1;
-      const trunkTop = S.crown === 'palm' ? H * 0.94 : S.crown === 'cone' || S.crown === 'column' ? H * 0.9 : S.crown === 'bare' ? H * 0.8 : S.crown === 'clumps' ? H * 0.62 : H * (S.low ? 0.26 : 0.36);
+      const trunkTop = S.crown === 'bush' ? H * 0.32 : S.crown === 'palm' ? H * 0.94 : S.crown === 'cone' || S.crown === 'column' ? H * 0.9 : S.crown === 'bare' ? H * 0.8 : S.crown === 'clumps' ? H * 0.62 : H * (S.low ? 0.26 : 0.36);
       const trunk = [];
       for (let i = 0, n = 7; i <= n; i++) {
         const t = i / n, bendT = S.crown === 'palm' ? t * t : t;
@@ -24398,7 +24410,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       tube(trunk, lite ? 6 : S.trunkR > 0.25 ? 10 : 8);
       const at = (t) => { const f = t * (trunk.length - 1), i = Math.min(trunk.length - 2, Math.floor(f)), u = f - i; return trunk[i].map((v, k) => v + (trunk[i + 1][k] - v) * u); };
       // root flares
-      for (let i = 0; i < (lite ? 3 : 5); i++) {
+      for (let i = 0; i < (S.crown === 'bush' ? 0 : lite ? 3 : 5); i++) {
         const a = (i / 5) * Math.PI * 2 + r() * 0.6, R0 = S.trunkR * 0.9;
         branch([Math.cos(a) * R0 * 0.3, 0.32 * (S.trunkR / 0.24), Math.sin(a) * R0 * 0.3], [Math.cos(a) * R0 * 2.6, -0.04, Math.sin(a) * R0 * 2.6], S.trunkR * 0.45, S.trunkR * 0.12, -0.05);
       }
@@ -24530,6 +24542,19 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         }
         core([top[0], top[1] - 0.05, top[2]], 0.32, 0.22);
         if (S.nuts) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cores.push([[top[0] + Math.cos(a) * 0.2, top[1] - 0.18, top[2] + Math.sin(a) * 0.2], 0.13, 0.14, rgb(0x5a3a1a)]); }   // coconuts
+      } else if (S.crown === 'bush') {
+        // v0.7.349: a bush: one wide clump in the middle and a ring of smaller ones sitting low, all on the ground, with the
+        // same leaf cards (smaller and closer together) as the round trees, so it reads as part of the same forest
+        const R = S.r, yc = H * 0.5;
+        crownC = [0, yc * 0.9, 0];
+        const blobs = [[[0, yc, 0], R * 0.6, R * 0.5]];
+        const n = 5 + Math.floor(r() * 2);
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + r() * 0.7, d = R * (0.5 + r() * 0.2), rad = R * (0.4 + r() * 0.12);
+          blobs.push([[Math.cos(a) * d, rad * 0.75 + r() * 0.08, Math.sin(a) * d], rad, rad * 0.78]);
+        }
+        for (const [c] of blobs.slice(1)) branch([0, 0.05, 0], [c[0] * 0.8, c[1], c[2] * 0.8], S.trunkR * 0.8, S.trunkR * 0.35, 0.05);
+        for (const [c, rx, ry] of blobs) clump(c, rx, ry, Math.max(12, Math.round(125 * rx * ry)), 0.38, crownC);
       } else if (S.crown === 'bare') {
         // dead tree: forked bare branches, two levels
         for (let i = 0; i < 7; i++) {
@@ -24584,12 +24609,13 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       }
       return { bark, leaf, height: H };
     }
-    return { TREE_SPECIES, treeArrays, treeLook, CANOPY };
+    return { TREE_SPECIES, BUSH_SPECIES, treeArrays, treeLook, CANOPY };
   })();
   const treeMeshCache = new Map();
   // v0.72.0 (game v0.7.268): the Tibia map layer draws every tree with a Tibia look as these (the lighter build), like the
   // Looting Legends island; the great trees' leaves on the floor above (CANOPY) are left out, their trunk carries them
   B.treeLook = (id) => TibiaTrees.treeLook(id);
+  B.bushLook = (id) => (TibiaTrees.BUSH_SPECIES[id] ? id : null);   // v0.7.349: Tibia's plain bush (2767), drawn like the trees
   B.CANOPY = TibiaTrees.CANOPY;
   /** One tree as a single mesh in CM.Remaster's form { pos, nor, col, idx } (metres), lite: the lighter build. */
   B.tibiaTreeArrays = function (id, variant, lite) {
@@ -25304,42 +25330,42 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         xf(m0, rotZ(tiltZ)); xf(m0, rotX(tiltX), [x, 0, z]);
       }
       function stone(x, y, z, rx, ry, rz, c, amt = 0.25) { const m0 = mark(); ell(x, y, z, rx, ry, rz, c, 12, 7); jitter(m0, Math.min(rx, rz) * amt); }
-      // v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic"): a weathered stone: smooth noise for its shape,
-      // a flatter underside, normals remade, and colour in patches (warmer and cooler greys, darker hollows, damp foot, lichen)
-      function vnz(x, y, z) {   // (a function, so it is ready before the code above it runs)
-        const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
-        const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = (t) => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz);
-        const l = (a, b, t) => a + (b - a) * t;
-        return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), u), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u), v), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u), v), w) * 2 - 1;
-      }
-      function rstone(x, y, z, rx, ry, rz, c) {
-        const m0 = mark(), i0 = A.idx.length, sd = rnd() * 50, r0 = Math.min(rx, ry, rz);
-        ell(x, y, z, rx, ry, rz, c, 18, 10);
-        const n = A.pos.length / 3, warm = mix3(c, rgb(0x9a8468), 0.3), cool = mix3(c, rgb(0x6a7280), 0.3), hollow = c.map((v) => v * 0.45);
-        for (let i = m0; i < n; i++) {
-          const px = (A.pos[3 * i] - x) / rx, py = (A.pos[3 * i + 1] - y) / ry, pz = (A.pos[3 * i + 2] - z) / rz;
-          const big = vnz(px * 1.4 + sd, py * 1.4, pz * 1.4), fine = vnz(px * 4.2 + sd, py * 4.2 + 7, pz * 4.2);
-          let d = (big * 0.2 + fine * 0.07) * r0;
-          if (py < -0.35) d -= (-0.35 - py) * ry * 0.5;                 // sits flat
-          A.pos[3 * i] += A.nrm[3 * i] * d; A.pos[3 * i + 1] += A.nrm[3 * i + 1] * d; A.pos[3 * i + 2] += A.nrm[3 * i + 2] * d;
-          const patch = vnz(px * 1.1 + sd + 20, py * 1.1, pz * 1.1);
-          let k = mix3(patch > 0 ? warm : cool, c, 1 - Math.min(1, Math.abs(patch) * 2));
-          k = mix3(k, hollow, Math.max(0, Math.min(0.6, -fine * 0.9)));
-          const up = Math.max(-1, Math.min(1, py)), lit = 0.82 + Math.max(0, up) * 0.22 - Math.max(0, -up) * 0.22;
-          k = k.map((v) => v * lit);
-          if (up > -0.1 && vnz(px * 9 + sd, py * 9, pz * 9) > 0.62) k = mix3(k, rgb(0xc9c79a), 0.4);   // lichen
-          A.col[3 * i] = k[0]; A.col[3 * i + 1] = k[1]; A.col[3 * i + 2] = k[2];
-        }
-        // normals from the new shape (corners at the same place share one)
-        const acc = new Map(), key = (i) => Math.round(A.pos[3 * i] * 1e4) + ',' + Math.round(A.pos[3 * i + 1] * 1e4) + ',' + Math.round(A.pos[3 * i + 2] * 1e4);
-        for (let q = i0; q < A.idx.length; q += 3) {
-          const a = A.idx[q], b = A.idx[q + 1], e = A.idx[q + 2];
-          const ab = [A.pos[3 * b] - A.pos[3 * a], A.pos[3 * b + 1] - A.pos[3 * a + 1], A.pos[3 * b + 2] - A.pos[3 * a + 2]], ae = [A.pos[3 * e] - A.pos[3 * a], A.pos[3 * e + 1] - A.pos[3 * a + 1], A.pos[3 * e + 2] - A.pos[3 * a + 2]];
-          const f = cross(ab, ae);
-          for (const v of [a, b, e]) { const kk = key(v); const s = acc.get(kk) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; acc.set(kk, s); }
-        }
-        for (let i = m0; i < n; i++) { const s = acc.get(key(i)); if (!s) continue; const l = Math.hypot(s[0], s[1], s[2]) || 1; A.nrm[3 * i] = s[0] / l; A.nrm[3 * i + 1] = s[1] / l; A.nrm[3 * i + 2] = s[2] / l; }
-      }
+  // v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic"): a weathered stone: smooth noise for its shape,
+  // a flatter underside, normals remade, and colour in patches (warmer and cooler greys, darker hollows, damp foot, lichen)
+  function vnz(x, y, z) {   // (a function, so it is ready before the code above it runs)
+    const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = (t) => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz);
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), u), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u), v), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u), v), w) * 2 - 1;
+  }
+  function rstone(x, y, z, rx, ry, rz, c) {
+    const m0 = mark(), i0 = A.idx.length, sd = rnd() * 50, r0 = Math.min(rx, ry, rz);
+    ell(x, y, z, rx, ry, rz, c, 18, 10);
+    const n = A.pos.length / 3, warm = mix3(c, rgb(0x9a8468), 0.3), cool = mix3(c, rgb(0x6a7280), 0.3), hollow = c.map((v) => v * 0.45);
+    for (let i = m0; i < n; i++) {
+      const px = (A.pos[3 * i] - x) / rx, py = (A.pos[3 * i + 1] - y) / ry, pz = (A.pos[3 * i + 2] - z) / rz;
+      const big = vnz(px * 1.4 + sd, py * 1.4, pz * 1.4), fine = vnz(px * 4.2 + sd, py * 4.2 + 7, pz * 4.2);
+      let d = (big * 0.2 + fine * 0.07) * r0;
+      if (py < -0.35) d -= (-0.35 - py) * ry * 0.5;                 // sits flat
+      A.pos[3 * i] += A.nrm[3 * i] * d; A.pos[3 * i + 1] += A.nrm[3 * i + 1] * d; A.pos[3 * i + 2] += A.nrm[3 * i + 2] * d;
+      const patch = vnz(px * 1.1 + sd + 20, py * 1.1, pz * 1.1);
+      let k = mix3(patch > 0 ? warm : cool, c, 1 - Math.min(1, Math.abs(patch) * 2));
+      k = mix3(k, hollow, Math.max(0, Math.min(0.6, -fine * 0.9)));
+      const up = Math.max(-1, Math.min(1, py)), lit = 0.82 + Math.max(0, up) * 0.22 - Math.max(0, -up) * 0.22;
+      k = k.map((v) => v * lit);
+      if (up > -0.1 && vnz(px * 9 + sd, py * 9, pz * 9) > 0.62) k = mix3(k, rgb(0xc9c79a), 0.4);   // lichen
+      A.col[3 * i] = k[0]; A.col[3 * i + 1] = k[1]; A.col[3 * i + 2] = k[2];
+    }
+    // normals from the new shape (corners at the same place share one)
+    const acc = new Map(), key = (i) => Math.round(A.pos[3 * i] * 1e4) + ',' + Math.round(A.pos[3 * i + 1] * 1e4) + ',' + Math.round(A.pos[3 * i + 2] * 1e4);
+    for (let q = i0; q < A.idx.length; q += 3) {
+      const a = A.idx[q], b = A.idx[q + 1], e = A.idx[q + 2];
+      const ab = [A.pos[3 * b] - A.pos[3 * a], A.pos[3 * b + 1] - A.pos[3 * a + 1], A.pos[3 * b + 2] - A.pos[3 * a + 2]], ae = [A.pos[3 * e] - A.pos[3 * a], A.pos[3 * e + 1] - A.pos[3 * a + 1], A.pos[3 * e + 2] - A.pos[3 * a + 2]];
+      const f = cross(ab, ae);
+      for (const v of [a, b, e]) { const kk = key(v); const s = acc.get(kk) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; acc.set(kk, s); }
+    }
+    for (let i = m0; i < n; i++) { const s = acc.get(key(i)); if (!s) continue; const l = Math.hypot(s[0], s[1], s[2]) || 1; A.nrm[3 * i] = s[0] / l; A.nrm[3 * i + 1] = s[1] / l; A.nrm[3 * i + 2] = s[2] / l; }
+  }
       function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
       function caveProp(id) {
         const grey = rgb(0x8a8a86), pale = rgb(0xe4e2da), dark = rgb(0x5a5752);
@@ -25351,8 +25377,8 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
             390: [[0, 0, 2.1, 0.28], [0.42, 0.2, 1.6, 0.23], [-0.4, 0.1, 1.35, 0.21], [0.1, -0.42, 1.15, 0.2]],
             391: [[0, 0, 0.75, 0.16], [0.26, 0.12, 0.5, 0.12]],
           }[id];
-          sets.forEach(([x, z, h, r], k) => spike(x, z, h, r, mix3(dark, grey, 0.35), pale, [(k % 2 ? 0.06 : -0.05), (k % 3 ? 0.04 : -0.05)]));
-          stone(0, 0.02, 0, 0.42 + sets.length * 0.04, 0.09, 0.36 + sets.length * 0.04, dark, 0.3);
+          sets.forEach(([x, z, h, r], k) => spike(x, z, h, r, rgb(0x5a4a3a), rgb(0x9c8a72), [(k % 2 ? 0.06 : -0.05), (k % 3 ? 0.04 : -0.05)]));   // v0.7.311: cave rock colours
+          stone(0, 0.02, 0, 0.42 + sets.length * 0.04, 0.09, 0.36 + sets.length * 0.04, rgb(0x4c3f32), 0.3);
         } else if ([8633, 8634, 8637, 8638, 9691, 10015].includes(id)) {
           // crystals: large clusters (8633 blue, 8634 cyan, 9691 green) and small ones (8637 blue, 8638 and 10015 cyan)
           const c = rgb({ 8633: 0x2f6fe0, 8634: 0x4fd8f0, 8637: 0x2f6fe0, 8638: 0x4fd8f0, 9691: 0x46d43a, 10015: 0x5fd0f0 }[id]);
@@ -25365,14 +25391,14 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           stone(0, 0.02, 0, R * 3.2, R * 0.9, R * 3, dark, 0.3);
         } else if (id === 1285 || id === 1290 || id === 1353) {
           // boulders: 1285 grey stone, 1290 reddish stone, 1353 a tall mossy stone
-          if (id === 1353) { const m0 = mark(); stone(0, 0.55, 0, 0.42, 0.62, 0.34, rgb(0x6e6e62), 0.22); for (let i = m0; i < A.pos.length / 3; i++) { const up = A.nrm[3 * i + 1]; if (up > 0.15) { const k = Math.min(1, (up - 0.15) * 1.6); A.col[3 * i] += (0.12 - A.col[3 * i]) * k; A.col[3 * i + 1] += (0.3 - A.col[3 * i + 1]) * k; A.col[3 * i + 2] += (0.06 - A.col[3 * i + 2]) * k; } } }
-          else stone(0, 0.32, 0, 0.55, 0.42, 0.48, rgb(id === 1285 ? 0x8c8c88 : 0xb07a62), 0.28);
+          if (id === 1353) { const m0 = mark(); rstone(0, 0.55, 0, 0.42, 0.62, 0.34, rgb(0x8c867b)); for (let i = m0; i < A.pos.length / 3; i++) { const up = A.nrm[3 * i + 1]; if (up > 0.15) { const k = Math.min(1, (up - 0.15) * 1.6); A.col[3 * i] += (0.12 - A.col[3 * i]) * k; A.col[3 * i + 1] += (0.3 - A.col[3 * i + 1]) * k; A.col[3 * i + 2] += (0.06 - A.col[3 * i + 2]) * k; } } }
+          else rstone(0, 0.32, 0, 0.55, 0.42, 0.48, rgb(id === 1285 ? 0xa49d91 : 0xa88a76));
         } else if (id === 1294) {
-          stone(0, 0.07, 0, 0.14, 0.09, 0.12, grey, 0.3);
+          rstone(0, 0.07, 0, 0.14, 0.09, 0.12, rgb(0xa49d91));
         } else if (id === 2257 || id === 2258) {
           // stone rubbish: a low pile of broken stones (2258 sandier)
-          const c = rgb(id === 2257 ? 0x77777a : 0xb09a62);
-          for (let k = 0; k < 13; k++) { const a = rnd() * 6.28, d = rnd() * 0.42, s = 0.06 + rnd() * 0.08; stone(Math.sin(a) * d, s * 0.6 + (0.42 - d) * 0.25, Math.cos(a) * d, s, s * 0.8, s, mix3(c, [0, 0, 0], rnd() * 0.3), 0.4); }
+          const c = rgb(id === 2257 ? 0x99928a : 0xb5a582);
+          for (let k = 0; k < 13; k++) { const a = rnd() * 6.28, d = rnd() * 0.42, s = 0.06 + rnd() * 0.08; rstone(Math.sin(a) * d, s * 0.6 + (0.42 - d) * 0.25, Math.cos(a) * d, s, s * 0.8, s, mix3(c, [0, 0, 0], rnd() * 0.25)); }
         } else if (id === 1906 || id === 1907) {
           // cobwebs: threads fanning across a corner (1906 bigger), facing +Z, hung at the given height by the editor
           const S = id === 1906 ? 0.9 : 0.6, w = rgb(0xe8e8e8), th = 0.006;
@@ -25430,7 +25456,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const greys = [0x2b2b2b, 0x494949, 0x5a5a5a, 0x6b6b6b, 0x7d7d7d, 0x8c8c8c].map(rgb);
         let dark = 0;                                       // 1: the darker greys of a shut pile
         const grey = () => greys[dark ? Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * (greys.length - 1))];
-        const reals = [0x6b675f, 0x7a756b, 0x8a8478, 0x5f5b54, 0x948d80].map(rgb), real = () => reals[Math.floor(rnd() * reals.length)];   // v0.7.268
+    const reals = [0x6b675f, 0x7a756b, 0x8a8478, 0x5f5b54, 0x948d80].map(rgb), real = () => reals[Math.floor(rnd() * reals.length)];   // v0.7.268
         // a ring of rough stones round radius R (the rim of a hole, as in the sprites: grey stones round a black middle)
         function stoneRing(R, count, size, y0 = 0) {
           for (let k = 0; k < count; k++) {
@@ -25701,6 +25727,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       CM.assets.define({ id: 'biome.' + id, name, category: 'Nature', tags: ['nature', 'biome'].concat(tags), collision: /tree|cactus|palm|pine/.test(id) ? 'cylinder' : 'none', groundOffset: 0, metadata: Object.assign({}, meta),
         build: () => {
           const M = make();
+          if (M.isObject3D) { M.scale.setScalar(scale); const grp = new THREE.Group(); grp.add(M); return grp; }   // F129: the blueberry bush is a model already; it came out empty, and an empty one stops the World Editor drawing
           if (M.tree) { const [tid, v, h] = B.OLD_TREES[M.tree]; return B.tibiaTreeSized(tid, v, h); }   // v0.57.0: a Tibia tree
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nor, 3));
@@ -26737,6 +26764,358 @@ void main() {
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+</script>
+<script>/* src/world/game-look.js */
+/* Rocks and town houses as Looting Legends draws them (F129), so a map looks here as it does in the game:
+ *  · rocks carry the cliffs' stone photo and take on the ground's colour at their foot (the game's view/weathered-stone.js),
+ *    and one on a slope sits lower, until its foot is in the ground all the way round (settleRocks in view/editor-objects.js)
+ *  · Kyra's town houses and flat roofs have the Tibia wall textures (view/tibia-houses.js, copied word for word: change both)
+ * Only what you see changes. Nothing of it is saved, and exports get the plain models: WorldObjects.withRealMaterials takes the
+ * look off for as long as something reads them. */
+(function (root) {
+  'use strict';
+  const CM = root.CM;
+  const GL = (CM.GameLook = {});
+
+  // ------------------------------------------------------------ town houses
+  const Houses = (() => {
+// 2026-12-23 (CM: "Im also seeing houses that dont loook like they belong on the kyra island. Please make sure all the houses are
+// using the textures we build from the tibia game"): the 19 "Town House" models in Kyra's coastal city were plain white boxes
+// with a bright blue roof. They are drawn here with the wall textures made after Tibia's (CM.WallTex, the ones on the houses
+// next to them): a ground floor of stone, brick, sandstone or limestone, a storey of framework or the same stone on top,
+// timber beams, barred windows and a shingle roof. Same place, same size, same doorway, so the map file doesn't change.
+// The flat roofs of the other houses were one 2 m floor tile stretched over the whole house; they get the texture at its real size.
+
+const LAYERS = ['stone', 'brick', 'ruin', 'wood', 'logs', 'frame', 'sandstone', 'limestone'];   // the order of CM.WallTex.ids
+const FLAT = { stone: 0x6b6968, brick: 0x6e3f36, wood: 0x7a4a12, frame: 0xe4d2b0, sandstone: 0xc0a35c, limestone: 0x9a8058 };   // until the textures are ready
+const LOOKS = {
+  stone:     { low: 'stone', high: 'frame', roof: 0x8f3a2c },
+  brick:     { low: 'brick', high: 'frame', roof: 0x4a5360 },
+  sandstone: { low: 'sandstone', high: 'sandstone', roof: 0x8f3a2c },
+  limestone: { low: 'limestone', high: 'frame', roof: 0x6b4228 },
+  redbrick:  { low: 'brick', high: 'brick', roof: 0x6b4228 },
+};
+const NAMES = Object.keys(LOOKS);
+const TOWN = 'struct.house_city', TOWN_SCALE = 1.2;   // the size it's placed at, so a block is as big as on the houses beside it
+
+/** Which look a placed object gets, or '' to be drawn as it is. all: the objects placed around it. */
+function houseSkin(o, all) {
+  if (o.assetId === TOWN) return NAMES[(((Math.round(o.position[0] / 19) + 2 * Math.round(o.position[2] / 19)) % 5) + 5) % 5];
+  if (o.assetId === 'kit.floor.stone' && /House Roof$|^Safehouse Roof$/.test(o.name || '')) {
+    let best = 12, mat = 'stone';
+    for (const w of all) {
+      const m = /^kit\.wall\.(\w+)$/.exec(w.assetId);
+      if (!m) continue;
+      const d = Math.hypot(w.position[0] - o.position[0], w.position[2] - o.position[2]);
+      if (d < best) { best = d; mat = m[1]; }
+    }
+    return ['roof', mat === 'sandstone' || mat === 'limestone' ? 'limestone' : 'stone', Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
+  }
+  return '';
+}
+
+/** Collects faces: positions, normals, colours and wall texture coordinates (u, v, layer + 1, shade; one texture is 2 m). */
+class Faces {
+  constructor(k = 1) { this.k = k / 2; this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; }
+  /** a, b, c, d go round the face; out: any vector on the side it is seen from. d may be left out (a triangle). */
+  face(pts, out, hex, layer, shade = 1) {
+    const [a, b, c] = pts.map((q) => new THREE.Vector3(...q)), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    if (n.dot(new THREE.Vector3(...out)) < 0) { pts = pts.slice().reverse(); n.negate(); }
+    const base = this.p.length / 3, col = new THREE.Color(hex), L = layer ? LAYERS.indexOf(layer) + 1 : 0;
+    for (const [x, y, z] of pts) {
+      this.p.push(x, y, z); this.n.push(n.x, n.y, n.z); this.c.push(col.r * shade, col.g * shade, col.b * shade);
+      const [u, v] = Math.abs(n.y) > 0.7 ? [x, z] : Math.abs(n.x) > 0.7 ? [z, y] : [x, y];
+      this.t.push(u * this.k, v * this.k, L, 1);
+    }
+    this.i.push(base, base + 1, base + 2); if (pts.length > 3) this.i.push(base, base + 2, base + 3);
+  }
+  box(x0, y0, z0, x1, y1, z1, hex, layer) {
+    const P = (x, y, z) => [x ? x1 : x0, y ? y1 : y0, z ? z1 : z0];
+    for (const [q, o] of [
+      [[P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], [0, 0, 1]], [[P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], [0, 0, -1]],
+      [[P(1, 0, 0), P(1, 0, 1), P(1, 1, 1), P(1, 1, 0)], [1, 0, 0]], [[P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)], [-1, 0, 0]],
+      [[P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], [0, 1, 0]], [[P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)], [0, -1, 0]],
+    ]) this.face(q, o, hex, layer);
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('cmWall', new THREE.Float32BufferAttribute(this.t, 4));
+    g.setIndex(this.i);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    return g;
+  }
+}
+
+/** Put a wall texture on the shell that openHouse makes (four walls, a floor and a ceiling). */
+function coverShell(geo, layer) {
+  const n = geo.attributes.normal, p = geo.attributes.position, T = [], C = [], k = TOWN_SCALE / 2;
+  for (let i = 0; i < p.count; i++) {
+    const flat = Math.abs(n.getY(i)) > 0.7, mat = flat ? 'wood' : layer, c = new THREE.Color(FLAT[mat]);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    T.push((Math.abs(n.getX(i)) > 0.7 ? z : x) * k, (flat ? z : y) * k, LAYERS.indexOf(mat) + 1, 1);
+    C.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('cmWall', new THREE.Float32BufferAttribute(T, 4));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+}
+
+const BEAM = 0x5e3820, BEAM_D = 0x4a2b17, GLASS = 0x2c4458, SILL = 0x77736e;
+const HX = 3, HZ = 2.5, H1 = 2.6, H2 = 5, J = 0.12;   // half sizes, the two storeys' tops, how far the upper storey stands out
+
+/** A window on a wall: side 'z' or 'x', sign +1/-1, face: how far out the wall is, t: along the wall, y: its sill. */
+function windowOn(F, side, sign, face, t, y, w = 0.8, h = 0.9) {
+  const put = (t0, y0, t1, y1, out, hex) => {
+    const a = sign * (face - 0.02), b = sign * (face + out), lo = Math.min(a, b), hi = Math.max(a, b);
+    if (side === 'z') F.box(t0, y0, lo, t1, y1, hi, hex); else F.box(lo, y0, t0, hi, y1, t1, hex);
+  };
+  const l = t - w / 2, r = t + w / 2, e = 0.07;
+  put(l, y, r, y + h, 0.015, GLASS);
+  put(l - e, y, l, y + h, 0.06, BEAM_D); put(r, y, r + e, y + h, 0.06, BEAM_D); put(l - e, y + h, r + e, y + h + e, 0.06, BEAM_D);
+  put(t - 0.025, y, t + 0.025, y + h, 0.04, BEAM_D); put(l, y + h / 2 - 0.025, r, y + h / 2 + 0.025, 0.04, BEAM_D);
+  put(l - 0.12, y - 0.08, r + 0.12, y, 0.12, SILL);
+}
+
+function townHouse(look, mat) {
+  const L = LOOKS[look], part = (F, more) => ({ geo: F.geometry(), mat, rel: new THREE.Matrix4(), glow: false, cast: true, ...more });
+  const parts = [];
+  // the ground floor's block: openHouse makes walls of it and cuts the doorway
+  const body = new Faces(TOWN_SCALE); body.box(-HX, 0, -HZ, HX, H1, HZ, FLAT[L.low], L.low);
+  parts.push(part(body, { cover: (g) => coverShell(g, L.low) }));
+  const door = new Faces(); door.box(-0.55, 0, HZ - 0.03, 0.55, 2.1, HZ + 0.06, 0x7a4a24);
+  for (const x of [-0.28, 0, 0.28]) door.box(x - 0.012, 0.02, HZ - 0.035, x + 0.012, 2.08, HZ + 0.065, BEAM_D);
+  for (const y of [0.35, 1.65]) door.box(-0.5, y, HZ - 0.04, 0.5, y + 0.09, HZ + 0.075, 0x3a3a40);
+  door.box(0.4, 1.0, HZ - 0.08, 0.47, 1.07, HZ + 0.11, 0xc9a43a);
+  parts.push(part(door));
+  // ground floor details, left and right of the door (nothing in front of the doorway)
+  for (const s of [-1, 1]) {
+    const F = new Faces();
+    windowOn(F, 'z', 1, HZ, s * 1.8, 1.05); windowOn(F, 'z', -1, HZ, s * 1.5, 1.05); windowOn(F, 'x', s, HX, 0, 1.05);
+    F.box(...(s < 0 ? [-0.67, 0, HZ - 0.02, -0.55] : [0.55, 0, HZ - 0.02, 0.67]), 2.1, HZ + 0.07, BEAM_D);
+    parts.push(part(F, { deco: true }));
+  }
+  const lintel = new Faces(); lintel.box(-0.75, 2.1, HZ - 0.02, 0.75, 2.26, HZ + 0.1, BEAM_D);
+  parts.push(part(lintel, { deco: true }));
+  // the upper storey, its beams and windows, the gables, the roof and the chimney
+  const U = new Faces(TOWN_SCALE), X = HX + J, Z = HZ + J, framed = L.high === 'frame';
+  U.box(-X, H1, -Z, X, H2, Z, FLAT[L.high], L.high);
+  const beam = (x0, y0, z0, x1, y1, z1) => U.box(x0, y0, z0, x1, y1, z1, BEAM);
+  const o = 0.035, b = 0.16;
+  beam(-X - o, H1, -Z - o, X + o, H1 + b, Z + o); beam(-X - o, H2 - b, -Z - o, X + o, H2, Z + o);
+  if (framed) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (X - b / 2), z = sz * (Z - b / 2); beam(x - b / 2 - o, H1, z - b / 2 - o, x + b / 2 + o, H2, z + b / 2 + o); }
+    for (const x of [-0.75, 0.75]) beam(x - 0.07, H1, -Z - o, x + 0.07, H2, Z + o);
+    for (const z of [-0.95, 0.95]) beam(-X - o, H1, z - 0.07, X + o, H2, z + 0.07);
+  }
+  for (const s of [-1, 1]) { windowOn(U, 'z', s, Z, -1.8, 3.35); windowOn(U, 'z', s, Z, 1.8, 3.35); windowOn(U, 'x', s, X, 0, 3.35); }
+  const EX = X + 0.35, EZ = Z + 0.4, RIDGE = 6.95, slope = (RIDGE - H2) / Z, eave = H2 - 0.4 * slope;   // the roof meets the top of the wall
+  for (const s of [-1, 1]) {
+    U.face([[s * X, H2, -Z], [s * X, H2, Z], [s * X, RIDGE, 0]], [s, 0, 0], FLAT[L.high], L.high);
+    if (framed) beam(s * X - 0.04, H2, -0.08, s * X + 0.04, RIDGE - 0.1, 0.08);
+    // shingles in overlapping rows
+    const rows = 11, cols = 18, at = (r) => [s * EZ * (1 - r / rows), eave + (RIDGE - eave) * (r / rows)];
+    for (let r = 0; r < rows; r++) {
+      const [z0, y0] = at(r), [z1, y1] = at(r + 1), up = 0.075;
+      for (let c = 0; c < cols; c++) {
+        const w = 2 * EX / cols, off = r % 2 ? w / 2 : 0, x0 = Math.max(-EX, -EX + c * w - off), x1 = c === cols - 1 ? EX : -EX + (c + 1) * w - off;
+        const h = Math.sin((c + 1) * 12.99 + r * 78.23 + s * 3.7) * 43758.5453, shade = 0.72 + 0.42 * (h - Math.floor(h));
+        U.face([[x0, y0 + up, z0], [x1 - 0.012, y0 + up, z0], [x1 - 0.012, y1 + 0.02, z1], [x0, y1 + 0.02, z1]], [0, 1, s * 0.5], L.roof, null, shade);
+        U.face([[x0, y0 - 0.02, z0], [x1, y0 - 0.02, z0], [x1, y0 + up, z0], [x0, y0 + up, z0]], [0, 0, s], L.roof, null, 0.38);
+      }
+    }
+    // boards along the gables' edges
+    for (const x of [-EX, EX]) {
+      const g = Math.sign(x), y = (z) => RIDGE - Math.abs(z) * (RIDGE - eave) / EZ;
+      U.face([[x, y(EZ) - 0.16, s * EZ], [x, y(0) - 0.16, 0], [x, y(0) + 0.08, 0], [x, y(EZ) + 0.08, s * EZ]], [g, 0, 0], BEAM_D);
+    }
+  }
+  U.box(-EX, RIDGE - 0.02, -0.1, EX, RIDGE + 0.1, 0.1, L.roof);
+  U.box(1.5, 5.6, -1.5, 2.2, 7.3, -0.9, FLAT[L.low], L.low); U.box(1.42, 7.3, -1.58, 2.28, 7.42, -0.82, SILL);
+  parts.push(part(U));
+  return parts;
+}
+
+/** A flat roof of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
+function flatRoof(layer, sx, sz, mat) {
+  const F = new Faces(); F.box(-1, 0, -1, 1, 0.04, 1, FLAT[layer], layer);
+  const g = F.geometry(), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.cmWall;
+  for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > 0.7) t.setXY(i, p.getX(i) * sx / 2, p.getZ(i) * sz / 2); else t.setZ(i, 0);
+  return [{ geo: g, mat, rel: new THREE.Matrix4(), glow: false, cast: true }];
+}
+
+const made = new Map();
+/** The parts of a model in the look houseSkin chose, or null (then it's drawn as before). */
+function skinParts(lib, id, skin) {
+  const key = id + '#' + skin;
+  if (made.has(key)) return made.get(key);
+  let mat = null, out = null;
+  const kit = lib.assets.template('kit.wall.stone');   // the building kit's material: it carries the wall textures
+  if (kit) kit.traverse((n) => { if (n.isMesh && !mat) mat = n.material; });
+  if (mat) { const r = skin.split('-'); out = r[0] === 'roof' ? flatRoof(r[1], r[2] / 100, r[3] / 100, mat) : townHouse(skin, mat); }
+  made.set(key, out);
+  return out;
+}
+  return { houseSkin, skinParts };
+  })();
+
+  // ------------------------------------------------------------ rocks
+  const ROCKS = /^(rock\.|nature\.(boulder|rocks)$)/;
+  const U = { uStone: { value: null }, uStoneOn: { value: 0 } };
+  let asked = false;
+  function loadStone() {
+    if (asked || !(CM.RealTex && CM.RealTex.images && CM.RealTex.images.stone)) return;
+    asked = true;
+    const t = new THREE.TextureLoader().load(CM.RealTex.images.stone, () => { U.uStoneOn.value = 1; });
+    t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    U.uStone.value = t;
+  }
+  /** The game's rock material. foot: the colour of the ground it stands on, up: how far the ground is above the rock's origin. */
+  function stoneOf(base, foot, up) {
+    const m = base.clone(), own = { uFoot: { value: new THREE.Vector3(...foot) }, uUp: { value: up } };
+    m.name = base.name;
+    m.onBeforeCompile = (sh) => {
+      loadStone();
+      Object.assign(sh.uniforms, U, own);
+      const v = 'varying vec3 vStoneP; varying vec3 vStoneN; varying float vStoneH;\n';
+      sh.vertexShader = 'uniform float uUp;\n' + v + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vStoneP = (modelMatrix * vec4(position, 1.0)).xyz; vStoneN = mat3(modelMatrix) * normal; vStoneH = vStoneP.y - modelMatrix[3].y - uUp;`);
+      sh.fragmentShader = 'uniform sampler2D uStone; uniform float uStoneOn; uniform vec3 uFoot;\n' + v + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 sW = pow(abs(normalize(vStoneN)), vec3(4.0)); sW /= sW.x + sW.y + sW.z;
+          vec3 sP = vStoneP * 0.27;
+          vec3 sT = mix(vec3(0.19, 0.16, 0.13), texture2D(uStone, sP.zy).rgb * sW.x + texture2D(uStone, sP.xz).rgb * sW.y + texture2D(uStone, sP.xy).rgb * sW.z, uStoneOn);
+          float sL = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), sK = dot(sT, vec3(0.333)) / 0.158;
+          sT = mix(sT, vec3(dot(sT, vec3(0.333))), 0.3);
+          vec3 sC = sT * diffuseColor.rgb * 2.7;
+          sC = mix(sC, vec3(0.86, 0.90, 0.97), smoothstep(0.74, 0.9, sL));   // snow lying on it stays white
+          sC = mix(sC, uFoot * (0.6 + 0.4 * sK), 0.7 * (1.0 - smoothstep(-0.02, 0.26, vStoneH + (sK - 1.0) * 0.22)));
+          diffuseColor.rgb = sC; }`);
+    };
+    m.customProgramCacheKey = () => 'cm-game-rock';
+    return m;
+  }
+  // the average colours of the ground photos: grass, dirt, sand, stone, snow; and which of them each terrain layer is
+  const GROUND = [[0.1, 0.12, 0.03], [0.08, 0.046, 0.021], [0.62, 0.52, 0.36], [0.187, 0.158, 0.127], [0.8, 0.85, 0.93]];
+  const KIND = { grass: 0, grass_dark: 0, moss: 0, dirt: 1, mud: 1, lava: 1, sand: 2, water: 2, stone: 3, gravel: 3, cobblestone: 3, snow: 4 };
+  function footColour(editor, x, z, y) {
+    const hf = editor.heightfield, water = editor.water, g = hf.heightAt(x, z);
+    if (y < g - 1.5) return GROUND[3];   // in a cave
+    if (water && water.enabled !== false && g < (water.level || 0) + 0.05) return GROUND[2];
+    const i = Math.max(0, Math.min(hf.res - 1, Math.round((x + hf.half) / hf.cellSize))), j = Math.max(0, Math.min(hf.res - 1, Math.round((z + hf.half) / hf.cellSize)));
+    const w = [0, 0, 0, 0, 0], at = hf.index(i, j) * hf.layerCount; let sum = 0;
+    for (let l = 0; l < hf.layerCount; l++) { const v = hf.weights[at + l] || 0, id = CM.terrainMaterials[l] && CM.terrainMaterials[l].id; w[KIND[id] === undefined ? 0 : KIND[id]] += v; sum += v; }
+    for (let k = 0; k < 5; k++) w[k] /= sum || 1;
+    // steep ground is rock, by the game's own rule (convertCmworld in sim/cmworld.js: per square, whatever its size)
+    const c = hf.cellSize, slope = Math.hypot(hf.heightAt(x + c, z) - hf.heightAt(x - c, z), hf.heightAt(x, z + c) - hf.heightAt(x, z - c)) / 2;
+    let rock = Math.max(0, Math.min(1, (slope - 0.9 - 0.55 * w[4]) / 0.8));
+    if (rock > 0.4) rock = 1;   // (half grey is all rock there)
+    for (let k = 0; k < 5; k++) w[k] = w[k] * (1 - rock) + (k === 3 ? rock : 0);
+    return [0, 1, 2].map((e) => w.reduce((n, v, k) => n + v * GROUND[k][e], 0));
+  }
+  const stones = new Map();   // rocks on much the same ground share a material
+  function placedStone(base, foot, up) {
+    const f = foot.map((v) => Math.round(v * 40) / 40), u = Math.round(Math.max(-4, Math.min(12, up)) * 16) / 16, key = [base.uuid, ...f, u].join();
+    if (!stones.has(key)) stones.set(key, stoneOf(base, f, u));
+    return stones.get(key);
+  }
+
+  const lows = new Map();
+  let _v, _q;   // (three.js comes in after this script)
+  /** The lowest 40 % of a rock's model (at most about 240 points), in its own space. */
+  function lowBand(o) {
+    const id = o.userData.cm.assetId;
+    if (lows.has(id)) return lows.get(id);
+    const tpl = CM.assets.template(id), pts = []; let lo = Infinity, hi = -Infinity;
+    if (tpl) {
+      tpl.updateMatrixWorld(true);
+      const inv = tpl.matrixWorld.clone().invert();
+      tpl.traverse((n) => {
+        const a = n.isMesh && n.geometry.attributes.position; if (!a) return;
+        const M = inv.clone().multiply(n.matrixWorld), step = Math.max(1, Math.floor(a.count / 400));
+        for (let k = 0; k < a.count; k += step) { _v.fromBufferAttribute(a, k).applyMatrix4(M); pts.push(_v.x, _v.y, _v.z); lo = Math.min(lo, _v.y); hi = Math.max(hi, _v.y); }
+      });
+    }
+    let out = null;
+    if (hi > lo) {
+      const low = [], band = lo + (hi - lo) * 0.4;
+      for (let k = 0; k < pts.length; k += 3) if (pts[k + 1] <= band) low.push(pts[k], pts[k + 1], pts[k + 2]);
+      const every = Math.max(1, Math.round(low.length / 3 / 240)) * 3, few = [];
+      for (let k = 0; k < low.length; k += every) few.push(low[k], low[k + 1], low[k + 2]);
+      out = { low: few, tall: hi - lo };
+    }
+    lows.set(id, out);
+    return out;
+  }
+  /** How much lower the game draws this rock. */
+  function dropOf(editor, o) {
+    const hf = editor.heightfield, L = lowBand(o), g0 = hf.heightAt(o.position.x, o.position.z);
+    if (!L || o.position.y - g0 > 4) return 0;   // on a building, a bridge or a ledge of its own
+    let need = -Infinity;
+    for (let k = 0; k < L.low.length; k += 3) { _v.set(L.low[k], L.low[k + 1], L.low[k + 2]).applyMatrix4(o.matrix); need = Math.max(need, _v.y - hf.heightAt(_v.x, _v.z)); }
+    if (!(need > 0.02)) return 0;
+    const e = o.matrix.elements;
+    return Math.min(need + 0.05, L.tall * Math.hypot(e[4], e[5], e[6]) * 0.75);
+  }
+
+  // ------------------------------------------------------------ putting the look on and taking it off
+  function look(o, on, off) { o.__look = { on, off }; on(); }
+  function undress(o) { if (o.__look) { o.__look.off(); o.__look = null; } }
+  function dressRock(editor, o) {
+    o.updateMatrix();
+    const down = dropOf(editor, o), y = o.position.y - down, foot = footColour(editor, o.position.x, o.position.z, o.position.y), g = editor.heightfield.heightAt(o.position.x, o.position.z);
+    const shift = new THREE.Vector3(0, -down, 0).applyQuaternion(_q.copy(o.quaternion).invert()).divide(_v.set(o.scale.x || 1, o.scale.y || 1, o.scale.z || 1));
+    const kids = o.children.map((c) => [c, c.position.clone()]), meshes = [];
+    o.traverse((m) => {
+      if (!m.isMesh || !m.material || m.material.name !== 'CM_rock_real') return;
+      m.updateWorldMatrix(true, false);
+      meshes.push([m, m.material, placedStone(m.material, foot, g - (m.matrixWorld.elements[13] - o.matrixWorld.elements[13] + y))]);
+    });
+    look(o, () => { for (const [c, p] of kids) c.position.copy(p).add(shift); for (const [m, , mat] of meshes) m.material = mat; },
+      () => { for (const [c, p] of kids) c.position.copy(p); for (const [m, mat] of meshes) m.material = mat; });
+  }
+  function dressHouse(o, skin) {
+    const parts = Houses.skinParts(CM, o.userData.cm.assetId, skin);
+    if (!parts) return;
+    const plain = o.children.slice(), made = new THREE.Group();
+    made.name = 'Game look';
+    for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = m.receiveShadow = true; made.add(m); }
+    look(o, () => { o.remove(...plain); o.add(made); }, () => { o.remove(made); o.add(...plain); });
+  }
+
+  /** Fit every rock and house that changed. */
+  GL.settle = function (editor) {
+    const hf = editor.heightfield, level = editor.water && editor.water.enabled !== false ? editor.water.level || 0 : '';
+    const list = editor.objects.all().filter((o) => !o.__ghost), recs = [];
+    for (const o of list) { const id = o.userData.cm.assetId; if (/^(kit\.|struct\.house_city$)/.test(id)) recs.push({ o, assetId: id, name: o.name, position: o.position.toArray(), scale: o.scale.toArray() }); }
+    for (const o of list) {
+      if (!ROCKS.test(o.userData.cm.assetId)) continue;
+      const key = [hf.version, level, o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z, o.scale.x, o.scale.y, o.scale.z].join();
+      if (o.__lookKey === key) continue;
+      o.__lookKey = key; undress(o); dressRock(editor, o);
+    }
+    for (const r of recs) {
+      const skin = Houses.houseSkin(r, recs);
+      if (r.o.__lookKey === skin || (!skin && !r.o.__look)) continue;
+      r.o.__lookKey = skin; undress(r.o); if (skin) dressHouse(r.o, skin);
+    }
+  };
+
+  GL.attach = function (editor) {
+    _v = new THREE.Vector3(); _q = new THREE.Quaternion();
+    const objs = editor.objects, real = objs.withRealMaterials.bind(objs);
+    objs.withRealMaterials = (o, fn) => real(o, () => {
+      const L = o.__look;
+      if (!L) return fn();
+      L.off(); o.updateMatrixWorld(true);
+      try { return fn(); } finally { L.on(); o.updateMatrixWorld(true); }
+    });
+    loadStone();
+    let due = 0.1;
+    for (const what of ['world:changed', 'terrain:changed', 'history:changed', 'world:loaded']) CM.on(what, () => { due = 0.1; });
+    editor.viewport.onFrame((dt) => { if (due > 0 && (due -= dt || 0.016) <= 0) GL.settle(editor); });
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* src/world/sound-rooms.js */
 /* Sound Rooms: boxes on the map that each have their own background music and background noise (ambience). Walking
@@ -29314,6 +29693,7 @@ function makeCaveVolume(data, heightAt) {
       if (CM.RenderQuality) CM.RenderQuality.attach(this);
       if (CM.Waterfall && CM.Waterfall.attach) CM.Waterfall.attach(this);
       if (CM.River && CM.River.attach) CM.River.attach(this);   // v0.73.0: River brush
+      if (CM.GameLook) CM.GameLook.attach(this);   // rocks and town houses as Looting Legends draws them
       if (CM.SkyFx && CM.SkyFx.attach) CM.SkyFx.attach(this); // aurora, lightning, rain, snow, stars, cloud drift
       if (CM.SoundRooms && CM.SoundRooms.attach) CM.SoundRooms.attach(this); // rooms with their own music and background noise
       if (CM.SkyGen && CM.SkyGen.attach) CM.SkyGen.attach(this); // generated skies: repaint from the map's recipe, sun follows the painted sun

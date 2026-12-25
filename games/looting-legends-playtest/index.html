@@ -37766,10 +37766,10 @@ function addCanopyLeaves(group, crown, rnd) {
 // v0.7.82: Tibia 9.86 server ids (items.xml, global.lua): 2785 blueberry bush, 2786 the same bush picked bare (it turns
 // back into 2785 after 5 minutes), 2677 blueberry. Client sprites in Tibia.spr: 4315 (2785), 1049 (2786), 4307 (2677).
 // Berry colours are measured from those sprites.
-const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.27, 0.58, 0.13], BUSH_TOP = [0.64, 0.86, 0.25];
+const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.25, 0.54, 0.12], BUSH_TOP = [0.42, 0.68, 0.17];
 const BERRY_BLUES = [0x1466e0, 0x1a78f2, 0x0d52b8];
 const BERRY_SHINE = 0xc8e2ff;
-const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide, vertexColors: true });
+const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, envMapIntensity: 0.45 });   // v0.7.129: less sky sheen
 const BUSH_CORE_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0x2a5e1c });
 const BERRY_MAT = new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.05 });
 const SHINE_MAT = new THREE.MeshBasicMaterial({ color: BERRY_SHINE });
@@ -37831,7 +37831,8 @@ function berryBushGeometry(variant) {
   const a = berryBushArrays(variant + 1), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(a.nrm, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(a.col, 3));
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);   // v0.7.128: screen colours to linear light, or the tops are nearly white
+  g.setAttribute('color', new THREE.Float32BufferAttribute(a.col.map(lin), 3));
   g.setIndex(a.idx);
   g.computeBoundingSphere();
   bushGeos.set(variant, g);
@@ -39144,9 +39145,9 @@ const BUSH_SPECIES = {
           }
           for (let k = 0; k < 9; k++) {                      // the outer ring, filling out to the tile's corners
             const a = (k / 9) * Math.PI * 2 + 0.35 + rnd() * 0.3, d = 0.86 + rnd() * 0.08, s = 0.14 + rnd() * 0.05;
-            stone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, grey(), 0.3);
+            rstone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, real());
           }
-          shadeStones(m0);
+          void m0;   // v0.7.268: the weathered stones carry their own light and shade
         } else if (id === 7932 || id === 7933) {
           // large hole: a lumpy rim of rust-brown earth; shut (7932) it is heaped with earth and dark stones, open (7933) it is black
           const rust = rgb(0x6d2301), rustL = rgb(0xa0461e), rustD = rgb(0x391501);
@@ -39355,6 +39356,7 @@ const BUSH_SPECIES = {
       CM.assets.define({ id: 'biome.' + id, name, category: 'Nature', tags: ['nature', 'biome'].concat(tags), collision: /tree|cactus|palm|pine/.test(id) ? 'cylinder' : 'none', groundOffset: 0, metadata: Object.assign({}, meta),
         build: () => {
           const M = make();
+          if (M.isObject3D) { M.scale.setScalar(scale); const grp = new THREE.Group(); grp.add(M); return grp; }   // F129: the blueberry bush is a model already; it came out empty, and an empty one stops the World Editor drawing
           if (M.tree) { const [tid, v, h] = B.OLD_TREES[M.tree]; return B.tibiaTreeSized(tid, v, h); }   // v0.57.0: a Tibia tree
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nor, 3));
