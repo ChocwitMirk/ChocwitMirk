@@ -47299,7 +47299,7 @@ class Build {
     // v0.7.356: the piece of yours you're looking at outside build mode (hold the interact key to demolish it)
     if (this.active || !this.world || (this.ready && !this.ready())) this.look = null;
     else if (this.demo) this.look = this.demo.q;
-    else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.aimedOwn(pos); }
+    else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.inHand(pos); }
     const look = this.look, g = this.glyph('talk');
     const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
       : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : this.second ? 'Hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
@@ -47373,6 +47373,8 @@ class Build {
     if (Math.hypot(q.x - pos.x, q.z - pos.z) > (USE_REACH[q.kind === 'decor' ? q.d : q.kind] || DEMO_REACH) || Math.abs(q.y - pos.y) > 5) return null;
     return q;
   }
+  /** M19: by touch only build mode demolishes, with Remove: the button for it lay over the middle of a phone wherever you went in your house */
+  inHand(pos) { return touchUi() && !(this.onPad && this.onPad()) ? null : this.aimedOwn(pos); }
   // ...and hold the interact key (E, Y on a controller) to demolish it, like ARK's hold-E wheel. A tap still does what the
   // key always does (open the door, talk...). Same refunds as G in build mode: everything within 30 s of placing it, half after.
   // Called every frame before the pet controls; returns true while it has the key.
@@ -47380,7 +47382,7 @@ class Build {
     if (this.active || !this.world || (this.ready && !this.ready())) { this.demo = null; return false; }
     if (!this.demo) {
       if (!input.peekEdge('talk')) return false;
-      const q = this.aimedOwn(pos);
+      const q = this.inHand(pos);
       if (!q) return false;
       input.swallow('talk');
       this.demo = { q, t: 0, at: performance.now(), act: act ? act() : null };
@@ -47766,7 +47768,7 @@ const buildGuide = (k) => `
 <li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and ${k ? 'press ' + k('talk') : 'tap its button'} to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your backpack shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. Out of build mode, aim at one of your pieces and hold ${k ? k('talk') + ' (<kbd>Y</kbd> on a controller)' : 'its button'} to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap ${k ? k('buildDemolish') + ' (Remove on touch)' : 'Remove'} within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold ${k ? k('buildDemolish') : 'Remove'} to demolish it for half back. ${k ? `Out of build mode, aim at one of your pieces and hold ${k('talk')} (<kbd>Y</kbd> on a controller) to demolish it the same way. ` : ''}Buildings wear down and fall apart in about ${DECAY_HOURS} real hours, also while you're away, unless you repair them: aim at a piece in build mode and ${k ? 'press <kbd>R</kbd> (<kbd>Y</kbd> on a controller)' : 'tap Repair'}. On Settler's Isle nothing wears down. Anywhere but on the Home Island and Settler's Isle, creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. ${k ? k('talk') + ' opens and closes doors' : 'A door opens and closes with the button that shows beside it'}.</p>
 </div>`;
 
 
