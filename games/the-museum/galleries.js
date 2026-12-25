@@ -359,39 +359,109 @@ function lecternSpots(area,avoid){
   });
 }
 
+// Each gallery gets one tidy "learning station": the quiz kiosk in the middle
+// and its fact stands evenly spaced on both sides, in a straight row along one
+// wall (or an arc in the round dome). The row goes where the wall behind every
+// slot is solid (no doorways), away from corners, screens, photos and exhibits.
+const stationSpacing=3.2,stationInset=1.45;
+function solidWallAt(x,z,pad=.08){
+  return walls.some(b=>b.source&&/wall/i.test(b.source.name)&&x>=b.min.x-pad&&x<=b.max.x+pad&&z>=b.min.z-pad&&z<=b.max.z+pad);
+}
+function stationSlotOk(slot,avoid){
+  const {x,z,facing,along,curved}=slot;
+  // Solid wall behind the stand and well to either side, so no stand sits beside a doorway.
+  for(const off of [-2.8,-2,-1.2,-.4,.4,1.2,2,2.8]){
+    const wx=x-facing.x*(stationInset+.2)+along.x*off,wz=z-facing.z*(stationInset+.2)+along.z*off;
+    if(!solidWallAt(wx,wz,curved?.45:.08))return false;
+  }
+  if(checkCollision(x,z))return false;
+  const front=new THREE.Vector3(x,0,z).addScaledVector(facing,1.5);
+  if(checkCollision(front.x,front.z))return false;
+  return avoid.every(b=>Math.hypot(x-b.x,z-b.z)>b.r);
+}
+function stationRows(area){
+  const rows=[];
+  if(area.circle){
+    const {x,z,radius}=area.circle,r=radius-stationInset;
+    for(let a=0;a<Math.PI*2;a+=Math.PI/90)rows.push({kind:'arc',angle:a,score:0,slotAt:k=>{
+      const t=a+k*stationSpacing/r,px=x+Math.cos(t)*r,pz=z+Math.sin(t)*r;
+      return {x:px,z:pz,curved:true,facing:new THREE.Vector3(-Math.cos(t),0,-Math.sin(t)),along:new THREE.Vector3(-Math.sin(t),0,Math.cos(t))};
+    }});
+    return rows;
+  }
+  const sides=[
+    {facing:[0,1],fixed:area.minZ+stationInset,axis:'x',min:area.minX,max:area.maxX},
+    {facing:[0,-1],fixed:area.maxZ-stationInset,axis:'x',min:area.minX,max:area.maxX},
+    {facing:[1,0],fixed:area.minX+stationInset,axis:'z',min:area.minZ,max:area.maxZ},
+    {facing:[-1,0],fixed:area.maxX-stationInset,axis:'z',min:area.minZ,max:area.maxZ}
+  ];
+  for(const side of sides){
+    const mid=(side.min+side.max)/2,facing=new THREE.Vector3(side.facing[0],0,side.facing[1]);
+    const along=side.axis==='x'?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1);
+    for(let c=side.min;c<=side.max;c+=.5)rows.push({kind:'wall',side,center:c,score:Math.abs(c-mid)*.15,slotAt:k=>{
+      const pos=c+k*stationSpacing;
+      if(pos<side.min+3||pos>side.max-3)return null; // keep clear of corners
+      return side.axis==='x'?{x:pos,z:side.fixed,facing,along}:{x:side.fixed,z:pos,facing,along};
+    }});
+  }
+  return rows;
+}
+// Offsets of the slots for n items, centred on the row: kiosk gets offset 0.
+function stationOffsets(n){const offs=[0];for(let k=1;offs.length<n;k++){offs.push(-k);if(offs.length<n)offs.push(k);}return offs;}
+function screensOnRow(slots){return screenSpots.filter(s=>slots.some(p=>Math.hypot(p.x-s.x,p.z-s.z)<9)).length;}
+function planStation(area,avoid,count,prefer=()=>0){
+  const offsets=stationOffsets(count);
+  let best=null;
+  for(const row of stationRows(area)){
+    const slots=offsets.map(k=>row.slotAt(k));
+    if(slots.some(s=>!s||!stationSlotOk(s,avoid)))continue;
+    const score=row.score+screensOnRow(slots)*2+prefer(row);
+    if(!best||score<best.score)best={score,slots,row};
+  }
+  if(best)best.slots.row=best.row;
+  return best?.slots||null;
+}
 function installFactLecterns(blockers){
   let placed=0;
   for(const [room,theme] of Object.entries(galleryThemes)){
     const area=galleryArea(theme);
     if(!area)continue;
     const avoid=blockers.filter(b=>b.x>=area.minX-4&&b.x<=area.maxX+4&&b.z>=area.minZ-4&&b.z<=area.maxZ+4);
-    const spots=lecternSpots(area,avoid);
-    const chosen=[];
-    // Spread the lecterns: each new one goes as far as possible from the others.
-    const cx=(area.minX+area.maxX)/2,cz=(area.minZ+area.maxZ)/2;
-    const wanted=theme.facts.length+(galleryQuizzes[room]?1:0);
-    while(chosen.length<wanted&&spots.length){
-      let best=-1,bestScore=-Infinity;
-      spots.forEach((spot,i)=>{
-        const nearest=chosen.length?Math.min(...chosen.map(c=>Math.hypot(c.x-spot.x,c.z-spot.z))):100-Math.hypot(spot.x-cx,spot.z-cz)*.01;
-        if(nearest>bestScore){bestScore=nearest;best=i;}
+    const hasQuiz=!!galleryQuizzes[room];
+    const items=[...(hasQuiz?[{kiosk:true}]:[]),...theme.facts.map((fact,i)=>({fact,i}))];
+    // One row if it fits; otherwise the kiosk row plus the rest on another wall.
+    let groups=[items],plans=[planStation(area,avoid,items.length)];
+    if(!plans[0]){
+      const half=Math.ceil(items.length/2);groups=[items.slice(0,half),items.slice(half)];
+      plans=[planStation(area,avoid,groups[0].length)];
+      if(plans[0]){
+        // The second half goes on the same wall, mirrored across its middle, when it can.
+        const used=plans[0].map(s=>({x:s.x,z:s.z,r:5}));
+        const first=plans[0].row;
+        const prefer=row=>{
+          if(row.kind!==first.kind||row.side!==first.side)return 8;
+          if(row.kind==='arc')return 0;
+          const mid=(row.side.min+row.side.max)/2;
+          return Math.abs(row.center-(2*mid-first.center))*.4-row.score;
+        };
+        plans.push(planStation(area,[...avoid,...used],groups[1].length,prefer));
+      }
+    }
+    // Order the slots left to right along the row so the fact numbers read in order.
+    groups.forEach((group,g)=>{
+      const slots=plans[g];
+      if(!slots){console.warn('No tidy spot for',group.length,'items in',room);return;}
+      const kioskSlot=group[0].kiosk?slots[0]:null;
+      const rest=(kioskSlot?slots.slice(1):slots).slice().sort((a,b)=>{
+        const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),a.facing).negate();
+        return (a.x*right.x+a.z*right.z)-(b.x*right.x+b.z*right.z);
       });
-      if(chosen.length&&bestScore<3.2)break;
-      chosen.push(spots.splice(best,1)[0]);
-    }
-    // The kiosk takes the spot nearest the room's centre; fact stands take the rest.
-    if(galleryQuizzes[room]&&chosen.length){
-      // Keep the kiosk well clear of episode screens so it never stands in front of one.
-      const clear=spot=>screenSpots.every(s=>Math.hypot(spot.x-s.x,spot.z-s.z)>7);
-      const score=spot=>Math.hypot(spot.x-cx,spot.z-cz)+(clear(spot)?0:1000);
-      let k=0;chosen.forEach((spot,i)=>{if(score(spot)<score(chosen[k]))k=i;});
-      const [spot]=chosen.splice(k,1);addKiosk(room,spot.x,spot.z,spot.facing);
-    }
-    chosen.forEach((spot,i)=>{
-      const [title,text]=theme.facts[i];
-      addLectern(room,spot.x,spot.z,spot.facing,title,text,i,theme.facts.length);placed++;
+      if(kioskSlot)addKiosk(room,kioskSlot.x,kioskSlot.z,kioskSlot.facing);
+      group.filter(item=>!item.kiosk).forEach((item,k)=>{
+        const s=rest[k],[title,text]=item.fact;
+        addLectern(room,s.x,s.z,s.facing,title,text,item.i,theme.facts.length);placed++;
+      });
     });
-    if(chosen.length<theme.facts.length)console.warn('Room for only',chosen.length,'fact panels in',room);
   }
   return placed;
 }
