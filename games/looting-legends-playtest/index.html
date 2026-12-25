@@ -25764,7 +25764,7 @@ const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
 // the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
 const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
-const LITE = { chicken: [[2.6], [4.2]], rat: [[0.6, 0.3], [2.3, 0.08]],   // the chicken's are built (chickenSteps); nearer than about 4.5 m it's whole, CM likes how it looks
+const LITE = { sheep: [[1.6, 0.35], [5, 0.12]], centipede: [[1, 0.35], [3, 0.12]], chicken: [[2.6], [4.2]], rat: [[0.6, 0.3], [2.3, 0.08]],   // the chicken's are built (chickenSteps); nearer than about 4.5 m it's whole, CM likes how it looks
   tortoise: [[1.6, 0.35], [5, 0.12]], frog: [[0.7, 0.35], [2.4, 0.12]], bird: [[0.8, 0.35], [2.8, 0.12]],
   'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
@@ -26174,11 +26174,13 @@ const SOFT = (() => {
   const skin = (M, rows, n) => { for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i][(j + 1) % n], c = rows[i + 1][j], d = rows[i + 1][(j + 1) % n]; M.I.push(a, c, b, b, c, d); } };
   // balls [x, y, z, rx, ry, rz] melted into one body, k: how softly. Rings from back (z0) to front (z1) round the line from y0 to y1
   const blob = (M, balls, k, paint, z0, z1, y0, y1, nu = 30, nv = 28) => {
-    const f = (x, y, z) => { let d = 9; for (const b of balls) { const a = (x - b[0]) / b[3], c = (y - b[1]) / b[4], e = (z - b[2]) / b[5], k0 = Math.hypot(a, c, e), k1 = Math.hypot(a / b[3], c / b[4], e / b[5]), q = k1 ? k0 * (k0 - 1) / k1 : -1, h = Math.max(0, Math.min(1, 0.5 + 0.5 * (d - q) / k)); d = d + (q - d) * h - k * h * (1 - h); } return d; };
+    let near = balls;   // F104: only the balls that reach the ring being made count: a fleece of 70 curls takes a fifth of the time
+    const f = (x, y, z) => { let d = 9; for (const b of near) { const a = (x - b[0]) / b[3], c = (y - b[1]) / b[4], e = (z - b[2]) / b[5], u = a / b[3], v = c / b[4], w = e / b[5], k0 = Math.sqrt(a * a + c * c + e * e), k1 = Math.sqrt(u * u + v * v + w * w), q = k1 ? k0 * (k0 - 1) / k1 : -1, h = Math.max(0, Math.min(1, 0.5 + 0.5 * (d - q) / k)); d = d + (q - d) * h - k * h * (1 - h); } return d; };
     const rows = [], e = 0.002, reach = k * 1.4, end = (z, y, s) => { while (f(0, y, z) > 0.0006) z -= s * Math.max(0.0004, f(0, y, z) * 0.8); return z; };   // the rings start and end on the body itself
     z0 = end(z0, y0, -1); z1 = end(z1, y1, 1);
     for (let i = 0; i <= nu; i++) {
       const t = 0.5 - 0.5 * Math.cos((i / nu) * Math.PI), z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t, row = [];
+      near = balls.filter((b) => Math.abs(z - b[2]) < b[5] + k + reach + e);
       for (let j = 0; j < nv; j++) {
         const a = (j / nv) * Math.PI * 2, dx = Math.sin(a), dy = Math.cos(a); let r = 1.2;
         if (i === 0 || i === nu) r = 0; else for (let q = 0; q < 60; q++) { const d = f(dx * r, y + dy * r, z); if (d < 0.0004) break; r -= d * 0.9; if (r <= 0) { r = 0; break; } }
@@ -26187,7 +26189,7 @@ const SOFT = (() => {
       }
       rows.push(row);
     }
-    skin(M, rows, nv);
+    near = balls; skin(M, rows, nv);
     return {
       top: (x, z, y = 1) => { let d; while ((d = f(x, y, z)) > 0.0006 && y > -1) y -= d * 0.8; return y; },   // how high its back is at (x, z)
       // the place at z, a round it (0 on top, a right angle at the side), and which way is out
@@ -26237,36 +26239,39 @@ const SOFT = (() => {
   return { V, C, sm, pile, put, done, noise, lit, plain, skin, blob, limb, orb, eye, thorn, feather };
 })();
 const PROC_BUILD = {
-  // v0.7.344: sheep, and the rare black sheep (look: 'black'). v0.7.363 (CM: "the black sheep needs cleaned up a lot"): rebuilt
-  // tidy: smooth shading, a round body under neat rows of wool puffs (the same on both sides), a long face with a muzzle,
-  // floppy ears and a wool cap, woolly tops on short legs, and a charcoal fleece that still shows its shape in the light
+  // v0.7.344: sheep, and the rare black sheep (look: 'black'). F104: a round fleece of soft curls in one piece, a long face with a brow,
+  // eyes with lying pupils and floppy ears, a wool cap, legs with cloven hooves. The black one (CM wanted it tidy) has a clean
+  // charcoal fleece with paler tops that shows its shape in the light, and amber eyes
   sheep(T) {
-    const { merge, S, cyl } = PK, black = T.look === 'black';
-    const ball = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
-    const wool = black ? 0x3b3533 : 0xf1ede4, wool2 = black ? 0x332e2c : 0xe6dfd2, face = black ? 0x1f1a19 : 0x3d3430,
-      muzzle = black ? 0x2a2422 : 0x4a3f3a, hoof = 0x141110, iris = black ? 0xd8a838 : 0x2a1c14;
-    const L = [S(ball(0.34, 20, 14), wool, 0, 0.68, -0.02, 1, 0.86, 1.38)];
-    // wool: four rings of puffs along the body, each running over the back from one side to the other
-    for (let i = 0; i < 4; i++) {
-      const z = -0.33 + i * 0.22, ring = 1 - Math.abs(z + 0.02) * 0.55;
-      for (let j = 0; j < 7; j++) {
-        const a = (j / 6 - 0.5) * 2.6 + (i % 2 ? 0.2 : 0) * (j < 6 ? 1 : 0), x = Math.sin(a) * 0.3 * ring, y = 0.68 + Math.cos(a) * 0.25 * ring;
-        L.push(S(ball(0.13 + (j % 2) * 0.015), (i + j) % 2 ? wool : wool2, x, y, z, 1, 0.9, 1.05));
-      }
+    const { V, C, sm, pile, done, noise, lit, blob, limb, orb, eye } = SOFT, black = T.look === 'black';
+    const K = black ? { wool: 0x5a5458, deep: 0x1f1b1f, face: 0x38302f, pale: 0x584c4c, ear: 0x5c4448, hoof: 0x14100f, iris: 0xe0a030, lid: 0x3a3234 } : { wool: 0xf6f0e2, deep: 0xb9a78c, face: 0x5c4a40, pale: 0x857062, ear: 0xa8786c, hoof: 0x221a16, iris: 0xd9a23c, lid: 0x5a4a42 };
+    const c = {}; for (const k in K) c[k] = C(K[k]);
+    const fleece = (p, n, open) => lit(c.deep.clone().lerp(c.wool, sm(0.1, 0.75, open)).multiplyScalar(0.94 + 0.12 * noise(p, 26)), n, 0.55 + 0.45 * open);
+    const hide = (p, n, open) => lit(c.face.clone().lerp(c.pale, 0.7 * sm(0.45, 0.8, noise(p, 16))), n, open);
+    // curls spread evenly over a round shape: n of them, r big
+    const curls = (n, x, y, z, rx, ry, rz, r) => { const L = [[x, y, z, rx, ry, rz]]; for (let i = 0; i < n; i++) { const h = 1 - (2 * i + 1) / n, a = i * 2.39996, q = Math.sqrt(1 - h * h), k = r * (0.92 + 0.16 * ((i * 7) % 5) / 4); L.push([x + Math.cos(a) * q * rx, y + Math.sin(a) * q * ry, z + h * rz, k, k, k]); } return L; };
+    const B = pile(); blob(B, curls(68, 0, 0.67, -0.03, 0.27, 0.235, 0.43, 0.083), 0.02, fleece, -0.62, 0.56, 0.67, 0.67, 62, 58);
+    // the head: a long face, cheeks, a brow, a soft nose
+    const head = blob(B, [[0, 0.86, 0.5, 0.098, 0.1, 0.12], [0, 0.8, 0.615, 0.07, 0.066, 0.1], [0, 0.785, 0.675, 0.062, 0.052, 0.048], [0.062, 0.898, 0.56, 0.036, 0.026, 0.046], [-0.062, 0.898, 0.56, 0.036, 0.026, 0.046]], 0.028, (p, n, open) => hide(p, n, 0.5 + 0.5 * open).lerp(lit(c.pale.clone().multiplyScalar(1.25), n), 0.8 * sm(0.64, 0.7, p.z)), 0.36, 0.76, 0.84, 0.79, 30, 30);
+    head.line(black ? 0x0b0808 : 0x1c1210, 0.6, 1.25, 0.0036, (a) => 0.763 + 0.012 * sm(0.3, 1.2, a));
+    for (const s of [-1, 1]) {
+      orb(B, [s * 0.022, 0.806, 0.717], 0.0085, [s * 0.35, 0.25, 1], () => c.hoof, 5, 8, 0.6);
+      eye(B, [s * 0.083, 0.873, 0.583], 0.027, [s * 0.84, 0.04, 0.54], K.iris, K.lid, { wide: 1.5, shut: 0.75, pupil: 0.17 });
+      limb(B, [[s * 0.075, 0.905, 0.49, 0.026, 0.018], [s * 0.15, 0.9, 0.485, 0.05, 0.02], [s * 0.215, 0.862, 0.49, 0.046, 0.017], [s * 0.255, 0.815, 0.5, 0.014, 0.01]], (p, n) => hide(p, n, 1).lerp(lit(c.ear.clone(), n), sm(0.15, 0.6, n.z) * sm(0.1, 0.14, Math.abs(p.x))), 12, 12);
     }
-    L.push(S(ball(0.17), wool2, 0, 0.7, -0.44, 1.1, 1, 0.8), S(ball(0.16), wool, 0, 0.78, 0.38, 1.2, 1, 0.9));   // rump and chest
-    // head: a long face tipped down a little, a muzzle and nose, eyes, ears out to the sides, a wool cap on top
-    L.push(S(ball(0.12), face, 0, 0.84, 0.56, 0.82, 0.9, 1.3, 0.35), S(ball(0.075), muzzle, 0, 0.77, 0.69, 1, 0.85, 1.05),
-      S(ball(0.014, 8, 6), 0x0e0b0a, -0.026, 0.79, 0.752, 1, 0.7, 0.6), S(ball(0.014, 8, 6), 0x0e0b0a, 0.026, 0.79, 0.752, 1, 0.7, 0.6),
-      S(cyl(0.004, 0.004, 0.05, 4), 0x0e0b0a, 0, 0.745, 0.745, 1, 1, 1, 0, 0, Math.PI / 2),
-      S(ball(0.11), wool, 0, 0.94, 0.52, 1.15, 0.8, 1.05), S(ball(0.07), wool2, 0, 0.92, 0.6, 1.1, 0.75, 0.9));
-    for (const s of [-1, 1]) L.push(
-      S(ball(0.03, 10, 8), 0xf4efe6, s * 0.068, 0.87, 0.64), S(ball(0.019, 8, 6), iris, s * 0.078, 0.872, 0.658), S(ball(0.01, 6, 4), 0x050404, s * 0.082, 0.873, 0.672),
-      S(ball(0.06, 10, 8), face, s * 0.15, 0.88, 0.52, 1.6, 0.45, 0.8, 0, s * 0.35, -s * 0.45));
-    // legs: a woolly top that hides where the leg meets the body, a short shin, a hoof
-    const leg = merge([S(ball(0.078), wool2, 0, 0.0, 0, 1, 1.3, 1.05), S(cyl(0.05, 0.045, 0.28, 8), face, 0, -0.22, 0), S(cyl(0.056, 0.06, 0.07, 8), hoof, 0, -0.37, 0.005)]);
-    const tail = S(ball(0.085), wool, 0, 0, -0.04, 1, 1.1, 1.2);
-    return { kind: 'walk', h: 1.0, smooth: true, body: merge(L), parts: [['aL', leg, -0.16, 0.4, 0.3], ['aR', leg, 0.16, 0.4, 0.3], ['lL', leg, -0.16, 0.4, -0.3], ['lR', leg, 0.16, 0.4, -0.3], ['tail', tail, 0, 0.74, -0.58]] };
+    blob(B, curls(17, 0, 0.955, 0.475, 0.07, 0.036, 0.075, 0.04), 0.012, fleece, 0.33, 0.64, 0.955, 0.955, 24, 26);
+    // legs: a woolly top, a shin with a knee, a hoof of two toes
+    const leg = (s, front) => {
+      const M = pile(), z = front ? 0.012 : -0.022;
+      blob(M, curls(22, 0, 0, 0.05, 0.062, 0.068, 0.12, 0.04), 0.014, (p, n, open) => fleece(V(p.x, p.z, p.y), V(n.x, n.z, n.y), open), -0.16, 0.26, 0, 0, 26, 20);
+      for (let i = 0; i < M.P.length; i += 3) [M.P[i + 1], M.P[i + 2]] = [M.P[i + 2], M.P[i + 1]];   // made lying down, then stood up: its ends point up and down
+      for (let i = 0; i < M.I.length; i += 3) [M.I[i + 1], M.I[i + 2]] = [M.I[i + 2], M.I[i + 1]];
+      limb(M, [[0, -0.04, 0, 0.05], [0, -0.17, z, 0.041], [0, -0.215, z, 0.045], [0, -0.3, z * 0.3, 0.036], [0, -0.355, 0.004, 0.043]], (p, n) => hide(p, n, 0.55 + 0.45 * sm(-0.07, -0.14, p.y)), 12, 10);
+      for (const q of [-1, 1]) limb(M, [[q * 0.017, -0.345, 0, 0.022, 0.026], [q * 0.02, -0.38, 0.014, 0.023, 0.032]], (p, n) => lit(c.hoof.clone().multiplyScalar(1.4), n), 4, 9);
+      return done(M);
+    };
+    const tail = pile(); blob(tail, curls(12, 0, -0.03, -0.035, 0.045, 0.075, 0.04, 0.04), 0.012, fleece, -0.16, 0.1, -0.03, -0.03, 14, 18);
+    return { kind: 'walk', h: 1.0, smooth: true, body: done(B), parts: [['aL', leg(-1, 1), -0.16, 0.4, 0.3], ['aR', leg(1, 1), 0.16, 0.4, 0.3], ['lL', leg(-1, 0), -0.16, 0.4, -0.3], ['lR', leg(1, 0), 0.16, 0.4, -0.3], ['tail', done(tail), 0, 0.74, -0.52]] };
   },
   // tortoise, and the thornback tortoise (look: 'thorn'): F98: a high shell of thick plates with growth rings, a wrinkled neck, a head
   // with a beak and a heavy brow, four legs like an elephant's. The thornback is darker, with a horn on each plate
@@ -26410,21 +26415,35 @@ const PROC_BUILD = {
     };
     return { kind: 'fly', h: 0.36, smooth: true, back: 0.29, body: done(B), parts: [['aL', wing(-1), -0.07, 0.25, 0.02], ['aR', wing(1), 0.07, 0.25, 0.02]] };
   },
-  // centipede: a long body of plated segments, a pair of legs on each, feelers and pincers; a wave runs down it as it crawls
-  centipede(T) {
-    const { merge, S, ball, cyl, cone } = PK, N = 13, dark = 0x4a170c, plate = 0x8a3418, leg = 0xc8783a;
-    const parts = [];
-    const head = merge([S(ball(0.1, 1), dark, 0, 0, 0, 1.15, 0.6, 1.2), S(cone(0.022, 0.14, 4), 0xe0c080, -0.05, -0.02, 0.12, 1, 1, 1, Math.PI / 2, -0.5), S(cone(0.022, 0.14, 4), 0xe0c080, 0.05, -0.02, 0.12, 1, 1, 1, Math.PI / 2, 0.5),
-      S(cyl(0.008, 0.008, 0.36, 4), leg, -0.09, 0.08, 0.25, 1, 1, 1, 1.0, 0, 0.5), S(cyl(0.008, 0.008, 0.36, 4), leg, 0.09, 0.08, 0.25, 1, 1, 1, 1.0, 0, -0.5),
-      S(ball(0.02, 0), 0x111111, -0.06, 0.04, 0.08), S(ball(0.02, 0), 0x111111, 0.06, 0.04, 0.08)]);
-    parts.push(['head', head, 0, 0.11, 0.8]);
-    for (let i = 0; i < N; i++) {
-      const r = 0.1 - (i / N) * 0.045, z = 0.66 - i * 0.12, L = [S(ball(r, 1), i % 2 ? dark : plate, 0, 0, 0, 1.25, 0.55, 1.45)];
-      for (const s of [-1, 1]) L.push(S(cyl(0.012, 0.009, 0.2, 4), leg, s * (r + 0.07), -0.04, 0, 1, 1, 1, 0, 0, s * 1.15));
-      if (i === N - 1) L.push(S(cone(0.02, 0.16, 4), 0xe0c080, -0.04, 0, -0.12, 1, 1, 1, -Math.PI / 2, 0, 0), S(cone(0.02, 0.16, 4), 0xe0c080, 0.04, 0, -0.12, 1, 1, 1, -Math.PI / 2, 0, 0));
-      parts.push(['s' + i, merge(L), 0, 0.11, z]);
+  // centipede: a wave runs down it as it crawls. F104: thick shiny plates that overlap, each dark at the front with a glowing edge, two
+  // bent legs on each, a flat head with long feelers, small mean eyes and two great pincers, and a pair of long legs trailing behind
+  centipede() {
+    const { V, C, sm, pile, done, noise, lit, blob, limb, orb, eye, thorn } = SOFT, N = 13;
+    const c = { dark: C(0x3a100a), plate: C(0x9a2f16), edge: C(0xf08a30), belly: C(0xd9a060), leg: C(0xe89438), tip: C(0x5a1c0c) };
+    const armor = (z0, z1) => (p, n, open) => { const t = sm(z0, z1, p.z), k = c.edge.clone().lerp(c.plate, sm(0.16, 0.46, t)).lerp(c.dark, 0.75 * sm(0.55, 1, t)); k.multiplyScalar(0.88 + 0.24 * noise(p, 34)).lerp(c.belly, sm(-0.15, -0.6, n.y)); return lit(k, n, 0.4 + 0.6 * open); };
+    const horny = (len, x0) => (p, n) => lit(c.leg.clone().lerp(c.tip, sm(0.55, 1, (Math.abs(p.x) - x0) / len)), n);
+    const parts = [], H = pile();
+    blob(H, [[0, 0.005, -0.02, 0.105, 0.052, 0.1], [0, 0, 0.055, 0.085, 0.045, 0.07], [0.05, 0.035, 0.045, 0.034, 0.02, 0.045], [-0.05, 0.035, 0.045, 0.034, 0.02, 0.045]], 0.022, (p, n, open) => lit(c.plate.clone().lerp(c.edge, 0.55 * sm(0.03, 0.12, p.z) + 0.5 * sm(-0.07, -0.11, p.z)).multiplyScalar(0.88 + 0.24 * noise(p, 34)).lerp(c.belly, sm(-0.2, -0.6, n.y)), n, 0.4 + 0.6 * open), -0.16, 0.17, 0, 0, 24, 26);
+    for (const s of [-1, 1]) {
+      eye(H, [s * 0.066, 0.028, 0.082], 0.0165, [s * 0.7, 0.25, 0.7], 0xf6d020, 0x7a2412, { shut: 0.6, pupil: 0.16 });
+      // the pincers: from under the head out and round, the points nearly meeting in front
+      limb(H, [[s * 0.05, -0.03, 0.0, 0.03, 0.026], [s * 0.112, -0.034, 0.06, 0.029, 0.025], [s * 0.106, -0.034, 0.135, 0.021, 0.019], [s * 0.05, -0.036, 0.185, 0.011, 0.01], [s * 0.018, -0.038, 0.197, 0.003, 0.003]], (p, n) => lit(c.edge.clone().lerp(c.dark, sm(0.12, 0.17, p.z)), n), 14, 10);
+      // the feelers, ringed
+      limb(H, [[s * 0.035, 0.03, 0.09, 0.012], [s * 0.07, 0.085, 0.19, 0.0105], [s * 0.125, 0.12, 0.29, 0.0085], [s * 0.2, 0.105, 0.39, 0.004]], (p, n) => lit(c.leg.clone().lerp(c.tip, 0.65 * sm(0.2, 0.7, Math.sin(p.z * 150))), n), 26, 6);
     }
-    return { kind: 'crawl', h: 0.24, body: merge([S(ball(0.01, 0), dark, 0, 0.1, 0)]), parts };
+    parts.push(['head', done(H), 0, 0.11, 0.8]);
+    for (let i = 0; i < N; i++) {
+      const r = 0.1 - (i / N) * 0.045, z = 0.66 - i * 0.12, M = pile();
+      // the plate, wider at the back where it lies over the next one
+      blob(M, [[0, -0.006, 0.015, r * 1.0, r * 0.5, 0.075], [0, 0.004, -0.032, r * 1.24, r * 0.6, 0.05]], 0.018, armor(-0.082, 0.07), -0.13, 0.13, 0, 0, 16, 20);
+      for (const s of [-1, 1]) {
+        const last = i === N - 1, q = r * 1.02, fwd = 0.03 - i * 0.006;
+        limb(M, last ? [[s * q * 0.7, -0.01, -0.02, 0.015], [s * (q + 0.035), 0.03, -0.1, 0.012], [s * (q + 0.06), 0.0, -0.2, 0.008], [s * (q + 0.05), -0.06, -0.29, 0.003]] : [[s * q * 0.8, -0.018, 0, 0.018], [s * (q + 0.055), 0.03, fwd * 0.6, 0.0145], [s * (q + 0.095), -0.025, fwd, 0.0105], [s * (q + 0.115), -0.104, fwd * 1.1, 0.0035]], horny(last ? 0.08 : 0.125, q), 10, 7);
+      }
+      parts.push(['s' + i, done(M), 0, 0.11, z]);
+    }
+    const none = pile(); orb(none, [0, 0.1, 0], 0.008, [0, 1, 0], () => c.dark, 3, 4);
+    return { kind: 'crawl', h: 0.24, smooth: true, back: 0.165, body: done(none), parts };
   },
   // energy elemental: a crackling core of blue-white crystal with shards circling it and sparks; it floats. The earth elemental
   // (look: 'earth'): the same shape in rock: a boulder body, stones circling it, no sparks
@@ -26732,7 +26751,7 @@ function bodyFall(r,dt) {
   // upright creatures (orcs, skeletons...) still fall the way they were hit
   const dir=r.rag?.dir || [0,r.rollDir || 1];
   const side=dir[1] < 0 ? -1 : 1;
-  if (r.onBack) {   // F98: a frog, a tortoise or a bird rolls over its side onto its back and lies there with its legs up
+  if (r.onBack) {   // F98: a frog, a tortoise, a bird or a centipede rolls over its side onto its back and lies there with its legs up
     r.body.rotation.set(0,0,-side*spin.angle);
     r.body.position.y = r.onBack*0.5*(1-Math.cos(spin.angle)) + r.radius*0.7/(r.type.scale||1)*Math.max(0,Math.sin(spin.angle));
     return;
@@ -27373,6 +27392,13 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
           if (P.arc) P.arc.visible = false;
         }
         for (const n of ['head', 's0', 's1', 's2', 's3', 's4']) if (P[n]) { const h = P[n].userData.home; P[n].position.y += (h[1] - P[n].position.y) * u; P[n].position.z += (h[2] - P[n].position.z) * u; P[n].rotation.x *= 1 - u; }
+      }
+      if (r.procKind === 'crawl') {   // F104: a dead centipede lies on its back and curls up, twitching a little
+        const P = r.parts, bend = 0.21 * THREE.MathUtils.smoothstep(r.deadT, 0.2, 1.8), jerk = Math.max(0, 1 - r.deadT / 2.5) * 0.16, at = (i) => i === -1 ? P.head : P['s' + i];
+        for (const d of [-1, 1]) for (let i = 6, x = 0, z = P.s6.userData.home[2], a = 0; at(i); i += d) {
+          if (i !== 6) { const far = Math.abs(at(i).userData.home[2] - at(i - d).userData.home[2]); a -= d * bend; x -= d * Math.sin(a) * far; z -= d * Math.cos(a) * far; }
+          const q = at(i), u = Math.min(1, r.deadT * 2); q.position.x += (x - q.position.x) * u; q.position.z += (z - q.position.z) * u; q.rotation.y = a; q.rotation.z = Math.sin(r.deadT * 26 - i * 1.3) * jerk;
+        }
       }
       const tw = Math.max(0, 1 - r.deadT / 2.5) * Math.sin(r.deadT * 30) * 0.4;
       if (r.bird) birdDown(r, THREE.MathUtils.smoothstep(r.deadT, 0.1, 1.2), (r.rag?.dir || [0, r.rollDir || 1])[1] < 0 ? -1 : 1);
