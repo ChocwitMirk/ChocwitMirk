@@ -48,3 +48,9 @@ test('a pirate is no rat: it falls the way it was hit', () => {
   const r = creature('', MAN, [1, 0]); r.type = {}; r.kind = 'Pirate Corsair'; die(r);
   assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(r.body.quaternion).z > 0.9, 'onto its face');
 });
+
+for (const [name, dir] of Object.entries(BLOWS)) test(`hit from ${name}: a Quara Mantassin lies on its back, a Demon on its side (F114)`, () => {
+  const up = new THREE.Vector3(0, 1, 0), forward = new THREE.Vector3(0, 0, 1), way = (file, v) => { const r = creature(file, MAN, dir); die(r); return v.clone().applyQuaternion(r.body.quaternion).y; };
+  assert.ok(way('quara_mantassin', forward) > 0.9, 'its face is up');
+  assert.ok(Math.abs(way('demon', forward)) < 0.45 && Math.abs(way('demon', up)) < 0.35, 'on its side');
+});
