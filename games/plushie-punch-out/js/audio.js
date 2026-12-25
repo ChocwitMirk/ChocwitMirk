@@ -42,9 +42,12 @@ const Snd = {
   ufo() { if (!this.clip(['ufo'], .6)) this.tone(300, 900, 1.6, .12); }, // the saucer arrives
   // trap sounds: exact speed, because the traps are timed to them
   wash() { if (!this.clip(['washrun'], .75, 1, 0, 9, 1)) for (let i = 0; i < 12; i++) this.tone(70 + i * 6, 60, .16, .2, 'sine', i * .2); }, // the drum turning
-  washDone() { if (!this.clip(['washdone'], .7, 1, 0, 9, 1)) [1120, 1500, 1400, 1260, 1120, 940].forEach((f, i) => this.tone(f, f, .18, .12, 'triangle', i * .22)); }, // the end-of-wash tune, over just as the door opens
+  washDone() { if (!this.clip(['washdone'], .7, 1, 0, 9, 1)) [1120, 1500, 1400, 1260, 1120, 940].forEach((f, i) => this.tone(f, f, .18, .12, 'triangle', i * .3)); }, // the end-of-wash tune: starts just before the door opens and rings on as they fall out
   jackWind() { if (!this.clip(['jackwind'], .8, 1, 0, 9, 1)) [523, 659, 659, 784, 659, 523, 587].forEach((f, i) => this.tone(f * 1.5, f * 1.5, .1, .16, 'triangle', i * .18)); },
   jackPop() { if (!this.clip(['jackpop'], .9, 1, 0, 9, 1)) this.pop(); },
+  // the skunk: 1 short, 2 the long one. The crab: n snaps of the claws.
+  toot(k = 1) { if (!this.clip(k > 1 ? ['bigtoot'] : ['skunk1', 'skunk2', 'skunk4', 'skunk5', 'skunk6'], k > 1 ? .95 : .75)) for (let i = 0; i < 5 * k; i++) this.tone(150 - i * 4, 90, .08, .26, 'sawtooth', i * .06); },
+  snap(n = 1, v = .8) { for (let i = 0; i < n; i++) if (!this.clip(['crab2', 'crab3'], v, 1, i * .1)) this.tone(2600, 900, .025, .3, 'square', i * .1); },
   bell() { if (!this.clip(['bell'], .85)) this.gong(); },
   fall(p = 1) { if (!this.clip(['fall'], .5 + p * .45, 1.08 - p * .12)) this.hit(.5 * p); },
   clash() { if (!this.clip(['clash'], .6)) this.magic(); },
@@ -123,10 +126,11 @@ const Snd = {
   },
   ui(k) { k ? this.tone(520, 780, .09, .16, 'triangle') : this.tone(360, 420, .05, .1, 'triangle'); },
   voice(v, p = 1) { // animal calls
-    if (!this.ctx) return; const [k, f0, set] = v, f = f0 * p, hurt = p > 1.2, now = this.ctx.currentTime;
+    if (!this.ctx) return; const [k, f0, set] = v, f = f0 * p, hurt = p > 1.2, now = this.ctx.currentTime; if (k === 'click') { if (now - (this.cried.click ?? -9) < .3) return; this.cried.click = now; return this.snap(hurt ? 2 : 4, hurt ? .5 : .8); }
     // set names the recordings (bear1, bear2 …). Cries of pain are cut short and never pile up.
     if (set && this.buf) { const names = this.sets[set] ||= Object.keys(CLIPS.at).filter(n => n.replace(/\d+$/, '') === set); if (hurt && now - (this.cried[set] ?? -9) < .7) return; this.cried[set] = now; if (this.clip(names, hurt ? .45 : .7, (v[3] || 1) * p ** .5, 0, hurt ? .5 : 9)) return; }
-    if (k === 'squeak') { this.squeak(f, .16); this.squeak(f * 1.2, .12); }
+    if (k === 'toot') this.toot();
+    else if (k === 'squeak') { this.squeak(f, .16); this.squeak(f * 1.2, .12); }
     else if (k === 'cluck') { for (let i = 0; i < 3; i++) this.tone(f * (i === 2 ? 1.6 : 1), f * .6, i === 2 ? .28 : .07, .2, 'sawtooth', i * .1); }
     else if (k === 'moo') { this.tone(f * .8, f * 1.15, .3, .3, 'sawtooth'); this.tone(f * 1.15, f * .75, .6, .3, 'sawtooth', .25); }
     else if (k === 'alien') { for (let i = 0; i < 6; i++) this.tone(f * (1 + (i * 7 % 5) * .3), f * (1 + (i * 3 % 4) * .4), .07, .14, 'square', i * .06); }

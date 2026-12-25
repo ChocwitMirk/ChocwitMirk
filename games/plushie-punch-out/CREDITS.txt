@@ -25,6 +25,7 @@ Recorded fight sounds (js/clips.js) were cut from the files 3 supplied:
 - v-bear1.mp3
 - v-bear2.mp3
 - v-beast.mp3
+- v-click.mp3
 - v-cluck.mp3
 - v-cutealien.mp3
 - v-deepgrowl.mp3
@@ -32,6 +33,10 @@ Recorded fight sounds (js/clips.js) were cut from the files 3 supplied:
 - v-doggrowl.mp3
 - v-dubstep.mp3
 - v-elephant.mp3
+- v-fart1.mp3
+- v-fart3.mp3
+- v-fart7.mp3
+- v-fartnoises.mp3
 - v-foxcall.mp3
 - v-gallop.mp3
 - v-geese.mp3
@@ -41,6 +46,7 @@ Recorded fight sounds (js/clips.js) were cut from the files 3 supplied:
 - v-monsters.mp3
 - v-moo.mp3
 - v-neigh.mp3
+- v-penclick.mp3
 - v-penguin.mp3
 - v-toy1.mp3
 - v-toy2.mp3

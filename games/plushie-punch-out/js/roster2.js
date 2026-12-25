@@ -161,7 +161,7 @@ ROSTER.push(
   xray: ['Spelling it out', [['spiderjab', 'chest'], ['quad', 'chest'], ['spinkick', 'head']]], fin: ['Wrap it up', 'cocoon'],
   taunt: ['Ouch. Noun. What you will say shortly.', 'I have read about toys like you. Short book.'], end: 'Webster added a new word to the dictionary: undefeated. See also: Webster.' },
 
-{ id: 'crab', snout: .15, name: 'Pinchy', kind: 'Stuffed crab', title: 'Off-duty lifeguard', voice: ['clack', 1100], stance: 'crab', power: 78, hp: 110, spd: 1, jump: .92, noHands: true, scuttle: 1,
+{ id: 'pinchy', snout: .15, name: 'Pinchy', kind: 'Stuffed crab', title: 'Off-duty lifeguard', voice: ['clack', 1100], stance: 'crab', power: 78, hp: 110, spd: 1, jump: .92, noHands: true, scuttle: 1,
   body: { torso: .54, tw: .46, td: .32, leg: .4, head: .33, arm: .58, ar: .09, lr: .09, hand: .2, foot: .13, sh: .42, hip: .24, fur: .024 },
   col: { main: 0xe0452c, belly: 0xffc89a, limb: 0xd03a24, paw: 0xc03220, pad: 0xffb080 }, headShape: [1.16, .8, .92],
   paint(v, part, c) { return part === 'body' ? (v.z > .03 && Math.abs(v.x) < .33 && v.y < .42 ? (Math.sin(v.y * 44) > .9 ? 0xe89a6a : c.belly) : c.main) : c.limb; },
@@ -183,7 +183,7 @@ ROSTER.push(
   xray: ['In a pinch', [['pinch', 'chest'], ['clawclap', 'chest'], ['clawclap', 'head']]], fin: ['Snip and tidy', 'crab'],
   taunt: ['No running. No diving. No mercy.', 'I only move sideways. Out of my way.'], end: 'Pinchy closed the beach, declared himself king of it, then blew the whistle at the sea.' },
 
-{ id: 'skunk', snout: .55, name: 'Stinkbomb', kind: 'Stuffed skunk', title: 'Mad perfumer', voice: ['snicker', 620], stance: 'skunk', power: 62, hp: 100, spd: 1.12, jump: 1.06,
+{ id: 'stinkbomb', snout: .55, name: 'Stinkbomb', kind: 'Stuffed skunk', title: 'Mad perfumer', voice: ['snicker', 620], stance: 'skunk', power: 62, hp: 100, spd: 1.12, jump: 1.06,
   body: { torso: .62, tw: .29, td: .26, leg: .54, head: .36, arm: .56, ar: .095, lr: .12, hand: .13, foot: .165, sh: .28, fur: .06 },
   col: { main: 0x34303c, belly: 0x4a4554, paw: 0x2a2732, white: 0xf8f4ee, pad: 0xc89aa8, claw: 0xe8e0d4 }, headShape: [1, .9, .94],
   paint(v, part, c) { return part === 'body' && v.z < -.05 && Math.abs(v.x) < .1 ? c.white : c.main; },
@@ -196,11 +196,11 @@ ROSTER.push(
     scarf(H, A); wraps(H, A);
   },
   combos: [['Top note', '1:jab:H:3 2:backfist:H:4 4:tailwhip:M:7:kd'], ['Heart note', 'f3:mulekick:M:5 3:mulekick:M:4 2:uppercut:M:7:pop'], ['Base note', 'b3:lowkick:L:4 4:sweep:L:6:kd'], ['Eau dear', '1:jab:H:3 1:cross:H:3 3:mulekick:M:5 4:spinkick:H:7:kd']],
-  sp: [{ n: 'Stink bomb', t: 'cloud', k: 'stink', d: 9 }, { n: 'Tail spin', t: 'rush', a: 'tailwhip', d: 9, fx: 'kd' }, { n: 'Gas and go', t: 'evade', k: 'stink', d: 7 }],
+  sp: [{ n: 'Perfume bomb', t: 'cloud', k: 'perfume', d: 9 }, { n: 'Tail spin', t: 'rush', a: 'tailwhip', d: 9, fx: 'kd' }, { n: 'Gas and go', t: 'evade', k: 'perfume', d: 7 }],
   vars: [{ n: 'Signature scent', d: 'Specials hit 15% harder', c: 0x7a9a1c, perk: { special: 1.15 }, sp: { n: 'Full bouquet', t: 'nova', gas: 1, d: 11 } },
     { n: 'Hit and run', d: 'Walks and dashes 15% faster', c: 0xd04a8a, perk: { spd: 1.15 }, sp: { n: 'Smoke screen', t: 'tele', d: 9, a: 'mulekick' } },
-    { n: 'Slow burn', d: 'Every hit builds 40% more meter', c: 0xe0801c, perk: { meter: 1.4 }, sp: { n: 'Corked', t: 'trap', k: 'stink', d: 10 } }],
-  xray: ['Common scents', [['mulekick', 'chest'], ['backfist', 'head'], ['tailwhip', 'head']]], fin: ['Gone with the wind', 'gas'],
+    { n: 'Slow release', d: 'Every hit builds 40% more meter', c: 0xe0801c, perk: { meter: 1.4 }, sp: { n: 'Corked', t: 'trap', k: 'perfume', d: 10 } }],
+  xray: ['Common scents', [['mulekick', 'chest'], ['backfist', 'head'], ['tailwhip', 'head']]], fin: ['Gone with the wind', 'musk'],
   taunt: ['Breathe in. I dare you.', 'It is called musk. Look it up.'], end: 'Stinkbomb bottled the smell of victory. It has been banned in nine bedrooms.' },
 
 { id: 'owl', snout: .3, name: 'Hoots', kind: 'Stuffed owl', title: 'Ace of the midnight squadron', voice: ['hoot', 300], stance: 'owl', power: 66, hp: 106, spd: 1.02, jump: 1.16, fly: 1,

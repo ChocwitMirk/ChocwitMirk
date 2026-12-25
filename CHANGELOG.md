@@ -1,3 +1,11 @@
+## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
+3: "the fart noises are for the skunk, the clicking noises are for the crab"
+- Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
+- The washing machine's end tune plays slower and lasts about half a second longer; it starts at the same moment.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Checked headless: every combo and hitting special against every fighter, both finishers, computer matches, a brawl, online play, website copy. Not tested on a real phone.
+- Rollback revision: `9e4317bd`
+
 ## 2026-12-25 00:00 ET · Claude · GCA V1 v1.0.139: real faces with eyes that blink, and a Face tab
 3: "give the players realistic eyes that blink and some modifiable facial features"
 - **Eyes.** The two painted ovals are gone. Every character has real eyes with lids and lashes: they blink, look around, and close when somebody dies.
@@ -22,6 +30,13 @@
 - Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
 - Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
 
+## 2026-12-25 01:43 ET · Claude · Plushie Punch-Out: the expansion joined with 3's skunk and crab
+- Lord Stinkerton and Clawdius (3's, already live) and Stinkbomb and Pinchy (L's) are all playable side by side. 3's two keep their saved numbers and sounds. L's two now go by the ids `stinkbomb` and `pinchy`. So there are two skunks and two crabs until L and 3 choose.
+- Trunkston's new trunk moves and the slower washer tune are in too.
+- Checked: every special and Plushality of the four, computer matches, and simulated online games.
+- Files: games/plushie-punch-out/js (newcomers, roster2, outfits2, specials2, props2, arenas2, fight, net, main), index.html
+- Rollback revision: `24d4909`
+
 ## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
 L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
 - Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
@@ -42,7 +57,7 @@ L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 
 - Rollback revision: `90807f0`
 
 ## 2026-12-25 00:25 ET · Claude · Plushie Punch-Out: 10 new fighters
-- **New fighters:** Ragz the sock monkey, Captain Squish the octopus, The Honkfather the goose, Ribbit Riot the frog, Shellshock the turtle, Webster the spider, Pinchy the crab, Stinkbomb the skunk, Hoots the owl, and Lint the dust bunny. No animal repeats one already in the game, except that Lint is a dust bunny and Hopscotch is a rabbit.
+- **New fighters:** Ragz the sock monkey, Captain Squish the octopus, The Honkfather the goose, Ribbit Riot the frog, Shellshock the turtle, Webster the spider, Pinchy the crab, Stinkbomb the skunk, Hoots the owl, and Lint the dust bunny. No animal repeated one in the game when they were made, except that Lint is a dust bunny and Hopscotch is a rabbit.
 - Each has its own stance and way of moving, normal attacks, four combos, four specials (one changes with the variation), an X-ray, a way to rip arms off, a Plushality, a voice, and three outfits to unlock.
 - They tear, lose stuffing, shed loose threads, lose arms and get sewn up like the first 14. The selection grid shows regular fighters first, then bosses, then the secret one.
 - Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.

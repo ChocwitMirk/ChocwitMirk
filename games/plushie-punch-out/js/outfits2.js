@@ -25,11 +25,11 @@ Object.assign(OUTFITS, {
     { n: 'Night porter', how: 'wins', dress(H) { shirt(H, 0xf6f4fa, { y0: 0 }); shirt(H, 0x1e1a28, { y0: -.1, d: .028, open: t => 14 + t * 22 }); sleeves(H, 0x1e1a28, { cuff: 0xffffff }); bow(H, H.A, .52); hat(H, 'top', 0x1e1a28, H.A, { p: [0, .84, -.06], k: .78 }); buttons(H, 0xe8c45a, 3, .13, .6, .16); } },
     { n: 'Tarantella', how: 'tower', col: { main: 0x5a2a34, stripe: 0xf08a3a, paw: 0xf08a3a }, dress(H) { shirt(H, hoop(H.A, 0xf8e8c0, 30), { y0: -.05, y1: .8 }); tutu(H, H.A, 0xf8e8c0); scarf(H, 0xf8e8c0); hat(H, 'cowboy', 0xc89a4a, H.A, { p: [0, .72, -.04], k: .92 }); wraps(H, H.A); } },
     MASTER('Gold thread')],
-  crab: [
+  pinchy: [
     { n: 'Sushi chef', how: 'wins', dress(H) { const w = 0xf8f8fa; shirt(H, w, { y0: -.12, open: t => t > .6 ? (t - .6) * 50 : 0 }); sleeves(H, w, { len: .5, cuff: H.A }); band(H, () => H.S.torso * .1, .12, H.A); const { b, hr, hc } = H; b.add('felt', G3.tor(.12, 360, 34), 'head', { p: [0, hc + hr * .34, 0], r: [86, 0, 0], s: [hr * 1.18, hr * 1.0, hr], c: w }); b.add('felt', G3.sph(12, 8), 'head', { p: [0, hc + hr * .36, hr * .98], s: [.06, .06, .02], c: 0xe02a3a }); tabard(H, 0x2a3a6a, w); } },
     { n: 'Hermit king', how: 'tower', col: { main: 0x8a5ac8, limb: 0x7a4ab8, paw: 0x6a3aa8, belly: 0xe8d0f8 }, dress(H) { const { b, S } = H; for (let i = 0; i < 9; i++) { const k = 1 - i * .1; b.add('felt', G3.tor(.42, 360, 26), 'chest', { p: [Math.sin(i * .5) * .03, S.torso * .1 + i * .085, -S.td - .1 - i * .03], r: [70 - i * 3, 0, 0], s: [.36 * k, .34 * k, .3], c: i % 2 ? 0xf0d0a0 : 0xe0986a }); } hat(H, 'crown', 0xf0c040, H.A, { p: [0, .56, -.12], k: .72 }); pelt(H, 0xf8f0e0); belt(H, H.A, 0xf0c040, 1); } },
     MASTER('King of gold')],
-  skunk: [
+  stinkbomb: [
     { n: 'Perfume counter', how: 'wins', dress(H) { const p = 0xf4a8c8; shirt(H, 0xffffff, { y0: 0 }); shirt(H, p, { y0: -.12, d: .024, open: t => 10 + t * 20 }); sleeves(H, p, { cuff: 0xffffff }); pants(H, 0x4a3a5a, { len: .84 }); bow(H, H.A, .52); buttons(H, 0xf0c850, 3, .14, .62, .16); boots(H, 0x2a2030); shades(H, 0x1a1420, { pitch: 14, frame: 0xf0c850 }); } },
     { n: 'Hazmat', how: 'tower', dress(H) { const y = 0xf4d020; shirt(H, y, { d: .03 }); sleeves(H, y, { cuff: 0x2a2a30 }); pants(H, y, { len: .84, cuff: 0x2a2a30 }); boots(H, 0x2a2a30, { shine: 1 }); mitts(H, 0x2a2a30); belt(H, 0x2a2a30, H.A, 1); pack(H, 0x3a3f4a, H.A); neckRing(H, 0x2a2a30, 1.1); shades(H, 0x3a6a4a, { pitch: 14, r: .27, frame: 0x2a2a30 }); } },
     MASTER('Eau d’or')],

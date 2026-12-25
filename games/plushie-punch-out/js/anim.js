@@ -40,6 +40,7 @@ const POSE = {
   cast: pz({ yaw: 26, tor: [10, 0, 0], hed: [-6, 6, 0], la: [-94, 0, 12], le: -4, ra: [-94, 0, -2], re: -6, lt: [-44, 0, 7], lk: 44, rt: [34, 0, -7], rk: 10, sa: 1.15, sb: 1.15 }),
   trunkUp: pz({ yaw: 10, tor: [-12, 0, 0], hed: [-22, -6, 0], la: [16, 0, 40], le: -60, ra: [16, 0, -40], re: -60, lt: [-34, 0, 9], lk: 40, rt: [22, 0, -9], rk: 40 }),
   trunkOut: pz({ yaw: 10, tor: [12, 0, 0], hed: [-12, -6, 0], la: [34, 0, 34], le: -46, ra: [34, 0, -34], re: -46, lt: [-42, 0, 9], lk: 42, rt: [34, 0, -9], rk: 12 }),
+  rear: pz({ yaw: -168, tor: [52, 0, 0], hed: [-34, 48, 0], la: [-70, 0, 26], le: -30, ra: [-70, 0, -26], re: -30, lt: [-34, 0, 14], lk: 44, rt: [-26, 0, -14], rk: 44 }),
   charge: pz({ yaw: -20, tor: [-6, -30, 0], hed: [0, 40, 0], la: [-40, 0, -20], le: -100, ra: [30, 0, -30], re: -110, lt: [-30, 0, 8], lk: 44, rt: [20, 0, -8], rk: 50 }),
   power: pz({ yaw: -20, tor: [-14, 0, 0], hed: [-26, 0, 0], jaw: 30, la: [-20, 0, 66], le: -96, ra: [-20, 0, -66], re: -96, lt: [-22, 0, 18], lk: 30, rt: [10, 0, -18], rk: 30 }),
   tug: pz({ yaw: 20, lean: -6, tor: [-24, 0, 0], hed: [14, 0, 0], jaw: 16, rt: [-84, 0, 2], rk: 52, sr: 1.1, lt: [16, 0, 8], lk: 20 }),
@@ -95,6 +96,7 @@ function applyPose(M, v, dir, off) {
     const i = PK[a][0], x = n === 'L' ? 1 : -1, k = .55 + .35 * clamp((g(s) - 1) / .5, 0, 1), A = B['arm2' + n]; A.rotation.set(lerp(-34, v[i], k) * D2R, v[i + 1] * D2R * m * k, (lerp(20, v[i + 2] * m * x, k) + 6) * x * D2R); B['fore2' + n].rotation.set(lerp(-74, g(e), k) * D2R, 0, 0); A.scale.set(1, 1 + (g(s) - 1) * .8, 1);
   }
   if (B.weapon) { const h = B['fore' + (B['arm' + rear].loose ? lead : rear)]; if (B.weapon.parent !== h) h.add(B.weapon); B.weapon.rotation.x = clamp((g('sb') - 1) / .4, 0, 1) * 62 * D2R; B.weapon.scale.setScalar(off.toss > 0 ? .001 : 1); if (off.toss > 0) off.toss--; }
+  if (B.pincL) for (const [n, e, s] of [[lead, 'le', 'sa'], [rear, 're', 'sb']]) B['pinc' + n].rotation.x = (4 + 40 * clamp((-g(e) - 30) / 60, 0, 1) * (1 - clamp((g(s) - 1) / .3, 0, 1)) + g('jaw') * .5) * D2R; // claws open as the arm draws back and shut as it strikes
   const sq = g('sq') * (off.squash || 1); B.root.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
   // plant the lowest foot on the floor
   let hy = S.leg + .06; const free = g('free');
