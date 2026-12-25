@@ -7,6 +7,26 @@
 - The maps need the website: there are no `assets-js` copies for opening the page straight from a drive.
 - Rollback revision: `af804eaa56c4fe1ed47d9665a7da70a6b6b9020c`
 
+## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
+- The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
+- Mouse and keyboard, touch and Xbox controllers. Flickering lights and sudden scares, with a setting that softens them.
+- Checked headless: the code on a desktop and a phone-sized homepage, every section of the level, and a simulated controller. Not tested on a real phone, controller or graphics card.
+- Files: games/its-just-a-dream/ and one new code in index.html
+- Rollback revision: `3fddd57e`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: plushies on the factory belts
+- The Stuffing Works arena: the belts carry eight different little plushies instead of loose arms, as 3 asked. Its arena picture is updated.
+- Checked headless with screenshots and a full website-copy run. Not tested on a real phone.
+- Rollback revision: `a81aaa2f`
+
+## 2026-12-24 20:35 ET · Claude · Rippin' Racin': ghost car
+CM: "there should be an option during races to turn on your ghost car to see where you were the last time you drove the map"
+- Each finished race records your run (10 samples/s) per track and lap count, saved in this browser.
+- Turn the ghost on or off with G or the new "Ghost car" button in the pause menu (remembered). It replays your last run as a see-through car marked GHOST.
+- Off in online races and police chase mode.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `a9b63c8c`
+
 ## 2026-12-24 19:05 ET · Claude · Looting Legends v0.7.493, server 0.0.187: a party shares experience like in Tibia
 - Experience for a kill goes to the killer and the party members within 30 metres whose level is close: the lower level is at least two thirds of the higher. Everybody else gets nothing from it. The 20% extra for each member who shares stays. (Q58, CM's choice)
 - Your party's list says "no exp: far" or "no exp: level", the backpack's Party section says it in words, and you read it when somebody joins whose level is too far from yours.
