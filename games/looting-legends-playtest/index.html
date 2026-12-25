@@ -22290,6 +22290,17 @@ function seaward(world, x, z) {
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a); let h = 0; for (let d = 10; d <= 40; d += 10) h += world.terrainHeight(x + dx * d, z + dz * d); if (h < low) { low = h; best = [dx, dz]; } }
   return best;
 }
+/** F81: how far from the middle of a dive area you can dive. The reefs of Lootalulu and Kyra lie farther out than a hero can wade (29 and 37 m,
+ *  with 26 and 30 m to reach them), so nobody could dive there: then it reaches 8 m past the nearest shallow water. The server asks this too */
+function diveReach(world, m) {
+  const sea = world.waterLevel ?? 0;
+  if (!world.isDeepWater || !world.terrainHeight) return m.r;
+  for (let d = 0; d <= 60; d++) for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d;
+    if (world.terrainHeight(x, z) <= sea + 0.35 && !world.isDeepWater(x, z)) return Math.max(m.r, d > m.r - 4 ? d + 8 : 0);
+  }
+  return m.r;
+}
 function zoneSpot(world, key, m) {
   const A = { buoys: 7, ...m }; if (!A.out) A.out = seaward(world, A.x, A.z);
   {
@@ -22299,7 +22310,8 @@ function zoneSpot(world, key, m) {
       const a = base + (i / (A.buoys - 1) - 0.5) * 2.3;
       buoys.push([A.x + Math.sin(a) * A.r * 0.8, A.z + Math.cos(a) * A.r * 0.8]);
     }
-    return { area: key, x: A.x, z: A.z, r: A.r, zone: true, out: A.out, buoys };
+    const reach = diveReach(world, A);
+    return { area: key, x: A.x, z: A.z, r: reach, back: reach > A.r ? reach : 12, zone: true, out: A.out, buoys };
   }
 }
 function dockSpot(world, key) {
@@ -22358,7 +22370,7 @@ class Diving {
         const w = this.world, sea = w.waterLevel ?? 0;
         if (w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)) continue;   // v0.7.125 (owner): not from a cave under the sea
         if (p.y != null && p.y < sea - 2.5) continue;
-        if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -12) continue;    // not round the back of the island
+        if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -s.back) continue;    // not round the back of the island
         if (w.terrainHeight && w.terrainHeight(p.x, p.z) > sea + 0.35) continue;
         return s;
       }
@@ -22402,7 +22414,7 @@ class Diving {
     const k = Math.min(1, (performance.now() - t.start) / 1000 / t.dur);
     this.el.hidden = false;
     this.el.className = t.dir === 'up' ? 'up' : '';
-    const html = `<div class="helm">⛑️</div><h3>${t.dir === 'up' ? 'Ascending…' : 'Descending…'}</h3><div class="bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div>`
+    const html = `<div class="helm">🤿</div><h3>${t.dir === 'up' ? 'Ascending…' : 'Descending…'}</h3><div class="bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div>`
       + [0, 1, 2, 3, 4, 5].map((i) => `<i class="b" style="left:${12 + i * 15}%;animation-delay:${(i * 0.37).toFixed(2)}s"></i>`).join('');
     if (html !== t.html) { this.el.innerHTML = html; t.html = html; }
     if (k >= 1 && !t.done) {
@@ -22417,7 +22429,7 @@ class Diving {
   }
 }
 
-return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get Diving() { return Diving; } };
+return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get diveReach() { return diveReach; }, get spotsFor() { return spotsFor; }, get Diving() { return Diving; } };
 })();
 
 // ===== app/view/blood.js
