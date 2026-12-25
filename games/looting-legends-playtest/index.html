@@ -27594,6 +27594,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _common(r, type, x, z, facing, atY) {
     const y = this._initRecord(r, type, x, z, facing, atY);   // G20: the creature's numbers (app/sim/creature-ai.js)
     r.root.position.set(x, y, z); r.root.rotation.y = facing;
+    r.hitH += r.type.float || 0;   // M23: what hovers is hit up where it is, not on the ground under it
     HOL.dressCreature(r);   // Santa hats at Christmas, pumpkins and witch hats at Halloween
     if (this.list.length >= MAX_CREATURES) {
       const i = leavesFirst(this.list, this._player);   // make room
@@ -27894,11 +27895,12 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const hidden = r.root.children.filter((o) => o.visible && !(r.bar && o === r.bar.sp));
     for (const o of hidden) o.visible = false;
     r.root.add(ch.root);
-    r.poly = { ch, hidden };
+    r.poly = { ch, hidden }; r.hitH -= r.type.float || 0;   // M23: the chicken walks
     this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
   }
   _unpoly(r) {
     if (!r.poly) return;
+    r.hitH += r.type.float || 0;
     r.root.remove(r.poly.ch.root);
     for (const o of r.poly.hidden) o.visible = true;
     r.poly = null;
@@ -28013,7 +28015,8 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const L = Math.max(0.22, (r.radius || 0.3) * 1.1), s = Math.sin(r.yaw), c = Math.cos(r.yaw), top = r.y + 1;
     const g = (x, z) => { const h = this.ground(x, z, top); return h == null ? r.y : h; };
     const restAt = () => {
-      const hC = g(r.x, r.z), hF = g(r.x + s * L, r.z + c * L), hB = g(r.x - s * L, r.z - c * L), hR = g(r.x + c * L, r.z - s * L), hL = g(r.x - c * L, r.z + s * L);
+      const hC = g(r.x, r.z), at = (x, z) => (this.solidAt(x, z, hC) ? hC : g(x, z));   // M23: beside a fence or a wall it lies on the ground; it hung halfway up
+      const hF = at(r.x + s * L, r.z + c * L), hB = at(r.x - s * L, r.z - c * L), hR = at(r.x + c * L, r.z - s * L), hL = at(r.x - c * L, r.z + s * L);
       return { ty: Math.max(hC, (hF + hB) / 2, (hR + hL) / 2), hF, hB, hR, hL };
     };
     // v0.7.116 (owner: "make sure creatures ragdoll when they die, or fall down"): the blow throws the body a little up and
@@ -54285,7 +54288,7 @@ creatures.onFriendHit = (r, c, lost) => {
   if (r.pet) petTry(r);   // v0.7.300: melee fighting
   if (lost > 0) {
     blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, 0.4, Math.atan2(c.x - r.x, c.z - r.z), c.def.race);
-    spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.18 });
+    spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.18 });
     if (c.dead) gainExp(c);
   }
 };
@@ -54443,6 +54446,10 @@ combat.onSwing = (move) => {
   return f;
 };
 // v0.7.42 (owner): a fist or foot landing raises a small grey puff on the creature, pushed the way the blow went
+// M23: how high over the ground what hovers is drawn (a Seagull 1.3 m); a body, or one turned into a chicken, is on the ground
+function hovers(c) { return (c.dead && c.deadT > 0.3) || c.poly || !c.type || !c.type.float ? 0 : c.type.float * (c.root ? c.root.scale.y : 1); }
+/** M23: is height y somewhere on it? Its wings and what hangs under it reach a little lower than it hovers */
+function atHeight(c, y, tall, over = 0.1) { const f = hovers(c); return y > c.y - 0.1 + Math.max(0, f - 0.2) && y < c.y + f + tall + over; }
 function smokePuff(c, dir, power = 0.4) {
   const y = c.y + (c.hitH || Math.max(0.2, (c.height || 0.5) * 0.55));
   if (net) net.smokes(c.x, y, c.z, dir, power);
@@ -54478,20 +54485,20 @@ combat.onHit = (move) => {
     // v0.7.177 (melee): clubs knock back harder, and their big blows stun (no bite for a moment)
     if (lost > 0 && !c.dead) {
       if (move.knock) { c.kx *= move.knock; c.kz *= move.knock; }
-      if (move.stun) { c.atkT = Math.max(c.atkT || 0, move.stun); c.flinch = 1; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'stunned', '#f2e18a', { h: 0.14 }); }
+      if (move.stun) { c.atkT = Math.max(c.atkT || 0, move.stun); c.flinch = 1; spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.45, z: c.z }, 'stunned', '#f2e18a', { h: 0.14 }); }
       // v0.7.281 (L): fist fighting 20+ can stun a creature worth 100 exp or less (5% at 20 up to 15% at 50) for about 2 s
       if (fist && !c.adventurer && !c.mirror && (c.def?.experience || 0) <= 100 && !(c.stunUntil > creatures.clock) && Math.random() < (window.__fistStunForce ?? inv.fistStunChance())) {
         creatures.stun(c, 2); c.flinch = 1;
-        spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'stunned!', '#ffe14a', { h: 0.16 });
+        spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.45, z: c.z }, 'stunned!', '#ffe14a', { h: 0.16 });
       }
     }
     if (lost > 0) {
       blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, move.power, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), c.def.race);
       any = true;
-      spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
+      spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
       if (fist) smokePuff(c, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), move.power);   // v0.7.42: a little puff of smoke on the target
       if (c.dead) { gainExp(c); killed = true; }
-    } else spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, c.blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 });
+    } else spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.2, z: c.z }, c.blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 });
   }
   // v0.7.158: other players in a multiplayer game (friendly fire and PvP rules: canHitPlayer)
   for (const p of slashTargets(netFoes().filter((x) => canHitPlayer(x, false) || inParty(x.netPlayer)), ctrl.pos, combat.facing, move.reach, move.arc)) {
@@ -54570,7 +54577,7 @@ function updateLockInfo() {
   }
   lockInfo.sp.visible = true;
   lockInfo.sp.scale.set(1.1, 0.275, 1);
-  lockInfo.sp.position.set(c.x, c.y + (c.height || 0.4) + (c.type && c.type.float ? c.type.float : 0) + 0.62, c.z);
+  lockInfo.sp.position.set(c.x, c.y + hovers(c) + (c.height || 0.4) + 0.62, c.z);
 }
 // rank 3: the Hunter's Eye spell. For 15 s every creature within 40 m wears a red mark you see through walls, and you move 15%
 // faster (magic.buffs.huntEye; ctrl.speedMul). An original take on a hunter's "mark the prey" ability.
@@ -54598,7 +54605,7 @@ function updateHuntMarks() {
       keep.add(c);
       let sp = huntMarks.get(c); if (!sp) { sp = huntMarkSprite(); huntMarks.set(c, sp); }
       const t = performance.now() / 1000;
-      sp.position.set(c.x, c.y + (c.height || 0.4) + 0.35 + Math.sin(t * 3 + c.x) * 0.04, c.z);
+      sp.position.set(c.x, c.y + hovers(c) + (c.height || 0.4) + 0.35 + Math.sin(t * 3 + c.x) * 0.04, c.z);
       sp.material.opacity = 0.65 + 0.3 * Math.sin(t * 5);
     }
   }
@@ -55040,7 +55047,7 @@ function damageCreature(c, dmg, opts, power = 0.5) {
   if (power >= 0.7) opts = { ...opts, special: true };
   if (c.mirror && net.mirroring) return net.remoteHit(c, dmg, opts, power);   // v0.7.131: the host decides
   const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, opts);
-  const at = { x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z };
+  const at = { x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.2, z: c.z };
   if (lost > 0) {
     blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, power, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), c.def.race);
     spellFx.text(at, String(lost), bloodColor(c), { h: 0.2 });
@@ -55536,7 +55543,7 @@ function traceRay(o, d, max, players = false, foes = false, magic = false) {
     for (const c of creatures.list) {
       if (c.dead || (foes && c.friend)) continue;
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
-      if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return c;
+      if (hd < (c.radius || 0.2) + 0.12 && atHeight(c, p.y, c.height || 0.3)) return c;
     }
     if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return c;   // v0.7.240
     return null;
@@ -55559,7 +55566,7 @@ function bloodColor(c) { const r = c.def && c.def.race; return r === 'venom' ? '
 function healCreature(c, n) {
   const before = c.hp; c.hp = Math.min(c.maxHp, c.hp + n);
   spellFx.heal({ x: c.x, y: c.y, z: c.z }, { look: 'heal', n: 2 });
-  spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
+  spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
 }
 // creatures inside the blast tiles take the rune's damage once
 function blastDamage(tiles, rune, kit, from) {
@@ -55996,7 +56003,7 @@ function useRune() {
       if (c.netPlayer) paralyzeNetPlayer(c);
       else if (rune.kind === 'paralyze') {
         creatures.slow(c, rune.slow, rune.duration);
-        spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, 'paralysed', '#d8f05a', { h: 0.16 });
+        spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.3, z: c.z }, 'paralysed', '#d8f05a', { h: 0.16 });
       } else {
         creatures.makeFriend(c, SUMMON_SECS);
         spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0xf2c21a, area: 1 });
@@ -56075,7 +56082,7 @@ function useRune() {
       for (const c of creatures.list) {
         if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2) || !blastReaches(c, { x: cx, y: groundY(cx, cz, point.y + 1), z: cz })) continue;
         if (rune.kind === 'drunk') { spellFx.burst({ x: c.x, y: c.y + (c.hitH || 0.2), z: c.z }, 'holy', rune.duration, 1, 'dizzy'); creatures.drunk(c, rune.duration); } else creatures.polymorph(c, rune.duration);
-        spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, rune.kind === 'drunk' ? 'drunk' : 'polymorphed', rune.kind === 'drunk' ? '#ff9a6a' : '#9dff8a', { h: 0.16 });
+        spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.3, z: c.z }, rune.kind === 'drunk' ? 'drunk' : 'polymorphed', rune.kind === 'drunk' ? '#ff9a6a' : '#9dff8a', { h: 0.16 });
         n++;
       }
       if (!n) hud.toast('Nothing there was caught.', 1.1);
@@ -59040,7 +59047,7 @@ function netTouch(c) {
       // it wriggles out and scurries off a little: wear it down to red health first
       const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) || 1;
       c.kx = ((c.x - ctrl.pos.x) / d) * 1.2; c.kz = ((c.z - ctrl.pos.z) / d) * 1.2; c.flinch = 0.5; c.aggro = true;
-      spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, 'Wriggled free!', '#ffd27a', { h: 0.14, life: 0.9 });
+      spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.3, z: c.z }, 'Wriggled free!', '#ffd27a', { h: 0.14, life: 0.9 });
       say('healthy', `The ${name} is too lively! Wear it down to red health first (${Math.round((chk.f || 1) * 100)}% left).`, 2);
     }
     return;
@@ -59052,10 +59059,10 @@ function netTouch(c) {
   caught(c, chk.kind, shardAt);
 }
 function caught(c, kind, shardAt) {
-  const name = kind.toLowerCase(), y = c.y + (c.height || 0.3) * 0.5;
+  const name = kind.toLowerCase(), y = c.y + hovers(c) + (c.height || 0.3) * 0.5;
   creatures.poof(c.x, y, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
   spellFx.burst(new THREE.Vector3(c.x, y, c.z), 'ice', 10, 0.45);
-  spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.4, z: c.z }, 'Gotcha!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+  spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.4, z: c.z }, 'Gotcha!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
   sfx.play('skill_up', { vol: 0.7, exact: true });
   c.aggro = false; c.pending = null;
   if (combatTarget === c) combatTarget = null;
@@ -59256,7 +59263,7 @@ function lookedPet(far = PETCMD.range, loose = false) {
   let best = null, bs = 1e9;
   for (const c of L) {
     if (Math.hypot(c.x - P.x, c.z - P.z) > far || Math.abs(c.y - P.y) > 2.5) continue;
-    const cy = c.y + (c.height || 0.4) * 0.5, vx = c.x - o.x, vy = cy - o.y, vz = c.z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+    const cy = c.y + hovers(c) + (c.height || 0.4) * 0.5, vx = c.x - o.x, vy = cy - o.y, vz = c.z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
     if (t < 0.3) continue;
     const miss = Math.hypot(o.x + d.x * t - c.x, o.y + d.y * t - cy, o.z + d.z * t - c.z), r = (c.radius || 0.3) + 0.45;
     // under the crosshair; with loose, whichever is nearest the crosshair's line (for "Follow one" from the group wheel)
@@ -59280,7 +59287,7 @@ function aimedFoe() {
   let best = null, bt = 1e9;
   for (const c of creatures.list) {
     if (c.dead || c.friend || c.pet || c.npc || c.ghost || (c.def && c.def.flags && c.def.flags.attackable === 0)) continue;
-    const cy = c.y + (c.height || 0.4) * 0.5, vx = c.x - o.x, vy = cy - o.y, vz = c.z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+    const cy = c.y + hovers(c) + (c.height || 0.4) * 0.5, vx = c.x - o.x, vy = cy - o.y, vz = c.z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
     if (t < 0.5 || t > 60) continue;
     if (Math.hypot(o.x + d.x * t - c.x, o.y + d.y * t - cy, o.z + d.z * t - c.z) <= (c.radius || 0.3) + 0.4 && t < bt) { bt = t; best = c; }
   }
@@ -59334,7 +59341,7 @@ function petOrder(list, what, val, group = false) {
     else if (what === 'group') { C.group = val; label = PET_GROUPS[val]; }
     else if (what === 'ignore') { C.ignore = !C.ignore; label = C.ignore ? 'Ignores group commands' : 'Hears group commands'; }
     // a word over each pet that heard it: gold for a group order, white for one pet
-    spellFx.text({ x: c.x, y: c.y + (c.height || 0.4) + 0.45, z: c.z }, (group ? '★ ' : '') + label, group ? ['#ffffff', '#ffcf4a'] : ['#ffffff', '#cfe8ff'], { h: 0.15, life: 1.6, rise: 0.4 });
+    spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.4) + 0.45, z: c.z }, (group ? '★ ' : '') + label, group ? ['#ffffff', '#ffcf4a'] : ['#ffffff', '#cfe8ff'], { h: 0.15, life: 1.6, rise: 0.4 });
     if (what === 'attack' && i === 0) spellFx.text({ x: val.x, y: val.y + (val.height || 0.4) + 0.5, z: val.z }, 'Sic!', ['#ffffff', '#ffcf4a'], { h: 0.2, life: 1 });
   });
   if (what === 'attack') val.aggro = true;
@@ -59460,7 +59467,7 @@ function mountFeed(c) {
   if (M.wild) { creatures.stun(c, MOUNT.calm); T.again = now + MOUNT.calm + MOUNT.again; }
   c.goal = null; c.speed = 0; c.wait = Math.max(c.wait || 0, 2.5); c.aggro = false; c.pending = null; c.flee = 0;
   c.yaw = Math.atan2(ctrl.pos.x - c.x, ctrl.pos.z - c.z);
-  const top = { x: c.x, y: c.y + (c.height || 0.6) + 0.3, z: c.z };
+  const top = { x: c.x, y: c.y + hovers(c) + (c.height || 0.6) + 0.3, z: c.z };
   spellFx.text(top, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
   if (T.n < M.feeds) { hud.toast(`The ${lowName(c)} eats the ${itemById(food.id).name} (${T.n}/${M.feeds}).`, 1.6); return; }
   mountTame(c);
@@ -59475,9 +59482,9 @@ function mountTame(c) {
   creatures.makePet(c);
   const rec = addPet(kind); petCmd(rec).group = 'mounts';
   applyPetStats(c, rec, true);
-  const y = c.y + (c.height || 0.6) * 0.6;
+  const y = c.y + hovers(c) + (c.height || 0.6) * 0.6;
   creatures.poof(c.x, y, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
-  spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+  spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
   sfx.play('skill_up', { vol: 0.7, exact: true });
   const btn = talkKeyName();
   hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
@@ -59756,7 +59763,7 @@ const petUi = {
     else if (id === 'rename') petRename(c);
     else if (id === 'info') { this.infoPet = c; this.infoUntil = performance.now() + 7000; }
     else if (id === 'pat') {
-      for (let k = 0; k < 3; k++) setTimeout(() => { if (!c.dead) spellFx.text({ x: c.x + (Math.random() - 0.5) * 0.3, y: c.y + (c.height || 0.4) + 0.2, z: c.z + (Math.random() - 0.5) * 0.3 }, '♥', ['#ffd0e0', '#ff5a8a'], { h: 0.2, life: 1.2, rise: 0.6 }); }, k * 180);
+      for (let k = 0; k < 3; k++) setTimeout(() => { if (!c.dead) spellFx.text({ x: c.x + (Math.random() - 0.5) * 0.3, y: c.y + hovers(c) + (c.height || 0.4) + 0.2, z: c.z + (Math.random() - 0.5) * 0.3 }, '♥', ['#ffd0e0', '#ff5a8a'], { h: 0.2, life: 1.2, rise: 0.6 }); }, k * 180);
       c.yaw = Math.atan2(ctrl.pos.x - c.x, ctrl.pos.z - c.z); c.goal = null;
       hud.toast(`You pat ${petTitle(c)}.`, 1.2);
     }
@@ -61605,8 +61612,8 @@ function pingAim() {
   const take = (t, hit) => { if (t > 0 && t < bt) { bt = t; best = hit; } };
   for (const c of creatures.list) {
     if (c.friend) continue;
-    const t = rayHit(c.x, c.y + (c.height || 0.4) * 0.5, c.z, (c.radius || 0.3) + 0.5);
-    if (!c.dead) take(t, { x: c.x, y: c.y + (c.height || 0.4), z: c.z, kind: 'enemy', label: c.adventurer ? c.advName : (c.def && c.def.name) || 'Enemy' });
+    const t = rayHit(c.x, c.y + hovers(c) + (c.height || 0.4) * 0.5, c.z, (c.radius || 0.3) + 0.5);
+    if (!c.dead) take(t, { x: c.x, y: c.y + hovers(c) + (c.height || 0.4), z: c.z, kind: 'enemy', label: c.adventurer ? c.advName : (c.def && c.def.name) || 'Enemy' });
     else if (c.loot && c.loot.length) take(t, { x: c.x, y: c.y + 0.3, z: c.z, kind: 'loot', label: 'Loot' });
   }
   for (const ob of carry.objs) if (ob.kind === 'item' && !ob.gone) take(rayHit(ob.x, ob.y + 0.2, ob.z, 0.6), { x: ob.x, y: ob.y + 0.3, z: ob.z, kind: 'loot', label: ob.inside ? 'Backpack' : cap1(itemById(ob.item) ? itemById(ob.item).name : 'Loot') });
@@ -63394,7 +63401,7 @@ spellFx.hits.who = (x, y, z, until = 'slowUntil') => {
   const near = (p, d = 0.9) => Math.hypot(p.x - x, p.z - z) < d && Math.abs(p.y - y) < 2, began = performance.now();
   const c = creatures.list.filter((c) => !c.dead && near(c)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
   const was = c && c[until];      // (only whoever used the rune knows how long it is slow)
-  if (c) return () => (c.dead || !creatures.list.includes(c) || (c[until] !== was && c[until] < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, (c.hitH || 0.3) * 2), top: c.height });
+  if (c) return () => (c.dead || !creatures.list.includes(c) || (c[until] !== was && c[until] < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, hovers(c) + ((c.hitH || 0.3) - hovers(c)) * 2), top: c.height });
   const rp = [...net.remotes.values()].find((r) => r.view.root.visible && near(r.view.root.position));
   let held = false;      // F107: their game says so until a healing spell or their time ends it (an older one never does)
   if (rp) return () => { const last = rp.buf[rp.buf.length - 1], now = !!(last && last.s[25] & 4), free = held && !now; held = held || now; return free || rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 }; };
@@ -64004,10 +64011,10 @@ net = new (ONLINE ? ServerNet : Net)({
   camera,   // v0.7.157: voices come from where players stand, heard from the camera
   showHit: (c, lost, power, from) => {
     blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, power, Math.atan2(c.x - from.x, c.z - from.z), c.def.race);
-    spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
+    spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
   },
-  showFx: (c, word) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, String(word).slice(0, 20), { poisoned: '#8fe04a', burning: '#ff8a2a', slowed: '#9fdcff', stunned: '#f2e18a' }[word] || '#ffffff', { h: 0.14 }),
-  showMiss: (c, blocked) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 }),
+  showFx: (c, word) => spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.45, z: c.z }, String(word).slice(0, 20), { poisoned: '#8fe04a', burning: '#ff8a2a', slowed: '#9fdcff', stunned: '#f2e18a' }[word] || '#ffffff', { h: 0.14 }),
+  showMiss: (c, blocked) => spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.2, z: c.z }, blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 }),
   gainExp: (c) => gainExp(c),
   // while shown someone else's world, our own buildings stay safe in storage and don't wear down
   saveLocal: (on) => { build.noStore = !on; build.noDecay = !on; },
@@ -64149,7 +64156,7 @@ if (ONLINE) {
     if (m.start) raids.ctx.sfx();                      // they are here
     if (m.stole) {
       const c = creatures.list.find((r) => r.mirror === m.stole.nid), it = itemById(m.stole.id);
-      if (c) spellFx.text({ x: c.x, y: c.y + (c.height || 1) + 0.3, z: c.z }, `stole ${m.stole.n} ${it ? it.name : 'things'}`, '#ffd34a', { h: 0.16, life: 1.6 });
+      if (c) spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 1) + 0.3, z: c.z }, `stole ${m.stole.n} ${it ? it.name : 'things'}`, '#ffd34a', { h: 0.16, life: 1.6 });
     }
     if (m.report) raidReport(m.report, !!m.live, m.whose);
   };
@@ -64429,7 +64436,7 @@ if (ONLINE) {
   {
     const ask = (op, c, more) => net.request({ t: 'pet', op, ...(c ? { nid: c.mirror } : {}), ...more });
     const climb = mountStart, stepDown = mountEnd, order = petOrder;
-    const over = (c, up, text, color, more) => spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + up, z: c.z }, text, ['#ffffff', color], more);
+    const over = (c, up, text, color, more) => spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + up, z: c.z }, text, ['#ffffff', color], more);
     let offAt = 0;
     net.ctx.saddle = (r) => mountSaddle(r).lift;
     net.ctx.petLook = (w) => {
@@ -64475,7 +64482,7 @@ if (ONLINE) {
     mountFeed = (c) => net.ask({ t: 'pet', op: 'feed', nid: c.mirror }, (text) => {
       const ate = / eats the .*\((\d+)\//.exec(text), tamed = /^You tamed /.test(text);
       if (ate) c.tame = { n: +ate[1], t: creatures.clock };      // for "Feed the wolf meat (1/3)"
-      if (ate || tamed) spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.3, z: c.z }, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
+      if (ate || tamed) spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.6) + 0.3, z: c.z }, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
       if (!tamed) return;
       won(); over(c, 0.4, 'Tamed!', '#ffd94a', { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
       if (!seenTip('ride-pet')) hud.toast(`Look at it and press ${talkKeyName()} to ride it.`, 3);
@@ -64483,7 +64490,7 @@ if (ONLINE) {
     caught = (c) => net.ask({ t: 'pet', op: 'catch', nid: c.mirror, item: catchNet.item }, (text) => {
       if (/^Gotcha!/.test(text)) {
         won(); over(c, 0.4, 'Gotcha!', '#ffd94a', { h: 0.26, life: 1.4, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
-        creatures.poof(c.x, c.y + (c.height || 0.3) * 0.5, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
+        creatures.poof(c.x, c.y + hovers(c) + (c.height || 0.3) * 0.5, c.z, Math.max(0.7, (c.radius || 0.25) * 2.4));
         if (/soul shard/.test(text)) spellFx.heal(overPos(0), { color: 0x6ad8ff });
       }
       if (/ breaks!| tears apart!/.test(text)) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.8, rate: 0.6 }), 150);
@@ -68642,7 +68649,7 @@ function gainExp(c) {
   const stamXp = xp; xp = staminaExp(xp);   // v0.7.333: hunting stamina (Tibia): bonus at the start, half when tired, none when empty
   if (solo > 0 && c.def && !c.friend) training.earn(c);   // v0.7.326: every kill worth experience earns training time
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
-  if (xp > 0) spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
+  if (xp > 0) spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
   // the loot stays in the body until you take it (chance is out of 100000, like the server's files)
   rollLoot(c);
   if (starterShore(ctrl.pos.z) && c.def?.name === 'Rat' && !c.friend && !voyageQuest.completed) {
@@ -68700,7 +68707,7 @@ function lootAll() {
     if (own) corpses.save();
     spellFx.burst(new THREE.Vector3(c.x, c.y + 0.2, c.z), 'holy', 8, 0.4);
   }
-  if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
+  if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => countName(n, itemById(id).name));
   const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
   const news = full && inv.fullNews(full, performance.now());   // M20: not at every body
@@ -68875,7 +68882,7 @@ function updateStones(dt) {
       const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
       // a creature in the way
       for (const c of creatures.list) {
-        if (c.dead || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.15 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.6) continue;
+        if (c.dead || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.15 || !atHeight(c, S.p.y, ((c.hitH || 0.3) - hovers(c)) * 2, 0.6)) continue;
         if (S.snow) { snowballHit(c); snowPoof(x, S.p.y, z); done = hit = true; break; }   // v0.7.315
         const sk = (inv.L.skills && inv.L.skills.distance) || 10;
         damageCreature(c, Math.max(1, Math.round((1 + Math.random() * (4 + inv.level * 0.15)) * (1 + 0.04 * (sk - 10)))), { element: 'physical', blockArmor: true }, 0.2);
@@ -69097,7 +69104,7 @@ function updateSpears(dt) {
       // the point meets a creature
       // L78: or another player you may fight. It flies past the others
       for (const c of [...creatures.list, ...netFoes().filter((p) => canHitPlayer(p, false))]) {
-        if (c.dead || c.friend || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.12 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.5) continue;
+        if (c.dead || c.friend || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.12 || !atHeight(c, S.p.y, ((c.hitH || 0.3) - hovers(c)) * 2, 0.5)) continue;
         if (ONLINE) { net.attack(c, 'ranged', 'spearThrow', { power: S.power }); scene.remove(S.mesh); sfxAt('atk_strike', c.x, c.z, 0.7); done = true; break; }   // v0.7.421
         const lost = damageCreature(c, S.dmg, { element: 'physical', blockArmor: true }, 0.6);
         const up = inv.addSkillTry('distance', triesFor(lost > 0)); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2);
@@ -69372,7 +69379,7 @@ function arrowInto(c, ammo, dir, kept = arrowKept(ammo)) {
   if (c.netPlayer || c.friend || !c.root || (c.arrows && c.arrows.length >= ARROW.inCreature)) return;
   const m = stuckArrowMesh(ammo); if (!m) return;
   const hgt = c.height || 0.6;
-  const P = new THREE.Vector3(c.x, c.y + hgt * (0.35 + Math.random() * 0.4), c.z);
+  const P = new THREE.Vector3(c.x, c.y + hovers(c) + hgt * (0.35 + Math.random() * 0.4), c.z);
   const out = new THREE.Vector3(-d.x, 0, -d.z); if (out.lengthSq() < 1e-6) out.set(1, 0, 0);
   P.add(out.normalize().multiplyScalar((c.radius || 0.4) * 0.75));
   P.addScaledVector(d, -(m.userData.half - 0.06));
@@ -69442,9 +69449,9 @@ function crosshair(max = ARROW_FLY.far) {
   const wt = world.raycast(o.toArray(), d.toArray(), best); if (wt < best) { best = wt; creature = null; }
   const point = o.addScaledVector(d, best);
   if (creature) {
-    const flat = d.x * d.x + d.z * d.z, tall = creature.height || 0.3;
+    const flat = d.x * d.x + d.z * d.z, tall = creature.height || 0.3, low = creature.y + hovers(creature);
     let on = flat > 1e-4 ? Math.max(0, ((creature.x - point.x) * d.x + (creature.z - point.z) * d.z) / flat) : 0;
-    if (d.y < 0) on = Math.min(on, Math.max(0, (point.y - creature.y - tall * 0.2) / -d.y)); else if (d.y > 0) on = Math.min(on, Math.max(0, (creature.y + tall * 0.9 - point.y) / d.y));
+    if (d.y < 0) on = Math.min(on, Math.max(0, (point.y - low - tall * 0.2) / -d.y)); else if (d.y > 0) on = Math.min(on, Math.max(0, (low + tall * 0.9 - point.y) / d.y));
     point.addScaledVector(d, on);
   }
   return { point, creature };
@@ -69483,7 +69490,7 @@ function updateSeenShots(dt) {
     for (let k = 0; k < n && !done; k++) {
       _ap.copy(S.p); S.v.y -= S.g * h; S.p.addScaledVector(S.v, h); S.t += h;
       const { x, y, z } = S.p;
-      const at = [...creatures.list, ...(S.t > 0.12 ? netFoes() : [])].some((c) => !c.dead && !c.friend && Math.hypot(c.x - x, c.z - z) < (c.radius || 0.3) + 0.15 && y > c.y - 0.1 && y < c.y + Math.max(c.height || 0, (c.hitH || 0.3) * 2) + 0.2)
+      const at = [...creatures.list, ...(S.t > 0.12 ? netFoes() : [])].some((c) => !c.dead && !c.friend && Math.hypot(c.x - x, c.z - z) < (c.radius || 0.3) + 0.15 && atHeight(c, y, Math.max(c.height || 0, ((c.hitH || 0.3) - hovers(c)) * 2), 0.2))
         || (Math.hypot(ctrl.pos.x - x, ctrl.pos.z - z) < 0.45 && y > ctrl.pos.y && y < ctrl.pos.y + 1.8);
       if (at) { sfxAt(S.look === 'snowball' ? 'stone_land_1' : 'atk_strike', x, z, 0.5); done = true; }
       else {
@@ -69525,8 +69532,8 @@ function updateArrows(dt) {
       let hitC = null, hitU = 2;
       for (const c of [...creatures.list, ...netFoes()]) {
         if (c.dead || c.friend) continue;
-        const r = (c.radius || 0.3) + 0.08, top = c.y + Math.max(c.height || 0, (c.hitH || 0.3) * 2) + 0.1;
-        const u = meetsBody(_ap, A.p, c, r, c.y - 0.1, top);
+        const r = (c.radius || 0.3) + 0.08, f = hovers(c), top = c.y + f + Math.max(c.height || 0, ((c.hitH || 0.3) - f) * 2) + 0.1;
+        const u = meetsBody(_ap, A.p, c, r, c.y - 0.1 + Math.max(0, f - 0.2), top);
         if (u < hitU) { hitU = u; hitC = c; }
       }
       // a wall, rock or roof
@@ -69590,7 +69597,7 @@ function poisonCreature(c, total) {
   const p = creaturePoison.get(c);
   if (p) p.left = Math.max(p.left, total); else creaturePoison.set(c, { left: total, t: 2 });
   c.aggro = true;
-  spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'poisoned', '#8fe04a', { h: 0.14 });
+  spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.45, z: c.z }, 'poisoned', '#8fe04a', { h: 0.14 });
 }
 function updateCreaturePoison(dt) {
   for (const [c, p] of creaturePoison) {

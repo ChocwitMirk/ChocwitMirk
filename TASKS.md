@@ -538,6 +538,16 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Bug: in first person no arrow hits a Seagull or a Parrot** · fixed, waits for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: shot at a Seagull 6 and 14 metres away in first person, ten times, aimed at the bird
+  - What happened: every arrow flew through it. A shot only counted on the ground under the bird
+  - What I expected: it hits the bird I aim at
+  - Class, level and place: Ranger, level 15, Settler's Isle, single player
+- **Bug: a dead animal beside a fence hangs halfway up it** · fixed, waits for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: shot Chickens and Turkeys that stood beside a fence
+  - What happened: the body lay tilted in the air, half a metre up
+  - What I expected: it lies on the ground
+  - Class, level and place: Ranger, level 15, Settler's Isle, single player
 - **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
   - What happened: at 17 of them it kept pushing at the wall and stood there
@@ -947,7 +957,8 @@ the rest to Tim.
 | Q84 | From [L111](server/handoff/L111.md): a foundation may stand at the edge of water, but its walls may not, so you pay for one you can never close. Should a foundation ask for dry land on all four sides? | needs CM |
 | Q85 | From L111: should the game stay quiet when a friend of your own party was faster at a body? | needs CM |
 | Q86 | From [F113](server/handoff/F113.md): a creature that hunts you doesn't react when it's shot from about 13 metres or more, so a bow kills it for free. Should it come at you? | needs CM |
-| Q87 | From F113: deer, rabbits and other animals run when they're shot from far off, and a dog runs when it's hit. They stood still before. Freddy hunted for half an hour each way ([M21](server/handoff/M21.md)): a bow brings home about 200 meat instead of 173, an axe 133 instead of 158, and Freddy would keep it. Claude went with it, in since v0.7.505, as a change of its own that can be taken back | CM can still change it |
+| Q87 | From F113: deer, rabbits and other animals run when they're shot from far off, and a dog runs when it's hit. They stood still before. Claude hunted for half an hour each way ([M21](server/handoff/M21.md)): a bow brings home about 200 meat instead of 173, an axe 133 instead of 158, and Claude would keep it. Freddy hasn't said either way. Claude went with it, in since v0.7.505, as a change of its own that can be taken back | CM can still change it |
+| Q88 | From [M23](server/handoff/M23.md): birds are hardly worth hunting. Chickens and Turkeys have meat about 2 times in 100, Seagulls and Parrots give nothing. 1 or 2 meat from every Turkey, and a feather from a Seagull now and then? Claude would say yes | needs CM |
 | Q81 | From [F100](server/handoff/F100.md): the plucked chicken leg or the red drumstick for meat? **Freddy, 2026-12-25: keep the red drumstick.** The unused leg is taken out | decided |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
