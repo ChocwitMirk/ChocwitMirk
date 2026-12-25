@@ -1,3 +1,12 @@
+## 2026-12-25 03:00 ET · Claude · GCA V1 v1.0.140: make your own tattoos, and cleaner hairstyles
+3: "clean up the hairstyles a bit and then also let the player customize tattoos like black ops cod emblems where you can make your own and place it on the characters arms or face"
+- **Tattoo maker** (Locker, Tattoos tab). Build a tattoo from more than 120 shapes, letters and numbers, up to 24 layers each. Every layer can be moved, sized, stretched, turned, flipped, copied, mirrored, coloured and made see-through, with undo. Works with a mouse, a keyboard or fingers. Keep up to 6 designs, or start from one of 8 ready-made ones.
+- **Wear it** on the left arm, right arm or face (anywhere on the head), up to 8 at once, with sliders for place, size and turn. The camera turns to show it.
+- Tattoos bend with the arm, hide under sleeves, show on your arms in first person, are saved, and are sent to other players.
+- **Hair.** 16 of the 22 hairstyles are rebuilt to fit the head: bob, long, buzz, bowl, curtains, pompadour, ponytail, bun, afro, coils, puffs, dreads, braids, mohawk, spiky and horseshoe.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Looked at headless in Chrome: every rebuilt hairstyle from three sides, the maker with mouse and keys on a computer and a phone size, saving, tattoos on arms and head, another player's model with tattoos, first person. Not tested: a real online match, a real phone, by hand.
+- Rollback revision: `24d4909`
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
 - Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
