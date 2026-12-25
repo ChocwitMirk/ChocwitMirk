@@ -47417,7 +47417,9 @@ class Build {
       }
       if (k === 'stairs' && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 1 });
       if (k === 'roof') {
-        if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, by: [(c.x + q.x) / 2, c.y + 0.35, (c.z + q.z) / 2] });   // M16: it slopes up from the wall you aim at; on a corner it was always the wall built first
+        // F134: turned, it hangs on the wall by its upper edge and slopes down from it, over a balcony
+        if (this.rot % 2 && WALLS.has(q.kind)) for (const c of cellsAbove(q)) out.push({ ...c, y: c.y - CELL / 2, a: c.a + Math.PI, by: [(c.x + q.x) / 2, c.y - 0.35, (c.z + q.z) / 2] });
+        else if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, by: [(c.x + q.x) / 2, c.y + 0.35, (c.z + q.z) / 2] });   // M16: it slopes up from the wall you aim at; on a corner it was always the wall built first
         if (q.kind === 'ceiling') out.push({ x: q.x, y: q.y + CEIL, z: q.z, a: q.a + quarter, cy: q.y + 1 });
         if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, by: [q.x + x / 2, q.y + CELL / 2, q.z + z / 2] }); }   // the next row: aimed at by the upper edge of this one
       }
@@ -47551,6 +47553,7 @@ class Build {
       case 'roof': {
         const [bx, bz] = rot(0, -1.5, p.a);
         if (has(walls, p.x + bx, p.y - WALL_H, p.z + bz) || has('ceiling', p.x, p.y - CEIL, p.z)) return true;
+        if (has(walls, p.x - bx, p.y + CELL / 2 - WALL_H, p.z - bz)) return true;   // F134: it hangs on a wall by its upper edge
         const [rx, rz] = rot(0, -CELL, p.a);
         if (has('roof', p.x + rx, p.y - CELL / 2, p.z + rz)) return true;
         const [sx, sz] = rot(1.5, 0, p.a);
@@ -48344,6 +48347,9 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
     const pr = document.createElement('div'); pr.id = 'build-prompt'; pr.hidden = true; document.body.appendChild(pr); this.prompt = pr;
   }
   render() {
+    const kind = this.decorOn ? 'decor' : PIECES[this.sel].k;
+    if (kind === 'roof' && this.shown !== kind) this.rot = 0;   // F134: a turn left from the stairs would hang the first roof on the wall
+    this.shown = kind;
     const pad = this.pad = !!(this.onPad && this.onPad()), num = (t) => (pad ? '' : `<b>${t}</b>`);   // L41: no keys on the panel with a controller
     const k = (a) => keyOf(this.bindings(), a), turn = k('buildRotL') + ' / ' + k('buildRotR'), put = k('attack') === 'LMB' ? 'Left click' : k('attack');   // L47: the keys you chose
     const own = ['buildRotL', 'buildRotR', 'buildTier', 'buildDemolish'].flatMap((a) => this.bindings()[a] || []), still = (code, t) => (own.includes(code) ? '' : ` · ${t}`);   // a fixed key you gave another job isn't named
