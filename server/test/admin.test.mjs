@@ -41,7 +41,7 @@ test('typed in the window: players, say, kick with a name that has spaces', asyn
 test('ban by character, for a time, disconnects them; unban lifts it', async (t) => {
   const { ctx, player, run, begin } = server(t); begin();
   const bob = player('bobacc', 'Bob the Brave');
-  assert.equal(await run('ban Bob the Brave 7d speed hack'), 'Banned the account bobacc for 7 days.');
+  assert.equal(await run('ban Bob the Brave 7d speed hack'), 'Banned the account bobacc for 7 days. To lift it: unban @bobacc');
   const a = ctx.db.accounts.byName('bobacc');
   assert.ok(Math.abs(a.bannedUntil - Date.now() - 7 * 86_400_000) < 5000);
   assert.equal(a.banReason, 'speed hack');
@@ -52,6 +52,18 @@ test('ban by character, for a time, disconnects them; unban lifts it', async (t)
   assert.match(await run('ban @bobacc'), /for good/);
   assert.match(await run('ban nobody'), /no character or account/);
   assert.equal(ctx.db.audit.recent(10).filter((x) => x.kind === 'admin').length, 3);
+});
+
+test('a time written another way is no ban for good, and what isn\'t a command says what to do (L115)', async (t) => {
+  const { ctx, player, run, begin } = server(t); begin();
+  const bob = player('bobacc', 'Bob'), left = () => Math.round((ctx.db.accounts.byName('bobacc').bannedUntil - Date.now()) / 60_000);
+  for (const [words, minutes, reason] of [['2 h rude', 120, 'rude'], ['2 hours', 120, null], ['45 min', 45, null], ['1day too loud', 1440, 'too loud'], ['30m 2 loud', 30, '2 loud']]) {
+    assert.match(await run(`ban Bob ${words}`), /^Banned the account bobacc for \d+ (minute|hour|day)s?\. To lift it: unban @bobacc$/, words);
+    assert.equal(left(), minutes, words); assert.equal(ctx.db.accounts.byName('bobacc').banReason, reason, words);
+  }
+  assert.match(bob.closed, /UTC \(2 more hours\)\. Reason: rude/);
+  await run('unban Bob'); assert.match(await run('ban Bob 2 weeks'), /How long is "2"/); assert.equal(ctx.db.accounts.byName('bobacc').bannedUntil, null);
+  assert.match(await run('password bluedragon'), /server\.ini/); assert.match(await run('stop'), /shutdown/); assert.match(await run('who'), /players/); assert.equal(ctx.down, undefined);
 });
 
 test('a name that means two people is not guessed at', async (t) => {
@@ -85,7 +97,8 @@ test('an admin name nobody has yet can only be made in the window', async (t) =>
   const { ctx, logged, run, begin } = server(t, ['Boss']); begin();
   assert.match(logged[0], /account Boss <password>/);
   await assert.rejects(routes[0].handler({ ip: '1.1.1.1' }, { account: 'boss', password: 'correct horse' }, ctx), { code: 'name_taken' });
-  assert.equal(await run('account Boss secretpass'), 'Made the account Boss.');
+  assert.equal(await run('account Boss secretpass'), 'Made the account Boss. It may use the admin commands.');
+  assert.ok(!logged.some((l) => /If it isn't yours/.test(l)), 'the host made it just now');
   assert.equal(ctx.db.accounts.byName('boss').isAdmin, true);
   ctx.db.sessions.create({ token: 't', accountId: ctx.db.accounts.byName('boss').id, expiresAt: Date.now() + 1e6 });
   assert.match(await run('account boss otherpass1'), /new password/);
