@@ -323,13 +323,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 11:50 AM Eastern.
+As of 2026-12-25, 12:22 PM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.506, server 0.0.197 |
 | CM's server | game v0.7.503, server 0.0.194, since 4:32 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
-| Newest finished build | server 0.0.196, not installed yet |
+| Newest finished build | server 0.0.197, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
