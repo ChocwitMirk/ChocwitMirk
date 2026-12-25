@@ -1,3 +1,10 @@
+## 2026-12-24 23:00 ET · Claude · Rippin' Racin': separate music and sound effects toggles
+CM: "turning off the music shouldnt turn off the sound fx but it does"
+- The ♪ button now turns only the music on/off (remembered). A new 🔊 button next to it turns sound effects on/off.
+- Anyone who had the old ♪ mute on gets music off and sound effects back on.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `cb6a00fd`
+
 ## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
 CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
 - Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
