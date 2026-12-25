@@ -73,7 +73,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     }
   };
 
-  const web = createHttp(ctx, { routes, gameDir, version });
+  const web = createHttp(ctx, { routes, gameDir, version, limits });
   const sockets = createWs(ctx, web, { handlers, check: protocol?.check ?? null, limits });
   try {
     for (const name of startOrder(pieces.keys())) {
@@ -109,7 +109,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     await stopPieces();
   })());
   ctx.shutdown = stop;
-  return { ctx, port: web.address().port, stop };
+  return { ctx, web, port: web.address().port, stop };
 }
 
 /** The program itself. home: the folder with server.ini, the data and the logs. */

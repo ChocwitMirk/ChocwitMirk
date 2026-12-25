@@ -26,6 +26,9 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server_password`, `too_many_tries` (wait and try again),
 `banned`, `name_taken`, `full`, `in_use`, `server_error`. The `message` is ready to show to the player.
 
+One address may ask the API 300 times in 10 seconds and have 400 requests answered at the same time; more get `too_many_tries` with status 429
+(`WEB_LIMITS` in `src/http.mjs`). A server that starts with a new join password ends every login, so everybody gives it once.
+
 ## WebSocket (`/ws` on the same port)
 
 - Text frames, each one JSON object `{ "t": "<type>", ... }`. Unknown types and bad fields are refused: the server drops the

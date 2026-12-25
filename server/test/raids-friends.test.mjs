@@ -61,10 +61,15 @@ function shore(ctx) {
   throw new Error('nowhere to build');
 }
 
+/** the raiders stand where they are, however long the rest takes: on a slow computer a thief was home with the loot before its turn came (L103) */
+const hold = (ctx, raiders) => { for (const r of raiders) ctx.creatures.get('island').sim.stun(r, 600); };
+const letGo = (r) => { r.stunUntil = r.atkT = 0; r.stunStars = null; };
+
 /** thieves are put beside the chest until each has stolen something. They were on their way already, so they forget where they were
  *  going; and they are put back there now and then, less and less often: on a busy computer a blow can take longer than the time between */
 async function atChest(what, at, ...thieves) {
   let placed = 0, every = 2000;
+  for (const r of thieves) letGo(r);
   await until(what, () => {
     if (Date.now() - placed > every) {
       placed = Date.now(); every *= 1.5;
@@ -102,6 +107,7 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   for (const r of live.list) if (r !== one && r !== two) C.remove(r);
   for (const p of [anna, cleo]) p.at('island', at.x + 8, at.z);
   await atChest('both stole', at, one, two);
+  hold(ctx, [one, two]);
   await until('Cleo sees both', () => cleo.raid('stole').length === 2);
   const { itemById, countName } = ctx.game['app/game/inventory.js'], thing = countName(1, itemById(one.carrying.id).name);
   // one piece of each falls: the report counts the whole house
@@ -113,7 +119,7 @@ test('friends in one house: the party there and whoever owns a piece of it get t
   await until('looted', () => cleo.said(new RegExp(`${thing} \\(stolen from Anna\\)`)));
   await until('Anna hears it', () => anna.said(new RegExp(`^Cleo got ${thing} back from a raider\\. It was stolen from you\\.$`)));
 
-  Object.assign(two, two.exit);
+  Object.assign(two, two.exit); letGo(two);
   const [mine, theirs] = await until('both reports', () => anna.raid('report')[0] && cleo.raid('report')[0] && [anna.raid('report')[0], cleo.raid('report')[0]]);
   assert.equal(mine.whose, undefined); assert.equal(theirs.whose, 'Anna'); assert.equal(theirs.live, true);
   assert.deepEqual(theirs.report, mine.report);
@@ -183,6 +189,7 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   ctx.raids.of(anna.s).pending.at = 0;
   const live = await until('goblins', () => { const L = ctx.raids.of(anna.s).live; return L?.list.length > 1 && L; });
   live.waves = 1;
+  hold(ctx, live.list);
   await until('the horn', () => cleo.raid('start').length);
   assert.equal(dora.raid('start').length, 0);
   // Dora comes home while they are here
@@ -201,6 +208,8 @@ test('friends: who comes in the middle of a raid is told, and who signs off befo
   for (const r of live.list) if (r !== one) C.remove(r);
   anna.at('island', at.x + 8, at.z);
   await atChest('it stole', at, one);
+  hold(ctx, [one]);
+  assert.ok(!one.escaped, 'and it is still here');
   // (held back until Anna has it, or the raid is over the moment its last raider dies)
   live.waves = 2; live.nextWave = Infinity;
   C.sim.hit(one, 1e6, anna.s.pos.x, anna.s.pos.z, { by: anna.s, blockArmor: false }); reward(ctx, anna.s, one, {});
