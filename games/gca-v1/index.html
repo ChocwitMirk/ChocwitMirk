@@ -46557,7 +46557,7 @@ const cityPedestrians = (() => {
     moodOf(person);   // v1.0.32
     const hb=civ&&person.headBone,hs=hb&&hb.scale.clone();if(hb)hb.scale.setScalar(1);   // v1.0.145: the crew hats are fitted on a head at full size
     let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)hb.scale.copy(hs);   // v1.0.63
-    if(gang)model.traverse(o=>{if(o.name==='gca-town-hair'||o.name==='gca-hair-anchor')o.visible=false;});   // the crew hats sit close to the head
+    if(gang)model.traverse(o=>{if(o.name==='gca-town-hair'||o.name==='gca-hair-anchor'||o.name==='gca-hair')o.visible=false;});   // the crew hats sit close to the head
     else if(HOL.townHats())gcaFace.hat(model,HOL.townHat());
     if(!civ)gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
@@ -51690,7 +51690,7 @@ const gcaTown=(()=>{
     const p=gcaPolice.figure(x,y,z,yaw,!o.keep);if(!p)return null;   // v1.0.145: dressed like the people in town
     try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;
       if(o.scale){p.root.scale.setScalar(o.scale);p.height*=o.scale;}
-      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){let own=!!q.userData.gcaHand||q.parent.name==='gca-face';for(let a=q.parent;p.civ&&a&&!own&&a!==p.root;a=a.parent)own=a.name==='gca-hair-anchor';if(!own)q.visible=false;return;}   // v1.0.144: the hat and badge go, the new face and hands stay
+      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){let own=!!q.userData.gcaHand||q.parent.name==='gca-face';for(let a=q.parent;p.civ&&a&&!own&&a!==p.root;a=a.parent)own=a.name==='gca-hair-anchor'||a.name==='gca-hair';if(!own)q.visible=false;return;}   // v1.0.144: the hat and badge go, the new face and hands stay
         const c=q.userData.clothes;if(!c)return;
         for(const m of [].concat(q.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set(o.shoes||'#222');else if(/pant/.test(c)){m.color.set(o.pants||'#333');}else{m.color.set(o.shirt||'#fff');m.map=null;}
           if(o.shine&&!/shoe/.test(c)){m.metalness=.55;m.roughness=.25;m.emissive=new THREE.Color(o.shine);m.emissiveIntensity=.25;}m.needsUpdate=true;}});
