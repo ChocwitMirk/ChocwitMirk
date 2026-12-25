@@ -24547,6 +24547,50 @@ function loadCreatureModel(file) {
   return cache[file];
 }
 
+// F116: a quiet way to stand, for a model whose own clips have none (the bear's came from a dog: it stretched a paw out, then curled up).
+// It is made from the pose the model was built in: the legs are set on the ground with their joints bent to fit, it breathes, and looks
+// around now and then. Lengths are in body heights, turns in degrees. sit: how far the body comes down. legs: [shoulder or hip, elbow or
+// knee, wrist or heel, moved forward, moved down]. breathe / look: the bones that do it and how far they turn.
+const STAND = {
+  bear: { secs: 9, breaths: 3, sit: 0.075, legs: [['clavicleL', 'frontLwrL', 'frontHorselinkL', -0.075, 0.071], ['clavicleR', 'frontLwrR', 'frontHorselinkR', -0.135, 0.068], ['rearUprL', 'rearLwrL', 'rearHorselinkL', 0.03, 0.062], ['rearUprR', 'rearLwrR', 'rearHorselinkR', -0.02, 0.06]],
+    breathe: { spine_03: 1.3, neck_01: -2.2, head: 0.8 }, look: { neck_01: 7, neck1: 8, head: 9 }, hold: { jaw_01: -16, neck_01: 3 } },
+};
+const stands = {};
+/** the standing clip of a model that is already scaled to height h under root; one for all animals of that model */
+function standClip(file, root, h) {
+  if (stands[file]) return stands[file];
+  const S = STAND[file], B = {}, all = []; let sk = null;
+  root.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; if (o.isBone) { B[o.name] = o; all.push({ b: o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }); } });
+  if (!sk || S.legs.some((l) => !B[l[0]] || !B[l[1]] || !B[l[2]])) return null;
+  const v = () => new THREE.Vector3(), at = (b) => b.getWorldPosition(v()), Q = () => new THREE.Quaternion(), X = v().set(1, 0, 0), Y = v().set(0, 1, 0);
+  const turn = (b, q) => { const p = b.parent.getWorldQuaternion(Q()); b.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); b.updateMatrixWorld(true); };   // q: a turn as seen from outside
+  const aim = (b, from, to) => turn(b, Q().setFromUnitVectors(from.normalize(), to.normalize()));
+  root.updateMatrixWorld(true); sk.skeleton.pose(); root.updateMatrixWorld(true);
+  const base = all.map(({ b }) => [b, b.position.clone(), b.quaternion.clone()]), top = all[0].b;
+  const feet = S.legs.map(([, , c, fwd, down]) => ({ to: at(B[c]).add(v().set(0, -down * h, fwd * h)), q: B[c].getWorldQuaternion(Q()) }));
+  const N = 36, times = [], pos = [], rot = base.map(() => []), D = Math.PI / 180, bump = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, air = Math.sin(t * S.breaths * Math.PI * 2), look = bump(t, 0.3, 0.38) - 2 * bump(t, 0.52, 0.64) + bump(t, 0.8, 0.9);   // to one side, across to the other, and back
+    for (const [b, p, q] of base) { b.position.copy(p); b.quaternion.copy(q); }
+    root.updateMatrixWorld(true);
+    top.position.copy(top.parent.worldToLocal(at(top).add(v().set(0, (-S.sit + 0.004 * air) * h, 0)))); top.updateMatrixWorld(true);
+    for (const [L, k, ax] of [[S.hold, 1, X], [S.breathe, air, X], [S.look, look, Y]]) for (const n in L) if (B[n]) turn(B[n], Q().setFromAxisAngle(ax, L[n] * k * D));
+    S.legs.forEach(([a, b, c], n) => {
+      const A = B[a], E = B[b], C = B[c], pa = at(A), pe = at(E), to = feet[n].to, l1 = pa.distanceTo(pe), l2 = pe.distanceTo(at(C)), d = Math.min(pa.distanceTo(to), (l1 + l2) * 0.999);
+      const line = to.clone().sub(pa).normalize(), side = pe.clone().sub(pa).addScaledVector(line, -pe.clone().sub(pa).dot(line)).normalize(), c1 = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d);
+      const knee = pa.clone().addScaledVector(line, l1 * c1).addScaledVector(side, l1 * Math.sqrt(Math.max(0, 1 - c1 * c1)));   // the joint keeps bending the way it did
+      aim(A, pe.sub(pa), knee.clone().sub(pa)); aim(E, at(C).sub(at(E)), to.clone().sub(at(E)));
+      C.quaternion.copy(E.getWorldQuaternion(Q()).invert().multiply(feet[n].q)); C.updateMatrixWorld(true);                       // the paw stays flat
+    });
+    times.push(t * S.secs); pos.push(...top.position.toArray()); base.forEach(([b], j) => rot[j].push(...b.quaternion.toArray()));
+  }
+  const tracks = base.map(([b], j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, rot[j]));
+  for (const [b, p] of base) tracks.push(b === top ? new THREE.VectorKeyframeTrack(b.name + '.position', times, pos) : new THREE.VectorKeyframeTrack(b.name + '.position', [0], p.toArray()));
+  for (const o of all) { o.b.position.copy(o.p); o.b.quaternion.copy(o.q); o.b.scale.copy(o.s); }
+  root.updateMatrixWorld(true);
+  return (stands[file] = new THREE.AnimationClip('stand', S.secs, tracks).optimize());
+}
+
 // measure the posed model: world-space box of every skinned mesh
 function measure(obj) {
   obj.updateMatrixWorld(true);
@@ -24651,6 +24695,8 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
+  const stand = STAND[T.file] && standClip(T.file, root, height);   // F116: made after measuring, so the size stays what it was
+  if (stand) actions.idle = mixer.clipAction(stand);
   // v0.7.297: the game's gear in its hands (the hero's sockets: same rig)
   let gearObjs = null;   // v0.7.316: the gear in its hands (the archer turns its crossbow level to aim)
   if (T.gear) {
