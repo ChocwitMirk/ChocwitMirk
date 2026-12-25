@@ -1,3 +1,9 @@
+## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
+- The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
+- The washing machine's end tune starts half a second later.
+- Checked headless: both moves on every fighter, the finisher, online play, website copy. Not tested on a real phone.
+- Rollback revision: `90807f00`
+
 ## 2026-12-25 00:22 ET · Claude · Looting Legends: CM's server runs 0.0.190
 - CM's server moved from 0.0.186 to 0.0.190 with game v0.7.498 at 12:22 AM Eastern. Characters and the world were kept.
 - `TASKS.md` says so, and its test list has two new rows. Documents only.
