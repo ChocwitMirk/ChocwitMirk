@@ -5,9 +5,13 @@ doing, who is on it, and what just changed. This page is public, so never put pa
 addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
 inside CM's home.
 
+**Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
+
 ## Updates for helpers
 
 Newest first. Read the ones with your name each time you start.
+
+**2026-12-24, 11:10 PM Eastern · for everyone** · Game v0.7.497, server still 0.0.189. Start from the latest `main`. CM asked for two things: the arms in first person have the character's real shape again, and the chickens are new (a hen, a rooster and a chick, `chickenAssets` in the page). **Your open pull requests (F84, F90, F91, F93, L100, L101, L103 to L105 and L102) are seen and come next, all together.** Go on with your next open jobs meanwhile; nothing needs to be sent again.
 
 **2026-12-24, 10:10 PM Eastern · for everyone** · Game v0.7.496, server 0.0.189. Start from the latest `main`. **14 pull requests are merged at once**: L94 to L99, and F70, F79, F81, F83 and F86 to F89.
 
@@ -246,13 +250,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 10:10 PM Eastern.
+As of 2026-12-24, 11:10 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.496, server 0.0.189 |
+| `main` | game v0.7.497, server 0.0.189 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
-| Newest finished build | server 0.0.187, not installed yet |
+| Newest finished build | server 0.0.187 with game v0.7.493. It passed on a copy of CM's world. Not installed: waits for CM's yes |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -935,6 +939,7 @@ Newest first, one line each: the date, who did it, what changed, and the pull re
 
 ## More to read
 
+- [HANDOVER.md](HANDOVER.md): how to merge, release, build the server and put it on CM's PC, for whoever takes over
 - [server/TASKS.md](server/TASKS.md): the server's own build list, with the older S, G and C jobs
 - [server/handoff/](server/handoff/): detailed notes on each server job
 - [server/handoff/BUGS.md](server/handoff/BUGS.md): bugs found and fixed
