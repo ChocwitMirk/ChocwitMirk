@@ -4,7 +4,7 @@
    body.neck: raises the head.   body.shy: the head and limbs can be pulled in (the turtle).
    fly: a second jump, and holding Up glides.   hop, scuttle: ways of walking (GAIT in moves2.js).                          */
 ROSTER.push(
-{ id: 'monkey', snout: .3, name: 'Ragz', kind: 'Stuffed sock monkey', title: 'Escape artist of the sock drawer', voice: ['ook', 420], stance: 'ape', power: 64, hp: 96, spd: 1.14, jump: 1.2,
+{ id: 'monkey', snout: .3, name: 'Ragz', kind: 'Stuffed sock monkey', title: 'Escape artist of the sock drawer', voice: ['ook', 420], stance: 'ape', power: 64, hp: 102, spd: 1.14, jump: 1.2,
   body: { torso: .62, tw: .27, td: .25, leg: .56, head: .36, arm: .7, ar: .088, lr: .108, hand: .125, foot: .165, sh: .27, hip: .15, fur: .026 },
   col: { main: 0x8c7566, belly: 0x9a8474, paw: 0xf4ead8, pad: 0xc8202c, sock: 0xf4ead8, red: 0xc8202c },
   paint(v, part, c) { // ragg-wool knit with cream cuffs
@@ -19,7 +19,7 @@ ROSTER.push(
     let par = 'hips', p = [0, .1, -S.td * .8]; for (let i = 0; i < 4; i++) { const n = 'tail' + i, d = V3(0, -.3 + i * .55, -1 + i * .2).normalize(); b.bone(n, par, p, { dir: d, len: .22, k: .11, d: .87 }); b.add('fur', G3.limb(.22, .045, .042), n, { r: [Math.acos(-d.y) / D2R, 0, 0], c: i === 3 ? col.sock : i === 2 ? col.red : knit, f: F }); p = [0, d.y * .21, d.z * .21]; par = n; }
     if (!H.plain) { shirt(H, A, { y0: .16, y1: .93, d: .02, open: t => 26 + t * 14 }); buttons(H, 0xf2c84a, 2, .15, .6, .2); bow(H, 0xc8202c, .5); } belt(H, AD, 0xf2c84a);
   },
-  combos: [['Monkey see', '1:jab:H:3 1:jab:H:3 2:swipe:M:5:st'], ['Monkey do', 'f3:cartwheel:M:5 4:dropkick:H:7:kd'], ['Odd sock', 'b1:backfist:H:4 2:uppercut:M:7:pop'], ['Barrel roll', '3:sidekick:M:4 3:cartwheel:M:5 4:axekick:O:7:kd']],
+  combos: [['Monkey see', '1:jab:H:3 1:jab:H:3 2:swipe:M:7:st'], ['Monkey do', 'f3:cartwheel:M:6 4:dropkick:H:8:kd'], ['Odd sock', 'b1:backfist:H:5 2:uppercut:M:8:pop'], ['Barrel roll', '3:sidekick:M:4 3:cartwheel:M:6 4:axekick:O:8:kd']],
   sp: [{ n: 'Banana boomerang', t: 'proj', k: 'banana', v: .15, d: 7, back: 1 }, { n: 'Vine swing', t: 'leapgrab', d: 13, rope: 1 }, { n: 'Barrel of laughs', t: 'shellspin', p: 'ball', d: 10 }],
   vars: [{ n: 'Acrobat', d: 'Jumps 15% higher, moves 8% faster', c: 0xc8202c, perk: { jump: 1.15, spd: 1.08 }, sp: { n: 'Flying trapeze', t: 'swoop', d: 11, a: 'dropkick', say: 'Ta-da!' } },
     { n: 'Wrestler', d: 'Hits 10% harder up close', c: 0x2a5aa8, perk: { dmg: 1.1 }, sp: { n: 'Sock suplex', t: 'grab', d: 15 } },
@@ -27,7 +27,7 @@ ROSTER.push(
   xray: ['Monkey wrench', [['swipe', 'head'], ['cartwheel', 'chest'], ['dropkick', 'head']]], fin: ['Put a sock in it', 'sock'],
   taunt: ['Catch me! No? Then catch this!', 'I was a pair once. We do not talk about it.'], end: 'Ragz finally found his missing sock. It had been winning tournaments without him.' },
 
-{ id: 'octopus', snout: .1, name: 'Captain Squish', kind: 'Stuffed octopus', title: 'Dread pirate of the bath mat', voice: ['gurgle', 190], stance: 'tent', power: 74, hp: 104, spd: .92, jump: .94, arms4: true, tent: true,
+{ id: 'octopus', snout: .1, name: 'Captain Squish', kind: 'Stuffed octopus', title: 'Dread pirate of the bath mat', voice: ['gurgle', 190], stance: 'tent', power: 74, hp: 107, spd: .92, jump: .94, arms4: true, tent: true,
   body: { torso: .52, tw: .3, td: .28, leg: .5, head: .47, arm: .72, ar: .1, lr: .125, hand: .1, foot: .17, sh: .25, hip: .16, fur: .028 },
   col: { main: 0xc9506e, belly: 0xf6b8b4, paw: 0xc9506e, spot: 0xa83656 }, headShape: [1, 1.08, 1],
   paint(v, part, c) { return part === 'body' && v.z > .04 && Math.abs(v.x) < .17 ? c.belly : c.main; },
@@ -125,7 +125,7 @@ ROSTER.push(
   xray: ['Cracked', [['shellbash', 'chest'], ['headbutt', 'head'], ['shellbash', 'head']]], fin: ['Ricochet', 'ricochet'],
   taunt: ['Take your time. I am going to.', 'I have a roof over my head. You have me.'], end: 'Shellshock accepted the trophy three weeks later. He had set off right away.' },
 
-{ id: 'spider', snout: .15, name: 'Webster', kind: 'Stuffed spider', title: 'Definition of trouble', voice: ['chitter', 760], stance: 'spider', power: 64, hp: 95, spd: 1.06, jump: 1.1, arms4: true, crawl: 1,
+{ id: 'spider', snout: .15, name: 'Webster', kind: 'Stuffed spider', title: 'Definition of trouble', voice: ['chitter', 760], stance: 'spider', power: 64, hp: 99, spd: 1.06, jump: 1.1, arms4: true, crawl: 1,
   body: { torso: .54, tw: .24, td: .22, leg: .64, head: .37, arm: .72, ar: .06, lr: .075, hand: .095, foot: .12, sh: .23, hip: .15, fur: .05 },
   col: { main: 0x3d3a5c, belly: 0x5a5580, paw: 0xe8a33a, stripe: 0xe8a33a, pad: 0x2a2842 }, headShape: [1.04, .92, .96],
   paint(v, part, c) { return part === 'body' ? c.main : Math.sin(v.y * 27 + 1) > .45 ? c.stripe : c.main; },
@@ -150,7 +150,7 @@ ROSTER.push(
   xray: ['Spelling it out', [['spiderjab', 'chest'], ['quad', 'chest'], ['spinkick', 'head']]], fin: ['Wrap it up', 'cocoon'],
   taunt: ['Ouch. Noun. What you will say shortly.', 'I have read about toys like you. Short book.'], end: 'Webster added a new word to the dictionary: undefeated. See also: Webster.' },
 
-{ id: 'crab', snout: .15, name: 'Pinchy', kind: 'Stuffed crab', title: 'Off-duty lifeguard', voice: ['clack', 1100], stance: 'crab', power: 78, hp: 107, spd: 1, jump: .92, noHands: true, scuttle: 1,
+{ id: 'crab', snout: .15, name: 'Pinchy', kind: 'Stuffed crab', title: 'Off-duty lifeguard', voice: ['clack', 1100], stance: 'crab', power: 78, hp: 110, spd: 1, jump: .92, noHands: true, scuttle: 1,
   body: { torso: .54, tw: .46, td: .32, leg: .4, head: .33, arm: .58, ar: .09, lr: .09, hand: .2, foot: .13, sh: .42, hip: .24, fur: .024 },
   col: { main: 0xe0452c, belly: 0xffc89a, limb: 0xd03a24, paw: 0xc03220, pad: 0xffb080 }, headShape: [1.16, .8, .92],
   paint(v, part, c) { return part === 'body' ? (v.z > .03 && Math.abs(v.x) < .33 && v.y < .42 ? (Math.sin(v.y * 44) > .9 ? 0xe89a6a : c.belly) : c.main) : c.limb; },
@@ -172,7 +172,7 @@ ROSTER.push(
   xray: ['In a pinch', [['pinch', 'chest'], ['clawclap', 'chest'], ['clawclap', 'head']]], fin: ['Snip and tidy', 'crab'],
   taunt: ['No running. No diving. No mercy.', 'I only move sideways. Out of my way.'], end: 'Pinchy closed the beach, declared himself king of it, then blew the whistle at the sea.' },
 
-{ id: 'skunk', snout: .55, name: 'Stinkbomb', kind: 'Stuffed skunk', title: 'Mad perfumer', voice: ['snicker', 620], stance: 'skunk', power: 62, hp: 94, spd: 1.12, jump: 1.06,
+{ id: 'skunk', snout: .55, name: 'Stinkbomb', kind: 'Stuffed skunk', title: 'Mad perfumer', voice: ['snicker', 620], stance: 'skunk', power: 62, hp: 100, spd: 1.12, jump: 1.06,
   body: { torso: .62, tw: .29, td: .26, leg: .54, head: .36, arm: .56, ar: .095, lr: .12, hand: .13, foot: .165, sh: .28, fur: .06 },
   col: { main: 0x34303c, belly: 0x4a4554, paw: 0x2a2732, white: 0xf8f4ee, pad: 0xc89aa8, claw: 0xe8e0d4 }, headShape: [1, .9, .94],
   paint(v, part, c) { return part === 'body' && v.z < -.05 && Math.abs(v.x) < .1 ? c.white : c.main; },
@@ -192,7 +192,7 @@ ROSTER.push(
   xray: ['Common scents', [['mulekick', 'chest'], ['backfist', 'head'], ['tailwhip', 'head']]], fin: ['Gone with the wind', 'gas'],
   taunt: ['Breathe in. I dare you.', 'It is called musk. Look it up.'], end: 'Stinkbomb bottled the smell of victory. It has been banned in nine bedrooms.' },
 
-{ id: 'owl', snout: .3, name: 'Hoots', kind: 'Stuffed owl', title: 'Ace of the midnight squadron', voice: ['hoot', 300], stance: 'owl', power: 66, hp: 98, spd: 1.02, jump: 1.16, fly: 1,
+{ id: 'owl', snout: .3, name: 'Hoots', kind: 'Stuffed owl', title: 'Ace of the midnight squadron', voice: ['hoot', 300], stance: 'owl', power: 66, hp: 106, spd: 1.02, jump: 1.16, fly: 1,
   body: { torso: .68, tw: .34, td: .32, leg: .36, head: .4, arm: .62, ar: .095, lr: .07, foot: .14, sh: .32, hip: .14, fur: .055 },
   col: { main: 0x8a5e3c, belly: 0xf0dcb8, limb: 0x7a5030, paw: 0x5e3c24, disc: 0xf4e6cc }, wing: 'feather', bareLegs: 0xe8a83a, headShape: [1.1, .92, .94],
   paint(v, part, c) { return part === 'body' && v.z > .02 && Math.abs(v.x) < .25 ? (Math.sin(v.y * 40) > .2 && Math.sin(v.x * 34 + (Math.floor(v.y * 40 / 6.283) % 2) * 3.14) > .45 ? 0xb07a4c : c.belly) : c.main; },
@@ -215,7 +215,7 @@ ROSTER.push(
   xray: ['Whooo is next', [['wingslap', 'head'], ['talon', 'chest'], ['headbutt', 'head']]], fin: ['Return to sender', 'airlift'],
   taunt: ['You will not hear me coming.', 'Who? You. That is who.'], end: 'Hoots flew one lap of honour, fell asleep on the curtain rail, and is still up there.' },
 
-{ id: 'lint', snout: .1, name: 'Lint', kind: 'Dust bunny', title: 'He lives under there', voice: ['poof', 900], stance: 'dust', power: 52, hp: 88, spd: 1.24, jump: 1.22, secret: true,
+{ id: 'lint', snout: .1, name: 'Lint', kind: 'Dust bunny', title: 'He lives under there', voice: ['poof', 900], stance: 'dust', power: 52, hp: 96, spd: 1.24, jump: 1.22, secret: true,
   body: { torso: .5, tw: .3, td: .29, leg: .3, head: .4, arm: .4, ar: .075, lr: .1, hand: .11, foot: .135, sh: .24, hip: .14, fur: .12, scale: .84 },
   col: { main: 0xa8a2ac, belly: 0xc4bec6, paw: 0xb8b2bc, pad: 0x8a848e }, headShape: [1.06, .96, 1],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;

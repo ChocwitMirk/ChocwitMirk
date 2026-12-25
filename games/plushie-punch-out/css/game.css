@@ -120,3 +120,4 @@ kbd.xX{background:#1f6fd0;color:#fff}kbd.xY{background:#f2b51d;color:#241500}kbd
 td kbd{padding:4px 8px;display:inline-block}
 body:not(:has(#ui.select,#ui.title,#ui.paused,#ui.result)) #padtip{left:auto;right:calc(14px + var(--r))}
 #padtoast{position:fixed;z-index:8;left:50%;top:calc(118px + var(--t));transform:translateX(-50%);padding:9px 18px;border-radius:12px;background:var(--cream);color:#4a0b17;font-weight:700;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
+#ui .grid .secret{opacity:1}#ui .grid .secret img{filter:brightness(0) opacity(.7)}#ui .grid .secret em{color:var(--mint)}
