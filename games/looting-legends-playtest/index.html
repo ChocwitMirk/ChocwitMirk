@@ -10005,6 +10005,57 @@ async function gunzipMaybe(buf) {
 return { get gunzipMaybe() { return gunzipMaybe; } };
 })();
 
+// ===== app/sim/small-models.js
+__M["app/sim/small-models.js"] = (() => {
+// L112: runes.glb and items.glb are published small: a point's place is a whole number of tiny steps (0.1 mm or less) instead of three
+// long fractions, and each number is written as the difference to the one before it, which zips to less than half. bigModels() writes
+// the usual .glb file again, so everything after it sees what it always saw. A usual .glb goes through as it is.
+// server/tools/small-models.mjs makes the small files, and turns one back.
+const PARTS = { SCALAR: 1, VEC2: 2, VEC3: 3 };
+const NORMAL = 1022, UV = 16384;      // steps of a direction's two numbers, steps across a picture
+
+/** a direction from its two numbers: the ball laid out flat as a square */
+function direction(a, b, out, at) {
+  let x = a / NORMAL * 2 - 1, y = b / NORMAL * 2 - 1; const z = 1 - Math.abs(x) - Math.abs(y);
+  if (z < 0) { const w = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(x)) * (y < 0 ? -1 : 1); x = w; }
+  const l = Math.hypot(x, y, z); out[at] = x / l; out[at + 1] = y / l; out[at + 2] = z / l;
+}
+
+function bigModels(buf) {
+  const head = new DataView(buf); if (buf.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) return buf;
+  const long = head.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, long)));
+  const small = J.asset.extras && J.asset.extras.small; if (!small) return buf;
+  if (small.v !== 1) throw new Error('small models of a newer kind: ' + small.v);
+  delete J.asset.extras;
+  const body = new Uint8Array(buf, 28 + long), read = {};
+  // one row of low bytes and one of high bytes for each kind of number
+  for (const [kind, at, n] of small.rows) { let i = 0; read[kind] = () => { const x = body[at + i] | body[at + n + i] << 8; i++; return x & 1 ? -(x + 1) / 2 : x / 2; }; }
+  const parts = J.bufferViews.map((v) => body.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));      // the pictures
+  for (const a of J.accessors) {
+    const { kind, from, step } = a.extras, n = a.count, w = PARTS[a.type], out = a.componentType === 5126 ? new Float32Array(n * w) : a.componentType === 5125 ? new Uint32Array(n) : new Uint16Array(n), next = read[kind];
+    if (kind === 'corner') { let top = 0; for (let i = 0; i < n; i++) { const v = top - next(); out[i] = v; if (v === top) top++; } }
+    else {
+      const N = kind === 'normal' ? 2 : w, now = [0, 0, 0];
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < N; k++) now[k] += next();
+        if (kind === 'normal') direction(now[0], now[1], out, i * 3);
+        else for (let k = 0; k < N; k++) out[i * w + k] = kind === 'uv' ? now[k] / UV : from[k] + now[k] * step;
+      }
+    }
+    delete a.extras; a.bufferView = parts.push(new Uint8Array(out.buffer)) - 1;
+  }
+  let size = 0; J.bufferViews = parts.map((p) => { const v = { buffer: 0, byteOffset: size, byteLength: p.length }; size += p.length + 3 & ~3; return v; });
+  J.buffers = [{ byteLength: size }];
+  const text = new TextEncoder().encode(JSON.stringify(J)), textLong = text.length + 3 & ~3, all = new Uint8Array(28 + textLong + size), D = new DataView(all.buffer);
+  [0x46546c67, 2, all.length, textLong, 0x4e4f534a].forEach((x, i) => D.setUint32(i * 4, x, true)); all.fill(32, 20, 20 + textLong); all.set(text, 20);
+  D.setUint32(20 + textLong, size, true); D.setUint32(24 + textLong, 0x4e4942, true);
+  parts.forEach((p, i) => all.set(p, 28 + textLong + J.bufferViews[i].byteOffset));
+  return all.buffer;
+}
+
+return { get bigModels() { return bigModels; }, NORMAL, UV };
+})();
+
 // ===== app/sim/island.js
 __M["app/sim/island.js"] = (() => {
 // Home Island: the player's starting place, shaped like the user's drawing.
@@ -29576,7 +29627,7 @@ __M["app/view/item-art.js"] = (() => {
 // Runes: each has its own tile from assets/runes.glb (RUNE_REF.tile in data/runes.js). Without that
 // file they fall back to the stone models recoloured per rune (RUNE_LOOK): grey stone tinted, symbol glowing.
 // Icons for the inventory, HUD and hotkey wheel are drawn from the same models.
-const { gunzipMaybe } = __M["app/sim/gz.js"];
+const { gunzipMaybe } = __M["app/sim/gz.js"], { bigModels } = __M["app/sim/small-models.js"];
 
 const { isBasicSharedItem } = __M["app/data/shared-item-ids.js"];
 
@@ -29595,7 +29646,7 @@ async function fetchBytes(url) {
     try {
       const r = await fetch(u);
       if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; }
-      const buf = await gunzipMaybe(await r.arrayBuffer());
+      const buf = bigModels(await gunzipMaybe(await r.arrayBuffer()));
       if (buf.byteLength >= 12 && new Uint32Array(buf, 0, 1)[0] === 0x46546c67) return buf;
       err = new Error(u + ': not a GLB');
     } catch (e) { err = e; }
