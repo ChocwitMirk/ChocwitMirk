@@ -13570,7 +13570,7 @@ class Rider {
     const dead = view.isDead ? view.isDead() : !!view.preview && view.preview.name === 'Dead';   // (F128: another player only has the pose)
     if (!this.marked && this.on) { this.on = false; this.start = 'off'; }
     this.marked = false;
-    if (dead && this.last && this.w > 0.5 && !this.fall) this.fall = { t: 0, at: this.last.clone(), side: this.side || 1, out: FALL_OUT + (this.fit ? Math.max(...this.fit.wide) : 0.3), was: new Map(BONES.map((n) => [n, B(n) && this.held.get(n)])) };
+    if (dead && this.last && this.w > 0.5 && !this.fall) this.fall = { t: 0, at: this.last.clone(), side: 1 /* the same on every screen */, out: FALL_OUT + (this.fit ? Math.max(...this.fit.wide) : 0.3), was: new Map(BONES.map((n) => [n, B(n) && this.held.get(n)])) };
     if (dead && this.fall) { this.on = false; this.start = null; this.w = 0; this.drop(view, dt); return true; }
     this.fall = null;
     if (dead || !this.fit) { this.last = null; this.w = 0; return !!this.on; }

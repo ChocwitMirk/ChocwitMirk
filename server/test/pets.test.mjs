@@ -65,7 +65,7 @@ test('F128: whoever dies in the saddle falls beside the animal, on their own scr
     for (const n of ['thigh.L', 'thigh.R']) { bones[n] = new THREE.Object3D(); bones[n].position.y = 0.8; body.add(bones[n]); }
     const view = { loaded: true, root, body, rig: { bone: (n) => bones[n] }, ...more };
     rideOn(view, { root: null }, 0, 'sit');                        // (no animal to sit on here: only the rider that remembers it)
-    Object.assign(view.ride, { last: V(10, 1.6, 10), w: 1, side: 1, fit: { wide: [0.1, wide] } });
+    Object.assign(view.ride, { last: V(10, 1.6, 10), w: 1, side: more.preview ? -1 : 1 /* a friend may have seen you get on from the other side */, fit: { wide: [0.1, wide] } });
     for (let i = 0; i < 60; i++) view.ride.pose(view, 1 / 60);
     return body.position;
   };
