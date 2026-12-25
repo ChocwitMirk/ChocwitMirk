@@ -38,7 +38,7 @@ Object.assign(OUTFITS, {
     { n: 'Snowy squadron', how: 'tower', col: { main: 0xf4f6fa, belly: 0xffffff, limb: 0xe4e9f2, paw: 0xc8d0e0, disc: 0xffffff }, dress(H) { shirt(H, 0x5a3a28, { y0: -.06, d: .03, open: t => t * 26 }); pelt(H, 0xf0e4cc); strap(H, 0x2a1a12); belt(H, 0x2a1a12, 0xd8a83a, 1); scarf(H, H.A); hat(H, 'cap', 0x34466a, H.A, { p: [0, .66, -.04], k: 1.02 }); boots(H, 0x2a1a12); } },
     MASTER('Golden hour')],
   lint: [
-    { n: 'Sunday best', how: 'wins', dress(H) { shirt(H, H.A, { y0: .1, y1: .92, d: .03, open: t => 26 + t * 10 }); bow(H, 0xc8202c, .56); hat(H, 'top', 0x2a2434, H.A, { p: [0, .98, .02], k: .44, r: [-6, 0, 14] }); } },
+    { n: 'Sunday best', how: 'wins', dress(H) { shirt(H, H.A, { y0: .1, y1: .92, d: .03, open: t => 26 + t * 10 }); bow(H, 0xc8202c, .56); hat(H, 'top', 0x2a2434, H.A, { p: [0, 1.12, .62], k: .5, r: [14, 0, 10] }); } },
     { n: 'Static storm', how: 'tower', tone: h => ramp(lumOf(h), 0x14306a, 0x5aa8f0, 0xf0fbff), dress(H) { const { b, S } = H; for (let i = 0; i < 8; i++) { const a = i * .785; for (let k = 0; k < 3; k++) b.add('shine', G3.cone(6, 1), 'chest', { p: [Math.sin(a) * (S.tw + .16 + k * .05), S.torso * .2 + (k % 2 ? .07 : -.02) + k * .04, Math.cos(a) * (S.td + .16 + k * .05)], r: [k % 2 ? 130 : 50, a / D2R, 0], s: [.022, .13, .022], c: k % 2 ? 0xfff6a0 : H.A }); } shades(H, 0xfff6a0, { yaw: 25, pitch: 2, r: .3, k: 1.16, frame: 0x2a4a9a }); } },
     MASTER('Gold dust')]
 });

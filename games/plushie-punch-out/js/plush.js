@@ -36,7 +36,7 @@ function plushUniforms() {
     uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(.5, .5, .6) }, uGust: { value: V3() }
   };
 }
-function plushMaterial(kind, U) { // kind: skin | shell | felt | shine
+function plushMaterial(kind, U) { // kind: skin | shell | felt | shine | wisp (loose strands of fluff)
   const m = kind === 'shine' ? new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x999999 })
     : new THREE.MeshLambertMaterial({ vertexColors: true, side: kind === 'felt' ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = s => {
@@ -45,7 +45,7 @@ function plushMaterial(kind, U) { // kind: skin | shell | felt | shine
     s.vertexShader = `attribute float aFur;varying vec3 vB;varying vec3 vBN;uniform vec3 uGust;uniform vec4 uWounds[${WOUNDS}];
       ${shell ? 'attribute float aShell;varying float vShell;' : ''}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vB=position;vBN=normal;
-      ${shell ? `vShell=aShell;float L=aFur*aShell;for(int i=0;i<${WOUNDS};i++)L+=.075*aShell*(1.-smoothstep(uWounds[i].w*.35,uWounds[i].w+.0001,distance(position,uWounds[i].xyz)));transformed+=normal*L+(vec3(0.,-.45,0.)+uGust)*L*aShell;` : ''}`);
+      ${shell ? `vShell=aShell;float L=aFur*aShell;for(int i=0;i<${WOUNDS};i++)L+=.075*aShell*(1.-smoothstep(uWounds[i].w*.35,uWounds[i].w+.0001,distance(position,uWounds[i].xyz)));transformed+=normal*L+(vec3(0.,-.45,0.)+uGust)*L*aShell;` : kind === 'wisp' ? 'transformed+=uGust*aFur*.22;' : ''}`);
     s.fragmentShader = `varying vec3 vB;varying vec3 vBN;uniform sampler2D uNoise;uniform vec4 uWounds[${WOUNDS}];
       uniform float uXray,uIce,uBurn,uCut;uniform vec3 uFlash,uRim,uCutCol;
       ${shell ? 'varying float vShell;' : ''}\n` + s.fragmentShader
@@ -100,7 +100,7 @@ const G3 = {
 const _c = new THREE.Color();
 
 class PlushBuilder {
-  constructor() { this.bones = {}; this.order = []; this.springs = []; this.L = { fur: [], felt: [], shine: [] }; }
+  constructor() { this.bones = {}; this.order = []; this.springs = []; this.L = { fur: [], felt: [], shine: [], wisp: [] }; }
   bone(name, parent, p, spring) {
     const b = new THREE.Bone(); b.name = name; const w = V3(...p); b.position.copy(w);
     if (parent) { this.bones[parent].add(b); w.add(this.bones[parent].bind); }
@@ -262,6 +262,7 @@ function assemblePlush(b, geo, S, shells) {
   meshes.skin = mk(geo.fur, plushMaterial('skin', U), true);
   if (geo.felt) meshes.felt = mk(geo.felt, plushMaterial('felt', U), true);
   if (geo.shine) meshes.shine = mk(geo.shine, plushMaterial('shine', U), false);
+  if (geo.wisp) meshes.wisp = mk(geo.wisp, plushMaterial('wisp', U), true);
   if (shells > 0) {
     const g = new THREE.InstancedBufferGeometry(); for (const k in geo.fur.attributes) g.setAttribute(k, geo.fur.attributes[k]); g.setIndex(geo.fur.index);
     g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, i) => (i + 1) / shells), 1)); g.instanceCount = shells;
@@ -269,7 +270,7 @@ function assemblePlush(b, geo, S, shells) {
   }
   return {
     group, U, S, bones: b.bones, springs: b.springs.map(s => ({ ...s, pos: null, vel: V3() })), meshes, skeleton: sk, extra: b.extra || [],
-    xray(on) { U.uXray.value = on ? 1 : 0; for (const k of ['skin', 'felt', 'shine']) if (meshes[k]) { meshes[k].material.transparent = !!on; meshes[k].material.depthWrite = !on; } if (on && !this.guts) this.guts = stuffInside(b.bones, S); if (this.guts) this.guts.show(on); if (meshes.shell) meshes.shell.visible = !on; },
+    xray(on) { U.uXray.value = on ? 1 : 0; for (const k of ['skin', 'felt', 'shine', 'wisp']) if (meshes[k]) { meshes[k].material.transparent = !!on; meshes[k].material.depthWrite = !on; } if (on && !this.guts) this.guts = stuffInside(b.bones, S); if (this.guts) this.guts.show(on); if (meshes.shell) meshes.shell.visible = !on; },
     dispose() { for (const k in meshes) { meshes[k].geometry.dispose(); meshes[k].material.dispose(); } sk.dispose(); group.removeFromParent(); }
   };
 }

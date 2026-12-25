@@ -3,6 +3,17 @@
    tent: arms and legs are tentacles.   noHands: parts() draws its own hands.   secret: hidden until unlocked (see LINT in main.js).
    body.neck: raises the head.   body.shy: the head and limbs can be pulled in (the turtle).
    fly: a second jump, and holding Up glides.   hop, scuttle: ways of walking (GAIT in moves2.js).                          */
+// Loose fluff: n thin curling strands standing out of an egg shape at p with radii s. Two-sided by drawing each strand both ways round, so the light falls on it as if on one soft ball.
+function wisps(b, bone, n, p, s, len, tint, o = {}) {
+  const P = [], N = [], I = [], C = [], T = [], d = V3(), a = V3(), q = V3(), g = V3(), x = V3(), col = new THREE.Color(); let seed = 7; const R = (l = 0, h = 1) => { seed = (seed * 16807) % 2147483647; return l + (h - l) * seed / 2147483647; };
+  for (let i = 0; i < n; i++) {
+    const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), t = i * 2.39996; d.set(Math.cos(t) * r, y, Math.sin(t) * r); if (o.skip?.(d)) continue;
+    a.set(d.x * s[0], d.y * s[1], d.z * s[2]); q.set(d.x / s[0], d.y / s[1], d.z / s[2]).normalize(); g.copy(q).add(x.set(R(-.75, .75), R(-.6, .75), R(-.75, .75))).normalize();
+    const L = len * (R() < .07 ? R(1.1, 1.35) : R(.55, 1)), w = R(.0035, .007), k = R(-1, 1), side = V3().crossVectors(g, x.set(R(-1, 1), R(-1, 1), R(-1, 1))).normalize(), v0 = P.length / 3, base = tint[R(0, tint.length) | 0];
+    for (let j = 0; j < 5; j++) { const f = j / 4, c = a.clone().addScaledVector(g, L * f).addScaledVector(side, Math.sin(f * 2.6) * L * .3 * k); c.y -= f * f * L * .22; const W = w * (1 - f * .85); for (const e of [-1, 1]) { P.push(p[0] + c.x + side.x * W * e, p[1] + c.y + side.y * W * e, p[2] + c.z + side.z * W * e); N.push(q.x, q.y + .25, q.z); C.push(col.set(base).multiplyScalar(.5 + .62 * f).getHex()); T.push(.001 + f * f * L); } if (j) { const z = v0 + j * 2; I.push(z - 2, z - 1, z, z - 1, z + 1, z, z, z - 1, z - 2, z, z + 1, z - 1); } }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setIndex(I); let ci = 0, ti = 0; b.add('wisp', geo, bone, { c: () => C[ci++], f: () => T[ti++], w: o.w });
+}
 ROSTER.push(
 { id: 'monkey', snout: .3, name: 'Ragz', kind: 'Stuffed sock monkey', title: 'Escape artist of the sock drawer', voice: ['ook', 420], stance: 'ape', power: 64, hp: 102, spd: 1.14, jump: 1.2,
   body: { torso: .62, tw: .27, td: .25, leg: .56, head: .36, arm: .7, ar: .088, lr: .108, hand: .125, foot: .165, sh: .27, hip: .15, fur: .026 },
@@ -216,13 +227,17 @@ ROSTER.push(
   taunt: ['You will not hear me coming.', 'Who? You. That is who.'], end: 'Hoots flew one lap of honour, fell asleep on the curtain rail, and is still up there.' },
 
 { id: 'lint', snout: .1, name: 'Lint', kind: 'Dust bunny', title: 'He lives under there', voice: ['poof', 900], stance: 'dust', power: 52, hp: 96, spd: 1.24, jump: 1.22, secret: true,
-  body: { torso: .5, tw: .3, td: .29, leg: .3, head: .4, arm: .4, ar: .075, lr: .1, hand: .11, foot: .135, sh: .24, hip: .14, fur: .12, scale: .84 },
+  body: { torso: .5, tw: .3, td: .29, leg: .3, head: .4, arm: .4, ar: .075, lr: .1, hand: .12, foot: .14, sh: .25, hip: .14, fur: .13, scale: .84 },
   col: { main: 0xa8a2ac, belly: 0xc4bec6, paw: 0xb8b2bc, pad: 0x8a848e }, headShape: [1.06, .96, 1],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
     const fluff = v => { const q = Math.sin(v.x * 14 + v.y * 9) + Math.sin(v.y * 16 + v.z * 11); return q > 1.1 ? 0xccc6d0 : q < -1.2 ? 0x8a8490 : col.main; }; H.skull(fluff);
-    for (const x of [-1, 1]) { const p = H.at(x * 25, 2, 1.1); b.add('shine', G3.sph(22, 16), 'head', { p, r: [0, x * 18, 0], s: [hr * .25, hr * .31, hr * .17], c: 0x17121c }); b.add('shine', G3.sph(10, 8), 'head', { p: [p[0] + .026, p[1] + hr * .13, p[2] + hr * .14], s: [.036, .042, .02], c: 0xffffff }); b.add('shine', G3.sph(8, 6), 'head', { p: [p[0] - .03, p[1] - hr * .13, p[2] + hr * .14], s: .017, c: 0xd8c8f0 }); b.add('felt', G3.sph(10, 8), 'head', { p: H.at(x * 44, -20, 1.24), s: [.045, .03, .02], r: [0, x * 40, 0], c: 0xf0a0b0 }); }
-    b.add('felt', G3.sph(12, 8), 'head', { p: [0, hc - hr * .22, hr * 1.24], s: [.036, .026, .024], c: 0xf08aa0 }); H.mouth(-.42, 1.16, .12);
-    for (const [n, x] of [['L', 1], ['R', -1]]) { const p = H.at(x * 24, 62, .95); b.bone('ear' + n, 'head', p, { dir: V3(x * .26, .97, -.05).normalize(), len: .44, k: .12, d: .84, g: x > 0 ? .012 : .002 }); for (let i = 0; i < 6; i++) b.add('fur', G3.sph(14, 10), 'ear' + n, { p: [x * i * .021, i * .075, 0], s: [.075 + Math.sin(i / 5 * 3.14) * .025, .07, .05], c: fluff, f: F * .8 }); b.add('felt', G3.leaf(), 'ear' + n, { p: [x * .01, .05, .085], r: [0, 0, -x * 15], s: [.09, .36, .2], c: 0xe8b0bc }); }
+    // long loose fluff all over, so he is a ball of dust first and a rabbit second; it parts around the face
+    const he = H.he, tint = [col.main, 0xccc6d0, 0x948e9c, 0xb8b0c0, 0xdcd6e0], face = d => d.z > 0 && Math.abs(d.x) < .84 && d.y < .46 && d.y > -.52, W = (bone, n, p, s, len, o) => wisps(b, bone, n, p, s, len, tint, o);
+    W('head', 2600, [0, hc, 0], [hr * he[0], hr * he[1], hr * he[2]], .25, { skip: face }); W('hips', 2000, [0, S.torso * .43, 0], [S.tw, S.torso * .56, S.td], .23, { w: v => ['chest', sstep(S.torso * .12, S.torso * .5, v.y)], skip: d => d.y > .8 });
+    for (const n of ['L', 'R']) { W('arm' + n, 260, [0, -S.arm * .2, 0], [S.ar, S.arm * .3, S.ar], .17); W('fore' + n, 330, [0, -S.arm * .5 - S.hand * .25, .01], [S.hand, S.hand * 1.15, S.hand], .15); W('leg' + n, 240, [0, -S.leg * .25, 0], [S.lr, S.leg * .4, S.lr], .16); W('shin' + n, 380, [0, -S.leg * .5 + S.foot * .1, S.foot * .5], [S.foot * .9, S.foot * .62, S.foot * 1.4], .14, { skip: d => d.y < -.45 }); }
+    for (const x of [-1, 1]) { const p = H.at(x * 25, 2, 1.24); b.add('shine', G3.sph(22, 16), 'head', { p, r: [0, x * 18, 0], s: [hr * .28, hr * .35, hr * .2], c: 0x17121c }); b.add('shine', G3.sph(10, 8), 'head', { p: [p[0] + .026, p[1] + hr * .13, p[2] + hr * .17], s: [.04, .046, .02], c: 0xffffff }); b.add('shine', G3.sph(8, 6), 'head', { p: [p[0] - .03, p[1] - hr * .13, p[2] + hr * .17], s: .019, c: 0xd8c8f0 }); b.add('felt', G3.sph(10, 8), 'head', { p: H.at(x * 46, -22, 1.34), s: [.045, .03, .02], r: [0, x * 40, 0], c: 0xf0a0b0 }); }
+    b.add('felt', G3.sph(12, 8), 'head', { p: [0, hc - hr * .22, hr * 1.36], s: [.046, .034, .03], c: 0xf08aa0 }); H.mouth(-.42, 1.27, .12);
+    for (const [n, x] of [['L', 1], ['R', -1]]) { const p = H.at(x * 24, 62, .95); b.bone('ear' + n, 'head', p, { dir: V3(x * .26, .97, -.05).normalize(), len: .44, k: .12, d: .84, g: x > 0 ? .012 : .002 }); for (let i = 0; i < 6; i++) b.add('fur', G3.sph(14, 10), 'ear' + n, { p: [x * i * .021, i * .075, 0], s: [.075 + Math.sin(i / 5 * 3.14) * .025, .07, .05], c: fluff, f: F * .8 }); W('ear' + n, 700, [x * .055, .2, 0], [.085, .27, .055], .11, { skip: d => d.z > .3 && Math.abs(d.x) < .75 && d.y < .8 }); b.add('felt', G3.leaf(), 'ear' + n, { p: [x * .01, .05, .1], r: [0, 0, -x * 15], s: [.1, .36, .2], c: 0xe8b0bc }); }
     b.add('fur', G3.sph(14, 10), 'hips', { p: [0, .08, -S.td - .05], s: .1, c: 0xccc6d0, f: F * 1.2 });
     // everything he has picked up under there
     b.add('shine', G3.cyl(1, 1, 18), 'chest', { p: [-.2, S.torso * .3, S.td * .92 + .07], r: [80, -24, 0], s: [.062, .02, .062], c: A }); for (const q of [-1, 1]) b.add('shine', G3.sph(6, 5), 'chest', { p: [-.2 + q * .016, S.torso * .3, S.td * .92 + .092], s: .009, c: 0x2a1a20 });
