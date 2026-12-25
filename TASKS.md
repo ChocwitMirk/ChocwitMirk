@@ -534,6 +534,18 @@ the rest to Tim.
   - What I expected: to read it once, or once in a long while
   - Class, level and place: Ranger and Druid, level 20, Kyra and Lootalulu
   - Browser and device: Chromium on Linux, v0.7.504, server 0.0.195
+- **Bug, at a house's fence or window a short creature hits you and you can't hit it** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: stood in a stone house as a mage, with creatures round it (M14)
+  - What happened: a Dwarf Geomancer right behind the fence, in plain sight, or right under a window, hit me through it. My wand said "Something is in the way". 50 of 214 hits in a quarter of an hour were like that
+  - What I expected: to hit it too, or that it can't hit me
+  - Class, level and place: Sorcerer, level 20, a house on the home island. Why it happens is in [M14.md](server/handoff/M14.md)
+  - Browser and device: Chromium on Linux, v0.7.504
+- **Bug, trees and round boulders stop your shot though you see past them, and don't stop the creature's** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: looked for places where a shot is refused with the creature in plain sight (M14)
+  - What happened: beside a round boulder or a leaning tree the shot is refused, because its solid box is square and upright. At trees and at the boulders in the dwarf mine the creature can still hit you. Rare: 14 refused shots in an hour out in the world
+  - What I expected: that only what I see in the way stops a shot, and stops both sides
+  - Class, level and place: Sorcerer, level 20. The list with places is in [M14.md](server/handoff/M14.md)
+  - Browser and device: Chromium on Linux, v0.7.504
 - **Bug, in first person, whoever attacks you has their head round your eyes** · fixed, v0.7.499 · Freddy (played by Claude), 2026-12-25
   - What I did: stood still in first person and let a pirate come and hit me, then an Orc, a Troll and a Minotaur
   - What happened: the pirate stood 0.69 metres away and I looked at the inside of their head. The Orc and Troll filled half the view
