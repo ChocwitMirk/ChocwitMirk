@@ -49702,7 +49702,7 @@ class Raids {
   }
   async spawnWave() {
     const L = this.live, c = this.ctx, w = c.world();
-    L.wave++;
+    L.wave++; L.placing = true;      // F69: it isn't beaten while it's still arriving (the first one waits for its model)
     const n = L.per + (L.wave - 1);
     const a0 = L.ang + (L.wave - 1) * 0.9;
     for (let i = 0; i < n; i++) {
@@ -49718,11 +49718,13 @@ class Raids {
       }
       try {
         const r = await c.creatures.spawn(L.T.creature, spot.x, spot.z, dir + Math.PI);
+        if (this.live !== L) { if (r) r.removeMe = r.dead = r.persistent = true; return; }     // F69: the raid ended meanwhile
         r.raid = L; r.provoked = true; r.aggro = true; r.home = { x: r.x, z: r.z }; r.exit = { x: spot.x, z: spot.z };
         r.objective = (rr, player, dt) => this.objective(rr, player, dt);
         L.list.push(r);
-      } catch (e) { console.warn('raider', e); }
+      } catch (e) { console.warn('raider', e); if (this.live !== L) return; }
     }
+    L.placing = false;
     c.toast(L.waves > 1 ? `Wave ${L.wave} of ${L.waves}: ${n} ${raiderName(L.T.creature, n)}` : `${n} raiders`, 2.2);
   }
   /** can something on foot get from here to the base, or to the chest? 2 yes, 1 only a long way round (from the top of the
@@ -49886,6 +49888,7 @@ class Raids {
     for (const r of L.list) if (r.dead && !r.counted) { r.counted = true; if (!r.escaped) L.killed++; else if (r.carrying) L.lostGoods = (L.lostGoods || []).concat([r.carrying]); }
     // time's up: they give up and leave, and no more of them come
     if (!L.gaveUp && L.t > RAID_CONFIG.liveSecs && (alive.length || L.wave < L.waves)) L.gaveUp = true;
+    if (L.placing && !L.gaveUp) return;
     if (!alive.length && L.wave < L.waves && !L.gaveUp && L.t >= L.nextWave) { L.nextWave = L.t + 6; this.spawnWave(); }
     else if (!alive.length && (L.gaveUp || L.wave >= L.waves)) this.finishLive(L.gaveUp ? 'timeout' : 'won');
     else if (L.gaveUp) { for (const r of alive) { r.carrying = r.carrying || { id: 0, n: 0 }; } if (L.t > RAID_CONFIG.liveSecs + 30) this.finishLive('timeout'); }
@@ -55323,7 +55326,15 @@ function updateMapSpawns(dt) {
   let sewerTotal = mapSpawns.reduce((n, s) => n + (s.sewer ? s.alive.filter((r) => !r.dead).length + s.loading : 0), 0);
   const SEWER_CAP = 24, underground = !!(world.caves && world.caves.under(P.x, P.y + 0.6, P.z));
   const peers = net && net.isHost ? net.peersHere() : [];   // v0.7.131: spawns fill near every player in the game
-  for (const s of mapSpawns) s.d = Math.min(Math.hypot(s.pos[0] - P.x, s.pos[2] - P.z), ...peers.map((q) => Math.hypot(s.pos[0] - q.x, s.pos[2] - q.z)));
+  const off = (x, z) => Math.min(Math.hypot(x - P.x, z - P.z), ...peers.map((q) => Math.hypot(x - q.x, z - q.z)));
+  for (const s of mapSpawns) s.d = off(s.pos[0], s.pos[2]);
+  // F69: with the cap full of creatures far away, the place you hunted in never filled up again (the rotworm cave under a desert full
+  // of hyaenas). Now the farthest one makes room for one near you
+  const farthest = (d) => {
+    let far = null, best = Math.max(70, d + 40);
+    for (const s of mapSpawns) if (!s.sewer) for (const r of s.alive) { const f = off(r.x, r.z); if (f > best && !r.dead && !r.pet && !r.aggro) { best = f; far = r; } }
+    return far;
+  };
   for (const s of [...mapSpawns].sort((a, b) => a.d - b.d)) {
     const d = s.d;
     s.alive = s.alive.filter((r) => { if (r.pet) { s.dueAt.push(now + (s.respawn || 60)); return false; } if (r.dead) { s.dueAt.push(now + (s.respawn || 60)); return false; } return creatures.list.includes(r); });
@@ -55331,7 +55342,7 @@ function updateMapSpawns(dt) {
     if (d > 160) continue;   // v0.7.24: fill within 160 m (was 80), owner: creatures appeared too close
     s.dueAt = s.dueAt.filter((t) => t > now);
     const want = (s.count || 1) - s.alive.length - s.dueAt.length - s.loading;
-    if (want <= 0 || (s.sewer ? sewerTotal >= SEWER_CAP || (!underground && d > 30) : total >= CAP)) continue;
+    if (want <= 0 || (s.sewer ? sewerTotal >= SEWER_CAP || (!underground && d > 30) : total >= CAP && !farthest(d))) continue;
     // v0.7.307 (Tim: "very rarely will see a parrot"): a rare spawn only fills now and then (chance per cent); a miss waits a respawn time
     if (s.chance != null && Math.random() * 100 >= s.chance) { s.dueAt.push(now + (s.respawn || 60)); continue; }
     // a spot inside the spawn circle, on land, out of your sight line if it can be
@@ -55343,6 +55354,7 @@ function updateMapSpawns(dt) {
     if (s.inCave && caveSpawnBlocked(world, veinsHere(), spot, s)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     if (!s.inCave && !s.deck && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
+    if (!s.sewer && total >= CAP) { creatures.despawn(farthest(d)); total--; }
     s.loading++; if (s.sewer) sewerTotal++; else total++;
     M('map spawn: ' + s.type);
     creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave || s.deck ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
@@ -58654,16 +58666,7 @@ function attachWorldSystems(key) {
   try { crops.attach(world, areaGroup, key); } catch (e) { console.warn('crops', e); }
   build.trees = trees; trees.coverTest = (x, z) => build.covers(x, z);   // v0.7.351
   try { trees.attach(world, areaGroup, key, build.nodes); } catch (e) { console.warn('trees', e); }
-  corpses.world = world; corpses.attach(key, world).then(() => {
-    // v0.7.248: the game was closed while you lay dead: your body, with what you dropped
-    const d = inv.L && inv.L.bodyDue;
-    if (d && !health.dead) {
-      delete inv.L.bodyDue; inv.save();
-      const tell = () => (hud.started ? hud.toast(`Just before you left you were killed by ${d.killer.name}.${d.exp ? ` You lost ${d.exp} experience.` : ''} ${wakeUpLosses(d.pack, d.equip, key, d.area, d.washed)}`, 10) : setTimeout(tell, 1500));
-      if (d.equip) setTimeout(tell, 1500);   // L48: nobody has told you yet
-      return makePlayerCorpse(d.area, d.x, d.y, d.z, d.facing, d.killer, d.lost);
-    }
-  }).catch((e) => console.warn('corpses', e));
+  corpses.world = world; corpses.attach(key, world).then(bodyBack).catch((e) => console.warn('corpses', e));
   carry.attach(world, areaGroup, key);
   if ((build.data[key] || []).length || build.pieces.length) thingsFall();   // L83
   const home = key === RAID_CONFIG.home;
@@ -58899,6 +58902,17 @@ function onPlayerDeath(by, what) {
     health.safeUntil = performance.now() / 1000 + CLEAR_SECS + SAFE_SECS;
     if (!pen.protectedLevel) setTimeout(() => hud.toast(wakeUpLosses(lostPack, lostEquip, areaKey, area, washed), 10), 1200);
   }, DEATH_SECS * 1000);
+}
+// v0.7.248: the game was closed while you lay dead: your body, with what you dropped
+// F69: called when the area is ready and again when your class is, whichever comes last: before your class is on, inv.L isn't yours yet,
+// and neither the body nor a word about it came until you went to another area
+function bodyBack() {
+  const d = inv.L && inv.L.bodyDue;
+  if (!d || health.dead) return;
+  delete inv.L.bodyDue; inv.save();
+  const tell = () => (hud.started ? hud.toast(`Just before you left you were killed by ${d.killer.name}.${d.exp ? ` You lost ${d.exp} experience.` : ''} ${wakeUpLosses(d.pack, d.equip, areaKey, d.area, d.washed)}`, 10) : setTimeout(tell, 1500));
+  if (d.equip) setTimeout(tell, 1500);   // L48: nobody has told you yet
+  return makePlayerCorpse(d.area, d.x, d.y, d.z, d.facing, d.killer, d.lost);
 }
 // v0.7.293 (Tim, L: "when you die, it needs to tell you what you lost when you spawn back in/ wake up in the temple. it doesnt say
 // every time in your bag/backpack it just says you lost your backpack. if you lost an armor piece or anything else on your
@@ -61397,6 +61411,8 @@ function setOutfit(key, quiet) {
     refreshPets();   // v0.7.104: each character has its own pets
     if (k !== 'none' && (inv.L.exp || 0) < expForLevel(CLASS_START_LEVEL)) { inv.L.exp = expForLevel(CLASS_START_LEVEL); inv.changed(); }
     if (fresh && !health.dead) { health.hp = health.max; syncKit(); magic.mana = magic.max; }   // v0.7.249: a new class starts full
+    if (healthDue) { const L = healthDue; healthDue = null; if (!fresh) healthBack(L); }   // F69
+    Promise.resolve(bodyBack()).catch((e) => console.warn('corpse', e));
     if (!quiet && k !== 'none') {
       const L = inv.L;
       setTimeout(() => hud.toast(fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${L.mlvl || 0}.`, 2.4), 1700);
@@ -67007,7 +67023,7 @@ function handleEvent(ev) {
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
   }
-  if (ev.type === 'respawn') { prev = ctrl.snapshot(); hud.toast('Fell out of the lab. Respawned.'); }
+  if (ev.type === 'respawn') { prev = ctrl.snapshot(); hud.toast('You fell out of the world, and are back on solid ground.'); }
   if (ev.type === 'glideOpen') {   // v0.7.363
     const n = inv.data.glideTips = (inv.data.glideTips || 0) + 1;
     if (n <= 3) hud.toast('Glider open: steer where you push, hold sprint to dive, jump to fold it away.', 3);
@@ -67814,11 +67830,18 @@ function saveSpot() {
   inv.data.lastSpot = { ...spot, cls: inv.current, hp: Math.ceil(health.hp), mana: Math.floor(magic.mana) };
   inv.save();
 }
+// F69: your class is often still being put on when you're back on your spot, and then you got full health after all. So it waits for it
+var healthDue;
+function healthBack(L) {
+  if (L.cls !== inv.current) return false;
+  if (L.hp > 0 && !health.dead) { health.hp = Math.min(health.max, L.hp); magic.mana = Math.min(magic.max, Math.max(0, L.mana || 0)); }
+  return true;
+}
 async function resumeWhereYouWere() {
   const L = inv.data.lastSpot || {}, key = homeArea(), at = L.area === key && Number.isFinite(L.x) ? { x: L.x, y: L.y, z: L.z, facing: L.facing, resume: true } : null;
   try { if (key === 'island') { await prepareArea(key); if (areaKey !== key) return; } await switchArea(key, at, key === 'island'); }
   finally {
-    if (L.cls === inv.current && L.hp > 0 && !health.dead) { health.hp = Math.min(health.max, L.hp); magic.mana = Math.min(magic.max, Math.max(0, L.mana || 0)); }
+    if (!healthBack(L)) healthDue = L;
     resumed = true;
   }
 }
