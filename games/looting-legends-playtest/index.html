@@ -71700,8 +71700,9 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (!window.__homeOpen && warmed(P) && P.free()) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); if (net && net.blind) net.seen(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (!window.__homeOpen && warmed(P) && P.free()) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
+  if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
 
 // L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while

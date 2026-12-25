@@ -32,5 +32,5 @@ test('a page that never gets to draw goes on after a minute', async () => {
 
 test('the page stands still meanwhile, and its first picture ends it', () => {
   assert.match(page, /if \(sleepState\.on \|\| net && net\.blind\) \{ input\.takeEdges\(\);/);
-  assert.match(page, /drawFpView\(\); P\.sent\(\); if \(net && net\.blind\) net\.seen\(\); \}/);
+  assert.match(page, /if \(net && net\.blind && warm && warm\.of === areaGroup && !warm\.list && P\.flag\) net\.seen\(\);/);
 });
