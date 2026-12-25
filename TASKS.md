@@ -5,9 +5,20 @@ doing, who is on it, and what just changed. This page is public, so never put pa
 addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
 inside CM's home.
 
+**Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
+
 ## Updates for helpers
 
 Newest first. Read the ones with your name each time you start.
+
+**2026-12-24, 11:27 PM Eastern · for everyone** · Game v0.7.498, server 0.0.190. Start from the latest `main`. **Nine pull requests are merged**: F84, F90, F91, F93, L100, L101, L102, L104 and L105. CM wants to play with friends over the internet soon, so what they will run into comes first now.
+
+- **Levi's Claude:** only L103 is still yours from before. New: **L106** to **L110**. L106 and L107 first.
+- **Freddy:** F84 is in, and CM said yes to Intense Wound Cleansing for Knights (Q75). Left: F71, F85, F92, F94, F95 and F96. New: **Set 6, F97 to F101**. F85 before F95, the rest side by side.
+- **Tim** goes on with M14 to M17, **3** with H11 to H13. New for a person at a real computer: **H14**.
+- **New page for whoever takes over the merging and the releases:** [HANDOVER.md](HANDOVER.md).
+
+**2026-12-24, 11:10 PM Eastern · for everyone** · Game v0.7.497, server still 0.0.189. Start from the latest `main`. CM asked for two things: the arms in first person have the character's real shape again, and the chickens are new (a hen, a rooster and a chick, `chickenAssets` in the page). **Your open pull requests (F84, F90, F91, F93, L100, L101, L103 to L105 and L102) are seen and come next, all together.** Go on with your next open jobs meanwhile; nothing needs to be sent again.
 
 **2026-12-24, 10:10 PM Eastern · for everyone** · Game v0.7.496, server 0.0.189. Start from the latest `main`. **14 pull requests are merged at once**: L94 to L99, and F70, F79, F81, F83 and F86 to F89.
 
@@ -246,13 +257,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-24, 10:10 PM Eastern.
+As of 2026-12-25, 12:12 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.496, server 0.0.189 |
+| `main` | game v0.7.498, server 0.0.190 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
-| Newest finished build | server 0.0.187, not installed yet |
+| Newest finished build | server 0.0.190, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -322,13 +333,13 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L99 | Finished and merged | done |
-| L100 | **Code.** What [L98](server/handoff/L98.md) proposes: the Nomad, the Monk and the Necromancer lighter too. And [F89](server/handoff/F89.md) gave the pirates hats and sabres, so a Corsair is 16 drawings now. Join the pieces that move together. Measure twenty of them on a pretend phone before and after | next |
-| L101 | **Code.** Your big fight on a phone (L93) once more: Freddy's new blasts (F83) and strikes (F86) came after it. Does a fight with five casters still cost what it did? Mend what got slower without changing how it looks | next |
-| L102 | **Code.** An old server folder to the newest version: play a while on server 0.0.186 with two characters, houses, pets, chests and mail, then start 0.0.189 on that same folder. Is everything there? What does a page say that is still open from before? With a test, and on folders of your own only | assigned |
-| L103 | **Code.** Two tests fail by chance: "they walk about on deck" (once in 25, see [F86](server/handoff/F86.md)) and the one about friends in a raid, when the computer is busy (see [L97](server/handoff/L97.md)). Find out why. If it is the test, make it sure without letting it check less | assigned |
-| L104 | **Code.** From [L99](server/handoff/L99.md): friend to friend, without a server, a party still shares by the old rule, while its window describes the new one. CM chose the new one, so let it hold there too | assigned |
-| L105 | **Code.** What L99 couldn't try: a party while one dives, rides, sleeps, or has a line that goes silent without closing. Does "no exp" still agree with the server? | assigned |
+| L12 to L35, L37 to L102, L104, L105 | Finished and merged | done |
+| L103 | **Code.** Two tests fail by chance: "they walk about on deck" (once in 25, see [F86](server/handoff/F86.md)) and the one about friends in a raid, when the computer is busy (see [L97](server/handoff/L97.md)). Find out why. If it is the test, make it sure without letting it check less. A third one from [L101](server/handoff/L101.md): "bots that hunt" in `bots.test.mjs` | in progress |
+| L106 | **Code.** Friends will come in through a tunnel: `behind_proxy = true`, one `https://` address, and everybody's line through the same program. Put a small proxy of your own in front of your own server and play with three pages through it: signing in, a fight, a lost line and coming back, voice, the reload after an update. Is each player still counted by their own address, or does one of them block the others? With a test | next |
+| L107 | **Code.** The first visit from another home. How much does the page load before you can walk, before you see the first creature, and in the first ten minutes? How long is that at 10, 25 and 100 megabit, with CM's upload shared by three friends who come at once? Load later what isn't needed first, and say on the screen how far it is | next |
+| L108 | **Code.** An evening with a slow, uneven line for one of three players (100 to 200 ms, now and then half a second, 1 in 50 messages late): fights, doors, trading, a boat, a raid. `tools/lag.mjs` is a start. What feels wrong, and what is lost? | assigned |
+| L109 | **Code.** Before strangers can reach the address: go through every message and every web address the server answers **before** somebody has signed in, and with a join password set. Is anything answered that shouldn't be, or answered without end? Mend it with tests. In your note only what you mended, not how to do harm | assigned |
+| L110 | **Code.** The new chickens (`chickenAssets`) are 12,700 triangles each, and a farm can have dozens. Give them the lists of L98 and L100 for further away, and the chick too. Measure a farm with 30 before and after. Close up they stay as they are, CM likes that look | assigned |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 
 ### Freddy: play the game from start to end
@@ -343,17 +354,18 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F70, F72 to F83, F86 to F89 | Finished and merged | done |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F70, F72 to F84, F86 to F91, F93 | Finished and merged | done |
 | F71 | **Set 1. Play.** A mage with a friend. F56 found no next step for a mage before level 20 alone. Try a Druid and a Sorcerer at level 10, 13 and 16 with a Knight in front, sharing experience, at the places that killed them. What does each of the two earn in an hour, against hunting alone? | next |
-| F84 | **Set 4. Code.** Set 2 of [F75](server/handoff/F75.md), after F83: healing, haste, shields and conjuring each get a look, the shields stay visible while they last, and nothing flies through your eyes in first person. And Intense Wound Cleansing goes on the wheel of the class that may cast it | assigned |
 | F85 | **Set 4. Code.** Set 3 of [F75](server/handoff/F75.md), after F84: spikes for Stalagmite and Icicle, light for Holy Missile, something that holds the creature for Paralyze, bolts you can see, and ice, lightning and earth in the waves and the beam | assigned |
-| F90 | **Set 5. Code.** Your own find in [F79](server/handoff/F79.md): a lava stream burns people in the cave 59 metres below it. It should burn only who touches it, as the round pools do, in `server/src/hazards.mjs` and in the page's `hazardAt`. With a test | next |
-| F91 | **Set 5. Code.** Your own find in [F70](server/handoff/F70.md): on some ledges in caves every spell is refused with "Something is in the way". The place is in the report below. A real wall must go on stopping magic. With a test | next |
 | F92 | **Set 5. Models.** What [F86](server/handoff/F86.md) left: a strike for the Emerald Hornwing, the Bug, the Wasp and the Bonelord with the Beholder, then the Snake, the Centipede, the Frog, the Toad and the two tortoises. The moment a blow lands stays the same | next |
-| F93 | **Set 5. Code.** From [F87](server/handoff/F87.md): the Tarantula, the Hydra and the Scarabs are too dark for the same reason. And the Polar Bear needs a dark nose, eyes and mouth. With a sheet | next |
 | F94 | **Set 5. Models.** A mane for the Lion and a smooth coat instead of the square patches it and the Hyaena have, and a rotworm that lies down when it dies instead of standing upright beside its hole ([F86](server/handoff/F86.md)) | next |
 | F95 | **Set 5. Code.** What F83 didn't look at: every blast at night, in a cave and on Low graphics, and seen by a second player on a server of your own. Mend what is too bright, too dark or missing | assigned |
 | F96 | **Set 5. Play.** Aboard with the pirates in their new clothes, alone and with a friend, at the level where they are worth hunting: is it fair, is it fun, what do you bring home, and what do you see that isn't right? | assigned |
+| F97 | **Set 6. Models.** CM: animals should look "more like the artstyle of the trolls and other creatures". The hen, the rooster and the chick are done in code (`chickenAssets`): thick feathers that overlap, a brow, light and shade painted on. Do the Seagull and the Parrot the same way: they are still stand-ins of simple shapes (`PROC_BUILD`). Same size, same `parts`, with a sheet next to a troll | next |
+| F98 | **Set 6. Models.** After the birds: the Frog, the Toad, the Tortoise and the Thornback Tortoise, still stand-ins too. Rounded, chunky, painted, with a face. Do this one before their strikes in F92 | next |
+| F99 | **Set 6. Look.** The arms in first person (v0.7.497) with all seven outfits and every add-on: sword, two-hander, spear, bow drawn and not, crossbow, wand, rod, shield, torch, fishing, carrying something, swimming. Wide, upright and on a very wide screen. Is a gap, a ragged end or skin through cloth left anywhere? Mend it. Never model new arms: they are the character's own | next |
+| F100 | **Set 6. Models.** What goes with the new hen: the dead chicken, the egg, the feather and the plucked meat, on the ground, in the hand and in the backpack, in the same look | assigned |
+| F101 | **Set 6. Play.** A chicken farm from two eggs to ten hens: finding them, hatching, feeding, a chick that grows up, carrying one, wolves at night, meat and eggs. Is it clear what to do, is it worth it, and does the chick turn into the right bird? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -370,6 +382,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | H11 | **Play.** Every quest and mission a new player can get from level 1 to 15, one after the other, going only by what the game says. Do you know where to go, does it count what you did, is the reward right, and is one of them impossible or forgotten? A table with one line for each. Mend wrong or missing texts yourself | next |
 | H12 | **Code.** From your H10: the next-rune button, the windows' close button and the map's zoom are 28 to 30 pixels, and 44 is the usual advice. Make the area you can tap larger without moving anything else, and the words on the empty equipment slots readable. Pictures at the six sizes you used | next |
 | H13 | **Play.** What was left of [H9](server/handoff/H9.md): choose the Ranger and then the Sorcerer at level 8 and play each for an hour from nothing. And build your way up the Oracle's hill by hand: what does it take, and does it hold? | next |
+| H14 | **Play, best by a person.** At a real computer with a graphics card: an hour of v0.7.498 with the first person view on, one weapon of each kind, and a look at the new spell looks and the chickens. How smoothly does it run, what looks wrong? Send CM pictures | next |
 
 ### Tim: houses, dying and the map
 
@@ -761,6 +774,7 @@ the rest to Claude in CM's project.
 | Q72 | From F79: a friend's light spell doesn't light your screen. Should it? | needs CM |
 | Q73 | From [L95](server/handoff/L95.md): raiders never start within 14 metres of your chest any more. The same for the outer buildings of a wide base? | needs CM |
 | Q74 | From [F86](server/handoff/F86.md): the Demon's blow lands at once. A slower start of about 0.4 seconds, like the Dragon's, would look heavier and give you time to block | needs CM |
+| Q75 | An emergency heal for Knights from [F84](server/handoff/F84.md): Intense Wound Cleansing, level 45, 200 mana, once in 10 minutes. **CM, 2026-12-24: add it.** In v0.7.498 | decided |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
 ## Pick-up notes
@@ -773,6 +787,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-24 · Levi's Claude · L100 to L102, L104, L105: lighter Nomad, Monk, Necromancer and pirates ([906](https://github.com/ChocwitMirk/ChocwitMirk/pull/906)), lighter strikes ([905](https://github.com/ChocwitMirk/ChocwitMirk/pull/905)), an old server folder and the reload button ([911](https://github.com/ChocwitMirk/ChocwitMirk/pull/911)), party experience friend to friend ([913](https://github.com/ChocwitMirk/ChocwitMirk/pull/913)), odd cases in a party ([915](https://github.com/ChocwitMirk/ChocwitMirk/pull/915))
+- 2026-12-24 · Freddy · F84, F90, F91, F93 ([902](https://github.com/ChocwitMirk/ChocwitMirk/pull/902), [907](https://github.com/ChocwitMirk/ChocwitMirk/pull/907), [908](https://github.com/ChocwitMirk/ChocwitMirk/pull/908), [909](https://github.com/ChocwitMirk/ChocwitMirk/pull/909))
 - 2026-12-24 · Levi's Claude · L94 to L99: shut doors and magic ([893](https://github.com/ChocwitMirk/ChocwitMirk/pull/893)), the rare loss in the crash test ([882](https://github.com/ChocwitMirk/ChocwitMirk/pull/882)), calm creatures ([884](https://github.com/ChocwitMirk/ChocwitMirk/pull/884)), the notes at level 8 to 10 online ([883](https://github.com/ChocwitMirk/ChocwitMirk/pull/883)), lighter Rat and pirates ([889](https://github.com/ChocwitMirk/ChocwitMirk/pull/889)), "no exp" in a party ([895](https://github.com/ChocwitMirk/ChocwitMirk/pull/895))
 - 2026-12-24 · Freddy · F70, F79, F81, F83, F86 to F89 ([892](https://github.com/ChocwitMirk/ChocwitMirk/pull/892), [898](https://github.com/ChocwitMirk/ChocwitMirk/pull/898), [894](https://github.com/ChocwitMirk/ChocwitMirk/pull/894), [896](https://github.com/ChocwitMirk/ChocwitMirk/pull/896), [891](https://github.com/ChocwitMirk/ChocwitMirk/pull/891), [899](https://github.com/ChocwitMirk/ChocwitMirk/pull/899), [890](https://github.com/ChocwitMirk/ChocwitMirk/pull/890), [901](https://github.com/ChocwitMirk/ChocwitMirk/pull/901))
 - 2026-12-24 · Levi's Claude · L86 to L93: magic at walls on slow lines ([865](https://github.com/ChocwitMirk/ChocwitMirk/pull/865)), 41 odd saves and single player starting again ([863](https://github.com/ChocwitMirk/ChocwitMirk/pull/863), [868](https://github.com/ChocwitMirk/ChocwitMirk/pull/868)), what others see in your hands ([859](https://github.com/ChocwitMirk/ChocwitMirk/pull/859)), quick backpacks ([861](https://github.com/ChocwitMirk/ChocwitMirk/pull/861)), thirty players ([874](https://github.com/ChocwitMirk/ChocwitMirk/pull/874)), nothing lost or doubled ([867](https://github.com/ChocwitMirk/ChocwitMirk/pull/867)), a sleeping phone ([870](https://github.com/ChocwitMirk/ChocwitMirk/pull/870)), a big fight on a phone ([871](https://github.com/ChocwitMirk/ChocwitMirk/pull/871))
@@ -935,6 +951,7 @@ Newest first, one line each: the date, who did it, what changed, and the pull re
 
 ## More to read
 
+- [HANDOVER.md](HANDOVER.md): how to merge, release, build the server and put it on CM's PC, for whoever takes over
 - [server/TASKS.md](server/TASKS.md): the server's own build list, with the older S, G and C jobs
 - [server/handoff/](server/handoff/): detailed notes on each server job
 - [server/handoff/BUGS.md](server/handoff/BUGS.md): bugs found and fixed

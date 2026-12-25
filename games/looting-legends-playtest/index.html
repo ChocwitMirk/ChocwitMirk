@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.496 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.498 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1544,8 +1544,8 @@ const RUNES = [
   { id: 'energybomb', name: 'Energybomb', item: 2262, kind: 'field', area: 'AREA_SQUARE1X1', field: 'energy', maglv: 10, charges: 2 },
   { id: 'firewall', name: 'Fire Wall', item: 2303, kind: 'field', area: 'AREA_WALLFIELD', field: 'fire', maglv: 6, charges: 4 },
   { id: 'firefield', name: 'Fire Field', item: 2301, kind: 'field', area: 'SINGLE', field: 'fire', maglv: 1, charges: 3 },
-  { id: 'ih', name: 'Intense Healing Rune', item: 2265, kind: 'heal', maglv: 1, charges: 1, formula: lm(3.2, 20, 5.4, 40) },
-  { id: 'uh', name: 'Ultimate Healing Rune', item: 2273, kind: 'heal', maglv: 4, charges: 1, formula: lm(7.3, 42, 12.4, 90) },
+  { id: 'ih', name: 'Intense Healing Rune', item: 2265, kind: 'heal', fx: { look: 'heal', n: 2, color: 0x7ef0ff }, maglv: 1, charges: 1, formula: lm(3.2, 20, 5.4, 40) },
+  { id: 'uh', name: 'Ultimate Healing Rune', item: 2273, kind: 'heal', fx: { look: 'heal', n: 4, color: 0x5ad2ff }, maglv: 4, charges: 1, formula: lm(7.3, 42, 12.4, 90) },
   { id: 'chameleon', name: 'Chameleon', item: 2291, kind: 'chameleon', maglv: 4, charges: 1, duration: 60 },
   // fields and walls of the other elements
   { id: 'energyfield', name: 'Energy Field', item: 2277, kind: 'field', area: 'SINGLE', field: 'energy', maglv: 3, charges: 3 },
@@ -16236,7 +16236,7 @@ const CLEAN = {
   darkPuff: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 60), num(a[2], 0, 3)],
   zaps: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 40), num(a[2], 0, 3), Array.isArray(a[3]) && a[3].length >= 2 && a[3].slice(0, 2).every((c) => color(c) !== undefined) ? a[3].slice(0, 2) : undefined],
   wave: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0.5, 20, 4), word(a[3])],
-  heal: (a) => { const o = obj(a[1]); return at(a[0]) && [at(a[0]), only({ area: num(o.area, 0, 10), color: color(o.color) })]; },
+  heal: (a) => { const o = obj(a[1]); return at(a[0]) && [at(a[0]), only({ area: num(o.area, 0, 10), color: color(o.color), look: word(o.look), n: int(o.n, 0, 5) })]; },
   castFlash: (a) => at(a[0]) && [at(a[0]), word(a[1]), !!a[2]],
   strikeHit: (a) => at(a[0]) && [at(a[0]), word(a[1]), word(a[2])],
   brutalStrike: strike, physicalStrike: strike, spiritHit: strike, whirlwind: strike, divineBlast: strike,
@@ -16510,7 +16510,7 @@ class Net {
       case 'st': {      // a player's movement state
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id);
-        rp.area = m.a; rp.dead = !!m.d;
+        rp.area = m.a; rp.dead = !!m.d; if (m.l > 0) rp.level = +m.l;   // L104: a party shares by level
         rp.buf.push({ t: performance.now() / 1000, s: m.s });
         if (rp.buf.length > 20) rp.buf.shift();
         if (this.isHost) this._relay(from, m);
@@ -16668,8 +16668,8 @@ class Net {
   /** say where we are. Also right before a spell or rune (net/server.js), which would else count from up to 0.1 s ago (L86) */
   _here() {
     const c = this.ctx, s = c.heroState();
-    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-      s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0] });   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+    this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0, l: c.level ? c.level() : undefined,
+      s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0, c.shields ? c.shields() : 0] });   // F84: [25] main.js shieldsUp.   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
   }
   /** every frame (main.js) */
   update(dt) {
@@ -17233,7 +17233,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide'];   // (new ones at the end)
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
@@ -17500,8 +17500,19 @@ class ServerNet extends Net {
     el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,4,8,.78);color:#f1e6cc;font:600 18px/1.4 Georgia,serif;text-align:center';
     const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
     box.style.cssText = 'max-width:min(440px,90vw);padding:22px;border-radius:8px;background:#2a2d36;box-shadow:0 0 0 2px #8a6a2f'; p.style.margin = '0 0 16px'; p.textContent = msg;
-    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => location.reload();   // L67: the server was updated
+    b.className = 'btn primary'; b.type = 'button'; b.textContent = code === 'old_version' ? 'Reload the page' : 'Back to the login screen'; b.onclick = () => this._reload(p, b);   // L67: the server was updated
     box.append(p, b); el.append(box); document.body.append(el); b.focus();
+  }
+  /** load the page again. The game comes from the server itself, so while that is still down (stopped for an update) the browser would
+   *  only show its own error page: wait here for it (L102). A page from another address has its own login screen to say so */
+  async _reload(text, button) {
+    if (this.addr.http === location.origin) while (true) {
+      button.disabled = true;
+      if (await this.api('GET', '/api/info').then(() => true, () => false)) break;
+      text.textContent = 'The server isn\'t back yet. Your character is safe. This page goes on by itself as soon as it is.'; button.hidden = true;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    location.reload();
   }
   /** log out: the server saves, then we're back at the character list */
   logout() {
@@ -17540,7 +17551,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -17939,7 +17950,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0)] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -20569,13 +20580,15 @@ function joinWorn(root, named = false) {
 /** L68: what another player holds, in one piece for the whole thing: a weapon was up to 4 pieces and a shield up to 12, each drawn
  *  again for its shadow. How rough, how much like metal and how bright each part is goes into the shape, so it looks as it did.
  *  Glass and ice, pictures, and what has a name, userData or is hidden (a bow's string, a nocked arrow) stay as they are.
+ *  `fixed` (L100, a creature's hat or sabre): cloth you see from both sides is joined too, and so is what is marked as shared; the points are listed once, for lite-models.js.
  *  Changes `root` and returns it. */
-let oneMat = null;
+let oneMat = null, oneMat2 = null;
 const ONE = new Map(), OWN = new Set(['ownWeapon', 'headY', 'glow']), usual = new THREE.MeshStandardMaterial();
 const SAME = ['side', 'opacity', 'alphaTest', 'transparent', 'depthWrite', 'depthTest', 'fog', 'visible', 'toneMapped', 'colorWrite', 'polygonOffset', 'wireframe', 'envMapIntensity', 'premultipliedAlpha', 'blending'];
-const plainLook = (m) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k])
+const plainLook = (m, both) => !Array.isArray(m) && m.type === 'MeshStandardMaterial' && (m.onBeforeCompile === plain || m.userData.glow > 0) && SAME.every((k) => m[k] === usual[k] || (both && k === 'side' && m.side === THREE.DoubleSide))
   && !Object.keys(m).some((k) => m[k] && m[k].isTexture) && Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity <= 1;
-function oneMaterial() {
+function oneMaterial(both = false) {
+  if (both) { if (!oneMat2) { const m = oneMaterial(); oneMat2 = m.clone(); oneMat2.side = THREE.DoubleSide; oneMat2.onBeforeCompile = m.onBeforeCompile; oneMat2.customProgramCacheKey = m.customProgramCacheKey; } return oneMat2; }
   if (oneMat) return oneMat;
   const m = oneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = (s) => {
@@ -20586,14 +20599,14 @@ function oneMaterial() {
   m.customProgramCacheKey = () => 'one piece';
   return m;
 }
-function onePiece(root) {
+function onePiece(root, fixed = false) {
   const sets = new Map(), idle = THREE.Object3D.prototype.onBeforeRender;
   (function walk(o, rel) {      // rel: its place in `root`, not worked out from the world, so it's the same for everyone who holds one
-    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k))))) return;
+    if (!o.visible || (o !== root && (o.name || Object.keys(o.userData).some((k) => !OWN.has(k) && !(fixed && k === 'shared'))))) return;
     const g = o.geometry, a = g && g.attributes;
-    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material)
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.children.length && o.onBeforeRender === idle && !o.customDepthMaterial && o.layers.mask === 1 && plainLook(o.material, fixed)
       && a.position && a.normal && !Object.keys(g.morphAttributes).length && g.drawRange.count === Infinity && (!o.material.vertexColors || (a.color && a.color.itemSize === 3))) {
-      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled].join();
+      const k = [o.castShadow, o.receiveShadow, o.renderOrder, o.frustumCulled, o.material.side].join();
       if (rel.determinant() > 0) { if (!sets.has(k)) sets.set(k, []); sets.get(k).push([o, rel]); }
     }
     for (const c of o.children) { c.updateMatrix(); walk(c, new THREE.Matrix4().multiplyMatrices(rel, c.matrix)); }
@@ -20603,12 +20616,20 @@ function onePiece(root) {
     const id = list.map(([o, rel]) => { const m = o.material; return [shapeOf(o.geometry), m.color.getHex(), m.roughness, m.metalness, m.emissive.getHex(), m.emissiveIntensity, m.userData.glow || 0, m.flatShading, m.vertexColors, rel.elements.map((q) => q.toFixed(5))].join(); }).join(' ');
     let geo = ONE.get(id);
     if (!geo) { if (ONE.size > 60) ONE.clear(); ONE.set(id, geo = joinLooks(list)); }
-    const m = new THREE.Mesh(geo, oneMaterial()), f = list[0][0];
+    if (fixed && !geo.index) listOnce(geo);
+    const m = new THREE.Mesh(geo, oneMaterial(list[0][0].material.side === THREE.DoubleSide)), f = list[0][0];
     m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; m.frustumCulled = f.frustumCulled;
     for (const [o] of list) o.removeFromParent();
     root.add(m);
   }
   return root;
+}
+/** Points that are the same in every way are kept once, with a list of triangles (joinLooks writes each triangle's three) */
+function listOnce(g) {
+  const at = new Map(), I = [], first = [], A = Object.entries(g.attributes), n = g.attributes.position.count;
+  for (let i = 0; i < n; i++) { const k = A.map(([, a]) => a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize).join()).join('|'); let q = at.get(k); if (q === undefined) { at.set(k, (q = first.length)); first.push(i); } I.push(q); }
+  for (const [name, a] of A) { const v = new a.array.constructor(first.length * a.itemSize); first.forEach((i, q) => v.set(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize), q * a.itemSize)); g.setAttribute(name, new THREE.BufferAttribute(v, a.itemSize, a.normalized)); }
+  g.setIndex(I);
 }
 function joinLooks(list) {
   let n = 0; for (const [{ geometry: g }] of list) n += g.index ? g.index.count : g.attributes.position.count;
@@ -23233,6 +23254,7 @@ const CREATURE_TYPES = {
   // v0.7.295 (Tim): stand-ins for the Lootalulu ice island and jungle ruins until they have their own models: recoloured by
   // brightness (white fur; a black-brown ape on the troll's body)
   'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, matte: true, recolor: [0xc6c4ba, 0xffffff, 0.005, 0.12], standIn: true,
+                     keep: [[0.012, 0.13, 0.94, 0.052, 0.04, 0.05, 0.9], [-0.058, 0.23, 0.8, 0.025, 0.018, 0.05, 0.6], [0.108, 0.212, 0.8, 0.025, 0.018, 0.05, 0.6], [0, -0.02, 0.82, 0.056, 0.082, 0.13, 2.2]],   // F93: nose, eyes, mouth
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
   'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
@@ -23246,18 +23268,18 @@ const CREATURE_TYPES = {
   'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
-  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x16120a, 0xc9a640], walkSpeed: 0.7, standIn: true },
-  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x0e0b06, 0xe6c35a], walkSpeed: 0.7, standIn: true },
+  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
+  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
   'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
-  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x140c06, 0x7a5232], walkSpeed: 0.8, standIn: true },
+  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], walkSpeed: 0.8, standIn: true },
   'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
-  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x0a2416, 0x6fae6a], standIn: true },
+  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x16504e, 0x86c9b0, 0.03, 0.3], standIn: true },
   'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x2c2148, 0x9a80c8, 0.015, 0.25], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
   'Nomad':         { puppet: 'evildruid_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'scimitar']], gearScale: 1, dress: [['spine.005', 'desertScarf', [0, 0, 0], [0, 0, 0], 0xd9c49a]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
@@ -23515,10 +23537,10 @@ function bonesOf(r) {
   let sk = null; r.body.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return (r.mv = null);
   const L = sk.skeleton.bones, turn = (b) => { const i = L.indexOf(b), q = new THREE.Quaternion(); if (i >= 0) { _m.copy(sk.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), q, new THREE.Vector3()); } return q; };
   const B = {}; for (const k in M.bones) { const b = L.find((o) => o.name === M.bones[k]); if (b) { const p = turn(b.parent); B[k] = { b, p, pi: p.clone().invert(), was: b.quaternion.clone() }; } }
-  return (r.mv = { M, B, t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
+  return (r.mv = { M, B, J: Object.entries(B).map(([k, j]) => Object.assign(j, { k, turned: false })), t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
 }
 /** before the clips move: the bones as they left them, so a turn is never added twice */
-function letGo(r) { const V = bonesOf(r); if (V) for (const k in V.B) V.B[k].b.quaternion.copy(V.B[k].was); return V; }
+function letGo(r) { const V = bonesOf(r); if (V) for (const j of V.J) if (j.turned) { j.b.quaternion.copy(j.was); j.turned = false; } return V; }
 /** after the clips: steps, breath and strike on top. Returns { up, fwd } in body heights */
 function pose(r, dt) {
   const V = r.mv, M = V.M, out = {};
@@ -23531,8 +23553,9 @@ function pose(r, dt) {
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
   }
   if (V.t < V.S.dur) poseAt(V.S, V.t, out);
-  for (const k in V.B) {
-    const J = V.B[k], a = out[k]; J.was.copy(J.b.quaternion); if (!a) continue;
+  for (const J of V.J) {   // L101: only the bones that turn are written, once each (every write to a bone also works out its angles anew)
+    const a = out[J.k]; if (!a || !(a[0] || a[1] || a[2])) continue;
+    J.was.copy(J.b.quaternion); J.turned = true;
     _t.setFromEuler(_e.set(a[0] * D2R, a[1] * D2R, a[2] * D2R, 'YXZ')); J.b.quaternion.premultiply(_t.premultiply(J.pi).multiply(J.p));
   }
   return out;
@@ -23887,6 +23910,7 @@ async function makeModelFromType(T) {
   }
   // v0.7.314: pieces fixed to bones (DRESS), placed in the model's own rest pose (file units): each moves exactly like skin
   // weighted wholly to that bone (bone's world x its inverse bind x the mesh's bind matrix x the piece's rest placement)
+  const fixed = new Map();   // L100: the pieces at one place of one bone
   if (T.dress) {
     let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; });
     if (sk) for (const [bn, kind, p, r, arg] of T.dress) {
@@ -23895,8 +23919,15 @@ async function makeModelFromType(T) {
       const g = make(arg), M = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(1, 1, 1));
       g.matrixAutoUpdate = false; g.matrix.copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix).multiply(M);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (!o.userData.shared) o.userData.made = true; } });
-      sk.skeleton.bones[i].add(g);
+      const same = [i, p, r].join(), first = fixed.get(same);
+      if (first) first.add(...g.children); else { fixed.set(same, g); sk.skeleton.bones[i].add(g); }
     }
+  }
+  // L100: a Corsair's hat, eyepatch and beard were 12 pieces and the sabre 2, each drawn again for the shadow: now one and one
+  for (const g of [...(gearObjs || []), ...fixed.values()]) {
+    const all = []; g.traverse((o) => { if (o.isMesh) all.push(o); });
+    if (all.length < 2 || !all.every((o) => o.userData.shared)) continue;   // the rest is made for this one creature, and let go with it
+    __M["app/view/cull.js"].onePiece(g, true).traverse((o) => { if (o.isMesh) { o.userData.shared = true; o.userData.piece = true; } });
   }
   return { root, body, inner, model, mixer, actions, mats, height, scale: s, gearObjs };
 }
@@ -23995,7 +24026,9 @@ function hidden(w, a, b) {
   if (len < 1e-3) return false;
   const u = d.map((v) => v / len);
   if (w.raycast([a.x, a.y, a.z], u, len) < len - 1e-6) return true;
-  if (w.isUnder && w.isUnder(a.x, a.z, a.y)) return false;             // in a cave the land above is not in the way
+  // in a cave the land above is not in the way. isUnder looks 0.4 m higher than it is asked, which is in the rock where the roof hangs
+  // just over your head (F91), so the point itself is asked too
+  if (w.isUnder && (w.isUnder(a.x, a.z, a.y) || w.isUnder(a.x, a.z, a.y - 0.4))) return false;
   for (let t = 1; t < len; t++) if (w.terrainHeight(a.x + u[0] * t, a.z + u[2] * t) > a.y + u[1] * t) return true;
   return false;
 }
@@ -25279,7 +25312,8 @@ return { get leavesFirst() { return leavesFirst; }, get CreatureSim() { return C
 
 // ===== app/view/lite-models.js
 __M["app/view/lite-models.js"] = (() => {
-// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference.
+// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference. L100: the Nomad, the
+// Monk and the Necromancer too, and what they wear on their heads and hold.
 //
 // A lighter copy uses the same points as the model (places, normals, texture, bones: nothing is stored twice) and only a shorter
 // list of triangles. So it moves, tears and dissolves like the whole one, and a new outfit needs no new file: the lists are worked
@@ -25290,19 +25324,20 @@ __M["app/view/lite-models.js"] = (() => {
  * moved or added: again and again the edge whose loss changes shape, shading, texture and bones the least is folded onto one of its
  * ends (quadric error, Garland & Heckbert; with the look of each point in it, Hoppe). It is sent to the worker as text: it must not use anything from outside.
  */
-function fewerTriangles({ pos, nor, uv, si, sw, index, wants }) {
+function fewerTriangles({ pos, nor, uv, si, sw, col, index, wants }) {
   const n = pos.length / 3, K = 8, W = 11 + K * 4;
   // sizes: the model is about 1 big, so that errors mean the same for a rat and a pirate
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const v of index) for (let k = 0; k < 3; k++) { const x = pos[v * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
   const size = 1 / (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1), P = new Float64Array(n * 3), S = new Float64Array(n * K);
   for (let i = 0; i < n * 3; i++) P[i] = pos[i] * size;
-  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones
+  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones (or its color, where it has no bones)
   const mix = (b, k) => { const x = Math.sin(b * 127.1 + k * 311.7 + 1) * 43758.5453; return x - Math.floor(x); };
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 3; k++) S[i * K + k] = nor[i * 3 + k] * 0.03;
     if (uv) for (let k = 0; k < 2; k++) S[i * K + 3 + k] = uv[i * 2 + k] * 1.2;
     if (si) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 4; j++) s += sw[i * 4 + j] * mix(si[i * 4 + j], k); S[i * K + 5 + k] = s * 0.1; }
+    else if (col) for (let k = 0; k < 3; k++) S[i * K + 5 + k] = col[i * 3 + k] * 0.03;
   }
   // points at the same place are one corner (the texture's seams cut them apart)
   const at = new Map(), g = new Int32Array(n).fill(-1);
@@ -25420,11 +25455,11 @@ function ask(job, done) {
 function liteLists(geo, shares) {
   let q = known.get(geo); if (q) return q;
   known.set(geo, (q = [geo])); q.ready = false;
-  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight];
+  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight, A.color && A.color.itemSize === 3 ? A.color : null];
   if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
-  const [pos, nor, uv, si, sw] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  const [pos, nor, uv, si, sw, col] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
   try {
-    ask({ pos, nor, uv, si, sw, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
+    ask({ pos, nor, uv, si, sw, col, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
       for (const l of lists) {
         const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]);
         g.setIndex(new THREE.BufferAttribute(A.position.count > 65535 ? l : Uint16Array.from(l), 1));
@@ -25463,9 +25498,9 @@ const MAX_CREATURES = 40;
 const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
-// the clothes']. The clothes keep more: they lie close on the skin, and it would show through
-const PIRATE = [[1.2, 0.25, 0.55], [4.5, 0.1, 0.35], [12, 0.04, 0.15]];
-const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE };
+// the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
+const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
+const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
 let ratGeo = null, ratMat = null;
 function decode(p) {
@@ -25578,48 +25613,133 @@ function makeRat() {
   return { root, body, parts, mat, skeleton };
 }
 
-// a chicken (no model file): low-poly, vertex-coloured, the same record shape as the rat so it animates
-// and dies the same way. Legs lL / lR step, the wings aL / aR flap, the tail bobs. PLACEHOLDER ART.
-let CHICK = null;
-function chickenAssets() {
-  if (CHICK) return CHICK;
-  const col = (geo, hex) => { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
-  const merge = (list) => {
-    list = list.map((g) => (g.index ? g.toNonIndexed() : g));   // v0.7.254: un-index BEFORE counting, or the buffers are too small (no chicken ever appeared)
-    let n = 0; for (const g of list) n += g.attributes.position.count;
-    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
-    for (let g of list) { g = g.index ? g.toNonIndexed() : g; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
-    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P.slice(0, o * 3), 3)); m.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, o * 3), 3)); m.setAttribute('color', new THREE.BufferAttribute(C.slice(0, o * 3), 3)); return m;
+// The hen, the rooster and the chick (no model file; the same record shape as the rat, so they walk and die the same way: legs lL / lR
+// step, the wings aL / aR flap, the tail bobs). CM: "the chickens also need to look a little better and more like the artstyle of the
+// trolls and other creatures": round, chunky shapes under thick feathers that overlap, with the light and shade painted on.
+const CHICKENS = {
+  hen: { body: 0xe9cfa0, neck: 0xf3dfb8, wing: 0xcf9f62, tail: 0xb97f45, tip: 0xfff3dc, dark: 0x8a5a34, red: 0xc92f26, beak: 0xe8a02c, leg: 0xe09a35, comb: 1, fan: 0.115 },
+  rooster: { body: 0x9a3d1e, neck: 0xe39a2c, wing: 0x7c2c18, tail: 0x1f5248, tip: 0xf0a63c, dark: 0x3a1512, red: 0xd62a22, beak: 0xe8a93a, leg: 0xdba03a, comb: 1.6, fan: 0.2 },
+  chick: { body: 0xf6b52a, neck: 0xfabd33, wing: 0xeba422, tail: 0xeba422, tip: 0xffd766, dark: 0xb57a20, red: 0xe07a45, beak: 0xe8923a, leg: 0xe8923a, comb: 0, fan: 0.05 },
+};
+const CHICK = {};   // kind -> its shapes, made once
+// the body as rings from the tail end to the top of the head: height, forward, half width, half height across the ring
+const CHICK_RINGS = {
+  grown: [[0.335, -0.2, 0.03, 0.03], [0.3, -0.165, 0.085, 0.075], [0.262, -0.1, 0.125, 0.112], [0.236, -0.02, 0.146, 0.132], [0.244, 0.055, 0.137, 0.127], [0.29, 0.105, 0.108, 0.103], [0.345, 0.125, 0.083, 0.082], [0.392, 0.137, 0.077, 0.081], [0.43, 0.143, 0.07, 0.077], [0.458, 0.146, 0.047, 0.052], [0.472, 0.147, 0.012, 0.014]],
+  chick: [[0.27, -0.165, 0.03, 0.03], [0.25, -0.13, 0.085, 0.08], [0.228, -0.07, 0.125, 0.118], [0.222, -0.005, 0.138, 0.13], [0.245, 0.045, 0.13, 0.125], [0.3, 0.07, 0.118, 0.118], [0.36, 0.08, 0.122, 0.125], [0.415, 0.085, 0.115, 0.12], [0.46, 0.088, 0.09, 0.095], [0.49, 0.09, 0.052, 0.055], [0.503, 0.09, 0.012, 0.014]],
+};
+function chickenAssets(kind) {
+  if (CHICK[kind]) return CHICK[kind];
+  const L = CHICKENS[kind], young = kind === 'chick', R = CHICK_RINGS[young ? 'chick' : 'grown'], V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
+  const cols = {}; for (const k in L) if (L[k] > 100) cols[k] = C(L[k]);
+  const B = { P: [], C: [], I: [] }, G = { P: [], C: [], I: [] };   // the body and a leg (their feathers lie flat, so nobody sees the underside)
+  // a pile of triangles with its own colors, turned into one shape at the end
+  const pile = () => ({ P: [], C: [], I: [] });
+  const put = (M, p, c) => { M.P.push(p.x, p.y, p.z); M.C.push(c.r, c.g, c.b); return M.P.length / 3 - 1; };
+  const done = (M) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setIndex(M.I); g.computeVertexNormals(); return g; };
+  // the painted shade: warm and dark underneath, light on top
+  const shade = (c, y, more = 1) => { const k = 0.62 + 0.46 * THREE.MathUtils.smoothstep(y, 0.08, 0.4); return c.clone().multiplyScalar(k * more).lerp(cols.dark, 0.3 * (1 - THREE.MathUtils.smoothstep(y, 0.07, 0.24))); };
+  const add = (M, geo, color, y0 = 0) => {   // a round shape of one color
+    const o = M.P.length / 3, p = geo.attributes.position, v = V(), ix = geo.index; geo.computeBoundingBox(); const b = geo.boundingBox, h = Math.max(1e-4, b.max.y - b.min.y);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); put(M, v, color.clone().multiplyScalar(y0 + (1 - y0) * (0.66 + 0.44 * (v.y - b.min.y) / h))); }
+    for (let i = 0; i < (ix ? ix.count : p.count); i++) M.I.push(o + (ix ? ix.getX(i) : i));
   };
-  const at = (g, x, y, z, sx = 1, sy = 1, sz = 1) => { g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
-  const W = 0xf4efe4, R = 0xd8322a, Y = 0xf0b030;
-  const body = merge([
-    col(at(new THREE.IcosahedronGeometry(0.16, 1), 0, 0.22, 0, 1, 0.9, 1.25), W),               // body
-    col(at(new THREE.IcosahedronGeometry(0.085, 1), 0, 0.4, 0.13), W),                            // head
-    col(at(new THREE.ConeGeometry(0.03, 0.07, 5), 0, 0.395, 0.225).rotateX(0), Y),              // beak (placed below)
-    col(at(new THREE.BoxGeometry(0.025, 0.07, 0.09), 0, 0.5, 0.13), R),                          // comb
-    col(at(new THREE.IcosahedronGeometry(0.025, 0), 0, 0.34, 0.2), R),                           // wattle
-    col(at(new THREE.IcosahedronGeometry(0.014, 0), -0.05, 0.42, 0.2), 0x1a1410),                 // eyes
-    col(at(new THREE.IcosahedronGeometry(0.014, 0), 0.05, 0.42, 0.2), 0x1a1410),
-  ]);
-  // the beak points forward
-  const beak = col(new THREE.ConeGeometry(0.03, 0.07, 5).rotateX(Math.PI / 2).translate(0, 0.395, 0.235), Y);
-  const leg = merge([col(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 5).translate(0, -0.065, 0), Y), col(new THREE.BoxGeometry(0.06, 0.012, 0.07).translate(0, -0.13, 0.02), Y)]);
-  const wing = col(new THREE.IcosahedronGeometry(0.1, 0).scale(0.35, 0.7, 1.1).translate(0, -0.03, -0.02), 0xe8e0d0);
-  const tail = col(new THREE.ConeGeometry(0.07, 0.16, 5).rotateX(-0.9).translate(0, 0.06, -0.03), W);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
-  return (CHICK = { body: merge([body, beak]), leg, wing, tail, mat });
+  // a feather: from its root along `along`, lying on `up`. Thick, bent, with a ridge, dark at the root and light at the tip
+  const feather = (M, root, along, up, len, wide, thick, color, tip, lift = 0.12, bend = 0.12, arch = 0) => {
+    along = along.clone().normalize(); const side = up.clone().cross(along).normalize(), n = along.clone().cross(side).normalize();
+    const at = (t, w, h) => arch ? root.clone().addScaledVector(side, w * wide / 2).addScaledVector(along, len * Math.sin(arch * t) / arch + h * Math.sin(arch * t)).addScaledVector(n, h * Math.cos(arch * t) - len * (1 - Math.cos(arch * t)) / arch) : root.clone().addScaledVector(along, t * len).addScaledVector(side, w * wide / 2).addScaledVector(n, h + len * (lift * t - bend * t * t));
+    const rows = [[0, 0.5], [0.35, 0.96], [0.68, 0.9], [0.88, 0.55], [1, 0.12]], paint = (t, k) => { const c = color.clone().lerp(cols.dark, 0.5 * Math.max(0, 1 - t * 2.1)); return shade(t > 0.66 ? c.lerp(tip, (t - 0.66) * 1.5) : c, root.y, k); };
+    const ids = rows.map(([t, w]) => [put(M, at(t, -w, thick * 0.35), paint(t, 0.93)), put(M, at(t, 0, thick), paint(t, 1.06)), put(M, at(t, w, thick * 0.35), paint(t, 0.93))]);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const a = ids[i][j], b = ids[i][j + 1], c = ids[i + 1][j], d = ids[i + 1][j + 1]; M.I.push(a, b, c, b, d, c); }
+    // its thick edge, in shadow
+    const rim = [...rows.map(([t, w]) => [t, -w]), ...rows.slice().reverse().map(([t, w]) => [t, w])], e = rim.map(([t, w]) => [put(M, at(t, w, thick * 0.35), paint(t, 0.74)), put(M, at(t, w * 0.82, -thick), paint(t, 0.58))]);
+    for (let i = 0; i + 1 < e.length; i++) M.I.push(e[i][0], e[i + 1][0], e[i][1], e[i + 1][0], e[i + 1][1], e[i][1]);
+    if (M !== B && M !== G) for (let i = 0; i < 4; i++) { const a = e[i][1], b = e[i + 1][1], c = e[e.length - 1 - i][1], d = e[e.length - 2 - i][1]; M.I.push(a, b, c, b, d, c); }
+  };
+  // a point on the body: u from the tail (0) to the crown (1), a around it (0 on top of the back, a right angle at the side)
+  const mid = new THREE.CatmullRomCurve3(R.map((q) => V(0, q[0], q[1]))), size = new THREE.CatmullRomCurve3(R.map((q) => V(q[2], q[3], 0)));
+  const on = (u, a) => { const c = mid.getPoint(u), t = mid.getPoint(Math.min(1, u + 0.02)).sub(mid.getPoint(Math.max(0, u - 0.02))).normalize(), s = size.getPoint(u), up = V(1, 0, 0).cross(t).negate(); return c.add(V(Math.sin(a) * s.x, 0, 0)).addScaledVector(up, Math.cos(a) * s.y); };
+  const out = (u, a) => { const du = on(Math.min(0.99, u + 0.02), a).sub(on(Math.max(0.01, u - 0.02), a)), da = on(u, a + 0.05).sub(on(u, a - 0.05)), n = du.cross(da).normalize(); return n.dot(on(u, a).sub(mid.getPoint(u))) < 0 ? n.negate() : n; };
+
+  const NU = 22, NA = 16;
+  for (let i = 0; i <= NU; i++) for (let j = 0; j < NA; j++) { const u = i / NU, p = on(u, (j / NA) * Math.PI * 2); put(B, p, shade(cols.body.clone().lerp(cols.neck, THREE.MathUtils.smoothstep(u, 0.5, 0.7)), p.y, u > 0.72 ? 1 : 0.72)); }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NA; j++) { const a = i * NA + j, b = i * NA + (j + 1) % NA; B.I.push(a, a + NA, b, b, a + NA, b + NA); }
+  // rows of feathers, the back ones under the front ones, each pointing to the tail
+  const rows = young ? 6 : 10, u0 = young ? 0.2 : 0.17, u1 = young ? 0.55 : 0.78;
+  for (let r = 0; r < rows; r++) {
+    const f = r / (rows - 1), u = u0 + (u1 - u0) * f, girth = size.getPoint(u).x * Math.PI * 2, neck = THREE.MathUtils.smoothstep(u, 0.5, 0.62), len = (young ? 0.075 : 0.095) * (1 - 0.18 * neck), wide = (young ? 0.07 : 0.074) * (1 - 0.35 * neck), n = Math.max(7, Math.round(girth / (wide * 0.8)));
+    for (let k = 0; k < n; k++) {
+      const a = ((k + (r % 2) / 2) / n) * Math.PI * 2, h = Math.abs(Math.sin(k * 12.9898 + r * 78.233) * 43758.5453) % 1, p = on(u, a), up = out(u, a), back = on(Math.max(0.01, u - 0.06), a).sub(p);
+      if (back.dot(mid.getPoint(Math.max(0, u - 0.06)).sub(mid.getPoint(u))) < 0.0004) continue;   // in the fold between neck and back it would stand on end
+      feather(B, p.addScaledVector(up, -0.004), back, up, len * (0.9 + 0.2 * h), wide, young ? 0.006 : 0.008, cols.body.clone().lerp(cols.neck, neck).multiplyScalar(0.9 + 0.16 * h), kind === 'rooster' && !neck ? cols.neck : cols.tip, 0.16, 0.1);
+    }
+  }
+  // the face
+  const hy = young ? 0.418 : 0.418, hz = young ? 0.085 : 0.143, hw = young ? 0.115 : 0.072, hf = young ? 0.115 : 0.078, ball = (r, x, y, z, sx, sy, sz, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h).scale(sx, sy, sz).translate(x, y, z);
+  for (const s of [-1, 1]) {
+    const ex = s * hw * (young ? 0.72 : 0.7), ez = hz + hf * (young ? 0.6 : 0.54), turn = s * 0.72;
+    if (!young) add(B, ball(0.034, 0, 0, 0, 1, 1.05, 0.34).rotateY(turn).translate(ex, hy - 0.004, ez), cols.red);   // the red skin round the eye
+    add(B, ball(young ? 0.024 : 0.021, 0, 0, 0, 1, 1.08, 0.6).rotateY(turn).translate(ex * 1.08, hy + 0.006, ez + 0.007), C(young ? 0x20140c : 0xf2b335), 0.35);
+    if (!young) add(B, ball(0.0125, 0, 0, 0, 1, 1.1, 0.6).rotateY(turn).translate(ex * 1.16, hy + 0.005, ez + 0.0165), C(0x140d08), 0.6);
+    add(B, ball(0.0052, 0, 0, 0, 1, 1, 0.6, 6, 5).translate(ex * 1.2 - s * 0.003, hy + 0.015, ez + (young ? 0.02 : 0.024)), C(0xffffff), 1);
+    if (!young) add(B, ball(0.027, 0, 0, 0, 1.08, 0.36, 0.62).rotateZ(s * 0.36).rotateY(turn).translate(ex * 1.06, hy + 0.0235, ez + 0.007), cols.neck.clone().multiplyScalar(0.8));   // a heavy brow, like the trolls
+    if (!young) add(B, ball(0.019, s * 0.015, hy - 0.062 - 0.008 * L.comb, hz + hf + 0.004, 0.62, 1.25 + 0.4 * L.comb, 0.62), cols.red, 0.15);   // wattles
+  }
+  // the beak: a thick hooked top over a short lower half
+  const bk = young ? 0.72 : 1, hook = (len, r, drop) => { const g = new THREE.ConeGeometry(r, len, 9, 4).rotateX(Math.PI / 2).translate(0, 0, len / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getZ(i) / len; p.setY(i, p.getY(i) * (1 + 0.2 * (1 - t)) - drop * t * t); p.setX(i, p.getX(i) * (1 + 0.5 * t * (1 - t))); } return g; };
+  add(B, hook(0.078 * bk, 0.029 * bk, 0.024 * bk).translate(0, hy - 0.006, hz + hf * 0.82), cols.beak);
+  add(B, hook(0.05 * bk, 0.021 * bk, 0.004).translate(0, hy - 0.027 * bk, hz + hf * 0.8), cols.beak.clone().multiplyScalar(0.66));
+  // the comb: fat lobes in a row, the middle ones tallest
+  if (L.comb) for (let i = 0; i < 5; i++) {
+    const t = i / 4, h = L.comb * (0.02 + 0.021 * Math.sin((0.2 + 0.72 * t) * Math.PI));
+    add(B, ball(1, 0, 0, 0, 0.0115 + 0.002 * L.comb, h, 0.0165 + 0.002 * L.comb, 9, 8).rotateX(0.5 - t * 1.15).translate(0, 0.468 + h * 0.55 - Math.abs(t - 0.45) * 0.03, hz + hf * (0.72 - 1.6 * t)), cols.red);
+  } else for (let i = 0; i < 3; i++) feather(B, V((i - 1) * 0.012, 0.49, hz), V((i - 1) * 0.5, 0.9, -0.5), V(0, 0.5, 1), 0.05, 0.03, 0.006, cols.neck, cols.tip, 0, 0.3);
+
+  // a wing (the left one; the right one is its mirror): long feathers at the back, two rows of short ones over them
+  const wing = (s) => {
+    const M = pile(), k = young ? 0.62 : 1;
+    add(M, ball(1, s * 0.004, -0.028 * k, -0.008, 0.026, 0.062 * k, 0.082 * k), cols.wing.clone().multiplyScalar(0.8));
+    for (const [n, x, y, z, len, wide, spread, c] of [[young ? 3 : 5, 0.012, -0.01, -0.03, 0.15, 0.05, 0.2, kind === 'rooster' ? cols.tail : cols.wing.clone().multiplyScalar(0.86)], [young ? 3 : 5, 0.021, 0.004, 0.012, 0.105, 0.05, 0.24, cols.wing], [young ? 2 : 4, 0.027, 0.012, 0.05, 0.085, 0.05, 0.3, kind === 'rooster' ? cols.neck.clone().multiplyScalar(0.8) : cols.wing.clone().multiplyScalar(1.05)]])
+      for (let i = n - 1; i >= 0; i--) { const t = n > 1 ? i / (n - 1) : 0; feather(M, V(s * (x + 0.004 - 0.006 * t), (y - t * 0.072) * k, z * k), V(-s * 0.03, -0.14 - spread * t, -1), V(s, 0.12, -0.03), len * k * (1 - 0.22 * t), wide * k, 0.0085 * k, c, cols.tip, 0.03, 0.1); }
+    for (let i = 0; i < M.C.length; i++) M.C[i] *= 1.16;   // (its heights are its own, not the bird's: a little lighter)
+    return done(M);
+  };
+  // the tail stands up in a fan. The rooster's is long and falls over in an arch
+  const T = pile(), fan = (n, len, wide, spread, tilt, c, z, bend, arch = 0) => { for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) - 0.5) * spread : 0; feather(T, V(Math.sin(a) * 0.022, 0.012 - Math.abs(a) * 0.012, z), V(Math.sin(a), Math.cos(a) * Math.sin(tilt), -Math.cos(a) * Math.cos(tilt)), V(Math.sin(a) * 0.9, Math.cos(tilt), Math.sin(tilt)), len * (1 - Math.abs(a) * 0.16), wide, 0.01, c, kind === 'rooster' ? cols.tail.clone().lerp(C(0x6fd0b0), 0.55) : cols.tip, 0.1, bend, arch); } };
+  if (young) fan(3, 0.06, 0.045, 1, 0.5, cols.tail, 0.02, 0.1);
+  else if (kind === 'rooster') { fan(6, 0.17, 0.055, 1.5, 0.85, cols.tail.clone().multiplyScalar(0.75), 0.03, 0.2); fan(5, L.fan + 0.15, 0.056, 0.9, 1.72, cols.tail, 0.02, 0, 2.5); fan(5, 0.1, 0.05, 1.8, 0.35, cols.neck, 0.045, 0.2); }
+  else { fan(6, 0.15, 0.062, 1.35, 0.9, cols.tail.clone().multiplyScalar(0.8), 0.005, 0.1); fan(5, L.fan, 0.06, 1.3, 0.72, cols.tail, 0.02, 0.12); fan(5, 0.085, 0.055, 1.6, 0.45, cols.body, 0.035, 0.15); }
+  // a leg: a feathered thigh, a thick shank with rings, three toes in front, one behind, and claws
+  const shank = young ? 0.0135 : 0.0165;
+  add(G, ball(1, 0, -0.008, -0.006, young ? 0.036 : 0.047, young ? 0.036 : 0.05, young ? 0.04 : 0.056), cols.body.clone().multiplyScalar(0.72));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; feather(G, V(Math.sin(a) * 0.032, -0.006, Math.cos(a) * 0.036 - 0.006), V(-Math.sin(a) * 0.22, -1, -Math.cos(a) * 0.22), V(Math.sin(a), 0, Math.cos(a)), young ? 0.045 : 0.062, 0.046, 0.007, cols.body.clone().multiplyScalar(1.12), cols.tip, 0.06, 0.1); }
+  const legCol = cols.leg; add(G, new THREE.CylinderGeometry(shank, shank * 1.15, 0.09, 8).translate(0, -0.078, 0), legCol);
+  for (let i = 0; i < 3; i++) add(G, new THREE.TorusGeometry(shank * 1.04, 0.0042, 5, 9).rotateX(Math.PI / 2).translate(0, -0.066 - i * 0.02, 0), legCol.clone().multiplyScalar(0.86));
+  for (const [a, len] of [[-0.55, 0.062], [0, 0.074], [0.55, 0.062], [Math.PI, 0.04]]) {
+    const dx = Math.sin(a), dz = Math.cos(a);
+    add(G, ball(1, 0, 0, 0, 0.0125, 0.0105, len * 0.55, 8, 6).rotateX(0.06).translate(0, 0, len * 0.48).rotateY(a).translate(0, -0.1235, 0), legCol);
+    add(G, ball(0.0118, dx * len * 0.86, -0.1225, dz * len * 0.86, 1, 0.95, 1.1, 7, 6), legCol);
+    if (!young) add(G, new THREE.ConeGeometry(0.0078, 0.026, 6).rotateX(Math.PI / 2 + 0.35).rotateY(a).translate(dx * (len + 0.014), -0.1265, dz * (len + 0.014)), C(0x4a3626));
+  }
+  if (kind === 'rooster') add(G, new THREE.ConeGeometry(0.0075, 0.034, 6).rotateX(-Math.PI / 2 - 0.4).translate(0, -0.082, -0.028), C(0xe9d6ae));   // spurs
+  if (!chickenAssets.mat) chickenAssets.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
+  return (CHICK[kind] = { body: done(B), leg: done(G), aL: wing(-1), aR: wing(1), tail: done(T), mat: chickenAssets.mat });
 }
-function makeChicken() {
-  const A = chickenAssets(), mat = dissolvable(A.mat);
+function makeChicken(kind = 'hen') {
+  const A = chickenAssets(kind), mat = dissolvable(A.mat);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const m = new THREE.Mesh(A.body, mat); m.castShadow = true; body.add(m);
   const parts = {};
   const part = (n, geo, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); const pm = new THREE.Mesh(geo, mat); pm.castShadow = true; g.add(pm); body.add(g); parts[n] = g; };
-  part('lL', A.leg, -0.05, 0.13, 0); part('lR', A.leg, 0.05, 0.13, 0);
-  part('aL', A.wing, -0.15, 0.27, 0); part('aR', A.wing, 0.15, 0.27, 0);
-  part('tail', A.tail, 0, 0.27, -0.17);
-  return { root, body, parts, mat, skeleton: [] };
+  part('lL', A.leg, -0.06, 0.135, 0); part('lR', A.leg, 0.06, 0.135, 0);
+  part('aL', A.aL, -0.139, 0.285, 0.025); part('aR', A.aR, 0.139, 0.285, 0.025);
+  part('tail', A.tail, 0, 0.3, -0.17);
+  return { root, body, parts, mat, skeleton: [], bird: kind };
+}
+// a chick that grows up turns into a hen or a rooster (the farm asks for it)
+function chickenLook(r, kind) {
+  if (!r.bird || r.bird === kind) return;
+  const A = chickenAssets(kind); r.bird = kind; r.body.children[0].geometry = A.body;
+  for (const [n, g] of [['lL', A.leg], ['lR', A.leg], ['aL', A.aL], ['aR', A.aR], ['tail', A.tail]]) r.parts[n].children[0].geometry = g;
 }
 
 // ---- v0.7.307 (Tim, 2026-12-14, notes on the Kyra map: "any creatures we do not have a model for, just do a quick filler
@@ -25849,6 +25969,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 }, uSlB: { value: 0 } });
   if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
+  // F93: keep: [x, y, z, half width, half height, half depth, brightness] in the model file's own units: in there recolor leaves the
+  // texture as it is, only brighter or darker (a white bear's nose, eyes and mouth)
+  const kp = rc && T.keep;
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -25905,10 +26028,16 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.56, 0.5), uRot);`);
     if (rc) {
       const v = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`; };
+      if (kp) {
+        sh.vertexShader = 'varying vec3 vOwn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOwn = position;');
+        sh.fragmentShader = 'varying vec3 vOwn;\n' + sh.fragmentShader;
+      }
+      const f4 = (x) => Number(x).toFixed(4);
       // dark scales → the first colour, light belly / bands → the second (the texture's pattern is kept)
       // F87: rc[2] and rc[3]: how bright (0 to 1, linear) the texture is where the first colour ends and the second is reached, for a texture that is dark all over
-      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm)); }
+      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));${kp ? ' vec3 own = diffuseColor.rgb;' : ''}
+          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm));
+          ${kp ? kp.map((k) => `diffuseColor.rgb = mix(own * ${f4(k[6])}, diffuseColor.rgb, smoothstep(0.75, 1.0, length((vOwn - vec3(${k.slice(0, 3).map(f4).join(', ')})) / vec3(${k.slice(3, 6).map(f4).join(', ')}))));`).join('\n          ') : ''} }
         if (uHue != 0.0)`);
     }
     if (bd) {   // F89: strips of old linen, wound round every limb twice, crossing each other, with gaps where the dead skin shows
@@ -25927,7 +26056,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         if (uHue != 0.0)`);
     }
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -26435,6 +26564,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const left = r.stunUntil - this.clock, ease = Math.min(1, left / 0.35);   // straightens up as it comes round
     if (r.body && !r.down && !r.fall) { r.body.rotation.z = Math.sin(r.t * 5.5) * 0.16 * ease; r.body.rotation.x = Math.sin(r.t * 3.7) * 0.08 * ease; }
   }
+  chickenLook(r, kind) { chickenLook(r, kind); }
   // polymorph (Polymorph rune): looks like a chicken for a while and can't fight
   polymorph(r, secs) {
     if (r.dead) return;
@@ -26474,7 +26604,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
       const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible) continue;
-      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.npcPart != null ? 2 : 1]))]); }); }
+      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
       if (!L.of.every(([, q]) => q.ready)) continue;      // not worked out yet: the whole model
@@ -27341,6 +27471,7 @@ const lm = (k1, a1, k2, a2) => (lv, ml) => [lv / 5 + ml * k1 + a1, lv / 5 + ml *
 const DRUID_HEALS = 1.5;
 const heals = (k1, a1, k2, a2) => (s) => lm(k1, a1, k2, a2)(s.level, s.magic).map((v) => v * (s.cls === 'Druid' ? DRUID_HEALS : 1));
 
+// F84: fx: what it looks like on yourself (view/auras.js), and how much of it: 0 to 5, a stronger spell gets more
 const SPELLS = {
   // ---------- attack ----------
   brutalStrike: {
@@ -27449,74 +27580,74 @@ const SPELLS = {
   },
   // ---------- support ----------
   haste: {
-    name: 'Haste', words: 'utani hur', group: 'support', lvl: 8, mana: 60, cooldown: 2,   // v0.7.356 (CM: "all the classes should unlock some sort of haste spell at lvl 8"): level 8 (Tibia: 14), on every class's wheel
+    name: 'Haste', words: 'utani hur', group: 'support', lvl: 8, fx: { look: 'haste', n: 1, color: 0xfff2a0 }, mana: 60, cooldown: 2,   // v0.7.356 (CM: "all the classes should unlock some sort of haste spell at lvl 8"): level 8 (Tibia: 14), on every class's wheel
     buff: { kind: 'speed', mul: 1.3, duration: 33 },
   },
   strongHaste: {
-    name: 'Strong Haste', words: 'utani gran hur', group: 'support', lvl: 14, mana: 100, cooldown: 2,
+    name: 'Strong Haste', words: 'utani gran hur', group: 'support', lvl: 14, fx: { look: 'haste', n: 2, color: 0xffe45a }, mana: 100, cooldown: 2,
     buff: { kind: 'speed', mul: 1.7, duration: 22 },
   },
   charge: {
-    name: 'Charge', words: 'utani tempo hur', group: 'support', lvl: 17, mana: 100, cooldown: 2,
+    name: 'Charge', words: 'utani tempo hur', group: 'support', lvl: 17, fx: { look: 'haste', n: 3, color: 0xff8a4a }, mana: 100, cooldown: 2,
     buff: { kind: 'speed', mul: 1.9, duration: 5 },
   },
   swiftFoot: {
-    name: 'Swift Foot', words: 'utamo tempo san', group: 'support', lvl: 32, mana: 400, cooldown: 2,
+    name: 'Swift Foot', words: 'utamo tempo san', group: 'support', lvl: 32, fx: { look: 'haste', n: 3, color: 0x9af0c0 }, mana: 400, cooldown: 2,
     buff: { kind: 'speed', mul: 1.8, duration: 10 },
   },
   magicShield: {
-    name: 'Magic Shield', words: 'utamo vita', group: 'support', lvl: 11, mana: 50, cooldown: 2,
+    name: 'Magic Shield', words: 'utamo vita', group: 'support', lvl: 11, fx: { look: 'ward', color: 0x7aa2ff }, mana: 50, cooldown: 2,
     buff: { kind: 'manaShield', duration: 200 },
   },
   protector: {
-    name: 'Protector', words: 'utamo tempo', group: 'support', lvl: 32, mana: 200, cooldown: 2,
+    name: 'Protector', words: 'utamo tempo', group: 'support', lvl: 32, fx: { look: 'guard', color: 0xffc94a }, mana: 200, cooldown: 2,
     buff: { kind: 'guard', mul: 0.6, duration: 13 },
   },
   // ---------- healing ----------
   woundCleansing: {
     healingSound: 'light',
-    name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 9, mana: 40, cooldown: 1,
+    name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 9, fx: { look: 'heal', n: 2, color: 0x6dff96 }, mana: 40, cooldown: 1,
     formula: heals(4, 25, 8, 50),
   },
   divineHealing: {
     healingSound: 'greater',
-    name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 22, mana: 160, cooldown: 1,
+    name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 22, fx: { look: 'heal', n: 3, color: 0xffd75a }, mana: 160, cooldown: 1,
     formula: heals(6.9, 40, 13.2, 82),
   },
   lightHealing: {
     healingSound: 'light',
-    name: 'Light Healing', words: 'exura', group: 'healing', lvl: 8, mana: 20, cooldown: 1,
+    name: 'Light Healing', words: 'exura', group: 'healing', lvl: 8, fx: { look: 'heal', n: 1, color: 0x7ef0ff }, mana: 20, cooldown: 1,
     formula: heals(1.4, 8, 1.8, 11),
   },
   intenseHealing: {
     healingSound: 'strong',
-    name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 14, mana: 70, cooldown: 1,
+    name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 14, fx: { look: 'heal', n: 2, color: 0x7ef0ff }, mana: 70, cooldown: 1,
     formula: heals(3.2, 20, 5.4, 40),
   },
   massHealing: {
     healingSound: 'greater',
-    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
+    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, fx: { look: 'heal', n: 3, color: 0x7ef0ff }, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
     formula: heals(4.6, 100, 9.6, 125),
   },
   recovery: {
     healingSound: 'strong',
-    name: 'Recovery', words: 'utura', group: 'healing', lvl: 30, mana: 75, cooldown: 60,
+    name: 'Recovery', words: 'utura', group: 'healing', lvl: 30, fx: { look: 'heal', n: 2, color: 0x8cff6a }, mana: 75, cooldown: 60,
     // healing/recovery.lua: regeneration, +20 HP every 3 s for 1 minute
     regen: { amount: 20, every: 3, duration: 60 },
   },
   ultimateHealing: {
     healingSound: 'ultimate',
-    name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 19, mana: 160, cooldown: 1,
+    name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 19, fx: { look: 'heal', n: 3, color: 0x5ad2ff }, mana: 160, cooldown: 1,
     formula: heals(7.22, 44, 12.79, 79),
   },
   salvation: {
     healingSound: 'ultimate',
-    name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 35, mana: 210, cooldown: 1,
+    name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 35, fx: { look: 'heal', n: 4, color: 0xffc93a }, mana: 210, cooldown: 1,
     formula: heals(8, 50, 14, 95),
   },
   intenseWoundCleansing: {
     healingSound: 'ultimate',
-    name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 45, mana: 200, cooldown: 600,
+    name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 45, fx: { look: 'heal', n: 5, color: 0x6dff96 }, mana: 200, cooldown: 600,
     formula: heals(16, 120, 24, 180),
   },
   // v0.7.25 (owner): no practice attack spell. Before level 8 you have Practice Healing and Practice Light,
@@ -27530,7 +27661,7 @@ const SPELLS = {
   // v0.7.114 (owner): Tibia's Magic Rope (spells.xml: exani tera, level 9, 20 mana, every vocation). Not on the wheel: at a
   // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
   magicRope: {
-    name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
+    name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, fx: { look: 'rope' }, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
     sound: 'holy_light',
   },
   // v0.7.156 (owner): "a spell you can unlock for any class after lvl 8 that will put a beam of light from the sky to where your
@@ -27541,7 +27672,7 @@ const SPELLS = {
   },
   // v0.7.284 (L): Hunter's Eye, from the Skill Tree's Hunter's Eye star at rank 3 (any class, Humans too). Not a Tibia spell.
   huntersEye: {
-    name: 'Hunter’s Eye', words: 'hunter’s eye', group: 'support', lvl: 1, mana: 40, cooldown: 60, utility: 'huntEye', anyone: true,
+    name: 'Hunter’s Eye', words: 'hunter’s eye', group: 'support', lvl: 1, fx: { look: 'eye', color: 0xff6a4a }, mana: 40, cooldown: 60, utility: 'huntEye', anyone: true,
     sound: 'holy_light',
   },
   // v0.7.241 (Freddy: chameleon runes "should just take a lot of mana to make"): the server's adevo ina
@@ -27558,7 +27689,7 @@ const SPELLS = {
     vocs: ['sorcerer', 'druid'],
   },
   makeChameleon: {
-    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
+    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, fx: { look: 'rune', color: 0x6af08a }, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
   },
   // The Ranger's ammunition (Freddy: "there should be a summon arrow and summon bolt spell for rangers"; CM: "based off the tibia paladin
@@ -27566,43 +27697,43 @@ const SPELLS = {
   // the rest. Only Power Bolt's level 59 is 50 here, as every spell is learned by then. No soul points: the game has none.
   // count: a pile of them, and only while the backpack has room (no mana spent otherwise)
   summonArrows: {
-    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 13, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
+    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 13, fx: { look: 'arrows', n: 1, color: 0xd8dde6 }, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
     sound: 'utility',
   },
   summonVenomArrows: {
-    name: 'Summon Venom Arrows', words: 'exevo con pox', group: 'support', lvl: 16, mana: 130, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2545, count: 7,
+    name: 'Summon Venom Arrows', words: 'exevo con pox', group: 'support', lvl: 16, fx: { look: 'arrows', n: 2, color: 0x7fe02a }, mana: 130, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2545, count: 7,
     sound: 'utility',
   },
   summonBolts: {
-    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 17, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
+    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 17, fx: { look: 'bolts', n: 1, color: 0xd8dde6 }, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
     sound: 'utility',
   },
   summonHawkeyeArrows: {
-    name: 'Summon Hawkeye Arrows', words: 'exevo con hur', group: 'support', lvl: 24, mana: 160, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7364, count: 5,
+    name: 'Summon Hawkeye Arrows', words: 'exevo con hur', group: 'support', lvl: 24, fx: { look: 'arrows', n: 3, color: 0x6ad0ff }, mana: 160, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7364, count: 5,
     sound: 'utility',
   },
   summonBlastArrows: {
-    name: 'Summon Blast Arrows', words: 'exevo con flam', group: 'support', lvl: 25, mana: 290, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2546, count: 8,
+    name: 'Summon Blast Arrows', words: 'exevo con flam', group: 'support', lvl: 25, fx: { look: 'arrows', n: 4, color: 0xff7a2a }, mana: 290, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2546, count: 8,
     sound: 'utility',
   },
   summonBodkinBolts: {
-    name: 'Summon Bodkin Bolts', words: 'exevo con grav', group: 'support', lvl: 33, mana: 180, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7363, count: 5,
+    name: 'Summon Bodkin Bolts', words: 'exevo con grav', group: 'support', lvl: 33, fx: { look: 'bolts', n: 3, color: 0x9ad8ff }, mana: 180, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7363, count: 5,
     sound: 'utility',
   },
   summonHeavyBolts: {
-    name: 'Summon Heavy Bolts', words: 'exevo con vis', group: 'support', lvl: 50, mana: 700, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2547, count: 10,
+    name: 'Summon Heavy Bolts', words: 'exevo con vis', group: 'support', lvl: 50, fx: { look: 'bolts', n: 5, color: 0xc08aff }, mana: 700, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2547, count: 10,
     sound: 'utility',
   },
   // CM: "a summon food spell like tibias that druids and rangers can use": the server's Food (exevo pan): one thing to eat, or half the
   // time two, each any of these (its seventh, the roll, isn't in this game)
   summonFood: {
-    name: 'Summon Food', words: 'exevo pan', group: 'support', lvl: 14, mana: 120, cooldown: 2, utility: 'conjure', vocs: ['druid', 'paladin'],
+    name: 'Summon Food', words: 'exevo pan', group: 'support', lvl: 14, fx: { look: 'food', color: 0xb4f06a }, mana: 120, cooldown: 2, utility: 'conjure', vocs: ['druid', 'paladin'],
     foods: [2666, 2671, 2681, 2674, 2689, 2696],   // meat, ham, grapes, red apple, bread, cheese
     sound: 'utility',
   },
   practiseHealing: {
     healingSound: 'practice', anyone: true,
-    name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, mana: 5, cooldown: 1,
+    name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, fx: { look: 'heal', n: 0, color: 0x9affb4 }, mana: 5, cooldown: 1,
     formula: () => [4, 7],
   },
 };
@@ -27656,7 +27787,7 @@ const CLASS_KIT = {
 // Locked ones (level too low, a weapon needed) still show, dimmed, with the reason.
 const CLASS_WHEEL = {
   none:        ['practiseHealing', 'practiseLight'],      // v0.7.49 (owner): a Human knows only these two
-  knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'haste', 'charge', 'protector'],   // v0.7.356: + Haste (level 8)
+  knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'intenseWoundCleansing', 'haste', 'charge', 'protector'],   // v0.7.356: + Haste (level 8)
   paladin:     ['etherealSpear', 'divineMissile', 'divineCaldera', 'strongEtherealSpear', 'lightHealing', 'intenseHealing', 'divineHealing', 'salvation', 'haste', 'swiftFoot'],   // Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Paladin spells, lvl 8 / 20)
   sorcerer:    ['apprenticesStrike', 'flameStrike', 'energyStrike', 'fireWave', 'energyBeam', 'energyWave', 'rageOfTheSkies', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346 (CM: "im not seeing the haste spells under the support spells on my sorcerer"): + Haste, Strong Haste (Tibia: Sorcerer and Druid spells); Fred's Claude, M133: + Apprentice's Strike, Light / Intense Healing (9.86 reference)
   druid:       ['apprenticesStrike', 'iceStrike', 'terraStrike', 'iceWave', 'terraWave', 'eternalWinter', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'massHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346: + Haste, Strong Haste, as for the Sorcerer; Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Druid spells, lvl 8 / 20)
@@ -28164,6 +28295,7 @@ class SpellFx {
     this.missiles = [];  // { mesh, from, to, t, dur, onHit, trailT, color }
     this.texts = [];
     this.anims = [];    // v0.7.324: scripted strike effects { obj, t, dur, tick }
+    this.auras = null;  // F84: what a spell on yourself looks like, and the shields that stay (auras.js)
   }
 
   _mat(color, opacity = 0.9, normal = false) {
@@ -28712,7 +28844,8 @@ class SpellFx {
   }
 
   // rising sparkles around the caster; ring when it is an area heal
-  heal(pos, { area = 0, color = 0x7ef0ff } = {}) {
+  heal(pos, { area = 0, color = 0x7ef0ff, look = '', n = 1 } = {}) {
+    if (look && this.auras && this.auras.has(look)) { this.auras.show(look, pos, { n, color, area }); return; }   // F84: a spell's own look (auras.js)
     for (let i = 0; i < 22; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 0.25;
       this.spark({ x: pos.x + Math.cos(a) * r, y: pos.y + 0.1 + Math.random() * 1.2, z: pos.z + Math.sin(a) * r }, color, { size: 0.03 + Math.random() * 0.03, vel: [0, 0.9 + Math.random() * 0.8, 0], life: 0.7 + Math.random() * 0.4 });
@@ -28734,6 +28867,7 @@ class SpellFx {
 
   update(dt) {
     if (dt <= 0) return;
+    if (this.auras) this.auras.update(dt);
     for (let i = this.anims.length - 1; i >= 0; i--) {   // v0.7.324
       const a = this.anims[i]; a.t += dt;
       if (a.t >= a.dur) { this._drop(a.obj); this.anims.splice(i, 1); } else a.tick(a.t, dt);
@@ -42067,6 +42201,192 @@ class Blasts {
 return { get Blasts() { return Blasts; } };
 })();
 
+// ===== app/view/auras.js
+__M["app/view/auras.js"] = (() => {
+// F84 (Freddy's sheet F75, set 2): what a spell on yourself looks like: healing, haste, the shields and everything you conjure. All of it was
+// the same white sparkles. SpellFx.heal asks for one by its look, and `n` says how strong it is: a stronger spell gets more. Drawn with
+// motes like the blasts. When the spell is your own and you look through your own eyes, it stays below them, in a wider circle: there you see it at the lower edge of the picture.
+const { Blasts } = __M["app/view/blasts.js"];
+
+const outline = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return s; };
+const thick = (shape, depth) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -depth / 2); return g; };
+const cross = thick(outline([[-0.34, -1], [0.34, -1], [0.34, -0.34], [1, -0.34], [1, 0.34], [0.34, 0.34], [0.34, 1], [-0.34, 1], [-0.34, 0.34], [-1, 0.34], [-1, -0.34], [-0.34, -0.34]]), 0.5);
+const buckler = thick(outline([[-0.75, 0.9], [0, 1.05], [0.75, 0.9], [0.75, 0.05], [0.5, -0.6], [0, -1.1], [-0.5, -0.6], [-0.75, 0.05]]), 0.14);
+const boss = thick(outline([[0, 0.55], [0.36, 0], [0, -0.62], [-0.36, 0]]), 0.26);
+/** seen from behind too */
+const both = (g) => { const i = [...g.index.array]; g.setIndex([...i, ...i.slice().reverse()]); return g; };
+const hex = both(new THREE.CircleGeometry(1, 6)), rim = both(new THREE.RingGeometry(0.86, 1, 6));
+const hoop = new THREE.RingGeometry(0.95, 1, 48); hoop.rotateX(-Math.PI / 2);
+const halo = both(new THREE.RingGeometry(0.8, 1, 36)); halo.rotateX(-Math.PI / 2);
+const ray = new THREE.CylinderGeometry(0.6, 1, 1, 8, 1, true); ray.translate(0, 0.5, 0);
+const gust = new THREE.RingGeometry(0.87, 1, 28, 1, 0, 2.3); gust.rotateX(-Math.PI / 2);
+const bead = new THREE.IcosahedronGeometry(1, 1), stick = new THREE.CylinderGeometry(1, 1, 1, 5, 1), tip = new THREE.ConeGeometry(1, 1, 5), slate = new THREE.BoxGeometry(1, 1, 1);
+const lid = (() => { const s = new THREE.Shape(); s.moveTo(-1, 0); s.quadraticCurveTo(0, 1.05, 1, 0); s.quadraticCurveTo(0, -1.05, -1, 0); return new THREE.ShapeGeometry(s, 10); })();
+const disc = new THREE.CircleGeometry(1, 20);
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), inOut = (u, a = 0.18, b = 0.3) => Math.max(0, Math.min(1, u / a, (1 - u) / b));
+const FOODS = [[0xc8322a, 1, 1], [0xb9803f, 1.5, 0.8], [0x7a3fa0, 0.8, 0.9], [0xe8c04a, 1.2, 0.7], [0x9a4a2c, 1.3, 1]];
+
+class Auras extends Blasts {
+  constructor(scene, fx) {
+    super(scene, fx, null);
+    this.looks = { heal: this.heal, cure: this.cure, haste: this.haste, ward: this.ward, guard: this.guard, rope: this.rope, eye: this.eye, arrows: this.arrows, bolts: this.bolts, food: this.food, rune: this.stone };
+    this.held = new Map();      // whose shields are up: { k: [magic shield, protector] from 0 to 1, parts, t }
+  }
+  /** pos: the feet of who it's for */
+  show(look, pos, { n = 1, color = 0x7ef0ff, area = 0 } = {}) {
+    const c = this.fx.camera, own = !!c && Math.hypot(c.position.x - pos.x, c.position.z - pos.z) < 0.7;
+    this.looks[look].call(this, pos.x, pos.y, pos.z, { n: Math.max(0, Math.min(5, Math.round(n))), color, area, own, R: own ? 1.5 : 0.66, H: own ? 0.95 : 1.9 });
+  }
+
+  /** n: 0 practice or a tick of Recovery, 5 Intense Wound Cleansing */
+  heal(x, y, z, { n, color, area, own, R, H }) {
+    this.ringOut(x, y, z, area || R + 0.12 * n, color, { life: 0.45 + 0.08 * n, op: 0.9 });
+    if (n > 2) this.ringOut(x, y, z, area ? area * 0.6 : R + 0.05 * n, 0xffffff, { life: 0.45 + 0.06 * n, delay: 0.14, op: 0.7 });
+    const many = [2, 5, 8, 12, 17, 24][n];
+    for (let i = 0; i < many; i++) {      // little crosses that rise round you
+      const a = i * 2.39996 + rnd(0, 0.5), r = area ? Math.sqrt((i + 0.5) / many) * area + 0.3 : R * rnd(0.85, 1.2), up = H * rnd(0.55, 1), size = (rnd(0.05, 0.07) + 0.006 * n) * (own ? 0.75 : 1), turn = rnd(2, 4), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      this.mote(cross, i % 3 ? color : 0xffffff, { life: rnd(0.8, 1.2), delay: i / many * (0.15 + 0.1 * n), op: 1 }, (m, u, t) => { m.position.set(px, y + 0.1 + up * (1 - (1 - u) * (1 - u)), pz); m.rotation.y = a + turn * t; m.scale.setScalar(size * Math.max(0.01, inOut(u))); });
+    }
+    for (let k = 0; k < Math.max(0, n - 1); k++) {      // ribbons of light that wind up round you
+      const beads = 34;
+      for (let i = 0; i < beads; i++) this.mote(bead, i > 27 ? 0xffffff : color, { life: 0.9, delay: 0.05 + i * 0.009, op: 0.9 }, (m, u) => {
+        const a = k / (n - 1) * TAU + u * 6, r = R * (1.05 - 0.25 * u); m.position.set(x + Math.sin(a) * r, y + 0.05 + H * u, z + Math.cos(a) * r); m.scale.setScalar((0.01 + 0.03 * i / beads) * (own ? 0.7 : 1) * Math.max(0.01, inOut(u)));
+      });
+    }
+    if (n > 2 && !own) for (let i = 0; i < 6 + n * 2; i++) {      // rays of light out of the ring
+      const a = i / (6 + n * 2) * TAU, h = rnd(0.5, 0.75) * n * 0.45; this.mote(ray, i % 2 ? 0xffffff : color, { life: 0.8, delay: 0.06 + i * 0.01, op: 0.4, order: 5 }, (m, u) => { m.scale.set(0.05, h * Math.min(1, u * 4), 0.05); m.material.opacity = 0.42 * inOut(u, 0.1, 0.6); }).position.set(x + Math.sin(a) * (R + 0.12), y, z + Math.cos(a) * (R + 0.12));
+    }
+    if (n > 3 && !own) {      // the great ones: a ring of light over your head
+      const m = this.mote(halo, color, { life: 1.3, delay: 0.2, op: 0.95 }, (m, u) => { const f = inOut(u, 0.2, 0.35); m.scale.set(0.4 * f + 0.01, 1, 0.4 * f + 0.01); m.position.y = y + 2.5 + 0.1 * u; }); m.position.set(x, y + 2.5, z);
+    }
+  }
+  /** Antidote: the poison runs out of you into the ground */
+  cure(x, y, z, { own, R }) {
+    this.ringOut(x, y, z, R + 0.25, 0xa8f04a, { life: 0.6, op: 0.85 });
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.39996, from = own ? rnd(0.3, 0.7) : rnd(0.5, 1.5), r = R * rnd(0.6, 1);
+      this.mote(bead, i % 3 ? 0x7fd02a : 0x4d8a1c, { life: 0.55, delay: rnd(0, 0.4), op: 0.95 }, (m, u) => { m.position.set(x + Math.sin(a) * r * (0.7 + 0.5 * u), y + 0.04 + from * (1 - u * u), z + Math.cos(a) * r * (0.7 + 0.5 * u)); const s = 0.05 * inOut(u, 0.2, 0.12) + 0.001; m.scale.set(s, s * 1.7, s); });
+      if (i % 3 === 0) this.low(x + Math.sin(a) * r * 1.2, y, z + Math.cos(a) * r * 1.2, 0x9fe83a, { size: 0.32, op: 0.6, life: 0.7, delay: 0.4 });
+    }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; this.float(cross, 0xeaffd0, x + Math.sin(a) * R, y, z + Math.cos(a) * R, { size: 0.065, up: own ? 0.7 : 1.6, delay: 0.4, life: 0.8, spin: 3 }); }
+  }
+  /** Haste, Strong Haste, Swift Foot, Charge: wind that whirls round your legs */
+  haste(x, y, z, { n, color, R }) {
+    for (let i = 0; i < 2 + n * 2; i++) {
+      const h = 0.08 + i * 0.6 / (2 + n * 2), r = R * rnd(0.85, 1.15), a0 = i * 2.1, tilt = rnd(-0.12, 0.12);
+      this.mote(gust, i % 2 ? 0xffffff : color, { life: 0.55 + 0.05 * n, delay: i * 0.035, op: 0.9 }, (m, u, t) => { m.position.set(x, y + h + 0.25 * u, z); m.rotation.set(tilt, a0 + t * 13, 0); const s = r * (0.7 + 0.5 * u); m.scale.set(s, 1, s); m.material.opacity = 0.9 * inOut(u, 0.15, 0.5); });
+    }
+    for (let i = 0; i < 4 + n * 3; i++) {      // streaks that shoot up
+      const a = i * 2.39996, r = R * rnd(1, 1.35), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, long = rnd(0.14, 0.26);
+      this.mote(stick, color, { life: 0.35, delay: rnd(0, 0.35), op: 0.85 }, (m, u) => { m.position.set(px, y + 0.1 + 0.65 * u, pz); m.scale.set(0.007, long * inOut(u) + 0.001, 0.007); });
+    }
+    for (let i = 0; i < 6 + n * 3; i++) { const a = i / (6 + n * 3) * TAU, s = 0.7 + 0.3 * n; this.low(x + Math.sin(a) * R * 0.7, y, z + Math.cos(a) * R * 0.7, 0xcabf9e, { size: 0.24, op: 0.4, life: 0.5, out: [Math.sin(a) * s, 0, Math.cos(a) * s] }); }
+  }
+  /** Magic Shield as it goes up: plates of light close round you. What stays is in shields() */
+  ward(x, y, z, { color, own, R }) {
+    this.ringOut(x, y, z, R + 0.35, color, { life: 0.6, op: 0.9 });
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.39996, h = own ? rnd(0.2, 0.6) : 0.2 + i / 14 * 1.5;
+      for (const [g, op] of [[hex, 0.3], [rim, 0.95]]) this.mote(g, color, { life: 0.6, delay: i * 0.012, op }, (m, u) => { const r = R * (1 + 1.1 * (1 - Math.min(1, u * 2.2))) + 0.08; m.position.set(x + Math.sin(a) * r, y + h, z + Math.cos(a) * r); m.rotation.y = a; m.scale.setScalar(0.17); m.material.opacity = op * inOut(u, 0.15, 0.4); });
+    }
+  }
+  /** Protector as it goes up: shields come out of the ground */
+  guard(x, y, z, { color, R, own }) {
+    this.ringOut(x, y, z, R + 0.3, color, { life: 0.5, op: 0.95 }); this.ringOut(x, y, z, R, 0xffffff, { life: 0.4, op: 0.7, delay: 0.1 });
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU, h = own ? 0.35 : 0.85;
+      this.mote(buckler, i % 2 ? 0xb9c4d4 : color, { life: 0.7, delay: i * 0.02, lit: true }, (m, u) => { const f = Math.min(1, u * 3); m.position.set(x + Math.sin(a) * (R + 0.2), y - 0.2 + (h + 0.2) * f, z + Math.cos(a) * (R + 0.2)); m.rotation.y = a; m.scale.setScalar(0.2 * Math.max(0.01, inOut(u, 0.1, 0.3))); });
+      this.chip(x + Math.sin(a) * R, y, z + Math.cos(a) * R, bead, 0xffe9a0, { size: 0.018, up: 1.6, speed: 0.6 });
+    }
+  }
+  /** Magic Rope: it comes down beside you and pulls */
+  rope(x, y, z, { own }) {
+    const c = this.fx.camera, d = own ? c.getWorldDirection(new THREE.Vector3()).setY(0).normalize() : { x: 1, z: 0 }, far = own ? 1.8 : 0.42, px = x + d.x * far, pz = z + d.z * far, long = 4.4, n = 34;
+    for (let i = 0; i < n; i++) for (const s of [0, Math.PI]) {
+      const h = i / n * long, a = i * 0.75 + s;
+      this.mote(bead, s ? 0xd9a95a : 0xffdf9a, { life: 1.5, op: 1 }, (m, u, t) => { const drop = Math.max(0, 1 - t / 0.25), pull = Math.max(0, t - 0.8); m.position.set(px + Math.sin(a) * 0.028, y + 0.12 + h + drop * long + pull * pull * 9, pz + Math.cos(a) * 0.028); m.scale.set(0.03, 0.075, 0.03); m.material.opacity = inOut(u, 0.05, 0.25); });
+    }
+    this.ringOut(px, y, pz, 0.6, 0xffdf9a, { life: 0.7, delay: 0.2, op: 0.9 });
+    for (let i = 0; i < 10; i++) this.float(bead, 0xfff0c8, px + rnd(-0.25, 0.25), y, pz + rnd(-0.25, 0.25), { size: 0.02, up: 1.5, delay: rnd(0.2, 0.7), life: 0.9, spin: 0 });
+  }
+  /** Hunter's Eye: an eye opens over you and its look goes out over the ground */
+  eye(x, y, z, { color, own }) {
+    for (let k = 0; k < 3; k++) this.mote(hoop, color, { life: 1, delay: k * 0.16, op: 0.85 }, (m, u) => { const r = 7 * (1 - (1 - u) * (1 - u)) + 0.3; m.scale.set(r, 1, r); m.material.opacity = 0.85 * (1 - u); }).position.set(x, y + 0.05, z);
+    if (own) return;
+    const at = [x, y + 2.75, z], c = this.fx.camera;
+    for (const [g, col, w, h, f, order] of [[lid, color, 0.46, 0.4, 0, 6], [lid, 0xfff4dc, 0.4, 0.32, 0.01, 7], [disc, color, 0.13, 0.13, 0.02, 8], [disc, 0x160604, 0.045, 0.115, 0.03, 9]]) this.mote(g, col, { life: 1.6, op: 1, order }, (m, u) => {
+      const a = c ? Math.atan2(c.position.x - x, c.position.z - z) : 0, open = Math.max(0.03, Math.min(1, u * 6, (1 - u) * 6)); m.position.set(at[0] + Math.sin(a) * f, at[1], at[2] + Math.cos(a) * f); m.rotation.y = a; m.scale.set(w, h * open, w); m.material.opacity = inOut(u, 0.06, 0.12);
+    });
+  }
+
+  // ---- what you conjure: a circle of signs on the ground, and the things themselves come up out of it and go into your pack
+  circle(x, y, z, R, color) {
+    const life = 1.35, fade = (op) => (m, u) => { m.material.opacity = op * inOut(u, 0.12, 0.3); };
+    for (const r of [R, R * 0.8]) { const m = this.mote(hoop, color, { life, op: 0.95 }, (m, u, t) => { const s = r * Math.min(1, t / 0.15); m.scale.set(s, 1, s); m.material.opacity = 0.95 * inOut(u, 0.12, 0.3); }); m.position.set(x, y + 0.035, z); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + TAU / 3, k = R * 0.8; this.span(this.mote(stick, color, { life, delay: 0.08, op: 0.85 }, fade(0.85)), [x + Math.sin(a) * k, y + 0.035, z + Math.cos(a) * k], [x + Math.sin(b) * k, y + 0.035, z + Math.cos(b) * k], 0.012, true); }
+  }
+  /** parts: [shape, color, [w, h, d], how high in the thing, lit]. It rises at an angle a round you, hangs a moment and flies to your back */
+  thing(x, y, z, { a, r, h, delay, parts, turn = 2 }) {
+    for (const [g, color, s, up = 0, lit = true] of parts) this.mote(g, color, { life: 1.15, delay, lit }, (m, u, t) => {
+      const rise = 1 - Math.pow(1 - Math.min(1, u / 0.45), 3), go = Math.max(0, (u - 0.68) / 0.32), k = Math.min(1, u * 6) * (1 - go * go), d = r * (1 - go * 0.8);
+      m.position.set(x + Math.sin(a) * d, y - 0.1 + h * rise + up * k, z + Math.cos(a) * d); m.rotation.y = a + turn * t; m.scale.set(s[0] * k + 1e-4, s[1] * k + 1e-4, s[2] * k + 1e-4);
+    });
+  }
+  shafts(x, y, z, { n, color, own }, long, w) {
+    const R = own ? 1.55 : 0.68, h = own ? 0.75 : 0.95, many = 4 + n * 2; this.circle(x, y, z, R, color);
+    for (let i = 0; i < many; i++) this.thing(x, y, z, { a: i / many * TAU, r: R * 0.9, h, delay: 0.12 + i * 0.03, parts: [[stick, 0xa9793f, [w, long, w]], [tip, color, [w * 3, long * 0.2, w * 3], long * 0.58, false], [cross, 0xf0eadc, [w * 2.6, long * 0.1, w * 2.6], -long * 0.42]] });
+  }
+  arrows(x, y, z, o) { this.shafts(x, y, z, o, 0.55, 0.011); }
+  bolts(x, y, z, o) { this.shafts(x, y, z, o, 0.32, 0.016); }
+  food(x, y, z, { color, own }) {
+    const R = own ? 1.55 : 0.68; this.circle(x, y, z, R, color);
+    FOODS.forEach(([c, w, h], i) => this.thing(x, y, z, { a: i / FOODS.length * TAU, r: R * 0.85, h: own ? 0.75 : 0.95, delay: 0.12 + i * 0.05, parts: [[bead, c, [0.085 * w, 0.085 * h, 0.085], 0], [stick, 0x5d7a2a, [0.01, 0.05, 0.01], 0.085 * h + 0.015]] }));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; this.float(bead, i % 2 ? 0xfff0a0 : 0x9fe86a, x + Math.sin(a) * R, y, z + Math.cos(a) * R, { size: 0.02, up: own ? 0.7 : 1.5, delay: rnd(0.1, 0.5), life: 0.8, spin: 0 }); }
+  }
+  stone(x, y, z, { color, own }) {
+    const R = own ? 1.55 : 0.68, c = this.fx.camera, a = own ? Math.atan2(c.getWorldDirection(new THREE.Vector3()).x, c.getWorldDirection(new THREE.Vector3()).z) : 0; this.circle(x, y, z, R, color);
+    this.thing(x, y, z, { a, r: R * 0.9, h: own ? 0.8 : 1.1, delay: 0.15, turn: 3, parts: [[slate, 0x9a948a, [0.22, 0.28, 0.06]], [boss, color, [0.13, 0.14, 0.3], 0, false]] });
+    for (let i = 0; i < 9; i++) { const b = i / 9 * TAU; this.float(bead, color, x + Math.sin(b) * R, y, z + Math.cos(b) * R, { size: 0.022, up: own ? 0.7 : 1.5, delay: rnd(0, 0.5), life: 0.8, spin: 0 }); }
+  }
+
+  // ---- the shields that stay
+  /** every frame, for each player whose shields may be up. who: any key. up: 1 Magic Shield, 2 Protector, 3 both. eyes: you look out of them yourself */
+  shields(who, up, at, dt, { tall = 1, eyes = false } = {}) {
+    let s = this.held.get(who);
+    if (!s) { if (!up || !at) return; this.held.set(who, s = { k: [0, 0], parts: [[], []], t: Math.random() * 6 }); }
+    s.t += dt;
+    for (let i = 0; i < 2; i++) {
+      const want = at && up & (1 << i) ? 1 : 0; s.k[i] = at ? s.k[i] + (want - s.k[i]) * Math.min(1, dt * 5) : 0;
+      if (s.k[i] < 0.02 && !want) { for (const { m } of s.parts[i]) m.removeFromParent(); s.parts[i] = []; s.k[i] = 0; continue; }
+      if (!s.parts[i].length) s.parts[i] = i ? this._bucklers() : this._plates();
+      const k = s.k[i], R = (eyes ? 1.5 : i ? 0.72 : 0.66) * (1.5 - 0.5 * k), h = (eyes ? 0.5 : i ? 0.8 : 1) * tall, day = i ? this.light() : 1;
+      for (const { m, w } of s.parts[i]) {
+        const a = w.a + s.t * (i ? -0.9 : 0.7);
+        if (w.flat) { m.position.set(at.x, at.y + 0.04, at.z); m.scale.set(w.r * R, 1, w.r * R); m.material.opacity = w.op * k * (0.85 + 0.15 * Math.sin(s.t * 3)); continue; }
+        m.position.set(at.x + Math.sin(a) * (R + w.out), at.y + h + w.up * (eyes ? 0.3 : 1) * tall + Math.sin(s.t * 2 + w.a * 2) * 0.03, at.z + Math.cos(a) * (R + w.out)); m.rotation.y = a; m.scale.setScalar(w.s * k ); m.material.opacity = w.op;
+        if (w.color) m.material.color.set(w.color).multiplyScalar(day);
+      }
+    }
+    if (!s.parts[0].length && !s.parts[1].length) this.held.delete(who);
+  }
+  /** who left, or can't be seen here any more */
+  drop(who) { this.shields(who, 0, null, 0); }
+  _part(geo, color, how, lit = false, order = 0) { const m = this.motes.set(geo, { lit, order }).add({ adds: 0, toned: lit ? 1 : 0 }); m.material.color.set(color); return { m, w: { a: 0, up: 0, out: 0, op: 1, ...how, color: lit ? color : 0 } }; }
+  _plates() {
+    const out = [this._part(hoop, 0x5f8cff, { flat: true, r: 1.05, op: 0.7 })];
+    for (let i = 0; i < 8; i++) { const w = { a: i / 8 * TAU, up: i % 2 ? 0.27 : -0.27, s: 0.17 }; out.push(this._part(hex, 0x5a8cff, { ...w, op: 0.3 }), this._part(rim, 0xa9c6ff, { ...w, out: 0.004, op: 0.95 })); }
+    return out;
+  }
+  _bucklers() {
+    const out = [this._part(hoop, 0xffc94a, { flat: true, r: 1.1, op: 0.75 })];
+    for (let i = 0; i < 4; i++) { const w = { a: i / 4 * TAU, s: 0.2 }; out.push(this._part(buckler, 0xc2ccd9, w, true), this._part(boss, 0xffb92e, { ...w, out: 0.004 }, true)); }
+    return out;
+  }
+}
+
+return { get Auras() { return Auras; } };
+})();
+
 // ===== app/view/runefx.js
 __M["app/view/runefx.js"] = (() => {
 
@@ -46740,7 +47060,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.496';   // v0.7.496: raiders don't start beside your chest, shut doors and magic, new looks for spells and creatures
+const VERSION = '0.7.498';   // v0.7.498: looks for healing, haste, shields and conjuring; shots under low cave roofs; lava leaves caves alone
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -50163,6 +50483,7 @@ class Farm {
     if (a.base == null) a.base = { radius: r.radius, height: r.height, hitH: r.hitH, hp: r.maxHp };
     a.scale = k;
     r.root.scale.setScalar(k * ((r.type && r.type.scale) || 1));
+    if (r.bird) this.creatures.chickenLook(r, g < 0.6 ? 'chick' : a.rec.sex === 'm' ? 'rooster' : 'hen');   // a yellow chick, then a hen or a rooster
     r.radius = a.base.radius * k; r.height = a.base.height * k; r.hitH = a.base.hitH * k;
     r.maxHp = Math.max(4, Math.round(a.base.hp * (0.4 + 0.6 * g))); r.hp = Math.min(r.hp, r.maxHp);
   }
@@ -51858,6 +52179,7 @@ const { SHOTS, MOVES, NET_MOVES, FALLBACK } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
+const { Auras } = __M["app/view/auras.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
 const { loadItemArt, onArtReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
@@ -52409,7 +52731,7 @@ function updateHuntMarks() {
 function castHuntersEye() {
   const now = performance.now() / 1000;
   magic.buffs.huntEye = { until: now + HUNT_EYE.secs, dur: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: 'Hunter’s Eye' };
-  spellFx.heal(chestPos(0), { color: 0xff6a4a });
+  spellFx.heal(chestPos(0), SPELLS.huntersEye.fx);
   let n = 0; for (const c of creatures.list) if (!c.dead && !c.friend && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) <= HUNT_EYE.range) n++;
   hud.toast(`Hunter’s Eye: ${n} creature${n === 1 ? '' : 's'} marked for ${HUNT_EYE.secs} s.`, 2);
 }
@@ -52417,7 +52739,7 @@ function castHuntersEye() {
 // ---------------------------------------------------------------- spells
 // One attack spell and one healing spell per class, from the old server's
 // spells.xml (see app/data/spells.js). Mana, cooldowns, range and formulas are the server's.
-const spellFx = new SpellFx(scene);
+const spellFx = new SpellFx(scene); spellFx.auras = new Auras(scene, spellFx);
 // spell and rune sounds (the user's clips); audio starts with the first click or key press
 const sfx = new Sfx();
 const steps = new Footsteps(sfx);   // v0.7.29: footstep sounds by the ground under you
@@ -52904,25 +53226,25 @@ function castSpell(slot) {
   }
 
   if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
-  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
+  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), sp.fx); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
   if (sp.foods) {   // online the server picks, and says what it is
     if (!ONLINE) { const got = conjured(sp); for (const [f] of got) inv.give(f, 1); hud.toast(`You summoned ${countNames(got)}.`, 2); }
-    spellFx.heal(chestPos(0), { color: 0x8cff6a }); return;
+    spellFx.heal(chestPos(0), sp.fx); return;
   }
-  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
+  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), sp.fx); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     cureParalyze();
     const p = chestPos(0);
     if (sp.regen) {
       magic.regen = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount };
-      spellFx.heal(p, { color: 0x8cff6a });
+      spellFx.heal(p, sp.fx);
       hud.toast(sp.name + ': regenerating for ' + sp.regen.duration + ' s', 1.6);
     } else {
-      spellFx.heal(p, { area: sp.area || 0 });
+      spellFx.heal(p, { ...sp.fx, area: sp.area || 0 });
       healPlayer(rollSpell(sp, kit));
       if (sp.party) healParty(sp, kit);
     }
@@ -53092,7 +53414,7 @@ function strikeLook(id, sp, kit, target, opts) {
 function applyBuff(sp) {
   const b = sp.buff, now = performance.now() / 1000;
   magic.buffs[b.kind] = { until: now + b.duration, dur: b.duration, mul: b.mul || 1, name: sp.name, radius: b.radius };
-  spellFx.heal(chestPos(0), { color: b.kind === 'speed' ? 0xfff2a0 : b.kind === 'manaShield' ? 0x6a8cff : b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });
+  spellFx.heal(chestPos(0), (Object.values(SPELLS).find((o) => o.buff && o.name === sp.name) || {}).fx || { color: b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });   // (online `sp` is only what the server told us)
   hud.toast(sp.name + ' for ' + b.duration + ' s', 1.4);
 }
 function buff(kind) { const b = magic.buffs[kind]; return b && performance.now() / 1000 < b.until ? b : null; }
@@ -53248,7 +53570,7 @@ function updateMagic(dt) {
   if (magic.regen) {
     const r = magic.regen;
     r.left -= dt; r.t -= dt;
-    if (r.t <= 0 && !health.dead) { r.t += r.every; if (health.hp < health.max) { healPlayer(r.amount); spellFx.heal(chestPos(0), { color: 0x8cff6a }); } }
+    if (r.t <= 0 && !health.dead) { r.t += r.every; if (health.hp < health.max) { healPlayer(r.amount); spellFx.heal(chestPos(0), { ...SPELLS.recovery.fx, n: 0 }); } }
     if (r.left <= 0) magic.regen = null;
   }
   // the HUD's two slots read the same cooldowns the casts use
@@ -53337,7 +53659,7 @@ function handPos() { return chestPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.f
 function bloodColor(c) { const r = c.def && c.def.race; return r === 'venom' ? '#8cff2a' : r === 'undead' ? '#efe8d4' : '#ff3a2e'; }
 function healCreature(c, n) {
   const before = c.hp; c.hp = Math.min(c.maxHp, c.hp + n);
-  spellFx.heal({ x: c.x, y: c.y, z: c.z });
+  spellFx.heal({ x: c.x, y: c.y, z: c.z }, { look: 'heal', n: 2 });
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
 }
 // creatures inside the blast tiles take the rune's damage once
@@ -53722,7 +54044,7 @@ function useRune() {
     if (!creature) cureParalyze();
     const n = rollRune(rune, kit);
     if (creature) spellFx.missile(from, new THREE.Vector3(creature.x, creature.y + (creature.hitH || 0.2), creature.z), 'ice', () => healCreature(creature, n), 20);
-    else { spellFx.heal(chestPos(0)); healPlayer(n); }
+    else { spellFx.heal(chestPos(0), rune.fx); healPlayer(n); }
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
@@ -54011,7 +54333,7 @@ function cureParalyze(quiet) {
   if (on && !quiet) hud.toast('You are no longer paralyzed.', 1.2);
 }
 function curePoison(loud) {
-  if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(chestPos(0), { color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
+  if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(chestPos(0), { look: 'cure', color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
   else if (loud) hud.toast('You are not poisoned.', 1.1);
 }
 function updatePoison(dt) {
@@ -59470,7 +59792,7 @@ function onSocial(m) {
   } else if (m.t === 'pheal') {   // a party member's Mass Healing
     if (health.dead || !inParty(from)) return;
     const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
-    cureParalyze(); spellFx.heal(chestPos(0), {}); spellFx.text(chestPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
+    cureParalyze(); spellFx.heal(chestPos(0), { ...SPELLS.massHealing.fx, n: 2 }); spellFx.text(chestPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
     hud.toast(`${String(m.name || 'A party member').slice(0, 24)} heals you.`, 1.6);
   } else if (m.t === 'pkill') {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
@@ -59487,11 +59809,11 @@ function onSocial(m) {
     addPing({ from, name: String(m.name || 'Someone').slice(0, 24), x: +m.x, y: +m.y, z: +m.z, kind: PING_KIND[m.kind] ? m.kind : 'place', label: String(m.label || '').slice(0, 30), area: m.area }, false);
   }
 }
-// the party's hunting bonus: a kill's exp is shared by the party members on this map, +20% for each one past the first
+// the party's hunting bonus: a kill's exp is shared by the party members close by whose level is near mine (partyApart), +20% for each one past the first
 function partyExpSplit(xp, c) {
   if (!net || !net.on || !xp) return xp;
   const p = net.party.mine(); if (!p) return xp;
-  const here = p.members.filter((id) => id === net.myId || (net.remotes.get(id) && net.remotes.get(id).area === areaKey));
+  const here = p.members.filter((id) => !partyWhyNot(id));   // L104: the same rule as on a server
   if (here.length < 2) return xp;
   const share = partyShare(xp, here.length);
   for (const id of here) if (id !== net.myId) net.sendTo(id, { t: 'pxp', amount: share, what: c && c.def ? c.def.name : '' });
@@ -59505,7 +59827,9 @@ function partyWhyNot(id) {
   if (id === net.myId) return '';
   const me = partyHud.list.find((q) => q.id === net.myId), q = partyHud.list.find((o) => o.id === id);
   if (me && q) return q.online ? partyApart(me, q) : 'away';
-  const rp = net.remotes.get(id); return rp && rp.area === areaKey ? '' : 'map';   // peer to peer
+  // peer to peer: where they said they are. A page from before L104 doesn't tell its level, and shares as if it were near mine
+  const rp = net.remotes.get(id), at = rp && rp.buf.length && rp.buf[rp.buf.length - 1].s;
+  return !rp ? 'away' : !at ? 'map' : partyApart({ level: inv.level, area: areaKey, x: ctrl.pos.x, z: ctrl.pos.z }, { level: rp.level || inv.level, area: rp.area, x: at[0], z: at[2] });
 }
 const PARTY_WHY = { away: 'away', map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
 function partyList(leader, list) {
@@ -59533,6 +59857,15 @@ function partyList(leader, list) {
   });
   return list.map((q) => partyWhyNot(q.id)).join();   // the party window shows it too
 }
+
+/** peer to peer nobody tells us when a member walks off or gains a level: while the window is open, look once a second */
+let partyWas = '';
+function partyWindow() {
+  const p = !ONLINE && invUI.open && net && net.on && net.party.mine(), why = p ? p.members.map(partyWhyNot).join() : '';
+  if (p && why !== partyWas) invUI.render();
+  partyWas = why;
+}
+setInterval(partyWindow, 1000);
 
 // ---- the party in your inventory
 function partyHtml() {
@@ -61111,6 +61444,19 @@ function updateLightOrbs(dt) {
   for (const [rp, g] of otherOrbs) if (![...net.remotes.values()].includes(rp)) { scene.remove(g); g.traverse((o) => { if (o.material) o.material.dispose(); if (o.isMesh) o.geometry.dispose(); }); otherOrbs.delete(rp); }   // they left
 }
 const otherOrbs = new Map();
+// F84: Magic Shield and Protector stay in sight while they last, on you and on the others: 1, 2, or 3 for both. Not while nobody should see you
+function shieldsUp() { return health.dead || runes.stealthLeft > 0 || runes.disguise ? 0 : (buff('manaShield') ? 1 : 0) | (buff('guard') ? 2 : 0); }
+const shieldsSeen = new Set();
+function updateShields(dt) {
+  const A = spellFx.auras, here = new Set(net.remotes.values());
+  A.shields('me', shieldsUp(), ctrl.pos, dt, { tall: look.values.height || 1, eyes: rig.mode === 'first' });
+  for (const rp of here) {
+    const last = rp.buf[rp.buf.length - 1], root = rp.view.root, up = (last && !rp.dead && root.visible && last.s[25]) || 0;   // older games send no [25]
+    if (!up && !shieldsSeen.has(rp)) continue;
+    shieldsSeen.add(rp); A.shields(rp, up, root.visible ? root.position : null, dt, { tall: (rp.info && rp.info.look && rp.info.look.height) || 1 });
+  }
+  for (const rp of shieldsSeen) if (!here.has(rp)) { A.drop(rp); shieldsSeen.delete(rp); }   // they left
+}
 // v0.7.29: footsteps. What's underfoot -> a mix of surfaces (view/footsteps.js blends them).
 const WOOD_TAGS = { dock: 1, boat: 1, build: 1, landing: 1, crate: 1, prop: 1, post: 1 };
 const STONE_TAGS = { slab: 1, stairs: 1, ledge: 1, rock: 1, pillar: 1, wall: 1, bumps: 1 };
@@ -61689,6 +62035,8 @@ net = new (ONLINE ? ServerNet : Net)({
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
+  level: () => inv.level,
+  shields: () => shieldsUp(),   // F84: and our magic shield
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
@@ -62223,7 +62571,7 @@ if (ONLINE) {
       if (on && m.secs > 0 && Math.abs(on.until - now - m.secs) < 1.5) { on.until = now + m.secs; return; }   // L76: connected again, and it was still on here
       if (m.kind === 'poison') {
         if (m.secs > 0) magic.buffs.poison = { until: performance.now() / 1000 + m.secs, mul: 1, name: String(m.name || '☠ Poisoned') };
-        else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { color: 0x9fe83a }); delete magic.buffs.poison; }
+        else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { look: 'cure', color: 0x9fe83a }); delete magic.buffs.poison; }
         return;
       }
       if (m.kind === 'paralyze') { if (m.secs > 0) { paralyzeMe(String(m.name || 'A player')); magic.buffs.paralyze.until = health.dazedUntil = now + m.secs; } else cureParalyze(); return; }   // v0.7.428
@@ -62900,6 +63248,7 @@ const FPH = {
   bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0] },
   xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15] },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
+  arm: { fore: 1, upper: 1.5, reach: 1.2 },   // the forearm and the upper arm beside the hand, and how far on the arm runs past the edge of the picture
   elbow: { R: [0.4, -0.8, -0.3], L: [-0.44, -0.8, -0.3] },
 };
 const fpArms = { root: null, R: null, L: null, armR: null, armL: null, bob: new THREE.Vector3(), low: 1, jolt: 0, yaw: 0, sway: 0, paint: '', hid: [] };
@@ -62943,11 +63292,12 @@ function fpCutArm(worn, side) {
     const role = new Map(at.map((i, k) => [i, k])), binds = sk.boneInverses.map((q) => q.clone().invert());
     sets.push({ sk, role, binds, mesh, skin: !!m.userData.fullIndex });
   }
-  // where a sleeve goes all the way up, no skin above the elbow: it came through the cloth of an arm held out (the Ranger's, with a bow)
+  // where a sleeve goes all the way up, hardly any skin above the elbow: it came through the cloth of an arm held out (the Ranger's, with a bow)
   const N = 6, cloth = new Uint32Array(N), S0 = rest && Math.abs(rest.shoulder.x), E0 = rest && Math.abs(rest.elbow.x), far = (P, v) => Math.abs(P.getX(v));
   for (const { mesh, skin } of sets) if (!skin) for (const v of new Set(mesh.geometry.index.array)) { const i = Math.floor(((far(mesh.geometry.attributes.position, v) - S0) / (E0 - S0)) * N); if (i >= 0 && i < N) cloth[i]++; }
+  // (not cut off right at the elbow: in a wide sleeve you would see the ragged end)
   if (rest && cloth.slice(1).every((n) => n > 12)) for (const { mesh, skin } of sets) if (skin) {
-    const G = mesh.geometry, P = G.attributes.position, I = G.index.array, K = []; for (let t = 0; t < I.length; t += 3) if (far(P, I[t]) > E0 && far(P, I[t + 1]) > E0 && far(P, I[t + 2]) > E0) K.push(I[t], I[t + 1], I[t + 2]);
+    const G = mesh.geometry, P = G.attributes.position, I = G.index.array, K = [], end = E0 - (E0 - S0) * 0.6; for (let t = 0; t < I.length; t += 3) if (far(P, I[t]) > end && far(P, I[t + 1]) > end && far(P, I[t + 2]) > end) K.push(I[t], I[t + 1], I[t + 2]);
     G.setIndex(new THREE.BufferAttribute(new Uint32Array(K), 1));
   }
   g.userData = { rest, sets, side }; return rest ? g : null;
@@ -62959,14 +63309,17 @@ function fpPlaceArm(arm, grip, hq, off, elbow, s) {
   if (!arm) return; const { rest, sets } = arm.userData, H = new THREE.Matrix4();
   const wrist = grip.clone().sub(new THREE.Vector3(...off).multiplyScalar(s).applyQuaternion(hq));
   H.compose(wrist, hq, _fone.clone().multiplyScalar(s)).multiply(rest.hand.clone().invert());   // the rest pose to the picture, for the hand
-  const Q = new THREE.Quaternion().setFromRotationMatrix(H), a0 = rest.wrist.clone().sub(rest.elbow), fl = a0.length(); a0.normalize();
+  const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(H)), a0 = rest.wrist.clone().sub(rest.elbow), fl = a0.length(); a0.normalize();
   const d = wrist.clone().sub(elbow), far = d.length(); d.normalize();
   const qf = new THREE.Quaternion().setFromUnitVectors(a0.clone().applyQuaternion(Q), d).multiply(Q);
-  const about = (from, to, stretch) => { const M = new THREE.Matrix4().makeRotationFromQuaternion(qf), S = new THREE.Matrix4(), e = [a0.x, a0.y, a0.z], k = (r, c) => s * ((r === c ? 1 : 0) + (stretch - 1) * e[r] * e[c]);
+  // CM: "it looks nothing like the actual model's arms". The turn above was read from a matrix with the size still in it, which squashed every arm
+  // to a stick; and the upper arm was only pulled long. Now the arm has the character's own shape and grows a little wider on its way to you.
+  // thick: how much wider than the hand, long: how much longer than that
+  const about = (from, to, thick, long = 1) => { const M = new THREE.Matrix4().makeRotationFromQuaternion(qf), S = new THREE.Matrix4(), e = [a0.x, a0.y, a0.z], k = (r, c) => s * thick * ((r === c ? 1 : 0) + (long - 1) * e[r] * e[c]);
     S.set(k(0, 0), k(0, 1), k(0, 2), 0, k(1, 0), k(1, 1), k(1, 2), 0, k(2, 0), k(2, 1), k(2, 2), 0, 0, 0, 0, 1);
     return new THREE.Matrix4().makeTranslation(to.x, to.y, to.z).multiply(M).multiply(S).multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z)); };
-  const F = about(rest.wrist, wrist, 1), at = wrist.clone().addScaledVector(d, -fl * s), ul = rest.elbow.distanceTo(rest.shoulder);
-  const U = about(rest.elbow, at, Math.max(1, (far * 1.8 - fl * s) / (ul * s)));   // (F73: 1.8, or the ragged end of a sleeve shows)
+  const ul = rest.elbow.distanceTo(rest.shoulder), fw = FPH.arm.fore, at = wrist.clone().addScaledVector(d, -fl * s * fw), need = Math.max(1, (far * FPH.arm.reach - fl * s * fw) / (ul * s)), uw = Math.max(fw, Math.min(FPH.arm.upper, need));
+  const F = about(rest.wrist, wrist, fw), U = about(rest.elbow, at, uw, Math.max(1, need / uw));
   for (const { sk, role, binds } of sets) sk.bones.forEach((b, i) => { const k = role.get(i); b.matrixWorld.multiplyMatrices(k === 0 || k === undefined ? U : k === 1 ? F : H, binds[i]); });
 }
 // how a hand is turned that holds something: `z` runs from the little finger to the thumb (a handle), the fingers point away from the elbow
@@ -68796,7 +69149,9 @@ function hazardAt(P) {
       const Q = h.path;
       for (let k = 1; k < Q.length; k++) {
         const ax = Q[k - 1][0], az = Q[k - 1][2], vx = Q[k][0] - ax, vz = Q[k][2] - az, t = Math.max(0, Math.min(1, ((P.x - ax) * vx + (P.z - az) * vz) / (vx * vx + vz * vz || 1)));
-        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) < h.w / 2 && P.y < world.terrainHeight(P.x, P.z) + 0.6) return h;
+        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) >= h.w / 2) continue;
+        const g = world.terrainHeight(P.x, P.z);
+        if (P.y < g + 0.6 && P.y > g - 3) return h;   // F90: not in a cave below it
       }
       continue;
     }
@@ -68945,7 +69300,7 @@ function renderFrame(dt) {
   M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); updateShields(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('weather'); updateWeather(dt);

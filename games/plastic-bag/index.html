@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plastic bag</title>
+<meta name="claude:search" content="A 3D browser game where you fly a plastic shopping bag on the wind through a city, a forest, a subway, a beach and snowy rooftops. You steer between updrafts, dodge birds, trains and traffic, never touch the ground, and drop into the waste basket at the end. Plays with a keyboard or by touch. A gliding game in the spirit of Glider PRO, with textured, sunlit scenery and a white THANK YOU bag.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="author" content="Chocwit Mirk Studios">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Karla;font-weight:500;src:url(fonts/karla-500.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Karla;font-weight:700;src:url(fonts/karla-700.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Karla;font-weight:800;src:url(fonts/karla-800.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--red:#d3202c;--bag:#fbfaf7;--ink:#23211f;--sun:#ffd23c;--dim:#6a645c;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#f3c98f;color:var(--ink);font:500 16px/1.45 Karla,"Trebuchet MS",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2{font:400 44px/1.05 Caprasimo,"Cooper Black",Georgia,serif;color:var(--red);margin:0;text-wrap:balance}
+button{font:700 16px/1.2 Karla,sans-serif;color:var(--ink);background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.main{background:var(--red);color:#fff;border-radius:12px;padding:0 24px;min-height:52px;font-size:18px}.main:hover{background:#b51722}
+.plain{padding:0 14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--bag);z-index:9}
+.stars svg{width:18px;height:18px;fill:#cfc8bc}.stars svg.on{fill:#eaa400}
+
+/* The menu sheet is cut like the top of a carrier bag, handles and all */
+#menu{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#sheet{pointer-events:auto;position:relative;width:min(100%,920px);background:var(--bag);padding:18px 0 calc(16px + var(--b))}
+#sheet::before,#sheet::after{content:"";position:absolute;bottom:calc(100% - 1px);width:17%;height:54px;background:var(--bag);border-radius:12px 12px 0 0}#sheet::before{left:0;border-top-left-radius:4px}#sheet::after{right:0;border-top-right-radius:4px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:6px 24px;padding:0 var(--r) 0 var(--l)}.head p{margin:0;max-width:44ch}
+#levels{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px var(--r) 14px var(--l);scrollbar-width:none}#levels::-webkit-scrollbar{display:none}
+#levels button{flex:1 0 148px;scroll-snap-align:center;padding:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 4px;text-align:left}
+#levels img{grid-column:1/3;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-radius:8px;background:#d9d2c4;display:block}
+#levels button[aria-pressed=true] img{box-shadow:0 0 0 3px var(--bag),0 0 0 6px var(--red)}#levels .stars{display:flex}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:0 var(--r) 0 var(--l)}.foot p{margin:0;flex:1 1 300px;color:var(--dim);font-size:15px}
+
+#hud{position:fixed;inset:0;touch-action:none}
+#top{position:absolute;top:calc(12px + var(--t));left:var(--l);right:var(--r);display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;pointer-events:none}
+#top>*{background:rgba(24,22,28,.62);border-radius:10px;min-height:44px;display:flex;align-items:center;padding:0 12px;gap:8px}
+#prog{flex:1}#bar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.3);overflow:hidden}#fill{height:100%;width:0;background:var(--sun)}
+#top svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#top .tick{width:11px;height:19px;border-radius:2px;background:var(--sun)}
+#hp{gap:5px!important}#hp i{width:14px;height:18px;border-radius:2px 2px 4px 4px;background:rgba(255,255,255,.25)}#hp i.on{background:#fff}
+#pbtn{pointer-events:auto;color:#fff;width:44px;justify-content:center;padding:0}
+#gust{position:absolute;right:calc(var(--r) + 6px);bottom:calc(26px + var(--b));width:92px;height:92px;border-radius:50%;background:var(--bag);color:var(--red);font:400 21px/1 Caprasimo,Georgia,serif;touch-action:none}#gust b{display:block;font:800 17px/1.3 Karla,sans-serif;color:var(--ink)}#gust.none{opacity:.45}#gust:active{transform:scale(.94)}
+#stam{position:absolute;left:50%;bottom:calc(26px + var(--b));transform:translateX(-50%);width:min(40vw,240px);padding:7px 12px 10px;border-radius:10px;background:rgba(24,22,28,.62);color:#fff;font-weight:800;font-size:14px;pointer-events:none}#stam>div{height:9px;margin-top:3px;border-radius:5px;background:rgba(255,255,255,.28);overflow:hidden}#stamfill{height:100%;background:#59d98a;transform-origin:0 50%}#stam.empty{background:var(--red)}
+#hint{position:absolute;top:calc(72px + var(--t));left:50%;transform:translateX(-50%);width:max-content;max-width:min(88vw,440px);background:var(--bag);border-radius:10px;padding:9px 16px;text-align:center;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none}#hint.on{opacity:1}
+#stick{position:absolute;width:0;height:0;pointer-events:none}#stick::before{content:"";position:absolute;inset:-58px;border-radius:50%;border:3px solid rgba(255,255,255,.65);background:rgba(24,22,28,.16)}#stick i{position:absolute;inset:-24px;border-radius:50%;background:rgba(255,255,255,.88)}
+#low{position:fixed;inset:0;pointer-events:none;opacity:0;background:linear-gradient(transparent 62%,rgba(211,32,44,.62))}
+.over{position:fixed;inset:0;display:grid;place-items:end center;padding:16px 16px calc(28px + var(--b))}
+.card{background:var(--bag);border-radius:16px;padding:22px 24px 18px;width:min(100%,420px);display:grid;gap:12px}.card h2{font-size:34px}.card p{margin:0}.card .row{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.card .main{flex:1 1 100%}
+#win .stars{display:flex;gap:6px}#win .stars svg{width:44px;height:44px}dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0}dt{font-size:14px;color:var(--dim)}dd{margin:0;font-weight:800;font-size:22px}
+@media(hover:none){.kbd{display:none}}@media(hover:hover){.tch{display:none}}
+@media(max-width:560px){h1{font-size:38px}#top{gap:6px}#top>*{padding:0 9px}#levels button{flex-basis:132px}.foot .main{flex:1 0 100%}.foot p{order:3}}
+@media(max-height:480px){.head p{display:none}#sheet{padding-top:6px}h1{font-size:28px}#levels{padding-block:8px}#levels button{flex-basis:112px}#sheet::before,#sheet::after{height:26px}.foot p{display:none}.over{place-items:center}.card{gap:6px;padding:14px 20px}#win .stars svg{width:28px;height:28px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the bag in flight"></canvas>
+<div id="boot"><h1>Plastic bag</h1><p id="bootmsg">Filling the bag with air…</p></div>
+<div id="low"></div>
+
+<main id="menu" hidden><div id="sheet">
+  <div class="head"><h1>Plastic bag</h1><p>Ride the updrafts, stay off the ground, and land in the waste basket.</p></div>
+  <div id="levels" role="group" aria-label="Levels"></div>
+  <div class="foot"><button class="main" id="go">Fly</button><button class="plain mute">Sound on</button><button class="plain gfx">Graphics: best</button>
+    <p><span class="kbd">Left and right steer. Up climbs and speeds up until your stamina runs out, down opens the bag to slow and float. In the City you can settle on cars going your way. Space uses a gust.</span><span class="tch">Drag to steer. Push up to climb and speed up until your stamina runs out, pull down to float. Tap Gust for a lift.</span></p></div>
+</div></main>
+
+<section id="hud" hidden aria-label="Flight">
+  <div id="top">
+    <div id="prog"><div id="bar"><div id="fill"></div></div><svg viewBox="0 0 24 24" role="img" aria-label="Waste basket"><path d="M4 6h16M6 6l1.500 15h9L18 6M10 10v7M14 10v7"/></svg></div>
+    <div aria-label="Coupons"><i class="tick"></i><span id="coup">0/50</span></div>
+    <div id="hp" role="img"></div>
+    <button id="pbtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="hint" role="status"></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="stam"><span>Stamina</span><div><div id="stamfill"></div></div></div>
+  <button id="gust">Gust<b id="gustn">2</b></button>
+</section>
+
+<section class="over" id="fail" hidden><div class="card"><h2 id="why">The bag touched the ground</h2><p id="failnote"></p><div class="row"><button class="main" id="again">Try again</button><button class="plain tomenu">Levels</button></div></div></section>
+<section class="over" id="pause" hidden><div class="card"><h2>Paused</h2><div class="row"><button class="main" id="resume">Keep flying</button><button class="plain" id="restart">Restart level</button><button class="plain tomenu">Levels</button><button class="plain mute">Sound on</button><button class="plain gfx">Graphics: best</button></div></div></section>
+<section class="over" id="win" hidden><div class="card"><h2>In the basket</h2><div id="stars" class="stars"></div><p id="starnote"></p><dl><div><dt>Time</dt><dd id="wt"></dd></div><div><dt>Coupons</dt><dd id="wc"></dd></div><div><dt>Retries</dt><dd id="wf"></dd></div></dl><div class="row"><button class="main" id="next">Next</button><button class="plain" id="replay">Fly again</button><button class="plain tomenu">Levels</button></div></div></section>
+
+<script>addEventListener('error',e=>{if(e.target.tagName&&e.target.tagName!=='SCRIPT')return;const m=document.getElementById('bootmsg');if(m)m.textContent='The game could not start. Reload the page, or try a browser with 3D graphics (WebGL) turned on.'},true)</script>
+<script src="js/three.min.js"></script>
+<script src="js/core.js?v=steam1"></script>
+<script src="js/gfx.js?v=steam1"></script>
+<script src="js/levels.js?v=steam1"></script>
+<script src="js/game.js?v=steam1"></script>
+</body>
+</html>

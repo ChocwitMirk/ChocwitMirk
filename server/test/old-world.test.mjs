@@ -1,4 +1,4 @@
-// L67: updating a server. A world that server 0.0.143 made and saved (test/fixtures) must come through every later version whole,
+// L67, L102: updating a server. Worlds that servers 0.0.143 and 0.0.186 made and saved (test/fixtures) must come through every later version whole,
 // and a page that was open meanwhile must say that it has to reload.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,14 +8,14 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
-import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { GAME_PAGE, listModules, loadGameModules } from '../shared/game-modules.mjs';
 import { checkServer } from '../shared/protocol.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 
-const OLD = fileURLToPath(new URL('fixtures/world-0.0.143.sqlite', import.meta.url));
-const SAVED = 1798117015451;       // when that server stopped: the test plays a minute later, or plots and sleepers would be months old
+// when each server stopped: the tests play a minute later, or plots and sleepers would be months old
+const SAVED = { '0.0.143': 1798117015451, '0.0.186': 1798168521390 };
 const PASSWORD = 'a long password';
 const VERSION = /^const VERSION = '([^']+)'/m.exec(fs.readFileSync(GAME_PAGE, 'utf8').split('__M["app/version.js"]')[1])[1];
 
@@ -31,10 +31,10 @@ function contents(file) {
   return out;
 }
 
-async function oldWorld(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-old-')), file = path.join(dir, 'world.db'), problems = [], shift = Date.now() - SAVED - 60000, now = Date.now;
+async function oldWorld(t, version = '0.0.143') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-old-')), file = path.join(dir, 'world.db'), problems = [], shift = Date.now() - SAVED[version] - 60000, now = Date.now;
   t.mock.method(Date, 'now', () => now() - shift);
-  fs.copyFileSync(OLD, file);
+  fs.copyFileSync(fileURLToPath(new URL(`fixtures/world-${version}.sqlite`, import.meta.url)), file);
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0; config.database.file = file;
   const w = { file, start: async () => { w.server = await startServer({ config, areas: ['island', 'lootalulu'], log: { info() {}, warn: (m) => problems.push(m), error: (m, e) => problems.push(`${m} ${e?.stack ?? ''}`) } }); w.ctx = w.server.ctx; } };
@@ -91,6 +91,32 @@ test('a world from server 0.0.143 is all there on this one', { timeout: 120000 }
   await w.start();
 });
 
+test('a world from server 0.0.186 is all there: a shared house, things on show, every item in a chest', { timeout: 120000 }, async (t) => {
+  const w = await oldWorld(t, '0.0.186'), before = contents(w.file);
+  await w.start(); await w.server.stop();
+  assert.deepEqual(contents(w.file), before, 'starting and stopping changes nothing');
+
+  await w.start();
+  const { itemById } = w.ctx.game['app/game/inventory.js'], ben = await w.enter('ben'), { L, data } = inventoryOf(w.ctx, ben.me);
+  assert.deepEqual([ben.me.character.level, ben.me.character.vocation, L.pets.length, L.homeQuest.step, data.can], [14, 'druid', 2, 6, 17]);
+  assert.equal(data.chest.length, 1032, 'one of each thing there was then');
+  assert.deepEqual(data.chest.filter((id) => !itemById(id)), [], 'and each is still in the game');
+  const pieces = await ben.sees('pieces', 24), decor = await ben.sees('decor', 24), rows = Object.values(before).filter((r) => r.kind === 'build' && r.area === 'island');
+  assert.deepEqual([...pieces, ...decor].map((r) => r[0]).sort((a, b) => a - b), rows.map((r) => r.id).sort((a, b) => a - b));
+  const shown = rows.filter((r) => r.data.d === 'stand');
+  assert.deepEqual(shown.map((r) => r.data.it), [2400, 2471, 2520, 2493, 7424, 2376, 2182, 2195, 5461]);
+  for (const r of shown) assert.ok(decor.find((d) => d[0] === r.id).includes(r.data.it), `${r.data.it} is on its stand`);
+  const lying = (await ben.sees('items', 1)).map((r) => r[1]); assert.ok(lying.length);
+  const others = []; for (const who of ['anna', 'cleo', 'erik', 'dora']) others.push(await w.enter(who));
+  for (const p of [ben, ...others]) await p.bye();
+  await w.server.stop();
+  const after = contents(w.file), owned = (all) => [1, 2, 3, 4, 5].map((id) => { const { raids, stamina, ...inv } = all[`characters ${id}`].data.inv; return inv; });
+  assert.deepEqual(owned(after), owned(before));
+  const objects = (all) => Object.entries(all).filter(([k]) => k.startsWith('world_objects'));
+  assert.deepEqual(objects(after), objects(before), 'and so is everything that stands, grows or lies outside');
+  await w.start();
+});
+
 test('a page that stayed open during an update is told to reload', { timeout: 60000 }, async (t) => {
   const w = await oldWorld(t);
   await w.start();
@@ -111,4 +137,19 @@ test('a page that stayed open during an update is told to reload', { timeout: 60
   const program = await w.enter('ben', { gameVersion: 'months' });
   assert.ok(program.me && !said(program));
   await program.bye();
+});
+
+test('the button to reload waits for a server that is still down, so nobody ends on the browser\'s error page', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const code = listModules(GAME_PAGE).find((m) => m.name === 'app/net/server-net.js').code, { modules } = loadGameModules(); let loads = 0;
+  const { ServerNet } = new Function('__M', 'window', 'document', 'location', code)(modules, undefined, {}, { origin: 'http://here:7171', reload: () => loads++ });
+  const press = (http, up) => { const net = Object.create(ServerNet.prototype), p = { textContent: 'The server is shutting down.' }, b = {}; Object.assign(net, { addr: { http }, api: async () => { if (!up()) throw new Error('nothing there'); return {}; } }); return { p, b, done: net._reload(p, b) }; };
+  const settle = async () => { for (let i = 0; i < 9; i++) await Promise.resolve(); };
+  let up = false;
+  const { p, b } = press('http://here:7171', () => up); await settle();
+  assert.match(p.textContent, /isn't back yet. Your character is safe/); assert.ok(b.hidden && !loads);
+  t.mock.timers.tick(3000); await settle(); assert.equal(loads, 0);
+  up = true; t.mock.timers.tick(3000); await settle(); assert.equal(loads, 1);
+  await press('http://here:7171', () => true).done; assert.equal(loads, 2, 'at once when it is there');
+  await press('http://elsewhere:7171', () => false).done; assert.equal(loads, 3, 'a page from another address can always load');
 });
