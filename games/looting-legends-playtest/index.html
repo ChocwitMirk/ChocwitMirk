@@ -9110,6 +9110,7 @@ class Controller {
             [this.pos.z - b.min[2], 0, -1], [b.max[2] - this.pos.z, 0, 1],
           ].sort((a, c) => a[0] - c[0]);
           nx = opts[0][1]; nz = opts[0][2]; push = opts[0][0] + r;
+          if (push > 1) push = 0.1;   // L119: deep in a big rock (your head went up into its underside): not all of it in one step
         }
         this.pos.x += nx * push;
         this.pos.z += nz * push;
@@ -9133,7 +9134,10 @@ class Controller {
         let gx = w.shoreDistance(x + e, z) - w.shoreDistance(x - e, z);
         let gz = w.shoreDistance(x, z + e) - w.shoreDistance(x, z - e);
         const gl = Math.hypot(gx, gz) || 1; gx /= gl; gz /= gl;
-        const need = w.terrain.seaLimit - w.shoreDistance(x, z) + 0.01;
+        let need = w.terrain.seaLimit - w.shoreDistance(x, z) + 0.01;
+        // L119: off a rock or a deck out at sea the shore can be metres away. You used to land there in one step, in or
+        // behind another rock; now you drift there (this runs twice a step: about 6 m a second)
+        if (need > 0.5) need = 0.05;
         this.pos.x += gx * need; this.pos.z += gz * need;
         const into = this.vel.x * gx + this.vel.z * gz;
         if (into < 0) { this.vel.x -= into * gx; this.vel.z -= into * gz; }
