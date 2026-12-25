@@ -23233,6 +23233,7 @@ const CREATURE_TYPES = {
   // v0.7.295 (Tim): stand-ins for the Lootalulu ice island and jungle ruins until they have their own models: recoloured by
   // brightness (white fur; a black-brown ape on the troll's body)
   'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, matte: true, recolor: [0xc6c4ba, 0xffffff, 0.005, 0.12], standIn: true,
+                     keep: [[0.012, 0.13, 0.94, 0.052, 0.04, 0.05, 0.9], [-0.058, 0.23, 0.8, 0.025, 0.018, 0.05, 0.6], [0.108, 0.212, 0.8, 0.025, 0.018, 0.05, 0.6], [0, -0.02, 0.82, 0.056, 0.082, 0.13, 2.2]],   // F93: nose, eyes, mouth
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
   'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
@@ -23246,18 +23247,18 @@ const CREATURE_TYPES = {
   'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
-  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x16120a, 0xc9a640], walkSpeed: 0.7, standIn: true },
-  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x0e0b06, 0xe6c35a], walkSpeed: 0.7, standIn: true },
+  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
+  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
   'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
-  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x140c06, 0x7a5232], walkSpeed: 0.8, standIn: true },
+  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], walkSpeed: 0.8, standIn: true },
   'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
-  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x0a2416, 0x6fae6a], standIn: true },
+  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x16504e, 0x86c9b0, 0.03, 0.3], standIn: true },
   'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x2c2148, 0x9a80c8, 0.015, 0.25], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
   'Nomad':         { puppet: 'evildruid_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'scimitar']], gearScale: 1, dress: [['spine.005', 'desertScarf', [0, 0, 0], [0, 0, 0], 0xd9c49a]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
@@ -25803,6 +25804,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
   if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
+  // F93: keep: [x, y, z, half width, half height, half depth, brightness] in the model file's own units: in there recolor leaves the
+  // texture as it is, only brighter or darker (a white bear's nose, eyes and mouth)
+  const kp = rc && T.keep;
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -25854,10 +25858,16 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.56, 0.5), uRot);`);
     if (rc) {
       const v = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`; };
+      if (kp) {
+        sh.vertexShader = 'varying vec3 vOwn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOwn = position;');
+        sh.fragmentShader = 'varying vec3 vOwn;\n' + sh.fragmentShader;
+      }
+      const f4 = (x) => Number(x).toFixed(4);
       // dark scales → the first colour, light belly / bands → the second (the texture's pattern is kept)
       // F87: rc[2] and rc[3]: how bright (0 to 1, linear) the texture is where the first colour ends and the second is reached, for a texture that is dark all over
-      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm)); }
+      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));${kp ? ' vec3 own = diffuseColor.rgb;' : ''}
+          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm));
+          ${kp ? kp.map((k) => `diffuseColor.rgb = mix(own * ${f4(k[6])}, diffuseColor.rgb, smoothstep(0.75, 1.0, length((vOwn - vec3(${k.slice(0, 3).map(f4).join(', ')})) / vec3(${k.slice(3, 6).map(f4).join(', ')}))));`).join('\n          ') : ''} }
         if (uHue != 0.0)`);
     }
     if (bd) {   // F89: strips of old linen, wound round every limb twice, crossing each other, with gaps where the dead skin shows
@@ -25876,7 +25886,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         if (uHue != 0.0)`);
     }
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (kp ? '-kp' + kp.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
