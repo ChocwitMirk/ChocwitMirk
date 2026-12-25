@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
+import { addressKey, Limiter } from './limiter.mjs';
 
 export const MAX_BODY = 16 * 1024;
 const TYPES = {
@@ -14,6 +15,16 @@ const TYPES = {
   '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
   '.ogg': 'audio/ogg', '.wasm': 'application/wasm', '.woff2': 'font/woff2',
+};
+// L109: what one address may ask, signed in or not. Far more than a house full of players needs
+export const WEB_LIMITS = {
+  webConnections: 3000,       // open at the same time, from everybody
+  webConnectionsPerIp: 300,   // and from one address (behind a proxy they are all the proxy's: then only the next two count)
+  requestsPerIp: 400,         // being answered at the same time: the game asks for many models at once
+  apiPer10Seconds: 300,
+  requestMs: 30000,           // a request has to be here in full by then
+  idleMs: 120000,             // a connection on which nothing moves
+  zipping: 4,                 // models being zipped at the same time; until there's room the next ones go as they are
 };
 const gzip = promisify(zlib.gzip);
 const ZIP_MEMORY = 96 * 1024 * 1024; // zipped models and maps kept ready; the ones not asked for longest go first
@@ -62,7 +73,9 @@ export function resolveFile(root, pathname) {
 }
 
 /** Create (not start) the HTTP server. routes: every piece's routes together. */
-export function createHttp(ctx, { routes, gameDir, version }) {
+export function createHttp(ctx, { routes, gameDir, version, limits }) {
+  const most = { ...WEB_LIMITS, ...limits }, asked = new Limiter(most.apiPer10Seconds, 10000), busy = new Map();   // busy: address -> requests being answered
+  let zipping = 0;
   const table = [
     {
       method: 'GET', path: '/api/info', handler: () => ({
@@ -115,14 +128,16 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     return hit.tag;
   }
 
-  /** A model or map file zipped, or null if that saves less than a tenth (pictures inside, or zipped already). */
+  /** A model or map file zipped, or null if that saves less than a tenth (pictures inside, or zipped already) or too many are being zipped. */
   function zipped(real, tag) {
     let hit = zips.get(real);
     if (hit?.tag !== tag) {
+      if (zipping >= most.zipping) return null;
+      zipping++;
       hit = { tag, size: 0, data: fs.promises.readFile(real).then(async (plain) => {
         const small = await gzip(plain);
         return small.length < plain.length * 0.9 ? small : null;
-      }) };
+      }).finally(() => { zipping--; }) };
       hit.data.then((small) => {
         hit.size = small?.length ?? 0;
         let sum = 0;
@@ -151,6 +166,7 @@ export function createHttp(ctx, { routes, gameDir, version }) {
       }).end();
       return;
     }
+    if (!asked.take(addressKey(req.ip))) throw fail(429, 'too_many_tries', 'Too many requests. Wait a few seconds and try again.');
     const here = table.filter((r) => r.match.test(pathname));
     if (!here.length) throw fail(404, 'bad_request', 'There is nothing at that address.');
     const route = here.find((r) => r.method === req.method);
@@ -159,7 +175,6 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     route.match.exec(pathname).slice(1).forEach((v, i) => {
       try { req.params[route.names[i]] = decodeURIComponent(v); } catch { throw fail(400, 'bad_request', 'That address is not valid.'); }
     });
-    req.ip = clientIp(req, ctx.config.server.behind_proxy);
     req.token = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1] ?? null;
     const answer = await route.handler(req, await readBody(req), ctx);
     sendJson(req, res, answer.status ?? 200, answer.json ?? {});
@@ -222,8 +237,13 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     await pipeline(fs.createReadStream(name, { start, end }), res);
   }
 
-  return http.createServer(async (req, res) => {
+  const web = http.createServer({ requestTimeout: most.requestMs, headersTimeout: most.requestMs, connectionsCheckingInterval: Math.min(5000, most.requestMs) }, async (req, res) => {
+    req.ip = clientIp(req, ctx.config.server.behind_proxy);
+    const home = addressKey(req.ip), n = (busy.get(home) || 0) + 1;
+    busy.set(home, n);
+    res.once('close', () => { const left = busy.get(home) - 1; if (left) busy.set(home, left); else busy.delete(home); });
     try {
+      if (n > most.requestsPerIp) throw fail(429, 'too_many_tries', 'Too many requests at once. Wait a few seconds and try again.');
       const pathname = (req.url || '/').split(/[?#]/)[0];
       if (pathname === '/api' || pathname.startsWith('/api/')) await api(req, res, pathname);
       else await file(req, res, pathname);
@@ -235,4 +255,15 @@ export function createHttp(ctx, { routes, gameDir, version }) {
         ? { error: e.code, message: e.message } : { error: 'server_error', message: 'Something went wrong on the server.' });
     }
   });
+  web.setTimeout(most.idleMs);   // (ws.mjs watches its own)
+  web.maxConnections = most.webConnections;
+  const open = new Map();   // address -> connections, the game's own included
+  web.on('connection', (socket) => {
+    if (ctx.config.server.behind_proxy) return;
+    const home = addressKey(socket.remoteAddress), n = (open.get(home) || 0) + 1;
+    open.set(home, n);
+    socket.once('close', () => { const left = open.get(home) - 1; if (left) open.set(home, left); else open.delete(home); });
+    if (n > most.webConnectionsPerIp) socket.destroy();
+  });
+  return web;
 }

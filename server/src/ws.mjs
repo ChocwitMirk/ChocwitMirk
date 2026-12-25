@@ -3,11 +3,13 @@
 import { WebSocketServer } from 'ws';
 import { clientIp } from './http.mjs';
 import { answered, heard } from './late.mjs';
+import { addressKey, Limiter } from './limiter.mjs';
 
 export const LIMITS = {
   messageBytes: 4096, perSecond: 60, saved: 10,   // `saved`: after a break, the messages of so many seconds may come at once
   pingMs: 2000, badPerMinute: 20, enterMs: 10000, silentMs: 30000,
   waitingPerIp: 10,          // connections from one address that haven't entered yet
+  strangersPerMinute: 60,    // connections from one address that ended without entering (L109); who only has to wait for their own lost line isn't counted
   bufferedBytes: 1024 * 1024, // a player this far behind on reading is gone
 };
 const BEFORE_ENTER = new Set(['enter', 'ping', 'bye']);
@@ -22,23 +24,25 @@ function pageFrom(req) {
 export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: limits.messageBytes, perMessageDeflate: false });
   const sessions = new Set();
+  const strangers = new Limiter(limits.strangersPerMinute ?? LIMITS.strangersPerMinute, 60000);
   let nextId = 1, open = true;
 
-  const refuse = (socket, line) => socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  // (with the answer gone the connection is over, whether the other side hangs up or not)
+  const refuse = (socket, line) => socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () => socket.destroy());
   httpServer.on('upgrade', (req, socket, head) => {
     socket.on('error', () => {});
     if ((req.url || '').split('?')[0] !== '/ws') return refuse(socket, '404 Not Found');
     if (!open) return refuse(socket, '503 Service Unavailable');
-    const ip = clientIp(req, ctx.config.server.behind_proxy);
+    const ip = clientIp(req, ctx.config.server.behind_proxy), home = addressKey(ip);
     let waiting = 0;
-    for (const s of sessions) if (!s.character && s.ip === ip) waiting++;
-    if (waiting >= limits.waitingPerIp) return refuse(socket, '429 Too Many Requests');
-    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, pageFrom(req)));
+    for (const s of sessions) if (!s.character && s.home === home) waiting++;
+    if (waiting >= limits.waitingPerIp || !strangers.left(home)) return refuse(socket, '429 Too Many Requests');
+    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, home, pageFrom(req)));
   });
 
-  function connect(ws, ip, page) {
+  function connect(ws, ip, home, page) {
     const session = {
-      id: nextId++, ws, ip, page, account: null, character: null, area: null, pos: null,
+      id: nextId++, ws, ip, home, page, account: null, character: null, area: null, pos: null,
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
@@ -59,6 +63,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       ended = true;
       clearInterval(watch);
       sessions.delete(session);
+      if (!session.character && !session.known) strangers.take(home);
       session.ended = ctx.emit('session:close', session);
     };
     const refused = (why) => {
