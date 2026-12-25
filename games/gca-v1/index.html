@@ -5486,6 +5486,23 @@ class CharacterView {
       this.actions.swimIdle = this.mixer.clipAction(this.clips['Swim Idle']); this.actions.swimIdle.play(); this.actions.swimIdle.setEffectiveWeight(0);
     }
     const swW = this.actions.swim ? this.swimW : 0;
+    // ---- v1.0.143 (owner's 690-animation model, leafling_moves.glb): crouching and sliding had no pose at all, and walking
+    // backwards was the forward walk played in reverse
+    if (!this.actions.crouch && this.clips.Crouch_Forward) for (const [k, n] of [['crouch', 'Crouch_Forward'], ['crouchBack', 'Crouch_Backward'], ['crouchIdle', 'Crouch_Idle'], ['slide', 'Slide'], ['walkBack', 'Walk_Back']]) {
+      const c = this.clips[n]; if (!c) continue;
+      const a = this.actions[k] = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); if (k !== 'crouchIdle') a.timeScale = 0;
+    }
+    const low = this.actions.crouch && s.grounded && !s.swim ? s.crouch || 0 : 0;       // 1 crouched, 2 sliding
+    this.slideW = ease(this.slideW || 0, low === 2 ? 1 : 0, low === 2 ? 20 : 11, dt);
+    this.crouchW = ease(this.crouchW || 0, low === 1 ? 1 : 0, 12, dt);
+    this.backW = ease(this.backW || 0, dir < 0 && this.actions.walkBack ? 1 : 0, 10, dt);
+    if (this.crouchW > 0.001) {
+      this.crouchPh = ((this.crouchPh || 0) + Math.min(sp / 0.98, 2) * dt) % 1;          // 0.98 m a stride, never faster than 2 a second
+      for (const k of ['crouch', 'crouchBack']) if (this.actions[k]) this.actions[k].time = this.crouchPh * this.actions[k].getClip().duration;
+    }
+    if (low === 2) this.slideT = Math.min(1, (this.slideT || 0) + dt / 0.75); else if (this.slideW < 0.02) this.slideT = 0;
+    if (this.actions.slide) this.actions.slide.time = 0.34 + 0.36 * (this.slideT || 0);
+    if (this.actions.walkBack) this.actions.walkBack.time = ((1.27 - this.phase) % 1) * this.actions.walkBack.getClip().duration;
     this.swimMv = ease(this.swimMv || 0, clamp((sp - 0.15) / 0.6, 0, 1), 8, dt);
     if (this.actions.swim) this.actions.swim.timeScale = clamp(sp / 1.7, 0.6, 1.5);
 
@@ -5526,6 +5543,12 @@ class CharacterView {
       for (const k of ['idle', 'walk', 'run', 'sprint', 'hurt', 'hurtIdle']) W[k] *= 1 - swW;
       W.swim = swW * loco * this.swimMv; W.swimIdle = swW * loco * (1 - this.swimMv);
     } else if (this.actions.swim) { W.swim = 0; W.swimIdle = 0; }
+    if (this.actions.walkBack) { W.walkBack = W.walk * this.backW; W.walk -= W.walkBack; }   // v1.0.143
+    if (this.actions.crouch) {
+      const sl = this.slideW > 0.001 ? this.slideW : 0, cr = (this.crouchW > 0.001 ? this.crouchW : 0) * (1 - sl), up = 1 - sl - cr, go = clamp(sp / 0.8, 0, 1);
+      let legs = 0; for (const k of ['idle', 'walk', 'walkBack', 'run', 'sprint', 'hurt', 'hurtIdle']) if (W[k]) { legs += W[k]; W[k] *= up; }
+      W.slide = legs * sl; W.crouchIdle = legs * cr * (1 - go); W.crouch = legs * cr * go * (1 - this.backW); W.crouchBack = legs * cr * go * this.backW;
+    }
     for (const k in W) if (this.actions[k]) this.actions[k].setEffectiveWeight(W[k]);
     if (this.previewAction) this.previewAction.setEffectiveWeight(pW);
     this.weights = W;
@@ -5539,13 +5562,20 @@ class CharacterView {
       return;
     }
     this.mixer.update(dt);
-    if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview);
+    if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview + (W.slide || 0) + (W.crouch || 0) + (W.crouchBack || 0) + (W.crouchIdle || 0));
 
     // ---- after-animation adjustments
     // chest counter-twist so the upper body keeps facing your aim while legs angle
     if (Math.abs(this.legYaw) > 1e-3 && this.twistBones.length) {
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.legYaw / this.twistBones.length);
       for (const b of this.twistBones) b.quaternion.multiply(q);
+    }
+    // v1.0.143: low down, the clips look at the ground: raise the head (and in a slide the chest, so he leans back over his legs)
+    const lowW = ((W.crouch || 0) + (W.crouchBack || 0)) * 0.5 + (W.crouchIdle || 0) * 0.3, slW = W.slide || 0;
+    if (this.headBone && lowW + slW > 1e-3) {
+      const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion();
+      this.headBone.quaternion.multiply(q.setFromAxisAngle(X, -lowW - slW * 0.45));
+      if (slW > 1e-3) for (const b of this.twistBones) b.quaternion.multiply(q.setFromAxisAngle(X, -slW * 0.3));
     }
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
@@ -8903,7 +8933,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0] });
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, c.low ? c.low() : 0] });
     }
     // GCA V1 v1.0.45: our car, board, jet ski and ball, 10 times a second
     if (c.gx) { this.gxT = (this.gxT || 0) - dt; if (this.gxT <= 0) { this.gxT = 0.1; try { this._broadcast({ t: 'gx', id: this.myId, ...c.gx() }); } catch (e) { console.warn('net gx', e); } } }
@@ -8927,7 +8957,8 @@ class Net {
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
       if (!st) continue;
-      v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
+      if (v.actions && !v.actions.crouch) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back']) this._shareClip(rp, n);   // v1.0.143
+      v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], crouch: st[14] || 0 });
     }
     if (c.gxShow) for (const rp of this.remotes.values()) { try { c.gxShow(rp, rp.area === area && rp.buf.length > 0 && rp.view.loaded, dt); } catch (e) { console.warn('net gx', e); } }
     this.petT = (this.petT || 0) - dt;
@@ -34173,7 +34204,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.144';   // v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
+const VERSION = '1.0.144';   // v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41200,7 +41231,7 @@ const gcaLob = (() => {
     vel.x += ctrl.vel ? ctrl.vel.x * .5 : 0; vel.z += ctrl.vel ? ctrl.vel.z * .5 : 0;
     live.push({ kind, o, blink, pos: from.clone(), vel, t: 0, fuse: kind === 'grenade' ? 3.5 : 2, stuck: false, land, spin: new THREE.Vector3(Math.random() * 10 - 5, Math.random() * 6 - 3, Math.random() * 10 - 5), clinkT: 0 });
     power = .5;
-    try { const clip = ['Right_Jab_from_Guard', 'Left_Jab_from_Guard'].find(n => hero.clips[n]); if (clip) hero.playPreview(clip, false, false, true, { speed: 1.2 }); } catch (_) {}
+    try { const clip = !gcaMoves.toss() && ['Right_Jab_from_Guard', 'Left_Jab_from_Guard'].find(n => hero.clips[n]); if (clip) hero.playPreview(clip, false, false, true, { speed: 1.2 }); } catch (_) {}
   }
   function clink(p, v) { const d = Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z); if (d < 40 && v > 1.2) try { streetSound.play('gun_shell_01', Math.min(.5, v * .05) * Math.max(.2, 1 - d / 40), 'clink', .08); } catch (_) {} }
   function tick(dt) {
@@ -42745,20 +42776,20 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (health.hp <= 0) {
     // a hit you can't take
     health.dead = true;
-    hero.playPreview('Dead', false, true, true);
+    gcaMoves.fall(fromAngle, power);   // v1.0.143: thrown the way the shot pushes (was always 'Dead')
     health.stunUntil = now + 1e9;
     clearTimeout(deathTimer);
     onPlayerDeath(opts.by || null);
   } else if (opts.special) {
     // only special moves (a minotaur's kick...) stagger you; if you're already weak they knock you down
     if (health.hp / health.max < 0.3) { hero.playPreview('Shot_and_Blown_Back', false, false, true); health.stunUntil = now + 1.6; }
-    else { hero.playPreview('Mummy_Stagger', false, false, true); health.stunUntil = now + 0.6; }
+    else { gcaMoves.play('Hit_Waist', { from: .3, to: 1.4, speed: 1.4, fade: 20 }) || hero.playPreview('Mummy_Stagger', false, false, true); health.stunUntil = now + 0.6; }
   }
 }
 function healFull() {
   magic.mana = magic.max; magic.regen = null;
   clearTimeout(deathTimer);
-  if (health.dead) hero.playPreview('Arise', false, false, true);
+  if (health.dead) gcaMoves.rise();
   health.hp = health.max; health.dead = false;
 }
 window.addEventListener('keydown', (e) => {
@@ -44084,7 +44115,7 @@ function onPlayerDeath(by) {
   }, 3200);
 }
 function getUp() {
-  hero.playPreview('Arise', false, false, true);
+  gcaMoves.rise();   // v1.0.143
   health.hp = health.max; health.dead = false;
   health.stunUntil = performance.now() / 1000 + 2.2;
 }
@@ -44935,6 +44966,7 @@ net = new Net({
   areaKey: () => areaKey,
   playerName: () => playerName(),
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
+  low: () => gcaMoves.low(),   // v1.0.143: crouched or sliding
   version: VERSION, dd: () => ({ dd: { ...ddState }, ex: extra.value }), dressDD: (rp) => dressRemote(rp),   // v1.0.121
   worn: () => { if (wornNow) return wornNow; const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
@@ -45627,6 +45659,90 @@ document.getElementById('anim-stop').addEventListener('click', () => hero.stopPr
   }
 }
 
+// ===================== v1.0.143: more moves =====================
+// (owner, sending BaseCharacter690anis.glb: "this model has 690 animations you can use for the model to make things run better if
+// you dont already have them linked"): 22 of them, for the moments that had no animation or always the same one. The clips are in
+// leafling_moves.glb; every use falls back to the old animation until that file is in.
+const gcaMoves = (() => {
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), has = n => !!(hero.clips && hero.clips[n]);
+  const HITS = [['Hit_Body', .12], ['Hit_Waist', .32], ['Hit_Face', .4]], DIES = [['Fall_Back', 1], ['Fall_Back_2', .45], ['Fall_Front', .5]];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  let face = 'back', still = 0, next = 14, look = '';
+
+  // ---- you
+  const play = (n, o) => { if (!has(n)) return false; hero.playPreview(n, false, false, true, o); return true; };
+  const busy = () => vehicles.driving || vehicles.takeover || state.flying || health.dead || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.busy) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaHome && gcaHome.on);
+  // 1 = crouched, 2 = sliding
+  function low() { if (busy() || !ctrl.grounded || (window.gcaSwim && gcaSwim.on)) return 0; return ctrl.slideMove ? 2 : lastInput && lastInput.crouch && !ctrl.dodge && !ctrl.skateStep ? 1 : 0; }
+  // killed: away = the way the blow pushes. From the front you go over backwards, from behind onto your face
+  function fall(away, power) {
+    const front = away == null || Math.cos(away - ctrl.facing) < 0; face = 'back';
+    const o = away == null ? null : !front ? ['Fall_Front', { from: .3, speed: 1.25 }] : power > .95 ? ['Fall_Back_Hard', { from: .15, speed: 1.15 }] : Math.random() < .5 ? ['Fall_Back', { from: 1, speed: 1.35 }] : ['Fall_Back_2', { from: .4, speed: 1.1 }];
+    if (!o || !has(o[0])) { hero.playPreview('Dead', false, true, true); return; }
+    if (!front) face = 'front';
+    hero.playPreview(o[0], false, true, true, { ...o[1], fade: 18 });
+  }
+  function rise() { const f = face; face = 'back'; if (f !== 'front' || !play('Rise_From_Front', { from: .3, speed: 1.15, fade: 14 })) hero.playPreview('Arise', false, false, true); }
+  const toss = () => play('Throw', { from: 1.38, to: 2.75, speed: 1.6, fade: 26 });
+  const cheer = () => { if (has('Victory_Cheer') && !busy()) hero.playPreview('Victory_Cheer', true, false, true); };
+  // standing about with empty hands: now and then you look around
+  function tick(dt) {
+    const pv = hero.preview, mine = look && pv && pv.name === look, calm = !busy() && !low() && ctrl.grounded && !cityEquipped && !npcs.talking && !combat.busy && ctrl.horizSpeed < .1 && rig.blend < .5 && !(window.gcaBR && gcaBR.on) && !(window.gcaSwim && gcaSwim.on) && !gcaBowl.active;
+    if (mine) { if (!calm || pv.t > pv.dur - .4) { hero.stopPreview(); look = ''; still = 0; } return; }
+    look = ''; still = calm && !pv ? still + dt : 0;
+    if (still > next && has('Idle_Look')) { still = 0; next = 14 + Math.random() * 16; look = Math.random() < .7 ? 'Idle_Look' : 'Idle_Look_2'; hero.playPreview(look, true, false, true, { fade: 5 }); }
+  }
+
+  // ---- people in town, cops and match bots (they share the character's skeleton)
+  function once(p, n) { const a = p.mixer.clipAction(hero.clips[n]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; return a; }
+  function dress(p) {
+    if (!p || !p.mixer || !has('Hit_Body')) return;
+    const n = p.cop ? '' : p.elder ? 'Walk_Elder' : p.female ? 'Walk_Woman' : '';
+    if (n && has(n) && p.walk) { const a = p.mixer.clipAction(hero.clips[n]); p.walk.stop(); p.walk = a; a.play().setEffectiveWeight(0); a.time = Math.random() * a.getClip().duration; p.walkV = p.elder ? .32 : .95; }
+    const d = pick(DIES); if (p.anim.die) p.anim.die.stop(); p.anim.die = once(p, d[0]); p.dieFrom = d[1];
+  }
+  function vary(p) {
+    if (!has('Hit_Body') || !p.mixer) return; const h = pick(HITS), a = once(p, h[0]);
+    if (p.anim.hit && p.anim.hit !== a) p.anim.hit.stop(); p.anim.hit = a; p.hitFrom = h[1]; if (p.talkA) { p.talkA.stop(); p.talkW = 0; }
+  }
+  // chatting: hands move while they talk
+  function talk(p, dt, off) {
+    const on = p.mode === 'chat' && !off && has('Talk_1'); if (!on && !p.talkW) return;
+    if (on && !p.talkA) { p.talkA = p.mixer.clipAction(hero.clips[Math.random() < .5 ? 'Talk_1' : 'Talk_2']); p.talkA.time = Math.random() * 3; }
+    p.talkW = off ? 0 : Math.max(0, Math.min(1, (p.talkW || 0) + (on ? 3 : -5) * dt)); if (!p.talkA) return;
+    if (p.talkW > 0) { if (!p.talkA.isRunning()) p.talkA.play(); const w = p.talkW * (1 - p.weight); p.talkA.setEffectiveWeight(w); if (p.idle) p.idle.setEffectiveWeight(Math.max(0, 1 - p.weight - w)); } else p.talkA.stop();
+  }
+  // how a knocked-out person lies: on the back or the face, and which way the head points
+  function lying(p) {
+    const clip = n => n && has(n) ? n : null, b = n => p.model.getObjectByName(n), at = n => b(n).getWorldPosition(V());
+    if (!has('Rise_From_Front') || !b('spine') || !b('upper_armL') || !b('spine004')) return null;
+    p.root.updateMatrixWorld(true);
+    const hip = at('spine'), up = at('spine004').sub(hip), chest = at('upper_armL').sub(at('upper_armR')).cross(up), back = chest.y > 0, name = clip(back ? 'Arise' : 'Rise_From_Front'); if (!name) return null;
+    const bones = []; p.model.traverse(o => { if (o.isBone) bones.push([o, o.quaternion.clone()]); });
+    return { name, hip, spin: b('spine').getWorldQuaternion(Q()), bones, yaw: back ? Math.atan2(-up.x, -up.z) : Math.atan2(up.x, up.z) };
+  }
+  function standUp(p, L) {
+    const spine = p.model.getObjectByName('spine'); if (!spine) return false;
+    for (const a of [p.idle, p.walk, p.anim.run, p.anim.guard, p.anim.hit, p.talkA]) if (a) a.setEffectiveWeight(0);
+    p.root.position.set(p.x, p.y, p.z); p.root.updateMatrixWorld(true);
+    const par = spine.parent, pq = par.getWorldQuaternion(Q()).invert(), a = once(p, L.name); a.reset().play(); a.setEffectiveWeight(1); a.timeScale = L.name === 'Arise' ? 1.15 : 1.25; if (L.name !== 'Arise') a.time = .3;
+    for (const e of L.bones) if (e[0] === spine) e[1] = pq.multiply(L.spin);
+    p.up = { a, t: 0, dur: (a.getClip().duration - a.time) / a.timeScale, bones: L.bones, spine, hip: par.worldToLocal(L.hip.clone()) }; p.weight = 0; p.attackTime = 0; return true;
+  }
+  function standTick(p, dt) {
+    const u = p.up; if (p.dead || p.rag || p.extracting || p.cuffed) { u.a.stop(); p.up = null; if (p.idle && !p.dead) p.idle.setEffectiveWeight(1); return false; }
+    u.t += dt; const out = Math.max(0, Math.min(1, (u.t - u.dur + .3) / .3));
+    u.a.setEffectiveWeight(1 - out); if (p.idle) p.idle.setEffectiveWeight(out); if (p.anim.hit) p.anim.hit.setEffectiveWeight(0);
+    p.mixer.update(dt); const k = 1 - Math.min(1, u.t / .45), e = k * k * (3 - 2 * k);   // out of the heap they lay in, into the clip
+    if (e > 0) { for (const [b, q] of u.bones) b.quaternion.slerp(q, e); u.spine.position.lerp(u.hip, e); }
+    p.root.visible = Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z) < 60; p.root.position.set(p.x, p.y, p.z); p.root.rotation.set(0, p.yaw, 0);
+    if (u.t >= u.dur) { u.a.stop(); p.up = null; p.react = 0; p.goal = p.yaw; }
+    return true;
+  }
+  return { low, play, fall, rise, toss, cheer, tick, dress, vary, talk, lying, standUp, standTick };
+})();
+window.gcaMoves = gcaMoves;
+
 // ---------- load the shared-rig character
 hud.loading('Loading the Default Character…');
 hero.load('assets/characters/leafling/leafling.glb', (e) => {
@@ -45652,6 +45768,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
   hero.loadLibrary('assets/characters/leafling/leafling_combat.glb').catch((e) => console.warn('combat clips not loaded', e));
   hero.loadLibrary('assets/characters/leafling/leafling_swim.glb').catch((e) => console.warn('swim clips not loaded', e));   // v1.0.85
+  hero.loadLibrary('assets/characters/leafling/leafling_moves.glb').catch((e) => console.warn('move clips not loaded', e));   // v1.0.143: 0.2 MB, cut from the owner's 690-animation model (tools/make-moves.py)
 }).catch((err) => {
   console.error(err);
   hero.error = String(err && err.message || err);
@@ -46814,6 +46931,7 @@ const cityPedestrians = (() => {
     gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
+    try{gcaMoves.dress(person);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
     people.unshift(person);return person;
   }
 
@@ -46860,8 +46978,10 @@ const cityPedestrians = (() => {
   }
   function pullStep(dt){if(health.dead||!vehicles.list.includes(vehicles.takeover.c)){gcaCarjack.abort();vehicles.takeover=null;return;}gcaCarjack.step(dt);}
   function playOnce(p,name){
+    if(name==='hit')gcaMoves.vary(p);   // v1.0.143: another reaction each time
     const a=p.anim[name];if(!a)return;
     a.reset().setEffectiveWeight(1).play();
+    if(name==='hit')a.time=p.hitFrom||0;else if(name==='die')a.time=p.dieFrom||0;
   }
   function hit(p,dmg,src){   // v1.0.22: src = 'melee' | 'gun' | 'car' when the player did it (the police hear about it)
     if(!p||p.dead)return false;
@@ -47141,13 +47261,14 @@ const cityPedestrians = (() => {
   // knocked out, not killed: back on their feet, then they run off or come for you
   function getUp(p){
     const body=p.rag;if(!body)return;
+    const rise=gcaMoves.lying(p);   // v1.0.143: how they lie, before the bones go back
     for(const [b,pos,q] of body.keep){b.position.copy(pos);b.quaternion.copy(q);}
     p.rag=null;p.mixer.timeScale=1;p.downFor=0;p.koFor=0;
     const fl=world.surfaceAt(p.x,p.z,p.y+.6);if(fl&&Number.isFinite(fl.h))p.y=fl.h;
-    p.yaw=Math.random()*6.28;p.root.rotation.set(0,p.yaw,0);
+    p.yaw=rise?rise.yaw:Math.random()*6.28;p.root.rotation.set(0,p.yaw,0);
     p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.4?'fight':'flee';p.alert=12;p.pause=0;p.react=.6;p.driverGrudge=p.mode==='fight'?10:0;if(p.cop)p.mode='cop';
     if(p.noGrudge){p.noGrudge=false;p.mode='flee';p.alert=4;p.driverGrudge=0;}   // v1.0.32: lost a street fight; it wasn't you
-    playOnce(p,'hit');
+    if(!rise||!gcaMoves.standUp(p,rise))playOnce(p,'hit');   // v1.0.143: they climb to their feet (they used to be standing the next instant)
   }
   function vehicleContact(p,cars){
     for(const m of cars){
@@ -47427,10 +47548,11 @@ const cityPedestrians = (() => {
     p.weight+=(Number(moving)-p.weight)*Math.min(1,dt*8);
     const busy=p.react>0||p.attackTime>0,useRun=!!(run&&p.anim.run);
     if(p.anim.hit){p.anim.hit.setEffectiveWeight(p.react>0?1:0);if(p.react<=0)p.anim.hit.stop();}
-    if(p.walk){p.walk.setEffectiveWeight(busy||useRun?0:p.weight);p.walk.setEffectiveTimeScale(Math.max(.4,speed)/1.1);}
+    if(p.walk){p.walk.setEffectiveWeight(busy||useRun?0:p.weight);p.walk.setEffectiveTimeScale(Math.max(.4,speed)/(p.walkV||1.1));}
     if(p.anim.run){p.anim.run.setEffectiveWeight(busy||!useRun?0:p.weight);p.anim.run.setEffectiveTimeScale(Math.max(.4,speed)/2.8);}
     if(p.anim.guard)p.anim.guard.setEffectiveWeight(!busy&&guard?1-p.weight:0);
     if(p.idle)p.idle.setEffectiveWeight(busy||guard?0:1-p.weight);
+    gcaMoves.talk(p,dt,busy||guard);   // v1.0.143
     p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
   }
   const GH={stepTo:(...a)=>stepTo(...a),turnTo:(...a)=>turnTo(...a),animP:(...a)=>animP(...a),say:(...a)=>say(...a),hit:(...a)=>hit(...a),playOnce:(...a)=>playOnce(...a)};   // v1.0.63: for gcaGangs
@@ -47652,6 +47774,7 @@ const cityPedestrians = (() => {
     socialFrame(dt);   // v1.0.32: dogs, fight cooldown
     findAimed(px,pz);   // v1.0.29
     for(const p of [...people]){
+      if(p.up&&gcaMoves.standTick(p,dt))continue;   // v1.0.143: climbing to their feet
       if(p.cuffed&&!p.extracting&&cuffTick(p,dt,px,pz))continue;   // v1.0.32: in your cuffs (or your back seat)
       if(p.extracting)continue;   // v1.0.122: gcaCarjack has them (and hides them behind the closed door)
       const d=Math.hypot(p.x-px,p.z-pz);p.root.visible=d<(p.cop?95:40);if(!p.root.visible)continue;
@@ -47751,10 +47874,11 @@ const cityPedestrians = (() => {
       const busy=p.react>0||p.attackTime>0,run=p.mode==='flee'&&p.anim.run;
       if(p.anim.hit){p.anim.hit.setEffectiveWeight(p.react>0?1:0);if(p.react<=0)p.anim.hit.stop();}
       const rides=!!p.riding&&!busy;   // v1.0.54: on a board or a bike the legs stay still (no walking with a board stuck to the feet)
-      if(p.walk){p.walk.setEffectiveWeight(busy||run||rides?0:p.weight);p.walk.setEffectiveTimeScale(speed/1.1);}
+      if(p.walk){p.walk.setEffectiveWeight(busy||run||rides?0:p.weight);p.walk.setEffectiveTimeScale(speed/(p.walkV||1.1));}
       if(p.anim.run){p.anim.run.setEffectiveWeight(busy||!run||rides?0:p.weight);p.anim.run.setEffectiveTimeScale(speed/2.8);}
       if(p.anim.guard)p.anim.guard.setEffectiveWeight(!busy&&p.mode==='fight'?1-p.weight:0);
       if(p.idle)p.idle.setEffectiveWeight(busy||p.mode==='fight'?0:rides?1:1-p.weight);
+      if(p.talkW)gcaMoves.talk(p,dt,busy);   // v1.0.143
       p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
@@ -48612,6 +48736,7 @@ const gcaPolice=(()=>{
       personality:'cop',mode:'cop',react:0,cooldown:0,attackTime:0,dead:false,cop:true,state:S.level>0?'chase':'patrol',fireT:rnd(.6,1.4),bustT:0,gun,hand,
       arm:findBone(model,/^upper_arm\.?R$/),fore:findBone(model,/^forearm\.?R$/),seenT:-99,stuckT:0};
     p.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
+    try{gcaMoves.dress(p);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
     cops.push(p);cityPedestrians.people.push(p);
     return p;
   }
@@ -48711,7 +48836,7 @@ const gcaPolice=(()=>{
     if(p.jailGuard)return;   // v1.0.33: gcaJail moves its guards
     const px=ctrl.pos.x,pz=ctrl.pos.z,d=Math.hypot(p.x-px,p.z-pz);
     p.root.visible=d<95;
-    if(p.rag||p.extracting)return;
+    if(p.rag||p.up||p.extracting)return;
     if(p.dead){p.downFor=(p.downFor||0)+dt;return;}
     if(p.stun>0){p.bustT=0;p.react=Math.max(p.react,.1);animate(p,dt,false,0,false);return;}   // v1.0.24: punched dizzy
     p.react=Math.max(0,p.react-dt);p.fireT-=dt;p.timer-=dt;
@@ -48930,7 +49055,7 @@ const gcaPolice=(()=>{
   function tasePlayer(cop){
     S.tased=now();
     const until=performance.now()/1000+T.taserStun;health.stunUntil=Math.max(health.stunUntil,until);ctrl.vel.x=ctrl.vel.z=0;
-    try{hero.playPreview('Mummy_Stagger',false,false,true);}catch(_){}
+    try{gcaMoves.play('Electrocuted',{from:.5,to:.5+T.taserStun,fade:20})||hero.playPreview('Mummy_Stagger',false,false,true);}catch(_){}
     if(!shockFx)shockFx=shockMake();if(!shockFx.g.parent)scene.add(shockFx.g);shockFx.left=T.taserStun;
     zap(1,T.taserStun*.9);rig.kick(.3);try{hud.hurtFlash&&hud.hurtFlash(.35);}catch(_){}
     try{hud.toast('TASED! They\'re cuffing you…',1.8);}catch(_){}
@@ -58800,7 +58925,7 @@ const gcaCritters=(()=>{
     const vel=new THREE.Vector3(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)).multiplyScalar(7+11*power);
     flying.push({obj,pos:from.clone(),vel,spin:new THREE.Vector3(rnd(-12,12),rnd(-6,6),rnd(-12,12)),t:0,skips:0,power});
     rig.kick(.05);
-    try{const clip=['Right_Jab_from_Guard','Left_Jab_from_Guard'].find(n=>hero.clips[n]);if(clip)hero.playPreview(clip,false,false,true,{speed:1.2});}catch(_){}
+    try{const clip=!gcaMoves.toss()&&['Right_Jab_from_Guard','Left_Jab_from_Guard'].find(n=>hero.clips[n]);if(clip)hero.playPreview(clip,false,false,true,{speed:1.2});}catch(_){}
     whoosh();
     if(heldPrevGun){const g=heldPrevGun;heldPrevGun='';setTimeout(()=>{try{selectCityWeapon(g);}catch(_){}},400);}
     return true;
@@ -59038,6 +59163,7 @@ function renderFrame(dt) {
     hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on),
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
     swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
+    crouch: rig.blend > 0.55 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
   });
   try { gcaIsland.pose(dt); } catch (e) { console.warn('GCA surf pose:', e); }   // v1.0.93
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
@@ -59045,6 +59171,7 @@ function renderFrame(dt) {
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
   try { gcaCarjack.draw(dt); } catch (e) { console.warn('GCA carjack:', e); gcaCarjack.abort(); }   // v1.0.122: into the car, the driver out of it
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
+  try { gcaMoves.tick(dt); } catch (e) { console.warn('GCA moves:', e); }   // v1.0.143
   try { gcaSnow.frame(dt, vis, facing); gcaSnow.pose(dt); } catch (e) { console.warn('GCA snowboard:', e); }   // v1.0.94
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
@@ -59985,6 +60112,7 @@ const gcaBR = (() => {
     const row = e => '<tr class="' + (e === M ? 'me' : '') + '"><td style="color:' + colour(e) + '">' + esc(e.name) + (e.bot ? ' <small>bot</small>' : '') + '</td>' + (isBr() ? '<td>#' + (e.place || '?') + '</td>' : '<td>' + points(e) + '</td>') + '<td>' + e.k + '</td><td>' + e.d + '</td></tr>';
     const host = isHost(), el = ui.end = document.createElement('div'); el.id = 'gm-end';
     el.innerHTML = '<div class="card' + (won ? ' won' : '') + '"><h2>' + esc(title) + '</h2><p>' + esc(GCA_MODES[S.cfg.mode].n) + (isBr() ? ' · you finished #' + (M.place || '?') : T ? ' · Blue ' + Math.floor(S.team[0]) + ', Red ' + Math.floor(S.team[1]) : '') + '</p><div class="gm-tb"><table><tr><th>Player</th><th>' + (isBr() ? 'Place' : isBall() ? 'Ball time' : 'Score') + '</th><th>Kills</th><th>Deaths</th></tr>' + (T ? [...R].sort((a, b) => a.team - b.team || b.s - a.s) : R).map(row).join('') + '</table></div><div class="bt">' + (host ? '<button class="again">Play again</button>' : '<span class="wait">The host picks what\'s next</span>') + '<button class="home">Home screen</button></div></div>';
+    if (won && !M.dead) try { gcaMoves.cheer(); } catch (_) {}   // v1.0.143
     document.body.append(el); S.again = online() && net.public && host ? 15 : 0;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
     const a = el.querySelector('.again'); if (a) { a.onclick = again; a.focus(); } el.querySelector('.home').onclick = () => gcaHome.open();
