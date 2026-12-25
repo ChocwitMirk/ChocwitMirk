@@ -538,6 +538,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Feels: a roof over a balcony can only slope towards the house** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: stood on my balcony, chose the sloped roof and aimed at the top of the house wall behind it
+  - What happened: the roof rises away from the house, and the turn buttons change nothing
+  - What I expected: to turn it, so that it hangs on the house wall and slopes down over the balcony
+  - Class, level and place: no class, level 39, a house on Kyra (-270, -48)
+  - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.506
 - **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
   - What happened: at 17 of them it kept pushing at the wall and stood there

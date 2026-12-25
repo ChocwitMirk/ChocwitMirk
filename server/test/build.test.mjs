@@ -496,6 +496,17 @@ test('a staircase with its foot against a wall says there is no room to step on,
   assert.match(fs.readFileSync(GAME_PAGE, 'utf8'), /status\(why \|\| foot \|\| cond/);
 });
 
+test('a door goes in the doorway you look through, however far behind it the dot lands (M26)', async (t) => {
+  const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 0, 0, 3], ['doorframe', 0, 0, -1.5], ['doorframe', 0, 0, 4.5]]);
+  const from = (x, up, z) => { page.camera = { getWorldPosition: (v) => v.set(PLOT.x + x, 20 + up, PLOT.z + z) }; };
+  assert.equal(plan('door', 0, 0, -6).why, 'Doors go in a doorframe', 'no camera, nothing to look through');
+  from(0, 1.6, 2); const d = plan('door', 0, 0, -6); assert.deepEqual([d.at, d.why], [[0, 0, -1.5], null]);
+  assert.deepEqual(plan('door', 0.5, 0, 9).at, [0, 0, 4.5], 'the other way');
+  assert.equal(plan('door', 7, 0, -6).why, 'Doors go in a doorframe', 'past the side of it');
+  from(0, 1.6, 9); page.pieces.push({ kind: 'door', tier: 'wood', x: PLOT.x, y: 20, z: PLOT.z + 4.5, a: 0 });
+  assert.deepEqual(plan('door', 0, 0, -6).at, [0, 0, -1.5], 'two in a row: the one without a door');
+});
+
 test('two players on one spot: the second is refused, and nothing is built beside it', async (t) => {
   const s = await server(t), a = s.player('Anna'); a.give(LOTS); const h = hut(s, a), n = s.rows().length;
   assert.match(a.build('wall', h.x, h.top, h.z + 1.5), /already built/); assert.match(a.build('ceiling', h.x, h.top + 3, h.z), /already built/);
