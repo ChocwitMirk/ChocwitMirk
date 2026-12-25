@@ -45,6 +45,7 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
   const WOODEN_SHIELD = 2512, a = await (await person('Anna', '1.1.1.1')).join(), b = await (await person('Bertil', '2.2.2.2')).join(), c = await (await person('Cecilia', '3.3.3.3', 'sorcerer')).join();
   const hp = (p) => p.me.character.hp, now = () => ctx.tick.now / 1000, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   a.to(...WILD); b.to(WILD[0] + 1, WILD[1]); c.to(WILD[0] + 1, WILD[1] + 2);
+  { const C = ctx.creatures.get('rookgaard'); for (const r of [...C.all]) C.remove(r); }   // a wild one that comes by and bites would count as hunting below
   const faces = (p, q) => { p.me.pos.yaw = Math.atan2(q.me.pos.x - p.me.pos.x, q.me.pos.z - p.me.pos.z); };
   const heavy = Object.values(ctx.game['app/data/attacks.js'].MOVES).find((m) => Array.isArray(m.dmg) && m.power >= 0.7 && !m.shot && !m.spell && !m.tool).id;
   const light = Object.values(ctx.game['app/data/attacks.js'].MOVES).find((m) => Array.isArray(m.dmg) && m.power < 0.5 && !m.shot && !m.spell && !m.tool).id;
