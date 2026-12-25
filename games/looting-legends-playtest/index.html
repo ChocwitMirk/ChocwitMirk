@@ -23134,7 +23134,7 @@ return { get puppetOutfits() { return puppetOutfits; }, get setPuppetSource() { 
 __M["app/data/creature-types.js"] = (() => {
 // G20 (server plan): every creature kind's body data (size, radius, model file, how it moves: swims, flies, burrows ...), moved
 // unchanged out of app/view/creature-models.js so the dedicated server can read it with no 3D library. Plain data only.
-const LION_HUE = 0.35, SCORPION_HUE = 0.3;   // v0.7.293 (Tim): stand-in tints, picked from test pictures
+const SCORPION_HUE = 0.3;   // v0.7.293 (Tim): a stand-in tint, picked from test pictures
 const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', radius: 0.2, tint: 0x5c4a3c, scale: 1.12 },
@@ -23148,7 +23148,7 @@ const CREATURE_TYPES = {
   'Orc':           { file: 'orc', size: { h: 1.62 }, radius: 0.36, hitY: 0.6 },
   'Troll':         { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6 },
   // v0.7.273 (Freddy: "swamp trolls and frost trolls both look like trolls but swamps are swampy green and frost trolls are light blue / icy")
-  'Swamp Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x1f3312, 0x7a9a46] },
+  'Swamp Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x2f4a1a, 0x9abf58, 0.02, 0.25] },
   'Frost Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x4a80b0, 0xe8f6ff] },
   // the player's own character in the Monk and Necromancer outfits
   'Monk':          { puppet: 'monk', size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
@@ -23167,7 +23167,7 @@ const CREATURE_TYPES = {
   'Bonelord':      { file: 'bonelord', size: { h: 1.15 }, radius: 0.5, hitY: 0.55, float: 0.6, bleach: true, face: { eye: [0, 0.92, 0.4, 0.4, 0.3], mouth: [0, 0.38, 0.3, 0.36, 0.13], stalks: [[-0.88, 1.348, 0.452], [0.878, 1.338, 0.469], [-0.924, 0.411, -0.012], [0.948, 0.403, -0.003]], still: ['Bone_000', 'Bone_001', 'Bone_002', 'Bone_003'] } },
   // face (mesh units of the Glimmergloop file): eye [x, y, front z, half width, half height], mouth the same,
   // the four eyestalk eyeballs' centres, and the body bones that stay still while the stalks sway
-  'Beholder':      { file: 'bonelord', size: { h: 1.15 }, radius: 0.5, hitY: 0.55, float: 0.6, bleach: true, face: { eye: [0, 0.92, 0.4, 0.4, 0.3], mouth: [0, 0.38, 0.3, 0.36, 0.13], stalks: [[-0.88, 1.348, 0.452], [0.878, 1.338, 0.469], [-0.924, 0.411, -0.012], [0.948, 0.403, -0.003]], still: ['Bone_000', 'Bone_001', 'Bone_002', 'Bone_003'] } },          // the same eye under its other Tibia name
+  'Beholder':      { file: 'bonelord', size: { h: 1.15 }, radius: 0.5, hitY: 0.55, float: 0.6, bleach: true, hue: -1.2, face: { eye: [0, 0.92, 0.4, 0.4, 0.3], mouth: [0, 0.38, 0.3, 0.36, 0.13], stalks: [[-0.88, 1.348, 0.452], [0.878, 1.338, 0.469], [-0.924, 0.411, -0.012], [0.948, 0.403, -0.003]], still: ['Bone_000', 'Bone_001', 'Bone_002', 'Bone_003'] } },          // the same eye under its other Tibia name
   // v0.7.23: the owner's new animated deer (idle, walk, run), scaled to the player: antler tips about the player's height (1.75 m), head ~1.4 m
   'Deer':          { file: 'deer', size: { h: 2.3 }, radius: 0.47, hitY: 0.6, bleach: true, clips: { idle: 'deer_idle', walk: 'deer_walk', run: 'deer_run' } },
   'Horse':         { file: 'horse', size: { w: 2.3 }, radius: 0.55, hitY: 0.65, bleach: true },
@@ -23178,8 +23178,8 @@ const CREATURE_TYPES = {
   'Wolf':          { file: 'wolf_grey', size: { w: 1.95 }, radius: 0.45, hitY: 0.5, preyEater: true },
   // v0.7.273 (Freddy's Cyclops: walk, run and two ground stomps; idle, hit and roar borrowed from the troll, the same rig)
   'Cyclops':       { file: 'cyclops', size: { h: 3.5 }, radius: 0.75, hitY: 0.6, smasher: 2 },
-  'Frost Giant':   { file: 'troll', size: { h: 3.9 }, radius: 0.85, hitY: 0.6, tint: 0x9ec8ff, smasher: 3, placeholder: true },
-  'Zombie':        { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, tint: 0x9ab87a, placeholder: true },
+  'Frost Giant':   { file: 'troll', size: { h: 3.9 }, radius: 0.85, hitY: 0.6, recolor: [0x7fa9c8, 0xf4fbff, 0.02, 0.2], smasher: 3, placeholder: true },
+  'Zombie':        { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x39452a, 0x9aa878, 0.015, 0.22], placeholder: true },
   'Emberfang':     { file: 'emberfang', size: { h: 1.9 }, radius: 0.38, hitY: 0.6, igniter: true },
   'Chicken':       { proc: 'chicken', radius: 0.16, farm: true },
   'Turkey':        { proc: 'chicken', turkey: true, radius: 0.2, scale: 1.4 },   // Thanksgiving week (game/holidays.js): a chicken's HP and loot
@@ -23188,7 +23188,7 @@ const CREATURE_TYPES = {
   'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true },
   // v0.7.293 (Tim, L: "We need lions, hyenas, snakes and scorpians for the desert area"): STAND-IN models until real ones are made:
   // the lion is a bigger, golden hyaena; the scorpion is a small, dark red spider
-  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, hue: LION_HUE, bleach: true, preyEater: true, standIn: true },
+  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, recolor: [0xb07a34, 0xe8bc68, 0.02, 0.25], bleach: true, preyEater: true, standIn: true },
   'Scorpion':      { file: 'spider', size: { w: 0.95 }, radius: 0.32, hitY: 0.45, hue: SCORPION_HUE, walkSpeed: 0.8, standIn: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
   // v0.7.139 (owner, 12/07/2026: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be
@@ -23202,7 +23202,7 @@ const CREATURE_TYPES = {
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   // v0.7.295 (Tim): stand-ins for the Lootalulu ice island and jungle ruins until they have their own models: recoloured by
   // brightness (white fur; a black-brown ape on the troll's body)
-  'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, recolor: [0x9aa6ae, 0xf6f8fa], standIn: true,
+  'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, matte: true, recolor: [0xc6c4ba, 0xffffff, 0.005, 0.12], standIn: true,
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
   'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
@@ -23217,7 +23217,7 @@ const CREATURE_TYPES = {
   'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x16120a, 0xc9a640], walkSpeed: 0.7, standIn: true },
   'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x0e0b06, 0xe6c35a], walkSpeed: 0.7, standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x5e4f36, 0xeee3c8], standIn: true },
-  'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x140f0b, 0x5a4434], standIn: true },
+  'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
@@ -23226,7 +23226,7 @@ const CREATURE_TYPES = {
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
   'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x0a2416, 0x6fae6a], standIn: true },
-  'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x040208, 0x3c2a58], standIn: true },
+  'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x2c2148, 0x9a80c8, 0.015, 0.25], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
   'Nomad':         { puppet: 'evildruid_base', standIn: true, size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   // v0.7.344 (CM: "maybe even a sheep or more rare black sheep mount"): STAND-IN sheep of simple shapes until real sheep art
@@ -23254,15 +23254,15 @@ const CREATURE_TYPES = {
   // their own skeletons (tools\\quara\\retarget.py); the pincher (a crab) has made-up clips (procanim.py); the predator and
   // the hydromancer are on the hero's rig (heroClips). Scouts: the same models, a little smaller.
   'Quara Constrictor': { file: 'quara_constrictor', size: { h: 1.8 }, radius: 0.45, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Constrictor Scout': { file: 'quara_constrictor', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Constrictor Scout': { file: 'quara_constrictor', size: { h: 1.6 }, radius: 0.42, hue: 2.6, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Mantassin': { file: 'quara_mantassin', size: { h: 1.55 }, radius: 0.55, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Mantassin Scout': { file: 'quara_mantassin', size: { h: 1.35 }, radius: 0.5, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Mantassin Scout': { file: 'quara_mantassin', size: { h: 1.35 }, radius: 0.5, hue: 2.2, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Pincher': { file: 'quara_pincher', size: { h: 1.5 }, radius: 0.9, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Pincher Scout': { file: 'quara_pincher', size: { h: 1.3 }, radius: 0.8, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Pincher Scout': { file: 'quara_pincher', size: { h: 1.3 }, radius: 0.8, hue: 3, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Predator': { file: 'quara_predator', size: { h: 2.1 }, radius: 0.45, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack', attack2: 'Charged Slash' } },
-  'Quara Predator Scout': { file: 'quara_predator', size: { h: 1.9 }, radius: 0.42, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack' } },
+  'Quara Predator Scout': { file: 'quara_predator', size: { h: 1.9 }, radius: 0.42, hue: -0.9, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack' } },
   'Quara Hydromancer': { file: 'quara_hydromancer', size: { h: 1.9 }, radius: 0.42, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast' } },
-  'Quara Hydromancer Scout': { file: 'quara_hydromancer', size: { h: 1.75 }, radius: 0.4, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast_2' } },
+  'Quara Hydromancer Scout': { file: 'quara_hydromancer', size: { h: 1.75 }, radius: 0.4, hue: -1.6, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast_2' } },
   'Dwarf':         { file: 'dwarf', size: { h: 1.25 }, radius: 0.33, hitY: 0.55, clips: { walk: 'Walking', run: 'Running', roar: 'Alert' },
                      heroClips: { idle: 'Combat_Stance', attack: 'Right Hand Sword Slash', attack2: 'Heavy Hammer Swing', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back' }, gear: [['main_hand', 'axe']] },
   'Dwarf Soldier': { file: 'dwarf_soilder', size: { h: 1.3 }, radius: 0.35, hitY: 0.55, clips: { walk: 'Walking', run: 'Running', cast: 'Rifle_Aim_Turn_Right', roar: 'Alert' },
@@ -23290,7 +23290,7 @@ const CREATURE_TYPES = {
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
 
-return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
+return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get SCORPION_HUE() { return SCORPION_HUE; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -23307,7 +23307,7 @@ const { loadPuppet, heroClips, heroRoot, puppetOutfits } = __M["app/view/puppet.
 // size: the model is scaled so this measurement matches, in metres
 //   { h }  standing height   { w } widest span across x/z (legs for spiders)
 // radius: body radius for reach and hits. hitY: where blows land, as a share of height.
-const { LION_HUE, SCORPION_HUE } = __M["app/data/creature-types.js"];   // G20
+const { SCORPION_HUE } = __M["app/data/creature-types.js"];   // G20
 // v0.7.314 (Tim: Minotaur Guard, Archer and Mage): pieces for creature types' "dress" (creature-models.js), in the minotaur's file
 // units (it stands 1.86 tall in its file). tuft: a crest of red hair from brow to nape; pauldron: a blue steel shoulder plate with
 // a gold rim and a second lame below; quiver: a leather quiver of crossbow bolts with dark bands and a strap
@@ -23484,7 +23484,7 @@ async function makeModelFromType(T) {
   model.traverse((o) => {
     if (o.isMesh) {
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); mats.push(m); }
+      for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); if (T.matte) m.metalness = 0; mats.push(m); }   // F87: matte: fur that the model file made shine like metal, which turns white into grey
     }
   });
   // v0.7.321 (Freddy: the magic shop NPCs are the Sorcerer "in different colors"): this copy's own materials get its colours
@@ -25352,8 +25352,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
     if (rc) {
       const v = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`; };
       // dark scales → the first colour, light belly / bands → the second (the texture's pattern is kept)
+      // F87: rc[2] and rc[3]: how bright (0 to 1, linear) the texture is where the first colour ends and the second is reached, for a texture that is dark all over
       sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(0.08, 0.55, lm)); }
+          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm)); }
         if (uHue != 0.0)`);
     }
   };
