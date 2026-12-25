@@ -448,6 +448,16 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Bug: on some ledges in caves a mage can't shoot at all, though nothing is in the way** · new · Freddy (played by Claude), 2026-12-24
+  - What I did: hunted with a Druid in caves on Kyra for F70, and then stood on one of the ledges again on purpose with a Sorcerer
+  - What happened: every shot was refused with "Something is in the way. Move until nothing is between you." It came by itself twice: 5 times next to the dragon lords
+    (standing at -422.1, 3.2, 183.6) and 17 times by the wyrms inside the mountain (nearly all at 276.3, 43.0, -149.0), always with a clear line to a creature 2 to 5 metres away. On the first ledge I
+    could do it again (-422.106, 3.266, 183.575): all shots at a Dragon Lord 1.4 metres away and then at a Dragon were refused. Five centimetres to the side it works. It looks as if the point
+    your shots start from counts as outside the cave there (`isUnder` says false at your feet + 1.4 m), and then `hidden()` in combat-rules takes the mountain above you for land in between.
+    At 45 other spots close to cave walls the game let me stand where that check is fine, so it's rare
+  - What I expected: the shot goes off. On such a ledge a mage gets bitten and doesn't know why nothing works
+  - Class, level and place: Druid and Sorcerer, level 60, the dragon lords' cave and the wyrms' mountain on Kyra, online (v0.7.489; those lines are the same in v0.7.495)
+  - Browser and device: Chromium on Linux, no graphics card
 - **Bug: once in a long while a save is missing something (seen only in the server's own test)** · for Levi's Claude (L95) · Freddy (made by Claude), 2026-12-25
   - What I did: ran `crash.test.mjs` for F80, whose changes are only in how the page is drawn. The test "the power goes after any one of a thousand saves of four players" plays by chance, so I ran it over and over on `main` (v0.7.493) too
   - What happened: it failed once on F80's branch (1 gold missing after save 573) and once in 21 finished runs on `main` (11 small stones missing after save 585). Five more runs on F80's branch passed
