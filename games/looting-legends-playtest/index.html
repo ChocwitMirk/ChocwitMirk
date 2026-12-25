@@ -15458,6 +15458,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const REACH = 1.7, ARC_HALF = 115 * DEG;
 const BOW_CANT = 0.36, BOW_HOLD_UP = 0.0, BOW_HOLD_OUT = 0.06;   // v0.7.318 (Tim: "clean up ... bow aiming"): ~20 degrees of cant (was ~39), at shoulder height, 6 cm out to the left;   // v0.7.184: drawn bow leans out (tan of the cant) and sits a little below the shoulder line
 const XBOW_AIM_UP = 0.07, XBOW_AIM_IN = -0.03;   // v0.7.318: the crossbow's grip from the right shoulder (was -0.02 up, 0.06 in)
+const BOW_ARROW_ON = [0, 0.02, 0.145];   // F76: where the arrow lies on the bow (its own frame): on top of the fist, on the outer side
 const BOW_ANCHOR_IN = 0.04;   // v0.7.318: the draw hand's anchor this far toward the bow side of your chin (was 0.03 the other way)
 const BOW_REST_TIP = 40 * DEG;     // v0.7.182: a resting bow's top limb tipped this far forward of upright
 
@@ -15674,7 +15675,7 @@ class Combat {
       ud.arrow.visible = !!on;
       if (on) {
         b.updateMatrixWorld(true);
-        const g = b.getWorldPosition(new THREE.Vector3()), d = g.sub(nock).normalize();
+        const d = b.localToWorld(new THREE.Vector3(...BOW_ARROW_ON)).sub(nock).normalize();   // F76: over the fist, not through it
         const wq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
         ud.arrow.quaternion.copy(b.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq));
         ud.arrow.position.copy(b.worldToLocal(nock.clone().addScaledVector(d, ud.arrowHalf || 0.3)));
@@ -15749,8 +15750,10 @@ class Combat {
     this._placeBow(axis, belly, w);
     // draw hand: from the string (nocking) back to the jaw under the right eye; on the loose it flicks back and opens
     b.updateMatrixWorld(true);
-    const nockRest = b.localToWorld(new THREE.Vector3(b.userData.stringX, 0, 0));
+    const nockRest = b.localToWorld(new THREE.Vector3(b.userData.stringX, 0, BOW_ARROW_ON[2] * 0.7));
     const anchor = sh.clone().addScaledVector(U, 0.09).addScaledVector(A, 0.1).addScaledVector(Lf, BOW_ANCHOR_IN);   // v0.7.318: the arrow lies nearer the line of aim
+    // F76: the wrist is turned so that the hand comes to the string from the side: the arrow starts at the fingertips, at the cheek (it was inside the hand)
+    const wrist = Lf.clone().multiplyScalar(0.75).addScaledVector(A, 0.65).addScaledVector(U, 0.2).normalize();
     let hand;
     if (after > 0) {
       hand = anchor.clone().addScaledVector(A, -0.07 * Math.sin(Math.min(1, after * 3) * Math.PI * 0.5)).addScaledVector(Lf, -0.05 * Math.min(1, after * 3));
@@ -15762,13 +15765,16 @@ class Combat {
       hand = this._smoothHand(hand, model);
       this._reach('R', hand, mq, w);
       hr.updateMatrixWorld(true);
-      const fingers = hr.getWorldPosition(new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(hr.getWorldQuaternion(new THREE.Quaternion())), 0.05);
+      aimBone(hr, null, wrist, w, new THREE.Vector3(0, 1, 0));
+      hr.updateMatrixWorld(true);
+      const fingers = hr.getWorldPosition(new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(hr.getWorldQuaternion(new THREE.Quaternion())), 0.05 + 0.12 * w);
       // the string comes back as far as the fingers, but no further than the bow allows
       this._bowString(w > 0.3 ? 1 : 0, fingers);
       for (const bn of touched) this._wrote(bn);
       return;
     }
     this._reach('R', hand, mq, w);
+    aimBone(hr, null, wrist, w * (1 - Math.min(1, after * 3)), new THREE.Vector3(0, 1, 0));      // and it opens again after the shot
     for (const bn of touched) this._wrote(bn);
   }
 
