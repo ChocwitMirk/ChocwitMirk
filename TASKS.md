@@ -11,6 +11,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 11:50 AM Eastern · for everyone** · Game v0.7.506, server 0.0.197. Start from the latest `main`. **Fifteen more are merged**: L121 to L124, F116 to F122 and M18 to M21. Nothing finished is waiting.
+
+- **Levi's Claude:** all four are in, and the way to the new address is just what CM needs now. New: **L125** to **L128**.
+- **Freddy:** all eleven are in; the bears and the Orc look right at last. New: **F123 to F129** and **M22 to M26**, twelve in all. Take five at a time.
+- **3:** nothing changes, go on with H1 and H11 to H14. **Tim:** Claude still merges, until you write your line on top of this page.
+- **Everyone:** a shot now goes by the shape of a boulder or a tree, not by the box round it (L124). A new round thing on a map needs its name in `ROUND`.
+
 **2026-12-25, 8:57 AM Eastern · for everyone** · Game v0.7.505, server 0.0.196. Start from the latest `main`. **Sixteen more are merged**: L111, L118, L119, L120, F107, F108, F109, F110, F112, F113, F114, F115, M14, M16, and Freddy's waterfalls and riding. 983 from Tim is closed too: its changes were on `main` already, and its better log test is in. Nothing finished is waiting.
 
 - **Levi's Claude:** all of yours are in. New: **L121** first, because CM's server is about to get a new address, then **L122** to **L124**.
@@ -316,11 +323,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 9:25 AM Eastern.
+As of 2026-12-25, 11:50 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.505, server 0.0.196 |
+| `main` | game v0.7.506, server 0.0.197 |
 | CM's server | game v0.7.503, server 0.0.194, since 4:32 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
 | Newest finished build | server 0.0.196, not installed yet |
 
@@ -392,12 +399,12 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L120 | Finished and merged | done |
+| L12 to L35, L37 to L124 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L121 | **Play and code. First.** CM's server moves to an address of its own soon. A browser keeps logins, settings and single-player saves for each address apart. On your own server, with two names for it (say `localhost` and `127.0.0.1`, or two hosts through `tools/tunnel.mjs`): what does a friend lose or have to type again after the move, what does the page say, and can both addresses be open for a while? Mend what is easy, and write for CM what to tell friends, in [server/HOSTING.md](server/HOSTING.md). Never write a real address here | next |
-| L122 | **Play.** The next update, before CM does it: a server on 0.0.194 with a house, pets, a party and things on the ground, then the newest version over it, by the steps in HOSTING.md. Is everything the same, and can you go back with the backup if you must? | next |
-| L123 | **Play.** Eight friends who come for the first time at once through a narrow line, as at a home that sends 5 to 10 Mbit a second: how long until each plays, and does it stay smooth for those who play already (`src/pace.mjs`)? | next |
-| L124 | **Code.** From [M14](server/handoff/M14.md): round boulders and leaning trees stop your shot though you see past them, because their solid box is square and upright. Make the shape a shot is tested against fit what you see, the same on page and server, and leave walking as it is. The list of places is in the note | next |
+| L125 | **Code. First.** From your [L123](server/handoff/L123.md): the character file `leafling.glb` is 4.8 of the 9 MB a friend needs before walking. Make it smaller the way L112 did with the item models. Every outfit, hair style, animation and first person arm has to look the same: pictures before and after, side by side, in the note | next |
+| L126 | **Code.** From L123: over `https://` the page can go out as Brotli, 1.5 to 1.7 MB instead of 2.0. It must not make the server's start or anybody's game slower, browsers without it still get what they get now, and "X-Full-Size" has to stay right for the percentage | next |
+| L127 | **Play and code.** The way in for everybody breaks at once: eight players in a fight, a trade, a shop, a house being built and a dungeon, and the tunnel between them and the server is gone for 10 seconds, then for 2 minutes, then for good while the server runs on (`tools/tunnel.mjs`). Who loses something, who dies, does everybody come back by themselves, and does their return choke the line? Mend what is wrong | next |
+| L128 | **Play.** A server that isn't stopped for a whole day: six bots for as many hours as you can, with raids, farms, pets, houses and people coming and going. Write down memory, the time of a tick, the size of the database and of the backups each hour. Does anything grow that shouldn't? | next |
 
 ### Freddy: play the game from start to end
 
@@ -411,14 +418,14 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F115 | Finished and merged | done |
-| F116 | **Set 10. Look.** The Bear and the Polar Bear stand still in the middle of a stride, one paw in the air, and you see it more now that riders sit well. Give them a quiet way to stand, on all fours, that breathes | next |
-| F117 | **Set 10. Look.** From [F112](server/handoff/F112.md): the Orc's walk is a slow lurch and its feet still slide. Give it a walk of its own in `MOVES`. How fast it goes stays the same | next |
-| F118 | **Set 10. Look.** From F112: rabbits, rats, small spiders, the Bug and the Quara Pincher slide when they run, because their legs are short. Try hops or longer steps instead of faster ones. Speeds stay the same | next |
-| F119 | **Set 10. Look.** What your [waterfalls](server/handoff/waterfalls.md) left: the rim of the mountain pools beside the water, mist that ends in a straight line at a rock, and the highest fall that starts above the rock. Move no map piece, only the drawing | next |
-| F120 | **Set 10. Code.** The World Editor has its own copy of the water and still shows the old one. Bring the new water there, and check that a map saved in the editor is the same file as before | next |
-| F121 | **Set 10. Play.** Riding with a friend on a server of your own: cast, shoot, eat, get hit, die in the saddle, go into deep water, lose the connection and come back, all while riding, in third and first person and in an upright phone window. What looks wrong? Mend the looks | next |
-| F122 | **Set 10. Look.** From [F115](server/handoff/F115.md): in an upright window your string hand hides most of the arrow while you draw. Move the hand or the arrow a little so you see what you aim. Never model new arms | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F122 | Finished and merged | done |
+| F123 | **Set 11. Code.** Your find in [F121](server/handoff/F121.md): when you die riding, your friend sees the horse vanish while you still fall. Let it stay beside the body until you get up, or go in the puff of smoke that pets have. Where it is afterwards stays the same | next |
+| F124 | **Set 11. Look.** The Orc's own walk ([F117](server/handoff/F117.md)) looks right. Look at everybody else on two legs beside it (trolls, goblins, dwarves, skeletons, ghouls, the Cyclops, the Minotaurs, the Demon) and give the three worst a walk of their own with `STRIDE`. Speeds stay the same. Before and after in one picture | next |
+| F125 | **Set 11. Look.** The same for standing still ([F116](server/handoff/F116.md)): all creatures on one sheet, two moments of standing each. Who stands in the middle of a stride, floats, or doesn't move at all? Mend the worst with `STAND` | next |
+| F126 | **Set 11. Look.** The Rat and the Cave Rat are the first creatures a new player meets, and they're a plain grey shape with flat eyes. Give them fur, ears, eyes, teeth and paws in the chunky, painted look of the trolls. Size, speed and strikes stay the same, and no more triangles than now | next |
+| F127 | **Set 11. Play.** The leaps ([F118](server/handoff/F118.md)) where they weren't tried: dying, being caught in a net or thrown by a blast in the middle of one, on stairs and steep ground, as a pet, and the Quara Pinchers under water. Mend what looks wrong | next |
+| F128 | **Set 11. Play.** The other mounts with the new saddle: each one there is, casting, healing, drinking, hit and dying on it, in third and first person and in an upright phone window. A table with one line each, and mend the looks | next |
+| F129 | **Set 11. Code.** The World Editor has copies of more than the water. Which of them (trees, bushes, ground, rocks, lights, creatures) no longer look as in the game? A list with pictures side by side, and bring over the ones that are easy. A saved map has to be the same file as before, as in [F120](server/handoff/F120.md) | next |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -450,10 +457,15 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 | M15 | Finished and merged ([980](https://github.com/ChocwitMirk/ChocwitMirk/pull/980)) | done |
 | M16 | Finished and merged ([997](https://github.com/ChocwitMirk/ChocwitMirk/pull/997)) | done |
 | M17 | Finished and merged ([979](https://github.com/ChocwitMirk/ChocwitMirk/pull/979)) | done |
-| M18 | **For Freddy.** **Code.** Your find in [M16](server/handoff/M16.md): a staircase whose foot is against a wall can be placed, but nobody can get on it. Say so in one line while you aim, such as "No room to step on: turn it". It may still be placed | next |
-| M19 | **For Freddy.** **Code.** Your find in M16: on a phone, "Hold to demolish wall" lies over the middle of the screen when you only walk through your house. Show it on touch only while building. The door's button stays | next |
-| M20 | **For Freddy.** **Code.** Your find in [F109](server/handoff/F109.md): "Friendly fire is off in your party" came 121 times in an hour. Say it once, and again only after ten minutes. The same for "Your backpack is full" when several bodies follow each other | next |
-| M21 | **For Freddy.** **Play.** Hunt with a bow for half an hour, now that animals run when they're shot from far off (F113): deer, rabbits, birds and sheep, alone and with a friend. Is it still fun, do they get stuck at walls or water, and how much food do you bring home compared with an axe? | next |
+| M18 | Finished and merged ([1007](https://github.com/ChocwitMirk/ChocwitMirk/pull/1007)) | done |
+| M19 | Finished and merged ([1008](https://github.com/ChocwitMirk/ChocwitMirk/pull/1008)) | done |
+| M20 | Finished and merged ([1005](https://github.com/ChocwitMirk/ChocwitMirk/pull/1005)) | done |
+| M21 | Finished and merged ([1017](https://github.com/ChocwitMirk/ChocwitMirk/pull/1017)) | done |
+| M22 | **For Freddy.** **Code.** What [M18](server/handoff/M18.md) left: a staircase whose foot hangs over the edge of a floor, and a wall you put in front of stairs that already stand. The same quiet line, and it may still be placed | next |
+| M23 | **For Freddy.** **Play.** What [M21](server/handoff/M21.md) left: hunt birds (Seagulls, Turkeys, Chickens) with a bow, in first person too, and with a better bow at level 30. Can you hit them, where do they fall, and can you get to what they drop? | next |
+| M24 | **For Freddy.** **Play, then code.** As in [M20](server/handoff/M20.md), for all the other messages: play an hour alone and an hour with a friend, and count each line that comes up at the top and in the chat. Whatever came more than twenty times and told nothing new goes on a list with your advice. Mend the plain repeats | next |
+| M25 | **For Freddy.** **Play.** L124 in a real page, by hand: at the places in the table of [L124](server/handoff/L124.md), shoot past boulders, leaning trees and ore veins with a bow, a wand and a rune, and let creatures shoot at you. Does what stops a shot look right, on both sides? | next |
+| M26 | **For Freddy.** **Play.** Build a house with two floors, stairs, a balcony and a roof on an upright phone, only by touch, from an empty spot, now that M16, M18 and M19 are in. How long did it take, where did you tap wrong, and what couldn't you do? | next |
 
 ### Tim: merging and releases
 
@@ -526,30 +538,30 @@ the rest to Tim.
 
 **Reports** (newest first)
 
-- **Bug, a frightened animal in a corner stands still until you get it** · fixed in M21 · Freddy (played by Claude), 2026-12-25
+- **Bug, a frightened animal in a corner stands still until you get it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked after a Deer at 40 places with a wall, a rock or a steep bank behind it
   - What happened: at 17 of them it kept pushing at the wall and stood there
   - What I expected: it runs along the wall or finds the way out
   - Class, level and place: Ranger, level 15, Settler's Isle, single player
-- **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · job M18 · Freddy (played by Claude), 2026-12-25
+- **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: put a staircase in the last square of a room, with its lowest step against the outer wall
   - What happened: it went on in green, and then I couldn't get on it from the front or the side. Nothing said so
   - What I expected: a word about it while I aim, such as "No room to step on: turn it"
   - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
-- **Looks: a friend's horse vanishes at once when they die riding** · for CM · Freddy (played by Claude), 2026-12-25
+- **Looks: a friend's horse vanishes at once when they die riding** · job F123 · Freddy (played by Claude), 2026-12-25
   - What I did: rode a horse beside a friend and died in the saddle (F121)
   - What happened: on the friend's screen the horse was gone within a third of a second, while the rider was still falling. The server moves pets to where you wake up at once. On my own screen the horse stayed
   - What I expected: the horse stays beside the body until the rider gets up, or goes in a puff of smoke
   - Class, level and place: Sorcerer, level 40, Lootalulu
   - Browser and device: Chromium on Linux, v0.7.505, own server
-- **Feels: at home, "Hold to demolish wall" lies over the middle of a phone's screen** · job M19 · Freddy (played by Claude), 2026-12-25
+- **Feels: at home, "Hold to demolish wall" lies over the middle of a phone's screen** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: walked through my own house with an upright phone, not building
   - What happened: beside almost every wall the wide button came up in front of my character, also joined to the door: "Close door · hold to demolish window wall"
   - What I expected: the door's button, and taking walls down only while building
   - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
-- **Feels: "Friendly fire is off in your party" comes up all the time** · fixed in [M20](server/handoff/M20.md), waits for CM · Freddy (played by Claude), 2026-12-25
+- **Feels: "Friendly fire is off in your party" comes up all the time** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: hunted for an hour in a party of three (F109), with friendly fire off
   - What happened: "Friendly fire is off in your party. The leader can type /party ff on." came up at the top and in the chat every time a shot or spell touched a friend: 121 times for the Ranger, 41 times for the Druid. It pushes real chat away
   - What I expected: to read it once, or once in a long while
@@ -561,7 +573,7 @@ the rest to Tim.
   - What I expected: to hit it too, or that it can't hit me
   - Class, level and place: Sorcerer, level 20, a house on the home island. Why it happens is in [M14.md](server/handoff/M14.md)
   - Browser and device: Chromium on Linux, v0.7.504
-- **Bug, trees and round boulders stop your shot though you see past them, and don't stop the creature's** · job L124 · Freddy (played by Claude), 2026-12-25
+- **Bug, trees and round boulders stop your shot though you see past them, and don't stop the creature's** · fixed, v0.7.506 · Freddy (played by Claude), 2026-12-25
   - What I did: looked for places where a shot is refused with the creature in plain sight (M14)
   - What happened: beside a round boulder or a leaning tree the shot is refused, because its solid box is square and upright. At trees and at the boulders in the dwarf mine the creature can still hit you. Rare: 14 refused shots in an hour out in the world
   - What I expected: that only what I see in the way stops a shot, and stops both sides
@@ -935,7 +947,7 @@ the rest to Tim.
 | Q84 | From [L111](server/handoff/L111.md): a foundation may stand at the edge of water, but its walls may not, so you pay for one you can never close. Should a foundation ask for dry land on all four sides? | needs CM |
 | Q85 | From L111: should the game stay quiet when a friend of your own party was faster at a body? | needs CM |
 | Q86 | From [F113](server/handoff/F113.md): a creature that hunts you doesn't react when it's shot from about 13 metres or more, so a bow kills it for free. Should it come at you? | needs CM |
-| Q87 | From F113: deer, rabbits and other animals run when they're shot from far off, and a dog runs when it's hit. They stood still before. Claude went with it, in since v0.7.505, as a change of its own that can be taken back | CM can still change it |
+| Q87 | From F113: deer, rabbits and other animals run when they're shot from far off, and a dog runs when it's hit. They stood still before. Freddy hunted for half an hour each way ([M21](server/handoff/M21.md)): a bow brings home about 200 meat instead of 173, an axe 133 instead of 158, and Freddy would keep it. Claude went with it, in since v0.7.505, as a change of its own that can be taken back | CM can still change it |
 | Q81 | From [F100](server/handoff/F100.md): the plucked chicken leg or the red drumstick for meat? **Freddy, 2026-12-25: keep the red drumstick.** The unused leg is taken out | decided |
 | Q14 | Smaller questions: hide the name of a player using the Stealth rune (L16)? Make the Quara scout's ice spell work (L17)? Tougher sheep and bears as pets, and choosing which crop to plant (F14)? Experience for helpers without a party, and an easier way back for a wanted player who died (F13)? Armor or better weapons for sale on the starter islands (F1)? A crossbow that finds targets as far off as a bow (F16)? Mortis easier to reach (F12)? | needs CM |
 
