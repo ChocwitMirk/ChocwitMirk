@@ -11727,6 +11727,82 @@ class Input {
 return { FIXED_KEYS: FIXED_KEYS, PIECE_KEYS: PIECE_KEYS, rebind: rebind, get DEFAULT_BINDINGS() { return DEFAULT_BINDINGS; }, get ACTION_LABELS() { return ACTION_LABELS; }, get PAD() { return PAD; }, get PAD_LAYOUTS() { return PAD_LAYOUTS; }, get CONTEXT_PAD() { return CONTEXT_PAD; }, get CONTEXT_HOLD() { return CONTEXT_HOLD; }, get PAD_LAYOUT() { return PAD_LAYOUT; }, get setPadLayout() { return setPadLayout; }, get padLayout() { return padLayout; }, get Input() { return Input; } };
 })();
 
+// ===== app/sim/sound-parts.js
+__M["app/sim/sound-parts.js"] = (() => {
+// L120: cuts a stretch out of a sound file that is still packed, as a small file of its own. A browser can only unpack a whole file, and a
+// song is 75 MB then. Unpacked 8 seconds at a time it's under 10. Reads .ogg with Opus and .mp3, and says null to anything else.
+//   soundParts(bytes) -> { length (s), cut(from, to) -> { file, end } }
+// `file` holds what is heard from `from` to `to`, and a little more before it: a decoder needs a moment to be right. `end` is where in the
+// sound the file stops, in seconds. Count from there, because some decoders swallow a bit at the start.
+const CRC = new Uint32Array(256).map((_, i) => { let r = i << 24; for (let k = 0; k < 8; k++) r = r & 0x80000000 ? (r << 1) ^ 0x04c11db7 : r << 1; return r; });
+const word = (u, at) => String.fromCharCode(...u.subarray(at, at + 4));
+const join = (list) => { const out = new Uint8Array(list.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of list) { out.set(x, at); at += x.length; } return out; };
+
+function oggParts(u) {
+  const D = new DataView(u.buffer, u.byteOffset, u.length), packets = []; let at = 0, open = [], last = 0;
+  while (at + 27 <= u.length) {
+    if (word(u, at) !== 'OggS') return null;
+    const n = u[at + 26]; let body = at + 27 + n, size = 0;
+    if (D.getUint32(at + 6, true) !== 0xffffffff) last = D.getUint32(at + 6, true) + D.getInt32(at + 10, true) * 2 ** 32;
+    for (let i = 0; i < n; i++) {
+      const k = u[at + 27 + i]; size += k;
+      if (k < 255) { open.push(u.subarray(body, body + size)); packets.push(open.length > 1 ? join(open) : open[0]); open = []; body += size; size = 0; }
+    }
+    if (size) open.push(u.subarray(body, body + size));      // goes on on the next page
+    at = body + size;
+  }
+  if (packets.length < 3 || word(packets[0], 0) !== 'Opus' || word(packets[1], 0) !== 'Opus') return null;
+  const [head, tags, ...sound] = packets, skip = head[10] | head[11] << 8, STEP = 960;      // 20 ms each, as server/tools/small-sounds.mjs makes them
+  if (sound.some((p) => { const c = p[0] >> 3; return (p[0] & 3) || !(c < 12 ? c % 4 === 1 : c < 16 ? c % 2 === 1 : c % 4 === 3); })) return null;
+  const page = (list, flags, spot, no) => {
+    const sizes = []; for (const p of list) { for (let n = p.length; n >= 0; n -= 255) sizes.push(Math.min(255, n)); }
+    const h = new Uint8Array(27 + sizes.length), d = new DataView(h.buffer);
+    h.set([79, 103, 103, 83, 0, flags]); d.setUint32(6, spot, true); d.setUint32(14, 1, true); d.setUint32(18, no, true); h[26] = sizes.length; h.set(sizes, 27);
+    const out = join([h, ...list]); let c = 0; for (let i = 0; i < out.length; i++) c = (c << 8) ^ CRC[(c >>> 24) ^ out[i]];
+    new DataView(out.buffer).setUint32(22, c >>> 0, true); return out;
+  };
+  return {
+    length: (last - skip) / 48000,
+    cut(from, to) {
+      const a = Math.max(0, Math.floor(from * 48000 / STEP) - 5), b = Math.min(sound.length, Math.ceil((to * 48000 + skip) / STEP) + 1), pages = [page([head], 2, 0, 0), page([tags], 0, 0, 1)];
+      const stop = Math.min(b * STEP, last) - a * STEP;      // the last page says where it ends
+      for (let i = a; i < b; i += 40) pages.push(page(sound.slice(i, Math.min(b, i + 40)), i + 40 >= b ? 4 : 0, i + 40 >= b ? stop : (i + 40 - a) * STEP, pages.length));
+      return { file: join(pages).buffer, end: (a * STEP + stop - skip) / 48000 };
+    },
+  };
+}
+
+const KBIT = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+function mp3Parts(u) {
+  let at = word(u, 0).startsWith('ID3') ? 10 + (u[6] << 21 | u[7] << 14 | u[8] << 7 | u[9]) : 0; const frames = []; let rate = 0, step = 0, lead = 0, tail = 0;
+  while (at + 4 <= u.length) {
+    if (u[at] !== 0xff || (u[at + 1] & 0xe6) !== 0xe2) { if (word(u, at).startsWith('TAG') || (frames.length && u.length - at < 4096)) break; return null; }      // layer 3 only
+    const v = u[at + 1] >> 3 & 3, r = u[at + 2] >> 2 & 3, bits = KBIT[v === 3 ? 0 : 1][u[at + 2] >> 4]; if (v === 1 || r === 3 || !bits) return null;
+    const hz = [44100, 48000, 32000][r] / (v === 3 ? 1 : v === 2 ? 2 : 4), n = Math.floor((v === 3 ? 144000 : 72000) * bits / hz) + (u[at + 2] >> 1 & 1);
+    if (rate && hz !== rate) return null; rate = hz; step = v === 3 ? 1152 : 576;
+    if (at + n > u.length) break;
+    const told = frames.length ? -1 : String.fromCharCode(...u.subarray(at + 4, at + 44)).search(/Xing|Info/);
+    if (told < 0) frames.push(u.subarray(at, at + n));
+    else {      // the first one only tells about the others, such as how much silence was put before and after the sound
+      const x = at + 4 + told; if (u[x + 7] === 15 && x + 144 <= at + n) { lead = u[x + 141] << 4 | u[x + 142] >> 4; tail = (u[x + 142] & 15) << 8 | u[x + 143]; if (lead) lead += 529; tail = Math.max(0, tail - 529); }
+    }
+    at += n;
+  }
+  if (frames.length < 20) return null;
+  return {
+    length: (frames.length * step - lead - tail) / rate,
+    cut(from, to) {
+      const a = Math.max(0, Math.floor((from * rate + lead) / step) - 8), b = Math.min(frames.length, Math.ceil((to * rate + lead) / step) + 3);
+      return { file: join(frames.slice(a, b)).buffer, end: (b * step - lead) / rate };
+    },
+  };
+}
+
+const soundParts = (bytes) => { const u = new Uint8Array(bytes); return u.length < 64 ? null : word(u, 0) === 'OggS' ? oggParts(u) : mp3Parts(u); };
+
+return { get soundParts() { return soundParts; } };
+})();
+
 // ===== app/view/sfx.js
 __M["app/view/sfx.js"] = (() => {
 // Spell and rune sounds (the user's clips, cut into assets/sfx/*.mp3):
@@ -11790,11 +11866,11 @@ const playsOgg = (C) => (ogg = ogg || Promise.race([
   new Promise((r) => setTimeout(r, 2000, false)),      // no answer is a no
   (async () => { try { return (await C.decodeAudioData(Uint8Array.from(atob(TINY), (c) => c.charCodeAt(0)).buffer)).length > 0; } catch (e) { return false; } })(),
 ]));
-/** a sound of assets/sfx/, ready to play, or null */
-async function loadSound(C, name) {
+/** a sound of assets/sfx/, ready to play, or null. `read` makes something else of the file's bytes, and throws if this browser can't play them */
+async function loadSound(C, name, read = (bytes) => C.decodeAudioData(bytes)) {
   const usual = /^coins_/.test(name) ? ['.wav'] : ['.mp3', '.mp3.wasm'];
   for (const end of SMALL.includes(name) && await playsOgg(C) ? ['.ogg', ...usual] : usual) {
-    try { const r = await fetch(`assets/sfx/${name}${end}`); if (!r.ok) continue; return await C.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* try the next name */ }
+    try { const r = await fetch(`assets/sfx/${name}${end}`); if (!r.ok) continue; return await read(await r.arrayBuffer()); } catch (e) { /* try the next name */ }
   }
   return null;
 }
@@ -12017,6 +12093,11 @@ __M["app/view/ambience.js"] = (() => {
 // Each layer fades toward its target level, so day turning to night crossfades birds into crickets.
 
 const { loadSound } = __M["app/view/sfx.js"];   // L114
+const { soundParts } = __M["app/sim/sound-parts.js"];
+
+// L120: a song is unpacked in parts of PART seconds, always AHEAD seconds before it's heard, and each part goes over into the next one within
+// SEAM seconds (both play the same there, so nothing is heard of it). Whole songs were 75 MB each and stayed.
+const PART = 8, AHEAD = 10, SEAM = 0.01;
 
 const PRE = 0.1;
 // name -> [file, loop period (s), level that makes it sit right next to the others]
@@ -12070,6 +12151,11 @@ const RESTART = new Set(['battle', 'cave']);
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** gives a played part's memory back at once: left to the browser it can stay for a minute, and a song leaves 20 MB a minute behind */
+function drop(b) {
+  try { for (let c = 0; c < b.numberOfChannels; c++) { const a = b.getChannelData(c).buffer; if (a.transfer) a.transfer(0); } } catch (e) { /* the browser does it, later */ }
+}
+
 class Ambience {
   constructor(sfx) {
     this.sfx = sfx;
@@ -12096,18 +12182,50 @@ class Ambience {
     if (L.src || L.loading) return;
     L.loading = true;
     const [file, period] = LOOPS[name];
-    let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
-    if (!buf) buf = await loadSound(C, file);
+    // v0.7.112: kept, so a restart doesn't download it again. L120: kept as it came, packed; a file of an unknown kind is unpacked whole
+    if (!L.sound) L.sound = await loadSound(C, file, async (bytes) => {
+      const parts = soundParts(bytes); if (!parts) return { whole: await C.decodeAudioData(bytes) };
+      const one = parts.cut(0, 0.1); await C.decodeAudioData(one.file);      // can this browser play it?
+      return parts;
+    });
     L.loading = false;
-    if (!buf) { L.failed = true; return; }
-    L.buf = buf;
-    const g = L.gain || C.createGain(); g.gain.value = 0; if (!L.gain) g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
-    const s = C.createBufferSource(); s.buffer = buf; s.loop = true;
-    if (period) { s.loopStart = PRE; s.loopEnd = Math.min(buf.duration - 0.01, PRE + period); }   // v0.7.295: period 0 loops the whole file
-    s.connect(g);
+    if (!L.sound) { L.failed = true; return; }
+    if (!L.gain) { L.gain = C.createGain(); L.gain.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb); }
+    L.gain.gain.value = 0;
+    const whole = L.sound.whole, length = whole ? whole.duration : L.sound.length;
+    // v0.7.295: period 0 loops the whole file
+    L.lo = period ? PRE : 0; L.hi = period ? Math.min(length - 0.01, PRE + period) : length;
     // music starts at the top; ambience at a random point so it never sounds the same twice
-    s.start(0, !period ? 0 : MUSIC.has(name) ? PRE : PRE + Math.random() * period * 0.9);
-    L.gain = g; L.src = s;
+    const from = L.lo + (!period || MUSIC.has(name) ? 0 : Math.random() * period * 0.9);
+    if (whole) {
+      const s = C.createBufferSource(); s.buffer = whole; s.loop = true; if (period) { s.loopStart = L.lo; s.loopEnd = L.hi; }
+      s.connect(L.gain); s.start(0, from); L.src = s; return;
+    }
+    const src = { on: new Set(), stop() { this.over = true; for (const s of this.on) { try { s.stop(); } catch (e) { /* stopped */ } } this.on.clear(); }, disconnect() {} };
+    L.src = src; L.top = C.currentTime + 0.05 - (from - L.lo); L.next = null;      // L.top: when the loop's start was, or would have been, heard
+    this._ahead(L);
+  }
+  /** L120: unpacks the next part and lines it up, one at a time */
+  async _ahead(L) {
+    const C = this.sfx.ctx, src = L.src; if (!src || !src.on || src.busy) return;
+    const now = C.currentTime + 0.05, long = L.hi - L.lo;
+    if (!L.next || L.next.at < now) { const at = Math.max(now, L.top); L.next = { at, from: L.lo + (at - L.top) % long, cold: true }; }      // the first one, or it was away: it goes on where it would be by now
+    if (L.next.at > now + AHEAD) return;
+    const { at, from, cold } = L.next, to = Math.min(L.hi, from + PART), seam = Math.min(SEAM, L.sound.length - to);
+    src.busy = true;
+    let b = null, end = 0;
+    try { const one = L.sound.cut(from, to + seam); end = one.end; b = await C.decodeAudioData(one.file); } catch (e) { /* this part stays silent */ }
+    src.busy = false;
+    if (src.over) return;
+    L.next = { at: at + to - from, from: to >= L.hi - 1e-6 ? L.lo : to, seam };
+    const late = Math.max(0, C.currentTime + 0.01 - at);
+    if (!b || late >= to - from) { L.seam = SEAM; return; }      // the next one fades in
+    const s = C.createBufferSource(), g = C.createGain(), even = (t) => Math.round(t * b.sampleRate) / b.sampleRate, when = even(at + late), stop = at + to - from;      // on whole samples: between two of them the high tones get dull
+    s.buffer = b; s.connect(g); g.connect(L.gain);
+    if (cold || late || L.seam) { g.gain.value = 0; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + SEAM); }
+    L.seam = seam; if (seam) { g.gain.setValueAtTime(1, stop); g.gain.linearRampToValueAtTime(0, stop + seam); }
+    src.on.add(s); s.onended = () => { src.on.delete(s); s.disconnect(); g.disconnect(); s.buffer = null; drop(b); };
+    s.start(when, even(Math.max(0, b.duration - (end - from) + late)), even(to - from - late + seam));
   }
   // targets: { name: 0..1 } for every layer that should be heard; the rest fade out
   update(dt, targets) {
@@ -12121,6 +12239,8 @@ class Ambience {
       L.level += (want - L.level) * Math.min(1, dt * rate * 3);
       if (Math.abs(L.level - want) < 0.002) L.level = want;
       L.gain.gain.value = L.level * LOOPS[name][2];
+      // L120: what can't be heard isn't unpacked. Its time goes on, so it comes back as if it had played all along
+      if (L.src && L.src.on) { if (L.level > 0 || want > 0) this._ahead(L); else if (L.next) { L.src.stop(); L.src = { ...L.src, on: new Set(), over: false, busy: false }; L.next = null; } }
       // v0.7.112: silent and not wanted: stop it, so next time it starts from the top
       if (RESTART.has(name) && L.level === 0 && want === 0 && L.src) { try { L.src.stop(); } catch (e) { /* stopped */ } L.src.disconnect(); L.src = null; }
     }
