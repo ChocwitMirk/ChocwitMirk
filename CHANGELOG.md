@@ -1,3 +1,66 @@
+## 2026-12-24 19:05 ET · Claude · Looting Legends v0.7.493, server 0.0.187: a party shares experience like in Tibia
+- Experience for a kill goes to the killer and the party members within 30 metres whose level is close: the lower level is at least two thirds of the higher. Everybody else gets nothing from it. The 20% extra for each member who shares stays. (Q58, CM's choice)
+- Your party's list says "no exp: far" or "no exp: level", the backpack's Party section says it in words, and you read it when somebody joins whose level is too far from yours.
+- Loot and doors work in a party as before.
+- Checked: all 715 server tests pass, two of them new, and the lists were looked at in the page. Not tried by two real players yet.
+- Page and server changed. The server is 0.0.187.
+- Rollback revision: `5520c55`
+
+## 2026-12-24 18:50 ET · Freddy, 3 and Claude · Looting Legends v0.7.492: 44 more looks, and a tidier phone screen
+- A filled soul shard shows the creature inside it. Six bags, statues, trophies, charms, the golden falcon, the glider and more have a look of their own. Looks only. (F77, PR 851)
+- On a phone the Training bar no longer hides behind the quest box, the chat or your friends' bars, and the Ability Tree says "Tap a star". (H10, PR 852)
+- With a controller the hints stay on the controller's buttons, and the lines of help on the pet wheel no longer lie over each other. (H2, PR 852)
+- `TASKS.md`: CM's server runs game v0.7.490 with server 0.0.186, and its test list has four new rows.
+- Checked: all 713 server tests pass, and the page runs without errors with the new things on the ground. Not tested on a real phone, controller or graphics card.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `eb16f92`
+
+## 2026-12-24 18:18 ET · Freddy, Tim and Claude · Looting Legends v0.7.491: rings and necklaces of their own
+- Every one of the 39 necklaces and amulets has its own pendant and chain, and every one of the 35 rings its own band and face, in the backpack, in shops and on the ground. Looks only. (F68 and F72, PRs 846 and 848)
+- In first person a spear, arrow or bolt that sticks out of a creature toward your eyes is drawn shorter, so you see what you fight. From outside and for others it stays whole. (F67, PR 847)
+- Checked: all server tests pass, and the page runs without errors with rings and necklaces on the ground. Not tested on a real graphics card or phone.
+- Only the page changed. The server stays 0.0.186.
+- Rollback revision: `588001b`
+
+## 2026-12-24 18:14 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.490: single player starts again, and hands on bows
+- **Fixed: a shield on the ground kept single player from starting.** Your save was never harmed: it opens again. Things on the ground that stayed plain sacks get their own look. (L83, PR 836)
+- In first person bows and crossbows have the character's own hands on them, and the fishing rod, the net and what you carry are held in front of you. The torch in your hand is the one from the backpack. New models for the four fishing rods, the watering can and the pan. (F65, PR 842)
+- Copper, steel, gold and iridium tools show their metal, in the hand and in the backpack. (F65, PR 842)
+- When a floor or table goes, what lay on it falls to where you can pick it up. It hung in the air before. (L83, PR 822)
+- Things on the ground cost next to nothing to draw: 200 pieces of loot took 10 to 12 ms a frame, now less than 1. (L84, PR 824)
+- Other players see your net, hoe or axe in your hand. A thrown spear leaves the hand. A blow from beside you no longer puts a white sheet over your view. (L85, PR 823)
+- Skin no longer comes through the Ranger's sleeve in first person.
+- Checked: all 708 server tests pass. In the real page: single player with two shields and eight other things on the ground, and bow, crossbow, sword and shield and fishing rod in first person, with seven looks. Not tested on a real graphics card or phone.
+- Page and server go together: put both on the server at the same time.
+- Rollback revision: `8747377`
+
+## 2026-12-24 17:45 ET · Claude · Simply Tech Service Works v0.23: custom services from $99.99
+- Custom services are listed as starting at $99.99 on the pricing, home, business and booking pages.
+- Nothing else changed.
+- Files: `simply-tech-works/`, `CHANGELOG.md`
+- Rollback revision: `13a3cb28`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: recorded animal voices
+- All 14 fighters use recorded voices cut from the sound files 3 supplied, in place of the computer-made ones. Toy squeaks, a gallop and an alien song are in too.
+- Checked headless: every voice plays, fights and online play run. Not listened to, and not tested on a real phone.
+- Rollback revision: `6f62861a`
+
+## 2026-12-24 · Claude · Plushie Punch-Out: unlockable outfits and two giant bosses
+- Three unlockable outfits for each of the 14 plushies (win 3 fights, clear the Tower, win 10 fights). Locked ones can be previewed.
+- Two new giant bosses, Warlord Ramhorn and The Huggernaut. The Tower now has nine floors; beating a boss there makes it playable. Saved progress carries over.
+- Checked headless: fights, traps, brawl, online over a local server and phone-size screens. Not tested on a real phone.
+- Rollback revision: `6dfa0751`
+
+## 2026-12-24 17:10 ET · Claude · GCA V1 v1.0.128: smash things with the excavator
+3: "you need to be abel to move the bucket on the escavator and break cars / people / some buildings"
+- **Smash.** In the excavator, stop and click (attack): the arm rears up and slams down. It goes straight from driving to the arm. Clicking did nothing in the excavator before, because attack was switched off while driving. On a controller: D-pad down for the arm, then the right trigger.
+- **Cars** are shoved and dented by a swing and flattened by a slam. Flattened cars catch fire and blow up; the cab protects you from that.
+- **People** are thrown by a swing and squashed by a slam. In a match it hurts the other players too. The police count it.
+- **Buildings.** Houses, shops, offices and other town buildings crack and come down after a few good hits, as they do for the bulldozer. The Safe House stands.
+- The arm swings faster, stops at the ground and bounces off walls. The camera sits further back and turns with the cab. The controls show at the bottom of the screen, and touch screens get buttons (they had no way to work the arm).
+- A collapsing building no longer rebuilds the whole map's collision, and its rubble is 2 meshes where it was up to 61. This helps the bulldozer too.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Tested headless in Chrome: swings and slams on cars and people, knocking down a downtown building, tilting, grabbing and throwing a car, driving off again, and the touch buttons. Not tested: a match, online play, a real phone or a controller.
 ## 2026-12-24 17:06 ET · Freddy, Levi's Claude and Claude · Looting Legends v0.7.489: walls stop magic, and every arrow has its own look
 - Walls, shut doors and cave rock stop wands, rods, attack spells and runes, as they stop arrows. The game says "Something is in the way", and you lose no rune and no mana for a spell. Windows, fences and open doors let them through, and healing works as before. This was Claude's choice: `MAGIC_STOPS_AT_WALLS = false` in the page switches it back. (PR 828)
 - Every one of the 27 arrows and bolts has its own head and feathers, in the backpack, on the string, in the crossbow, in flight and stuck in the ground. (F64, PR 827)

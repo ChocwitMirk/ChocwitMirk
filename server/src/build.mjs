@@ -17,7 +17,7 @@
 // updateCreatureStructures. Burning pieces lose health, catch their neighbours and end charred (build.js updateFire);
 // `pieces` rows say fire and burnt. The client's `douse {}` is the water bucket.
 
-import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { change, floorGone, inventoryOf, Refuse } from './inventory.mjs';
 import { tooFast } from './chat.mjs';
 import { soldBy } from './tools.mjs';
 import { place as movePlayer } from './players.mjs';
@@ -128,12 +128,16 @@ class Area {
 
   /** beds and furniture that stood on what is gone come down, if they didn't fall with it. Without `gone`: whatever hangs in the air */
   lower(gone) {
+    const left = [];
     for (const q of this.b.pieces) {
       if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone)) continue;
+      left.push({ ...q });
       q.y = this.b.landing(q);
       this.b.collide(q);
       this.ctx.db.worldObjects.update(q.id, rowData(q));
     }
+    left.push(...gone || []);
+    if (left.length) floorGone(this.ctx, this.key, left, this.b);   // and what lay on any of it falls (L83)
   }
 
   load(now) {
