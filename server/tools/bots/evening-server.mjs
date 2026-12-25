@@ -99,7 +99,7 @@ const DO = {
     const { config } = parseConfig('[server]\nport = 0\nmax_players = ' + (crowd ? count : 20));
     config.database.file = path.join(dir, 'world.db');
     const quiet = createLog({ quiet: true });
-    server = await startServer({ config, log: { ...quiet, warn: (m, e) => note('warn', m, e), error: (m, e) => note('ERROR', m, e) }, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000 } });
+    server = await startServer({ config, log: { ...quiet, warn: (m, e) => note('warn', m, e), error: (m, e) => note('ERROR', m, e) }, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000, webConnectionsPerIp: 3000, apiPer10Seconds: 1e6 } });
     ctx = server.ctx;
     const logins = Array.from({ length: count }, (_, i) => {
       const a = ctx.db.accounts.create({ name: `evening_${i + 1}`, passHash: '-', email: null }), token = crypto.randomBytes(32).toString('base64url');

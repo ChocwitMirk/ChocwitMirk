@@ -5,6 +5,7 @@
 
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
+import { addressKey, Limiter } from './limiter.mjs';
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -12,6 +13,7 @@ const SESSION_MS = 24 * 3600_000;
 export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
 
+export { addressKey, Limiter };
 export const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 const badRequest = (message) => fail(400, 'bad_request', message);
 
@@ -47,30 +49,6 @@ let dummy = null;
 const dummyHash = () => (dummy ||= hashPassword(crypto.randomBytes(16).toString('hex')));
 
 // ---------- limits
-/** At most `max` tries per key in `windowMs`. take() counts one try, or returns false when there are none left. */
-export class Limiter {
-  constructor(max, windowMs) { this.max = max; this.windowMs = windowMs; this.tries = new Map(); }
-  _live(key, now) { return (this.tries.get(key) || []).filter((t) => now - t < this.windowMs); }
-  take(key, now = Date.now()) {
-    if (this.tries.size > 10_000) this.sweep(now);
-    const list = this._live(key, now);
-    if (list.length >= this.max) { this.tries.set(key, list); return false; }
-    list.push(now); this.tries.set(key, list);
-    return true;
-  }
-  /** take back the last try (it turned out fine) */
-  giveBack(key) { const l = this.tries.get(key); if (l) { l.pop(); if (!l.length) this.tries.delete(key); } }
-  sweep(now = Date.now()) { for (const k of this.tries.keys()) if (!this._live(k, now).length) this.tries.delete(k); }
-}
-/** One home counts as one address: an IPv6 home has a whole /64 of them. */
-export function addressKey(ip) {
-  const s = String(ip || 'unknown').replace(/^::ffff:(?=\d+\.)/i, '');
-  if (!s.includes(':')) return s;
-  const [head, tail] = s.split('%')[0].toLowerCase().split('::'), h = head ? head.split(':') : [];
-  if (tail !== undefined) { const t = tail ? tail.split(':') : []; while (h.length + t.length < 8) h.push('0'); h.push(...t); }
-  return h.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
-}
-
 const limits = new WeakMap();   // ctx -> its limiters
 function limitsFor(ctx) {
   let l = limits.get(ctx);
@@ -210,6 +188,15 @@ export const routes = [
   { method: 'POST', path: '/api/password', handler: changePassword },
 ];
 
+/** A new join password counts for everybody, also for who logged in before it (L109): they log in once more, with it. */
+async function joinPasswordChanged(ctx) {
+  const now = String(ctx.config?.server?.password ?? ''), was = ctx.db.kv.get('join_password');
+  if (now ? was && await checkPassword(now, was) : !was) return;
+  ctx.db.kv.set('join_password', now ? await hashPassword(now) : null);
+  if (now && ctx.db.sessions.clear()) ctx.log?.info('The join password is new, so everybody has to log in again.');
+}
+
 export async function start(ctx) {
   await dummyHash();   // made now, so the first wrong login isn't slower than the rest
+  await joinPasswordChanged(ctx);
 }
