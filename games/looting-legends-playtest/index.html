@@ -56600,6 +56600,12 @@ function useItem(i, it) {
   if (!it || health.dead) return null;
   // v0.7.140 (owner): coins are only changed at a banker
   if (it.kind === 'coin') { const n = inv.slotCount(i); return `${n} ${it.name}${n > 1 ? 's' : ''}. Worth ${(n * it.value).toLocaleString()} gold. A banker changes coins and keeps your money.`; }
+  if (it.id === MIXED_SEEDS) {   // M29: nothing happened. At an empty plot they are planted, whatever else grows from your backpack
+    crops.lastSeed = it.id;
+    const p = crops.ahead(ctrl.pos, ctrl.facing), fc = p && !p.crop && farmContext(ctrl.pos);
+    if (fc) { fc.run(); return null; }
+    return 'Dig a farm plot with a hoe, stand at it and use the seeds to plant them.';
+  }
   if (it.kind === 'currency') return 'Loot Tokens: a currency of their own. What they buy is still being decided.';
   // v0.7.180: using arrows or bolts loads them: bows / crossbows shoot that kind until it runs out
   if (it.kind === 'ammo') {
@@ -62403,6 +62409,13 @@ function seedToPlant() {
   if (!bag.length) return 0;
   return bag.includes(crops.lastSeed) ? crops.lastSeed : bag[0];
 }
+/** your watering can, when this plot is dry, the can isn't empty and pouring it from here reaches the plot */
+function canWater(p) {
+  const id = FT.FARM_TOOLS.can.item;
+  if (!(crops.can > 0) || inv.bagIndex(id) < 0 || !crops.label(p).includes('needs water')) return null;
+  const a = aheadPoint(1), shaped = FT.toolState(inv.L, 'can').t > 0 || FT.bonus(inv.L, 'can', 'wide');
+  return (shaped ? toolCells('can').some((c) => plotId(c.x, c.z) === p.id) : Math.hypot(p.x - a.x, p.z - a.z) <= 1.25) ? itemById(id) : null;
+}
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
@@ -62425,6 +62438,8 @@ function farmContext(P) {
       hud.toast(`Planted ${s === MIXED_SEEDS ? 'seeds (' + C.name + ')' : C.name}: about ${C.grow < 1.5 ? Math.round(C.grow * 60) + ' minutes' : C.grow + ' hours'} while watered.`, 2.4);
     } };
   }
+  const can = canWater(p);   // M29: from the backpack every watering was four taps
+  if (can) return { label: `Water the ${CROPS[p.crop].name} · ${crops.label(p).split(' · ')[1]}`, run: () => { const m = useWateringCan(can); if (m) hud.toast(m, 2); } };
   return { label: crops.label(p), run: () => hud.toast(crops.label(p) + (crops.label(p).includes('needs water') ? '. Use a watering can.' : '. Water keeps it growing, even while you\'re away.'), 2) };
 }
 let tipsSeen = {}; try { tipsSeen = JSON.parse(localStorage.getItem('ll-tips-v1') || '{}') || {}; } catch (_) { tipsSeen = {}; }
