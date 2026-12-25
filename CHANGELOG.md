@@ -1,3 +1,12 @@
+## 2026-12-25 03:17 ET · Claude · GCA V1 v1.0.145: the people in town look like the new bots
+3: "this is what all the civilians need to look like as well"
+- **People in town, drivers pulled out of cars, gang members, shopkeepers and club staff** are the current character with random faces, skin tones, builds, heights, hair and clothes. About one in five is old: shorter, grey hair, a cane. Gangs keep their colours and hats, and the Santa hats stay on until December 25. Cops keep their uniform and look.
+- **Speed.** Dressing one character took 115 to 260 ms, so they are made in small steps on the home screen and while you play, kept in stock (up to 26, 14 on touch screens) and used again. If none is ready, nobody appears until one is, and after 60 tries one of the old plain people does.
+- **Fixed:** since v1.0.143 old people's canes stuck up through their backs. Canes stay upright now.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: first 25 seconds in town had 24 to 29 slow frames, against 31 and 32 without this change; 35 to 40 shots and blows into the crowd, with lost limbs and heads, after which every body came back whole; gangs, shopkeepers, old people, Santa hats, and taking a car from its driver. Not tested: online, a phone, a controller, or play by hand.
+- Rollback revision: `be95e886`
+
 ## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.144: match bots that look and move like people
 3: "the bots / ai computers especially in the free for all / battle royal need to be smarter and move around more like real people. They run sideways and seem very gltichy. They also look like the old models instead of the updated models. Give them all ranom faces, skin colors, and body builds"
 - **Looks.** Every bot is the current player model with a random face, one of ten skin tones, height, build, hair and clothes. The host deals the looks, so everybody online is sent the same bots. In team matches they wear the team's shirt.

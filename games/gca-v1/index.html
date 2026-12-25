@@ -46926,7 +46926,9 @@ const cityPedestrians = (() => {
       if(hand){const cane=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:0x5a3a1e,roughness:.6});
         const stick=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.8,8),wm);stick.position.y=-.36;cane.add(stick);
         const hook=new THREE.Mesh(new THREE.TorusGeometry(.05,.014,6,12,Math.PI),wm);hook.position.set(.05,.04,0);cane.add(hook);
-        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);}}
+        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);
+        // v1.0.145: it stays upright whatever the arm does (the old people's walk of v1.0.143 turned it up through their back)
+        const q=new THREE.Quaternion(),t=new THREE.Quaternion(),e=new THREE.Euler();cane.updateMatrixWorld=function(){const p=root.userData.caneOf;if(!(p&&(p.dead||p.rag||p.up))){hand.getWorldQuaternion(q);this.quaternion.copy(q.invert()).multiply(t.setFromEuler(e.set(-.12,root.rotation.y,0,'YXZ')));}THREE.Group.prototype.updateMatrixWorld.call(this,true);};}}
     const mixer=new THREE.AnimationMixer(model),idle=template.clips.idle&&mixer.clipAction(template.clips.idle),walk=template.clips.walk&&mixer.clipAction(template.clips.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);walk.time=Math.random()*walk.getClip().duration;}
     const anim={};
@@ -46946,7 +46948,7 @@ const cityPedestrians = (() => {
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     try{gcaMoves.dress(person);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
-    if(civ)civ.used=person;people.unshift(person);return person;
+    if(elder)root.userData.caneOf=person;if(civ)civ.used=person;people.unshift(person);return person;
   }
 
   function takeCar(c,cop){
