@@ -237,7 +237,7 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 /* toast */
 #toast { top: calc(env(safe-area-inset-top, 0px) + 18px); left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 7px 16px; font-weight: 800; max-width: calc(100vw - 32px); text-align: center; }
 #toast.pop { animation: pop .22s ease-out; }
-#toast { z-index: 70; width: max-content; box-sizing: border-box; }   /* L40: over every window, and beside the open inventory where there's room */
+#toast { z-index: 70; width: max-content; box-sizing: border-box; white-space: pre-line; }   /* L40: over every window, and beside the open inventory where there's room */
 @media (min-width: 861px) { body:has(#inv:not([hidden])) #toast { left: calc((100vw - 412px) / 2); max-width: calc(100vw - 444px); } }
 @keyframes pop { from { transform: translateX(-50%) scale(.92); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 #lock-hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%); font-weight: 800; color: var(--cream); text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
@@ -11683,7 +11683,7 @@ class Sfx {
       this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this.ctx.destination);
       this.load();
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});   // (an iPhone says 'interrupted' after a phone call)
   }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
   load() {
@@ -14687,7 +14687,7 @@ class Voice {
       window.addEventListener('keyup', (e) => { if (e.code === 'KeyY') { this.pttDown = false; this._gate(); } });
       window.addEventListener('blur', () => { this.pttDown = false; this._gate(); });
       // browsers only start audio after a click or key press
-      const wake = () => { if (this.ac && this.ac.state === 'suspended') this.ac.resume().catch(() => {}); };
+      const wake = () => { if (this.ac && this.ac.state !== 'running') this.ac.resume().catch(() => {}); };
       window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true);
       this.badge = document.createElement('div');
       this.badge.style.cssText = 'position:fixed;left:14px;bottom:70px;z-index:30;font:600 12px system-ui,sans-serif;color:#eaffea;background:rgba(10,40,14,.7);padding:4px 9px;border-radius:7px;pointer-events:none';
@@ -17244,11 +17244,17 @@ const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
 // what the server tells everyone near: each game draws it for itself and doesn't pass its sparks on
 const TOLD_TO_ALL = new Set(['hit', 'thrown', 'cdoes', 'field', 'wall', 'cleared', 'plots', 'plants', 'bridge', 'airdrops', 'body', 'cspawn', 'cs', 'cgone', 'cpoly', 'cstun', 'pieces', 'nodes', 'decor', 'fx']);
 const AT_WRAP = 100000, LATE_MAX = 0.6;   // a player's clock in `move` and `st` (ms, starts over); the furthest behind another player is drawn (s)
-const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
+const PING_S = 5, CLIP_S = 0.6, FX_PER_S = 20;
 // a creature's body is made NEAR metres before the creature distance and taken away AWAY past it, LOADING at a time, BODIES at
 // most (the nearest; the game itself keeps 40 creatures: view/creatures.js MAX_CREATURES)
 const FELL_S = 4.5;   // another player who died lies there as long as their own death screen lasts (net.ctx.died)
 const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
+// L92: seconds without a word from the server (it answers every ping) until the page says so, and until it takes the connection for dead.
+// WOKE_S: the same right after the phone woke up or changed its network. A tick of the page is counted, not the clock: after it stood
+// still, what the server sent meanwhile is read first
+const SAY_S = 6, CUT_S = 15, WOKE_S = 5;
+const BUSY_MS = 3000, BUSY_MAX = 25;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
+const away = () => typeof document !== 'undefined' && document.hidden;
 const RETRY = [1000, 2000, 4000, 8000, ...Array(40).fill(15000)];   // a lost connection is tried again this often, for ten minutes: a server that died has to be started again first (L25)
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
 const wrap = (a) => r2(Math.atan2(Math.sin(a), Math.cos(a)));
@@ -17270,6 +17276,11 @@ class ServerNet extends Net {
       const who = Number(to ?? id ?? inviter);
       this.request({ t: 'party', op, ...(who ? { id: who } : {}), ...(op === 'ff' ? { on } : {}) });
     };
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      const wake = () => this._wake();
+      document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('online', wake);
+      const line = navigator.connection; if (line && line.addEventListener) line.addEventListener('change', wake);
+    }
     this.party.invitedBy = (m) => {
       this.party.invited = { from: m.from, name: String(m.name || 'Someone').slice(0, 24), until: Date.now() + 60e3 };
       this.ctx.toast(this.party.invited.name + ' invited you to their party. Open your inventory to join.', 4);
@@ -17312,6 +17323,7 @@ class ServerNet extends Net {
   _open() {
     return new Promise((res, rej) => {
       let ws, done = false, opened = false;
+      this.openAt = Date.now(); this.giveUp = () => fail('The connection to the server was lost.', 'network');
       const fail = (msg, code) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
       // counted second by second: while a slow device builds the world its page stands still, and the answer is waiting behind that
       let waited = 0; const to = setInterval(() => { if (++waited >= 15) fail('The server did not answer.', 'timeout'); }, 1000);
@@ -17340,23 +17352,40 @@ class ServerNet extends Net {
     this._party({});   // L52: the server says it again if we're still in one
     this.myId = w.you; this.area = w.area; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
-    clearInterval(this.pingI);
-    let quiet = 0;      // twice in a row: after the page stood still, what the server sent meanwhile is read first
-    this.pingI = setInterval(() => {
-      quiet = performance.now() - this.heard > DEAD_MS && !document.hidden ? quiet + 1 : 0;
-      if (quiet > 1) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
-      this.pingAt = performance.now(); this._out({ t: 'ping', n: (this.pingN = ((this.pingN || 0) + 1) % 1e6) });
-    }, PING_MS);
+    this._watch(ws);
     await this.ctx.arrive(w, first);
     if (this.ws !== ws) { if (first) throw new Error('The connection to the server was lost.'); return; }
     this.pvpOff = !!w.pvpOff;   // server.ini: pvp = false
-    this.welcomed = true; this.arrived = true; this.tries = 0;
+    this.welcomed = true; this.arrived = true; this.tries = 0; this.busy = 0;
     for (const p of w.players || []) this._join(p);
     for (const m of this.early.splice(0)) this._message(m);
     this._setStatus('Online · ' + this.addr.name, 'online');
     this._chatLine(null, first ? `Welcome, ${this.ctx.playerName()}! You're on ${this.addr.name}.` : 'Connected again.');
     if (!first) this.ctx.toast('Connected again.', 3);
     this.sendLook();
+  }
+  _ping() { this.pingAt = performance.now(); this._out({ t: 'ping', n: (this.pingN = ((this.pingN || 0) + 1) % 1e6) }); return this.pingN; }
+  /** once a second: does the server still answer? A phone that changes from Wi-Fi to mobile data isn't told that its connection is dead */
+  _watch(ws) {
+    clearInterval(this.pingI);
+    let quiet = 0, ticks = 0, seen = this.heard;
+    this.probe = null;
+    this.pingI = setInterval(() => {
+      if (this.ws !== ws) return;
+      if (away()) { quiet = 0; if (++ticks % PING_S === 0) this._ping(); return; }
+      if (this.heard !== seen) { seen = this.heard; quiet = 0; if (this.still) { this.still = false; this._renderUi(); } } else quiet++;
+      if (quiet >= CUT_S || this.probe && ++this.probe.secs > WOKE_S) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
+      if (quiet === SAY_S && !this.still) { this.still = true; this._renderUi(); this.ctx.toast('No answer from the server. What you do now may not count: wait a moment.', 5); }
+      if (++ticks % PING_S === 0 || quiet > 1) this._ping();
+    }, 1000);
+  }
+  /** the phone woke up, you came back from another app, or the network changed: is the connection still good? Without one, try now */
+  _wake() {
+    if (this.closing || away()) return;
+    if (this.ws) { if (this.welcomed) { this.probe = { n: this._ping(), secs: 0 }; } return; }
+    if (!this.tries) return;
+    this.tries = 1;
+    if (this.retry) this.retry(); else if (this.giveUp && Date.now() - this.openAt > 2000) this.giveUp();   // (an attempt from before the phone slept)
   }
   /** ask the server to take us to another area (a ship, a dive). Resolves to true once we stand there, or to words for the player */
   travel(to) {
@@ -17388,24 +17417,39 @@ class ServerNet extends Net {
     if (this.ws !== ws) return;
     if (this.trip) this.trip.end('The connection to the server was lost.');
     const was = this.welcomed;             // been in the world: also while a map loads or the death screen is up (F39)
-    this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI);
+    this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI); this.still = false; this.probe = null;
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     this._forgetWild();
     if (this.closing || !was && !this.tries) { this.mode = 'off'; this._renderUi(); return; }
     this._setStatus('Connection lost', 'connecting');
     this._again();
   }
-  _again() {
-    const k = this.tries || 0;
-    if (k >= RETRY.length) { this.lost('The connection to the server was lost. Check your internet connection, then log in again.'); return; }
-    this.tries = k + 1;
-    if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
-    if (!k) this.ctx.toast('Connection lost. Trying again: wait a moment.', 6);   // L40
-    setTimeout(async () => {
+  /** `why`: 'in_use' when the server answers, but hasn't noticed yet that the old connection broke */
+  _again(why, words) {
+    let ms;
+    if (why === 'in_use') {
+      this.busy = (this.busy || 0) + 1; ms = BUSY_MS;
+      if (this.busy > BUSY_MAX) { this.lost(words, why); return; }      // no: somebody plays with this account elsewhere
+      if (this.busy === 1) {
+        const text = 'The server hasn\'t noticed yet that your connection broke, so your character still stands there. It lets you back in within half a minute.';
+        this._chatLine(null, text); this.ctx.toast(text, 8);
+      }
+      this._setStatus('Waiting to get back in…', 'connecting');
+    } else {
+      const k = this.tries || 0;
+      if (k >= RETRY.length) { this.lost('The connection to the server was lost. Check your internet connection, then log in again.'); return; }
+      this.tries = k + 1; ms = RETRY[k];
+      if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
+      if (!k && !away()) this.ctx.toast('Connection lost. Trying again: wait a moment.', 6);   // L40
+    }
+    const go = async () => {
+      clearTimeout(this.againT); this.retry = null;
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }
-      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(); else this.lost(e.message, e.code); }
-    }, RETRY[k]);
+      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(e.code, e.message); else this.lost(e.message, e.code); }
+    };
+    // L92: with the phone asleep or another app in front it waits until you look again (_wake), so your character isn't put back into a fight alone
+    this.retry = go; this.againT = setTimeout(() => { if (!away()) go(); }, ms);
   }
   /** it's over: say why, and go back to the login screen */
   lost(msg, code) {
@@ -17494,7 +17538,7 @@ class ServerNet extends Net {
   _message(m) {
     this.heard = performance.now();
     if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
-    if (m.t === 'pong') { this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
+    if (m.t === 'pong') { if (this.probe && m.n === this.probe.n) this.probe = null; this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
     if (TOLD_TO_ALL.has(m.t) && !this.replaying) { this.unshared(() => this._message(m)); return; }
     if (!this.arrived) { if (this.early && this.early.length < 20000 && m.t !== 'st' && m.t !== 'cs') this.early.push(m); return; }
@@ -17886,7 +17930,7 @@ class ServerNet extends Net {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
-    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · ${this.tapText()}` : this.status || '';
+    this.badge.textContent = this.still ? 'No answer from the server…' : this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · ${this.tapText()}` : this.status || '';
     this._renderChat();
     if (this.onChange) this.onChange();
   }
@@ -26180,11 +26224,19 @@ class Hud {
   showDebug(on) { this.el.debug.hidden = !on; }
   toast(msg, secs = 2) {
     if (window.__homeOpen && document.getElementById('menu')?.hidden !== false) return;   // L66: the game's messages lay over the title screen and the log in form
+    if (document.hidden || this.keep && performance.now() < this.keep) { (this.missed ||= []).push(msg); if (this.missed.length > 3) this.missed.shift(); return; }   // L92: nobody sees it now, or it would wipe away what you missed
     const t = this.el.toast;
     t.textContent = msg; t.hidden = false;
     t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
     clearTimeout(this._tt);
     this._tt = setTimeout(() => { t.hidden = true; }, secs * 1000);
+  }
+  /** you look at the game again: the last things it said meanwhile, that you were killed for one */
+  back() {
+    const L = this.missed; if (!L || document.hidden) return;
+    const secs = Math.min(6, 2 + L.join().length / 25);
+    this.missed = null; this.keep = 0; this.toast(L.join('\n'), secs + 2);
+    this.keep = performance.now() + secs * 1000; setTimeout(() => this.back(), secs * 1000 + 50);
   }
   // v0.7.69 (owner): health and mana are two horizontal bars at the bottom of the screen. Health is green, yellow
   // below half and red below a fifth. A red edge flash still shows when you're hit.
@@ -46535,6 +46587,7 @@ class TouchControls {
     this.knob = root.querySelector('#t-knob');
     this.R = 56;                // stick radius in px
     this.hold = new Set();      // actions a finger holds down now (Input.held)
+    this.drops = [];            // for each button: let go of it
     this.bind();
   }
 
@@ -46595,6 +46648,7 @@ class TouchControls {
       const el = this.root.querySelector(id);
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.input.device = 'touch'; el.classList.add('on'); down && down(); try { el.setPointerCapture(e.pointerId); } catch (_) {} });
       const off = (e) => { el.classList.remove('on'); up && up(); };
+      this.drops.push(() => el.classList.remove('on'));
       el.addEventListener('pointerup', off);
       el.addEventListener('pointercancel', off);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -46606,7 +46660,7 @@ class TouchControls {
     const block = this.root.querySelector('#t-block'); if (block) this.press(block, 'block');
     // L66: a tap casts; held, the wheel opens to choose another one (onWheel in main.js). It stays open for the next tap
     const wheelBtn = (id, action) => {
-      let t = 0;
+      let t = 0; this.drops.push(() => { clearTimeout(t); t = 0; });
       btn(id, () => { clearTimeout(t); t = setTimeout(() => { t = 0; if (this.onWheel) this.onWheel(action); }, WHEEL_HOLD); },
         () => { if (!t) return; clearTimeout(t); t = 0; this.input.latched[action] = true; });
     };
@@ -46633,8 +46687,16 @@ class TouchControls {
       this.input.device = 'touch'; this.input.latched[action] = true; this.hold.add(action); el.classList.add('on');
     });
     const off = (e) => { if (e.pointerId === id) { id = null; this.hold.delete(action); el.classList.remove('on'); } };
+    this.drops.push(() => { if (id !== null) off({ pointerId: id }); });
     window.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.state.lookX += e.clientX - x; this.state.lookY += e.clientY - y; x = e.clientX; y = e.clientY; });
     window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off);
+  }
+
+  /** L92: the phone locked, or another app came in front: a phone doesn't always say that the fingers are gone, and you'd walk on when you come back */
+  release() {
+    this.stick = this.look = this.pinch = null; this.base.hidden = true; this.hold.clear();
+    Object.assign(this.state, { moveX: 0, moveY: 0, mag: 0, lookX: 0, lookY: 0, jumpHeld: false, sprint: false }); this.syncSprint();
+    for (const f of this.drops) f();
   }
 
   syncSprint() { this.root.querySelector('#t-sprint').classList.toggle('active', this.state.sprint); }
@@ -60719,12 +60781,13 @@ if (ONLINE) {
     rp.glow.update(dt);
   };
   hitNetPlayer = (p, dmg) => net.remoteHit(p, dmg);   // a shot of ours reached another player
+  const tellFate = (text, secs) => { hud.toast(text, secs); if (document.hidden) net._chatLine(null, text); };   // L92: for whoever isn't looking, in the chat too, where it stays
   net.ctx.died = async (by, lost) => {
     clearTimeout(deathTimer);
     health.hp = 0; health.dead = true; cureParalyze(true); health.dazedUntil = 0; health.stunUntil = 1e9;
     combat.cancel(); hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 }); updateGear();
     const player = [...net.remotes.values()].some((rp) => rp.name === by);
-    hud.toast(`You were killed by ${player || by === 'lava' ? by : aName(by)}.${lost.protectedLevel ? ` Below level ${PROTECT_LEVEL} you lose nothing.` : lost.exp > 0 ? ` Lost ${lost.exp} experience.` : ''}`, 5);
+    tellFate(`You were killed by ${player || by === 'lava' ? by : aName(by)}.${lost.protectedLevel ? ` Below level ${PROTECT_LEVEL} you lose nothing.` : lost.exp > 0 ? ` Lost ${lost.exp} experience.` : ''}`, 5);
     deathScreen(true);
     await new Promise((res) => setTimeout(res, 4500));
     getUp();
@@ -60732,7 +60795,7 @@ if (ONLINE) {
     if (!lost.protectedLevel) {
       const items = Array.isArray(lost.items) ? lost.items : [], worn = items.filter((it) => it.worn), bag = items.filter((it) => !it.worn && !it.pack), area = areaKey;
       const pack = lost.backpack ? { things: bag.length, gold: 0, pack: (items.find((it) => it.pack) || {}).id || null } : null;
-      setTimeout(() => hud.toast(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), area, area, lost.washed === true), 10), 1200);
+      setTimeout(() => tellFate(wakeUpLosses(pack && (pack.pack || pack.things) ? pack : null, worn.map((it) => it.id), area, area, lost.washed === true), 10), 1200);
     }
   };
   // melee: the nearest creature or player in the swing (players only where fights are allowed); the server checks the reach and rolls the damage
@@ -67832,6 +67895,13 @@ async function resumeWhereYouWere() {
 setInterval(saveSpot, 5000);
 window.addEventListener('pagehide', saveSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
+// L92: the phone locks, a call comes in or you switch app: fingers off, and no music over the call. Coming back: sound, and what you missed
+document.addEventListener('visibilitychange', () => {
+  const ac = sfx.ctx;
+  if (document.hidden) { if (input.touch) input.touch.release(); if (TOUCH && ac && ac.state === 'running') ac.suspend().catch(() => {}); return; }
+  if (TOUCH && ac && ac.state !== 'running') ac.resume().catch(() => {});   // (a browser that wants a touch first gets it: sfx.unlock)
+  hud.back();
+});
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (ONLINE) { /* v0.7.373: the server says where you are */ }
 else if (inv.data.leftTutorial && !location.hash) resumeWhereYouWere();
