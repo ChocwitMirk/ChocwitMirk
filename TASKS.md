@@ -11,6 +11,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 12:22 AM Eastern · for everyone** · **CM's server runs the newest version now:** server 0.0.190 with game v0.7.498. Characters and the world were kept. Whoever had it open reloads the page and signs in again. The [test list](#test-list-for-cms-server) has two new rows. Your open pull requests are seen and come with the next merge.
+
 **2026-12-24, 11:27 PM Eastern · for everyone** · Game v0.7.498, server 0.0.190. Start from the latest `main`. **Nine pull requests are merged**: F84, F90, F91, F93, L100, L101, L102, L104 and L105. CM wants to play with friends over the internet soon, so what they will run into comes first now.
 
 - **Levi's Claude:** only L103 is still yours from before. New: **L106** to **L110**. L106 and L107 first.
@@ -257,13 +259,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 12:12 AM Eastern.
+As of 2026-12-25, 12:22 AM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.498, server 0.0.190 |
-| CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
-| Newest finished build | server 0.0.190, not installed yet |
+| CM's server | game v0.7.498, server 0.0.190, since 12:22 AM Eastern on December 25 |
+| Newest finished build | server 0.0.190 with game v0.7.498 (commit `f2c4365`), the one CM's server runs |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -425,6 +427,8 @@ never go on this page, into a pull request or into a picture. Play as normal pla
 | 12 | Build a small house, put decorations in it and hang one on a wall, take one back, log out and in: everything still there | Levi |
 | 13 | A raid on your farm, if you are level 20 or more: the warning, the waves, what is broken after it | Levi |
 | 14 | A fight between two players who both agreed to it, and what the game says where it isn't allowed. Then two hours on the server in one evening: does anything get slower? | Levi and one more |
+| 15 | New in v0.7.498: first person with your own weapon and outfit (do the arms look like your character's?), and healing, haste and Magic Shield, with the other one watching: do both of you see them? | both |
+| 16 | Two in a party, hunting side by side and then more than 30 metres apart: does your list say "no exp: far", and does the experience agree with it? | both |
 
 Write what went wrong under [Bugs reported by testers](#bugs-reported-by-testers), and a short table of the rest in `server/handoff/F26.md` and `L36.md`.
 If you can't open the address from where you run, tell CM so at once.
