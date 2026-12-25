@@ -1,11 +1,13 @@
-## 2026-12-24 · Claude · GCA V1 v1.0.130: smaller heads, and the first-person hands on every character
-3: "also make the characters heads slightly smaller and make their hands match the hands they have in first person mode"
-- **Heads** are 12% smaller on you, other players, people in town, gangs and cops. Hair, hats and eyes shrink with them, and the headshot area matches.
-- **Hands.** The mittens are gone: everyone has the sculpted hands from first person, in their own skin colour, on a forearm that narrows to the wrist. They are open when empty, fists in a fight, and closed round guns, bats, batons and handlebars.
-- With a long gun your left hand holds it as far forward as the arm reaches. Pistols are held in both hands. Cops' and gang members' pistols now point along the arm.
+## 2026-12-24 · Claude · GCA V1 v1.0.130: smaller heads, new arms, and the first-person hands on every character
+3: "also make the characters heads slightly smaller and make their hands match the hands they have in first person mode", then on the first picture: "Fix the arms and the weird way he is holding the gun, also shrink his head a little more and remove the weird dot on his crotch"
+- **Heads** are 20% smaller on you, other players, people in town, gangs and cops. Hair, hats and eyes shrink with them, and the headshot area matches.
+- **Arms** are rebuilt: slimmer, with an elbow and a wrist that bend smoothly. Skin no longer comes through the sleeves, and sleeves no longer tear when the arm bends.
+- **Hands.** The mittens are gone: everyone has the sculpted hands from first person, in their own skin colour. They are open when empty, fists in a fight, and closed round guns, bats, batons and handlebars.
+- **Holding guns.** The shoulders turn behind a long gun, the right hand is on the grip and the left on the front, and guns are a little smaller in third person. Pistols are held out in both hands. In a bat swing both hands stay on the handle and the arms clear the chest. Cops' and gang members' pistols point along the arm.
+- The dot on the trousers (a bit of the body's leaf showing through) is gone.
 - The Hip Hugger dancers use a different model and are unchanged.
 - Files: games/gca-v1/index.html, CHANGELOG.md
-- Tested headless in Chrome: standing, AK, shotgun, Desert Eagle, bat, fists, skin colours, hair, a cop, townspeople, another player's model loading, and first person with the AK and bat. Not tested: a real online match, a phone, a controller, or play by hand.
+- Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
 - Rollback revision: `87473771`
 
 ## 2026-12-24 18:50 ET · Freddy, 3 and Claude · Looting Legends v0.7.492: 44 more looks, and a tidier phone screen
