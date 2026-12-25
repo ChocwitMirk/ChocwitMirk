@@ -13,6 +13,16 @@ const bool = (def) => ({
     throw new Error('must be true or false');
   },
 });
+/** L121: a web address, kept without its path. Empty: none */
+const address = () => ({
+  def: '',
+  read: (v) => {
+    if (!v) return '';
+    let u = null; try { u = new URL(v); } catch { /* said below */ }
+    if (!u || !/^https?:$/.test(u.protocol) || !u.hostname || u.username || u.password) throw new Error('must be a whole address, such as https://play.example.com');
+    return u.origin;
+  },
+});
 const number = (def, min, max, whole = false) => ({
   def,
   read: (v) => {
@@ -27,7 +37,7 @@ const number = (def, min, max, whole = false) => ({
 export const SETTINGS = {
   server: {
     name: text('Looting Legends'), port: number(7171, 0, 65535, true), motd: text('Welcome to Looting Legends!'),
-    max_players: number(50, 1, 1000, true), password: text(''), behind_proxy: bool(false),
+    max_players: number(50, 1, 1000, true), password: text(''), behind_proxy: bool(false), moved_to: address(),
   },
   world: {
     start_area: text('island'), pvp: bool(true),

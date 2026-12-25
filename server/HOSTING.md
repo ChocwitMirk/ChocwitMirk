@@ -130,6 +130,41 @@ play.example.com {
 
 Don't forward port 7171 itself.
 
+## Moving to a new address
+
+All accounts, characters, houses and pets are on the server, so a new address changes nothing about them. A browser keeps
+a few things for each address apart, though, and at a new one they start fresh:
+
+| What | At the new address |
+|---|---|
+| Account, characters, everything in the world | the same |
+| Being logged in | log in once more: account name, password, join password |
+| A password the browser saved | the browser doesn't offer it there. Look it up in the browser's saved passwords, or you give them a new one with `account <name> <password>` |
+| Settings, keys, spell wheel, hotkeys, the map they uncovered | gone, **unless they come over with the button below** |
+| The first visit | downloads everything once more, a few minutes |
+| Single-player saves | not touched: they belong to the page where they play alone, not to your server |
+
+Both addresses can be open for a while. They lead to the same world, and whoever comes by the old one plays with whoever comes by the
+new one. This is the way that loses nothing:
+
+1. Leave the old way in open (don't close that `cloudflared` window: its address never comes back), and start the new one next to it.
+2. Write the new address in `server.ini`, under `[server]`: `moved_to = https://play.example.com`. Then `shutdown 5` and start the
+   server again.
+3. Send your friends the message below. When they open the **old** address and choose Enter Game, it shows the new one, with a button
+   **Go there** that takes their settings and their map along. Each browser needs it once, best before they play at the new address:
+   what they have already changed there stays as it is.
+4. When everybody has been over, close the old way in and empty `moved_to` again.
+
+You don't see that message on the server's own computer or on your home network, because nothing changed there.
+
+> The game has a new address: (the new address). Your character and all your things are the same. Before you go, look up your password,
+> your browser won't fill it in there. Then open the OLD address once more, choose Enter Game and press "Go there": that brings your
+> settings and your map. Log in with the same account name, your password and the join password, and save the new address. Close the
+> old page, or the game says that you are being played already.
+
+A quick Cloudflare Tunnel has a new address every time, so with those your friends' settings and map start fresh each evening. An
+address of your own ends that.
+
 ## Going back to a backup
 
 The server copies its database when it starts and every hour while it runs (`backup_every_minutes`). It checks every copy. It keeps the
