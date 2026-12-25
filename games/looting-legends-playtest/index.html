@@ -25904,6 +25904,8 @@ const SOFT = (() => {
     skin(M, rows, nv);
     return {
       top: (x, z, y = 1) => { let d; while ((d = f(x, y, z)) > 0.0006 && y > -1) y -= d * 0.8; return y; },   // how high its back is at (x, z)
+      // the place at z, a round it (0 on top, a right angle at the side), and which way is out
+      at: (z, a) => { const y = y0 + (y1 - y0) * (z - z0) / (z1 - z0); let r = 0.6, d; while ((d = f(Math.sin(a) * r, y + Math.cos(a) * r, z)) > 0.0004 && r > 0) r -= d * 0.8; const p = V(Math.sin(a) * r, y + Math.cos(a) * r, z); return [p, V(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize()]; },
       // a dark line drawn on it from side to side (a mouth): its height by the angle from straight ahead, seen from (0, z)
       line: (hex, z, wide, r, at) => { const c = C(hex), pts = []; for (let i = -8; i <= 8; i++) { const a = (i / 8) * wide, y = at(Math.abs(a)); let q = 0.6, d; while ((d = f(Math.sin(a) * q, y, z + Math.cos(a) * q)) > 0.0004 && q > 0) q -= d * 0.8; pts.push([Math.sin(a) * q, y, z + Math.cos(a) * q, r * (1 - 0.6 * Math.abs(i / 8) ** 3)]); } limb(M, pts, () => c, 30, 6); },
     };
@@ -25935,7 +25937,18 @@ const SOFT = (() => {
   };
   // a claw, a thorn or a toe tip: from a root to a point, bent
   const thorn = (M, from, to, r, root, tip, bend = [0, 0, 0]) => { const a = C(root), b = C(tip), A = V(...from), B = V(...to), m = A.clone().lerp(B, 0.5).add(V(...bend)), len = A.distanceTo(B); limb(M, [[A.x, A.y, A.z, r], [m.x, m.y, m.z, r * 0.66], [B.x, B.y, B.z, r * 0.1]], (p, n) => lit(a.clone().lerp(b, sm(0.1, 0.8, p.distanceTo(A) / len)), n), 6, 8); };
-  return { V, C, sm, pile, put, done, noise, lit, plain, skin, blob, limb, orb, eye, thorn };
+  // F97: a feather from its root along `along`, its upper side towards `up`: thick, with a ridge, bent down at the end. paint(t): its color from
+  // root to tip; the edges and the root are darker
+  const feather = (M, root, along, up, len, wide, thick, paint, bend = 0.1) => {
+    const l = along.clone().normalize(), side = up.clone().cross(l).normalize(), u = l.clone().cross(side).normalize(), rows = [];
+    for (const [t, w] of [[0, 0.45], [0.3, 0.92], [0.62, 1], [0.86, 0.74], [1, 0.16]]) {
+      const c = root.clone().addScaledVector(l, t * len).addScaledVector(u, -bend * len * t * t), k = paint(t), dark = 0.72 + 0.28 * sm(0, 0.45, t);
+      rows.push([[0, thick, 1.08], [w * wide / 2, 0, 0.8], [0, -thick * 0.7, 0.72], [-w * wide / 2, 0, 0.8]].map(([a, b, s]) => put(M, c.clone().addScaledVector(side, a).addScaledVector(u, b), lit(k.clone().multiplyScalar(s * dark), b < 0 ? u.clone().negate() : u))));
+    }
+    skin(M, rows, 4);
+    const [a, b, c, d] = rows[0]; M.I.push(a, b, c, a, c, d);
+  };
+  return { V, C, sm, pile, put, done, noise, lit, plain, skin, blob, limb, orb, eye, thorn, feather };
 })();
 const PROC_BUILD = {
   // v0.7.344: sheep, and the rare black sheep (look: 'black'). v0.7.363 (CM: "the black sheep needs cleaned up a lot"): rebuilt
@@ -26054,17 +26067,62 @@ const PROC_BUILD = {
     const tongue = pile(); limb(tongue, [[0, 0, 0, 0.02, 0.008], [0, 0, 0.5, 0.015, 0.007], [0, 0, 0.86, 0.02, 0.009], [0, 0, 0.97, 0.03, 0.014]], (p, n) => lit(C(0xd8606c), n), 10, 9);
     return { kind: 'hop', h: 0.32, smooth: true, back: 0.22, body: done(B), parts: [['lL', hind(-1), -0.15, 0.12, -0.12], ['lR', hind(1), 0.15, 0.12, -0.12], ['aL', front(-1), -0.12, 0.12, 0.17], ['aR', front(1), 0.12, 0.12, 0.17], ['tongue', done(tongue), 0, 0.165, 0.265]] };
   },
-  // seagull, and the parrot (look: 'parrot': red, blue and yellow, a long tail and a hooked beak): flies about, wings flapping
+  // seagull, and the parrot (look: 'parrot'): flies about, wings flapping. F97: a plump body under rows of feathers, wings of thick
+  // feathers in three layers, a hooked beak and a heavy brow. The gull is white and grey with black wing tips, the parrot red with
+  // yellow and blue wings, a white cheek and a long tail
   bird(T) {
-    const { merge, S, ball, cone, box, cyl } = PK, par = T.look === 'parrot';
-    const body = par ? 0xd42420 : 0xf2f2ee, back = par ? 0xd42420 : 0xa9b0b6, wing = par ? 0x2050d0 : 0xa9b0b6, tip = par ? 0xf0c020 : 0x1c1c1c, beak = par ? 0xe8e0c8 : 0xe8c040;
-    const L = [S(ball(0.12, 1), body, 0, 0.2, 0, 0.9, 0.85, 1.8), S(ball(0.1, 1), back, 0, 0.25, -0.03, 0.85, 0.45, 1.6), S(ball(0.075, 1), body, 0, 0.29, 0.2)];
-    if (par) L.push(S(ball(0.045, 1), 0xf4f0e8, 0, 0.29, 0.25, 1.3, 1, 0.6), S(cone(0.032, 0.1, 6), beak, 0, 0.27, 0.29, 1, 1, 1, 2.3), S(box(0.07, 0.015, 0.34), 0xd42420, 0, 0.2, -0.36, 1, 1, 1, 0.25), S(box(0.05, 0.016, 0.3), 0x2050d0, 0, 0.21, -0.38, 1, 1, 1, 0.25));
-    else L.push(S(cone(0.022, 0.1, 6), beak, 0, 0.285, 0.31, 1, 1, 1, Math.PI / 2), S(ball(0.012, 0), 0xd02020, 0, 0.27, 0.33), S(box(0.13, 0.02, 0.16), back, 0, 0.21, -0.26, 1, 1, 1, 0.1), S(box(0.13, 0.021, 0.05), 0x1c1c1c, 0, 0.21, -0.33, 1, 1, 1, 0.1));
-    for (const s of [-1, 1]) L.push(S(ball(0.014, 0), 0x111111, s * 0.05, 0.31, 0.24), S(cyl(0.008, 0.008, 0.08, 4), par ? 0x777777 : 0xe08a3a, s * 0.035, 0.09, 0.02, 1, 1, 1, 0.7));
-    const span = par ? 0.36 : 0.52;
-    const wingGeo = (s) => merge([S(box(span, 0.022, 0.2), wing, s * span / 2, 0, 0), S(box(span * 0.3, 0.024, 0.16), tip, s * span * 0.9, 0, -0.03)]);
-    return { kind: 'fly', h: 0.36, body: merge(L), parts: [['aL', wingGeo(-1), -0.07, 0.25, 0.02], ['aR', wingGeo(1), 0.07, 0.25, 0.02]] };
+    const { V, C, sm, pile, done, noise, lit, blob, limb, orb, eye, feather } = SOFT, par = T.look === 'parrot';
+    const K = par ? { body: 0xd8301c, belly: 0xc02414, back: 0xe0401f, tip: 0xff7a3a, arm: 0xd8301c, mid: 0xf6bf22, long: 0x1f58d8, end: 0x173a94, under: 0xc8481c, beak: 0xefe3c4, jaw: 0x2a2420, leg: 0x6a625c, iris: 0xf4e08a, lid: 0xf1e6d6 }
+      : { body: 0xf4f1e8, belly: 0xffffff, back: 0xa4b0bc, tip: 0xffffff, arm: 0xb4bfc9, mid: 0x9fabb8, long: 0x8a97a6, end: 0x1d1f24, under: 0xf2efe8, beak: 0xf2b22a, jaw: 0xd9922a, leg: 0xee8a34, iris: 0xf3d24a, lid: 0xd9d5cb };
+    const c = {}; for (const k in K) c[k] = C(K[k]);
+    const B = pile(), plume = (p, n, open) => lit(c.body.clone().lerp(c.back, sm(0.24, 0.3, p.y) * sm(0.16, 0.06, p.z)).lerp(c.belly, sm(0.2, 0.12, p.y)).multiplyScalar(0.92 + 0.14 * noise(p, 34)), n, 0.45 + 0.55 * open);
+    const trunk = blob(B, [[0, 0.2, -0.02, 0.1, 0.092, 0.18], [0, 0.205, 0.07, 0.104, 0.098, 0.12], [0, 0.262, 0.16, 0.07, 0.07, 0.08], [0, 0.296, 0.205, 0.076, 0.072, 0.076]], 0.03, plume, -0.24, 0.33, 0.21, 0.285, 26, 24);
+    // the feathers of the body, the back rows under the front ones
+    for (let r = 0, z = -0.155; r < 18; r++, z += r < 8 ? 0.032 : r < 11 ? 0.02 : 0.0115) {   // closer together where the breast curves in
+      const neck = r > 6, n = neck ? 16 : 14;
+      for (let k = 0; k < n; k++) {
+        const a = ((k + (r % 2) / 2) / n) * Math.PI * 2, [p, up] = trunk.at(z, a), top = Math.cos(a), h = noise(p, 60), front = sm(0.1, 0.22, p.z); if (up.z > 0.9 || (p.z > 0.175 && p.y > 0.255)) continue;   // not over the face
+        const col = (top > 0.25 && z < 0.1 ? c.back : top < -0.5 ? c.belly : c.body).clone().multiplyScalar(0.9 + 0.2 * h), along = V(0, 0, -1).addScaledVector(up, up.z);
+        feather(B, p.addScaledVector(up, 0.001), along, up, (neck ? 0.06 - 0.018 * front : 0.082) * (0.9 + 0.2 * h), neck ? 0.046 - 0.008 * front : 0.056, 0.0055 - 0.0028 * front, (t) => col.clone().lerp(c.tip, 0.45 * sm(0.6, 1, t)), 0.12);
+      }
+    }
+    // the tail: a white fan with a black band, or long red and blue feathers
+    if (par) for (const [x, len, hex, y] of [[-0.036, 0.24, 0x1f58d8, 0], [0.036, 0.24, 0x1f58d8, 0], [-0.02, 0.31, 0xe0401f, 0.007], [0.02, 0.31, 0xe0401f, 0.007], [0, 0.37, 0xd8301c, 0.014], [-0.03, 0.12, 0xf6bf22, 0.02], [0.03, 0.12, 0xf6bf22, 0.02], [0, 0.13, 0x2f78e8, 0.026]]) feather(B, V(x * 0.8, 0.205 + y, -0.17), V(x * 1.6, -0.12, -1), V(x * 2, 1, 0), len, 0.05, 0.007, (t) => C(hex).lerp(c.end, len > 0.2 ? 0.45 * sm(0.7, 1, t) : 0), 0.08);
+    else for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 1.15; feather(B, V(Math.sin(a) * 0.04, 0.208 - Math.abs(a) * 0.012 + (i % 2) * 0.005, -0.17), V(Math.sin(a), -0.06, -Math.cos(a)), V(Math.sin(a) * 0.3, 1, 0), 0.17 - Math.abs(a) * 0.02, 0.062, 0.007, (t) => c.body.clone().lerp(c.end, sm(0.66, 0.74, t) * sm(0.99, 0.94, t)), 0.05); }
+    // the face
+    if (par) for (const s of [-1, 1]) { orb(B, [s * 0.05, 0.29, 0.236], 0.036, [s * 0.8, -0.05, 0.6], (t, a, n) => lit(c.lid.clone(), n), 9, 12, 0.55); for (let i = 0; i < 3; i++) limb(B, [[s * 0.07, 0.283 - i * 0.009, 0.242 + i * 0.002, 0.002], [s * 0.062, 0.28 - i * 0.009, 0.262, 0.002]], () => C(0xb0301e), 2, 5); }
+    for (const s of [-1, 1]) eye(B, [s * (par ? 0.064 : 0.058), 0.312, 0.248], par ? 0.017 : 0.0195, [s * 0.84, 0.05, 0.54], K.iris, par ? 0xd9ccba : 0xc9c4b8, { shut: 0.62, pupil: 0.17 });
+    const horn = (col, dark, z0, z1) => (p, n) => lit(col.clone().lerp(dark, sm(z0, z1, p.z)), n);
+    if (par) {   // a thick beak that curves right down over a short black lower half
+      limb(B, [[0, 0.292, 0.25, 0.036, 0.034], [0, 0.298, 0.288, 0.032, 0.033], [0, 0.284, 0.32, 0.023, 0.026], [0, 0.258, 0.333, 0.013, 0.015], [0, 0.236, 0.328, 0.004, 0.004]], (p, n) => lit(c.beak.clone().lerp(c.jaw, 0.75 * sm(0.262, 0.24, p.y)), n), 14, 12);
+      limb(B, [[0, 0.262, 0.255, 0.028, 0.02], [0, 0.248, 0.288, 0.022, 0.018], [0, 0.247, 0.308, 0.01, 0.009]], () => c.jaw, 7, 10);
+      for (const s of [-1, 1]) orb(B, [s * 0.014, 0.325, 0.279], 0.004, [s * 0.3, 1, 0.3], () => c.jaw, 4, 6);
+    } else {
+      limb(B, [[0, 0.293, 0.255, 0.026, 0.02], [0, 0.291, 0.3, 0.018, 0.016], [0, 0.286, 0.345, 0.013, 0.014], [0, 0.268, 0.363, 0.004, 0.005]], horn(c.beak, C(0xffd668), 0.3, 0.36), 12, 10);
+      limb(B, [[0, 0.273, 0.255, 0.02, 0.012], [0, 0.268, 0.31, 0.013, 0.01], [0, 0.268, 0.342, 0.006, 0.006]], horn(c.jaw, c.beak, 0.3, 0.35), 8, 9);
+      orb(B, [0, 0.262, 0.326], 0.0085, [0, -0.6, 0.6], () => C(0xd83020), 6, 8);
+      for (const s of [-1, 1]) limb(B, [[s * 0.013, 0.301, 0.3, 0.0022], [s * 0.011, 0.299, 0.317, 0.0022]], () => c.jaw, 2, 5);
+    }
+    // its legs, drawn up under the tail
+    for (const s of [-1, 1]) {
+      const skinny = (p, n) => lit(c.leg.clone(), n); limb(B, [[s * 0.035, 0.135, -0.03, 0.022], [s * 0.036, 0.108, -0.06, 0.012], [s * 0.037, 0.094, -0.115, 0.0085]], skinny, 7, 8);
+      for (const q of [-1, 0, 1]) limb(B, [[s * 0.037, 0.094, -0.112, 0.008], [s * 0.037 + q * 0.014, par ? 0.076 : 0.09, -0.14, 0.0075], [s * 0.037 + q * 0.021, par ? 0.07 : 0.082, -0.165, 0.005]], skinny, 5, 6);
+      if (!par) for (const q of [-1, 1]) feather(B, V(s * 0.037 + q * 0.004, 0.093, -0.114), V(q * 0.2, -0.18, -1), V(0, 1, 0), 0.046, 0.024, 0.003, () => c.leg, 0);   // the skin between the toes
+    }
+    // a wing along x: the arm in front, long feathers at the back that fan out to the tip, two rows of short ones over them, pale ones underneath
+    const span = par ? 0.36 : 0.52, wing = (s) => {
+      const M = pile(), on = (t) => V(s * span * 0.72 * t, 0.012 * Math.sin(t * 3), 0.045 + 0.05 * Math.sin(Math.min(1, t * 1.7) * Math.PI * 0.5) - 0.05 * t * t), up = V(0, 1, 0);
+      const row = (n, t0, t1, len0, len1, wide, y, back, paint, turn0, turn1, face = up) => { for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0, t = t0 + (t1 - t0) * f, a = turn0 + (turn1 - turn0) * f * f, p = on(t); p.y += y + 0.0012 * (n - i); p.z -= back; feather(M, p, V(s * Math.sin(a), 0, -Math.cos(a)), face, len0 + (len1 - len0) * f, wide, 0.0065, (q) => paint(q, f), 0.07); } };
+      const tipped = (a, b, q0, q1) => (q) => a.clone().lerp(b, sm(q0, q1, q));
+      const L = span * 0.42;
+      row(par ? 11 : 13, 0.04, 1, par ? 0.15 : 0.15, L, par ? 0.05 : 0.055, 0, 0.012, (q, f) => { const k = c.long.clone().lerp(c.end, par ? 0.7 * sm(0.55, 1, q) : sm(0.5, 0.72, f) * sm(0.25, 0.5, q)); if (!par) k.lerp(C(0xffffff), Math.max(sm(0.62, 0.45, f) * sm(0.82, 0.9, q), sm(0.6, 0.8, f) * sm(0.93, 0.97, q))); return k; }, 0.04, 1.32);
+      row(10, 0.03, 0.94, 0.1, 0.105, 0.052, 0.009, 0.004, tipped(c.mid, par ? C(0x5fae3a) : c.tip, 0.72, 1), 0.04, 0.95);
+      row(9, 0.03, 0.88, 0.066, 0.06, 0.05, 0.017, -0.006, tipped(c.arm, c.tip, 0.7, 1), 0.04, 0.7);
+      row(8, 0.05, 0.9, 0.1, 0.12, 0.062, -0.012, 0.0, (q) => c.under.clone().multiplyScalar(0.95), 0.04, 1.05, V(0, -1, 0));
+      limb(M, [[-s * 0.03, 0.002, 0.03, 0.03, 0.022], ...[0.2, 0.45, 0.7, 0.92].map((t, i) => { const p = on(t); return [p.x, p.y + 0.004, p.z + 0.006, [0.026, 0.022, 0.017, 0.01][i], [0.021, 0.017, 0.013, 0.008][i]]; })], (p, n) => lit(c.arm.clone().multiplyScalar(0.92 + 0.16 * noise(p, 50)).lerp(c.under, sm(-0.2, -0.7, n.y)), n), 14, 10);
+      return done(M);
+    };
+    return { kind: 'fly', h: 0.36, smooth: true, back: 0.29, body: done(B), parts: [['aL', wing(-1), -0.07, 0.25, 0.02], ['aR', wing(1), 0.07, 0.25, 0.02]] };
   },
   // centipede: a long body of plated segments, a pair of legs on each, feelers and pincers; a wave runs down it as it crawls
   centipede(T) {
@@ -26385,7 +26443,7 @@ function bodyFall(r,dt) {
   // upright creatures (orcs, skeletons...) still fall the way they were hit
   const dir=r.rag?.dir || [0,r.rollDir || 1];
   const side=dir[1] < 0 ? -1 : 1;
-  if (r.onBack) {   // F98: a frog or a tortoise rolls over its side onto its back and lies there with its legs up
+  if (r.onBack) {   // F98: a frog, a tortoise or a bird rolls over its side onto its back and lies there with its legs up
     r.body.rotation.set(0,0,-side*spin.angle);
     r.body.position.y = r.onBack*0.5*(1-Math.cos(spin.angle)) + r.radius*0.7/(r.type.scale||1)*Math.max(0,Math.sin(spin.angle));
     return;
