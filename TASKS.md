@@ -526,6 +526,12 @@ the rest to Tim.
 
 **Reports** (newest first)
 
+- **Looks: a friend's horse vanishes at once when they die riding** · for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: rode a horse beside a friend and died in the saddle (F121)
+  - What happened: on the friend's screen the horse was gone within a third of a second, while the rider was still falling. The server moves pets to where you wake up at once. On my own screen the horse stayed
+  - What I expected: the horse stays beside the body until the rider gets up, or goes in a puff of smoke
+  - Class, level and place: Sorcerer, level 40, Lootalulu
+  - Browser and device: Chromium on Linux, v0.7.505, own server
 - **Bug: a staircase with its foot against a wall can be placed, but nobody can get on it** · job M18 · Freddy (played by Claude), 2026-12-25
   - What I did: put a staircase in the last square of a room, with its lowest step against the outer wall
   - What happened: it went on in green, and then I couldn't get on it from the front or the side. Nothing said so

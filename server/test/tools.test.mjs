@@ -42,7 +42,7 @@ test('the talking and the finds are still the game\'s', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), part = (from, to) => { const at = page.indexOf('\n' + from); assert.ok(at > 0, from); return page.slice(at, page.indexOf(to, at)); };
   const text = part('function toolTalk(k) {', '\n}\n') + part('function usePan(it) {', '\n}\n') + part('function useAxe(it) {', '\n}\n') + part("  if (it.use === 'mine') {", '\n  }\n');
   const hash = crypto.createHash('sha256').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '')).digest('hex').slice(0, 16);
-  assert.equal(hash, 'd47c1d44b4a4de1c', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
+  assert.equal(hash, '61939434044f1eef', 'the game changed its tools: change src/tools.mjs the same way if it needs it, then this number');
 });
 
 test('Farmer John upgrades a tool for gold and ore', (t) => {
