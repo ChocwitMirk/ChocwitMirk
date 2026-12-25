@@ -29730,11 +29730,15 @@ async function setFileModel(name, buf) {
   return root;
 }
 // v0.7.316: a model already built (Tim's crossbow, from rig.js) registered under a name; icons drawn from the old one redraw
+const objectWaiters = [];
+/** F111: f(name) each time such a model comes in */
+function onArtObject(f) { objectWaiters.push(f); }
 function setArtObject(name, root) {
   if (!src) return;
   src[name] = root;
   for (const k of [...icons.keys()]) if (k === name || k.startsWith(name + '#')) icons.delete(k);
   iconVersion++;
+  for (const f of objectWaiters) f(name);
 }
 const artReady = () => !!src;
 function onArtReady(f) { if (src) f(); else waiters.push(f); }
@@ -30001,7 +30005,7 @@ const artIcon = (name, opts) => iconFor(name + (opts && opts.tint != null ? '#' 
 // draw every rune icon up front so the HUD and the wheel have them
 function warmRuneIcons() { onTilesReady(() => { for (const r of RUNES) runeIcon(r.id); }); }
 
-return { get setArtObject() { return setArtObject; }, get loadItemArt() { return loadItemArt; }, get setFileModel() { return setFileModel; }, get artReady() { return artReady; }, get onArtReady() { return onArtReady; }, get onTilesReady() { return onTilesReady; }, get runeStone() { return runeStone; }, get makeArt() { return makeArt; }, get iconVersionNow() { return iconVersionNow; }, get iconFor() { return iconFor; }, get runeIcon() { return runeIcon; }, get artIcon() { return artIcon; }, get warmRuneIcons() { return warmRuneIcons; } };
+return { get setArtObject() { return setArtObject; }, get onArtObject() { return onArtObject; }, get loadItemArt() { return loadItemArt; }, get setFileModel() { return setFileModel; }, get artReady() { return artReady; }, get onArtReady() { return onArtReady; }, get onTilesReady() { return onTilesReady; }, get runeStone() { return runeStone; }, get makeArt() { return makeArt; }, get iconVersionNow() { return iconVersionNow; }, get iconFor() { return iconFor; }, get runeIcon() { return runeIcon; }, get artIcon() { return artIcon; }, get warmRuneIcons() { return warmRuneIcons; } };
 })();
 
 // ===== app/view/resource-props.js
@@ -52939,7 +52943,7 @@ const { Auras } = __M["app/view/auras.js"];
 const { Hits } = __M["app/view/hits.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
-const { loadItemArt, onArtReady, onTilesReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
+const { loadItemArt, onArtReady, onArtObject, onTilesReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
 const { hasBundledItem, isBasicSharedItem, BLUEBERRY: BLUEBERRY_ITEM } = __M["app/data/shared-item-ids.js"];
 const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
@@ -56914,6 +56918,7 @@ if (window.__loading) {
   }, 500);
 }
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
+onArtObject((name) => { const w = inv.equipped('weapon'); if (w && weaponArt(w) === name) updateGear(); });   // F111: the bow or crossbow in your hands
 onTilesReady(() => { updateGear(); for (const o of carry.objs) if ((itemById(o.item) || {}).kind === 'rune') carry.reshape(o); });   // L107: runes already in a hand or on the ground
 let seenIcons = 0;
 setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.showPics(); npcs.showPics(); } }, 500);
@@ -63942,6 +63947,8 @@ function heldBow(m, xb, mine) {   // mine: yours, which shows what it is loaded 
 // (x right, y up, -z ahead), metres. PROVISIONAL.
 const FPV = {
   xbow: { hip: [0.16, -0.17, -0.36], ads: [0, -0.1, -0.3], scale: 0.75 },
+  // F111: in an upright window half the crossbow was outside the picture. There it is held nearer the middle and further off (all of it at 1 wide to 2 high)
+  xbowUp: { hip: [0.045, -0.24, -0.72], ads: [0, -0.15, -0.62] },
   bow: { hip: [-0.17, -0.07, -0.56], ads: [-0.09, -0.04, -0.52], scale: 0.85, cant: 0.32, pull: 0.3 },
 };
 let fpView = null;
@@ -63949,10 +63956,12 @@ const fpScene = new THREE.Scene();
 { fpScene.add(new THREE.HemisphereLight(0xfff4e0, 0x4a4050, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(0.6, 1, 0.4); fpScene.add(d); }
 function setFpWeapon(w) {
   const id = w && isBow(w) ? w.id : null;
-  if (fpView && fpView.id === id) return;
-  if (fpView) { fpScene.remove(fpView.obj); fpView = null; }
-  if (!id) return;
+  if (!id) { if (fpView) { fpScene.remove(fpView.obj); fpView = null; } return; }
   const xb = isCrossbow(w), m = (rangedKind(w) ? rangedLib().model(w.name, xb) : gearArt(w, weaponArt(w))) || (xb ? GEAR.crossbow() : GEAR.bow());
+  // F111: also when its model has come in since. If you came in with a crossbow in your hands, you kept looking at the plain one
+  let art = ''; if (m) m.traverse((o) => { if (o.isMesh && !art) art = o.geometry.uuid; });
+  if (fpView && fpView.id === id && fpView.art === art) return;
+  if (fpView) { fpScene.remove(fpView.obj); fpView = null; }
   if (!m) return;
   const hb = heldBow(m, xb, true), C = xb ? FPV.xbow : FPV.bow;
   if (xb) hb.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // its front (+z) away from you (-z)
@@ -63965,14 +63974,17 @@ function setFpWeapon(w) {
   const obj = new THREE.Group(); obj.add(hb); obj.visible = false;
   obj.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = false; });
   fpScene.add(obj);
-  fpView = { obj, hb, xb, id, kick: 0, ads: 0, t: 0, hidHand: false };
+  fpView = { obj, hb, xb, id, art, kick: 0, ads: 0, t: 0, hidHand: false };
 }
 // where an arrow leaves in first person: the front of the crossbow, or the arrow rest of the bow
 function fpMuzzle() {
   const ads = fpView ? fpView.ads : 0, xb = fpView && fpView.xb;
   const off = xb ? new THREE.Vector3(0.15 * (1 - ads), -0.12 + 0.05 * ads, -0.6) : new THREE.Vector3(-0.06, -0.05, -0.5);
+  if (xb) off.lerp(new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95), fpUpright());
   return camera.getWorldPosition(new THREE.Vector3()).add(off.applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())));
 }
+// 0: the window is at least as wide as high, 1: twice as high as wide or more
+const fpUpright = () => THREE.MathUtils.clamp((1 - camera.aspect) / 0.5, 0, 1);
 const _fpo = new THREE.Vector3(), _fpq = new THREE.Quaternion(), _fpe = new THREE.Euler();
 function updateFpView(dt) {
   combat.trailNear = rig.blend;
@@ -63986,7 +63998,8 @@ function updateFpView(dt) {
   fpView.kick *= Math.exp(-dt * 9); fpView.t += dt;
   const a = fpView.ads, k = fpView.kick, bob = rig.bobAmp * (1 - 0.7 * a), ph = rig.bobPhase || fpView.t * 6;
   const draw = chargeShot && chargeShot.kind === 'bow' ? chargePower() : 0;
-  _fpo.set(C.hip[0] + (C.ads[0] - C.hip[0]) * a, C.hip[1] + (C.ads[1] - C.hip[1]) * a, C.hip[2] + (C.ads[2] - C.hip[2]) * a);
+  const at = (K) => new THREE.Vector3(...K.hip).lerp(new THREE.Vector3(...K.ads), a);
+  _fpo.copy(at(C)); if (fpView.xb) _fpo.lerp(at(FPV.xbowUp), fpUpright());
   _fpo.x += Math.sin(fpView.t * 1.3) * 0.002 + Math.sin(ph) * 0.006 * bob;
   _fpo.y += Math.sin(fpView.t * 1.7) * 0.002 - Math.abs(Math.cos(ph)) * 0.008 * bob;
   _fpo.z += 0.06 * k + (fpView.xb ? 0 : -0.02 * draw);
@@ -64061,7 +64074,7 @@ const FPH = {
   carry: { top: -0.13, near: -0.56, most: 0.42, turn: 0.42, across: 1.2, tip: 0.2, hand: 0.55, palm: [-0.05, 0.08, 0] },   // what you carry: its top edge, how far off its near side is, the largest it is shown, how it is turned to you (a long one lies across) and tipped, the hands' size and where the palm is
   // a bow and a crossbow, in the weapon's own frame (a bow: +x to the target, +z up its limbs; a crossbow: +z to the target, +y up): where the hands are and what they close round. On a bow both are a little under the arrow, so you see it
   bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0] },
-  xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15] },
+  xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15], up: { apart: 2.8, low: 0.2 } },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
   arm: { fore: 1, upper: 1.5, reach: 1.2 },   // the forearm and the upper arm beside the hand, and how far on the arm runs past the edge of the picture
   elbow: { R: [0.4, -0.8, -0.3], L: [-0.44, -0.8, -0.3] },
@@ -64206,7 +64219,7 @@ function updateFpHands(dt) {
   A.on = !!(R || L || C || B); A.root.visible = A.on; if (!A.on) return;
   for (const S of [A.R, A.L]) if (S) S.g.visible = !C && !B;
   fpDress(); if (A.armR) A.armR.visible = !!(R || C || B); if (A.armL) A.armL.visible = !!(L || C || B || (R && R.two));
-  const c = combat.cur, m = c && c.move, hit = m && !/foot\./.test(m.limb || ''), ease = (r) => 1 - Math.exp(-r * dt);
+  const c = combat.cur, m = c && c.move, hit = m && !/foot\./.test(m.limb || ''), ease = (r) => 1 - Math.exp(-r * dt); A.blow = !!(m && !m.spell);
   // the window: held a little closer together in an upright one, a little further out in a wide one, and the same place at any field of view
   const asp = camera.aspect, k = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((39 * Math.PI) / 180), nx = Math.min(1, 0.12 + asp / 1.55), wx = Math.max(1, Math.min(1.35, asp / 1.78)), small = asp < 1 ? 0.8 : 1;
   const place = (p, calm) => p.set(p.x * k * nx * (1 + (wx - 1) * calm), p.y * k, p.z);
@@ -64275,7 +64288,8 @@ function fpBowHands(A, B, place, dt) {
   const way = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(B.hb.quaternion).applyQuaternion(turn), elbow = (q) => place(new THREE.Vector3(...q), 1);
   const put = (arm, p, z, el, off = SOCK_R, size = K.hand) => fpPlaceArm(arm, p, fpHold(z, p.clone().sub(el)), off, el, size);
   if (B.xb) {
-    put(A.armR, at(...K.R), way(...K.Rz), elbow(K.elbowR)); put(A.armL, at(...K.L), way(...K.Lz), elbow(K.elbowL)); return;
+    const up = fpUpright(), far = (q) => { const p = elbow(q); p.x *= 1 + (K.up.apart - 1) * up; p.y -= K.up.low * up; return p; };   // upright: the arms further apart, or the sleeves cover the stock
+    put(A.armR, at(...K.R), way(...K.Rz), far(K.elbowR)); put(A.armL, at(...K.L), way(...K.Lz), far(K.elbowL)); return;
   }
   put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL));
   // the other hand waits low, goes to the string as you begin to draw, and falls back when the arrow is off
@@ -64331,6 +64345,7 @@ function fpWandTip() {
 }
 // while the world is drawn, the character's own arm and what it holds are away on each side that is held up (one of each is enough).
 // Only for the drawing: everything that asks where the hand is still finds it
+// F111: a blow is shown with the hand in front of you, also a punch of the left (a weapon your class can't use): your own left fist came up big beside it
 function fpHideOwn(hide) {
   const H = fpArms.hid;
   if (!hide) { for (const [o, k, v] of H) { if (k === 'visible') o.visible = v; else { o.scale.copy(v); o.updateWorldMatrix(false, true); } } H.length = 0; return; }
@@ -64339,7 +64354,7 @@ function fpHideOwn(hide) {
   const pack = hero.rig && hero.rig.sockets.back; if (rig.blend > 0.5 && pack && pack.obj.visible) { H.push([pack.obj, 'visible', true]); pack.obj.visible = false; }   // the bedroll came into view with a punch
   if (!fpArms.on) return;
   const put = (o) => { if (o) { H.push([o, 'visible', o.visible]); o.visible = false; } }, C = fpArms.C; if (C) put(C.src); else if (!fpArms.bow && fpArms.R && fpArms.R.kind === 'fish') put(fpArms.R.src);
-  for (const [S, sock, bone] of [[C || fpArms.bow || fpArms.R, 'main_hand', 'upper_arm.R'], [C || fpArms.bow || fpArms.L || (fpArms.R && fpArms.R.two ? fpArms.R : null), 'off_hand', 'upper_arm.L']]) {
+  for (const [S, sock, bone] of [[C || fpArms.bow || fpArms.R, 'main_hand', 'upper_arm.R'], [C || fpArms.bow || fpArms.L || (fpArms.R && (fpArms.R.two || fpArms.blow) ? fpArms.R : null), 'off_hand', 'upper_arm.L']]) {
     if (!S) continue; const s = hero.rig.sockets[sock], b = hero.rig.bone(bone);
     if (s) { H.push([s.obj, 'visible', s.obj.visible]); s.obj.visible = false; }
     if (b) { H.push([b, 'scale', b.scale.clone()]); b.scale.setScalar(0.001); }
