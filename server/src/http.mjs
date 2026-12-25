@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
 import { addressKey, Limiter } from './limiter.mjs';
-import { atHome, createPace } from './pace.mjs';
+import { atHome, createPace, FIRST } from './pace.mjs';
 
 export const MAX_BODY = 16 * 1024;
 const TYPES = {
@@ -206,12 +206,15 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     const known = has(req, [etag, zipEtag]);
     if (known) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
     const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    // who goes first when many load at once (L123). The stone is the title screen's, and the rune tiles nobody needs on the first day
+    const first = ext === '.html' ? FIRST.page : pathname.startsWith('/assets/areas/') ? FIRST.map
+      : /^\/assets\/(characters\/|tex\/stone\.jpg)/.test(pathname) ? FIRST.walk : /^\/assets\/(sfx\/|voice\/|runes\.glb)/.test(pathname) ? FIRST.last : FIRST.see;
     const send = (data, coded, full) => {
       if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; headers['X-Full-Size'] = full; } // the page says how far a file is, and counts unzipped (L107)
       delete headers['Accept-Ranges'];
       res.writeHead(200, { ...headers, 'Content-Length': data.length });
       if (req.method === 'HEAD') { res.end(); return null; }
-      return pace.send(res, data, req.ip);
+      return pace.send(res, data, req.ip, first);
     };
 
     if (text) { // from memory, zipped if the browser can
@@ -241,7 +244,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
     }
     res.writeHead(status, { ...headers, 'Content-Length': end - start + 1 });
     if (req.method === 'HEAD' || !stat.size) { res.end(); return; }
-    await pace.send(res, fs.createReadStream(name, { start, end }), req.ip);
+    await pace.send(res, fs.createReadStream(name, { start, end }), req.ip, first);
   }
 
   const proxied = ctx.config.server.behind_proxy;
