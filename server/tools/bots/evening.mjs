@@ -316,11 +316,11 @@ for (let round = 0; (Date.now() - start) / 60000 < +opt.minutes; round++) {
   for (const p of players) Object.assign(p, { fights: false, still: true });
   await sleep(3000);
   const m = { round, minute: +minute(), ...(await ask('memory', { snapshot: opt.snapshots && (round === 1 || (round > 1 && round % 6 === 0)) ? `${opt.snapshots}-${round}.heapsnapshot` : null })), page: eye ? await eye.measure() : undefined };
-  rounds.push(m); log(`   memory ${JSON.stringify(m)}`);
-  fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ scenes, rounds, did, warned, bad, count, said: await ask('said'), page: eye?.errors, left: eye?.left }, null, 1));
+  rounds.push({ ...m, left: eye?.left }); log(`   memory ${JSON.stringify(m)}`);
+  fs.writeFileSync(`${opt.out}.json`, JSON.stringify({ scenes, rounds, did, warned, bad, count, said: await ask('said'), page: eye?.errors }, null, 1));
 }
 log(`done: ${JSON.stringify(did)}`); log(`told: ${JSON.stringify(warned, null, 1)}`); log(`wrong: ${JSON.stringify(bad, null, 1)}`); log(`count: ${JSON.stringify(count)}`);
 clearInterval(beat); done = true; for (const p of players) p.away = true;
 log(`the server's log: ${JSON.stringify(await ask('stop'), null, 1)}`);
-if (eye) { log(`shapes the page keeps that nothing uses: ${JSON.stringify(eye.left, null, 1)}`); log(`the page's errors: ${JSON.stringify(eye.errors, null, 1)}`); await eye.stop(); }
+if (eye) { log(`shapes the page keeps that nothing uses: ${JSON.stringify({ lost: eye.left.lost, kept: eye.left.kept }, null, 1)}`); log(`the page's errors: ${JSON.stringify(eye.errors, null, 1)}`); await eye.stop(); }
 process.exit(0);

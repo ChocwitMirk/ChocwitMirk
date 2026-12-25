@@ -35,8 +35,8 @@ test('a place in the sea beside the ship is never taken', () => {
 test('they walk about on deck, come for a visitor there, and never end up in the sea', () => {
   const at = crew().map((r) => [r, r.x, r.z]), visitor = { id: 1, area: 'newisland', pos: { x: 349.6, y: 2.4, z: 131.5, yaw: 0 }, character: { id: 1 }, hits: 0, send(m) { if (m.t === 'hit' && m.to?.player === 1) this.hits++; } };
   const dry = () => { for (const r of crew()) if (!r.dead) assert.ok(r.y > 0.3, `${r.kind} at ${r.x.toFixed(1)}, ${r.y.toFixed(1)}, ${r.z.toFixed(1)}`); };
-  const run = (secs) => { for (let t = 0; t < secs; t += ctx.tick.dt) { ctx.tick.now += 50; ctx.tick.n++; creatures.tick(ctx); dry(); } };
-  const moved = () => at.filter(([r, x, z]) => Math.hypot(r.x - x, r.z - z) > 0.5).length;
+  const walked = new Set(), moved = () => walked.size;   // whoever was away from its place once, also if it is back there by now
+  const run = (secs) => { for (let t = 0; t < secs; t += ctx.tick.dt) { ctx.tick.now += 50; ctx.tick.n++; creatures.tick(ctx); dry(); for (const [r, x, z] of at) if (Math.hypot(r.x - x, r.z - z) > 0.5) walked.add(r); } };
   ctx.players.set(1, { ...visitor, pos: { x: 349.6, y: 2.4, z: 231, yaw: 0 } }); run(40);      // someone far off keeps them awake
   for (let i = 0; i < 6 && moved() < 4; i++) run(20);   // some stand still for a while, or are just back where they began
   assert.ok(moved() >= 4, 'most of them moved');

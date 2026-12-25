@@ -13,7 +13,7 @@ import { mirnCut } from './quests.mjs';
 import { SPEAR, isSpear, throwSpear } from './spears.mjs';
 import { shotStart, swing, swingsOf, weaponKind } from './swings.mjs';
 import { lands, seen, shaky, soon, waitFor } from './late.mjs';
-import { DRAW, FAR, SLOWEST, arrowKept, arrowReached, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
+import { DRAW, FAR, IN_THE_WAY, SLOWEST, arrowKept, arrowReached, blastReaches, boltReaches, clearShot, tooSteep, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -306,7 +306,6 @@ export function reward(ctx, session, r, { skill, tries = 0, spend = null, lands 
 
 // ---------- shots: bows, crossbows, small stones and wands (the game's fireShot and shotLands in main.js)
 
-const BOW_REACH = 3;   // main.js: a bow's range x3; crossbows keep theirs
 const SLACK = 2;       // metres of extra range for lag
 const SMALL_STONE = 1294;   // main.js SMALL_STONE
 const SNOWBALL = 2111;      // main.js SNOWBALL (v0.7.315)
@@ -330,7 +329,7 @@ export function shotMove(game, id, weapon, kind, vocation) {
   return game['app/data/ammo.js'].ammoKindOf(weapon) ? MOVES.bowShot : null;
 }
 export function shotRange(game, move, weapon) {
-  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf } = game['app/data/ammo.js'];
+  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf, BOW_REACH } = game['app/data/ammo.js'];
   if (move.stone) return SHOTS.stone.range;
   if (move.shot === 'throw') return SHOTS.throw.range;
   const r = ((weapon && weapon.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
@@ -401,7 +400,8 @@ function shoot(ctx, session, msg, r, C) {
   // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
   const aimed = bow && !!msg.aimed;
   if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && tooSteep(ctx, session, r, dist, shotRange(G, move, weapon) + SLACK))) return;
-  if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way. Move until nothing is between you.');
+  if (bow && !clearShot(ctx, session, r)) return warn(session, IN_THE_WAY);
+  if (move.shot === 'wand' && !boltReaches(ctx, session, r)) { sendStats(ctx, session); return warn(session, IN_THE_WAY); }   // (the page has taken the mana already)
   const gap = shotCooldown(G, move, weapon) * 0.85, from = move.shot === 'wand' ? shotStart(session, now, gap) : 0;
   if (from === null) return;
   const { SHOTS } = G['app/data/attacks.js'], k = G['app/sim/combat-rules.js'].pointPower(inv.L.attackSkill);
@@ -424,7 +424,7 @@ function shoot(ctx, session, msg, r, C) {
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
     const kills = [r];
     if (move.heavy) for (const o of [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session) : [])]) {
-      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea || Math.abs(o.y - r.y) > 3) continue;
+      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea || Math.abs(o.y - r.y) > 3 || !blastReaches(ctx, session.area, r, o)) continue;
       const l2 = C.sim.hit(o, Math.round(dmg * 0.5), P.x, P.z, { element: el, blockArmor: false, by: session });
       tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: l2, kind: 'wand', ...(l2 ? {} : { miss: true }) });
       kills.push(o);

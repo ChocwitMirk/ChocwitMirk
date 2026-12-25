@@ -17,7 +17,7 @@
 // updateCreatureStructures. Burning pieces lose health, catch their neighbours and end charred (build.js updateFire);
 // `pieces` rows say fire and burnt. The client's `douse {}` is the water bucket.
 
-import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { change, floorGone, inventoryOf, Refuse } from './inventory.mjs';
 import { tooFast } from './chat.mjs';
 import { soldBy } from './tools.mjs';
 import { place as movePlayer } from './players.mjs';
@@ -128,12 +128,16 @@ class Area {
 
   /** beds and furniture that stood on what is gone come down, if they didn't fall with it. Without `gone`: whatever hangs in the air */
   lower(gone) {
+    const left = [];
     for (const q of this.b.pieces) {
       if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone)) continue;
+      left.push({ ...q });
       q.y = this.b.landing(q);
       this.b.collide(q);
       this.ctx.db.worldObjects.update(q.id, rowData(q));
     }
+    left.push(...gone || []);
+    if (left.length) floorGone(this.ctx, this.key, left, this.b);   // and what lay on any of it falls (L83)
   }
 
   load(now) {
@@ -462,6 +466,8 @@ export function start(ctx) {
     houseFloor(area, { x, y, z }) { const A = areaOf(ctx, area); return A ? A.floorsNear(x, z, (b) => b.houseFloor(x, y, z)) : null; },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
     ignite(area, id) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return !!(p && A.b.ignite(p)); },
+    /** put out these pieces (raids.mjs, L82) */
+    quench(area, pieces) { const A = areaOf(ctx, area); for (const p of pieces) if (p.fire && !p.gone) { p.fire = null; A.b.dirty = true; } },
     pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
     /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */
