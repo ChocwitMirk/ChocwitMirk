@@ -1,3 +1,10 @@
+## 2026-12-24 23:10 ET · Claude · Looting Legends v0.7.497: the character's real arms in first person, and new chickens
+- **Fixed: the arms in first person looked like thin sticks.** They were the character's own arms, but since v0.7.488 a mistake in the code squashed them. They have their real, chunky shape again, bare and in every outfit. In a wide sleeve you no longer see a ragged end of skin.
+- **New chickens in the style of the trolls and the other creatures:** thick feathers that overlap, a grumpy brow, a fat comb and real claws. The rooster looks different from the hen now, and a chick is yellow until it is more than half grown. The turkey and the polymorph spell use the new bird too. How they behave is as before.
+- Checked: all 769 server tests pass, all 41 odd saves start in the real page, and pictures of the arms standing, striking, blocking and with bow, crossbow, spear, rod and two-hander, in a normal, a wide and an upright window. Not tested on a real phone or graphics card.
+- Only the page changed. The server stays 0.0.189.
+- Rollback revision: `58fb0c7`
+
 ## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
 CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
 - Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
