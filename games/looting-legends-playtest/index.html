@@ -25712,7 +25712,7 @@ function chickenLook(r, kind) {
   for (const [n, g] of [['lL', A.leg], ['lR', A.leg], ['aL', A.aL], ['aR', A.aR], ['tail', A.tail]]) r.parts[n].children[0].geometry = g;
 }
 
-// what goes with the hen, painted like her: her egg, a feather of hers and a plucked leg (F100). Each is one shape, made once
+// what goes with the hen, painted like her: her egg and a feather of hers (F100). Each is one shape, made once
 const HEN_THINGS = {};
 function henThing(name) {
   if (!HEN_THINGS[name]) HEN_THINGS[name] = HEN_MADE[name]();
@@ -25765,19 +25765,6 @@ const HEN_MADE = (() => {
       const q = Array.from({ length: 14 }, (_, i) => root - 0.035 + (i / 13) * (len * 0.9 + 0.03)), E = 6, o = M.P.length / 3;   // the quill itself
       q.forEach((z, i) => { const f = i / 13, r = 0.0062 * (1 - 0.8 * f) * (i ? 1 : 0.45), c = mid(z); for (let j = 0; j < E; j++) { const a = (j / E) * PI * 2; put(M, V(c.x + cos(a) * r, c.y + 0.006 + sin(a) * r, z), C(0xf3e2bd).multiplyScalar(0.74 + 0.3 * (0.5 + 0.5 * sin(a)))); } });
       for (let i = 0; i < 13; i++) for (let j = 0; j < E; j++) { const a = o + i * E + j, b = o + i * E + (j + 1) % E; M.I.push(a, a + E, b, b, a + E, b + E); }
-      return done(M);
-    },
-    // a plucked leg: fat, goose bumps, a fold of skin at the shin and a few feathers they missed. As long as the old one, the bone at the same end
-    leg() {
-      const L = CHICKENS.hen, { pile, put, done, add, feather } = plumage({ dark: C(0x8a3f34) }, (c, y, more = 1) => c.clone().multiplyScalar((0.72 + 0.36 * step(y, 0, 0.1)) * more)), M = pile();
-      const pale = C(0xe99a7e), pink = C(0xc4503f), light = C(0xffcfb0), axis = (t) => V(-0.128 + t * 0.18, 0.058 + 0.006 * sin(t * PI), 0), R = (t) => 0.059 * Math.pow(max(0, sin(PI * Math.pow(t * 0.93, 0.66))), 0.56) * (1 - 0.1 * t);
-      const at = (t, a) => { const c = axis(t), r = R(t) * (1 + 0.035 * sin(a * 2 + 1)); return V(c.x, c.y + cos(a) * r, sin(a) * r * 1.04); };
-      skin(M, put, (t, a) => at((1 - cos(t * PI)) / 2, a), (t, a, p) => pale.clone().lerp(pink, 0.7 * (1 - step(p.y, 0.0, 0.07)) + 0.45 * step(t, 0.72, 1)).lerp(light, 0.6 * step(p.y, 0.075, 0.115)).multiplyScalar(0.76 + 0.3 * step(p.y, 0, 0.09)), 22, 20);
-      for (let i = 0; i < 46; i++) { const t = 0.1 + 0.72 * ((i + 0.5) / 46), a = i * 2.39996, p = at(t, a), n = p.clone().sub(axis(t)).normalize(); spot(M, put, p, n, 0.0038, pale.clone().lerp(light, 0.75).multiplyScalar(0.8 + 0.25 * step(p.y, 0.01, 0.09))); }
-      for (const [x, r] of [[0.045, 0.026], [0.056, 0.0225]]) add(M, new THREE.TorusGeometry(r * 0.72, r * 0.36, 7, 14).rotateY(PI / 2).translate(x, 0.0585, 0), pink.clone().lerp(pale, 0.35));   // the fold of skin
-      const B = C(0xf6e8cc); add(M, new THREE.CylinderGeometry(0.0125, 0.0145, 0.075, 9).rotateZ(PI / 2).translate(0.084, 0.058, 0), B);
-      for (const s of [-1, 1]) add(M, new THREE.SphereGeometry(0.0195, 11, 9).scale(1.05, 0.95, 0.9).translate(0.1165, 0.058 + s * 0.004, s * 0.0135), B);
-      for (const [t, a, l] of [[0.6, 0.35, 0.05], [0.67, -0.75, 0.044], [0.5, 1.3, 0.036]]) { const p = at(t, a), n = p.clone().sub(axis(t)).normalize(); feather(M, p.addScaledVector(n, -0.002), V(1, -0.35, 0.25 * sin(a)), n, l, 0.026, 0.004, C(L.wing), C(L.tip), 0.14, 0.12); }
       return done(M);
     },
   };
@@ -55699,8 +55686,6 @@ const HAM_PILES = (() => {
   ];
 })();
 const PILES = { 2666: MEAT_PILES, 2671: HAM_PILES };
-// F100: true shows meat as a leg off the new hen, plucked, in place of the red drumstick Freddy picked (v0.7.244). Freddy's choice
-const PLUCKED_MEAT = false;
 function meatModel(id, n) {
   if (!pileRoots[id]) return null;
   const g = new THREE.Group(); g.name = id === 2671 ? 'ham' : 'meat'; g.userData.flat = true;
@@ -56965,7 +56950,7 @@ heroFirst.then(() => fetch(LOOT_TOKEN_FILE)).then((r) => { if (!r.ok) throw new 
 // v0.7.244: Freddy's drumstick for meat. Meat already lying around gets it once it's loaded.
 // v0.7.245: and his marbled meat cube for ham (2671)
 for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) heroFirst.then(() => fetch('assets/items/' + file + '.glb')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = PLUCKED_MEAT && id === 2666 ? new THREE.Group().add(__M['app/view/creatures.js'].henThing('leg')) : root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
+  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
     for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
   .catch((e) => console.warn(file + ' model', e));
 heroFirst.then(() => fetch(SOUL_SHARD_FILE)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
