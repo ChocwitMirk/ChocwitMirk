@@ -1,3 +1,17 @@
+## 2026-12-25 02:25 ET · Freddy and Claude · Looting Legends v0.7.500: chicken farm fixes, and walks for the Hornwing and the Bug
+- Feeding a farm animal uses up one piece of food. A chick's health grows with it. (F102, PR 951)
+- The button says how warm an egg lies and how far along it is, and what would become of it where you put it down. A message says when one goes bad. (F102)
+- With something in your arms, the button puts it down, also beside the Farmer's Catalog. (F102)
+- The Hornwing and the Bug move their legs when they walk. The Energy Elemental, the Seagull and the Parrot have strikes of their own; when and how hard they hit is as before. (F103, PR 953)
+- Checked: all 826 server tests pass and all 41 odd saves start in the real page. Not tested on a real phone or graphics card.
+- Page only. The server stays 0.0.191.
+- Rollback revision: `83f37bc`
+
+## 2026-12-25 · Claude · CM's server: getting ready for friends over the internet
+- `cloudflared` 2026.12.2 was downloaded and checked. No tunnel has been opened, and the server is closed to the internet until CM's final yes.
+- The join password, visitor addresses, two players at once and saving were tested on a copy of the world with server 0.0.190.
+- The live server and its world are unchanged.
+
 ## 2026-12-25 · Claude · Plushie Punch-Out: frog, owl, monkey, spider and goose
 - Five new playable fighters using 3's recorded sounds: Croakley (frog), Hoodini (owl), Bongo (monkey), Madame Webster (spider) and Goosifer (goose), each with their own specials, combos, three outfits and a Plushality.
 - The wet squish sound plays when frog slime or a web hits someone. The fighter select screen fits 21 fighters.

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.499 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.500 — 12/25/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -659,6 +659,7 @@ body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 268px
 body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt)[hidden] { display: none; }
 body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt) kbd:empty { display: none; }
 body.touch :is(#npc-prompt, #interaction-prompt, #build-prompt).on { filter: brightness(1.35); }
+body.touch #interaction-prompt:has(small) { flex-direction: column; }
 body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
 body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
 body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -1015,6 +1016,8 @@ body.touch #raid-banner { padding: 4px 12px; font-size: 13px; line-height: 1.3; 
 #npc-chat .npc-shop .row button { font-size: 14px; padding: 5px 16px; box-shadow: 0 0 0 2px #6b3d12, inset 0 -2px 0 rgba(120, 60, 0, .35); }
 #npc-chat .npc-shop .row button:disabled { background: linear-gradient(180deg, #8a7a66, #5e5244); border-color: #a8987e; color: #e0d4c0; box-shadow: 0 0 0 2px #3a2e22; text-shadow: none; }
 :is(#npc-prompt,#interaction-prompt), #lock-hint { background: linear-gradient(180deg, #3e2b1d, #22160e); border: 2px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 4px 14px rgba(0, 0, 0, .45); color: #f3e3c0; font: 600 15px var(--ll-serif); }
+/* F102: a second line under the button's words: how warm an egg lies */
+#interaction-prompt small { display: block; margin-top: 3px; font-size: 12px; text-align: center; color: #cbbca0; }
 /* L53: a line that only says why there is no button here */
 #interaction-prompt.note, body.touch #interaction-prompt.note { pointer-events: none; cursor: default; border-color: #6d5a48; color: #cbbca0; }
 :is(#npc-prompt,#interaction-prompt) kbd { background: var(--ll-gold-btn); color: #3a1d05; font: 700 13px var(--ll-serif); }
@@ -23498,7 +23501,9 @@ const biped = (A, knee) => (q, w) => {
   o.hips = [0, 7 * sin(q) * w, 2.5 * cos(q) * w]; o.chest = [3 * w, -10 * sin(q) * w, -2.5 * cos(q) * w]; o.up = -0.018 * (1 - cos(2 * q)) * w;
   return o;
 };
-/** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high */
+/** one leg's step: at: 1 far forward to -1 far back, going back evenly while it stands; up: how high it is lifted while it swings forward */
+const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? { at: 1 - 2 * u / 0.55, up: 0 } : { at: -cos((u - 0.55) / 0.45 * PI), up: sin((u - 0.55) / 0.45 * PI) }; };
+/** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high; quick: no more rounds a second than this, or running legs only flicker */
 const MOVES = {
   demon: {
     bones: { hips: 'Bone_001', belly: 'Bone_005', chest: 'Bone_004', neck: 'Bone_022', head: 'Bone_021', jaw: 'Bone_038', tail: 'Bone_009', tail2: 'Bone_008', tail3: 'Bone_007',
@@ -23568,7 +23573,21 @@ const MOVES = {
   },
   // F92: the ones that still tipped forward
   hornwing: {                              // rears with its wings thrown open and gores you, or rakes with a front paw
-    bones: { hips: 'Bone_001', chest: 'Bone_005', neck: 'Bone_031', head: 'Bone_029', legL: 'Bone_039', shinL: 'Bone_037', pawL: 'Bone_036', legR: 'Bone_046', shinR: 'Bone_044', pawR: 'Bone_043', wingL: 'Bone_049', wingR: 'Bone_053', tail: 'Bone_024', tail2: 'Bone_022' },
+    bones: { hips: 'Bone_001', chest: 'Bone_005', neck: 'Bone_031', head: 'Bone_029', legL: 'Bone_039', elbowL: 'Bone_038', shinL: 'Bone_037', pawL: 'Bone_036', legR: 'Bone_046', elbowR: 'Bone_045', shinR: 'Bone_044', pawR: 'Bone_043', wingL: 'Bone_049', wingR: 'Bone_053', tail: 'Bone_024', tail2: 'Bone_022',
+      hindL: 'Bone_017', kneeL: 'Bone_016', hockL: 'Bone_015', footL: 'Bone_014', hindR: 'Bone_011', kneeR: 'Bone_010', hockR: 'Bone_009', footR: 'Bone_008' },
+    pace: 0.5, quick: 3.6,
+    walk(q, w) {                           // F103: a heavy prowl: each hind paw, then the front paw on its side; head low, wings folded in time with the shoulders
+      const o = {}, A = 27;
+      for (const [k, ph] of [['L', 0], ['R', PI]]) {
+        const h = step(q + ph), f = step(q + ph - PI / 2);
+        o['leg' + k] = [(-A * f.at + 6 * f.up) * w, 0, 0]; o['elbow' + k] = [-46 * f.up * w, 0, 0]; o['shin' + k] = [74 * f.up * w, 0, 0]; o['paw' + k] = [(A * f.at - 6 * f.up) * w, 0, 0];
+        o['hind' + k] = [(-A * h.at - 14 * h.up) * w, 0, 0]; o['knee' + k] = [22 * h.up * w, 0, 0]; o['hock' + k] = [10 * h.up * w, 0, 0]; o['foot' + k] = [(A * h.at - 14 * h.up) * w, 0, 0];
+      }
+      o.hips = [0, 4 * sin(q) * w, 3 * cos(q) * w]; o.chest = [2 * w, -6 * sin(q) * w, -5 * cos(q) * w]; o.neck = [(9 + 3 * cos(2 * q)) * w, 3 * sin(q) * w, 3 * cos(q) * w]; o.head = [-(6 + 3 * cos(2 * q)) * w, 0, 0];
+      o.wingL = [0, 0, (-4 + 5 * cos(2 * q)) * w]; o.wingR = [0, 0, (4 - 5 * cos(2 * q)) * w]; o.tail = [0, 11 * sin(q - 0.6) * w, 0]; o.tail2 = [0, 14 * sin(q - 1.4) * w, 0]; o.up = -0.008 * (1 - cos(2 * q)) * w;
+      return o;
+    },
+    still: (t) => ({ chest: [1.4 * sin(t * 1.5), 0, 0], neck: [-1.4 * sin(t * 1.5), 7 * sin(t * 0.45), 0], wingL: [0, 0, -2.5 + 2.5 * sin(t * 1.5)], wingR: [0, 0, 2.5 - 2.5 * sin(t * 1.5)], tail: [0, 8 * sin(t * 0.8), 0], tail2: [0, 11 * sin(t * 0.8 - 0.8), 0] }),
     strikes: (() => {
       const gore = { dur: 0.75, keys: [
         [0.09, { chest: [-20, 0, 0], neck: [-18, 0, 0], head: [-6, 0, 0], legL: [-14, 0, 0], legR: [-22, 0, 0], shinL: [30, 0, 0], shinR: [36, 0, 0], wingL: [-8, 0, -26], wingR: [-8, 0, 26], tail: [12, 0, 0], fwd: -0.05 }],
@@ -23584,7 +23603,16 @@ const MOVES = {
     })(),
   },
   bug: {                                   // lifts its wing cases and its front legs, jaws wide, and nips
-    bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05' },
+    bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05',
+      midL: 'joint_27', midR: 'joint_23', hindL: 'joint_19', hindR: 'joint_15', kneeL: 'joint_26', kneeR: 'joint_22', heelL: 'joint_18', heelR: 'joint_14' },
+    pace: 0.5, quick: 7,
+    walk(q, w) {                           // F103: three legs on the ground, three in the air: front and back of one side with the middle one of the other
+      const o = {}, A = 24;
+      for (const [k, s] of [['L', 1], ['R', -1]]) for (const [n, m, ph] of [['leg', 'shin', 0], ['mid', 'knee', PI], ['hind', 'heel', 0]]) { const c = step(q + ph + (s > 0 ? 0 : PI)); o[n + k] = [n === 'leg' ? -8 * c.at * w : 0, -s * A * c.at * w, s * 17 * c.up * w]; o[m + k] = [0, 0, s * 13 * c.up * w]; }
+      o.chest = [0, 2.5 * sin(q) * w, 0]; o.tail = [0, -4 * sin(q) * w, 0]; o.feelL = [6 * sin(q * 2) * w, 0, 0]; o.feelR = [6 * sin(q * 2 + 2) * w, 0, 0]; o.up = 0.02 * abs(sin(q)) * w;
+      return o;
+    },
+    still: (t) => ({ head: [2 * sin(t * 1.9), 6 * sin(t * 0.7), 0], feelL: [9 * sin(t * 2.7), 7 * sin(t * 1.7), 0], feelR: [9 * sin(t * 2.7 + 1.3), 7 * sin(t * 1.7 + 2), 0], tail: [3 * sin(t * 2.3), 0, 0] }),
     strikes: [{ dur: 0.6, keys: [
       [0.09, { chest: [-30, 0, 0], head: [-14, 0, 0], jawL: [0, 32, 0], jawR: [0, -32, 0], feelL: [-30, 0, 0], feelR: [-30, 0, 0], legL: [-30, 0, 0], legR: [-30, 0, 0], shinL: [-18, 0, 0], shinR: [-18, 0, 0], caseL: [26, -24, 0], caseR: [26, 24, 0], fwd: -0.12 }],
       [HIT, { chest: [4, 0, 0], head: [20, 0, 0], jawL: [0, -16, 0], jawR: [0, 16, 0], feelL: [26, 0, 0], feelR: [26, 0, 0], legL: [-24, 0, 0], legR: [-24, 0, 0], caseL: [34, -34, 0], caseR: [34, 34, 0], tail: [8, 0, 0], fwd: 0.42 }],
@@ -23638,7 +23666,7 @@ function pose(r, dt) {
   V.last = r.bite || 0; V.t += dt;
   if (M.walk) {
     const want = min(1, (r.speed || 0) / (0.6 * (r.height || 1))); V.w += (want - V.w) * min(1, dt * 8);
-    V.q = (V.q + dt * (r.speed || 0) / (M.pace * (r.height || 1)) * PI * 2) % (PI * 2);
+    V.q = (V.q + dt * min(M.quick || 99, (r.speed || 0) / (M.pace * (r.height || 1))) * PI * 2) % (PI * 2);
     if (V.w > 0.01) { const p = M.walk(V.q, V.w); for (const n in p) mix(out, n, p[n], 1); }
     const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
   }
@@ -27359,6 +27387,11 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       bodyFall(r,dt);
       if (r.procKind && r.biteT < 1) {   // F92: killed in the middle of a strike: the tongue goes in, a raised head comes down
         const u = Math.min(1, dt * 9), P = r.parts; if (P.tongue) P.tongue.visible = false;
+        if (r.procKind === 'fly' || r.procKind === 'hover') {   // F103: swept wings fold, gathered shards spread out again
+          for (const n in P) { P[n].rotation.y *= 1 - u; if (P[n].scale.y !== 1) P[n].scale.lerp(this._one || (this._one = new THREE.Vector3(1, 1, 1)), u); }
+          for (let i = 0; P['sh' + i]; i++) { const s = P['sh' + i].position, a = i * 1.047; s.x += (Math.cos(a) * 0.62 - s.x) * u; s.y += (1.0 + Math.sin(i) * 0.3 - s.y) * u; s.z += (Math.sin(a) * 0.62 - s.z) * u; }
+          if (P.arc) P.arc.visible = false;
+        }
         for (const n of ['head', 's0', 's1', 's2', 's3', 's4']) if (P[n]) { const h = P[n].userData.home; P[n].position.y += (h[1] - P[n].position.y) * u; P[n].position.z += (h[2] - P[n].position.z) * u; P[n].rotation.x *= 1 - u; }
       }
       const tw = Math.max(0, 1 - r.deadT / 2.5) * Math.sin(r.deadT * 30) * 0.4;
@@ -27574,7 +27607,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       if (P.arc) { P.arc.rotation.y = r.t * 4; P.arc.visible = Math.sin(r.t * 23) > -0.3; }
       if (r.mat.emissiveIntensity != null) r.mat.emissiveIntensity = 0.75 + Math.random() * 0.5;
     }
-    if (kind === 'crawl' || kind === 'hop' || (kind === 'walk' && P.head)) {   // F92: strikes of their own, furthest at CM.HIT
+    if (kind === 'crawl' || kind === 'hop' || kind === 'fly' || kind === 'hover' || (kind === 'walk' && P.head)) {   // F92, F103: strikes of their own, furthest at CM.HIT
       const t = this._biteT(r, dt), K = CM.between(t), wind = K(0, 0.09) - K(0.09, CM.HIT), out = K(0.09, CM.HIT) - K(0.28, 0.6);
       if (kind === 'walk') {                     // the tortoise pulls its head in and snaps, its shell lurching after it
         P.head.position.z = -0.2 * wind + 0.2 * out; P.head.position.y = 0.05 * out; P.head.rotation.x = 0;
@@ -27585,6 +27618,23 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         T2.visible = far > 0.02; T2.scale.set(1, 1, Math.max(0.02, 0.5 * far)); T2.rotation.x = 0.12 - 0.25 * far;
         y += 0.09 * out - 0.03 * wind; rx += 0.16 * wind - 0.3 * out; r.body.position.z = -0.04 * wind + 0.1 * out;
         P.lL.rotation.x += 1.1 * out; P.lR.rotation.x += 1.1 * out; P.aL.rotation.x -= 0.6 * out; P.aR.rotation.x -= 0.6 * out;
+      } else if (kind === 'fly') {               // F103: the bird rears up with its wings high, then stoops at you, beak first, wings swept back, and beats its way up again
+        const beat = K(0.3, 0.42) - K(0.42, 0.75), hold = Math.min(1, wind + out);
+        P.aL.rotation.z += (-1.05 * wind + 0.35 * out - P.aL.rotation.z) * hold; P.aR.rotation.z = -P.aL.rotation.z;
+        P.aL.rotation.y = -0.85 * out + 0.2 * wind; P.aR.rotation.y = -P.aL.rotation.y;
+        rx += -0.6 * wind + 0.62 * out - 0.25 * beat; rz *= 1 - hold; if (T.look === 'parrot') rz += 0.5 * out;   // the parrot twists its beak in
+        y += 0.1 * wind - 0.2 * out; r.body.position.z = -0.16 * wind + 0.42 * out;
+      } else if (kind === 'hover') {             // F103: the elemental pulls its shards in behind it, then drives them all forward as one spike
+        const far = out + 0.35 * wind;
+        for (let i = 0; P['sh' + i]; i++) {
+          const s = P['sh' + i], a = i * 1.047 + r.t * 3, ring = i ? 0.15 : 0, x = Math.cos(a) * (ring * out + 0.42 * wind), z = -0.5 * wind + (1.25 - 0.16 * i) * out;
+          s.position.x += (x - s.position.x) * Math.min(1, far); s.position.y += (1.0 + Math.sin(a) * (ring * out + 0.42 * wind) - s.position.y) * Math.min(1, far); s.position.z += (z - s.position.z) * Math.min(1, far * 1.4);
+          s.rotation.x += (Math.PI / 2 - s.rotation.x) * out; s.rotation.y *= 1 - out; s.scale.set(1, 1 + 0.9 * out, 1);
+        }
+        P.core.scale.multiplyScalar(1 - 0.22 * wind + 0.25 * out); P.core.position.z = 0.22 * out - 0.12 * wind;
+        if (P.arc) { P.arc.scale.setScalar(1 + 0.45 * out - 0.35 * wind); if (out > 0.2) P.arc.visible = true; }
+        if (r.mat.emissiveIntensity != null) r.mat.emissiveIntensity += 1.3 * out;
+        rx += -0.12 * wind + 0.12 * out; r.body.position.z = -0.12 * wind + 0.2 * out;
       } else {                                   // the centipede rears up on its hind legs and comes down with its pincers
         const bend = 1.35 * wind + 0.22 * out, from = P.s5.userData.home; let py = from[1], pz = from[2];
         [0.45, 0.85, 1, 0.8, 0.4, -0.35].forEach((f, i) => {
@@ -47778,7 +47828,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.499';   // v0.7.499: new lion, frogs, tortoises and birds; spells that look like what they do; a quicker first visit; slow lines
+const VERSION = '0.7.500';   // v0.7.500: chicken farm fixes; walks for the Hornwing and the Bug
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -51122,7 +51172,7 @@ class Farm {
     if (!this.area) return;
     const D = this.data[this.area] = this.data[this.area] || {};
     D.v = 1;
-    D.animals = this.animals.filter((a) => !a.r.dead).map(({ rec, r }) => ({ ...rec, x: +r.x.toFixed(2), y: +r.y.toFixed(2), z: +r.z.toFixed(2), yaw: +(r.yaw || 0).toFixed(2), hp: r.hp }));
+    D.animals = this.animals.filter((a) => !a.r.dead).map(({ rec, r }) => ({ ...rec, x: +r.x.toFixed(2), y: +r.y.toFixed(2), z: +r.z.toFixed(2), yaw: +(r.yaw || 0).toFixed(2), hp: r.hp, maxHp: r.maxHp }));
     D.eggs = this.eggs.filter((o) => !o.gone).map((o) => ({ ...o.egg, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2) }));
     D.heaters = this.heaters.map(({ kind, id, x, z }) => ({ kind, id, x, z }));
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
@@ -51200,7 +51250,10 @@ class Farm {
     r.root.scale.setScalar(k * ((r.type && r.type.scale) || 1));
     if (r.bird) this.creatures.chickenLook(r, g < 0.6 ? 'chick' : a.rec.sex === 'm' ? 'rooster' : 'hen');   // a yellow chick, then a hen or a rooster
     r.radius = a.base.radius * k; r.height = a.base.height * k; r.hitH = a.base.hitH * k;
-    r.maxHp = Math.max(4, Math.round(a.base.hp * (0.4 + 0.6 * g))); r.hp = Math.min(r.hp, r.maxHp);
+    // its health grows with it, and what it lost stays lost (F102: a grown hen had a chick's 6 of 15)
+    const was = force ? a.rec.maxHp || 0 : r.maxHp;
+    r.maxHp = Math.max(4, Math.round(a.base.hp * (0.4 + 0.6 * g)));
+    r.hp = was ? Math.min(r.hp + Math.max(0, r.maxHp - was), r.maxHp) : r.maxHp;      // new, or saved before F102: healthy
   }
   _registerCarry(a) {
     const r = a.r, farm = this;
@@ -51247,7 +51300,7 @@ class Farm {
   foodFor(a) { for (const id of SPECIES[a.rec.species].eats) if (this.inv.bagIndex(id) >= 0) return id; return null; }
   feed(a) {
     const id = this.foodFor(a); if (!id) return false;
-    this.inv.takeOne ? this.inv.takeOne(id) : null;
+    this.inv.takeOne(this.inv.bagIndex(id));      // its place in the bag, not its number (F102: feeding was free)
     a.rec.hunger = 0;
     if (this.fx) this.fx.heal({ x: a.r.x, y: a.r.y, z: a.r.z }, { color: 0x9fe07a, area: 0.4 });
     this.save();
@@ -51314,6 +51367,11 @@ class Farm {
     else st = 'incubating';
     return { text: `${st} · ${Math.round(t)}°C (${src}) · ${pct}%` + (e.viability < 0.6 ? ' · weak' : ''), ok: st === 'incubating', t };
   }
+  /** what would become of the egg you carry if you put it down here: said before you do, because too close to a fire it cooks at once */
+  eggHere(pos, facing) {
+    const { t } = this.tempAt(pos.x + Math.sin(facing) * 0.8, pos.y, pos.z + Math.cos(facing) * 0.8), [lo, hi] = FARM_CONFIG.eggIdeal;
+    return `${Math.round(t)}°C here: ` + (t >= FARM_CONFIG.eggCooked ? 'it would cook' : t > hi ? 'too hot' : t < lo ? 'too cold' : 'just right');
+  }
   async hatch(obj) {
     const e = obj.egg, x = obj.x, z = obj.z;
     if (this.fx) { this.fx.burst(new THREE.Vector3(x, obj.y + 0.08, z), 'holy', 10, 0.35, 'plain'); this.fx.text({ x, y: obj.y + 0.4, z }, 'crack!', '#fff1c4', { h: 0.15 }); }
@@ -51377,7 +51435,7 @@ class Farm {
       const st = this.eggState(obj), S = SPECIES[e.species];
       if (st.t >= FARM_CONFIG.eggCooked) { this.breakEgg(obj, 'An egg cooked by the fire.'); continue; }
       if (st.ok) { e.progress += dt * (0.5 + 0.5 * e.viability); if (e.progress >= S.incubate) { this.hatch(obj); continue; } }
-      else { e.viability = Math.max(0, e.viability - dt / FARM_CONFIG.eggSpoilSecs); if (e.viability <= 0) { e.fertile = false; obj.name = e.species + ' egg'; } }
+      else { e.viability = Math.max(0, e.viability - dt / FARM_CONFIG.eggSpoilSecs); if (e.viability <= 0) { e.fertile = false; obj.name = e.species + ' egg'; this.toast(`A ${e.species} egg went bad: ${st.t > FARM_CONFIG.eggIdeal[1] ? 'too hot' : 'too cold'} for too long.`); } }
     }
     // campfire flames
     this._flameT -= dt;
@@ -61883,12 +61941,12 @@ function interaction() {
   const npc = npcs.nearest(P.x, P.z, P.y);
   // v0.7.409: a thing on the ground closer to you than the person standing there gets the button (your own backpack, if you died beside one)
   if (npc && !carry.held && !corpses.dragging) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && Math.hypot(o.x - P.x, o.z - P.z) < Math.hypot(npc.x - P.x, npc.z - P.z)) return takeContext(o); }
-  if (npc && npc.def.catalog) return { talk: true, label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
-  if (npc) return { talk: true, label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
+  if (npc && npc.def.catalog && !carry.held) return { talk: true, label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
+  if (npc && !npc.def.catalog) return { talk: true, label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
   const held = carry.held;
   if (held) {
     if (grinder.near(P)) return { label: `Put ${held.name} in the grinder`, run: () => { const why = grinder.feed(held); if (why) hud.toast(why, 1.8); } };
-    return { label: `Put down ${held.name}`, run: () => carry.drop(P, ctrl.facing) };
+    return { label: `Put down ${held.name}`, sub: held.egg && held.egg.fertile ? farm.eggHere(P, ctrl.facing) : '', run: () => carry.drop(P, ctrl.facing) };
   }
   if (corpses.dragging) {
     const c = corpses.dragging;
@@ -61935,7 +61993,7 @@ function interaction() {
   if (o) {
     if (o.kind === 'item') return takeContext(o);
     if (o.egg && !o.egg.fertile) return { label: 'Take the egg (food)', run: () => { if (inv.give(2695, 1)) farm.removeEgg(o); else hud.toast(inv.fullText()); } };
-    return { label: 'Pick up ' + o.name, run: () => carry.pick(o) };
+    return { label: 'Pick up ' + o.name, sub: o.egg ? farm.eggState(o).text : '', run: () => carry.pick(o) };
   }
   const c = corpses.near(P);
   if (c && !c.bones && !(c.r.loot && c.r.loot.length)) return { label: 'Drag the body', run: () => { corpses.grab(c); hud.toast('Dragging the body. Hide it somewhere, or feed it to a grinder.', 2); } };
@@ -67534,7 +67592,7 @@ function updateLoot(dt) {
   }else{lootPrompt.style.top='';lootPrompt.style.bottom='';lootPrompt.style.transform='';}
   if (act) {
     const key = input.device === 'touch' ? '' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
-    const t = `<kbd>${key}</kbd> ${act.label}`;
+    const t = `<kbd>${key}</kbd> ${act.label}` + (act.sub ? `<small>${act.sub}</small>` : '');
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
   } else if (note && lootPrompt.dataset.t !== note) { lootPrompt.dataset.t = note; lootPrompt.textContent = note; }
 }

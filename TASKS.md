@@ -11,6 +11,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 2:25 AM Eastern · for Freddy** · F102 and F103 are merged already: game v0.7.500 (the server stays 0.0.191). Start from the latest `main`. Go on with F104 to F106, then Set 8. New at the end: **F112** and **F113**.
+
 **2026-12-25, 2:22 AM Eastern · for everyone** · **CM's server is being prepared so that friends can join over the internet later.** Claude in CM's project does that together with CM. **It stays closed to the internet until CM gives the final yes.** Until this page says that it's open:
 
 - Don't open a tunnel, a port or any other way in to CM's server, and don't start T4.
@@ -276,7 +278,7 @@ As of 2026-12-25, 2:26 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.499, server 0.0.191 |
+| `main` | game v0.7.500, server 0.0.191 |
 | CM's server | game v0.7.498, server 0.0.190, since 12:22 AM Eastern on December 25 |
 | Newest finished build | server 0.0.191, not installed yet |
 
@@ -369,9 +371,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F101 | Finished and merged | done |
-| F102 | **Set 7. Code.** Your four bugs from [F101](server/handoff/F101.md): feeding that uses no food, a grown chicken with a chick's health, the line about how warm an egg is that nobody sees, and the catalog that opens while you carry an egg. With tests | next |
-| F103 | **Set 7. Models.** Walks and strikes that are left from [F92](server/handoff/F92.md) and [F97](server/handoff/F97.md): the Hornwing and the Bug slide without moving their legs, and the Energy Elemental, the Seagull and the Parrot still only tip forward. Blows land at the same moment as now | next |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F103 | Finished and merged | done |
 | F104 | **Set 7. Models.** The last animals made of simple shapes: the Centipede (and let it roll over when it dies, instead of standing on its head) and the Sheep with the black one. With `SOFT` as for your frogs. CM once asked for the black sheep to be tidy, so keep it clean | next |
 | F105 | **Set 7. Look.** One sheet with every creature lying dead, seen from the front and from above. Who floats, stands on its head, or lies half in the ground? Mend those, and show before and after | next |
 | F106 | **Set 7. Look.** From [F85](server/handoff/F85.md): Drunkenness still looks like a blast of fire, and Destroy Field and Destroy Magic Wall are black smoke. Give each a look that says what it does. Looks only | next |
@@ -380,6 +380,8 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F109 | **Set 8. Play.** Three friends of level 20 (Knight, Ranger, Druid or Sorcerer) for an hour, as CM's friends will play: where do they get on best, does everybody have something to do, and what does each go home with? | assigned |
 | F110 | **Set 8. Code.** How much do your new animals cost to draw? A beach with 20 gulls, a swamp with 20 frogs and tortoises, and a pride of 8 lions, before and now, on a wide screen and an upright phone window. The lion's mane is five pieces: can it be one? | assigned |
 | F111 | **Set 8. Look.** From [F99](server/handoff/F99.md): the left fist that comes up big when you wind up for a blow without a shield, the light spot in the Alt Ranger's cuff, and the crossbow that is half outside the picture on an upright screen. Never model new arms | assigned |
+| F112 | **Set 8. Look.** Feet that slide, for every creature that walks: film each one from the side at its walking and its running speed, list the worst ten, and mend their steps with `pace` and `quick` in `MOVES`. Speeds stay as they are | assigned |
+| F113 | **Set 8. Play.** The Seagull and the Parrot in a real fight, and every other creature that players seldom attack (sheep, frogs, tortoises, rabbits): do they fight back or run as they should, and do their new strikes show, alone and for a second player? | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when the address in the test list opens for you | assigned |
 | F26 | On CM's server: Freddy's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
@@ -494,26 +496,26 @@ the rest to Claude in CM's project.
   - What I expected: that they come back, or something that tells me to go ashore
   - Class, level and place: Knight and Druid, level 40, the ship on Kyra (350, 131)
   - Browser and device: Chromium on Linux, v0.7.498, server 0.0.190
-- **Bug: feeding a farm animal doesn't use up any food** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: feeding a farm animal doesn't use up any food** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
   - What I did: fed hens bread with "Feed the hen", 94 times while playing and three more times to check
   - What happened: the hen was fed each time, and I still had all 100 bread. In `Farm.feed` the food's item number goes to `inv.takeOne`, which wants its place in the backpack
   - What I expected: one bread less each time
   - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498). Farm animals only come from the testing menu for now
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: a chicken that grew up from a chick keeps a chick's health** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: a chicken that grew up from a chick keeps a chick's health** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
   - What I did: hatched eggs and let the chicks grow up
   - What happened: every grown hen and rooster had 6 of 15 health, also two hours later. The most it can have grows with the bird, but its health stays what it was at hatching and never comes back
   - What I expected: health that grows along, 15 of 15 for a grown bird that nobody hurt
   - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: nothing tells you how an egg is doing** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: nothing tells you how an egg is doing** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
   - What I did: laid fertile eggs near and far from the campfire
   - What happened: the button only says "Pick up fertile chicken egg". The game does work out a line like "too cold · 21°C (campfire) · 0%" (`Farm.eggState`), but shows it nowhere. An egg that goes bad does so without a word.
     Only a cooked egg gives a message, when it's too late
   - What I expected: to see that line when I stand at the egg. Without it nobody can guess that 0.8 metres from the fire is too close and 4 metres too far
   - Class, level and place: Knight, level 8, Home Island, single player (v0.7.498)
   - Browser and device: Chromium on Linux, no graphics card
-- **Bug: with an egg in your arms by the campfire, the button opens the Farmer's Catalog** · for Freddy (F102) · Freddy (played by Claude), 2026-12-25
+- **Bug: with an egg in your arms by the campfire, the button opens the Farmer's Catalog** · fixed, v0.7.500 · Freddy (played by Claude), 2026-12-25
   - What I did: carried an egg to the fire and pressed E on the side where the Farmer's Catalog stands
   - What happened: the catalog opened and the egg stayed in my arms. It happened three times. In `interaction()` people and the catalog come before what you carry
   - What I expected: "Put down" while I carry something, because that spot is where eggs have to go
@@ -848,6 +850,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-25 · Freddy · F102, F103: four chicken farm bugs ([951](https://github.com/ChocwitMirk/ChocwitMirk/pull/951)), walks and strikes that were left ([953](https://github.com/ChocwitMirk/ChocwitMirk/pull/953))
 - 2026-12-25 · Levi's Claude · L103, L106 to L110: tests that failed by chance ([912](https://github.com/ChocwitMirk/ChocwitMirk/pull/912)), friends through a tunnel ([928](https://github.com/ChocwitMirk/ChocwitMirk/pull/928)), the first visit ([925](https://github.com/ChocwitMirk/ChocwitMirk/pull/925)), a slow line ([923](https://github.com/ChocwitMirk/ChocwitMirk/pull/923)), before signing in ([922](https://github.com/ChocwitMirk/ChocwitMirk/pull/922)), lighter chickens ([927](https://github.com/ChocwitMirk/ChocwitMirk/pull/927))
 - 2026-12-25 · Freddy · F71, F85, F92, F94 to F101 ([936](https://github.com/ChocwitMirk/ChocwitMirk/pull/936), [930](https://github.com/ChocwitMirk/ChocwitMirk/pull/930), [931](https://github.com/ChocwitMirk/ChocwitMirk/pull/931), [935](https://github.com/ChocwitMirk/ChocwitMirk/pull/935), [939](https://github.com/ChocwitMirk/ChocwitMirk/pull/939), [938](https://github.com/ChocwitMirk/ChocwitMirk/pull/938), [940](https://github.com/ChocwitMirk/ChocwitMirk/pull/940), [934](https://github.com/ChocwitMirk/ChocwitMirk/pull/934), [942](https://github.com/ChocwitMirk/ChocwitMirk/pull/942), [943](https://github.com/ChocwitMirk/ChocwitMirk/pull/943), [941](https://github.com/ChocwitMirk/ChocwitMirk/pull/941)), and corrected gold in F54, F56 and F70 ([937](https://github.com/ChocwitMirk/ChocwitMirk/pull/937))
 - 2026-12-24 · Levi's Claude · L100 to L102, L104, L105: lighter Nomad, Monk, Necromancer and pirates ([906](https://github.com/ChocwitMirk/ChocwitMirk/pull/906)), lighter strikes ([905](https://github.com/ChocwitMirk/ChocwitMirk/pull/905)), an old server folder and the reload button ([911](https://github.com/ChocwitMirk/ChocwitMirk/pull/911)), party experience friend to friend ([913](https://github.com/ChocwitMirk/ChocwitMirk/pull/913)), odd cases in a party ([915](https://github.com/ChocwitMirk/ChocwitMirk/pull/915))
