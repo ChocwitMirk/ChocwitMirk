@@ -6,6 +6,7 @@
 //   inventoryOf(ctx, session)          the game's Inventory of a player in the world. Change it only inside change()
 //   change(ctx, sessions, fn, also?)   run fn (it may change those players' inventories) and save them, all or nothing.
 //                                      also() can write other rows in the same save. Throw Refuse('why') in fn to undo it all.
+//   undoWith(fn)                       inside a change(): fn puts back what isn't in a character, if none of it is saved after all
 //   dropAt(ctx, area, item, n, pos)    put items on the ground, inside a change()'s `also`; returns what announces them
 //   dropAll(ctx, area, lost, by, pos)  what a dead player lost, their backpack as one thing with everything in it
 //   becomeClass(ctx, session, key)     another class, inside a change(); call classChanged(ctx, session) once that's saved
@@ -27,6 +28,7 @@ export class Refuse extends Error {}
 const REACH = 2.6;                 // metres: picking up, and opening a depot
 const SEE = 60, UNSEE = 66;        // metres: items on the ground appear and disappear
 const PER_AREA = 200;              // items lying in one area; past that the oldest crumbles away (DROP_CAP in the game)
+const PER_HOUSE = 100;             // of those lying in one player's houses, the oldest this many never crumble and don't count (project chat, 2026-12-24)
 const KIND = 'item';               // world_objects.kind
 const PACK_DAYS = 7;               // game days a dropped backpack with things in it lasts (the game's main script)
 const PER_SECOND = 12;             // inventory actions a player can do
@@ -86,16 +88,13 @@ export function sendStats(ctx, session) {
 
 // ---------- changing it safely
 
+let undo = null;   // what to put back if the change() under way isn't saved: a list of functions, or null outside one
+export function undoWith(fn) { undo?.push(fn); }
 export function change(ctx, sessions, fn, also = null) {
+  const outer = undo, mine = undo = [];
   const before = sessions.map((s) => ({ s, b: bagOf(ctx, s), c: s.character, inv: structuredClone(s.character.data.inv), hp: s.character.hp, mana: s.character.mana, rev: s.character.rev, seen: s.character.lastSeen, vocation: s.character.vocation, look: s.character.look, dresses: s.character.data.dresses }));
-  try {
-    return ctx.db.transaction(() => {
-      const result = fn();
-      const more = also ? also(result) : undefined;
-      ctx.db.characters.saveMany(sessions.map((s) => syncSession(s, ctx)));
-      return also ? more : result;
-    });
-  } catch (e) {
+  const back = () => {
+    for (const f of mine.reverse()) f();
     for (const o of before) {
       Object.assign(o.c, { hp: o.hp, mana: o.mana, rev: o.rev, lastSeen: o.seen, vocation: o.vocation, look: o.look });
       if (o.dresses) o.c.data.dresses = o.dresses; else delete o.c.data.dresses;
@@ -105,8 +104,17 @@ export function change(ctx, sessions, fn, also = null) {
       o.b.dirty = true;
       syncSession(o.s, ctx);
     }
-    throw e;
-  }
+  };
+  try {
+    const done = ctx.db.transaction(() => {
+      const result = fn();
+      const more = also ? also(result) : undefined;
+      ctx.db.characters.saveMany(sessions.map((s) => syncSession(s, ctx)));
+      return also ? more : result;
+    });
+    outer?.push(back);   // one inside another: it's only saved once the outer one is
+    return done;
+  } catch (e) { back(); throw e; } finally { undo = outer; }
 }
 
 // ---------- classes: each is a character of its own (setOutfit in the game's main script)
@@ -176,14 +184,34 @@ function groundOf(ctx, area) {
   return g;
 }
 const cm = (v) => Math.round(v * 100) / 100, lying = (item, n, { x, y, z }, more) => ({ item, n, x: cm(x), y: cm(y), z: cm(z), ...more });
+/** the things in `g` that lie on a floor somebody built. Spent arrows and stones don't count */
+function inHouses(ctx, area, g) {
+  const safe = new Set(), of = new Map();
+  if (ctx.buildings?.houseFloor) for (const [gid, it] of g) {
+    const floor = !it.shot && ctx.buildings.houseFloor(area, it), n = floor ? of.get(floor.owner) || 0 : PER_HOUSE;
+    if (n < PER_HOUSE) { of.set(floor.owner, n + 1); safe.add(gid); }
+  }
+  return safe;
+}
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
 export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
   const data = lying(item, n, { x, y, z }, more), g = groundOf(ctx, area);
-  // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else
-  const full = (gid) => (g.get(gid).inside ? 2 : g.get(gid).shot ? 0 : 1), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
+  // a Map keeps them oldest first; spent arrows and stones crumble before anything else, full backpacks only when there is nothing else.
+  // Whoever drops things in a full area loses their own first (`who`, L65)
+  const full = (gid) => { const it = g.get(gid); return it.inside ? 3 : it.shot ? 0 : more.who && it.who === more.who ? 1 : 2; };
+  const safe = g.size >= PER_AREA ? inHouses(ctx, area, g) : null, loose = safe ? [...g.keys()].filter((gid) => !safe.has(gid)) : [];
+  const old = loose.length >= PER_AREA ? loose.sort((a, b) => full(a) - full(b)).slice(0, loose.length - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
+}
+/** Pieces of a house are gone (build.mjs, `b` is the area's Build): what lay on them falls to what is under it, or it would hang in the air
+ *  where nobody can pick it up (L83) */
+export function floorGone(ctx, area, gone, b) {
+  const g = groundOf(ctx, area), falls = [];
+  for (const it of g.values()) { const to = b.layOn(gone, it) && b.thingLands(it); if (to) falls.push({ ...it, x: cm(to.x), y: cm(to.y), z: cm(to.z) }); }
+  if (falls.length) ctx.db.transaction(() => { for (const { gid, ...data } of falls) ctx.db.worldObjects.update(gid, data); });
+  for (const it of falls) g.set(it.gid, it);   // a new object, so everyone hears about it again
 }
 /** Written down as lying there, but nobody sees it until the server starts again: for something the server only knows in its head,
  *  which a crash would lose. Returns the row's id; take the row away when the thing is somewhere else. */
@@ -329,7 +357,12 @@ function takePack(ctx, session, inv, it) {
 /** backpacks that have lain there too long crumble */
 function crumble(ctx) {
   const now = Date.now();
-  for (const g of grounds.get(ctx)?.values() || []) for (const it of g.values()) if (it.until < now) { ctx.db.worldObjects.remove(it.gid); g.delete(it.gid); }
+  for (const [area, g] of grounds.get(ctx) || []) {
+    const old = [...g.values()].filter((it) => it.until < now);
+    if (!old.length) continue;
+    const safe = inHouses(ctx, area, g);
+    for (const it of old) if (!safe.has(it.gid)) { ctx.db.worldObjects.remove(it.gid); g.delete(it.gid); }
+  }
 }
 
 function act(session, msg, ctx) {
@@ -345,7 +378,7 @@ function act(session, msg, ctx) {
   if (what === 'drop:bag') {
     const at = inFront(ctx, session);
     if (!at) throw new Refuse('There is no room in front of you to drop this. Turn to a free spot.');
-    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at))();
+    change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at, { who: session.character.id }))();
     return;
   }
   if (what === 'drop:slot' && rest === 'pack') { dropPack(ctx, session, inv, id); return; }

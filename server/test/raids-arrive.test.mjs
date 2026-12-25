@@ -106,3 +106,109 @@ test('raiders: when they can’t see you they still come to the house', () => {
   const M = map(), R = raid(M, 'zombie', [[30, 5]]);
   assert.ok(run(M, you({ alive: false }), 40, () => Math.hypot(R.live.list[0].x, R.live.list[0].z) < 6));
 });
+
+test('raiders: when you die they stay by the house until you come back to it or hit one of them (L72)', () => {
+  const beach = { x: 36, z: 4 }, far = (R) => Math.max(...R.live.list.map((r) => Math.hypot(r.x, r.z)));
+  for (const [how, spots] of [['at the house', ring(5, 5)], ['still coming', ring(5, 30)]]) {
+    const M = map(), p = you(), R = raid(M, 'zombie', spots); let dead = false;
+    Object.assign(R.ctx, { player: () => p, dead: () => dead });
+    run(M, p, 3, () => false);
+    // the death screen: you lie where you fell, then wake up at the beach
+    R.fell(); dead = true; p.alive = false; run(M, p, 4.5, () => false);
+    dead = false; p.alive = true; Object.assign(p, beach); p.hits = 0;
+    const stands = M.build.pieces.length;
+    run(M, p, 30, () => false);
+    assert.equal(run(M, p, 120, () => p.hits || far(R) > 14), null, `${how}: nobody came after you`);
+    assert.ok(M.build.pieces.length >= stands - 1, `${how}: and they don't pull the house down meanwhile`);
+    // an old fire burning one of them is not you coming back; your arrow is
+    M.C.onHitBy = (r, o, x, z) => R.struck(x, z);
+    const z = R.live.list[0]; M.C.hit(z, 1, z.x, z.z, {});
+    assert.equal(run(M, p, 15, () => p.hits), null, `${how}: a burn`);
+    if (how === 'at the house') M.C.hit(z, 1, p.x, p.z, {}); else Object.assign(p, { x: 9, z: 9 });
+    assert.ok(run(M, p, 60, () => p.hits), `${how}: they come for you again`);
+  }
+});
+
+test('raiders: who wakes up in the bed of that house is back at once, and who has their house at the beach comes back by walking up to it (L72)', () => {
+  const M = map(), p = you(), R = raid(M, 'zombie', [[6, 6]]);
+  R.ctx.player = () => p;
+  R.fell(); assert.equal(R._away(), false, 'in the bed');
+  Object.assign(p, { x: 10, z: 0 }); R.fell(); assert.equal(R._away(), true, 'woke up 8 m from it');
+  p.x = 8; assert.equal(R._away(), true); p.x = 5; assert.equal(R._away(), false);
+  p.x = 30; assert.equal(R._away(), false, 'only a new death counts');
+});
+
+test('creatures: neither bite nor cast through a closed wall, only past a fence or through the open door', () => {
+  const play = (M, kind, spot, p, secs = 60) => {
+    const got = { bites: 0, spells: 0 };
+    p.onHit = () => { got.bites++; }; p.onSpellHit = () => { got.spells++; };
+    const r = M.C.spawnData(kind, ...spot); r.provoked = r.aggro = true;
+    run(M, p, secs, () => false);
+    return got;
+  };
+  for (const kind of ['Zombie', 'Dragon', 'Goblin', 'Skeleton']) for (const z of [0, 1.1]) assert.deepEqual(play(map({ tier: 'stone' }), kind, [0, 3], you({ z })), { bites: 0, spells: 0 }, `${kind}, you at ${z}`);
+  const open = map({ tier: 'stone' }); open.w.boxes.splice(open.w.boxes.indexOf(open.build.pieces[0].box), 1);
+  const a = play(open, 'Zombie', [0, 4], you());
+  assert.ok(a.bites && a.spells, 'through the open door');
+  const fence = map({ tier: 'stone' }); fence.build.pieces[0].box.max[1] = 1;
+  assert.ok(play(fence, 'Zombie', [0, 4], you()).spells, 'a spell goes over a fence');
+});
+
+test('creatures: a blow or a crowd doesn’t push one through a closed door', () => {
+  const inside = (r) => Math.abs(r.x) < HALF && Math.abs(r.z) < HALF;
+  for (let k = 0; k < 40; k++) {
+    const M = map({ tier: 'stone' }), z = HALF + 0.12 + (k % 7) * 0.05, x = (k % 10 - 5) * 0.2;
+    const r = M.C.spawnData('Zombie', x, z), q = M.C.spawnData('Zombie', x, z + 0.02);
+    if (k % 2) M.C.hit(r, 30, x, z + 1, { special: true });
+    run(M, nobody(), 1.5, () => { assert.ok(!inside(r) && !inside(q), `number ${k}`); return false; });
+  }
+});
+
+test('raids: the report says who won, and that they gave up when their time is up', () => {
+  const over = (L) => {
+    const M = map(), R = raid(M, 'zombie', []), said = [];
+    Object.assign(R, { s: { reports: [], done: [] }, save() {}, spawnWave() { this.live.wave++; } });
+    Object.assign(R.ctx, { area: () => 'island', report: (rep) => said.push(rep.outcome) });
+    Object.assign(R.live, { killed: 0, nextWave: 0, ...L(M) });
+    for (let t = 0; t < 40 && R.live; t++) { R.updateLive(1); for (const r of R.live?.list || []) if (r.carrying) r.dead = r.escaped = true; }
+    return said;
+  };
+  const zombie = (M, o) => Object.assign(M.C.spawnData('Zombie', 20, 0), o);
+  assert.deepEqual(over((M) => ({ list: [zombie(M, { dead: true })] })), ['won'], 'the last one fell');
+  assert.deepEqual(over((M) => ({ list: [zombie(M)], t: 420 })), ['timeout'], 'time is up');
+  assert.deepEqual(over((M) => ({ list: [zombie(M)], t: 420, waves: 3 })), ['timeout'], 'and no more of them come');
+});
+
+test('raids: the warning says what they want', () => {
+  const { raidAim } = modules['app/game/raids.js'];
+  assert.equal(raidAim('goblin'), 'They\'re after your chest.');
+  assert.equal(raidAim('zombie', 'Anna'), 'They\'re after Anna.');
+  for (const type of Object.keys(RAID_TYPES)) assert.match(raidAim(type), /^They .*your?\b.*\.$|^They're .*you.*\.$/);
+});
+
+test('creatures: none slips through the crack between a door and its frame', () => {
+  const inside = (r) => Math.abs(r.x) < HALF && Math.abs(r.z) < HALF - 0.05;
+  const M = map({ tier: 'stone' }), door = M.build.pieces[0].box, frame = (x0, x1) => M.w.boxes.push({ min: [x0, 0, HALF - 0.125], max: [x1, 3, HALF + 0.125] });
+  Object.assign(door, { min: [-0.54, 0, HALF - 0.05], max: [0.54, 3, HALF + 0.05] }); frame(-HALF, -0.55); frame(0.55, HALF);
+  const p = you({ x: -0.5 });
+  for (let k = 0; k < 60; k++) {   // aimed at the crack from a bit of everywhere
+    const r = M.C.spawnData('Zombie', -0.545 + (k % 11 - 5) * 0.004, HALF + 0.14 + (k % 5) * 0.1, Math.PI); r.aggro = r.provoked = true;
+    run(M, p, 4, () => { assert.ok(!inside(r), `number ${k}`); return false; }, 0.02 + (k % 4) * 0.02);
+    M.C.list.length = 0;
+  }
+});
+
+test('raiders: one never starts beside the chest, also when the house is far from it (L95)', async () => {
+  // it goes home to where it came from: one that came ashore 2 m from the chest was away with your things the moment it had them
+  const { createWorld } = await import('../src/world/index.mjs');
+  const W = await createWorld({ game: modules, keys: [], startArea: 'island' }), w = W.get('island').world, { coop } = w.plan;
+  const chest = W.standSpot('island', coop.x + 3.6, coop.z + 7.8);
+  for (const [x, z] of [[0, 0], [40, 0], [60, 0], [-60, 0], [0, 60], [0, 80]]) for (let turn = 0; turn < 24; turn++) {
+    const R = Object.create(Raids.prototype), spots = [];
+    R.ctx = { area: () => 'island', world: () => w, toast() {}, stash: () => chest, build: { pieces: [] }, creatures: { list: [], spawn: async (_, sx, sz) => { spots.push([sx, sz]); return {}; } } };
+    R.live = { type: 'goblin', T: RAID_TYPES.goblin, wave: 0, waves: 1, per: 6, list: [], centre: { x: chest.x + x / 2, z: chest.z + z / 2 }, ang: turn / 24 * 2 * Math.PI };
+    await R.spawnWave();
+    assert.equal(spots.length, 6);
+    for (const [sx, sz] of spots) assert.ok(Math.hypot(sx - chest.x, sz - chest.z) >= 14, `the house ${x}, ${z} from the chest: a raider starts ${Math.hypot(sx - chest.x, sz - chest.z).toFixed(1)} m from it`);
+  }
+});

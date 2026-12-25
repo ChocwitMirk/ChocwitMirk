@@ -3,6 +3,206 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.192 (2026-12-25)
+
+- With game v0.7.501: new players start on the Home Island again, not on an empty sea. The server's own code is as in 0.0.191.
+- `npm run first-visit` checks that with a real server and the real page.
+
+## 0.0.191 (2026-12-25)
+
+- Limits on what one address may ask before and after signing in, and a new join password ends every login. With a join password set, everybody signs in once more after this update. (L109, PR 922)
+- Friends through a tunnel or proxy: own addresses, lines that stay open, pages not sent twice, a warning when `behind_proxy` is missing. `tools/tunnel.mjs` is a small tunnel for testing. (L106, PR 928)
+- Zipped files say how big they are unzipped, so that the page can show how far it is. (L107, PR 925)
+- Creatures stop 0.5 m from you instead of 0.35 m, still within their reach. (F96, PR 938)
+
+## 0.0.190 (2026-12-24)
+
+- Lava streams don't burn people in a cave below them. (F90, PR 907)
+- Under a low cave roof shots and spells aren't refused any more. (F91, PR 908)
+- "The server is shutting down. Your character is safe." (L102, PR 911)
+
+## 0.0.189 (2026-12-24)
+
+- Raiders never start close to your chest. (L95, PR 882)
+- The notes at level 8, 9 and 10 open online, once for each character: the page answers `noticed`, and characters keep `notices`. (L97, PR 883)
+- Less work with creatures far from everybody. (L96, PR 884)
+- Others see your helmet of the deep, and the dive spots at Lootalulu and Kyra can be reached. (F81, PR 894)
+
+## 0.0.188 (2026-12-24)
+
+- If the server can't save, nothing you hand over or store is lost or doubled. A new message `unspent`. (L91, PR 867)
+- Spells and runes at somebody running round a corner aren't refused on a slow line, and `rune` takes an optional `y`. (L86, PR 865)
+- A phone that slept gets back in, and is told if its character was killed. (L92, PR 870)
+- Pets cost less. (L90, PR 874)
+
+## 0.0.187 (2026-12-24)
+
+- Experience is shared only by party members within 30 metres and of close levels: the lower one at least two thirds of the higher. (Q58)
+
+## 0.0.186 (2026-12-24)
+
+- When a floor or table goes, what lay on it falls to where you can pick it up. (L83, PR 822)
+- Others see your net, hoe or axe in your hand. (L85, PR 823)
+
+## 0.0.185 (2026-12-24)
+
+- Walls stop wands, rods, attack spells and runes. (Q54)
+- Raid fires go out when the owner leaves.
+
+## 0.0.184 (2026-12-24)
+
+- Things on a floor somebody built don't crumble, the oldest 100 for each owner, and don't count toward the area's 200. (H8, PR 812)
+- Bows and crossbows don't shoot below their level. (H8, PR 812)
+- A shot also counts from where you let it fly and at where the target was on your screen, at most 1 second back, for creatures and players. (L78, PR 799)
+- Shots allow 10 cm over a creature's head, like the page, and a missed arrow doesn't wake it. (L79, PR 800)
+- No fish from water that is too shallow for them. `pluck` takes `at`, the spot of what the game showed. (M11, PR 802)
+- `tools/lost-line.mjs` waits for older messages first, so its test is steady on a busy computer. (L76, PR 807)
+
+## 0.0.183 (2026-12-24)
+
+- Creatures' thinking takes about a third less time, with exactly the same result. (L74, PR 787)
+- Raiders no longer hunt the owner of the house from their death until they come back to it or hit one. (L72, PR 789)
+- Shots more than 6 m up or down count when they are near enough and in sight. (L73, PR 786)
+- What spells and runes left on you goes on for up to 2 minutes after a lost connection. `tools/lost-line.mjs` tries 34 kinds of change. (L76, PR 788)
+
+## 0.0.182 (2026-12-24)
+
+- No change to the server itself; it hands out game v0.7.485. (L70, PR 780; L71, PR 779)
+- `tools/bots/evening.mjs` plays an evening with eight scripted players and measures the server and a watching page.
+
+## 0.0.181 (2026-12-24)
+
+- A page of another version than the one this server hands out is told to reload. A page from another address still gets in and reads both versions in the chat. (L67, PR 776)
+- A test starts a world saved by server 0.0.143 and checks that everything is still there.
+- The Oracle says where the creatures of a hunt live. (L69, PR 773) Fickle sells fishing rods and buys fish.
+
+## 0.0.180 (2026-12-24)
+
+- A normal server stop leaves nobody lying outside, as after a crash. Whoever signs off outside themselves still leaves a body. (Q42, PR 771)
+- The arbalest, chain bolter, devileye, ironworker and thorn spitter shoot bolts.
+
+## 0.0.179 (2026-12-24)
+
+- The game page on a phone (L66), and more tests. The server itself hasn't changed.
+
+## 0.0.178 (2026-12-24)
+
+- Creatures that crowd each other can't push one through a thin door. Grizzly Adams answers "where". (PR 764)
+
+## 0.0.177 (2026-12-24)
+
+- The game page with new looks for bows, thrown weapons, wands, rods, spellbooks and shields (F52). The server itself hasn't changed.
+
+## 0.0.176 (2026-12-24)
+
+- Captain Seahorse's supplies answer takes a yes, and Harbourmaster Tobias knows the ship to Kyra. (F53, PR 761)
+
+## 0.0.175 (2026-12-24)
+
+- Creatures don't bite or cast through walls and closed doors, and closed doors keep them out. Friends' raid warnings say what the raiders want. (F46, PR 757)
+
+## 0.0.174 (2026-12-24)
+
+- The game page on a phone (L59, second half), and more tests. The server itself hasn't changed.
+
+## 0.0.173 (2026-12-24)
+
+- From the second death in one raid, whoever defends the house wakes up at the area's spawn, not in their bed (F46).
+- Pets: the order `recall`, and `foe` on the `pet` line (L63).
+- New tool: `tools/unknown-names.mjs`.
+
+## 0.0.172 (2026-12-24)
+
+- Walls and pillars over a stairwell stand as high as the rest of the floor.
+- The game page: a model for every sword, knife, axe and club (F52), windows that fit a phone (L59).
+
+## 0.0.171 (2026-12-24)
+
+- Pets and mounts (L63): on and off a mount at once, a dead pet's body, an empty shard takes the nearest pet that fits. New message `soul`.
+- Maps: walls and towers that reach the ground on Lootalulu and Settler's Isle (M4, M6).
+
+## 0.0.170 (2026-12-24)
+
+- The game page: the world goes on behind the Quest Log and the menu, and a connection lost while a map loads is made again (F39). The server itself hasn't changed.
+
+## 0.0.169 (2026-12-24)
+
+- More checks on what a page sends (L65). New test: `test/changed-page.test.mjs`.
+- A ship's crew never starts in the sea beside it.
+
+## 0.0.168 (2026-12-24)
+
+- The game page lets go of what it no longer shows (L56). New tool: `tools/page-hour.mjs`.
+
+## 0.0.167 (2026-12-24)
+
+- The map of Kyra: 27 walls reach the ground (M3).
+
+## 0.0.166 (2026-12-24)
+
+- Decorations come down with their floor, and on start whatever hangs in the air does (M1). Beds are placed where the page aims, and `inTheWay` in the game's build.js refuses one in the furniture.
+
+## 0.0.165 (2026-12-24)
+
+- `ctx.db.flush()` sends what was saved to the disk every second. `ctx.stopping` keeps a raid's stolen things for the next start. Where you dived is kept in `data.dived` (L62).
+
+## 0.0.164 (2026-12-24)
+
+- `decor` rows say whether a decoration burns and is charred (L60). Texts name the shops that sell arrows (H4).
+
+## 0.0.163 (2026-12-24)
+
+- The safe seconds after dying survive a new connection for two minutes (`rising` in `players.mjs`, M2).
+
+## 0.0.162 (2026-12-24)
+
+- Raids: friends who come late get `start` too, and co-owners who signed off get the report in their saved character. `saved[].owner` in the report: the owner took it back (L57).
+
+## 0.0.161 (2026-12-24)
+
+- What somebody loses over deep water lies on the nearest shore that leads somewhere: `shore()` in the game's `lava-edge.js`, `lost.washed` in `died` (L55). Furniture finds the floor with the game's `Build.over()`, so also in the corners. New places for three rowboats.
+
+## 0.0.160 (2026-12-24)
+
+- Creatures can live on a ship's deck (`deck` in a spawn, `floorSpot()` in the game's `map-spawns.js`): Kyra's pirates (L50). The `party` list says 0 health while a member lies dead, and the chat who died and who leads (L52).
+
+## 0.0.159 (2026-12-24)
+
+- Friends in one house hear of its raids: `whose`, `off` and `saved` in the `raid` message. Beds come down with their floor (`adrift()` in the game's `build.js`). (L51)
+
+## 0.0.158 (2026-12-24)
+
+- Whoever dies can't be hurt until their screen has cleared and 3 seconds after (`safe()` in `players.mjs`), and what they lose comes to rest where it can be reached (`restsAt()` in `hazards.mjs`). (L48)
+
+## 0.0.157 (2026-12-24)
+
+- The captain buys fish, Farmer John and his catalog buy crops (`sellList` in the game's `app/data/npcs.js`).
+
+## 0.0.156 (2026-12-24)
+
+- Summon Food says "2 hams", not "ham and ham" (`countNames`). The game page v0.7.459: big houses (L46), settings and keys (L47).
+
+## 0.0.155 (2026-12-24)
+
+- Others see how you move and what you do: three new effects, `eat`, `drink` and `tool` (L45). Living creatures no longer vanish from a crowded screen (F29).
+
+## 0.0.154 (2026-12-24)
+
+- The game page v0.7.457: playing with a controller (L41), the crafting bench and the Decor bar (L44). The server itself is as before.
+
+## 0.0.153 (2026-12-24)
+
+- Models and maps go zipped, and an update doesn't make browsers load them again. Up to about 100 MB more memory. (L39)
+- Captain Seahorse can be spoken to from 7 m, and he and Fickle sell torches for 2 gold. (L43)
+
+## 0.0.152 (2026-12-24)
+
+- Creatures with 500 health or more drop an Orb of Enchantment, 1 in 100. Cliffs and panning give no gold nuggets or gems any more. Four empty caves on Lootalulu are filled, and cave creatures appear at least 12 m from the stairs where there's room. (CM)
+
+## 0.0.151 (2026-12-24)
+
+- Seven ammo spells for Rangers with Tibia's levels, mana and amounts, and Summon Food for Druids and Rangers. The server picks the food and says what it is. (CM)
+
 ## 0.0.150 (2026-12-24)
 
 - Every refusal says what to do about it, and clicks dropped for coming too fast get an answer. (L40, [666](https://github.com/ChocwitMirk/ChocwitMirk/pull/666))

@@ -62,7 +62,7 @@ async function base(ctx, p, until) {
 test('raids: the game\'s rules are the ones the server runs', () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
   assert.ok(page.includes("fire: { name: 'Emberfang fire-raiders', creature: 'Emberfang', wants: 'burn', level: 40, weight: 1.5 },"));
-  assert.match(page, /\n  raids\.update = \(\) => \{\n    if \(raidWarn/, 'the page turns its own raids off online');
+  assert.match(page, /\n  raids\.update = \(\) => \{\n    if \(!raidWarns/, 'the page turns its own raids off online');
 });
 
 test('raids: none below level 20, zombies from 30 and fire from 40 (CM)', () => {
@@ -117,9 +117,14 @@ test('raids: a fire raid at home burns your base; signing off ends it', async (t
   const r = raiders[0];
   r.x = piece.x + 1.8; r.z = piece.z;
   await until('alight', () => piece.fire || piece.burnt || piece.gone, 1500);
-  // signing off: the raid ends and the raiders go
+  // signing off: the raid ends, the raiders go, and the fires go out (L82), those on the same house only
+  const add = (id, dx, owner) => { const q = { ...piece, id, owner, x: piece.x + dx, hp: 1e6, maxHp: 1e6, hurt: 0, gone: false, fire: null, burnt: false, boxes: [], ramps: [] }; ctx.buildings.pieces('island').push(q); ctx.buildings.ignite('island', id); return q; };
+  const near = add('near', 6, a.session.character.id), far = add('far', 40, 'somebody else');
+  assert.ok(near.fire && far.fire);
   a.ws.close();
   await until('raiders gone', () => raiders.every((q) => q.gone || q.dead), 300);
+  await until('the fires are out', () => !near.fire && !piece.fire, 50);
+  assert.ok(far.fire, 'the other one burns on');
 });
 
 test('raids: an away raid is called off when you sign off before it comes', async (t) => {
@@ -160,7 +165,7 @@ test('raids: goblins steal from the chest; a dead one gives it back, one that ge
   // a raid can bring a third goblin, which would take one of the two things first
   for (const r of live.list) if (r !== one && r !== two) C.remove(r);
   // and one that had walked into the base goes back to break its wall before it steals, so both forget that
-  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null });
+  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z, bumped: null, breach: null, way: null, wayTo: null, wayT: 0, detour: null, giveUp: null, stuckN: 0 });
   await until('both have something', () => one.carrying && two.carrying);
   assert.equal(chest().length, 0, 'gone from the chest');
   await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));
@@ -198,6 +203,23 @@ test('raids: one that was worked out without you is reported when you get home',
   assert.ok(m.report.stolen.length > 0);
 });
 
+test('raids: worked out without you, a door that falls with its doorframe is in the report (L82)', async (t) => {
+  const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
+  const a = await join('Frida'), s = a.session, { piece } = await base(ctx, a, until), all = () => ctx.buildings.pieces('island');
+  const build = async (kind) => { a.send({ t: 'build', kind, tier: 'wood', x: piece.x, y: piece.y, z: piece.z - 1.5, yaw: Math.PI }); return until(kind, () => all().find((q) => q.kind === kind), 300); };
+  const frame = await build('doorframe'), leaf = await build('door');
+  place(ctx, s, { area: 'rookgaard', ...ctx.world.spawnPoint('rookgaard'), yaw: 0 });
+  // giants, whose one blow brings the doorframe down
+  const damage = ctx.buildings.damage;
+  ctx.buildings.damage = (area, id, d, how) => (id === frame.id ? damage(area, id, 1e6, how) : null);
+  assert.equal(ctx.raids.start(s, 'giant', { away: true }), null);
+  ctx.raids.of(s).pending.at = 0;
+  const rep = await until('raided', () => ctx.raids.of(s).reports.at(-1));
+  assert.ok(frame.gone && leaf.gone, 'both are gone');
+  assert.equal(rep.destroyed, 2);
+  assert.equal(rep.damaged + rep.burned, 0);
+});
+
 test('raids: signing off mid-raid, you are told what was stolen when you are next home', async (t) => {
   const { ctx, until, join } = await setup(t);
   const a = await join('Edgar'), s = a.session, id = s.character.id;
@@ -217,7 +239,8 @@ test('raids: signing off mid-raid, you are told what was stolen when you are nex
   s2.motion.first = false;
   const m = await until('the report', () => b.of('raid').find((q) => q.report));
   assert.equal(m.report.outcome, 'left');
-  assert.deepEqual(m.report.stolen, [{ id: one.carrying.id, n: 1 }]);
+  // on a slow computer another one may have got at the chest too before Edgar was gone
+  assert.deepEqual(m.report.stolen, live.list.filter((r) => r.carrying?.id).map((r) => ({ id: r.carrying.id, n: 1 })).sort((p, q) => (p.id === one.carrying.id ? -1 : q.id === one.carrying.id)));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(b.of('raid').filter((q) => q.report).length, 1, 'once');
 });

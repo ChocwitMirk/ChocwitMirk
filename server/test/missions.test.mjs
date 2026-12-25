@@ -21,6 +21,17 @@ test('all kinds of spiders count', () => {
   for (const n of ['Spider', 'Poison Spider', 'Tarantula', 'Giant Spider']) assert.ok(PREY.spider.names.includes(n), n);
 });
 
+test('a beginner survives the places he names for the first mission, or he warns (L72)', async () => {
+  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), hard = /ghoul|dwarf|spider|bonelord|minotaur|scarab|mummy|nomad|lion/i;
+  const by = (area, x, z, r) => mapSpawnList({ areaKey: area, ...W.get(area) }).filter((s) => s.type && Math.hypot(s.pos[0] - x, s.pos[2] - z) < r);
+  const cave = Object.values(W.get('newisland').meta.caveWays).find((w) => w.link === 'ni-desert-cave').a, there = by('newisland', cave[0], cave[1], 40);
+  assert.ok(there.some((s) => s.type === 'Cave Rat' && s.count >= 3 && s.respawn <= 120));
+  assert.deepEqual(there.filter((s) => hard.test(s.type)).map((s) => s.type), []);
+  assert.ok(PREY.rat.where.indexOf('west of the Rolling Hills') < PREY.rat.where.indexOf('Mainland'), 'the safe one first');
+  assert.match(PREY.rat.where, /ghouls, dwarf soldiers and a giant spider/);
+  assert.match(PREY.spider.where, /^Poison spiders.*Tarantulas count too, but they are much stronger/);
+});
+
 test('Registrar Quill, Gully and the map say where things really are (L27)', async () => {
   const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), { NPCS, MAP_PLACES, TRAINERS } = game['app/data/npcs.js'];
   const says = (who, word) => NPCS[who].keywords.find((k) => k.keywords.includes(word)).text;
@@ -37,6 +48,31 @@ test('Registrar Quill, Gully and the map say where things really are (L27)', asy
   for (const [area, town, , , [x, z]] of TRAINERS) assert.ok(MAP_PLACES.some(([a, name, p]) => a === area && town.toLowerCase().includes(name.toLowerCase()) && Math.hypot(p[0] - x, p[1] - z) < 60), `${town} is on the map`);
 });
 
+test('he knows where each creature lives, and it is right', async () => {
+  const W = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' }), { NPCS, MAP_PLACES } = game['app/data/npcs.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
+  const spawns = (area) => mapSpawnList({ areaKey: area, ...W.get(area) }).filter((s) => s.type), M = 'lootalulu', K = 'newisland';
+  const place = (area, name) => { const [x, z] = MAP_PLACES.find(([a, n]) => a === area && n === name)[2]; return { x, z }; };
+  const ways = (area, link) => { const [x, z] = Object.values(W.get(area).meta.caveWays).find((w) => w.link === link).a; return { x, z }; };
+  const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], 'south-west': [-0.71, 0.71] };
+  // [prey, words he uses, area, from, metres, direction, the creatures there or the way in]
+  for (const [prey, words, area, from, metres, dir, link] of [
+    ['rat', '235 metres west of the Rolling Hills', K, 'Rolling Hills', 235, 'west', 'ni-desert-cave'], ['rat', '100 metres south of the dwarven city', M, 'Dwarven city', 100, 'south', 'lootalulu-city-ladder'],
+    ['spider', '100 metres east of Carlin', M, 'Carlin', 100, 'east'], ['spider', '215 metres south of the top', K, 'Rolling Hills', 215, 'south', 'ni-rolling-caves'],
+    ['wolf', '140 metres east', K, 'Rolling Hills', 140, 'east'], ['goblin', '60 metres east', K, 'Rolling Hills', 60, 'east'], ['goblin', '135 metres east', K, 'Rolling Hills', 135, 'east'],
+    ['orc', '290 metres west of its harbour', M, 'Harbour', 290, 'west'], ['troll', '85 metres west', K, 'Rolling Hills', 85, 'west'], ['troll', '145 metres south-west', K, 'Rolling Hills', 145, 'south-west'],
+    ['minotaur', '125 metres west of Darashia', M, 'Darashia', 125, 'west'], ['minotaur', '135 metres south of it', M, 'Darashia', 135, 'south'], ['cyclops', '120 metres south-west of Darashia', M, 'Darashia', 120, 'south-west'],
+    ['demon', '300 metres east of Carlin', M, 'Carlin', 300, 'east'], ['dragon', '200 metres and more south-west of the pyramid bazaar', K, 'Pyramid bazaar', 205, 'south-west'], ['dragonlord', '265 metres south-west', K, 'Pyramid bazaar', 265, 'south-west'],
+  ]) {
+    assert.ok(PREY[prey].where.includes(words), `${prey}: ${words}`);
+    const a = place(area, from), spots = link ? [ways(area, link)] : spawns(area).filter((s) => PREY[prey].names.includes(s.type)).map((s) => ({ x: s.pos[0], z: s.pos[2] }));
+    assert.ok(spots.some((b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [x, z] = toward[dir]; return Math.abs(d - metres) <= 15 && ((b.x - a.x) * x + (b.z - a.z) * z) / d > 0.85; }), `${prey}: ${words}`);
+  }
+  // asking him: any creature, or what is left of the mission; his open question stays open
+  const kitno = new KillingInTheNameOf(); kitno.s = { m: 2, active: true, count: { goblin: 20 } };
+  assert.equal(kitno.talk('where').text, PREY.orc.where); assert.equal(kitno.talk('where', 'demon').text, PREY.demon.where);
+  for (const { kill } of MISSIONS) for (const [prey] of kill) assert.ok(NPCS['Grizzly Adams'].keywords.some((k) => k.prey === prey && k.keywords.includes(PREY[prey].many)), PREY[prey].many);
+});
+
 test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), from = page.indexOf('\nfunction jobRows() {'), code = page.slice(from, page.indexOf('\n}\n', from) + 2);
   const { TRAINERS, TRAIN_ROUND } = game['app/data/npcs.js'], { NET_JOB_RATS } = game['app/data/capture.js'], { KillingInTheNameOf } = game['app/game/kitno.js'];
@@ -47,7 +83,8 @@ test('the Quest Log counts the rat job, Grizzly\'s missions and the trial (L27)'
   assert.deepEqual(rows(), [], 'nothing before you say yes');
   inv.L.quests = { net: { s: 'active', n: 4 } }; assert.match(rows()[0].join(), /^The rat job,.*4\/10/);
   inv.data.leftTutorial = true; assert.deepEqual(rows(), [], 'there is no way back to the captain');
-  kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 6', 'Kill them all: rats 3/10, spiders 0/5.']);
+  kitno.s = { m: 0, active: true, count: { rat: 3 } }; assert.deepEqual(rows()[0], ['Grizzly Adams: mission 1 of 6', `Kill them all: rats 3/10, spiders 0/5. ${PREY.rat.where} ${PREY.spider.where}`]);
+  kitno.s.count = { rat: 10 }; assert.ok(rows()[0][1].endsWith(`spiders 0/5. ${PREY.spider.where}`), 'only what is left');
   kitno.s.count = { rat: 10, spider: 5 }; assert.match(rows()[0][1], /^Done\. Go back to Grizzly/);
   kitno.s = { m: 1, active: false, count: {} }; assert.match(rows()[0].join(), /mission 2 of 6,Ask Grizzly/);
   kitno.s = { m: 6, active: false, count: {} }; assert.deepEqual(rows(), []);

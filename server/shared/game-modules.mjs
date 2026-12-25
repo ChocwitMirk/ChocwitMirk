@@ -64,16 +64,17 @@ export function memoryStorage(seed = {}) {
 /**
  * Run the game's modules with no screen.
  * opts.only: a list of module names to keep (their dependencies must be in the list too); default: all.
+ * opts.save: what the browser's localStorage holds, { key: text }, for modules that read a saved game (default: nothing).
  * opts.quiet: hide the modules' console warnings while loading (default true).
  * Returns { modules: { name: exports }, loaded: [names], failed: [{ name, line, error }] }.
  */
 export function loadGameModules(opts = {}) {
-  const { only = null, quiet = true, page = GAME_PAGE } = opts;
+  const { only = null, quiet = true, page = GAME_PAGE, save = {} } = opts;
   const keep = only ? new Set(only) : null;
   const __M = {};
   const loaded = [], failed = [];
   const g = {
-    localStorage: memoryStorage(), sessionStorage: memoryStorage(),
+    localStorage: memoryStorage(save), sessionStorage: memoryStorage(),
     window: undefined, document: undefined, navigator: { userAgent: 'node' }, THREE, GLTFLoader: ShapeLoader,
   };
   const warn = console.warn, log = console.log;

@@ -21,7 +21,9 @@ export function hazardAt(list, P, ground) {
       const Q = h.path;
       for (let k = 1; k < Q.length; k++) {
         const ax = Q[k - 1][0], az = Q[k - 1][2], vx = Q[k][0] - ax, vz = Q[k][2] - az, t = Math.max(0, Math.min(1, ((P.x - ax) * vx + (P.z - az) * vz) / (vx * vx + vz * vz || 1)));
-        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) < h.w / 2 && P.y < ground(P.x, P.z) + 0.6) return h;
+        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) >= h.w / 2) continue;
+        const g = ground(P.x, P.z);
+        if (P.y < g + 0.6 && P.y > g - 3) return h;   // F90: not in a cave below it
       }
       continue;
     }
@@ -36,6 +38,21 @@ export function hazardAt(list, P, ground) {
     if (Math.hypot(P.x - h.x, P.z - h.z) < h.r && P.y < top && P.y > h.level - 3) return h;
   }
   return null;
+}
+
+/** Where the things of someone who died at `at` come to rest (L48): straight down on the ground or whatever is there, on the
+ *  water if there is any, and from lava or deep water (L55) to the nearest edge or shore (the game's app/game/lava-edge.js).
+ *  `washed`: they came ashore somewhere else. */
+export function restsAt(ctx, area, at) {
+  const { world, meta } = ctx.world.get(area), top = world.surfaceAt(at.x, at.z, at.y + 0.5), P = { x: at.x, y: at.y, z: at.z };
+  if (top.src?.tag === 'trunk') return ctx.world.standSpot(area, at.x, at.z, { maxR: 5 });   // not up in a tree
+  if (top.h > -1e3) P.y = top.h;
+  const sea = world.waterAt?.(P.x, P.z, P.y);
+  if (sea !== undefined && P.y < sea) P.y = Math.max(P.y, Math.min(at.y, sea));   // it floats
+  const { lavaEdge, shore } = ctx.game['app/game/lava-edge.js'], beach = shore(world, area, P), list = meta?.hazards;
+  if (beach) return { ...beach, washed: true };
+  if (!list?.length) return P;
+  return lavaEdge(world, area, P, (p) => hazardAt(list, p, (x, z) => world.terrainHeight(x, z))?.kind === 'lava') ?? P;
 }
 
 /** how much of your speed is left at P: 1 on dry land, less in swamp water or tar */

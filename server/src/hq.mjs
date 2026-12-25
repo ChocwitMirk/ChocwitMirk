@@ -86,7 +86,7 @@ export function hqTalk(ctx, session, name, topic) {
   if (topic.startsWith('hq-sail')) {
     const gully = name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
-    if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
+    if (!ok) return { text: gully && s.step === 4 ? `The island's overrun, and I won't land a weakling there. Come back at level ${HQ.lvl[3]}, and I'll take you over.` : gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'The big ship at the end of the pier sails to Kyra. Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
     if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
     if (ctx.pvp?.marked?.(session)) return { text: 'First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.' };
     sail(ctx, session);
@@ -233,6 +233,7 @@ function act(session, msg, ctx) {
   // the lighthouse cave's chest
   const c = session.area === 'homestead' && s.step >= 5 && !s.cave && spotOf(ctx, 'cave');
   if (!c || !near(P, c, 2.6, 1.8)) return no('There is no chest for you here.');
+  wake(ctx, session);   // its guards are there before anybody asks for it (L65)
   if (raisedFor(ctx, session).cave.some((r) => alive(C, r))) return no('Deal with the creatures in the cave first.');
   change(ctx, [session], () => { s.cave = true; inv.changed(); });
   return say(session, 'The old keeper\'s chest! Rare decorations unlocked: the old lighthouse lens and a ship in a bottle. Place them from the Decor tab (L in build mode).', 'note');

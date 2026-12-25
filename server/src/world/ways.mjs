@@ -65,8 +65,8 @@ export function ways(game, key, area) {
     // Captain Seahorse's boat between the starter island and the Hunting Island
     const { HUNT_PORT: H } = game['app/sim/island.js'], [x, z] = w.planT(CAPTAIN.arrive.x, CAPTAIN.arrive.z);
     const there = { ...H.arrive, y: w.surfaceAt(H.arrive.x, H.arrive.z, 3).h }, helm = { ...H.helm, y: H.boat.top }, back = { x, z, y: w.surfaceAt(x, z, 3).h };
-    for (const c of captains(w, M)) jumps.push({ oneWay: true, boat: 'hunt', a: spot(c.x, c.y, c.z, 7, 3), b: spot(there.x, there.y, there.z, 6, 3) });
-    jumps.push({ oneWay: true, boat: 'home', a: spot(helm.x, helm.y, helm.z, 7, 3), b: spot(back.x, back.y, back.z, 6, 3) });
+    for (const c of captains(w, M)) jumps.push({ oneWay: true, boat: 'hunt', a: spot(c.x, c.y, c.z, 9.5, 3), b: spot(there.x, there.y, there.z, 6, 3) });
+    jumps.push({ oneWay: true, boat: 'home', a: spot(helm.x, helm.y, helm.z, 9.5, 3), b: spot(back.x, back.y, back.z, 6, 3) });
   }
 
   // mine carts: along the rails, sitting a little above them
@@ -119,11 +119,13 @@ export function trips(game, key, area, get) {
   }
   // diving with the helmet of the deep (spotsFor and spotAt in app/game/diving.js)
   if (key !== 'underwater') {
-    const marked = M.diveAreas || [], spots = marked.length ? marked : key === 'island' ? [game['app/game/diving.js'].HOME_DIVE_AREA] : [];
+    const { HOME_DIVE_AREA, diveReach } = game['app/game/diving.js'];
+    const marked = M.diveAreas || [], spots = marked.length ? marked : key === 'island' ? [HOME_DIVE_AREA] : [];
     for (const s of spots) {
+      const r = diveReach(w, s);
       out.push({
         to: 'underwater', helmet: true, arrive: () => null,
-        at: (p) => flat(p, s) < s.r + 2 && p.y > w.waterLevel - 3 && w.terrainHeight(p.x, p.z) <= w.waterLevel + 0.6 && !(w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)),
+        at: (p) => flat(p, s) < r + 2 && p.y > w.waterLevel - 3 && w.terrainHeight(p.x, p.z) <= w.waterLevel + 0.6 && !(w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)),
       });
     }
   }

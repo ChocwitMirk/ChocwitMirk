@@ -1,0 +1,96 @@
+// L59: on a phone. What can be checked without a screen: the texts name what you tap, and all that a key does while building
+// has a button. How it looks was tried in the real page (handoff/L59.md).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+
+const page = readFileSync(GAME_PAGE, 'utf8'), { Build, buildGuide } = loadGameModules().modules['app/game/build.js'];
+
+test('the building guide names buttons by touch, and your keys otherwise', () => {
+  const touch = buildGuide(null), keys = buildGuide((a) => `[${a}]`);
+  assert.doesNotMatch(touch, /<kbd>|undefined|null|controller|on touch/);
+  for (const b of ['🔨', '🖼️ Decor', '⟲', 'Place', 'Remove', 'tap Repair']) assert.ok(touch.includes(b), b);
+  for (const a of ['build', 'buildTier', 'buildRotL', 'buildRotR', 'attack', 'buildDemolish', 'talk']) assert.ok(keys.includes(`[${a}]`), a);
+  assert.match(keys, /press <kbd>R<\/kbd>/);
+});
+
+test('a worn piece can be repaired by touch, and it says so when you aim at nothing', () => {
+  assert.match(page, /<button class="fix">/);
+  assert.match(page, /closest\('\.fix'\)\) \{ this\.repair\(\); return; \}/);
+  const said = [], b = Object.assign(Object.create(Build.prototype), { aimed: () => null, toast: (t) => said.push(t) });
+  b.repair(); b.gDown();
+  assert.deepEqual(said, ['Aim at one of your pieces to repair it', 'Aim at one of your pieces']);
+});
+
+test('a long report keeps its title and OK in view: only what is between them scrolls', () => {
+  const at = page.indexOf('function showReport('), src = page.slice(at, page.indexOf('\nfunction closeReport', at));
+  assert.match(src, /<h3>.*<div class="rep-all"><table>.*<\/table>.*<\/div><button id="rep-ok">/);
+  assert.match(page, /#ll-report \.rep-all \{[^}]*overflow-y: auto/);
+});
+
+// ---------- L66: an evening on a phone
+const el = () => {
+  const on = new Map();
+  return { style: {}, classList: { add() {}, remove() {}, toggle() {} }, setPointerCapture() {}, addEventListener: (t, f) => on.set(t, [...(on.get(t) || []), f]),
+    fire: (t, e = {}) => (on.get(t) || []).forEach((f) => f({ preventDefault() {}, stopPropagation() {}, pointerId: 1, clientX: 0, clientY: 0, ...e })) };
+};
+
+test('a tap on Spell, Heal or Rune casts, and held it opens the wheel without casting', () => {
+  const from = page.indexOf('const WHEEL_HOLD = '), code = page.slice(from, page.indexOf('\nconst isTouchDevice', from)), timers = [];
+  const parts = new Map(), part = (id) => parts.get(id) || parts.set(id, el()).get(id), window = Object.assign(el(), { innerWidth: 390 }), input = { latched: {} }, opened = [];
+  const Touch = vm.runInNewContext(`${code}\nTouchControls`, { window, document: {}, Math, Set, setTimeout: (f) => timers.push(f), clearTimeout: (n) => { timers[n - 1] = null; } });
+  const touch = new Touch({ querySelector: part }, input);
+  touch.onWheel = (b) => opened.push(b); touch.onPet = () => opened.push('pets');
+  for (const b of ['spell', 'heal', 'rune']) {
+    part('#t-' + b).fire('pointerdown'); assert.equal(input.latched[b], undefined, 'not before you let go');
+    part('#t-' + b).fire('pointerup'); assert.equal(input.latched[b], true); assert.equal(timers.at(-1), null);
+    delete input.latched[b];
+    part('#t-' + b).fire('pointerdown'); timers.at(-1)(); part('#t-' + b).fire('pointerup');
+    assert.equal(opened.at(-1), b); assert.equal(input.latched[b], undefined, 'choosing one casts nothing');
+  }
+  part('#t-pet').fire('pointerdown'); assert.equal(opened.at(-1), 'pets');
+  part('#t-block').fire('pointerdown'); assert.equal(touch.hold.has('block'), true);
+  window.fire('pointerup'); assert.equal(touch.hold.size, 0);
+});
+
+test('the game\'s messages wait until you are in the game, the settings\' own don\'t', () => {
+  const from = page.indexOf('  toast(msg, secs = 2) {'), code = page.slice(from, page.indexOf('\n  }\n', from) + 4), menu = { hidden: true }, window = { __homeOpen: true };
+  const H = vm.runInNewContext(`(class { ${code} })`, { window, document: { getElementById: () => menu }, setTimeout() {}, clearTimeout() {} });
+  const say = (m) => { const h = new H(), t = { hidden: true, classList: { add() {}, remove() {} } }; h.el = { toast: t }; h.toast(m); return !t.hidden; };
+  assert.equal(say('No clothes yet!'), false);
+  menu.hidden = false; assert.equal(say('Saved.'), true);
+  menu.hidden = true; window.__homeOpen = false; assert.equal(say('No clothes yet!'), true);
+});
+
+test('two fingers can\'t zoom the page on a phone, where the game couldn\'t zoom back', () => {
+  assert.match(page, /body\.touch \{ touch-action: pan-x pan-y; \}/);
+});
+
+// ---------- L69
+test('the online forms keep above the keyboard, and "Tap to chat" keeps away from the left thumb', () => {
+  const from = page.indexOf('  _fit(root, vv) {'), code = page.slice(from, page.indexOf('\n  }\n', from) + 4), vars = {}, cls = {}, shown = [];
+  const field = { tagName: 'INPUT', scrollIntoView: () => shown.push(1) }, root = { style: { setProperty: (k, v) => { vars[k] = v; } }, classList: { toggle: (k, on) => { cls[k] = on; } } };
+  const form = vm.runInNewContext(`new (class { ${code} })`, { document: { activeElement: field }, Math }); form.box = { contains: (e) => e === field };
+  for (const [width, height, flat, tight] of [[750, 342, true, false], [750, 170, true, true], [390, 664, false, false], [390, 330, false, true]]) {
+    form._fit(root, { width, height, offsetTop: 40 });
+    assert.deepEqual([vars['--see'], vars['--see-top'], cls.flat, cls.tight], [height + 'px', '40px', flat, tight], `${width}x${height}`);
+  }
+  assert.equal(shown.length, 4, 'the field you type in stays in sight');
+  const badge = page.match(/@media \(max-width: 620px\) and \(orientation: portrait\) \{[^]*?body\.touch #netbadge \{([^}]*)\}/)[1];
+  assert.match(badge, /top:/); assert.doesNotMatch(badge, /bottom:/);
+});
+
+test('H10: on a phone the quest box, chat line and party stand below the Training bar', () => {
+  const top = (from, what) => { const at = page.indexOf(from); assert.ok(at >= 0, from); const m = new RegExp(what + ' \\{[^}]*top: calc\\(env\\(safe-area-inset-top, 0px\\) \\+ (\\d+)px\\)').exec(page.slice(at)); assert.ok(m, what); return +m[1]; };
+  // the bars are 20 + 5 + 20 + 5 + 17 high: they start at 58 upright and at 10 sideways
+  const upright = '@media (max-width: 620px) and (orientation: portrait) {\n  body.touch #vitals';
+  for (const w of ['body\\.touch #quest-hud', 'body\\.touch #netchat\\.open', 'body\\.touch #netbadge']) {
+    if (w.includes('netbadge')) { assert.match(page.replace(/\r/g, ''), /body\.touch #netbadge \{ position: fixed;[^}]*top: calc\(env\(safe-area-inset-top, 0px\) \+ 131px\)/); continue; }
+    assert.ok(top(page.includes(upright) ? upright : upright.replace('\n', '\r\n'), w) >= 125, w);
+  }
+  assert.ok(top('@media (max-width: 620px) and (orientation: portrait) { body.touch #party-hud', 'body\\.touch #party-hud') >= 125);
+  assert.ok(top('@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud', 'body\\.touch #party-hud') >= 77);
+  assert.match(page, /touchUi\(\) \? 'Tap a star to see what it does/);
+});

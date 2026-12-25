@@ -15,6 +15,9 @@ import { lull, trail } from './late.mjs';
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
 const JOINS = 10;                         // a player hears of so many others at a time: 50 arriving at once are all there in a third of a second (L15)
+export const DEATH_MS = 4500;            // how long the page says "You died" online before you get up (net.ctx.died in the game's main script)
+export const CLEARS_MS = 1600;           // how long its black screen takes to clear then (deathScreen)
+export const SAFE_MS = 3000;             // and how long after that nothing can hurt you yet (SAFE_SECS)
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
 const JUMP = 1.7, HANG = 1.2;            // the highest a jump takes your feet, with every perk, and the seconds you may stay up
 const FLOAT = 3.6, FLOAT_HANG = 5;       // the same under the sea
@@ -52,7 +55,16 @@ function crawl(ctx, session) {
 
 // ---------- could they have got there
 
-const startMoving = (session, now) => { session.motion = { at: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
+/** nothing can hurt them: they have just died, and their screen hasn't cleared yet or did a moment ago (combat.mjs die) */
+export const safe = (session) => Date.now() < (session.safeUntil || 0);
+
+const startMoving = (session, now) => { session.motion = { at: now, since: now, budget: 5, groundY: session.pos.y, air: 0, first: true, fixAt: -Infinity, badSince: null, refused: 0 }; };
+
+const ARRIVE_MS = 120000;                // a page that hasn't moved so long after arriving isn't loading its map any more (L65)
+/** What only somebody who is there can ask for: whoever does one of these has arrived (L65) */
+const THERE = new Set(['shoot', 'chop', 'cast', 'rune', 'hq', 'chest', 'bridge', 'airdrop', 'pluck', 'decor', 'craft', 'train', 'fish', 'pickup', 'build', 'piece', 'gather', 'douse', 'farm', 'loot', 'npc']);
+/** main.mjs puts this round every message's function */
+export const present = (t, fn) => (!THERE.has(t) ? fn : (session, msg, ctx) => { if (session.motion) session.motion.first = false; return fn(session, msg, ctx); });
 
 /** climbing out of the water onto a steep bank (CLIMB_OUT in app/sim/controller.js): is there land that high close by? */
 function bankAbove(w, x, y, z) {
@@ -165,7 +177,7 @@ export function place(ctx, session, pos) {
   startMoving(session, now);
   session.motion.fixAt = now;
   if (!away) return send(ctx, session, session.seq);
-  if (session.area !== 'underwater') session.divedAt = null;
+  if (session.area !== 'underwater' && session.character.data?.dived) delete session.character.data.dived;
   // the others in the old area hear `leave` on the next tick, as when someone walks away
   session.sees = new Set(nearby(ctx, session, SEE));
   session.send({ t: 'area', area: session.area, pos: session.pos, players: [...session.sees].map((s) => ctx.characters.playerLook(s)) });
@@ -189,9 +201,9 @@ function travel(session, msg, ctx) {
   if (!ctx.world.has(to)) return stay("This server doesn't have that area yet.");
   if (to === session.area) return stay('You are already there.');
   if (session.area === 'underwater') {                     // back up to where they dived, at any moment: the helmet may have come off
-    const back = session.divedAt || { area: 'island', ...ctx.world.spawnPoint('island') };
-    if (to !== back.area) return stay("You can't get there from here.");
-    return place(ctx, session, back);
+    // the server knows where that was, also after it stopped or the page was loaded again; their game then only guesses (L62)
+    const known = c.data.dived, home = c.data.inv?.leftTutorial && ctx.world.has('lootalulu') ? 'lootalulu' : 'island';
+    return place(ctx, session, known && ctx.world.has(known.area) ? known : { area: home, ...ctx.world.spawnPoint(home) });
   }
   if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle! Come back when your eyes stop glowing.');
   const trip = ctx.world.trip(session.area, to, session.pos);
@@ -199,7 +211,7 @@ function travel(session, msg, ctx) {
   if (trip.level && !mayLeave(ctx.game, c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
-    session.divedAt = { area: session.area, ...session.pos };
+    c.data.dived = { area: session.area, ...session.pos };
   }
   place(ctx, session, { area: to, ...trip.arrive });
   ctx.emit('player:sailed', session);
@@ -220,12 +232,20 @@ export function arrival(ctx, c) {
 
 const entering = new WeakMap();   // ctx -> how many are logging in right now
 const gone = new WeakSet();       // sessions whose connection has closed
+const BACK_MS = 120000;           // whoever reloads or loses the connection while getting up keeps what is left of it this long
+const rising = new WeakMap();     // ctx -> Map: character id -> { wakes, until, left }, for whoever left while nothing could hurt them
+
+const OLD_PAGE = 'The game was updated, and this page still has the old version. Reload the page to go on. Your character is safe.';
 
 async function enter(session, msg, ctx) {
   if (session.entering) return;
   session.entering = true;
   const refuse = (code, message) => { session.send({ t: 'refuse', code, message }); session.close(4000, code); };
-  if (msg.protocol !== (ctx.protocolVersion ?? 1)) return refuse('old_version', 'This server and your game are different versions. Reload the page and try again.');
+  if (msg.protocol !== (ctx.protocolVersion ?? 1)) return refuse('old_version', OLD_PAGE);
+  // A page that stayed open while the server was updated still runs the old game, and page and server only fit together in one version.
+  // Only for a page from this server: there a reload surely brings the right one.
+  const newest = session.page ? await ctx.pageVersion?.() : null, other = newest && msg.gameVersion !== newest;
+  if (other && session.page === 'here') return refuse('old_version', OLD_PAGE);
   if (!ctx.characters) return refuse('server_error', "This server can't load characters yet.");
   const count = (d) => entering.set(ctx, (entering.get(ctx) || 0) + d);
   const max = ctx.config.server.max_players;
@@ -237,6 +257,7 @@ async function enter(session, msg, ctx) {
     r = { ok: false, code: 'server_error', message: 'Your character could not be loaded. Try again in a moment.' };
   } finally { count(-1); }
   if (gone.has(session)) return;
+  if (r.ok || r.code === 'in_use') session.known = true;   // someone with an account here, such as after a lost line, and no stranger (ws.mjs)
   if (!r.ok) return refuse(r.code, r.message);
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing. Log out there first. If your connection was cut, wait a minute and try again.');
@@ -250,12 +271,17 @@ async function enter(session, msg, ctx) {
   session.seq = 0;
   session.sees = new Set();
   startMoving(session, Date.now());
+  // back from a reload just after dying: not up yet, then the seconds count from their first move; else only what was left
+  const up = rising.get(ctx)?.get(r.character.id);
+  rising.get(ctx)?.delete(r.character.id);
+  if (up && Date.now() - up.left < BACK_MS) { session.wakes = up.wakes; session.safeUntil = up.until; }
   ctx.players.set(r.character.id, session);
   for (const s of nearby(ctx, session, SEE)) session.sees.add(s);
   session.send({
     t: 'welcome', you: r.character.id, character: r.character, area, pos: session.pos, time: Math.floor(Date.now() / 1000),
     players: [...session.sees].map((s) => ctx.characters.playerLook(s)), ...(ctx.config?.world?.pvp === false && { pvpOff: true }),
   });
+  if (other) session.send({ t: 'sys', kind: 'warn', text: `This server has game version ${newest} and your page has ${msg.gameVersion}, so some things may not work. Reload the page if it has been open for long.` });
   ctx.log.info(`${r.character.name} entered (${ctx.players.size} online)`);
   ctx.emit('player:enter', session);
 }
@@ -265,6 +291,7 @@ function leave(ctx, session) {
   gone.add(session);
   const c = session.character;
   if (!c || ctx.players.get(c.id) !== session) return undefined;
+  if (safe(session) || session.wakes) { if (!rising.has(ctx)) rising.set(ctx, new Map()); rising.get(ctx).set(c.id, { wakes: !!session.wakes, until: session.safeUntil, left: Date.now() }); }
   const saved = ctx.emit('player:leave', session);
   ctx.players.delete(c.id);
   // signed off somewhere safe, not in a bed: those nearby see them vanish in a puff of smoke (sleepers.mjs, CM's rule)
@@ -284,6 +311,7 @@ function move(session, msg, ctx) {
     return;
   }
   const why = checkMove(ctx, session, msg, now);
+  if (!why && session.wakes) { session.wakes = false; session.safeUntil = Math.max(session.safeUntil, now + CLEARS_MS + SAFE_MS); }   // up again: from here on the page's own time counts
   if (!why) { session.anim = msg.anim; session.movedAt = msg.at; return; }
   m.badSince ??= now;
   if (now - m.badSince > STUCK_MS) {
@@ -329,6 +357,7 @@ export function tick(ctx) {
   sendIn = Math.max(0, sendIn + 1 / SEND_HZ);
   for (const session of ctx.players.values()) {
     if (session.nextLook) changeLook(session, { look: session.nextLook }, ctx);
+    if (session.motion.first && Date.now() - session.motion.since > ARRIVE_MS) session.motion.first = false;
     trail(session, ctx.tick.now / 1000, session.pos);
     session.row = row(session);            // made once, for everyone who sees them
   }

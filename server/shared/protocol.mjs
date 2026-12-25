@@ -133,7 +133,7 @@ const pinKind = oneOf('enemy', 'loot', 'place', 'player', 'danger');   // what a
 const plotId = str(3, 12, /^-?\d{1,4}_-?\d{1,4}$/);   // a farm plot: the metre it's on, 'x_z'
 
 const petId = str(1, 40, /^[a-z0-9]+$/i);
-export const PET_ORDERS = Object.freeze(['follow', 'stay', 'wander', 'return', 'goto', 'attack', 'combat', 'dist', 'wanderSize', 'group', 'ignore', 'name']);
+export const PET_ORDERS = Object.freeze(['follow', 'stay', 'wander', 'return', 'goto', 'attack', 'combat', 'dist', 'wanderSize', 'group', 'ignore', 'name', 'recall']);
 
 const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw, eyes: opt(oneOf('white', 'red')) };
 const playerLook = shape(LOOK_FIELDS);
@@ -141,7 +141,7 @@ const pos = shape({ x: coord, y: height, z: coord, yaw });
 
 // ---------- client to server
 
-const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast', 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke', 'sound'];
+const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast', 'shot', 'brutalStrike', 'physicalStrike', 'spiritHit', 'whirlwind', 'divineBlast', 'castFlash', 'strikeHit', 'swing', 'draw', 'smoke', 'sound', 'eat', 'drink', 'tool'];
 
 const CLIENT = {
   enter: { token: str(1, 200, /^[A-Za-z0-9_-]+$/), characterId: id, protocol: int(0, 1000), gameVersion: str(1, 32, /^[\x20-\x7e]+$/) },
@@ -158,11 +158,12 @@ const CLIENT = {
   point: {},
   card: { d: str(1, 20, /^[a-z]+$/) },
   falcon: {},
+  noticed: { id: str(1, 20, /^(classes|pvpSoon|pvpOn|raidsOn)\d{1,3}$/) },
   hq: { act: oneOf('chart', 'light', 'cave') },
   chest: {},
   bridge: { i: int(0, 1000) },
   airdrop: {},
-  pluck: { yaw: angle },
+  pluck: { yaw: angle, at: opt(row(coord, coord)) },   // M11: at, the spot of the plant or stone the game showed
   dis: { d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })) },
   decor: { d: code, x: exact, y: exact, z: exact, yaw: angle, it: opt(id) },
   craft: { id: opt(id), slot: opt(oneOf('weapon', 'shield', 'head', 'body', 'legs', 'feet')) },
@@ -170,7 +171,7 @@ const CLIENT = {
   fish: { caught: bool, kind: opt(id), x: coord, z: coord, bait: opt(bool) },
   block: { on: bool, held: opt(bool) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
-  rune: { rune: word, target: opt(target), x: opt(coord), z: opt(coord) },
+  rune: { rune: word, target: opt(target), x: opt(coord), y: opt(height), z: opt(coord) },
   inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
   build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
@@ -202,7 +203,7 @@ const CLIENT_ALSO = {
   chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
   cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
   pet: (m) => {
-    if (m.op === 'order') { if (!m.order || !m.nids?.length) bad('an order needs order and nids'); } else if (m.op !== 'off' && m.nid === undefined) bad('nid: which creature?');
+    if (m.op === 'order') { if (!m.order || (m.order !== 'recall' && !m.nids?.length)) bad('an order needs order and nids'); } else if (m.op !== 'off' && m.nid === undefined) bad('nid: which creature?');
     if (m.op === 'catch' && m.item === undefined) bad('item: which net?');
     if (m.order === 'attack' && m.foe === undefined) bad('foe: attack what?');
     if (m.order === 'goto' && (m.x === undefined || m.y === undefined || m.z === undefined)) bad('goto needs x, y and z');
@@ -234,7 +235,8 @@ const SERVER = {
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cdoes: { nid: id, say: opt(str(1, 100)), heal: opt(num(0, 1e6)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
-  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, summon: opt(int(1, 3600)) },
+  soul: { nid: id, id: opt(petId), kind: opt(word), x: opt(coord), y: opt(height), z: opt(coord), secs: int(0, 3600), taken: opt(bool) },
+  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, foe: opt(id), summon: opt(int(1, 3600)) },
   hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')), hard: opt(bool), fx: opt(oneOf('poisoned', 'burning', 'slowed', 'stunned')), stuck: opt(id), soak: opt(num(0, 1e9)) },
   thrown: { from: id, to: id, look: oneOf('stone', 'spear', 'arrow', 'eye', 'fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical', 'lifedrain', 'manadrain'), secs: num(0, 60), big: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
@@ -242,6 +244,7 @@ const SERVER = {
   wall: { look: oneOf('magic', 'plant'), x: coord, y: height, z: coord, secs: num(0, 1e6) },
   field: { kind: word, x: coord, y: height, z: coord, secs: num(0, 1e6) },
   buff: { kind: word, secs: num(0, 1e6), mul: opt(num(0, 100)), name: opt(word) },
+  unspent: { spell: opt(word), rune: opt(word) },
   battle: { secs: int(0, 60), stay: opt(bool) },
   marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
@@ -254,8 +257,8 @@ const SERVER = {
   bridge: { i: int(0, 1000), down: bool },
   dis: { id, d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })), l: int(0, 1e6) },
   airdrops: { add: list(row(str(1, 80, /^[A-Za-z0-9_:-]+$/), oneOf('phoenix', 'supply'), int(0, 5), coord, height, coord, yaw, num(0, Number.MAX_SAFE_INTEGER, 0)), 40), gone: list(str(1, 80), 200), now: num(0, Number.MAX_SAFE_INTEGER, 0) },
-  raid: { warn: opt(shape({ type: word, secs: num(0, 1e6), away: bool })), stole: opt(shape({ nid: id, id, n: int(1, 1e9) })), report: opt(json({ depth: 4, entries: 200, text: 100 })), live: opt(bool), start: opt(bool) },
-  decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool), 500) },
+  raid: { warn: opt(shape({ type: word, secs: num(0, 1e6), away: bool })), stole: opt(shape({ nid: id, id, n: int(1, 1e9) })), report: opt(json({ depth: 4, entries: 200, text: 100 })), live: opt(bool), start: opt(bool), off: opt(bool), whose: opt(str(1, 40)) },
+  decor: { add: list(row(id, code, exact, exact, exact, angle, int(0, Number.MAX_SAFE_INTEGER), int(1, 100), bool, bool, bool), 500) },
   nodes: { down: spots, up: spots },
   plants: { down: spots, up: spots },
   cleared: { what: oneOf('field', 'wall'), x: coord, z: coord, r: num(0, 20) },

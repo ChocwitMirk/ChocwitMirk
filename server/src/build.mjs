@@ -17,7 +17,7 @@
 // updateCreatureStructures. Burning pieces lose health, catch their neighbours and end charred (build.js updateFire);
 // `pieces` rows say fire and burnt. The client's `douse {}` is the water bucket.
 
-import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { change, floorGone, inventoryOf, Refuse } from './inventory.mjs';
 import { tooFast } from './chat.mjs';
 import { soldBy } from './tools.mjs';
 import { place as movePlayer } from './players.mjs';
@@ -60,13 +60,13 @@ class Area {
       p.hp = Math.min(p.hp ?? p.maxHp, p.maxHp);
       p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = `${p.hurt || 0}:${p.fire ? Math.round(p.fire.left) : ''}:${!!p.burnt}`;
       if (p.fire) p.fire.emit = 0;
-      b.collide(p); b.pieces.push(p);
+      b.collide(p); b.pieces.push(p); b.sills(p); this.floors = null;
       return p;
     };
     b.removePiece = (p) => {
       for (const [list, mine] of [[this.world.boxes, p.boxes], [this.world.ramps, p.ramps]]) for (const o of mine) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }
       this.world._grid = null;
-      b.pieces.splice(b.pieces.indexOf(p), 1);
+      b.pieces.splice(b.pieces.indexOf(p), 1); b.sills(p); this.floors = null;
       p.gone = true;
     };
     b.destroyPiece = (p, why) => { this.hits.push([p, 0]); this.destroy(p, why); };
@@ -83,6 +83,19 @@ class Area {
     this.down = new Set();         // trees, rocks and bushes that are used up for now
   }
 
+  /** run fn while the game's code only looks at the floors around (x, z). They are kept by square: this is asked for many things at once */
+  floorsNear(x, z, fn) {
+    const key = (a, c) => `${a},${c}`, at = (v) => Math.floor(v / 4);
+    if (!this.floors) {
+      this.floors = new Map();
+      for (const q of this.b.pieces) if (this.b.isCell(q)) { const k = key(at(q.x), at(q.z)); (this.floors.get(k) || this.floors.set(k, []).get(k)).push(q); }
+    }
+    const near = [];
+    for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) near.push(...this.floors.get(key(at(x) + a, at(z) + c)) || []);
+    const all = this.b.pieces;
+    this.b.pieces = near;
+    try { return near.length ? fn(this.b) : null; } finally { this.b.pieces = all; }
+  }
   /** run fn while the game's code only looks at the pieces near a spot */
   around({ x, z }, metres, fn, from = this.b.pieces) {
     const all = this.b.pieces;
@@ -107,9 +120,24 @@ class Area {
     const gone = this.falling([p]), { db, players } = this.ctx;
     db.transaction(() => { for (const q of gone) db.worldObjects.remove(q.id); });
     for (const q of gone) this.b.removePiece(q);
+    this.lower([...gone]);
     const more = gone.size - 1;
     othersLost(this.ctx, gone, p.owner);
     players.get(p.owner)?.send({ t: 'sys', kind: 'warn', text: `Your ${nameOf(p)} ${why === 'smashed' ? 'was smashed' : why}${more ? `, and ${more} more piece${more > 1 ? 's' : ''} fell with it` : ''}.` });
+  }
+
+  /** beds and furniture that stood on what is gone come down, if they didn't fall with it. Without `gone`: whatever hangs in the air */
+  lower(gone) {
+    const left = [];
+    for (const q of this.b.pieces) {
+      if ((!isBed(q) && q.kind !== 'decor') || !this.b.adrift(q, gone)) continue;
+      left.push({ ...q });
+      q.y = this.b.landing(q);
+      this.b.collide(q);
+      this.ctx.db.worldObjects.update(q.id, rowData(q));
+    }
+    left.push(...gone || []);
+    if (left.length) floorGone(this.ctx, this.key, left, this.b);   // and what lay on any of it falls (L83)
   }
 
   load(now) {
@@ -117,6 +145,7 @@ class Area {
     this.wear(now);
     // rules or land that changed with an update may have left something in the air
     for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p))) this.destroy(p, 'fell down');
+    this.lower();
     return this.b.pieces.length;
   }
   wear(now) { for (const p of [...this.b.pieces]) if (!p.gone) this.b.decay(p, now); }
@@ -159,6 +188,10 @@ const turn = (a, b) => Math.abs(a - b - TAU * Math.round((a - b) / TAU));
 
 /** the spot the player means, worked out here: the snap spot at that place and angle, or loose on the ground */
 function plan(b, { kind, tier, x, y, z, yaw }) {
+  if (kind === 'bed' || kind === 'sleepbag') for (b.rot = 0; b.rot < 4; b.rot++) {   // where you aimed, if nothing stands there
+    const s = b.bedSpot(kind, { x, y, z });
+    if (s && turn(s.a, yaw) < 0.03 && Math.hypot(s.x - x, s.z - z) < 0.2) return { ...s, tier, a: ((s.a % TAU) + TAU) % TAU };
+  }
   let best = null, bd = 0.2;
   for (b.rot = 0; b.rot < 4; b.rot++) {
     for (const s of b.sockets(kind, { x, y, z })) {
@@ -221,9 +254,8 @@ function planDecor(b, D, msg, P, base) {
     return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
   }
   // on the floor: the top of a foundation or ceiling under the aim, else the ground
-  let y = b.world.terrainHeight(aim.x, aim.z);
-  for (const q of b.pieces) if (b.isCell(q) && Math.hypot(q.x - aim.x, q.z - aim.z) < (q.kind === 'tri' || q.kind === 'triceil' ? CELL / (2 * Math.sqrt(3)) : CELL / 2) + 0.1 && b.top(q) <= aim.y + 0.4 && b.top(q) > y) y = b.top(q);
-  return { ...base, x: aim.x, y, z: aim.z, a };
+  const c = b.floorUnder(aim.x, aim.z, aim.y + 0.4), g = b.world.terrainHeight(aim.x, aim.z);
+  return { ...base, x: aim.x, y: c ? Math.max(g, b.top(c)) : g, z: aim.z, a };
 }
 
 function decor(session, msg, ctx) {
@@ -245,7 +277,9 @@ function decor(session, msg, ctx) {
   const made = { kind: 'decor', tier: 'wood', x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), d: p.d, it: p.it, kit: p.kit, rep: states.get(ctx).clock() };
   made.id = change(ctx, [session], () => {
     A.b.take(A.b.cost('decor', 1, made));
-    for (const id of [made.it, made.kit]) if (id) { const i = inv.L.bag.indexOf(id); if (i >= 0) inv.takeOne(i); }   // onto the stand, or the kit used up
+    const on = made.it ? inv.L.bag.indexOf(made.it) : -1, kit = made.kit ? inv.L.bag.indexOf(made.kit) : -1;
+    if (on >= 0) inv.dropFromBag(on);   // onto the stand (it holds a single thing)
+    if (kit >= 0) inv.takeOne(kit);     // the kit is used up
   }, () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: rowData(made) }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
 }
@@ -285,6 +319,7 @@ function swing(ctx, A, q, open) {
   }
   ctx.db.worldObjects.update(q.id, rowData({ ...q, open }));
   q.open = open;
+  if (!open) q.shutAt = Date.now();
   A.b.collide(q);
 }
 
@@ -311,6 +346,7 @@ function remove(ctx, session, A, q) {
     }
   }, () => { for (const x of gone) if (!ctx.db.worldObjects.remove(x.id)) throw new Refuse('That is not there any more.'); });
   for (const x of gone) A.b.removePiece(x);
+  A.lower([...gone]);
   othersLost(ctx, gone, q.owner);
   const fell = gone.size - 1;
   session.send({ t: 'sys', kind: 'note', text: `${fresh ? 'Picked up' : 'Demolished'} ${nameOf(q)}${back.length ? ': ' + back.join(', ') + ' back' : ''}${fell ? `. ${fell} piece${fell > 1 ? 's' : ''} collapsed` : ''}.` });
@@ -368,12 +404,15 @@ export const messages = { build: guarded('build', build), decor: guarded('build'
 const percent = (p) => Math.max(1, Math.round(p.hp / p.maxHp * 100));
 function show(session, A) {
   const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
-  for (const p of k.pieces.keys()) if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
+  for (const [p, { y }] of k.pieces) {
+    if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
+    else if (p.y !== y) { k.pieces.delete(p); gone.unshift(p.id); }   // it came down: away with it, and again where it is now (first, so before its `add`)
+  }
   for (const p of A ? A.b.pieces : []) {
-    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p);
+    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p)?.is;
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
-    k.pieces.set(p, is);
-    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me]); continue; }
+    k.pieces.set(p, { is, y: p.y });
+    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me, !!p.fire, !!p.burnt]); continue; }
     add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt]);
   }
   for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
@@ -426,9 +465,21 @@ export function start(ctx) {
       if (b.pieces.some((q) => q.owner !== who && flat(q, { x, z }) < OTHERS && !ctx.party?.same(q.owner, who))) return `That is too close to someone else's building. Stay ${OTHERS} m away from it.`;
       return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
     },
+    /** the floor somebody built that a thing lies on, or null: what lies in a house doesn't crumble (inventory.mjs) */
+    houseFloor(area, { x, y, z }) { const A = areaOf(ctx, area); return A ? A.floorsNear(x, z, (b) => b.houseFloor(x, y, z)) : null; },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
     ignite(area, id) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return !!(p && A.b.ignite(p)); },
+    /** put out these pieces (raids.mjs, L82) */
+    quench(area, pieces) { const A = areaOf(ctx, area); for (const p of pieces) if (p.fire && !p.gone) { p.fire = null; A.b.dirty = true; } },
     pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],
+    /** L86: do this with the doors near P open that were shut in the last `secs` seconds: somebody on a slow line still sees them open. null: there are none */
+    asSeen(area, P, secs, fn) {
+      const since = Date.now() - secs * 1000, B = (areaOf(ctx, area)?.b.pieces ?? []).filter((q) => q.shutAt > since && !q.open && flat(q, P) < 20).flatMap((q) => q.boxes);
+      if (!B.length) return null;
+      const were = B.map((b) => [b.min[1], b.max[1]]);
+      for (const b of B) b.min[1] = b.max[1] = -1e6;
+      try { return fn(); } finally { B.forEach((b, i) => { [b.min[1], b.max[1]] = were[i]; }); }
+    },
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
     /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */
     pickBerries(area, inv, P, yaw) {

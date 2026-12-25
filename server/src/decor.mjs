@@ -61,7 +61,7 @@ export function decorChoice(ctx, session, inv, id, it) {
   if (D.id === 'stand') {
     if (!D.ok(unlocks(ctx, session, inv))) return { why: 'Put down roots on Settler\'s Isle (Old Hester) first.' };
     const item = it && ctx.game['app/game/inventory.js'].itemById(it);
-    if (!item || !inv.L.bag.includes(it) || !(item.weaponType || item.slotType) || (inv.L.stack && inv.L.stack[it] > 1)) return { why: 'Carry a weapon, shield or piece of armour in your bag to put it on show.' };
+    if (!item || !inv.L.bag.includes(it) || !(item.weaponType || item.slotType) || (inv.L.stack && inv.L.stack[it] > 1)) return { why: 'Carry a weapon, shield or piece of armor in your backpack to put it on show.' };
     return { D, it };
   }
   if (D.kit && inv.L.bag.includes(D.kit)) return { D, kit: D.kit };

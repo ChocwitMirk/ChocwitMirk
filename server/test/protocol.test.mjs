@@ -17,6 +17,7 @@ const GOOD = {
   point: { t: 'point' },
   card: { t: 'card', d: 'hunter' },
   falcon: { t: 'falcon' },
+  noticed: { t: 'noticed', id: 'pvpSoon10' },
   fish: { t: 'fish', caught: true, kind: 2667, x: 3, z: 4, bait: true },
   hq: { t: 'hq', act: 'light' },
   train: { t: 'train', station: 'melee', on: true },
@@ -50,6 +51,7 @@ const GOOD_SERVER = {
   join: { t: 'join', ...player }, leave: { t: 'leave', id: 4, puff: true }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },
   cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 }, cpoly: { t: 'cpoly', nid: 9, secs: 20 }, cstun: { t: 'cstun', nid: 9, secs: 9, worn: true }, cdoes: { t: 'cdoes', nid: 9, say: 'Meep!' },
   pet: { t: 'pet', nid: 9, owner: 4, id: 'pabc12', name: 'Nibbles', level: 3, ride: false },
+  soul: { t: 'soul', nid: 9, id: 'pabc12', kind: 'Wolf', x: 1, y: 2, z: 3, secs: 600 },
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
   thrown: { t: 'thrown', from: 9, to: 4, look: 'stone', secs: 0.5 },
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
@@ -57,13 +59,14 @@ const GOOD_SERVER = {
   class: { t: 'class', vocation: 'knight', legend: { exp: 4200, bag: [], equip: {} }, look: { height: 1 }, fresh: true },
   invset: { t: 'invset', slots: { mine: { bag: [2148], equip: {} }, shared: { chest: [] } } }, items: { t: 'items', add: [[7, 2148, 100, 1, 0, 2]], gone: [3], packs: [[7, 4, 'Anna']] },
   body: { t: 'body', corpse: 9, x: 1, y: 0, z: 2, items: [[0, 2148, 12]] },
-  pieces: { t: 'pieces', add: [[5, 'wall', 'wood', 1.5, 0.301, 2, 1.5708, 100, false, true, false, false]], gone: [4], hits: [[5, 12], [4, 0]] }, bridge: { t: 'bridge', i: 0, down: true }, raid: { t: 'raid', warn: { type: 'goblin', secs: 25, away: false } }, dis: { t: 'dis', id: 3, d: null, l: 0 }, airdrops: { t: 'airdrops', add: [['island:0:12', 'supply', 2, 1.5, 3.2, -4, 0.5, 1766400000000]], gone: ['phoenix:island:9'], now: 1766400000000 }, decor: { t: 'decor', add: [[6, 'w_bench', 1, 0.3, 2, 0, 0, 100, true]] }, nodes: { t: 'nodes', down: [[1.25, 2.125]], up: [] }, plants: { t: 'plants', down: [[3.5, -2]], up: [] }, cleared: { t: 'cleared', what: 'field', x: 1, z: 2, r: 1.6 },
+  pieces: { t: 'pieces', add: [[5, 'wall', 'wood', 1.5, 0.301, 2, 1.5708, 100, false, true, false, false]], gone: [4], hits: [[5, 12], [4, 0]] }, bridge: { t: 'bridge', i: 0, down: true }, raid: { t: 'raid', warn: { type: 'goblin', secs: 25, away: false } }, dis: { t: 'dis', id: 3, d: null, l: 0 }, airdrops: { t: 'airdrops', add: [['island:0:12', 'supply', 2, 1.5, 3.2, -4, 0.5, 1766400000000]], gone: ['phoenix:island:9'], now: 1766400000000 }, decor: { t: 'decor', add: [[6, 'w_bench', 1, 0.3, 2, 0, 0, 100, true, false, false]] }, nodes: { t: 'nodes', down: [[1.25, 2.125]], up: [] }, plants: { t: 'plants', down: [[3.5, -2]], up: [] }, cleared: { t: 'cleared', what: 'field', x: 1, z: 2, r: 1.6 },
   plots: { t: 'plots', gone: ['4_5'], add: [['-12_3', -11.5, 3.5, 2684, 1, 1200000, 21600000, 0.1, true]] },
   npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.', choices: ['bye'] },
   pin: { t: 'pin', from: 4, name: 'Bubble', x: 1, y: 2, z: 3, kind: 'enemy', label: 'Bear' },
   party: { t: 'party', leader: 4, ff: false, members: [{ id: 4, name: 'Bubble', vocation: 'knight', level: 8, hpPct: 90, area: 'rookgaard', x: 1, z: 2, online: true }] }, pinv: { t: 'pinv', from: 4, name: 'Bubble' },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
   emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
+  unspent: { t: 'unspent', spell: 'flameStrike' },
 };
 const no = (m, re) => { const r = check(m); assert.equal(r.ok, false, JSON.stringify(m)); if (re) assert.match(r.error, re); };
 

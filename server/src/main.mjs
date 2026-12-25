@@ -8,6 +8,7 @@ import { loadConfig } from './config.mjs';
 import { createEvents } from './events.mjs';
 import { createHttp } from './http.mjs';
 import { createLog } from './log.mjs';
+import { present } from './players.mjs';
 import { startTick } from './tick.mjs';
 import { createWs } from './ws.mjs';
 
@@ -63,7 +64,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     routes.push(...(piece.routes ?? []));
     for (const [t, fn] of Object.entries(piece.messages ?? {})) {
       if (handlers.has(t)) throw new Error(`Two server pieces handle "${t}" messages; one of them is "${name}"`);
-      handlers.set(t, fn);
+      handlers.set(t, present(t, fn));
     }
   }
   const stopPieces = async () => {
@@ -72,7 +73,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     }
   };
 
-  const web = createHttp(ctx, { routes, gameDir, version });
+  const web = createHttp(ctx, { routes, gameDir, version, limits });
   const sockets = createWs(ctx, web, { handlers, check: protocol?.check ?? null, limits });
   try {
     for (const name of startOrder(pieces.keys())) {
@@ -94,7 +95,8 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
   log.info(`Pieces running: ${[...pieces.keys()].join(', ') || 'none yet'}`);
 
   let stopping = null;
-  const stop = (message = 'The server is shutting down.') => (stopping ??= (async () => {
+  const stop = (message = 'The server is shutting down. Your character is safe.') => (stopping ??= (async () => {
+    ctx.stopping = true;   // nobody chose to leave now (raids.mjs)
     tick.stop();
     clearInterval(saver);
     const closed = new Promise((r) => web.close(r)); // no new requests
@@ -107,7 +109,7 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     await stopPieces();
   })());
   ctx.shutdown = stop;
-  return { ctx, port: web.address().port, stop };
+  return { ctx, web, port: web.address().port, stop };
 }
 
 /** The program itself. home: the folder with server.ini, the data and the logs. */

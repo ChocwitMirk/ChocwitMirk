@@ -3,10 +3,11 @@
 // cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
 // See server/WIRING.md.
 
-import { giveMoves, moveOn } from './creature-moves.mjs';
+import { giveMoves, hasBody, moveOn } from './creature-moves.mjs';
+import { CreatureGround, newCreature } from './creature-ground.mjs';
 import { guardWait } from './combat.mjs';
 import { soon, trail } from './late.mjs';
-import { nearby } from './players.mjs';
+import { nearby, safe } from './players.mjs';
 import { veinsIn } from './tools.mjs';
 
 export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
@@ -38,10 +39,27 @@ export function spawnPlan(game, area) {
     if (!s.type) { unknown.set(s.creature, (unknown.get(s.creature) || 0) + 1); continue; }
     const [x, y, z] = s.pos;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
+    plan.push({ from: s, kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave, deck: s.deck });
   }
   return { plan, unknown };
 }
+
+// quick looks for _separate and _avoid below: is there anybody at all for them to do something about?
+const standsIn = (b, j, a, i) => {
+  if (j <= i || Math.abs(a.y - b.y) > 1.5 || b.dead || b.carried || b.ridden) return false;
+  const dx = b.x - a.x, dz = b.z - a.z, min = a.radius + b.radius + 0.04;
+  return Math.abs(dx) <= min && Math.abs(dz) <= min && Math.hypot(dx, dz) < min;
+};
+const inTheWay = (c, i, r, nx, nz) => {
+  if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) return false;
+  const min = r.radius + c.radius, dx = nx - c.x, dz = nz - c.z;
+  return Math.abs(dx) <= min && Math.abs(dz) <= min && Math.hypot(dx, dz) < min;
+};
+
+/** nothing is going on with this creature: it stands or wanders about by itself (L96) */
+const calm = (r, now) => !r.dead && !r.aggro && !r.pending && !(r.alertUntil > now) && !(r.onceT > 0) && !r.fall && !r.down && !r.air && !r.burn
+  && !(r.flinch > 0) && !r.stunUntil && !(r.drunkUntil > now) && !r.poly && !(Math.abs(r.kx) + Math.abs(r.kz) > 0.01)
+  && !r.friend && !r.pet && !r.huntPet && !r.raid && !r.objective && !r.asleep && !r.ridden && !r.carried && !r.adventurer && !r.npc;
 
 /**
  * The game's CreatureSim with two of its checks made fast for hundreds of creatures. The game compares every creature with
@@ -73,6 +91,32 @@ export function fastSim(CreatureSim) {
         this.owner = this.ownerHurt = null;
       }
     }
+    /** which pet it goes for: the game asks all pets, each creature, each tick. Only one within 5 m can turn its head (L90) */
+    _petPrey(r, dt) {
+      if (r.huntPet) return super._petPrey(r, dt);
+      for (const q of this.petsHere) {
+        const m = 5.01 + (r.radius || 0.3) + (q.radius || 0.3), dx = q.x - r.x, dz = q.z - r.z;
+        if (dx * dx + dz * dz < m * m) return super._petPrey(r, dt);
+      }
+      return null;
+    }
+    // Turns (L96): a calm creature with nobody within NEAR of it thinks in every second tick, for the time of both. Players hear of one so
+    // far off 5 times a second, so it can't be seen. Half of them go in one tick and half in the next. The moment it isn't calm or
+    // somebody comes near, it thinks in every tick again.
+    beat = 0;
+    update(dt, player) {
+      const odd = ++this.beat & 1;
+      for (const r of this.list) {
+        const quiet = r.nid && this.others && calm(r, this.clock);
+        if (quiet && ((r.nid & 1) === odd) && this._alone(r)) { r.turn = 0; r.rested = dt; } else { r.turn = quiet && r.rested ? dt + r.rested : dt; r.rested = 0; }
+      }
+      super.update(dt, player);
+    }
+    turnOf(r, dt) { return r.turn ?? dt; }   // the game's update() asks this: how much time it thinks for now, 0 for none
+    _alone(r) {
+      for (const o of this.others) { const dx = o.x - r.x, dz = o.z - r.z; if (dx * dx + dz * dz <= NEAR * NEAR) return false; }
+      return true;
+    }
     // its moves: a bite lands part of the way through the attack (creature-moves.mjs)
     _initRecord(r, ...a) { const y = super._initRecord(r, ...a); giveMoves(r); return y; }
     _play(r, name, fade, once, dur) { return (r.model && !r.actions[name]) ? false : super._play(r, name, fade, once, dur || (name === 'flyup' ? r.flyS : 0)); }
@@ -83,13 +127,34 @@ export function fastSim(CreatureSim) {
       r.kx *= k; r.kz *= k;
       return lost;
     }
+    // The same questions to the world as in the game, answered faster (creature-ground.mjs, L74)
+    set world(w) { this._world = w; this.looks = CreatureGround.fits(w) ? new CreatureGround(w) : null; }
+    get world() { return this._world; }
+    spawnData(type, x, z, facing = 0, atY = null) {
+      if (!hasBody(type)) return super.spawnData(type, x, z, facing, atY);
+      const r = newCreature();
+      this._initRecord(r, type, x, z, facing, atY);
+      this.list.push(r);
+      return r;
+    }
+    solidAt(x, z, y) { return this.looks ? this.looks.solid(x, z, y) : super.solidAt(x, z, y); }
+    _deep(x, z, y) { return this.looks && this.looks.dry(x, z) ? false : super._deep(x, z, y); }
+    _wet(x, z, y) { return this.looks && this.looks.dry(x, z) ? false : super._wet(x, z, y); }
+    /** most steps go over open ground: nothing near enough to walk through, nor a crack to slip into */
+    _through(r, x, z) {
+      const m = 0.0801;   // the game looks 0.08 to each side
+      if (this.looks && this.looks.open(Math.min(r.x, x) - m, Math.min(r.z, z) - m, Math.max(r.x, x) + m, Math.max(r.z, z) + m, r.y)) return true;
+      return super._through(r, x, z);
+    }
     /** the same spot asked for again within half a second has the same ground: most creatures stand still, and moving ones ask
      *  for the same spot two or three times a tick (L10) */
     known = new Float64Array(KNOWN * 5).fill(NaN);
     ground(x, z, y) {
       const K = this.known, i = (((x * 7919 + z * 104729 + y * 1299) | 0) & (KNOWN - 1)) * 5;
       if (K[i] === x && K[i + 1] === z && K[i + 2] === y && this.clock < K[i + 4]) return K[i + 3] === NOTHING ? null : K[i + 3];
-      const h = super.ground(x, z, y);
+      const G = this.looks;
+      let h;
+      if (G) { h = G.height(x, z, y + 0.4); if (h === -Infinity) h = null; } else h = super.ground(x, z, y);
       K[i] = x; K[i + 1] = z; K[i + 2] = y; K[i + 3] = h ?? NOTHING; K[i + 4] = this.clock + 0.5;
       return h;
     }
@@ -103,6 +168,15 @@ export function fastSim(CreatureSim) {
         let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push(i);
       }
       return { cs, cells, refs: L.slice() };
+    }
+    /** does anybody in the 3 x 3 cells round x, z pass `test`? In no order */
+    _anyAround(G, x, z, test, a, b, c) {
+      const cx = Math.floor(x / G.cs), cz = Math.floor(z / G.cs);
+      for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) {
+        const C = G.cells.get((cx + p) * 65536 + cz + q);
+        if (C) for (const i of C) if (test(G.refs[i], i, a, b, c)) return true;
+      }
+      return false;
     }
     /** indexes of creatures in the 3 x 3 cells round x, z, in list order */
     _around(G, x, z) {
@@ -118,8 +192,9 @@ export function fastSim(CreatureSim) {
         G = this._grid(); moved = false;
         for (let i = 0; i < L.length; i++) {
           const a = L[i];
-          if (a.dead || a.carried || a.ridden) continue;
-          for (const j of this._around(G, a.x, a.z)) {
+          if (a.dead || a.carried || a.ridden || a.turn === 0) continue;
+          // nearly always it stands in nobody, and then nothing below happens (L74)
+          if (this._anyAround(G, a.x, a.z, standsIn, a, i)) for (const j of this._around(G, a.x, a.z)) {
             if (j <= i) continue;
             const b = L[j];
             if (b.dead || b.carried || b.ridden || Math.abs(a.y - b.y) > 1.5) continue;
@@ -132,13 +207,13 @@ export function fastSim(CreatureSim) {
             if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { const ang = (i * 2.4 + j) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); }
             const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
             let ka = mb / (ma + mb), kb = ma / (ma + mb);
-            const aOk = !this.blocked(a.x - nx * push * ka, a.z - nz * push * ka, a.y), bOk = !this.blocked(b.x + nx * push * kb, b.z + nz * push * kb, b.y);
+            const aOk = this._canShove(a, a.x - nx * push * ka, a.z - nz * push * ka), bOk = this._canShove(b, b.x + nx * push * kb, b.z + nz * push * kb);
             if (!aOk && bOk) { ka = 0; kb = 1; } else if (aOk && !bOk) { ka = 1; kb = 0; }
             this._nudge(a, -nx * push * ka, -nz * push * ka);
             this._nudge(b, nx * push * kb, nz * push * kb);
           }
           if (player && player.alive && it === 0) {
-            const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
+            const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + this.armsLength;
             if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) { moved = true; this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d)); }
           }
         }
@@ -148,6 +223,7 @@ export function fastSim(CreatureSim) {
     _avoid(r, nx, nz) {
       const G = this._avoidGrid;
       if (this.list.length < 60 || !G) return super._avoid(r, nx, nz);
+      if (!this._anyAround(G, nx, nz, inTheWay, r, nx, nz)) return [nx, nz];
       for (const i of this._around(G, nx, nz)) {
         const c = G.refs[i];   // the list can lose a body mid-tick, so not L[i]
         if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) continue;
@@ -218,7 +294,7 @@ export function createAreaCreatures(ctx, areaKey) {
       targets.set(session, o);
     }
     const P = session.pos;
-    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
+    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !safe(session) && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
     o.sneak = !!session.sneak;
     o.hover = !!session.levitate && session.levitate.until > Date.now();   // too high above it to bite
     return o;
@@ -251,6 +327,7 @@ export function createAreaCreatures(ctx, areaKey) {
     soon(ctx, wait, () => { if (!session.dead && session.area === areaKey && ctx.players.get(session.character?.id) === session) strike(r, session, dmg, kind, spell, thrown); }, session);
   }
   function strike(r, session, dmg, kind, spell, thrown, flew) {
+    if (safe(session)) return;   // they are only just getting up again (L48)
     ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey, ...(thrown && { thrown }), ...(flew && { flew }) });
     if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
@@ -260,9 +337,10 @@ export function createAreaCreatures(ctx, areaKey) {
   const flying = [];   // things creatures threw that haven't landed yet: { at, land }
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
-  const { spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const { floorSpot, overboard, spreads, spreadSpot, caveSpawnBlocked } = ctx.game['app/game/map-spawns.js'], { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
   const slots = plan.map((s) => ({ ...s, spread: !s.inCave && spreads(s.from.creature), alive: [], due: [] }));
   const world = ctx.world.get(areaKey).world;
+  sim.decks = plan.filter((s) => s.deck).map((s) => s.from);
   /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
   function spotIn(slot, near) {
     if (slot.spread) {   // deer and nomads: anywhere on their island, away from their own kind and from players
@@ -271,14 +349,13 @@ export function createAreaCreatures(ctx, areaKey) {
       return s && !s.fallback && !near.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 12) ? { x: s.x, z: s.z, y: null } : null;
     }
     const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
-    for (let i = 0; i < SPOT_TRIES; i++) {
+    for (let i = 0; i < (slot.from.feet ? 4 : 1) * SPOT_TRIES; i++) {   // by the stairs most of the circle is kept clear
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
-      const s = slot.inCave
-        ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
-        : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
-      if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s)) continue;   // not on an ore vein, a crate or a rock
+      const s = findStandSpot(world, x, z, { area: areaKey, ...floorSpot(slot.from) });
+      if (!s.fallback && overboard(world, slot, s)) continue;
+      if (slot.inCave && caveSpawnBlocked(world, veinsIn(ctx, areaKey), s, slot.from)) continue;   // not on an ore vein, a crate or a rock
       if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
-      if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
+      if (!s.fallback && (slot.inCave || slot.deck || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave || slot.deck ? s.y : null };
     }
     return null;
   }

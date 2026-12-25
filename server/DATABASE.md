@@ -6,6 +6,11 @@ MySQL later. All access goes through `server/src/db/` (task S02), always with `?
 This is a contract: change it only in a pull request that says so at the top, and add a new migration (never edit one that
 has shipped).
 
+A server that crashes keeps everything it saved. When the whole computer loses its power, SQLite in this mode (`synchronous = NORMAL`)
+may lose what it saved since it last emptied `world.db-wal`, so `ctx.db.flush()` sends that file to the disk every second without the
+game waiting for it: a power cut takes about the last second, and always whole saves, never half of one (L62). Whatever changes hands
+between two owners must be one `transaction`.
+
 ## Migration 1
 
 ```sql
@@ -109,6 +114,7 @@ easily (S44). Extra keys for the player's other progress, each the same shape as
 | `pvp` | `ll-pvp-v1` |
 | `wheel` | `ll-wheel-v1` |
 | `seen` | `ll-seen-v1` |
+| `notices` | `ll-notices-v1` (the notes about levels this character has seen, and when) |
 
 Settings that belong to a computer (graphics, sound, voice, key layout, hotkeys) stay in the browser.
 

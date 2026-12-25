@@ -82,6 +82,25 @@ for (const [key, least] of [['lootalulu', 300], ['newisland', 200], ['island', 4
   });
 }
 
+test('you can walk to every place to dive, and the page lets you dive there too (F81)', () => {
+  const { Diving, spotsFor, HOME_DIVE_AREA } = game['app/game/diving.js'];
+  for (const key of ['lootalulu', 'newisland', 'island']) {
+    const { near, w } = walk(W, game, key), dives = W.get(key).trips.filter((t) => t.to === 'underwater');
+    assert.ok(dives.length, `somewhere to dive on ${key}`);
+    const areas = W.get(key).meta.diveAreas?.length ? W.get(key).meta.diveAreas : [HOME_DIVE_AREA];
+    const page = Object.assign(Object.create(Diving.prototype), { world: w, spots: spotsFor(w, key) });
+    for (const D of areas) {
+      let spots = 0, inPage = 0;
+      for (let x = D.x - 50; x <= D.x + 50; x++) for (let z = D.z - 50; z <= D.z + 50; z++) {
+        const p = { x, y: w.terrainHeight(x, z), z };
+        if (p.y < w.waterLevel - 0.9 || !dives.some((t) => t.at(p)) || !near(x, z, p.y, 0.8)) continue;
+        spots++; if (page.spotAt(p)) inPage++;
+      }
+      assert.ok(spots >= 20 && inPage >= 20, `${key} at ${D.x}, ${D.z}: ${spots} places by the server, ${inPage} by the page`);
+    }
+  }
+});
+
 test('the old mainland: nobody falls out of it or walks off its end, and no ladder lets you out inside a hill', () => {
   // no ship sails there any more, so what can't be reached there is only counted (server/handoff/L23.md)
   const R = walk(W, game, 'rookgaard');

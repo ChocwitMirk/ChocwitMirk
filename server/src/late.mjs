@@ -9,7 +9,7 @@ const LULL = 0.25, LULL_MAX = 5, LASTS = 1;   // seconds: shorter is no break; t
 const EARLY = 0.6;                            // how early a blow, spell or potion may come after the one before it, on any connection
 const PINGS = 5, FAST = 0.06, SLOW = 0.6;     // pings remembered; no waiting for a shield below this; and never longer than this
 const RTT_MAX = 1;                            // seconds
-const TRAIL = 1.2;                            // seconds
+const TRAIL = 1.6;                            // seconds: a slow line, how far behind others are drawn, and a spell's cast before it goes off
 
 /** a message came in: how long was it quiet before it? */
 export function heard(session, now = Date.now()) {
@@ -66,6 +66,21 @@ export function seen(session, r, now) {
     if (o.t <= from) break;
   }
   return best;
+}
+
+/** L78: how far behind (seconds) this player's screen shows `r`: their connection there and back, and how the page draws what moves */
+export const behind = (session, r) => Math.min(1, (session.rtt || 0) + (session.jitter || 0) + (r.player ? 0.5 : 0.25));
+const STEP = 0.12, LEAP = 12;   // seconds between two places looked at; metres: further than anyone gets in that time is a teleport
+/** where `o` (standing at `at`) was in the last `secs` seconds, newest first, without where it is now */
+export function lately(o, at, now, secs) {
+  const L = [], T = o.trail || [];
+  for (let i = T.length - 1, last = now; i >= 0; i--) {
+    const p = T[i], end = p.t <= now - secs;
+    if (Math.hypot(p.x - at.x, p.z - at.z) > LEAP) break;
+    if (end || last - p.t >= STEP) { last = p.t; if (p.x !== at.x || p.z !== at.z || p.y !== at.y) L.push(p); }
+    if (end) break;
+  }
+  return L;
 }
 
 const waiting = new WeakMap();   // ctx -> [{ at, go, who }]

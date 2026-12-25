@@ -10,6 +10,7 @@ import { becomeClass, change, classChanged, inventoryOf, Refuse } from './invent
 import { bestLevel, captainTalk, kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
+const more = (def) => Math.max(0, (def?.reach || 0) - TALK);   // someone you can speak to from further off (L43: the captain, from the end of the dock)
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
 const CLASS_LEVEL = 8;                           // CLASS_LEVEL in the game's main script
 const FIGHT_MS = 10000;                          // this long after a blow between players counts as a fight, as for the falcon
@@ -157,7 +158,7 @@ function conversation(ctx, session, name) {
       topicVisible: (_, k) => oracleTopic(k, s),
       info(_, k) {
         if (!/^oracle-addons/.test(k.topic || '')) return oracleTalk(k, s);
-        const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, s.current, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask');
+        const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, s.current, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask', session.area);
         if (r.changed) inv.changed();
         return r;
       },
@@ -185,7 +186,7 @@ function speak(session, msg, ctx) {
     session.send({ t: 'npcsay', npc: msg.npc, text: NOT_YET, choices: [], end: true });
     return undefined;
   }
-  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK)) throw new Refuse('Go closer to talk.');
+  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK) + more(ctx.game['app/data/npcs.js'].NPCS[msg.npc])) throw new Refuse('Go closer to talk.');
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
   if (t?.npc.name !== msg.npc || msg.open) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
   const { talk, npc } = t;
@@ -235,7 +236,7 @@ export function tick(ctx) {
     if (!t) continue;
     const at = npcsIn(ctx, session.area).get(t.npc.name);
     if (!at) talks.delete(session);
-    else if (distance(session, at) > WALKAWAY) farewell(session, t, t.npc.def.walkaway);
+    else if (distance(session, at) > WALKAWAY + more(t.npc.def)) farewell(session, t, t.npc.def.walkaway);
   }
 }
 

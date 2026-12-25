@@ -2,7 +2,7 @@
 // (app/data/spells.js: SPELLS, CLASS_KIT, spellBlock, rollSpell, GROUP_CD), following castSpell in main.js:
 //   attack spells: missile and melee (one target), wave and beam (in front of you), area (round you)
 //   healing spells: an instant heal, or regeneration over time (ticked in regen.mjs)
-//   conjuring: makes the item (into the backpack, else the chest); a pile of arrows or bolts only while the backpack has room
+//   conjuring: makes the item (into the backpack, else the chest); ammunition and food only while the backpack has room
 // Mana is used up and trains magic level, cooldowns and the group exhaustion are kept per player, kills pay out through
 // combat's reward() (experience shared by ctx.xpShares, then `creature:death` for loot).
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
@@ -17,6 +17,7 @@ import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby } from './players.mjs';
 import { arrived, reward, tell, whom } from './combat.mjs';
+import { IN_THE_WAY, blastReaches, boltReaches, castTime } from './arrows.mjs';
 import { addFields, addWall, clearFields, clearWalls } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
@@ -38,12 +39,12 @@ export function kitFor(ctx, c, inv) {
 
 const alive = (r) => r && !r.dead && !r.friend && !r.pet;
 
-function nearest(C, P, range) {
+function nearest(C, P, range, ok = () => true) {
   let best = null, bd = Infinity;
   for (const r of C.all) {
     if (!alive(r) || Math.abs(r.y - P.y) > 4) continue;
     const d = Math.hypot(r.x - P.x, r.z - P.z) - (r.radius || 0.2);
-    if (d <= range + 0.5 && d < bd) { bd = d; best = r; }
+    if (d <= range + 0.5 && d < bd && ok(r)) { bd = d; best = r; }
   }
   return best;
 }
@@ -56,6 +57,13 @@ export const BEACON_SECS = 180, BODY_MS = 60 * 60e3;
 export const LEV = { floor: 3.9, low: 1.3, hover: 1.15, secs: 4, rest: 8 };
 export const HUNT_EYE = { secs: 15, range: 40, speed: 1.15 };
 export const SHAPE_SECS = 30;
+
+/** The page let it go and the server doesn't: say why, and give the page back the mana and the wait that it has counted already (L86) */
+function refuse(ctx, session, what, text) {
+  sendStats(ctx, session);
+  session.send({ t: 'unspent', ...what });
+  if (text) session.send({ t: 'sys', kind: 'warn', text });
+}
 
 export function cast(session, msg, ctx) {
   const c = session.character;
@@ -73,7 +81,7 @@ export function cast(session, msg, ctx) {
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
   const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
   if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
-  if (conjure && sp.count && !inv.roomFor([[sp.makes, sp.count]])) return warn('Your backpack is full.');   // Summon Arrows / Bolts
+  if (conjure && !S.conjureFits(sp, inv)) return warn(inv.fullText());   // the Ranger's ammunition, food
   if (util === 'huntEye' && (inv.perks.huntEye || 0) < 3) return warn('Learn Hunter’s Eye rank 3 in the Ability Tree first.');
   if (util === 'levitate' && session.levitate && Date.now() < session.levitate.until) return warn('You are already levitating.');
   if (util === 'beacon') {   // main.js castBeacon
@@ -84,16 +92,20 @@ export function cast(session, msg, ctx) {
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos;
   let target = null;
+  // walls stop spells as they stop arrows. What goes for one target picked it when the cast began, the others look as they go off
+  const ago = sp.shape === 'missile' || sp.shape === 'melee' ? castTime(ctx) : 0, no = (text) => refuse(ctx, session, { spell: id }, text);
+  const reaches = (r) => (sp.shape === 'missile' ? boltReaches(ctx, session, r, ago) : blastReaches(ctx, session, r, { ago }));
   if (isAttack && (sp.shape === 'missile' || sp.shape === 'melee')) {
     const player = msg.target && msg.target.player;
-    if (player !== undefined && !(C && ctx.pvp && (target = ctx.pvp.foe(session, player)))) return;   // foe() says why not
-    target = target || (msg.target && C ? C.byNid(msg.target.nid) : C ? nearest(C, P, sp.range) : null);
+    if (player !== undefined && !(C && ctx.pvp && (target = ctx.pvp.foe(session, player, reaches)))) return no();   // foe() says why not
+    target = target || (msg.target && C ? C.byNid(msg.target.nid) : C ? nearest(C, P, sp.range, reaches) || (sp.needTarget && nearest(C, P, sp.range)) : null);
     if (target && !alive(target)) target = null;
     if (target) {
       const there = seen(session, target, now), d = Math.hypot(there.x - P.x, there.z - P.z) - (target.radius || 0.2);
       if (d > (sp.shape === 'melee' ? 1.6 + LAG : sp.range + SLACK) || Math.abs(target.y - P.y) > 6) target = null;
     }
-    if (sp.needTarget && !target) return warn(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.');
+    if (target && !target.player && !reaches(target)) return no(IN_THE_WAY);   // (foe() has looked already)
+    if (sp.needTarget && !target) return no(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.');
   }
 
   if (isAttack) session.stealth = 0;   // attacking breaks invisibility
@@ -133,14 +145,16 @@ export function cast(session, msg, ctx) {
 
   if (isHeal || conjure) {
     let got = 0;
+    const made = conjure ? S.conjured(sp) : [];
     change(ctx, [session], () => {
       spend(inv);
-      if (conjure) { giveOrChest(ctx, inv, sp.makes, sp.count || 1); return; }
+      if (conjure) { for (const [item, n] of made) giveOrChest(ctx, inv, item, n); return; }
       if (sp.regen) { session.hot = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount }; return; }
       const before = c.hp;
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
       got = c.hp - before;
     });
+    if (sp.foods) session.send({ t: 'sys', kind: 'note', text: `You summoned ${ctx.game['app/game/inventory.js'].countNames(made)}.` });   // the page can't know which
     if (isHeal) cureParalyze(session);
     if (got) session.send({ t: 'sys', kind: 'info', text: `${sp.name}: +${got}` });
     sendStats(ctx, session);
@@ -149,7 +163,7 @@ export function cast(session, msg, ctx) {
   }
 
   // attack: who it hits
-  const hits = [], all = C ? [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session) : [])] : [];   // hits: [creature or player, power, blast]
+  const hits = [], all = C ? [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session, true) : [])] : [];   // hits: [creature or player, power, blast]
   const f = msg.x !== undefined ? Math.atan2(msg.x - P.x, msg.z - P.z) : target ? Math.atan2(target.x - P.x, target.z - P.z) : (P.yaw || 0);
   if (sp.shape === 'wave' || sp.shape === 'beam') {
     const beam = sp.shape === 'beam';
@@ -159,18 +173,18 @@ export function cast(session, msg, ctx) {
       let a = Math.atan2(dx, dz) - f; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       const side = Math.sin(a) * d;
       const inside = beam ? (Math.cos(a) > 0 && side < 0.45 + (r.radius || 0.2)) : a < 0.6 + (0.35 + (r.radius || 0)) / Math.max(d, 0.5);
-      if (d - (r.radius || 0.2) <= sp.range + 0.4 && inside && Math.abs(r.y - P.y) < 3) hits.push([r, 0.45, false]);
+      if (d - (r.radius || 0.2) <= sp.range + 0.4 && inside && Math.abs(r.y - P.y) < 3 && reaches(r)) hits.push([r, 0.45, false]);
     }
   } else if (sp.shape === 'area') {
     const R = sp.range + (sp.rows || 0) * 0.9;
     for (const r of all) {
       if (!alive(r)) continue;
       const d = Math.hypot(r.x - P.x, r.z - P.z);
-      if (d - (r.radius || 0.2) <= R + 0.3 && Math.abs(r.y - P.y) < 2) hits.push([r, 0.7, !!sp.launch || R >= 3]);
+      if (d - (r.radius || 0.2) <= R + 0.3 && Math.abs(r.y - P.y) < 2 && reaches(r)) hits.push([r, 0.7, !!sp.launch || R >= 3]);
     }
   } else if (id === 'divineMissile' && !target) {
     const x = P.x + Math.sin(f) * 0.9, z = P.z + Math.cos(f) * 0.9;   // the single square in front of you
-    for (const r of all) if (alive(r) && Math.hypot(r.x - x, r.z - z) - (r.radius || 0.2) < 0.5 && Math.abs(r.y - P.y) < 1.5) hits.push([r, 0.6, false]);
+    for (const r of all) if (alive(r) && Math.hypot(r.x - x, r.z - z) - (r.radius || 0.2) < 0.5 && Math.abs(r.y - P.y) < 1.5 && blastReaches(ctx, session, r)) hits.push([r, 0.6, false]);
   } else if (target) hits.push([target, sp.shape === 'melee' ? 0.9 : id === 'whirlwindThrow' ? 0.7 : 0.6, false]);
 
   const opts = { element: sp.element, blockArmor: !!sp.blockArmor, by: session };
@@ -246,26 +260,30 @@ export function rune(session, msg, ctx) {
   if (from > now) return warn('You are exhausted.');
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos, range = RN.RUNE_RANGE + EYES;
+  const no = (text) => refuse(ctx, session, { rune: r.id }, text), single = ['missile', 'paralyze', 'convince'].includes(r.kind);   // (the others can be aimed at a spot)
   let creature = null;
   if (r.kind === 'heal') {   // yourself, or the creature you aim at in first person (healCreature in main.js)
     creature = msg.target?.nid !== undefined && C ? C.byNid(msg.target.nid) : null;
     if (msg.target && (!creature || creature.dead || creature.asleep || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) return warn('Aim at a creature close by, or at nothing to heal yourself.');
-  } else if (msg.target && msg.target.player !== undefined) {
+  } else if (msg.target && msg.target.player !== undefined && (single || msg.x === undefined)) {   // (aimed at a player, the others go off where they stood, L86)
     if (r.kind === 'convince') return warn("You can't convince a player.");
-    if (r.kind !== 'missile' && r.kind !== 'paralyze') return warn('That rune has to be aimed at a spot.');
-    if (!(C && ctx.pvp && (creature = ctx.pvp.foe(session, msg.target.player)))) return;   // foe() says why not
-  } else if (msg.target && C) creature = C.byNid(msg.target.nid);
+    if (!single) return warn('That rune has to be aimed at a spot.');
+    if (!(C && ctx.pvp && (creature = ctx.pvp.foe(session, msg.target.player, (o) => boltReaches(ctx, session, o))))) return no();   // foe() says why not
+  } else if (msg.target && msg.target.nid !== undefined && C) creature = C.byNid(msg.target.nid);
   if (creature && r.kind !== 'heal' && (!alive(creature) || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) creature = null;
-  const single = ['missile', 'paralyze', 'convince'].includes(r.kind);   // the others can be aimed at a spot
   const wide = !creature && !msg.target && r.kind === 'missile' && msg.x !== undefined;   // aimed at nothing in first person: it flies past
-  if (!creature && !msg.target && r.kind !== 'heal' && C && !wide && (single || msg.x === undefined)) creature = nearest(C, P, RN.RUNE_RANGE);
-  if (!wide && (r.kind === 'missile' || r.kind === 'paralyze') && !creature) return warn('No creature in range.');
+  if (!creature && !msg.target && r.kind !== 'heal' && C && !wide && (single || msg.x === undefined)) creature = nearest(C, P, RN.RUNE_RANGE, (o) => boltReaches(ctx, session, o)) || nearest(C, P, RN.RUNE_RANGE);
+  if (!wide && (r.kind === 'missile' || r.kind === 'paralyze') && !creature) return no('No creature in range.');
   // where an area rune lands: on the creature, at x/z (within range), else 4 m ahead
   let cx, cz, yaw = P.yaw || 0;
   if (creature) { cx = creature.x; cz = creature.z; yaw = Math.atan2(cx - P.x, cz - P.z); }
   else if (msg.x !== undefined && Math.hypot(msg.x - P.x, msg.z - P.z) <= range + SLACK) { cx = msg.x; cz = msg.z; yaw = Math.atan2(cx - P.x, cz - P.z); }
   else { const ahead = r.kind === 'wall' ? 2 : 4; cx = P.x + Math.sin(yaw) * ahead; cz = P.z + Math.cos(yaw) * ahead; }   // walls land 2 m ahead, the rest 4 m
-  const cy = creature ? creature.y : P.y;
+  const cy = creature ? creature.y : msg.y !== undefined && Math.abs(msg.y - P.y) <= 6 ? msg.y : P.y;   // (y: up or down the stairs, L86)
+  // what flies at a creature, or goes off at a spot, needs a way there. (Healing, and raising or clearing something, don't ask)
+  const spotY = (x, z) => { const h = ctx.world.heightAt?.(session.area, x, z, cy + 1); return Number.isFinite(h) ? h : cy; }, blast = ['area', 'field', 'polymorph', 'drunk'].includes(r.kind);
+  if (creature ? (single || blast) && !creature.player && !boltReaches(ctx, session, creature) : blast && !blastReaches(ctx, session, { x: cx, y: spotY(cx, cz), z: cz })) return no(IN_THE_WAY);
+  const from0 = { x: cx, y: blast ? spotY(cx, cz) : cy, z: cz }, caught = (o) => blastReaches(ctx, session, o, { from: from0 });   // no closed wall between where it goes off and o
 
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
   if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
@@ -382,26 +400,26 @@ export function rune(session, msg, ctx) {
     const tiles = RN.areaTiles(r.area).map(([rt, fw]) => ({ x: cx + rt * cs + fw * sn, z: cz - rt * sn + fw * cs }));
     if (r.kind === 'polymorph' || r.kind === 'drunk') {
       for (const o of C ? [...C.all] : []) {   // creatures only, as in the game
-        if (!alive(o) || Math.abs(o.x - cx) > 1.5 + (o.radius || 0.2) || Math.abs(o.z - cz) > 1.5 + (o.radius || 0.2)) continue;
+        if (!alive(o) || Math.abs(o.x - cx) > 1.5 + (o.radius || 0.2) || Math.abs(o.z - cz) > 1.5 + (o.radius || 0.2) || !caught(o)) continue;
         if (r.kind === 'drunk') C.sim.drunk(o, r.duration); else C.sim.polymorph(o, r.duration);
       }
     } else {
       const F = r.kind === 'field' ? RN.FIELDS[r.field] : null;
-      for (const o of C ? [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session) : [])] : []) {
+      for (const o of C ? [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session, true) : [])] : []) {
         if (!alive(o)) continue;
         const rad = o.radius || 0.2;
         const inside = F ? tiles.some((t) => Math.hypot(t.x - o.x, t.z - o.z) < 0.55 + rad * 0.8)
-          : tiles.some((t) => Math.hypot(t.x - o.x, t.z - o.z) < 0.55 + rad * 0.8 && Math.abs(cy - o.y) < 1.5 + (o.height || 0));
-        if (inside) hits.push([o, F ? F.damage : RN.rollRune(r, kit), { element: F ? F.element : r.element, blockArmor: false, blast: true, special: true, by }]);
+          : tiles.some((t) => Math.hypot(t.x - o.x, t.z - o.z) < 0.55 + rad * 0.8 && Math.abs(from0.y - o.y) < 1.5 + (o.height || (o.player ? 1.7 : 0)));
+        if (inside && caught(o)) hits.push([o, F ? F.damage : RN.rollRune(r, kit), { element: F ? F.element : r.element, blockArmor: false, blast: true, special: true, by }]);
       }
     }
   }
   if (r.kind === 'field') {   // fields lie where the rune landed for their duration (fields.mjs); only bombs hurt at once
     const cs = Math.cos(yaw), sn = Math.sin(yaw);
     addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => {   // each on the ground under it, on a slope too
-      const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs, h = ctx.world.heightAt?.(session.area, x, z, cy + 1);
-      return { x, z, y: Number.isFinite(h) ? h : cy };
-    }), r.field, cy, session);
+      const x = cx + rt * cs + fw * sn, z = cz - rt * sn + fw * cs;
+      return { x, z, y: spotY(x, z) };
+    }).filter(caught), r.field, cy, session);
     if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
     for (const [o] of hits) (o.player || o).fieldCd = now + 2;   // the bomb was their first hurt from it; the fields go on in 2 s
   }
@@ -425,6 +443,25 @@ function burnt(ctx, C, r, d) {
   if (r.dead) { r.burnBy = null; reward(ctx, s, r, {}); }
 }
 
+/** What spells and runes left on somebody whose connection drops: it goes on counting, and they get back what is left of it (L76).
+ *  Without this the mana or the rune was gone, and a page that still showed haste ran ahead of the server and was pulled back. */
+const KEEP_MS = 120000, KEPT = ['buffs', 'stealth', 'hot', 'magic', 'disguise', 'disguiseOk'];
+function keep(ctx, kept, session) {
+  const now = Date.now();
+  for (const [id, k] of kept) if (now - k.at > KEEP_MS) kept.delete(id);
+  if (!session.dead && session.character.hp > 0) kept.set(session.character.id, { at: now, area: session.area, ...Object.fromEntries(KEPT.filter((key) => session[key]).map((key) => [key, session[key]])) });
+}
+function giveBack(ctx, kept, session) {
+  const id = session.character.id, k = kept.get(id), now = ctx.tick.now / 1000;
+  kept.delete(id);
+  if (!k || Date.now() - k.at > KEEP_MS || k.area !== session.area || !(session.character.hp > 0)) return;
+  for (const key of KEPT) if (k[key]) session[key] = k[key];
+  for (const [kind, b] of Object.entries(session.buffs || {})) if (b.until > now) session.send({ t: 'buff', kind, secs: r2(b.until - now), ...(b.mul && { mul: b.mul }), name: b.name });
+}
+
 export function start(ctx) {
+  const kept = new Map();   // character id -> what was on them, and when they left
+  ctx.on('player:leave', (session) => { keep(ctx, kept, session); });
+  ctx.on('player:enter', (session) => { giveBack(ctx, kept, session); });
   for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
 }

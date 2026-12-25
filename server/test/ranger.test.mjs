@@ -11,6 +11,9 @@ import { startServer } from '../src/main.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { ARROW, DRAW, STONES_KEPT, clearShot, drawn } from '../src/arrows.mjs';
 import { asClass } from './as-class.mjs';
+import { loadGameModules } from '../shared/game-modules.mjs';
+import { shotCooldown, shotMove } from '../src/combat.mjs';
+import { weaponKind } from '../src/swings.mjs';
 
 test("arrows: the game's numbers", () => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
@@ -18,6 +21,18 @@ test("arrows: the game's numbers", () => {
   assert.ok(page.includes(`const CHARGE_T = { stone: ${DRAW.stone}, bow: ${DRAW.bow.toFixed(1)}, `));
   assert.ok(page.includes(`if (Math.random() < ${STONES_KEPT}) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5;`));
   assert.ok(page.includes('SHOTS.bow.mul * (move.heavy ? SHOTS.bow.heavyMul : SHOTS.bow.soft + (1 - SHOTS.bow.soft) * power) * COMBAT_RULES.bowPower(classKey(), lvl);'));
+});
+
+test('the arbalest and the others without "bow" in their name shoot bolts, as slowly as a crossbow', () => {
+  const game = loadGameModules().modules, { itemById } = game['app/game/inventory.js'], { ammoKindOf, BOW_LEVEL } = game['app/data/ammo.js'], { CombatController } = game['app/game/combat-controller.js'];
+  const xbow = itemById(2455), move = game['app/data/attacks.js'].MOVES.bowShot;
+  for (const id of [5803, 8850, 8852, 8853, 16111]) {
+    const w = itemById(id);
+    assert.equal(ammoKindOf(w), 'bolt', w.name); assert.ok(BOW_LEVEL[id], w.name);
+    assert.equal(weaponKind(game, 'paladin', w), 'bow', w.name); assert.equal(CombatController.prototype.kindOf(w), 'bow', w.name);
+    assert.equal(shotMove(game, 'spearThrust', w, 'ranged', 'paladin'), move, w.name); assert.equal(shotCooldown(game, move, w), shotCooldown(game, move, xbow), w.name);
+  }
+  for (const id of [2389, 2399, 2410]) assert.equal(weaponKind(game, 'paladin', itemById(id)), 'spear', 'still thrown or stabbed with');
 });
 
 test('drawing: nobody shoots faster than the bow can be drawn', () => {
@@ -80,7 +95,7 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   change(ctx, [session], () => { inv.L.bag = bag; inv.changed(); });
   await shots(BOW, ARROWS, at(first)); await shots(XBOW, BOLTS, { t: 'shoot', move: 'bowShot', x: P.x + 5, z: P.z });
   change(ctx, [session], () => { none(); inv.L.equip = { weapon: BOW }; inv.changed(); });
-  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Grizzly/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
+  await say(at(first)); await until('none left', () => p.of('sys').some((q) => /You have no arrows. Durgan/.test(q.text))); assert.equal(inv.coins(ARROWS), 0);
   first.stuck = []; C.remove(first);
   change(ctx, [session], () => { inv.give(ARROWS, 100); inv.changed(); });
 
@@ -107,7 +122,11 @@ test('the ranger: shots, walls, what is left lying, and spells', async (t) => {
   const calm = bear(0, 6); await awake(calm);
   for (let i = 0; i < 200 && !lying(ARROWS).length; i++) { calm.stuck = Array(ARROW.inCreature).fill({ shot: true }); await shoot(calm); }   // its own rolls: 1 in 5 or so misses
   assert.equal(lying(ARROWS).length, 1); assert.ok(lying(ARROWS)[0].data.lean);
-  calm.stuck = null;
+  // L79: and it doesn't notice, as in single player. One that hits it does wake it
+  calm.stuck = null; calm.aggro = false;
+  assert.ok((await shoot(calm, 0.999)).miss); assert.ok(!calm.aggro, 'a miss wakes nobody');
+  for (const o of lying(ARROWS).slice(1)) ctx.db.worldObjects.remove(o.id);
+  assert.ok(!(await shoot(calm, 0.85, { aimed: true })).miss); assert.ok(calm.aggro, 'a hit does'); calm.stuck = null;
   assert.equal((await shoot(calm, 0.85, { aimed: true })).stuck, undefined); assert.equal(lying(ARROWS).length, 1);
   wear(BOW, BLAST);
   assert.equal((await shoot(calm, 0.3)).stuck, undefined); assert.equal(lying(BLAST).length, 0);
