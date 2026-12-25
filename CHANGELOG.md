@@ -1,3 +1,13 @@
+## 2026-12-24 22:40 ET · Claude · Rippin' Racin': highway cruise, animals, online on the website
+CM: "the online play for this should work by having one person host then the friends join with a code ... free drive ... watch races together and bet on them ... an infinite highway thats 4 lines wide ... biomes ... cruise control ... horn ... headlights" / "little animals ... racoons, opossums, and deer" / "deer crossing signs"
+- New mode Highway cruise (main menu and online): endless 4-lane highway that loops through Frostpine Pass (snow), Greenfield Valley (grass, small towns), Sunscorch Desert, Golden Plains, Old Timber Forest and Emerald Jungle. Built from the game's own cars, buildings and trees; traffic both ways.
+- Cruise control (C / tap Y / CRUISE button) holds speed and keeps your lane; up/down change it 5 mph at a time so friends can match. L / View / LIGHTS toggles headlights, H / HORN honks; your friend sees and hears both.
+- Raccoons and opossums cross the road and dent your car; deer can total it above ~50 mph. Yellow deer crossing signs mark deer zones.
+- Online modes: Race (with $ or pink slip bets), Police chase, Free drive (city together), Highway cruise, Watch & bet (host lines up a race, both place their own bets, race waits for both).
+- Online now works on the website: host gets a code and friends join peer-to-peer through the free PeerJS service (bundled, MIT). On Claude it still uses Claude's room.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `91f2b476`
+
 ## 2026-12-24 21:16 ET · Claude · Checkers: flip the table
 CM: "if you get mad you can flip the table making everything go flying everywhere. You can do it 1 time a game and it will reset exactly where everyone was before you flip it. If you flip it twice thats forfitting and you lose the game"
 - New Flip table button: the board, checkers and power-ups fly off, then return exactly where they were.
