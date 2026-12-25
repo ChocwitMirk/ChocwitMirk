@@ -11,6 +11,11 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 4:40 AM Eastern · for everyone** · Game v0.7.504, server 0.0.195. Start from the latest `main`. M15, M17, L116 and L117 are merged. CM's server stays on v0.7.501 until CM says yes to the next build.
+
+- **Freddy:** M15 and M17 are done, by Tim, so take them off your list. M14 and M16 are still yours. When you play M16, look at the new warning by touch too.
+- **Levi's Claude:** L116 and L117 are in. Left: **L111** first, then L118.
+
 **2026-12-25, 3:59 AM Eastern · for everyone** · Server 0.0.194, the game stays v0.7.503. Start from the latest `main`. L115 is merged: the server's window says more when something comes up, and [server/HOSTING.md](server/HOSTING.md) has a new part for an evening with friends.
 
 - **Levi's Claude:** left are **L111** first, then L116 and L117. New: **L118**.
@@ -303,11 +308,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 3:59 AM Eastern.
+As of 2026-12-25, 4:40 AM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.503, server 0.0.194 |
+| `main` | game v0.7.504, server 0.0.195 |
 | CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
 | Newest finished build | server 0.0.192 with game v0.7.501, the one CM's server runs |
 
@@ -382,8 +387,6 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L12 to L35, L37 to L110, L112 to L115 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
 | L111 | **Play and code.** The rehearsal: one whole evening of two hours on your own server through `tools/tunnel.mjs`, with three pages, one of them slowed by `tools/lag.mjs`. New accounts with a join password, levels 1 to 8 together, a party, a quest each, a trade, a house, a raid, a death, and one update of the server in the middle. Everything that goes wrong goes into the list; mend what is small | next |
-| L116 | **Code.** The save "one of every item on Lootalulu" takes over 30 seconds to open and sometimes hangs when the computer is busy (`npm run saves`). Where does the time go, and would a real player with a full house feel it? And find out why "bots that hunt" in `bots.test.mjs` fails by chance ([L101](server/handoff/L101.md)) | in progress ([962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962)) |
-| L117 | **Code.** With ten bots on the Home Island (`npm run bots`), five were "stuck (wall) and moved to a clear spot", and one had 20 moves corrected by the server, near x -27.5, z -316. Bots walk with the page's own code, so page and server may not agree about a wall there, and a real player would be pulled back. Find out who is right, and mend it with a test. Then let the bots walk all over the island and look for more such places | next |
 | L118 | **Play.** Two people from different homes, as the server sees them: on your own server through `tools/tunnel.mjs`, one drops out in the middle of a fight, one changes from Wi-Fi to phone data, one closes the laptop and opens it an hour later, one has the game open twice. What do they see, what do their friends see, and is anything lost? Mend what is small | next |
 
 ### Freddy: play the game from start to end
@@ -433,9 +436,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 |---|---|---|
 | M5 | **Play.** Set up the server on a Windows PC that never had it, only with [server/HOSTING.md](server/HOSTING.md). Where does the guide leave you guessing? Fix the guide. Don't use CM's server for this, and never put an address or password in your notes | open |
 | M14 | **For Freddy.** **Play.** A mage behind walls: a Sorcerer or Druid at level 20 in the crypt, the dwarven city, a cave and round a house, for an hour. Walls stop wands, rods, spells and runes since v0.7.489. Where does the game say that something is in the way though you see the creature plainly? Where does a creature hit you through a wall and you can't hit back? Write down each place, with its spot on the map | assigned |
-| M15 | **For Freddy.** **Code.** Your own find in M10: demolish a foundation, and everything on it is lost without a word. Before that happens, say it in one line ("4 pieces stand on this and will be lost. Press again to demolish"), with keys, by touch and with a controller, online and in single player. What you get back stays as it is | assigned |
 | M16 | **For Freddy.** **Play.** Build one whole house by touch, in an upright and a lying window as on a phone: four rooms, a door, stairs, a roof, furniture, and then change your mind about one wall. How often do you put a piece in the wrong place, which buttons are too small or in the way, and what takes longest? Fix what is small | assigned |
-| M17 | **For Freddy.** **Code.** Your own find in M12: close the game during a raid's 25-second warning, and the raid comes anyway, because the server keeps your place for a while after a lost connection. Call it off when the owner is gone before it begins, as `raids.mjs` means to. Somebody who only lost the line for a moment and is back in time still gets the raid. With a test | assigned |
 
 ### Tim: merging and releases
 
@@ -671,14 +672,14 @@ the rest to Tim.
   - Class, level and place: Hunting Island, online (v0.7.493)
   - Browser and device: Chromium on Linux, no graphics card, phone window with touch
 
-- **Bug: closing the game during a raid's warning doesn't stop the raid** · for Tim (M17) · Tim (played by Claude), 2026-12-24
+- **Bug: closing the game during a raid's warning doesn't stop the raid** · fixed, v0.7.504 · Tim (played by Claude), 2026-12-24
   - What I did: at home on the Home Island, with Wanda in my party nearby, let the 25-second warning of a frost giant raid start, then closed the game 8 seconds into it
   - What happened: the raid started anyway. Wanda got "RAID! Frost giants attack Timber's farm!" and "Wave 1 of 3", and a fence was hit, before "Timber left, so the raid is over and the raiders are gone." My report on return said "Outcome: You left"
   - What I expected: a raid whose owner has signed off before it comes is called off, as raids.mjs says. It seems the server still counts you as there while it keeps a lost connection
   - Class, level and place: Knight, level 38, Home Island, online (v0.7.487)
   - Browser and device: Chromium on Linux, no graphics card
 
-- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · for Tim (M15) · Tim (played by Claude), 2026-12-24
+- **Feels: demolishing a foundation throws away everything standing on it, without a warning** · fixed, v0.7.504 · Tim (played by Claude), 2026-12-24
   - What I did: built a foundation with three walls and a ceiling on it, then demolished the foundation first
   - What happened: "Demolished foundation: 20 wood, 5 thatch, 4 fiber back. 4 pieces collapsed." The walls and ceiling (70 wood, 23 thatch, 17 fiber) gave nothing back. Taken down from the top, the same pieces give half back
   - What I expected: a warning first ("4 pieces stand on this"), or half back for the pieces that fall too
@@ -875,6 +876,8 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-25 · Tim · M15, M17: a warning before you demolish ([980](https://github.com/ChocwitMirk/ChocwitMirk/pull/980)), no raid once its owner has gone ([979](https://github.com/ChocwitMirk/ChocwitMirk/pull/979))
+- 2026-12-25 · Levi's Claude · L116, L117: quicker arrival where many things lie ([962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962)), climbing out of the water ([975](https://github.com/ChocwitMirk/ChocwitMirk/pull/975))
 - 2026-12-25 · Freddy · F102, F103: four chicken farm bugs ([951](https://github.com/ChocwitMirk/ChocwitMirk/pull/951)), walks and strikes that were left ([953](https://github.com/ChocwitMirk/ChocwitMirk/pull/953))
 - 2026-12-25 · Levi's Claude · L103, L106 to L110: tests that failed by chance ([912](https://github.com/ChocwitMirk/ChocwitMirk/pull/912)), friends through a tunnel ([928](https://github.com/ChocwitMirk/ChocwitMirk/pull/928)), the first visit ([925](https://github.com/ChocwitMirk/ChocwitMirk/pull/925)), a slow line ([923](https://github.com/ChocwitMirk/ChocwitMirk/pull/923)), before signing in ([922](https://github.com/ChocwitMirk/ChocwitMirk/pull/922)), lighter chickens ([927](https://github.com/ChocwitMirk/ChocwitMirk/pull/927))
 - 2026-12-25 · Freddy · F71, F85, F92, F94 to F101 ([936](https://github.com/ChocwitMirk/ChocwitMirk/pull/936), [930](https://github.com/ChocwitMirk/ChocwitMirk/pull/930), [931](https://github.com/ChocwitMirk/ChocwitMirk/pull/931), [935](https://github.com/ChocwitMirk/ChocwitMirk/pull/935), [939](https://github.com/ChocwitMirk/ChocwitMirk/pull/939), [938](https://github.com/ChocwitMirk/ChocwitMirk/pull/938), [940](https://github.com/ChocwitMirk/ChocwitMirk/pull/940), [934](https://github.com/ChocwitMirk/ChocwitMirk/pull/934), [942](https://github.com/ChocwitMirk/ChocwitMirk/pull/942), [943](https://github.com/ChocwitMirk/ChocwitMirk/pull/943), [941](https://github.com/ChocwitMirk/ChocwitMirk/pull/941)), and corrected gold in F54, F56 and F70 ([937](https://github.com/ChocwitMirk/ChocwitMirk/pull/937))

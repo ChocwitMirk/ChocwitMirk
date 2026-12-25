@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.195 (2026-12-25)
+
+- A raid starts at the owner's first sign of life after its warning (`lineAt` on a session: a message or an answered ping), at most about 2 seconds later than before. If there is none, the raid is called off when the server gives up on the connection. (M17, PR 979)
+- Climbing out of the water isn't corrected any more: the server asks the page's own functions where the way out leads. (L117, PR 975)
+- The test bots know built houses (`--village`), and hunting bots don't get stuck behind a wall. (L117, PR 975; L116, PR 962)
+- With game v0.7.504.
+
 ## 0.0.194 (2026-12-25)
 
 - The window and the log use this computer's time. The log starts a new file at midnight here.

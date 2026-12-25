@@ -1,3 +1,13 @@
+## 2026-12-25 04:40 ET · Tim · Looting Legends v0.7.504, server 0.0.195: a warning before you demolish, and no raid once you've left
+- **Demolishing warns you first** (M15). If other pieces stand on what you take down, the game says how many would be lost, such as "4 pieces stand on this and will be lost. Hold G again to demolish". Do it again within 10 seconds and it goes. With keys, a controller and by touch, online and in single player. What you get back is the same as before.
+- **A raid no longer comes after you've closed the game during its warning** (M17). If your connection only hangs for a moment, it still comes when you're back.
+- **Coming home to a house full of different things no longer stops the game for seconds** (L116, Levi's Claude). The things furthest from you may be sacks for a moment.
+- **Climbing out of the water onto a steep bank no longer pulls you back in** online (L117, Levi's Claude).
+- Checked: all four together in the full server suite: 876 of 878 pass. The two others ("every area is built like in the game" and "lootalulu: everything can be walked to") fail on plain `main` too on the computer used, because packages can't be downloaded there and the 3D model loader was a stand-in. **Run `npm test` with the real packages before merging.** Levi's Claude ran all 41 odd saves with L116 alone.
+- A test of the log files failed on every computer that isn't on UTC time. Only the test was wrong.
+- **Not checked:** `npm run saves`, `npm run first-visit` and `unknown-names.mjs` on all four together, the new message on a real screen, a real browser closed during a raid's warning, a phone and a controller.
+- Rollback revision: `d6fea08`
+
 ## 2026-12-25 03:59 ET · Claude · Looting Legends server 0.0.194: an evening with friends, from the server's window
 - The server's window uses this computer's time, says when a friend tries a wrong join password, says after a crash that it was cut off, and stays open after `restore` or an error (L115).
 - `ban Bob 2 h` bans for two hours. It used to ban for good.
