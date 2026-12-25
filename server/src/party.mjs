@@ -2,8 +2,8 @@
 // (app/net/party.js) keeps the parties and decides everything, as it does on the host in peer to peer play; here the host is the
 // server, and players are character ids. Parties aren't saved: a restart ends them.
 //
-// A kill's experience goes to the members in the same area: 20% more for each one past the first, split evenly. Combat asks
-// ctx.xpShares for that, and this replaces its answer.
+// A kill's experience goes to the killer and the members close by whose level is near theirs, as in Tibia (partyApart): 20% more for
+// each one past the first, split evenly. Combat asks ctx.xpShares for that, and this replaces its answer.
 //
 // In chat, without any buttons: /party, /party invite <name>, /party join, /party no, /party leave, /party remove <name>, /party ff on|off
 //
@@ -78,7 +78,19 @@ function act(ctx, session, msg) {
   if (op === 'accept' && was) return tell(session, "You're already in a party. Type /party leave first.", 'warn');
   P.hostOp(me, { op, to: id, id, inviter: id, on: msg.on });
   if (op === 'leave') tell(session, 'You left the party.');
+  if (op === 'accept') levels(ctx, session, was);
   update(ctx);
+}
+
+/** somebody just joined: they and the others read it when their levels are too far apart to share experience */
+function levels(ctx, session, was) {
+  const { P } = states.get(ctx), p = P.mine(idOf(session)), { partyApart } = ctx.game['app/net/party.js'], mine = session.character.level;
+  if (was || !p) return;
+  for (const s of p.members.map((id) => ctx.players.get(id))) {
+    if (!s || s === session || !partyApart({ level: mine, x: 0, z: 0 }, { level: s.character.level, x: 0, z: 0 })) continue;
+    const text = (o) => `You and ${o.character.name} don't share experience: your levels are too far apart.`;
+    tell(session, text(s)); tell(s, text(session));
+  }
 }
 
 const COMMANDS = 'Say "/party invite <name>", "/party join", "/party no", "/party leave", "/party remove <name>" or "/party ff on" (or off).';
@@ -130,7 +142,7 @@ function fell(ctx, session, by) {
 export const messages = { party: (session, msg, ctx) => act(ctx, session, msg), pin };
 
 export function start(ctx) {
-  const { PartyNet, partyShare } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map();
+  const { PartyNet, partyShare, partyApart } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map();
   states.set(ctx, { P, seen, gone });
   ctx.party = {
     same: (a, b) => P.same(a, b),
@@ -143,7 +155,7 @@ export function start(ctx) {
     },
   };
   ctx.xpShares = (killer, xp) => {
-    const others = (P.mine(idOf(killer))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== killer && s.area === killer.area);
+    const me = row(ctx, killer), others = (P.mine(idOf(killer))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== killer && !partyApart(me, row(ctx, s)));
     const each = partyShare(xp, others.length + 1);
     return [killer, ...others].map((s) => [s, each]);
   };

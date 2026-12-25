@@ -1,3 +1,11 @@
+## 2026-12-24 19:05 ET · Claude · Looting Legends v0.7.493, server 0.0.187: a party shares experience like in Tibia
+- Experience for a kill goes to the killer and the party members within 30 metres whose level is close: the lower level is at least two thirds of the higher. Everybody else gets nothing from it. The 20% extra for each member who shares stays. (Q58, CM's choice)
+- Your party's list says "no exp: far" or "no exp: level", the backpack's Party section says it in words, and you read it when somebody joins whose level is too far from yours.
+- Loot and doors work in a party as before.
+- Checked: all 715 server tests pass, two of them new, and the lists were looked at in the page. Not tried by two real players yet.
+- Page and server changed. The server is 0.0.187.
+- Rollback revision: `5520c55`
+
 ## 2026-12-24 18:50 ET · Freddy, 3 and Claude · Looting Legends v0.7.492: 44 more looks, and a tidier phone screen
 - A filled soul shard shows the creature inside it. Six bags, statues, trophies, charms, the golden falcon, the glider and more have a look of their own. Looks only. (F77, PR 851)
 - On a phone the Training bar no longer hides behind the quest box, the chat or your friends' bars, and the Ability Tree says "Tap a star". (H10, PR 852)
