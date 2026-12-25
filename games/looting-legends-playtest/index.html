@@ -1544,8 +1544,8 @@ const RUNES = [
   { id: 'energybomb', name: 'Energybomb', item: 2262, kind: 'field', area: 'AREA_SQUARE1X1', field: 'energy', maglv: 10, charges: 2 },
   { id: 'firewall', name: 'Fire Wall', item: 2303, kind: 'field', area: 'AREA_WALLFIELD', field: 'fire', maglv: 6, charges: 4 },
   { id: 'firefield', name: 'Fire Field', item: 2301, kind: 'field', area: 'SINGLE', field: 'fire', maglv: 1, charges: 3 },
-  { id: 'ih', name: 'Intense Healing Rune', item: 2265, kind: 'heal', maglv: 1, charges: 1, formula: lm(3.2, 20, 5.4, 40) },
-  { id: 'uh', name: 'Ultimate Healing Rune', item: 2273, kind: 'heal', maglv: 4, charges: 1, formula: lm(7.3, 42, 12.4, 90) },
+  { id: 'ih', name: 'Intense Healing Rune', item: 2265, kind: 'heal', fx: { look: 'heal', n: 2, color: 0x7ef0ff }, maglv: 1, charges: 1, formula: lm(3.2, 20, 5.4, 40) },
+  { id: 'uh', name: 'Ultimate Healing Rune', item: 2273, kind: 'heal', fx: { look: 'heal', n: 4, color: 0x5ad2ff }, maglv: 4, charges: 1, formula: lm(7.3, 42, 12.4, 90) },
   { id: 'chameleon', name: 'Chameleon', item: 2291, kind: 'chameleon', maglv: 4, charges: 1, duration: 60 },
   // fields and walls of the other elements
   { id: 'energyfield', name: 'Energy Field', item: 2277, kind: 'field', area: 'SINGLE', field: 'energy', maglv: 3, charges: 3 },
@@ -16231,7 +16231,7 @@ const CLEAN = {
   darkPuff: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 60), num(a[2], 0, 3)],
   zaps: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 40), num(a[2], 0, 3), Array.isArray(a[3]) && a[3].length >= 2 && a[3].slice(0, 2).every((c) => color(c) !== undefined) ? a[3].slice(0, 2) : undefined],
   wave: (a) => at(a[0]) && [at(a[0]), num(a[1], -1000, 1000, 0), num(a[2], 0.5, 20, 4), word(a[3])],
-  heal: (a) => { const o = obj(a[1]); return at(a[0]) && [at(a[0]), only({ area: num(o.area, 0, 10), color: color(o.color) })]; },
+  heal: (a) => { const o = obj(a[1]); return at(a[0]) && [at(a[0]), only({ area: num(o.area, 0, 10), color: color(o.color), look: word(o.look), n: int(o.n, 0, 5) })]; },
   castFlash: (a) => at(a[0]) && [at(a[0]), word(a[1]), !!a[2]],
   strikeHit: (a) => at(a[0]) && [at(a[0]), word(a[1]), word(a[2])],
   brutalStrike: strike, physicalStrike: strike, spiritHit: strike, whirlwind: strike, divineBlast: strike,
@@ -16664,7 +16664,7 @@ class Net {
   _here() {
     const c = this.ctx, s = c.heroState();
     this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-      s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0] });   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+      s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0]), s.faint ? 1 : 0, r2(s.flip || 0), s.slide ? 1 : 0, c.act ? c.act() : 0, c.hand ? c.hand() : 0, c.shields ? c.shields() : 0] });   // F84: [25] main.js shieldsUp.   // [24] the net or tool in your hand (main.js heroHand).   // L45: [21] how far round a front flip, [22] sliding, [23] what you're doing besides (main.js heroAct)   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
   }
   /** every frame (main.js) */
   update(dt) {
@@ -17227,7 +17227,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide'];   // (new ones at the end)
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
@@ -17534,7 +17534,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -17933,7 +17933,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0)] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -26701,6 +26701,7 @@ const lm = (k1, a1, k2, a2) => (lv, ml) => [lv / 5 + ml * k1 + a1, lv / 5 + ml *
 const DRUID_HEALS = 1.5;
 const heals = (k1, a1, k2, a2) => (s) => lm(k1, a1, k2, a2)(s.level, s.magic).map((v) => v * (s.cls === 'Druid' ? DRUID_HEALS : 1));
 
+// F84: fx: what it looks like on yourself (view/auras.js), and how much of it: 0 to 5, a stronger spell gets more
 const SPELLS = {
   // ---------- attack ----------
   brutalStrike: {
@@ -26809,74 +26810,74 @@ const SPELLS = {
   },
   // ---------- support ----------
   haste: {
-    name: 'Haste', words: 'utani hur', group: 'support', lvl: 8, mana: 60, cooldown: 2,   // v0.7.356 (CM: "all the classes should unlock some sort of haste spell at lvl 8"): level 8 (Tibia: 14), on every class's wheel
+    name: 'Haste', words: 'utani hur', group: 'support', lvl: 8, fx: { look: 'haste', n: 1, color: 0xfff2a0 }, mana: 60, cooldown: 2,   // v0.7.356 (CM: "all the classes should unlock some sort of haste spell at lvl 8"): level 8 (Tibia: 14), on every class's wheel
     buff: { kind: 'speed', mul: 1.3, duration: 33 },
   },
   strongHaste: {
-    name: 'Strong Haste', words: 'utani gran hur', group: 'support', lvl: 14, mana: 100, cooldown: 2,
+    name: 'Strong Haste', words: 'utani gran hur', group: 'support', lvl: 14, fx: { look: 'haste', n: 2, color: 0xffe45a }, mana: 100, cooldown: 2,
     buff: { kind: 'speed', mul: 1.7, duration: 22 },
   },
   charge: {
-    name: 'Charge', words: 'utani tempo hur', group: 'support', lvl: 17, mana: 100, cooldown: 2,
+    name: 'Charge', words: 'utani tempo hur', group: 'support', lvl: 17, fx: { look: 'haste', n: 3, color: 0xff8a4a }, mana: 100, cooldown: 2,
     buff: { kind: 'speed', mul: 1.9, duration: 5 },
   },
   swiftFoot: {
-    name: 'Swift Foot', words: 'utamo tempo san', group: 'support', lvl: 32, mana: 400, cooldown: 2,
+    name: 'Swift Foot', words: 'utamo tempo san', group: 'support', lvl: 32, fx: { look: 'haste', n: 3, color: 0x9af0c0 }, mana: 400, cooldown: 2,
     buff: { kind: 'speed', mul: 1.8, duration: 10 },
   },
   magicShield: {
-    name: 'Magic Shield', words: 'utamo vita', group: 'support', lvl: 11, mana: 50, cooldown: 2,
+    name: 'Magic Shield', words: 'utamo vita', group: 'support', lvl: 11, fx: { look: 'ward', color: 0x7aa2ff }, mana: 50, cooldown: 2,
     buff: { kind: 'manaShield', duration: 200 },
   },
   protector: {
-    name: 'Protector', words: 'utamo tempo', group: 'support', lvl: 32, mana: 200, cooldown: 2,
+    name: 'Protector', words: 'utamo tempo', group: 'support', lvl: 32, fx: { look: 'guard', color: 0xffc94a }, mana: 200, cooldown: 2,
     buff: { kind: 'guard', mul: 0.6, duration: 13 },
   },
   // ---------- healing ----------
   woundCleansing: {
     healingSound: 'light',
-    name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 9, mana: 40, cooldown: 1,
+    name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 9, fx: { look: 'heal', n: 2, color: 0x6dff96 }, mana: 40, cooldown: 1,
     formula: heals(4, 25, 8, 50),
   },
   divineHealing: {
     healingSound: 'greater',
-    name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 22, mana: 160, cooldown: 1,
+    name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 22, fx: { look: 'heal', n: 3, color: 0xffd75a }, mana: 160, cooldown: 1,
     formula: heals(6.9, 40, 13.2, 82),
   },
   lightHealing: {
     healingSound: 'light',
-    name: 'Light Healing', words: 'exura', group: 'healing', lvl: 8, mana: 20, cooldown: 1,
+    name: 'Light Healing', words: 'exura', group: 'healing', lvl: 8, fx: { look: 'heal', n: 1, color: 0x7ef0ff }, mana: 20, cooldown: 1,
     formula: heals(1.4, 8, 1.8, 11),
   },
   intenseHealing: {
     healingSound: 'strong',
-    name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 14, mana: 70, cooldown: 1,
+    name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 14, fx: { look: 'heal', n: 2, color: 0x7ef0ff }, mana: 70, cooldown: 1,
     formula: heals(3.2, 20, 5.4, 40),
   },
   massHealing: {
     healingSound: 'greater',
-    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
+    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, fx: { look: 'heal', n: 3, color: 0x7ef0ff }, mana: 150, cooldown: 2, area: 2.1, party: 4,   // v0.7.439 (CM: "Heal the party too"): party members within 4 m, as far as the ring grows
     formula: heals(4.6, 100, 9.6, 125),
   },
   recovery: {
     healingSound: 'strong',
-    name: 'Recovery', words: 'utura', group: 'healing', lvl: 30, mana: 75, cooldown: 60,
+    name: 'Recovery', words: 'utura', group: 'healing', lvl: 30, fx: { look: 'heal', n: 2, color: 0x8cff6a }, mana: 75, cooldown: 60,
     // healing/recovery.lua: regeneration, +20 HP every 3 s for 1 minute
     regen: { amount: 20, every: 3, duration: 60 },
   },
   ultimateHealing: {
     healingSound: 'ultimate',
-    name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 19, mana: 160, cooldown: 1,
+    name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 19, fx: { look: 'heal', n: 3, color: 0x5ad2ff }, mana: 160, cooldown: 1,
     formula: heals(7.22, 44, 12.79, 79),
   },
   salvation: {
     healingSound: 'ultimate',
-    name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 35, mana: 210, cooldown: 1,
+    name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 35, fx: { look: 'heal', n: 4, color: 0xffc93a }, mana: 210, cooldown: 1,
     formula: heals(8, 50, 14, 95),
   },
   intenseWoundCleansing: {
     healingSound: 'ultimate',
-    name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 45, mana: 200, cooldown: 600,
+    name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 45, fx: { look: 'heal', n: 5, color: 0x6dff96 }, mana: 200, cooldown: 600,
     formula: heals(16, 120, 24, 180),
   },
   // v0.7.25 (owner): no practice attack spell. Before level 8 you have Practice Healing and Practice Light,
@@ -26890,7 +26891,7 @@ const SPELLS = {
   // v0.7.114 (owner): Tibia's Magic Rope (spells.xml: exani tera, level 9, 20 mana, every vocation). Not on the wheel: at a
   // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
   magicRope: {
-    name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
+    name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, fx: { look: 'rope' }, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
     sound: 'holy_light',
   },
   // v0.7.156 (owner): "a spell you can unlock for any class after lvl 8 that will put a beam of light from the sky to where your
@@ -26901,7 +26902,7 @@ const SPELLS = {
   },
   // v0.7.284 (L): Hunter's Eye, from the Skill Tree's Hunter's Eye star at rank 3 (any class, Humans too). Not a Tibia spell.
   huntersEye: {
-    name: 'Hunter’s Eye', words: 'hunter’s eye', group: 'support', lvl: 1, mana: 40, cooldown: 60, utility: 'huntEye', anyone: true,
+    name: 'Hunter’s Eye', words: 'hunter’s eye', group: 'support', lvl: 1, fx: { look: 'eye', color: 0xff6a4a }, mana: 40, cooldown: 60, utility: 'huntEye', anyone: true,
     sound: 'holy_light',
   },
   // v0.7.241 (Freddy: chameleon runes "should just take a lot of mana to make"): the server's adevo ina
@@ -26918,7 +26919,7 @@ const SPELLS = {
     vocs: ['sorcerer', 'druid'],
   },
   makeChameleon: {
-    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
+    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, fx: { look: 'rune', color: 0x6af08a }, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
   },
   // The Ranger's ammunition (Freddy: "there should be a summon arrow and summon bolt spell for rangers"; CM: "based off the tibia paladin
@@ -26926,43 +26927,43 @@ const SPELLS = {
   // the rest. Only Power Bolt's level 59 is 50 here, as every spell is learned by then. No soul points: the game has none.
   // count: a pile of them, and only while the backpack has room (no mana spent otherwise)
   summonArrows: {
-    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 13, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
+    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 13, fx: { look: 'arrows', n: 1, color: 0xd8dde6 }, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
     sound: 'utility',
   },
   summonVenomArrows: {
-    name: 'Summon Venom Arrows', words: 'exevo con pox', group: 'support', lvl: 16, mana: 130, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2545, count: 7,
+    name: 'Summon Venom Arrows', words: 'exevo con pox', group: 'support', lvl: 16, fx: { look: 'arrows', n: 2, color: 0x7fe02a }, mana: 130, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2545, count: 7,
     sound: 'utility',
   },
   summonBolts: {
-    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 17, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
+    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 17, fx: { look: 'bolts', n: 1, color: 0xd8dde6 }, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
     sound: 'utility',
   },
   summonHawkeyeArrows: {
-    name: 'Summon Hawkeye Arrows', words: 'exevo con hur', group: 'support', lvl: 24, mana: 160, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7364, count: 5,
+    name: 'Summon Hawkeye Arrows', words: 'exevo con hur', group: 'support', lvl: 24, fx: { look: 'arrows', n: 3, color: 0x6ad0ff }, mana: 160, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7364, count: 5,
     sound: 'utility',
   },
   summonBlastArrows: {
-    name: 'Summon Blast Arrows', words: 'exevo con flam', group: 'support', lvl: 25, mana: 290, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2546, count: 8,
+    name: 'Summon Blast Arrows', words: 'exevo con flam', group: 'support', lvl: 25, fx: { look: 'arrows', n: 4, color: 0xff7a2a }, mana: 290, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2546, count: 8,
     sound: 'utility',
   },
   summonBodkinBolts: {
-    name: 'Summon Bodkin Bolts', words: 'exevo con grav', group: 'support', lvl: 33, mana: 180, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7363, count: 5,
+    name: 'Summon Bodkin Bolts', words: 'exevo con grav', group: 'support', lvl: 33, fx: { look: 'bolts', n: 3, color: 0x9ad8ff }, mana: 180, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 7363, count: 5,
     sound: 'utility',
   },
   summonHeavyBolts: {
-    name: 'Summon Heavy Bolts', words: 'exevo con vis', group: 'support', lvl: 50, mana: 700, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2547, count: 10,
+    name: 'Summon Heavy Bolts', words: 'exevo con vis', group: 'support', lvl: 50, fx: { look: 'bolts', n: 5, color: 0xc08aff }, mana: 700, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2547, count: 10,
     sound: 'utility',
   },
   // CM: "a summon food spell like tibias that druids and rangers can use": the server's Food (exevo pan): one thing to eat, or half the
   // time two, each any of these (its seventh, the roll, isn't in this game)
   summonFood: {
-    name: 'Summon Food', words: 'exevo pan', group: 'support', lvl: 14, mana: 120, cooldown: 2, utility: 'conjure', vocs: ['druid', 'paladin'],
+    name: 'Summon Food', words: 'exevo pan', group: 'support', lvl: 14, fx: { look: 'food', color: 0xb4f06a }, mana: 120, cooldown: 2, utility: 'conjure', vocs: ['druid', 'paladin'],
     foods: [2666, 2671, 2681, 2674, 2689, 2696],   // meat, ham, grapes, red apple, bread, cheese
     sound: 'utility',
   },
   practiseHealing: {
     healingSound: 'practice', anyone: true,
-    name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, mana: 5, cooldown: 1,
+    name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, fx: { look: 'heal', n: 0, color: 0x9affb4 }, mana: 5, cooldown: 1,
     formula: () => [4, 7],
   },
 };
@@ -27016,7 +27017,7 @@ const CLASS_KIT = {
 // Locked ones (level too low, a weapon needed) still show, dimmed, with the reason.
 const CLASS_WHEEL = {
   none:        ['practiseHealing', 'practiseLight'],      // v0.7.49 (owner): a Human knows only these two
-  knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'haste', 'charge', 'protector'],   // v0.7.356: + Haste (level 8)
+  knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'intenseWoundCleansing', 'haste', 'charge', 'protector'],   // v0.7.356: + Haste (level 8)
   paladin:     ['etherealSpear', 'divineMissile', 'divineCaldera', 'strongEtherealSpear', 'lightHealing', 'intenseHealing', 'divineHealing', 'salvation', 'haste', 'swiftFoot'],   // Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Paladin spells, lvl 8 / 20)
   sorcerer:    ['apprenticesStrike', 'flameStrike', 'energyStrike', 'fireWave', 'energyBeam', 'energyWave', 'rageOfTheSkies', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346 (CM: "im not seeing the haste spells under the support spells on my sorcerer"): + Haste, Strong Haste (Tibia: Sorcerer and Druid spells); Fred's Claude, M133: + Apprentice's Strike, Light / Intense Healing (9.86 reference)
   druid:       ['apprenticesStrike', 'iceStrike', 'terraStrike', 'iceWave', 'terraWave', 'eternalWinter', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'massHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346: + Haste, Strong Haste, as for the Sorcerer; Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Druid spells, lvl 8 / 20)
@@ -27524,6 +27525,7 @@ class SpellFx {
     this.missiles = [];  // { mesh, from, to, t, dur, onHit, trailT, color }
     this.texts = [];
     this.anims = [];    // v0.7.324: scripted strike effects { obj, t, dur, tick }
+    this.auras = null;  // F84: what a spell on yourself looks like, and the shields that stay (auras.js)
   }
 
   _mat(color, opacity = 0.9, normal = false) {
@@ -28072,7 +28074,8 @@ class SpellFx {
   }
 
   // rising sparkles around the caster; ring when it is an area heal
-  heal(pos, { area = 0, color = 0x7ef0ff } = {}) {
+  heal(pos, { area = 0, color = 0x7ef0ff, look = '', n = 1 } = {}) {
+    if (look && this.auras && this.auras.has(look)) { this.auras.show(look, pos, { n, color, area }); return; }   // F84: a spell's own look (auras.js)
     for (let i = 0; i < 22; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 0.25;
       this.spark({ x: pos.x + Math.cos(a) * r, y: pos.y + 0.1 + Math.random() * 1.2, z: pos.z + Math.sin(a) * r }, color, { size: 0.03 + Math.random() * 0.03, vel: [0, 0.9 + Math.random() * 0.8, 0], life: 0.7 + Math.random() * 0.4 });
@@ -28094,6 +28097,7 @@ class SpellFx {
 
   update(dt) {
     if (dt <= 0) return;
+    if (this.auras) this.auras.update(dt);
     for (let i = this.anims.length - 1; i >= 0; i--) {   // v0.7.324
       const a = this.anims[i]; a.t += dt;
       if (a.t >= a.dur) { this._drop(a.obj); this.anims.splice(i, 1); } else a.tick(a.t, dt);
@@ -41415,6 +41419,192 @@ class Blasts {
 return { get Blasts() { return Blasts; } };
 })();
 
+// ===== app/view/auras.js
+__M["app/view/auras.js"] = (() => {
+// F84 (Freddy's sheet F75, set 2): what a spell on yourself looks like: healing, haste, the shields and everything you conjure. All of it was
+// the same white sparkles. SpellFx.heal asks for one by its look, and `n` says how strong it is: a stronger spell gets more. Drawn with
+// motes like the blasts. When the spell is your own and you look through your own eyes, it stays below them, in a wider circle: there you see it at the lower edge of the picture.
+const { Blasts } = __M["app/view/blasts.js"];
+
+const outline = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return s; };
+const thick = (shape, depth) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -depth / 2); return g; };
+const cross = thick(outline([[-0.34, -1], [0.34, -1], [0.34, -0.34], [1, -0.34], [1, 0.34], [0.34, 0.34], [0.34, 1], [-0.34, 1], [-0.34, 0.34], [-1, 0.34], [-1, -0.34], [-0.34, -0.34]]), 0.5);
+const buckler = thick(outline([[-0.75, 0.9], [0, 1.05], [0.75, 0.9], [0.75, 0.05], [0.5, -0.6], [0, -1.1], [-0.5, -0.6], [-0.75, 0.05]]), 0.14);
+const boss = thick(outline([[0, 0.55], [0.36, 0], [0, -0.62], [-0.36, 0]]), 0.26);
+/** seen from behind too */
+const both = (g) => { const i = [...g.index.array]; g.setIndex([...i, ...i.slice().reverse()]); return g; };
+const hex = both(new THREE.CircleGeometry(1, 6)), rim = both(new THREE.RingGeometry(0.86, 1, 6));
+const hoop = new THREE.RingGeometry(0.95, 1, 48); hoop.rotateX(-Math.PI / 2);
+const halo = both(new THREE.RingGeometry(0.8, 1, 36)); halo.rotateX(-Math.PI / 2);
+const ray = new THREE.CylinderGeometry(0.6, 1, 1, 8, 1, true); ray.translate(0, 0.5, 0);
+const gust = new THREE.RingGeometry(0.87, 1, 28, 1, 0, 2.3); gust.rotateX(-Math.PI / 2);
+const bead = new THREE.IcosahedronGeometry(1, 1), stick = new THREE.CylinderGeometry(1, 1, 1, 5, 1), tip = new THREE.ConeGeometry(1, 1, 5), slate = new THREE.BoxGeometry(1, 1, 1);
+const lid = (() => { const s = new THREE.Shape(); s.moveTo(-1, 0); s.quadraticCurveTo(0, 1.05, 1, 0); s.quadraticCurveTo(0, -1.05, -1, 0); return new THREE.ShapeGeometry(s, 10); })();
+const disc = new THREE.CircleGeometry(1, 20);
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), inOut = (u, a = 0.18, b = 0.3) => Math.max(0, Math.min(1, u / a, (1 - u) / b));
+const FOODS = [[0xc8322a, 1, 1], [0xb9803f, 1.5, 0.8], [0x7a3fa0, 0.8, 0.9], [0xe8c04a, 1.2, 0.7], [0x9a4a2c, 1.3, 1]];
+
+class Auras extends Blasts {
+  constructor(scene, fx) {
+    super(scene, fx, null);
+    this.looks = { heal: this.heal, cure: this.cure, haste: this.haste, ward: this.ward, guard: this.guard, rope: this.rope, eye: this.eye, arrows: this.arrows, bolts: this.bolts, food: this.food, rune: this.stone };
+    this.held = new Map();      // whose shields are up: { k: [magic shield, protector] from 0 to 1, parts, t }
+  }
+  /** pos: the feet of who it's for */
+  show(look, pos, { n = 1, color = 0x7ef0ff, area = 0 } = {}) {
+    const c = this.fx.camera, own = !!c && Math.hypot(c.position.x - pos.x, c.position.z - pos.z) < 0.7;
+    this.looks[look].call(this, pos.x, pos.y, pos.z, { n: Math.max(0, Math.min(5, Math.round(n))), color, area, own, R: own ? 1.5 : 0.66, H: own ? 0.95 : 1.9 });
+  }
+
+  /** n: 0 practice or a tick of Recovery, 5 Intense Wound Cleansing */
+  heal(x, y, z, { n, color, area, own, R, H }) {
+    this.ringOut(x, y, z, area || R + 0.12 * n, color, { life: 0.45 + 0.08 * n, op: 0.9 });
+    if (n > 2) this.ringOut(x, y, z, area ? area * 0.6 : R + 0.05 * n, 0xffffff, { life: 0.45 + 0.06 * n, delay: 0.14, op: 0.7 });
+    const many = [2, 5, 8, 12, 17, 24][n];
+    for (let i = 0; i < many; i++) {      // little crosses that rise round you
+      const a = i * 2.39996 + rnd(0, 0.5), r = area ? Math.sqrt((i + 0.5) / many) * area + 0.3 : R * rnd(0.85, 1.2), up = H * rnd(0.55, 1), size = (rnd(0.05, 0.07) + 0.006 * n) * (own ? 0.75 : 1), turn = rnd(2, 4), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      this.mote(cross, i % 3 ? color : 0xffffff, { life: rnd(0.8, 1.2), delay: i / many * (0.15 + 0.1 * n), op: 1 }, (m, u, t) => { m.position.set(px, y + 0.1 + up * (1 - (1 - u) * (1 - u)), pz); m.rotation.y = a + turn * t; m.scale.setScalar(size * Math.max(0.01, inOut(u))); });
+    }
+    for (let k = 0; k < Math.max(0, n - 1); k++) {      // ribbons of light that wind up round you
+      const beads = 34;
+      for (let i = 0; i < beads; i++) this.mote(bead, i > 27 ? 0xffffff : color, { life: 0.9, delay: 0.05 + i * 0.009, op: 0.9 }, (m, u) => {
+        const a = k / (n - 1) * TAU + u * 6, r = R * (1.05 - 0.25 * u); m.position.set(x + Math.sin(a) * r, y + 0.05 + H * u, z + Math.cos(a) * r); m.scale.setScalar((0.01 + 0.03 * i / beads) * (own ? 0.7 : 1) * Math.max(0.01, inOut(u)));
+      });
+    }
+    if (n > 2 && !own) for (let i = 0; i < 6 + n * 2; i++) {      // rays of light out of the ring
+      const a = i / (6 + n * 2) * TAU, h = rnd(0.5, 0.75) * n * 0.45; this.mote(ray, i % 2 ? 0xffffff : color, { life: 0.8, delay: 0.06 + i * 0.01, op: 0.4, order: 5 }, (m, u) => { m.scale.set(0.05, h * Math.min(1, u * 4), 0.05); m.material.opacity = 0.42 * inOut(u, 0.1, 0.6); }).position.set(x + Math.sin(a) * (R + 0.12), y, z + Math.cos(a) * (R + 0.12));
+    }
+    if (n > 3 && !own) {      // the great ones: a ring of light over your head
+      const m = this.mote(halo, color, { life: 1.3, delay: 0.2, op: 0.95 }, (m, u) => { const f = inOut(u, 0.2, 0.35); m.scale.set(0.4 * f + 0.01, 1, 0.4 * f + 0.01); m.position.y = y + 2.5 + 0.1 * u; }); m.position.set(x, y + 2.5, z);
+    }
+  }
+  /** Antidote: the poison runs out of you into the ground */
+  cure(x, y, z, { own, R }) {
+    this.ringOut(x, y, z, R + 0.25, 0xa8f04a, { life: 0.6, op: 0.85 });
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.39996, from = own ? rnd(0.3, 0.7) : rnd(0.5, 1.5), r = R * rnd(0.6, 1);
+      this.mote(bead, i % 3 ? 0x7fd02a : 0x4d8a1c, { life: 0.55, delay: rnd(0, 0.4), op: 0.95 }, (m, u) => { m.position.set(x + Math.sin(a) * r * (0.7 + 0.5 * u), y + 0.04 + from * (1 - u * u), z + Math.cos(a) * r * (0.7 + 0.5 * u)); const s = 0.05 * inOut(u, 0.2, 0.12) + 0.001; m.scale.set(s, s * 1.7, s); });
+      if (i % 3 === 0) this.low(x + Math.sin(a) * r * 1.2, y, z + Math.cos(a) * r * 1.2, 0x9fe83a, { size: 0.32, op: 0.6, life: 0.7, delay: 0.4 });
+    }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; this.float(cross, 0xeaffd0, x + Math.sin(a) * R, y, z + Math.cos(a) * R, { size: 0.065, up: own ? 0.7 : 1.6, delay: 0.4, life: 0.8, spin: 3 }); }
+  }
+  /** Haste, Strong Haste, Swift Foot, Charge: wind that whirls round your legs */
+  haste(x, y, z, { n, color, R }) {
+    for (let i = 0; i < 2 + n * 2; i++) {
+      const h = 0.08 + i * 0.6 / (2 + n * 2), r = R * rnd(0.85, 1.15), a0 = i * 2.1, tilt = rnd(-0.12, 0.12);
+      this.mote(gust, i % 2 ? 0xffffff : color, { life: 0.55 + 0.05 * n, delay: i * 0.035, op: 0.9 }, (m, u, t) => { m.position.set(x, y + h + 0.25 * u, z); m.rotation.set(tilt, a0 + t * 13, 0); const s = r * (0.7 + 0.5 * u); m.scale.set(s, 1, s); m.material.opacity = 0.9 * inOut(u, 0.15, 0.5); });
+    }
+    for (let i = 0; i < 4 + n * 3; i++) {      // streaks that shoot up
+      const a = i * 2.39996, r = R * rnd(1, 1.35), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, long = rnd(0.14, 0.26);
+      this.mote(stick, color, { life: 0.35, delay: rnd(0, 0.35), op: 0.85 }, (m, u) => { m.position.set(px, y + 0.1 + 0.65 * u, pz); m.scale.set(0.007, long * inOut(u) + 0.001, 0.007); });
+    }
+    for (let i = 0; i < 6 + n * 3; i++) { const a = i / (6 + n * 3) * TAU, s = 0.7 + 0.3 * n; this.low(x + Math.sin(a) * R * 0.7, y, z + Math.cos(a) * R * 0.7, 0xcabf9e, { size: 0.24, op: 0.4, life: 0.5, out: [Math.sin(a) * s, 0, Math.cos(a) * s] }); }
+  }
+  /** Magic Shield as it goes up: plates of light close round you. What stays is in shields() */
+  ward(x, y, z, { color, own, R }) {
+    this.ringOut(x, y, z, R + 0.35, color, { life: 0.6, op: 0.9 });
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.39996, h = own ? rnd(0.2, 0.6) : 0.2 + i / 14 * 1.5;
+      for (const [g, op] of [[hex, 0.3], [rim, 0.95]]) this.mote(g, color, { life: 0.6, delay: i * 0.012, op }, (m, u) => { const r = R * (1 + 1.1 * (1 - Math.min(1, u * 2.2))) + 0.08; m.position.set(x + Math.sin(a) * r, y + h, z + Math.cos(a) * r); m.rotation.y = a; m.scale.setScalar(0.17); m.material.opacity = op * inOut(u, 0.15, 0.4); });
+    }
+  }
+  /** Protector as it goes up: shields come out of the ground */
+  guard(x, y, z, { color, R, own }) {
+    this.ringOut(x, y, z, R + 0.3, color, { life: 0.5, op: 0.95 }); this.ringOut(x, y, z, R, 0xffffff, { life: 0.4, op: 0.7, delay: 0.1 });
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU, h = own ? 0.35 : 0.85;
+      this.mote(buckler, i % 2 ? 0xb9c4d4 : color, { life: 0.7, delay: i * 0.02, lit: true }, (m, u) => { const f = Math.min(1, u * 3); m.position.set(x + Math.sin(a) * (R + 0.2), y - 0.2 + (h + 0.2) * f, z + Math.cos(a) * (R + 0.2)); m.rotation.y = a; m.scale.setScalar(0.2 * Math.max(0.01, inOut(u, 0.1, 0.3))); });
+      this.chip(x + Math.sin(a) * R, y, z + Math.cos(a) * R, bead, 0xffe9a0, { size: 0.018, up: 1.6, speed: 0.6 });
+    }
+  }
+  /** Magic Rope: it comes down beside you and pulls */
+  rope(x, y, z, { own }) {
+    const c = this.fx.camera, d = own ? c.getWorldDirection(new THREE.Vector3()).setY(0).normalize() : { x: 1, z: 0 }, far = own ? 1.8 : 0.42, px = x + d.x * far, pz = z + d.z * far, long = 4.4, n = 34;
+    for (let i = 0; i < n; i++) for (const s of [0, Math.PI]) {
+      const h = i / n * long, a = i * 0.75 + s;
+      this.mote(bead, s ? 0xd9a95a : 0xffdf9a, { life: 1.5, op: 1 }, (m, u, t) => { const drop = Math.max(0, 1 - t / 0.25), pull = Math.max(0, t - 0.8); m.position.set(px + Math.sin(a) * 0.028, y + 0.12 + h + drop * long + pull * pull * 9, pz + Math.cos(a) * 0.028); m.scale.set(0.03, 0.075, 0.03); m.material.opacity = inOut(u, 0.05, 0.25); });
+    }
+    this.ringOut(px, y, pz, 0.6, 0xffdf9a, { life: 0.7, delay: 0.2, op: 0.9 });
+    for (let i = 0; i < 10; i++) this.float(bead, 0xfff0c8, px + rnd(-0.25, 0.25), y, pz + rnd(-0.25, 0.25), { size: 0.02, up: 1.5, delay: rnd(0.2, 0.7), life: 0.9, spin: 0 });
+  }
+  /** Hunter's Eye: an eye opens over you and its look goes out over the ground */
+  eye(x, y, z, { color, own }) {
+    for (let k = 0; k < 3; k++) this.mote(hoop, color, { life: 1, delay: k * 0.16, op: 0.85 }, (m, u) => { const r = 7 * (1 - (1 - u) * (1 - u)) + 0.3; m.scale.set(r, 1, r); m.material.opacity = 0.85 * (1 - u); }).position.set(x, y + 0.05, z);
+    if (own) return;
+    const at = [x, y + 2.75, z], c = this.fx.camera;
+    for (const [g, col, w, h, f, order] of [[lid, color, 0.46, 0.4, 0, 6], [lid, 0xfff4dc, 0.4, 0.32, 0.01, 7], [disc, color, 0.13, 0.13, 0.02, 8], [disc, 0x160604, 0.045, 0.115, 0.03, 9]]) this.mote(g, col, { life: 1.6, op: 1, order }, (m, u) => {
+      const a = c ? Math.atan2(c.position.x - x, c.position.z - z) : 0, open = Math.max(0.03, Math.min(1, u * 6, (1 - u) * 6)); m.position.set(at[0] + Math.sin(a) * f, at[1], at[2] + Math.cos(a) * f); m.rotation.y = a; m.scale.set(w, h * open, w); m.material.opacity = inOut(u, 0.06, 0.12);
+    });
+  }
+
+  // ---- what you conjure: a circle of signs on the ground, and the things themselves come up out of it and go into your pack
+  circle(x, y, z, R, color) {
+    const life = 1.35, fade = (op) => (m, u) => { m.material.opacity = op * inOut(u, 0.12, 0.3); };
+    for (const r of [R, R * 0.8]) { const m = this.mote(hoop, color, { life, op: 0.95 }, (m, u, t) => { const s = r * Math.min(1, t / 0.15); m.scale.set(s, 1, s); m.material.opacity = 0.95 * inOut(u, 0.12, 0.3); }); m.position.set(x, y + 0.035, z); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + TAU / 3, k = R * 0.8; this.span(this.mote(stick, color, { life, delay: 0.08, op: 0.85 }, fade(0.85)), [x + Math.sin(a) * k, y + 0.035, z + Math.cos(a) * k], [x + Math.sin(b) * k, y + 0.035, z + Math.cos(b) * k], 0.012, true); }
+  }
+  /** parts: [shape, color, [w, h, d], how high in the thing, lit]. It rises at an angle a round you, hangs a moment and flies to your back */
+  thing(x, y, z, { a, r, h, delay, parts, turn = 2 }) {
+    for (const [g, color, s, up = 0, lit = true] of parts) this.mote(g, color, { life: 1.15, delay, lit }, (m, u, t) => {
+      const rise = 1 - Math.pow(1 - Math.min(1, u / 0.45), 3), go = Math.max(0, (u - 0.68) / 0.32), k = Math.min(1, u * 6) * (1 - go * go), d = r * (1 - go * 0.8);
+      m.position.set(x + Math.sin(a) * d, y - 0.1 + h * rise + up * k, z + Math.cos(a) * d); m.rotation.y = a + turn * t; m.scale.set(s[0] * k + 1e-4, s[1] * k + 1e-4, s[2] * k + 1e-4);
+    });
+  }
+  shafts(x, y, z, { n, color, own }, long, w) {
+    const R = own ? 1.55 : 0.68, h = own ? 0.75 : 0.95, many = 4 + n * 2; this.circle(x, y, z, R, color);
+    for (let i = 0; i < many; i++) this.thing(x, y, z, { a: i / many * TAU, r: R * 0.9, h, delay: 0.12 + i * 0.03, parts: [[stick, 0xa9793f, [w, long, w]], [tip, color, [w * 3, long * 0.2, w * 3], long * 0.58, false], [cross, 0xf0eadc, [w * 2.6, long * 0.1, w * 2.6], -long * 0.42]] });
+  }
+  arrows(x, y, z, o) { this.shafts(x, y, z, o, 0.55, 0.011); }
+  bolts(x, y, z, o) { this.shafts(x, y, z, o, 0.32, 0.016); }
+  food(x, y, z, { color, own }) {
+    const R = own ? 1.55 : 0.68; this.circle(x, y, z, R, color);
+    FOODS.forEach(([c, w, h], i) => this.thing(x, y, z, { a: i / FOODS.length * TAU, r: R * 0.85, h: own ? 0.75 : 0.95, delay: 0.12 + i * 0.05, parts: [[bead, c, [0.085 * w, 0.085 * h, 0.085], 0], [stick, 0x5d7a2a, [0.01, 0.05, 0.01], 0.085 * h + 0.015]] }));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; this.float(bead, i % 2 ? 0xfff0a0 : 0x9fe86a, x + Math.sin(a) * R, y, z + Math.cos(a) * R, { size: 0.02, up: own ? 0.7 : 1.5, delay: rnd(0.1, 0.5), life: 0.8, spin: 0 }); }
+  }
+  stone(x, y, z, { color, own }) {
+    const R = own ? 1.55 : 0.68, c = this.fx.camera, a = own ? Math.atan2(c.getWorldDirection(new THREE.Vector3()).x, c.getWorldDirection(new THREE.Vector3()).z) : 0; this.circle(x, y, z, R, color);
+    this.thing(x, y, z, { a, r: R * 0.9, h: own ? 0.8 : 1.1, delay: 0.15, turn: 3, parts: [[slate, 0x9a948a, [0.22, 0.28, 0.06]], [boss, color, [0.13, 0.14, 0.3], 0, false]] });
+    for (let i = 0; i < 9; i++) { const b = i / 9 * TAU; this.float(bead, color, x + Math.sin(b) * R, y, z + Math.cos(b) * R, { size: 0.022, up: own ? 0.7 : 1.5, delay: rnd(0, 0.5), life: 0.8, spin: 0 }); }
+  }
+
+  // ---- the shields that stay
+  /** every frame, for each player whose shields may be up. who: any key. up: 1 Magic Shield, 2 Protector, 3 both. eyes: you look out of them yourself */
+  shields(who, up, at, dt, { tall = 1, eyes = false } = {}) {
+    let s = this.held.get(who);
+    if (!s) { if (!up || !at) return; this.held.set(who, s = { k: [0, 0], parts: [[], []], t: Math.random() * 6 }); }
+    s.t += dt;
+    for (let i = 0; i < 2; i++) {
+      const want = at && up & (1 << i) ? 1 : 0; s.k[i] = at ? s.k[i] + (want - s.k[i]) * Math.min(1, dt * 5) : 0;
+      if (s.k[i] < 0.02 && !want) { for (const { m } of s.parts[i]) m.removeFromParent(); s.parts[i] = []; s.k[i] = 0; continue; }
+      if (!s.parts[i].length) s.parts[i] = i ? this._bucklers() : this._plates();
+      const k = s.k[i], R = (eyes ? 1.5 : i ? 0.72 : 0.66) * (1.5 - 0.5 * k), h = (eyes ? 0.5 : i ? 0.8 : 1) * tall, day = i ? this.light() : 1;
+      for (const { m, w } of s.parts[i]) {
+        const a = w.a + s.t * (i ? -0.9 : 0.7);
+        if (w.flat) { m.position.set(at.x, at.y + 0.04, at.z); m.scale.set(w.r * R, 1, w.r * R); m.material.opacity = w.op * k * (0.85 + 0.15 * Math.sin(s.t * 3)); continue; }
+        m.position.set(at.x + Math.sin(a) * (R + w.out), at.y + h + w.up * (eyes ? 0.3 : 1) * tall + Math.sin(s.t * 2 + w.a * 2) * 0.03, at.z + Math.cos(a) * (R + w.out)); m.rotation.y = a; m.scale.setScalar(w.s * k ); m.material.opacity = w.op;
+        if (w.color) m.material.color.set(w.color).multiplyScalar(day);
+      }
+    }
+    if (!s.parts[0].length && !s.parts[1].length) this.held.delete(who);
+  }
+  /** who left, or can't be seen here any more */
+  drop(who) { this.shields(who, 0, null, 0); }
+  _part(geo, color, how, lit = false, order = 0) { const m = this.motes.set(geo, { lit, order }).add({ adds: 0, toned: lit ? 1 : 0 }); m.material.color.set(color); return { m, w: { a: 0, up: 0, out: 0, op: 1, ...how, color: lit ? color : 0 } }; }
+  _plates() {
+    const out = [this._part(hoop, 0x5f8cff, { flat: true, r: 1.05, op: 0.7 })];
+    for (let i = 0; i < 8; i++) { const w = { a: i / 8 * TAU, up: i % 2 ? 0.27 : -0.27, s: 0.17 }; out.push(this._part(hex, 0x5a8cff, { ...w, op: 0.3 }), this._part(rim, 0xa9c6ff, { ...w, out: 0.004, op: 0.95 })); }
+    return out;
+  }
+  _bucklers() {
+    const out = [this._part(hoop, 0xffc94a, { flat: true, r: 1.1, op: 0.75 })];
+    for (let i = 0; i < 4; i++) { const w = { a: i / 4 * TAU, s: 0.2 }; out.push(this._part(buckler, 0xc2ccd9, w, true), this._part(boss, 0xffb92e, { ...w, out: 0.004 }, true)); }
+    return out;
+  }
+}
+
+return { get Auras() { return Auras; } };
+})();
+
 // ===== app/view/runefx.js
 __M["app/view/runefx.js"] = (() => {
 
@@ -51203,6 +51393,7 @@ const { SHOTS, MOVES, NET_MOVES, FALLBACK } = __M["app/data/attacks.js"];
 const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
+const { Auras } = __M["app/view/auras.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
 const { loadItemArt, onArtReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
@@ -51754,7 +51945,7 @@ function updateHuntMarks() {
 function castHuntersEye() {
   const now = performance.now() / 1000;
   magic.buffs.huntEye = { until: now + HUNT_EYE.secs, dur: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: 'Hunter’s Eye' };
-  spellFx.heal(chestPos(0), { color: 0xff6a4a });
+  spellFx.heal(chestPos(0), SPELLS.huntersEye.fx);
   let n = 0; for (const c of creatures.list) if (!c.dead && !c.friend && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) <= HUNT_EYE.range) n++;
   hud.toast(`Hunter’s Eye: ${n} creature${n === 1 ? '' : 's'} marked for ${HUNT_EYE.secs} s.`, 2);
 }
@@ -51762,7 +51953,7 @@ function castHuntersEye() {
 // ---------------------------------------------------------------- spells
 // One attack spell and one healing spell per class, from the old server's
 // spells.xml (see app/data/spells.js). Mana, cooldowns, range and formulas are the server's.
-const spellFx = new SpellFx(scene);
+const spellFx = new SpellFx(scene); spellFx.auras = new Auras(scene, spellFx);
 // spell and rune sounds (the user's clips); audio starts with the first click or key press
 const sfx = new Sfx();
 const steps = new Footsteps(sfx);   // v0.7.29: footstep sounds by the ground under you
@@ -52245,25 +52436,25 @@ function castSpell(slot) {
   }
 
   if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
-  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
+  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), sp.fx); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
   if (sp.foods) {   // online the server picks, and says what it is
     if (!ONLINE) { const got = conjured(sp); for (const [f] of got) inv.give(f, 1); hud.toast(`You summoned ${countNames(got)}.`, 2); }
-    spellFx.heal(chestPos(0), { color: 0x8cff6a }); return;
+    spellFx.heal(chestPos(0), sp.fx); return;
   }
-  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
+  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), sp.fx); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     cureParalyze();
     const p = chestPos(0);
     if (sp.regen) {
       magic.regen = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount };
-      spellFx.heal(p, { color: 0x8cff6a });
+      spellFx.heal(p, sp.fx);
       hud.toast(sp.name + ': regenerating for ' + sp.regen.duration + ' s', 1.6);
     } else {
-      spellFx.heal(p, { area: sp.area || 0 });
+      spellFx.heal(p, { ...sp.fx, area: sp.area || 0 });
       healPlayer(rollSpell(sp, kit));
       if (sp.party) healParty(sp, kit);
     }
@@ -52433,7 +52624,7 @@ function strikeLook(id, sp, kit, target, opts) {
 function applyBuff(sp) {
   const b = sp.buff, now = performance.now() / 1000;
   magic.buffs[b.kind] = { until: now + b.duration, dur: b.duration, mul: b.mul || 1, name: sp.name, radius: b.radius };
-  spellFx.heal(chestPos(0), { color: b.kind === 'speed' ? 0xfff2a0 : b.kind === 'manaShield' ? 0x6a8cff : b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });
+  spellFx.heal(chestPos(0), (Object.values(SPELLS).find((o) => o.buff && o.name === sp.name) || {}).fx || { color: b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });   // (online `sp` is only what the server told us)
   hud.toast(sp.name + ' for ' + b.duration + ' s', 1.4);
 }
 function buff(kind) { const b = magic.buffs[kind]; return b && performance.now() / 1000 < b.until ? b : null; }
@@ -52589,7 +52780,7 @@ function updateMagic(dt) {
   if (magic.regen) {
     const r = magic.regen;
     r.left -= dt; r.t -= dt;
-    if (r.t <= 0 && !health.dead) { r.t += r.every; if (health.hp < health.max) { healPlayer(r.amount); spellFx.heal(chestPos(0), { color: 0x8cff6a }); } }
+    if (r.t <= 0 && !health.dead) { r.t += r.every; if (health.hp < health.max) { healPlayer(r.amount); spellFx.heal(chestPos(0), { ...SPELLS.recovery.fx, n: 0 }); } }
     if (r.left <= 0) magic.regen = null;
   }
   // the HUD's two slots read the same cooldowns the casts use
@@ -52686,7 +52877,7 @@ function handPos() { return chestPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.f
 function bloodColor(c) { const r = c.def && c.def.race; return r === 'venom' ? '#8cff2a' : r === 'undead' ? '#efe8d4' : '#ff3a2e'; }
 function healCreature(c, n) {
   const before = c.hp; c.hp = Math.min(c.maxHp, c.hp + n);
-  spellFx.heal({ x: c.x, y: c.y, z: c.z });
+  spellFx.heal({ x: c.x, y: c.y, z: c.z }, { look: 'heal', n: 2 });
   spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
 }
 // creatures inside the blast tiles take the rune's damage once
@@ -53070,7 +53261,7 @@ function useRune() {
     if (!creature) cureParalyze();
     const n = rollRune(rune, kit);
     if (creature) spellFx.missile(from, new THREE.Vector3(creature.x, creature.y + (creature.hitH || 0.2), creature.z), 'ice', () => healCreature(creature, n), 20);
-    else { spellFx.heal(chestPos(0)); healPlayer(n); }
+    else { spellFx.heal(chestPos(0), rune.fx); healPlayer(n); }
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
@@ -53359,7 +53550,7 @@ function cureParalyze(quiet) {
   if (on && !quiet) hud.toast('You are no longer paralyzed.', 1.2);
 }
 function curePoison(loud) {
-  if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(chestPos(0), { color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
+  if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(chestPos(0), { look: 'cure', color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
   else if (loud) hud.toast('You are not poisoned.', 1.1);
 }
 function updatePoison(dt) {
@@ -58804,7 +58995,7 @@ function onSocial(m) {
   } else if (m.t === 'pheal') {   // a party member's Mass Healing
     if (health.dead || !inParty(from)) return;
     const before = health.hp; health.hp = Math.min(health.max, health.hp + Math.max(0, Math.min(5000, Math.round(+m.hp || 0))));
-    cureParalyze(); spellFx.heal(chestPos(0), {}); spellFx.text(chestPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
+    cureParalyze(); spellFx.heal(chestPos(0), { ...SPELLS.massHealing.fx, n: 2 }); spellFx.text(chestPos(1.75), '+' + (health.hp - before), '#5ff07a', { h: 0.2 });
     hud.toast(`${String(m.name || 'A party member').slice(0, 24)} heals you.`, 1.6);
   } else if (m.t === 'pkill') {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
@@ -60444,6 +60635,19 @@ function updateLightOrbs(dt) {
   for (const [rp, g] of otherOrbs) if (![...net.remotes.values()].includes(rp)) { scene.remove(g); g.traverse((o) => { if (o.material) o.material.dispose(); if (o.isMesh) o.geometry.dispose(); }); otherOrbs.delete(rp); }   // they left
 }
 const otherOrbs = new Map();
+// F84: Magic Shield and Protector stay in sight while they last, on you and on the others: 1, 2, or 3 for both. Not while nobody should see you
+function shieldsUp() { return health.dead || runes.stealthLeft > 0 || runes.disguise ? 0 : (buff('manaShield') ? 1 : 0) | (buff('guard') ? 2 : 0); }
+const shieldsSeen = new Set();
+function updateShields(dt) {
+  const A = spellFx.auras, here = new Set(net.remotes.values());
+  A.shields('me', shieldsUp(), ctrl.pos, dt, { tall: look.values.height || 1, eyes: rig.mode === 'first' });
+  for (const rp of here) {
+    const last = rp.buf[rp.buf.length - 1], root = rp.view.root, up = (last && !rp.dead && root.visible && last.s[25]) || 0;   // older games send no [25]
+    if (!up && !shieldsSeen.has(rp)) continue;
+    shieldsSeen.add(rp); A.shields(rp, up, root.visible ? root.position : null, dt, { tall: (rp.info && rp.info.look && rp.info.look.height) || 1 });
+  }
+  for (const rp of shieldsSeen) if (!here.has(rp)) { A.drop(rp); shieldsSeen.delete(rp); }   // they left
+}
 // v0.7.29: footsteps. What's underfoot -> a mix of surfaces (view/footsteps.js blends them).
 const WOOD_TAGS = { dock: 1, boat: 1, build: 1, landing: 1, crate: 1, prop: 1, post: 1 };
 const STONE_TAGS = { slab: 1, stairs: 1, ledge: 1, rock: 1, pillar: 1, wall: 1, bumps: 1 };
@@ -61022,6 +61226,7 @@ net = new (ONLINE ? ServerNet : Net)({
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
+  shields: () => shieldsUp(),   // F84: and our magic shield
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
@@ -61547,7 +61752,7 @@ if (ONLINE) {
       if (on && m.secs > 0 && Math.abs(on.until - now - m.secs) < 1.5) { on.until = now + m.secs; return; }   // L76: connected again, and it was still on here
       if (m.kind === 'poison') {
         if (m.secs > 0) magic.buffs.poison = { until: performance.now() / 1000 + m.secs, mul: 1, name: String(m.name || '☠ Poisoned') };
-        else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { color: 0x9fe83a }); delete magic.buffs.poison; }
+        else { if (magic.buffs.poison) spellFx.heal(chestPos(0), { look: 'cure', color: 0x9fe83a }); delete magic.buffs.poison; }
         return;
       }
       if (m.kind === 'paralyze') { if (m.secs > 0) { paralyzeMe(String(m.name || 'A player')); magic.buffs.paralyze.until = health.dazedUntil = now + m.secs; } else cureParalyze(); return; }   // v0.7.428
@@ -68265,7 +68470,7 @@ function renderFrame(dt) {
   M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); updateShields(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('weather'); updateWeather(dt);
