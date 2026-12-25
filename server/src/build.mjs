@@ -319,6 +319,7 @@ function swing(ctx, A, q, open) {
   }
   ctx.db.worldObjects.update(q.id, rowData({ ...q, open }));
   q.open = open;
+  if (!open) q.shutAt = Date.now();
   A.b.collide(q);
 }
 
@@ -471,6 +472,14 @@ export function start(ctx) {
     /** put out these pieces (raids.mjs, L82) */
     quench(area, pieces) { const A = areaOf(ctx, area); for (const p of pieces) if (p.fire && !p.gone) { p.fire = null; A.b.dirty = true; } },
     pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],
+    /** L86: do this with the doors near P open that were shut in the last `secs` seconds: somebody on a slow line still sees them open. null: there are none */
+    asSeen(area, P, secs, fn) {
+      const since = Date.now() - secs * 1000, B = (areaOf(ctx, area)?.b.pieces ?? []).filter((q) => q.shutAt > since && !q.open && flat(q, P) < 20).flatMap((q) => q.boxes);
+      if (!B.length) return null;
+      const were = B.map((b) => [b.min[1], b.max[1]]);
+      for (const b of B) b.min[1] = b.max[1] = -1e6;
+      try { return fn(); } finally { B.forEach((b, i) => { [b.min[1], b.max[1]] = were[i]; }); }
+    },
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
     /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */
     pickBerries(area, inv, P, yaw) {
