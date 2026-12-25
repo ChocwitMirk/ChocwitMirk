@@ -232,7 +232,7 @@ const ROSTER = [
   col: { main: 0x8d93a3, belly: 0xb4b9c6, paw: 0x7f8595, pad: 0xc8a8b0, claw: 0xf0e8da },
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
     H.skull(); H.eyes({ iris: 0x7a4a1a, r: .15, yaw: 32, pitch: 8 });
-    let par = 'head', p = [0, hc - hr * .15, hr * .86]; for (let i = 0; i < 4; i++) { const n = 'trunk' + i; b.bone(n, par, p, { dir: V3(0, -.93 + i * .1, .36 + i * .1).normalize(), len: .22, k: .22, d: .76 }); b.add('fur', G3.limb(.2, .125 - i * .02, .108 - i * .02), n, { r: [-(20 + i * 7), 0, 0], c: v => Math.sin(v.y * 80) > .6 ? shade(col.main, .6) : col.main, f: F }); p = [0, -.18, .075 + i * .02]; par = n; }
+    let par = 'head', p = [0, hc - hr * .15, hr * .86]; for (let i = 0; i < 4; i++) { const n = 'trunk' + i; b.bone(n, par, p, { dir: V3(0, -.93 + i * .1, .36 + i * .1).normalize(), len: .22, k: .22, d: .76 }); b.add('fur', G3.limb(.2, .125 - i * .02, .108 - i * .02), n, { r: [-(20 + i * 7), 0, 0], c: v => Math.sin(v.y * 80) > .6 ? shade(col.main, .6) : col.main, f: v => { const q = (20 + i * 7) * D2R, h = v.y * Math.cos(q) - v.z * Math.sin(q); return h > -.012 || (i < 3 && h < -.19) ? F * .15 : F; }, warp: v => { if (v.y > 0) v.y *= .25; else if (i < 3 && v.y < -.2) v.y = -.2 + (v.y + .2) * .25; } }); p = [0, -.18, .075 + i * .02]; par = n; }
     for (const x of [-1, 1]) b.add('shine', G3.cone(12, 5), 'head', { p: [x * hr * .42, hc - hr * .5, hr * 1.1], r: [122, x * 8, 0], s: [.05, .36, .05], c: 0xf8f0dc, warp: v => { v.z += (v.y + .5) ** 2 * .9; } });
     for (const [n, x] of [['L', 1], ['R', -1]]) { b.bone('ear' + n, 'head', [x * hr * .82, hc + hr * .15, -.02], { dir: V3(x, -.1, -.1).normalize(), len: .4, k: .09, d: .86 }); b.add('fur', G3.sph(22, 14), 'ear' + n, { p: [x * .22, -.03, -.02], r: [0, x * -14, 0], s: [.27, .32, .045], c: col.main, f: F }); b.add('felt', G3.sph(18, 12), 'ear' + n, { p: [x * .22, -.04, .025 + F * .5], r: [0, x * -14, 0], s: [.2, .25, .03], c: 0xd9a0ac }); }
     if (!H.plain) { b.add('felt', G3.sph(24, 12), 'head', { p: [0, hc + hr * .72, -.03], s: [hr * .72, hr * .42, hr * .72], c: A }); b.add('felt', G3.tor(.2), 'head', { p: [0, hc + hr * .62, -.02], r: [84, 0, 0], s: [hr * .74, hr * .74, hr * .6], c: shade(A, 1.35) }); b.add('shine', G3.sph(12, 10), 'head', { p: [0, hc + hr * .72, hr * .74], s: [.055, .07, .035], c: 0xff2f4a }); b.add('shine', G3.leaf(), 'head', { p: [0, hc + hr * .8, hr * .6], s: [.1, .26, .3], c: 0xffd35a }); }
@@ -241,11 +241,11 @@ const ROSTER = [
     b.bone('tail', 'hips', [0, .1, -S.td * .95], { dir: V3(0, -.8, -.6), len: .35, k: .08, d: .88 }); b.add('fur', G3.limb(.32, .028, .02), 'tail', { r: [36, 0, 0], c: col.main, f: F });
   },
   combos: [['Never forget', '1:hook:M:5 1:hook:M:5 2:overhand:O:7:kd'], ['Circus act', 'f2:doublepunch:M:6 2:uppercut:M:9:pop'], ['Trunk show', 'b1:trunkwhip:M:6 1:trunkwhip:M:6:st'], ['Heavy step', '3:stomp:M:5 4:stomp:O:7 3:bellybump:M:7:kd']],
-  sp: [{ n: 'Trunk hose', t: 'beam', k: 'water', d: 8, fx: 'push' }, { n: 'Tusk charge', t: 'rush', a: 'headbutt', armor: 2, d: 11, fx: 'kd' }, { n: 'Royal stomp', t: 'wave', k: 'crack', d: 10 }],
+  sp: [{ n: 'Trunk hose', t: 'beam', k: 'water', d: 8, fx: 'push' }, { n: 'Tusk charge', t: 'rush', a: 'headbutt', armor: 2, d: 11, fx: 'kd' }, { n: 'Trunk grab', t: 'pull', k: 'trunk', d: 6, say: 'Come closer!' }],
   vars: [{ n: 'Peanut gallery', d: 'Every hit builds 40% more meter', c: 0xb0301c, perk: { meter: 1.4 }, sp: { n: 'Peanut gun', t: 'proj', k: 'peanut', v: .17, cnt: 3, d: 9 } },
     { n: 'War mount', d: 'Takes 12% less damage', c: 0x2a5aa8, perk: { def: .88 }, sp: { n: 'Thick skin', t: 'buff', armor: 3 } },
-    { n: 'Ringmaster', d: 'Hits 10% harder', c: 0x8a2a8a, perk: { dmg: 1.1 }, sp: { n: 'Big top slam', t: 'grab', d: 16 } }],
-  xray: ['Total recall', [['trunkwhip', 'head'], ['headbutt', 'chest'], ['stomp', 'head']]], fin: ['Deflated', 'deflate'],
+    { n: 'Ringmaster', d: 'Hits 10% harder', c: 0x8a2a8a, perk: { dmg: 1.1 }, sp: { n: 'Royal stomp', t: 'wave', k: 'crack', d: 10 } }],
+  xray: ['Total recall', [['trunkwhip', 'head'], ['headbutt', 'chest'], ['stomp', 'head']]], fin: ['Stuffing fountain', 'deflate'],
   taunt: ['I remember every toy that owed me a fight.', 'Bow. It saves time.'], end: 'Trunkston never forgot a single opponent, and sends each one a birthday card.' },
 
 { id: 'boss', snout: 0.2, name: 'The Seamripper', kind: 'Patchwork of the fallen', title: 'Made from everyone who lost', voice: ['roar', 55, 'boss', .95], stance: 'heavy', hp: 125, spd: .96, jump: 1, boss: true,

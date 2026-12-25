@@ -5,9 +5,10 @@
 - **Face tab in the Locker.** Eye shape and colour, eyelashes, eyebrows, nose, mouth, ears, facial hair and skin (freckles, scar and more), sliders for eye size, eye spacing, nose size and mouth width, and a Surprise me button. It is saved and sent to other players.
 - Costumes with a face of their own (panda, reaper, ninja, unicorn, Grumble) keep it.
 - Hair on people in town fits their heads now. It used to be too small and mostly inside.
+- Santa hats are twice as big, sit down on the head, and fold over in one soft piece (3: "santa hats need to be 2x bigger").
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Looked at headless in Chrome: every option group, five skin colours, hairstyles, costumes, a cop, a soldier, gang members, another player's model loading, the locker on a computer and a phone size, first person. Not tested: a real online match, a real phone, by hand.
-- Rollback revision: `f2c4365`
+- Rollback revision: `63578ed`
 
 ## 2026-12-24 22:30 ET · Claude · GCA V1 v1.0.137: smaller heads, new arms, and the first-person hands on every character
 3: "also make the characters heads slightly smaller and make their hands match the hands they have in first person mode", then on the first picture: "Fix the arms and the weird way he is holding the gun, also shrink his head a little more and remove the weird dot on his crotch"
@@ -20,6 +21,17 @@
 - The mode pictures are remade with the new characters.
 - Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
 - Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
+
+## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
+- The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
+- The washing machine's end tune starts half a second later.
+- Checked headless: both moves on every fighter, the finisher, online play, website copy. Not tested on a real phone.
+- Rollback revision: `90807f00`
+
+## 2026-12-25 00:22 ET · Claude · Looting Legends: CM's server runs 0.0.190
+- CM's server moved from 0.0.186 to 0.0.190 with game v0.7.498 at 12:22 AM Eastern. Characters and the world were kept.
+- `TASKS.md` says so, and its test list has two new rows. Documents only.
+- Rollback revision: `066e4e2`
 
 ## 2026-12-24 23:55 ET · Claude · GCA V1 v1.0.136: better gunshots
 3: "please look at motorcycle metalhead apocolypse for good gunshot sounds"
