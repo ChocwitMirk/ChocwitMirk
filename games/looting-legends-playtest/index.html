@@ -16225,7 +16225,7 @@ const CLEAN = {
   missile(a) {
     const from = at(a[0]), to = at(a[1]), o = obj(a[4]); if (!from || !to) return null;
     const yes = (v) => (typeof v === 'boolean' ? v : undefined);
-    return [from, to, word(a[2]), num(a[3], 3, 2000, 16), only({ style: word(o.style), look: word(o.look), arc: num(o.arc, -5, 20), spin: num(o.spin, -50, 50), trail: yes(o.trail), burst: yes(o.burst), align: yes(o.align), heavy: yes(o.heavy) })];
+    return [from, to, word(a[2]), num(a[3], 3, 2000, 16), only({ style: word(o.style), look: word(o.look), arc: num(o.arc, -5, 20), spin: num(o.spin, -50, 50), trail: yes(o.trail), burst: yes(o.burst), align: yes(o.align), heavy: yes(o.heavy), n: int(o.n, 1, 5) })];
   },
   burst: (a) => at(a[0]) && [at(a[0]), word(a[1]), int(a[2], 0, 60), num(a[3], 0, 3), word(a[4])],
   darkPuff: (a) => at(a[0]) && [at(a[0]), int(a[1], 0, 60), num(a[2], 0, 3)],
@@ -16965,7 +16965,7 @@ class Net {
       };
     };
     this.fxObj = { s: spellFx, r: runeFx };
-    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj || opts.look) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, align: opts.align, look: opts.look, heavy: opts.heavy } : {}] : null);   // v0.7.434: look: what flies, when it isn't a bolt of magic (main.js shotMesh)
+    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj || opts.look) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, n: opts.n, align: opts.align, look: opts.look, heavy: opts.heavy } : {}] : null);   // v0.7.434: look: what flies, when it isn't a bolt of magic (main.js shotMesh)
     wrap(spellFx, 's', 'burst', (pos, el, n, power, style) => mine(pos) ? [V(pos), el, n, power, style] : null);
     wrap(spellFx, 's', 'wave', (origin, facing, len, el) => mine(origin) ? [V(origin), facing, len, el] : null);
     wrap(spellFx, 's', 'castFlash', (tip, el, heavy) => mine(tip) ? [V(tip), el, !!heavy] : null);
@@ -26757,7 +26757,7 @@ const SPELLS = {
   },
   energyBeam: {
     name: 'Energy Beam', words: 'exevo vis lux', group: 'attack', lvl: 16, mana: 40, cooldown: 4, range: 5,
-    element: 'energy', shape: 'beam', formula: (s) => lm(1.8, 11, 3, 19)(s.level, s.magic),
+    element: 'energy', shape: 'beam', look: 'beam', formula: (s) => lm(1.8, 11, 3, 19)(s.level, s.magic),
   },
   energyWave: {
     name: 'Energy Wave', words: 'exevo vis hur', group: 'attack', lvl: 23, mana: 170, cooldown: 8, range: 5,
@@ -27483,6 +27483,7 @@ const own = (g) => { g.userData.own = true; return g; };
 const thorn = new THREE.ConeGeometry(0.35, 1, 5);
 // how a missile / impact looks: from the rune or spell (lmm, hmm) or its element
 //   dark: death and physical — black dark matter    fire: real flames
+const BIG = [1, 0.75, 1, 1.35, 1.75, 2.2];   // F85: how big a bolt of each strength is
 function styleOf(element, style) {
   if (style === 'sd') return 'sd';
   if (style) return style;
@@ -27525,6 +27526,7 @@ class SpellFx {
     this.missiles = [];  // { mesh, from, to, t, dur, onHit, trailT, color }
     this.texts = [];
     this.anims = [];    // v0.7.324: scripted strike effects { obj, t, dur, tick }
+    this.hits = null;   // F85: what a spell does where it hits, and the waves (hits.js)
     this.auras = null;  // F84: what a spell on yourself looks like, and the shields that stay (auras.js)
   }
 
@@ -27626,6 +27628,7 @@ class SpellFx {
   }
 
   burst(pos, element, n = 18, power = 1, style) {
+    if (style && this.hits && this.hits.has(style)) { this.hits.hit(style, pos, n, power); return; }   // F85: spikes, light, bands that hold
     const st = styleOf(element, style);
     if (st === 'dark') { this.darkPuff(pos, Math.round(n * 0.8), power); return; }
     if (st === 'sd') {   // dark matter bursts and the ghost of a skull rises out of it
@@ -27788,7 +27791,7 @@ class SpellFx {
   }
   // a see-through blue spirit spear (Paladin). strong: bigger and brighter
   spearObj(strong) {
-    const g = new THREE.Group(), k = strong ? 1.8 : 1.3;
+    const g = new THREE.Group(), k = strong ? 2.3 : 1.2;
     const shaft = new THREE.Mesh(own(new THREE.CylinderGeometry(0.028, 0.02, 1.05, 8)), this._dmat(0x3aa4ff, 0.55, true)); shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.38; g.add(shaft);
     const core = new THREE.Mesh(own(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 5)), this._dmat(0xffffff, 0.8)); core.rotation.x = Math.PI / 2; core.position.z = -0.3; g.add(core);
     const tip = new THREE.Mesh(own(new THREE.ConeGeometry(0.07, 0.34, 4)), this._dmat(0x7cc8ff, 0.7, true)); tip.rotation.x = Math.PI / 2; tip.position.z = 0.29; g.add(tip);
@@ -27799,7 +27802,7 @@ class SpellFx {
     return g;
   }
   spiritHit(pos, strong) {
-    const k = strong ? 1.5 : 1;
+    const k = strong ? 1.9 : 1;
     this.sprite(pos, 'glow', { size: 0.5 * k, color: 0x3a9cff, life: 0.45, grow: 2.2 * k, op: 0.85 });
     this.sprite(pos, 'glow', { size: 0.2 * k, color: 0xe8f8ff, life: 0.2, grow: 1.2 * k, op: 1 });
     for (let i = 0; i < 20 * k; i++) {
@@ -27916,7 +27919,7 @@ class SpellFx {
   // opts.align points it along its path, opts.spin tumbles it, opts.arc lifts the path, opts.trail: false = no sparks
   // opts.style: 'lmm' / 'hmm' (magic missiles: electric loops; heavy adds a flame inside); else from the element
   missile(from, to, element, onHit, speed = 16, opts = {}) {
-    const st = opts.obj ? styleOf(element, opts.style) : styleOf(element, opts.style);
+    const st = styleOf(element, opts.style), big = opts.n ? BIG[opts.n] : 1;   // F85: n: how strong, 1 to 5
     const col = st === 'lmm' ? 0x8fd8ff : st === 'hmm' ? 0x2f6cff : ELEMENT_COLORS[element] || 0xffffff;
     let m = opts.obj;
     if (!m) {
@@ -27965,11 +27968,12 @@ class SpellFx {
         // fire: a ball of flame (white-hot core, orange body, red rim). Magic missiles: a tiny fireball inside a blue
         // halo with jagged bolts of electricity zapping around it
         const mm = st !== 'fire', T = tex();
-        m = new THREE.Group(); m.scale.setScalar(mm ? (st === 'hmm' ? 0.085 : 0.065) : 0.1);
+        m = new THREE.Group(); m.scale.setScalar(mm ? (st === 'hmm' ? 0.16 : 0.115) : 0.1);
         const glowS = (color, s, op) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })); g.scale.set(s, s, 1); m.add(g); return g; };
         glowS(0xff4a10, 4.2, 0.55); const body = glowS(0xff9a2a, 3, 0.9); body.name = 'flame'; glowS(0xfff4c8, 1.6, 1);
         if (mm) {
           glowS(0x2f7cff, 7, 0.45);
+          const heart = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: 0x2f6cff })), hot = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: 0xe8f6ff })); heart.scale.set(0.8, 0.8, 0.8); hot.scale.setScalar(0.45); hot.renderOrder = 1; m.add(heart, hot);   // F85: solid, so you see it against the sky
           const pts = new Float32Array(4 * 6 * 2 * 3), geo = new THREE.BufferGeometry();
           geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
           const bolts = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xb8ecff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -27981,11 +27985,12 @@ class SpellFx {
         if (st === 'hmm') { const fl = new THREE.Mesh(sphere, this._mat(0xff7a14, 1)); fl.scale.set(0.42, 0.62, 0.42); fl.name = 'flame'; m.add(fl); }
       }
     }
+    if (big !== 1) m.scale.multiplyScalar(big);
     m.position.copy(from);
     this.scene.add(m);
     const dur = Math.max(0.08, from.distanceTo(to) / speed);
     this.missiles.push({ mesh: m, own: !opts.obj, from: from.clone(), to: to.clone(), t: 0, dur, onHit, element, col, trailT: 0,
-      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy });
+      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy, big });
   }
   // what a missile leaves behind as it flies
   _trail(m) {
@@ -28011,15 +28016,15 @@ class SpellFx {
       return;
     }
     if (m.st === 'sd') {
-      this.spark(p, DARK[Math.floor(Math.random() * 3)], { size: 0.06 + Math.random() * 0.05, vel: [j(), j() + 0.15, j()], life: 0.4 + Math.random() * 0.25, grow: 0.22, dark: true, op: 0.9, swirl: 4 });
+      this.spark(p, DARK[Math.floor(Math.random() * 3)], { size: (0.06 + Math.random() * 0.05) * m.big, vel: [j(), j() + 0.15, j()], life: 0.4 + Math.random() * 0.25, grow: 0.22, dark: true, op: 0.9, swirl: 4 });
       if (Math.random() < 0.35) this.sprite(p, 'smoke', { size: 0.12, color: 0xb8a0e8, vel: [j() * 0.5, 0.35, j() * 0.5], life: 0.55, grow: 0.3, op: 0.22, swirl: 3 });
       return;
     }
     if (m.st === 'dark') {
-      this.spark(p, DARK[Math.floor(Math.random() * 3)], { size: 0.06 + Math.random() * 0.05, vel: [j(), j() + 0.15, j()], life: 0.4 + Math.random() * 0.25, grow: 0.22, dark: true, op: 0.9, swirl: 4 });
+      this.spark(p, DARK[Math.floor(Math.random() * 3)], { size: (0.06 + Math.random() * 0.05) * m.big, vel: [j(), j() + 0.15, j()], life: 0.4 + Math.random() * 0.25, grow: 0.22, dark: true, op: 0.9, swirl: 4 });
       if (Math.random() < 0.3) this.spark(p, 0x8a3ae0, { size: 0.018, vel: [j() * 2, j() * 2, j() * 2], life: 0.2 });
     } else if (m.st === 'fire') {
-      const sz = 0.16 + Math.random() * 0.1;
+      const sz = (0.16 + Math.random() * 0.1) * m.big;
       this.sprite(p, 'flame', { size: sz, stretch: 1.35, vel: [j() * 0.6, 0.55 + Math.random() * 0.45, j() * 0.6], life: 0.26 + Math.random() * 0.16, grow: -sz * 1.2, ramp: FIRE_RAMP, swirl: 3, op: 0.9 });
       if (Math.random() < 0.18) this.sprite(p, 'smoke', { size: 0.12, color: 0x2a2420, vel: [j() * 0.3, 0.45, j() * 0.3], life: 0.7, grow: 0.35, op: 0.22 });
     } else if (m.st === 'w_energy') {   // Fred's Claude (M121)
@@ -28053,6 +28058,7 @@ class SpellFx {
       }
       return;
     }
+    if (this.hits && Object.hasOwn(this.hits.waves, element)) { this.hits.wave(element, origin, facing, length); return; }   // F85: ice, lightning, earth and the beam
     const st = styleOf(element);
     if (st === 'fire' || st === 'dark') {
       for (let i = 0; i < 16; i++) {
@@ -28098,6 +28104,7 @@ class SpellFx {
   update(dt) {
     if (dt <= 0) return;
     if (this.auras) this.auras.update(dt);
+    if (this.hits) this.hits.update(dt);
     for (let i = this.anims.length - 1; i >= 0; i--) {   // v0.7.324
       const a = this.anims[i]; a.t += dt;
       if (a.t >= a.dur) { this._drop(a.obj); this.anims.splice(i, 1); } else a.tick(a.t, dt);
@@ -28135,7 +28142,7 @@ class SpellFx {
       if (m.own && m.st === 'sd') { const sk = m.mesh.getObjectByName('skull'); if (sk) { sk.material.opacity = 0.7 + Math.random() * 0.3; const k = 2.8 + Math.sin(m.t * 18) * 0.15; sk.scale.set(k, k, 1); } }
       if (u >= 1) {
         this.scene.remove(m.mesh); if (m.own) m.mesh.traverse((o) => { if (o.material) o.material.dispose(); if (o.isLineSegments) o.geometry.dispose(); });
-        if (m.burst) this.burst(m.to, m.element, 16, 0.8, m.st || undefined);
+        if (m.burst) this.burst(m.to, m.element, Math.round(16 * m.big), 0.8 * m.big, m.st || undefined);
         m.onHit && m.onHit();
         this.missiles.splice(i, 1);
       }
@@ -41605,6 +41612,129 @@ class Auras extends Blasts {
 return { get Auras() { return Auras; } };
 })();
 
+// ===== app/view/hits.js
+__M["app/view/hits.js"] = (() => {
+// F85 (Freddy's sheet F75, set 3): what a spell does where it hits, and the waves and the beam: spikes, light, bands that hold, ice, lightning
+// and earth, instead of colored balls. SpellFx.burst and SpellFx.wave ask for one by its look. Drawn with motes like the blasts.
+const { Blasts } = __M["app/view/blasts.js"];
+
+const spike = new THREE.ConeGeometry(1, 1, 5); spike.translate(0, 0.5, 0);
+const drop = new THREE.ConeGeometry(1, 1, 5); drop.rotateX(Math.PI); drop.translate(0, 0.5, 0);      // an icicle: its point is where it stands
+const rock = new THREE.IcosahedronGeometry(1, 0), splinter = new THREE.OctahedronGeometry(1, 0);
+rock.scale(1, 0.6, 0.8);
+const pillar = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); pillar.translate(0, 0.5, 0);
+const beam = new THREE.CylinderGeometry(1, 1, 1, 6, 1);
+const band = new THREE.TorusGeometry(1, 0.075, 5, 28); band.rotateX(Math.PI / 2);
+const link = new THREE.TorusGeometry(1, 0.32, 4, 8);
+const STONE = [0x8a7a66, 0x6e6152, 0xa39480], EARTH = [0x6b4d30, 0x84643f, 0x574029], ICE = [0xa6dcff, 0xe4f6ff, 0x6db6ee];
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.random() * l.length | 0];
+
+class Hits extends Blasts {
+  constructor(scene, fx) {
+    super(scene, fx, { scorch() {}, lightFlash() {} });
+    this.looks = { stalagmite: this.stalagmite, icicle: this.icicle, holylight: this.holylight, hold: this.hold };
+    this.waves = { ice: this.iceWave, energy: this.energyWave, earth: this.earthWave, beam: this.beam };
+    this.who = null;      // main.js: who stands at a spot, as a function that says where they are now ({ x, y, z, r, h }), or null when it's over
+  }
+  ground(x, z, y) { return this.fx.groundAt ? this.fx.groundAt(x, z) : y; }
+  /** how far from the middle of whoever stands there you can see something */
+  girth(x, y, z) { const at = this.who && this.who(x, y, z), p = at && at(); return Math.max(0.3, Math.min(0.9, p ? p.r + 0.08 : 0.4)); }
+  hit(look, pos, n, power) { this.looks[look].call(this, pos.x, pos.y, pos.z, this.ground(pos.x, pos.z, pos.y - 0.4), n, power); }
+
+  /** a spike that shoots out of the ground, stands a while and sinks away. lean: which way and how far it leans */
+  grow(geo, color, x, y, z, { h, w, lean = [0, 0], delay = 0, stay = 0.7 }) {
+    const m = this.mote(geo, color, { life: stay + 0.25, delay, lit: true }, (m, u, t) => {
+      const g = t < 0.1 ? t / 0.1 * 1.1 : t < 0.16 ? 1.1 - (t - 0.1) * 1.67 : t < stay ? 1 : Math.max(0.01, 1 - (t - stay) / 0.25); m.scale.set(w * Math.min(1, g + 0.15), h * g, w * Math.min(1, g + 0.15));
+    });
+    m.position.set(x, y - 0.03, z); m.rotation.set(Math.cos(lean[0]) * lean[1], rnd(0, 3), -Math.sin(lean[0]) * lean[1]);
+  }
+  /** Stalagmite: stone comes up under it */
+  stalagmite(x, y, z, g) {
+    const R = this.girth(x, y, z);      // round it, not inside it, where nobody sees them
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd(-0.15, 0.15), d = R + (i % 2 ? 0.2 : 0.06); this.grow(spike, pick(STONE), x + Math.sin(a) * d, g, z + Math.cos(a) * d, { h: i % 2 ? rnd(0.4, 0.6) : rnd(0.95, 1.3), w: i % 2 ? 0.1 : 0.16, lean: [a + Math.PI, i % 2 ? -0.3 : 0.16], delay: i * 0.012, stay: rnd(0.7, 0.9) }); }
+    for (let i = 0; i < 9; i++) this.chip(x, g, z, rock, pick(STONE), { size: 0.045, up: 2.6, speed: 1.1 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; this.low(x + Math.sin(a) * R, g, z + Math.cos(a) * R, 0xa08a66, { size: 0.4, op: 0.55, life: 0.7, out: [Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7] }); }
+  }
+  /** Icicle: they come down on it and break */
+  icicle(x, y, z, g) {
+    const R = this.girth(x, y, z) + 0.05;
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + 0.4, d = R * rnd(0.9, 1.25), px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, h = rnd(0.75, 1.15), w = h * 0.15, delay = (i * 5 % 6) * 0.04, stay = 0.5; let down = false;
+      this.mote(drop, ICE[i % 3], { life: 0.12 + stay, delay, lit: true, op: 0.95 }, (m, u, t) => {
+        const f = Math.min(1, t / 0.12), end = Math.min(1, (0.12 + stay - t) / 0.12); m.position.set(px, g - 0.08 + 1.9 * (1 - f * f), pz); m.scale.set(w, h * Math.max(0.01, end), w);
+        if (!down && f >= 1) { down = true; for (let k = 0; k < 5; k++) this.chip(px, g + 0.15, pz, splinter, pick(ICE), { size: 0.04, long: 2.2, speed: 1.5, up: 2.2, life: 0.6 }); this.low(px, g, pz, 0xeaf8ff, { size: 0.45, op: 0.65, life: 0.65 }); }
+      });
+    }
+  }
+  /** Holy Missile: a shaft of light, and rays all round */
+  holylight(x, y, z, g) {
+    const R = this.girth(x, y, z) * 0.7;
+    this.ringOut(x, g, z, 0.95, 0xffc93a, { life: 0.5, op: 0.95 });
+    for (const [w, color, op] of [[0.3, 0xffc93a, 0.42], [0.12, 0xfffbe0, 0.6]]) this.mote(pillar, color, { life: 0.65, op, order: 5 }, (m, u) => { const f = u < 0.12 ? u / 0.12 : 1 - (u - 0.12) / 0.88; m.scale.set((w + R) * f + 0.004, 3 * Math.min(1, u * 8), (w + R) * f + 0.004); m.material.opacity = op * f; }).position.set(x, g, z);
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.39996, up = rnd(-0.2, 0.9), q = Math.sqrt(1 - up * up), d = [Math.sin(a) * q, up, Math.cos(a) * q], long = rnd(0.35, 0.6);
+      this.mote(beam, i % 2 ? 0xffd75a : 0xfffbe0, { life: 0.38, delay: 0.02, op: 0.95 }, (m, u) => { const s = R + 0.75 * u, e = s + long * (1 - u); this.span(m, [x + d[0] * s, y + d[1] * s, z + d[2] * s], [x + d[0] * e, y + d[1] * e, z + d[2] * e], 0.016 * (1 - u) + 0.003); });
+    }
+  }
+  /** Paralyze: glowing bands close round it and hold it for `secs` */
+  hold(x, y, z, g, secs) {
+    const at = this.who && this.who(x, y, z), still = { x, y: g, z, r: 0.35, h: Math.max(0.6, (y - g) * 2) }, life = Math.max(1, secs || 1), D = { p: still }; let over = 0;
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 9; k++) {
+      const first = !i && !k; if (k > 6 && i === 1) continue;
+      this.mote(k ? link : band, k ? 0xe8ff9a : [0x9fd82a, 0xc8f05a, 0x9fd82a][i], { life, op: 0.95 }, (m, u, t) => {
+        if (first) { const now = at && !over ? at() : still; if (now) D.p = now; else if (!over) over = t; }
+        const p = D.p, end = over ? Math.max(0, 1 - (t - over) / 0.25) : Math.min(1, (life - t) / 0.3), shut = 1 + 1.6 * Math.max(0, 1 - t / 0.22), R = (p.r + 0.12) * shut, h = p.y + p.h * (0.2 + 0.27 * i), a = k / 8 * TAU + t * (i % 2 ? -1.3 : 1.3), tilt = (i - 1) * 0.22, py = Math.sin(a) * tilt * R;
+        if (!end) { m.scale.setScalar(1e-4); return; }
+        if (!k) { m.position.set(p.x, h, p.z); m.rotation.set(0, 0, Math.atan(tilt)); m.scale.set(R, 0.6 * end, R); m.material.opacity = 0.9 * end; } else { m.position.set(p.x + Math.sin(a) * R, h + py, p.z + Math.cos(a) * R); m.rotation.set(0, a, 0.5); m.scale.setScalar(0.05 * end + 1e-4); }
+      });
+    }
+  }
+
+  // ---- waves: everyone in front of you, `len` metres far. The first step is left free, that you see past it in first person
+  wave(look, o, yaw, len) { this.waves[look].call(this, o, yaw, len); }
+  /** n spots in the fan, near to far: run(x, y, z, how far 0 to 1, delay, the way out from you) */
+  fan(o, yaw, len, n, run) {
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, d = 0.75 + u * (len - 0.55), side = ((i * 0.618034) % 1 - 0.5) * 2 * (0.12 + 0.42 * Math.sqrt(u)), a = yaw + side, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d;
+      run(x, this.ground(x, z, o.y - 0.1), z, u, d / len * 0.25, a);
+    }
+  }
+  iceWave(o, yaw, len) {
+    this.fan(o, yaw, len, 34, (x, y, z, u, delay, a) => {
+      this.grow(spike, pick(ICE), x, y, z, { h: (0.28 + 0.6 * u) * rnd(0.7, 1.2), w: 0.06 + 0.07 * u, lean: [a, rnd(0.25, 0.55)], delay, stay: rnd(0.45, 0.7) });
+      if (Math.random() < 0.5) this.low(x, y, z, 0xeaf8ff, { size: 0.42, op: 0.5, life: 0.7, delay, out: [Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3] });
+      this.chip(x, y, z, splinter, 0xf2fbff, { size: 0.026, up: 2, speed: 0.9, delay, long: 1.8 });
+    });
+  }
+  earthWave(o, yaw, len) {
+    this.fan(o, yaw, len, 36, (x, y, z, u, delay, a) => {
+      if (u > 0.1 && Math.random() < 0.8) this.grow(spike, pick(STONE), x, y, z, { h: (0.3 + 0.6 * u) * rnd(0.7, 1.2), w: 0.08 + 0.07 * u, lean: [a, rnd(0.2, 0.5)], delay, stay: rnd(0.45, 0.75) });
+      for (let i = 0; i < 2; i++) this.chip(x, y, z, rock, pick(EARTH), { size: 0.05 + 0.02 * u, up: 2.4, speed: 0.9, delay, life: 0.75 });
+      this.low(x, y, z, u < 0.5 ? 0xa08a66 : 0x8a9a56, { size: 0.45, op: 0.5, life: 0.7, delay, out: [Math.sin(a) * 1.2, 0, Math.cos(a) * 1.2] });
+    });
+  }
+  /** a line of lightning along the ground from step to step */
+  fork(o, yaw, from, to, side, { w, h, delay = 0, life = 0.3, bend = 0.16 }) {
+    const at = (d) => { const a = yaw + side * d / to, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d; return [x, this.ground(x, z, o.y - 0.1) + h, z]; }, mid = (from + to) / 2;
+    this.bolt(at(from), at(mid), { w, delay, life, bend }); this.bolt(at(mid), at(to), { w: w * 0.8, delay: delay + 0.06, life, bend });
+    return at(to);
+  }
+  energyWave(o, yaw, len) {
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { const s = (i - 2) / 2 * 0.52 + rnd(-0.07, 0.07), p = this.fork(o, yaw, 0.8, len * rnd(0.8, 1), s, { w: 0.024, h: 0.18, delay: r * 0.13 + rnd(0, 0.05), life: 0.22, bend: 0.2 }); if (r === 1) this.strike(p, 0.1); }
+    this.fan(o, yaw, len, 12, (x, y, z, u, delay) => { if (u > 0.2) { this.bolt([x + rnd(-0.3, 0.3), y + 0.6 + u, z + rnd(-0.3, 0.3)], [x, y + 0.02, z], { w: 0.02, delay: delay + rnd(0, 0.15), life: 0.2 }); this.strike([x, y, z], delay + 0.05); } });
+  }
+  strike([x, y, z], delay) { this.after(delay, () => { this.fx.sprite({ x, y: y + 0.08, z }, 'glow', { size: 0.4, color: 0xa66bff, life: 0.22, grow: 1.2, op: 0.9 }); this.fx.sprite({ x, y: y + 0.08, z }, 'glow', { size: 0.16, color: 0xffffff, life: 0.14, grow: 0.6, op: 1 }); }); }
+  beam(o, yaw, len) {
+    for (let r = 0; r < 3; r++) this.fork(o, yaw, 0.85, len, 0, { w: 0.05 - 0.008 * r, h: 0.55, delay: r * 0.09, life: 0.26, bend: 0.1 });
+    for (let i = 0; i < 9; i++) { const d = 0.9 + i / 8 * (len - 0.9), x = o.x + Math.sin(yaw) * d, z = o.z + Math.cos(yaw) * d, y = this.ground(x, z, o.y - 0.1), delay = 0.04 + d / len * 0.12; this.bolt([x, y + 0.55, z], [x + rnd(-0.4, 0.4), y + 0.02, z + rnd(-0.4, 0.4)], { w: 0.014, delay, life: 0.24 }); if (i % 2) this.strike([x, y, z], delay); }
+    const a = [o.x + Math.sin(yaw) * 0.9, o.z + Math.cos(yaw) * 0.9], b = [o.x + Math.sin(yaw) * len, o.z + Math.cos(yaw) * len], A = [a[0], this.ground(a[0], a[1], o.y - 0.1) + 0.55, a[1]], B = [b[0], this.ground(b[0], b[1], o.y - 0.1) + 0.55, b[1]];
+    this.mote(beam, 0x9a5cff, { life: 0.42, op: 0.4, order: 5 }, (m, u) => { this.span(m, A, B, 0.11 * (1 - u) + 0.01); m.material.opacity = 0.4 * (1 - u); });
+  }
+}
+
+return { get Hits() { return Hits; } };
+})();
+
 // ===== app/view/runefx.js
 __M["app/view/runefx.js"] = (() => {
 
@@ -51394,6 +51524,7 @@ const { CombatController } = __M["app/game/combat-controller.js"];
 const { SpellWheel } = __M["app/ui/spell-wheel.js"];
 const { SpellFx } = __M["app/view/spells.js"];
 const { Auras } = __M["app/view/auras.js"];
+const { Hits } = __M["app/view/hits.js"];
 const { RUNES, FIELDS, RUNE_COOLDOWN, RUNE_RANGE, RUNE_LOOK, RUNE_SHOP, NO_RUNES, areaTiles, rollRune } = __M["app/data/runes.js"];
 const { GOODS, weaponArt, shieldArt } = __M["app/data/goods.js"];
 const { loadItemArt, onArtReady, makeArt, runeStone, runeIcon, artIcon, warmRuneIcons, iconVersionNow, setFileModel, iconFor: modelIcon } = __M["app/view/item-art.js"];
@@ -51953,7 +52084,7 @@ function castHuntersEye() {
 // ---------------------------------------------------------------- spells
 // One attack spell and one healing spell per class, from the old server's
 // spells.xml (see app/data/spells.js). Mana, cooldowns, range and formulas are the server's.
-const spellFx = new SpellFx(scene); spellFx.auras = new Auras(scene, spellFx);
+const spellFx = new SpellFx(scene); spellFx.auras = new Auras(scene, spellFx); spellFx.hits = new Hits(scene, spellFx);
 // spell and rune sounds (the user's clips); audio starts with the first click or key press
 const sfx = new Sfx();
 const steps = new Footsteps(sfx);   // v0.7.29: footstep sounds by the ground under you
@@ -52467,7 +52598,6 @@ function castSpell(slot) {
   if (sp.shape === 'wave' || sp.shape === 'beam') {
     const f = ctrl.facing, beam = sp.shape === 'beam';
     spellFx.wave(chestPos(0.1), f, sp.range, sp.look || sp.element);
-    if (beam) spellFx.missile(chestPos(1.0), chestPos(1.0).add(new THREE.Vector3(Math.sin(f) * sp.range, 0, Math.cos(f) * sp.range)), sp.element, null, 40);
     for (const c of creatures.list) {
       if (c.dead) continue;
       const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
@@ -52507,7 +52637,7 @@ function castSpell(slot) {
   const to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.18), target.z)
     : from.clone().add(new THREE.Vector3(Math.sin(ctrl.facing) * sp.range, -0.6, Math.cos(ctrl.facing) * sp.range));
   const dmg = rollSpell(sp, kit);
-  spellFx.missile(from, to, sp.element, target ? () => damageCreature(target, dmg, opts, 0.6) : null, sp.range > 4 ? 22 : 15);
+  spellFx.missile(from, to, sp.element, target ? () => damageCreature(target, dmg, opts, 0.6) : null, sp.range > 4 ? 22 : 15, id === 'apprenticesStrike' ? { n: 1 } : {});
   rig.kick(0.1);
   };
   if (target) ctrl.facing = Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
@@ -52568,6 +52698,7 @@ function updatePendingCast() {
 // Ethereal Spear (and Strong): a see-through blue spirit spear. Whirlwind Throw: a spinning magic sword in a whirlwind.
 // Divine Missile: a holy blast on the target, or on the square right in front of you if nothing is targeted.
 // The other elemental strikes fly their wand bolt (bigger) with a clear flash at the hand and a bigger hit.
+const STRIKE_N = { flameStrike: 2, deathStrike: 2 };   // F85
 const STRIKE_STYLE = { fire: 'fire', ice: 'w_ice', energy: 'w_energy', earth: 'w_earth', death: 'sd' };
 function strikeLook(id, sp, kit, target, opts) {
   const f = ctrl.facing, fwd = new THREE.Vector3(Math.sin(f), 0, Math.cos(f));
@@ -52615,7 +52746,7 @@ function strikeLook(id, sp, kit, target, opts) {
   if (sp.shape === 'missile' && st && /Strike$/.test(id)) {
     const to = target ? hitPos(target, 0.18) : from.clone().addScaledVector(fwd, sp.range).add(new THREE.Vector3(0, -0.6, 0)), dmg = rollSpell(sp, kit);
     spellFx.castFlash(from, sp.element, true);
-    spellFx.missile(from, to, sp.element, () => { spellFx.strikeHit(to, sp.element, st); if (target) damageCreature(target, dmg, opts, 0.6); }, 15, { style: st, heavy: true, burst: false });
+    spellFx.missile(from, to, sp.element, () => { spellFx.strikeHit(to, sp.element, st); if (target) damageCreature(target, dmg, opts, 0.6); }, 15, { style: st, heavy: true, burst: false, n: STRIKE_N[id] });
     return true;
   }
   return false;
@@ -53196,6 +53327,11 @@ function tickDisguise(rp, now, dt, speed) {
   const pp = disguisePuppet(rp.disObj); if (pp && dt > 0) creatures.animatePuppet(pp, Math.min(dt, 0.1), speed || 0);   // v0.7.348: their creature walks as they walk
 }
 // the rune stone in your hand for a moment as you use it: a glint, then it goes off or flies
+// F85: how a rune's bolt flies (style, and n: how big, 1 to 5) and what it does where it hits (view/hits.js)
+const RUNE_HITS = {
+  lmm: { style: 'lmm' }, hmm: { style: 'hmm' }, sd: { style: 'sd', n: 4 }, stalagmite: { style: 'w_earth', hit: 'stalagmite' }, icicle: { style: 'w_ice', hit: 'icicle' }, holy: { style: 'holy', hit: 'holylight' },
+  fireball: { n: 3 }, soulfire: { n: 4 }, combustion: { n: 5 },
+};
 function runeFlash(rune) {
   const st = runeStone(rune.id);
   if (!st) return null;
@@ -53274,10 +53410,14 @@ function useRune() {
     sfxOut(rune.element === 'fire' ? 'atk_bolt' : 'atk_missile');
     const to = creature ? new THREE.Vector3(creature.x, creature.y + (creature.hitH || 0.2), creature.z) : point;
     const dmg = rollRune(rune, kit);
-    spellFx.missile(from, to, rune.element, creature ? () => {
+    const L = RUNE_HITS[rune.id] || {}, light = L.style === 'holy' ? spellFx.holyObj() : null;   // F85
+    spellFx.missile(from, to, rune.element, creature || L.hit ? () => {
+      if (light) spellFx._drop(light);
+      if (L.hit) spellFx.burst(to, rune.element, 1, 1, L.hit);
+      if (!creature) return;
       if (rune.burn) { if (dmg > 0) damageCreature(creature, dmg, { element: rune.element, blockArmor: false }, 0.6); creatures.burn(creature, rune.burnTotal(kit.level, kit.magic)); creature.aggro = true; spellFx.text({ x: creature.x, y: creature.y + (creature.height || 0.3) + 0.3, z: creature.z }, 'burning', '#ff8a2a', { h: 0.16 }); }
       else damageCreature(creature, dmg, { element: rune.element, blockArmor: false }, 0.6);
-    } : null, 22, { style: rune.id === 'lmm' || rune.id === 'hmm' || rune.id === 'sd' ? rune.id : undefined });
+    } : null, 22, { style: L.style, n: L.n, burst: !L.hit, ...(light && { obj: light, look: 'holy', arc: 0.1 }) });
     rig.kick(0.08);
     return;
   }
@@ -53301,6 +53441,7 @@ function useRune() {
     const c = creature;
     spellFx.missile(from, new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), rune.kind === 'convince' ? 'holy' : 'earth', () => {
       if (c.dead) return;
+      if (rune.kind === 'paralyze') spellFx.burst({ x: c.x, y: c.y + (c.hitH || 0.2), z: c.z }, 'earth', c.netPlayer ? rune.pvpSecs : rune.duration, 1, 'hold');   // F85
       if (c.netPlayer) paralyzeNetPlayer(c);
       else if (rune.kind === 'paralyze') {
         creatures.slow(c, rune.slow, rune.duration);
@@ -60635,6 +60776,17 @@ function updateLightOrbs(dt) {
   for (const [rp, g] of otherOrbs) if (![...net.remotes.values()].includes(rp)) { scene.remove(g); g.traverse((o) => { if (o.material) o.material.dispose(); if (o.isMesh) o.geometry.dispose(); }); otherOrbs.delete(rp); }   // they left
 }
 const otherOrbs = new Map();
+// F85: who stands there, for the bands of Paralyze that go with them. The function says null once they're dead, gone or free again
+spellFx.hits.who = (x, y, z) => {
+  const near = (p, d = 0.9) => Math.hypot(p.x - x, p.z - z) < d && Math.abs(p.y - y) < 2, began = performance.now();
+  const c = creatures.list.filter((c) => !c.dead && near(c)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+  const was = c && c.slowUntil;      // (only whoever used the rune knows how long it is slow)
+  if (c) return () => (c.dead || !creatures.list.includes(c) || (c.slowUntil !== was && c.slowUntil < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, (c.hitH || 0.3) * 2) });
+  const rp = [...net.remotes.values()].find((r) => r.view.root.visible && near(r.view.root.position));
+  if (rp) return () => (rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 });
+  if (near(ctrl.pos)) return () => (health.dead || (performance.now() - began > 1500 && !buff('paralyze')) ? null : rig.mode === 'first' ? { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 1.3, h: 0.9 } : { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 0.45, h: 1.6 });
+  return null;
+};
 // F84: Magic Shield and Protector stay in sight while they last, on you and on the others: 1, 2, or 3 for both. Not while nobody should see you
 function shieldsUp() { return health.dead || runes.stealthLeft > 0 || runes.disguise ? 0 : (buff('manaShield') ? 1 : 0) | (buff('guard') ? 2 : 0); }
 const shieldsSeen = new Set();
