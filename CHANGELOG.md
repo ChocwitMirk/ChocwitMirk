@@ -1,3 +1,10 @@
+## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
+L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
+- Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
+- Checked: his four outfits, X-ray, arm rip and sewing, throws, two computer matches, a brawl and a simulated online game.
+- Files: games/plushie-punch-out (js/plush.js, js/roster2.js, js/outfits2.js, index.html)
+- Rollback revision: `851292e`
+
 ## 2026-12-25 00:30 ET · Claude · Plushie Punch-Out: 12 new arenas with hazards that strike
 L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 12 fighting arenas."
 - **New small arenas:** The Icebox, The Dollhouse, The Aquarium, The Toy Railroad, The Sandbox, The Arcade, The Witch's Workshop, The Snow Globe, The Toy Soldier Battlefield, The Lost and Found, Under the Bed, and Christmas Fireplace (Season's Beatings). There are 18 small arenas now, plus the four brawl maps.
