@@ -1,7 +1,7 @@
 'use strict';
 /* Ten more fighters, in the same format as roster.js. Extra switches used here:
    tent: arms and legs are tentacles.   noHands: parts() draws its own hands.   secret: hidden until unlocked (see LINT in main.js).
-   body.neck: raises the head.   body.shy: the head and limbs can be pulled in (the turtle).
+   body.lift: raises the head.   body.shy: the head and limbs can be pulled in (the turtle).
    fly: a second jump, and holding Up glides.   hop, scuttle: ways of walking (GAIT in moves2.js).                          */
 // Loose fluff: n thin curling strands standing out of an egg shape at p with radii s. Two-sided by drawing each strand both ways round, so the light falls on it as if on one soft ball.
 function wisps(b, bone, n, p, s, len, tint, o = {}) {
@@ -15,7 +15,7 @@ function wisps(b, bone, n, p, s, len, tint, o = {}) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setIndex(I); let ci = 0, ti = 0; b.add('wisp', geo, bone, { c: () => C[ci++], f: () => T[ti++], w: o.w });
 }
 ROSTER.push(
-{ id: 'monkey', snout: .3, name: 'Ragz', kind: 'Stuffed sock monkey', title: 'Escape artist of the sock drawer', voice: ['ook', 420], stance: 'ape', power: 64, hp: 102, spd: 1.14, jump: 1.2,
+{ id: 'ragz', snout: .3, name: 'Ragz', kind: 'Stuffed sock monkey', title: 'Escape artist of the sock drawer', voice: ['ook', 420], stance: 'ape', power: 64, hp: 102, spd: 1.14, jump: 1.2,
   body: { torso: .62, tw: .27, td: .25, leg: .56, head: .36, arm: .7, ar: .088, lr: .108, hand: .125, foot: .165, sh: .27, hip: .15, fur: .026 },
   col: { main: 0x8c7566, belly: 0x9a8474, paw: 0xf4ead8, pad: 0xc8202c, sock: 0xf4ead8, red: 0xc8202c },
   paint(v, part, c) { // ragg-wool knit with cream cuffs
@@ -31,10 +31,10 @@ ROSTER.push(
     if (!H.plain) { shirt(H, A, { y0: .16, y1: .93, d: .02, open: t => 26 + t * 14 }); buttons(H, 0xf2c84a, 2, .15, .6, .2); bow(H, 0xc8202c, .5); } belt(H, AD, 0xf2c84a);
   },
   combos: [['Monkey see', '1:jab:H:3 1:jab:H:3 2:swipe:M:7:st'], ['Monkey do', 'f3:cartwheel:M:6 4:dropkick:H:8:kd'], ['Odd sock', 'b1:backfist:H:5 2:uppercut:M:8:pop'], ['Barrel roll', '3:sidekick:M:4 3:cartwheel:M:6 4:axekick:O:8:kd']],
-  sp: [{ n: 'Banana boomerang', t: 'proj', k: 'banana', v: .15, d: 7, back: 1 }, { n: 'Vine swing', t: 'leapgrab', d: 13, rope: 1 }, { n: 'Barrel of laughs', t: 'shellspin', p: 'ball', d: 10 }],
+  sp: [{ n: 'Banana boomerang', t: 'proj', k: 'boomerang', v: .15, d: 7, back: 1 }, { n: 'Vine swing', t: 'leapgrab', d: 13, rope: 1 }, { n: 'Barrel of laughs', t: 'shellspin', p: 'ball', d: 10 }],
   vars: [{ n: 'Acrobat', d: 'Jumps 15% higher, moves 8% faster', c: 0xc8202c, perk: { jump: 1.15, spd: 1.08 }, sp: { n: 'Flying trapeze', t: 'swoop', d: 11, a: 'dropkick', say: 'Ta-da!' } },
     { n: 'Wrestler', d: 'Hits 10% harder up close', c: 0x2a5aa8, perk: { dmg: 1.1 }, sp: { n: 'Sock suplex', t: 'grab', d: 15 } },
-    { n: 'Mischief', d: 'Every hit builds 40% more meter', c: 0xe0a01c, perk: { meter: 1.4 }, sp: { n: 'Slippery peel', t: 'trap', k: 'banana', d: 8, fx: 'kd' } }],
+    { n: 'Mischief', d: 'Every hit builds 40% more meter', c: 0xe0a01c, perk: { meter: 1.4 }, sp: { n: 'Slippery peel', t: 'trap', k: 'boomerang', d: 8, fx: 'kd' } }],
   xray: ['Monkey wrench', [['swipe', 'head'], ['cartwheel', 'chest'], ['dropkick', 'head']]], fin: ['Put a sock in it', 'sock'],
   taunt: ['Catch me! No? Then catch this!', 'I was a pair once. We do not talk about it.'], end: 'Ragz finally found his missing sock. It had been winning tournaments without him.' },
 
@@ -60,8 +60,8 @@ ROSTER.push(
   xray: ['Sucker punch', [['tentwhip', 'head'], ['quad', 'chest'], ['tentslam', 'head']]], fin: ['Release the kraken', 'kraken'],
   taunt: ['Eight arms, and every one of them cheats.', 'Prepare to be boarded, bedsheet!'], end: 'Captain Squish buried the trophy at sea. The sea was a bucket. It was found by lunch.' },
 
-{ id: 'goose', snout: .55, name: 'The Honkfather', kind: 'Stuffed goose', title: 'Boss of the duck pond', voice: ['goose', 330], stance: 'don', power: 82, hp: 108, spd: .94, jump: 1,
-  body: { torso: .72, tw: .36, td: .35, leg: .42, head: .28, arm: .58, ar: .1, lr: .055, foot: .16, sh: .34, hip: .14, fur: .045, neck: .2 },
+{ id: 'honkfather', snout: .55, name: 'The Honkfather', kind: 'Stuffed goose', title: 'Boss of the duck pond', voice: ['goose', 330], stance: 'don', power: 82, hp: 108, spd: .94, jump: 1,
+  body: { torso: .72, tw: .36, td: .35, leg: .42, head: .28, arm: .58, ar: .1, lr: .055, foot: .16, sh: .34, hip: .14, fur: .045, lift: .2 },
   col: { main: 0xf8f5ee, belly: 0xffffff, limb: 0xf1ece2, paw: 0xe4ddd0 }, wing: 'feather', bareLegs: 0xe8821c, headShape: [.92, .95, 1],
   parts(H) { const { b, S, col, A, AD, hr, hc, F } = H;
     H.skull(); b.add('fur', G3.limb(.34, .14, .19), 'chest', { p: [0, S.torso * .56 + .26, .01], c: col.main, f: F, w: v => ['head', sstep(S.torso * .5, S.torso * .56 + .24, v.y)] });
@@ -87,7 +87,7 @@ ROSTER.push(
   xray: ['An offer', [['wingslap', 'head'], ['peck', 'chest'], ['peck', 'head']]], fin: ['Sleeps with the goslings', 'mob'],
   taunt: ['You come to my pond, and you do not bring bread.', 'It is not personal. It is honking.'], end: 'The Honkfather runs the whole park now. The benches pay rent. The ducks say thank you.' },
 
-{ id: 'frog', snout: .3, name: 'Ribbit Riot', kind: 'Stuffed frog', title: 'Front frog of the Lily Pads', voice: ['ribbit', 150], stance: 'frog', power: 66, hp: 97, spd: 1.08, jump: 1.42, hop: 1,
+{ id: 'ribbit', snout: .3, name: 'Ribbit Riot', kind: 'Stuffed frog', title: 'Front frog of the Lily Pads', voice: ['ribbit', 150], stance: 'frog', power: 66, hp: 97, spd: 1.08, jump: 1.42, hop: 1,
   body: { torso: .56, tw: .31, td: .3, leg: .72, head: .4, arm: .52, ar: .082, lr: .115, hand: .12, foot: .19, sh: .28, hip: .19, fur: .022 },
   col: { main: 0x5cb83a, belly: 0xe8f0a0, paw: 0x7ad04c, pad: 0xe8b83a, spot: 0x3f8a28 }, headShape: [1.2, .78, .98],
   paint(v, part, c) { const q = Math.sin(v.x * 21 + part.length) + Math.sin(v.y * 19 + 1) + Math.sin(v.z * 20); return part === 'body' && v.z > .02 && Math.abs(v.x) < .23 ? c.belly : q > 1.75 && v.z < .1 ? c.spot : c.main; },
@@ -103,7 +103,7 @@ ROSTER.push(
     for (let i = 0; i < 7; i++) { const a = (58 + i * 19) * D2R; b.add('fur', G3.leaf(), 'head', { p: [0, hc + Math.sin(a) * hr * .72, Math.cos(a) * hr * .92], r: [90 - a / D2R, 0, 0], s: [.1, .3 - Math.abs(i - 3) * .025, .6], c: i % 2 ? shade(A, 1.35) : A, f: F * 1.6 }); } // mohawk
   },
   combos: [['Mosh pit', '1:jab:H:3 2:cross:H:4 4:frogkick:H:7:kd'], ['Fly paper', 'f2:lick:M:5 1:headbutt:H:4 2:uppercut:M:8:pop'], ['Leap year', '3:frontkick:M:4 3:frontkick:M:4 4:axekick:O:7:kd'], ['Croak note', 'b3:lowkick:L:4 4:sweep:L:6:kd']],
-  sp: [{ n: 'Tongue twister', t: 'pull', k: 'tongue', d: 6 }, { n: 'Stage dive', t: 'stomp', d: 10 }, { n: 'Leap frog', t: 'swoop', a: 'frogkick', d: 10 }],
+  sp: [{ n: 'Tongue twister', t: 'pull', k: 'lash', d: 6 }, { n: 'Stage dive', t: 'stomp', d: 10 }, { n: 'Leap frog', t: 'swoop', a: 'frogkick', d: 10 }],
   vars: [{ n: 'Headliner', d: 'Specials hit 15% harder', c: 0xe0307a, perk: { special: 1.15 }, sp: { n: 'Power croak', t: 'beam', k: 'croak', d: 10, fx: 'st' } },
     { n: 'Pond hopper', d: 'Jumps 15% higher, moves 8% faster', c: 0x3a7ae0, perk: { jump: 1.15, spd: 1.08 }, sp: { n: 'Pogo', t: 'upper', a: 'frogkick', d: 11 } },
     { n: 'Toadally gross', d: 'Heals a little on every landed special', c: 0xf08a1c, perk: { leech: 2.5 }, sp: { n: 'Bug buffet', t: 'proj', k: 'fly', v: .13, cnt: 4, d: 9 } }],
@@ -136,7 +136,7 @@ ROSTER.push(
   xray: ['Cracked', [['shellbash', 'chest'], ['headbutt', 'head'], ['shellbash', 'head']]], fin: ['Ricochet', 'ricochet'],
   taunt: ['Take your time. I am going to.', 'I have a roof over my head. You have me.'], end: 'Shellshock accepted the trophy three weeks later. He had set off right away.' },
 
-{ id: 'spider', snout: .15, name: 'Webster', kind: 'Stuffed spider', title: 'Definition of trouble', voice: ['chitter', 760], stance: 'spider', power: 64, hp: 99, spd: 1.06, jump: 1.1, arms4: true, crawl: 1,
+{ id: 'webster', snout: .15, name: 'Webster', kind: 'Stuffed spider', title: 'Definition of trouble', voice: ['chitter', 760], stance: 'spider', power: 64, hp: 99, spd: 1.06, jump: 1.1, arms4: true, crawl: 1,
   body: { torso: .54, tw: .24, td: .22, leg: .64, head: .37, arm: .72, ar: .06, lr: .075, hand: .095, foot: .12, sh: .23, hip: .15, fur: .05 },
   col: { main: 0x3d3a5c, belly: 0x5a5580, paw: 0xe8a33a, stripe: 0xe8a33a, pad: 0x2a2842 }, headShape: [1.04, .92, .96],
   paint(v, part, c) { return part === 'body' ? c.main : Math.sin(v.y * 27 + 1) > .45 ? c.stripe : c.main; },
@@ -154,11 +154,11 @@ ROSTER.push(
     if (H.plain) return; shirt(H, v => Math.sin(v.x * 40) * Math.sin(v.y * 40) > .72 ? shade(A, 1.4) : A, { y0: .04, y1: .86, d: .02, open: t => t > .5 ? (t - .5) * 60 : 0 }); bow(H, col.stripe, .52); buttons(H, 0xe8c45a, 3, 0, .56, .15);
   },
   combos: [['Run-on sentence', '1:spiderjab:H:3 1:spiderjab:H:3 1:spiderjab:M:3 2:quad:M:7:kd'], ['Footnote', 'f3:sidekick:M:5 3:lowkick:L:4 2:uppercut:M:7:pop'], ['Exclamation', 'b2:quad:M:6 4:spinkick:H:7:kd'], ['Fine print', '3:lowkick:L:4 4:sweep:L:6:kd']],
-  sp: [{ n: 'Silk shot', t: 'proj', k: 'web', v: .13, d: 5, fx: 'st' }, { n: 'Reel them in', t: 'pull', k: 'silk', d: 6 }, { n: 'Sticky trap', t: 'trap', k: 'webtrap', d: 8, fx: 'st' }],
+  sp: [{ n: 'Silk shot', t: 'proj', k: 'cobweb', v: .13, d: 5, fx: 'st' }, { n: 'Reel them in', t: 'pull', k: 'silk', d: 6 }, { n: 'Sticky trap', t: 'trap', k: 'cobtrap', d: 8, fx: 'st' }],
   vars: [{ n: 'Lexicon', d: 'Specials hit 15% harder', c: 0x2f6a5a, perk: { special: 1.15 }, sp: { n: 'Ceiling drop', t: 'stomp', silk: 1, d: 12 } },
     { n: 'Black widow', d: 'Hits 10% harder', c: 0xb01c2c, perk: { dmg: 1.1 }, sp: { n: 'Eight-leg essay', t: 'flurry', a: 'spiderjab', hits: 8, d: 13 } },
     { n: 'Speed reader', d: 'Walks and dashes 15% faster', c: 0x6a4ab8, perk: { spd: 1.15 }, sp: { n: 'Spider step', t: 'scuttle', a: 'quad', d: 10 } }],
-  xray: ['Spelling it out', [['spiderjab', 'chest'], ['quad', 'chest'], ['spinkick', 'head']]], fin: ['Wrap it up', 'cocoon'],
+  xray: ['Spelling it out', [['spiderjab', 'chest'], ['quad', 'chest'], ['spinkick', 'head']]], fin: ['Wrap it up', 'mummy'],
   taunt: ['Ouch. Noun. What you will say shortly.', 'I have read about toys like you. Short book.'], end: 'Webster added a new word to the dictionary: undefeated. See also: Webster.' },
 
 { id: 'pinchy', snout: .15, name: 'Pinchy', kind: 'Stuffed crab', title: 'Off-duty lifeguard', voice: ['clack', 1100], stance: 'crab', power: 78, hp: 110, spd: 1, jump: .92, noHands: true, scuttle: 1,
@@ -203,7 +203,7 @@ ROSTER.push(
   xray: ['Common scents', [['mulekick', 'chest'], ['backfist', 'head'], ['tailwhip', 'head']]], fin: ['Gone with the wind', 'musk'],
   taunt: ['Breathe in. I dare you.', 'It is called musk. Look it up.'], end: 'Stinkbomb bottled the smell of victory. It has been banned in nine bedrooms.' },
 
-{ id: 'owl', snout: .3, name: 'Hoots', kind: 'Stuffed owl', title: 'Ace of the midnight squadron', voice: ['hoot', 300], stance: 'owl', power: 66, hp: 106, spd: 1.02, jump: 1.16, fly: 1,
+{ id: 'hoots', snout: .3, name: 'Hoots', kind: 'Stuffed owl', title: 'Ace of the midnight squadron', voice: ['hoot', 300], stance: 'owl', power: 66, hp: 106, spd: 1.02, jump: 1.16, fly: 1,
   body: { torso: .68, tw: .34, td: .32, leg: .36, head: .4, arm: .62, ar: .095, lr: .07, foot: .14, sh: .32, hip: .14, fur: .055 },
   col: { main: 0x8a5e3c, belly: 0xf0dcb8, limb: 0x7a5030, paw: 0x5e3c24, disc: 0xf4e6cc }, wing: 'feather', bareLegs: 0xe8a83a, headShape: [1.1, .92, .94],
   paint(v, part, c) { return part === 'body' && v.z > .02 && Math.abs(v.x) < .25 ? (Math.sin(v.y * 40) > .2 && Math.sin(v.x * 34 + (Math.floor(v.y * 40 / 6.283) % 2) * 3.14) > .45 ? 0xb07a4c : c.belly) : c.main; },

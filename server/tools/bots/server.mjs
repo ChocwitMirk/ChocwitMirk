@@ -42,7 +42,7 @@ async function start(count) {
   const { config } = parseConfig(`[server]\nport = 0\nmax_players = ${Math.max(count, 1)}`);
   config.database.file = path.join(dir, 'world.db');
   const quiet = createLog({ quiet: true }), log = { ...quiet, warn: (m, e) => console.error('server warning:', m, e ?? ''), error: (m, e) => console.error('server error:', m, e ?? '') };
-  server = await startServer({ config, log, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000 } });   // all from one address
+  server = await startServer({ config, log, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000, webConnectionsPerIp: 3000, apiPer10Seconds: 1e6 } });   // all from one address
   // Logins straight into the database: over the network they are limited to 10 new accounts an hour, and slow on purpose.
   const { accounts, sessions } = server.ctx.db, logins = [];
   for (let i = 0; i < count; i++) {

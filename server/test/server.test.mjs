@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -43,7 +44,7 @@ async function start({ ini = '', limits, pieces = {} } = {}) {
     },
     players: {
       messages: {
-        enter: (s) => { s.character = { id: 1 }; s.send({ t: 'welcome' }); },
+        enter: (s, m) => { if (m.known) { s.known = true; return; } s.character = { id: 1 }; s.send({ t: 'welcome' }); },
         ping: (s, m) => s.send({ t: 'pong', n: m.n }),
         bye: (s) => s.close(1000, 'bye'),
         chat: (s, m) => s.send({ t: 'chat', text: m.text }),
@@ -130,6 +131,7 @@ test('models go zipped, and an update that leaves a file as it was does not make
   const r = await get('m.glb');
   assert.equal(r.headers.get('content-encoding'), 'gzip');
   assert.ok(+r.headers.get('content-length') < model.length / 5);
+  assert.equal(+r.headers.get('x-full-size'), model.length, 'for the page to say how far it is (L107)');
   assert.match(r.headers.get('vary'), /accept-encoding/i);
   assert.deepEqual(Buffer.from(await r.arrayBuffer()), model);
   const plain = await get('m.glb', { 'Accept-Encoding': 'identity' });
@@ -216,6 +218,66 @@ test('one address can only hold a few waiting connections, and only /ws connects
   await connect(s); await connect(s);
   await assert.rejects(connect(s), /429/);
   await assert.rejects(connect({ wsUrl: `ws://127.0.0.1:${s.port}/other` }), /404/);
+}));
+
+// L109: limits for whoever hasn't signed in
+/** a bare connection: what came back, and whether it is over */
+const bare = (s, text) => new Promise((res) => { const c = net.connect({ port: s.port, host: '127.0.0.1', allowHalfOpen: true }, () => { if (text) c.write(text); res(c); }); c.got = ''; c.over = new Promise((r) => c.on('close', r)); c.on('data', (d) => { c.got += d; }); c.on('end', () => { c.ended = true; }); c.on('error', () => {}); });
+const held = (s) => new Promise((r) => s.web.getConnections((e, n) => r(n)));
+async function soon(what, fn) { for (let i = 0; i < 150; i++) { if (await fn()) return; await sleep(20); } assert.fail(what); }
+
+test('a refused connection is over at once on the server\'s side too', withServer({}, async (s) => {
+  const c = await bare(s, 'GET /other HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n');
+  await soon('answered', () => c.ended);
+  assert.match(c.got, /^HTTP\/1\.1 404/);
+  await soon('let go', async () => await held(s) === 0);
+  c.destroy();
+}));
+
+test('an address whose connections never enter has to wait; players and those waiting to come back don\'t count', withServer({ limits: { strangersPerMinute: 3 } }, async (s) => {
+  for (let i = 0; i < 5; i++) { const ws = await connect(s); ws.say({ t: 'enter' }); await ws.next(); ws.close(); await ws.closed; }
+  for (let i = 0; i < 5; i++) { const ws = await connect(s); ws.say({ t: 'enter', known: true }); ws.close(); await ws.closed; }
+  for (let i = 0; i < 3; i++) { const ws = await connect(s); ws.close(); await ws.closed; }
+  await sleep(50);
+  await assert.rejects(connect(s), /429/);
+}));
+
+test('connections from one address have an end, and so have requests that stop half-way or are never read', withServer({ limits: { webConnectionsPerIp: 4, requestMs: 300, idleMs: 600 } }, async (s) => {
+  const lines = await Promise.all(Array.from({ length: 9 }, () => bare(s)));
+  await soon('the rest is refused', () => lines.filter((c) => c.ended).length === 5);
+  await soon('and the quiet ones are closed', async () => await held(s) === 0);
+  for (const c of lines) c.destroy();
+  const slow = await bare(s, 'POST /api/echo/1 HTTP/1.1\r\nHost: x\r\nContent-Length: 50\r\n\r\n{');
+  await soon('closed', async () => slow.ended && await held(s) === 0);
+  slow.destroy();
+  const big = path.join(gameDir, 'big.mp3'); fs.writeFileSync(big, Buffer.alloc(3e7));
+  const idle = await bare(s); idle.pause(); idle.write('GET /big.mp3 HTTP/1.1\r\nHost: x\r\n\r\n');
+  await soon('being sent', async () => await held(s) === 1);
+  await soon('given up', async () => await held(s) === 0);
+  idle.destroy();
+}));
+
+test('the API answers one address so often, and the game\'s files go on', withServer({ limits: { apiPer10Seconds: 5 } }, async (s) => {
+  for (let i = 0; i < 5; i++) assert.equal((await fetch(s.url + '/api/info')).status, 200);
+  const r = await fetch(s.url + '/api/info');
+  assert.equal(r.status, 429); assert.equal((await r.json()).error, 'too_many_tries');
+  assert.equal((await fetch(s.url + '/')).status, 200);
+}));
+
+test('so many requests of one address are answered at a time, and then the next', withServer({ limits: { requestsPerIp: 1 } }, async (s) => {
+  const open = await bare(s, 'POST /api/echo/1 HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\n');
+  await sleep(50);
+  assert.equal((await fetch(s.url + '/')).status, 429);
+  open.write('{}');
+  await soon('answered', () => open.got.includes('200 OK'));
+  assert.equal((await fetch(s.url + '/')).status, 200);
+  open.destroy();
+}));
+
+test('models go as they are while too many are being zipped', withServer({ limits: { zipping: 0 } }, async (s) => {
+  fs.writeFileSync(path.join(gameDir, 'plain.glb'), Buffer.alloc(5000, 'model '));
+  const r = await fetch(s.url + '/plain.glb');
+  assert.equal(r.headers.get('content-encoding'), null); assert.equal((await r.arrayBuffer()).byteLength, 5000);
 }));
 
 test('the tick runs about 20 times a second and survives a broken piece', async () => {

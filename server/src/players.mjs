@@ -257,6 +257,7 @@ async function enter(session, msg, ctx) {
     r = { ok: false, code: 'server_error', message: 'Your character could not be loaded. Try again in a moment.' };
   } finally { count(-1); }
   if (gone.has(session)) return;
+  if (r.ok || r.code === 'in_use') session.known = true;   // someone with an account here, such as after a lost line, and no stranger (ws.mjs)
   if (!r.ok) return refuse(r.code, r.message);
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing. Log out there first. If your connection was cut, wait a minute and try again.');

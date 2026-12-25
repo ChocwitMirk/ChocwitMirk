@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Leash of Dust</title>
+<meta name="description" content="A first-person narrative adventure. Chapter 1 prototype.">
+<meta name="claude:search" content="The Leash of Dust: a first-person 3D narrative adventure played in the browser, Chapter 1 prototype. You follow a dog through firelit tunnels, hold a glowing necklace, and wake in a cluttered sunlit home with a black dog. Includes a separate surreal scene of pink water, lotus flowers, a weeping cherry tree and two bears of light. Play with mouse and keyboard, an Xbox controller or touch. Similar in genre to walking simulators and environmental storytelling games.">
+<meta name="author" content="Chocwit Mirk Studios"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Reenie;src:url(fonts/ReenieBeanie.woff2) format('woff2')}
+:root{--t:1;--sand:#e8c48a;--ink:#24130a}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0c0705;color:#fff3dc;overflow:hidden;font:22px/1.35 Reenie,"Segoe Print","Comic Sans MS",cursive;user-select:none;-webkit-user-select:none;touch-action:none}[hidden]{display:none!important}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud>*{position:fixed;pointer-events:none}#dot{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.3;box-shadow:0 0 3px #000;transition:transform .15s,opacity .15s}#dot.on{transform:scale(2.6);opacity:.95}
+#hint{left:0;right:0;top:calc(50% + 24px);text-align:center;font-size:calc(29px*var(--t));text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .15s}
+#say{left:16px;right:16px;bottom:7%;text-align:center;font:500 calc(21px*var(--t))/1.35 system-ui,"Segoe UI",sans-serif;text-shadow:0 1px 5px #000,0 0 3px #000,0 0 14px rgba(0,0,0,.7);opacity:0;transition:opacity .35s}#say b{color:var(--sand);font-size:.78em;letter-spacing:.06em;margin-right:.3em}
+#cap{left:16px;right:16px;bottom:15%;text-align:center;font-size:calc(27px*var(--t));line-height:1.05;text-shadow:0 1px 8px #000,0 0 3px #000;opacity:0;transition:opacity .4s}#cap b{font-weight:400;font-size:1.4em}
+#tip{left:0;right:0;top:7%;text-align:center;font-size:calc(27px*var(--t));text-shadow:0 1px 8px #000,0 0 3px #000;opacity:0;transition:opacity .5s}#saved{right:22px;top:16px;font-size:21px;opacity:0;transition:opacity .6s;text-shadow:0 1px 5px #000}
+#hud.clean>:not(#say):not(#stick):not(.tb){visibility:hidden}.tb{display:none}#hud.touch .tb{display:block;pointer-events:auto;right:16px;font-size:23px;min-height:46px;padding:6px 16px 3px;background:rgba(20,10,5,.45);color:#fff3dc}#hud.touch.clean .tb:not(#tp){display:none}#tq{bottom:92px}#tc{bottom:34px}#tp{top:14px}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;touch-action:pan-y;padding:clamp(20px,4.6vw,60px);background:linear-gradient(to right,rgba(20,9,3,.86),rgba(20,9,3,.42) 46%,transparent 82%)}#chapters,#settings,#credits,#journal{background:rgba(18,9,4,.90)}
+#title>h1{margin-top:auto}h1{font-weight:400;font-size:clamp(56px,9.4vw,124px);line-height:.8;margin:0 0 12px;text-shadow:0 2px 26px rgba(40,15,0,.6)}h2{font-weight:400;font-size:clamp(42px,6vw,72px);line-height:.85;margin:0 0 16px}h3{font-weight:400;font-size:34px;line-height:1;margin:16px 0 2px}
+p{margin:0 0 10px;max-width:52ch;font-size:26px;line-height:1.12}.small{font-size:22px;color:#e9d3ae}
+.menu{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:10px 0 18px}.menu button{background:none;color:#fff3dc;font-size:40px;padding:6px 12px 2px;margin-left:-12px;text-shadow:0 1px 8px rgba(30,10,0,.7)}.menu button:hover,.menu button.sel{background:var(--sand);color:var(--ink);text-shadow:none}
+button{font:30px/1 Reenie,cursive;color:var(--ink);background:var(--sand);border:0;border-radius:3px;min-height:46px;padding:8px 20px 5px;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff}.sel{outline:3px solid #fff;outline-offset:2px}button.mini{font-size:24px;min-height:40px;padding:6px 14px 3px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2px 28px;max-width:1000px}.keys{display:flex;flex-wrap:wrap;gap:8px;max-width:1000px;margin:8px 0 18px}button.key{background:rgba(255,240,214,.15);color:#fff3dc}
+label{display:flex;align-items:center;gap:10px;font-size:25px;min-height:44px}input[type=range]{width:140px;accent-color:var(--sand)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--sand)}select{font:24px Reenie,cursive;background:#fff3dc;color:var(--ink);border:0;border-radius:3px;padding:6px 10px}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:46px;font-size:29px;line-height:1}.ch span:first-child{min-width:62px;color:var(--sand)}.ch i{font-style:normal;font-size:22px;color:#d9bd90}.ch.off span:nth-child(2){color:#e4cfa9}.foot{margin-top:20px}
+#end,#loading{background:#0c0705;justify-content:center;align-items:center;text-align:center}#end>*{max-width:44ch}
+#stick{position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.35)}
+@media(max-height:620px){h1{font-size:54px}.menu{margin:4px 0 6px}.menu button{font-size:29px;min-height:38px}p{font-size:22px;margin-bottom:4px}.small{font-size:18px}}
+.menu button{text-align:left}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div id="dot"></div><div id="hint"></div><div id="cap"></div><div id="tip"></div><div id="saved">Saved</div><div id="say" aria-live="polite"></div><button class="tb" id="tp">Pause</button><button class="tb" id="tq">Reach</button><button class="tb" id="tc">Crouch</button><div id="stick"><i></i></div></div>
+<div class="panel" id="loading"><h2>Dust is settling…</h2></div>
+<div class="panel" id="title" hidden><h1>The Leash<br>of Dust</h1><p id="lead">Chapter 1 prototype</p>
+<div class="menu"><button id="cont" hidden>Continue</button><button id="new">New story</button><button id="bch">Chapters</button><button id="bset">Settings</button><button id="bcr">Credits</button><button id="bdemo" data-href="demo/its-just-a-dream/index.html">Demo: It's Just a Dream</button><button id="quit" hidden>Leave to menu</button></div>
+<p class="small">Headphones help. Contains gunfire, flickering light and a dog in distress.</p></div>
+<div class="panel" id="chapters" hidden><h2>Chapters</h2><div id="chlist"></div><div class="foot"><button data-back>Back</button></div></div>
+<div class="panel" id="settings" hidden><h2>Settings</h2><div class="set" id="setlist"></div><h3>Keys</h3><div class="keys" id="keylist"></div><div class="foot"><button data-back>Back</button> <button id="reset" class="key">Reset to defaults</button></div></div>
+<div class="panel" id="credits" hidden><h2>Credits</h2><p>The Leash of Dust is based on the novel of the same name.</p><p>Chocwit Mirk Studios</p><p class="small">The German Shepherd is Chocwit Mirk Studios' own model. All other pictures, models, sound and music are made in code for this game. Built on the engine from It's Just a Dream, with three.js (MIT licence) and the Reenie Beanie typeface.</p><div class="foot"><button data-back>Back</button></div></div>
+<div class="panel" id="journal" hidden><h2>Journal</h2><div id="jlist"></div><div class="foot"><button data-back>Close</button></div></div>
+<div class="panel" id="end" hidden><h2 id="endh"></h2><p id="endp"></p><button id="endok">Back to the menu</button></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

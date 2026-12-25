@@ -48,6 +48,9 @@ const Snd = {
   // the skunk: 1 short, 2 the long one. The crab: n snaps of the claws.
   toot(k = 1) { if (!this.clip(k > 1 ? ['bigtoot'] : ['skunk1', 'skunk2', 'skunk4', 'skunk5', 'skunk6'], k > 1 ? .95 : .75)) for (let i = 0; i < 5 * k; i++) this.tone(150 - i * 4, 90, .08, .26, 'sawtooth', i * .06); },
   snap(n = 1, v = .8) { for (let i = 0; i < n; i++) if (!this.clip(['crab2', 'crab3'], v, 1, i * .1)) this.tone(2600, 900, .025, .3, 'square', i * .1); },
+  squish(v = .8) { if (!this.clip(['squish1', 'squish2', 'squish3', 'squish4'], v)) { this.wet(); this.tone(260, 90, .16, .2); } },
+  splash() { this.clip(['flock'], .55, 1, 0, 1.1); this.hiss(700, .7, .5, .5, 'lowpass', 0, 160); this.hiss(2600, .4, .3, .8, 'bandpass', .03, 900); }, // geese coming down on water
+  flock() { if (!this.clip(['flock'], .85)) for (let i = 0; i < 5; i++) this.tone(330 + i % 2 * 60, 260, .2, .2, 'sawtooth', i * .22); },
   bell() { if (!this.clip(['bell'], .85)) this.gong(); },
   fall(p = 1) { if (!this.clip(['fall'], .5 + p * .45, 1.08 - p * .12)) this.hit(.5 * p); },
   clash() { if (!this.clip(['clash'], .6)) this.magic(); },
