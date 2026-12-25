@@ -37,6 +37,19 @@ test('a new place is drawn a little at a time before its first picture, and ever
   r.render = () => { throw new Error('no'); }; const said = console.warn; console.warn = () => {}; try { const bad = new Warm(r, new Pace(card())); bad.step('x', scene, camera); bad.pace.gl.done(); assert.ok(bad.step('x', scene, camera), 'a picture that fails holds nobody up'); } finally { console.warn = said; }
 });
 
+test('a window that draws once a second gets a place ready in a few looks, a slow card still gets small pieces', (t) => {
+  let now = 1000; t.mock.method(performance, 'now', () => now);
+  const looks = (every, card_) => {      // every: ms between two looks; card_: ms the card needs for one thing
+    const gl = card(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100), box = new THREE.BoxGeometry(), sizes = []; let ready = 0;
+    for (let i = 0; i < 100; i++) { const o = new THREE.Mesh(box, new THREE.MeshStandardMaterial()); o.position.z = -5; scene.add(o); }
+    const r = { outputColorSpace: 'srgb', getRenderTarget: () => null, setRenderTarget() {}, render: (s, c) => { const n = s.children.filter((o) => o.layers.test(c.layers)).length; sizes.push(n); ready = now + n * card_; } };
+    const w = new Warm(r, new Pace(gl)); let n = 0; while (!w.step('x', scene, camera)) { assert.ok(++n < 2000); now += every; if (now >= ready) gl.done(); }
+    return { n, most: Math.max(...sizes) };
+  };
+  assert.ok(looks(1000, 1).n < 8, 'covered, with a quick card'); assert.ok(looks(16, 1).n < 25);
+  assert.ok(looks(16, 100).most <= 6, 'slow card');
+});
+
 test('the item pictures ask before they read', () => {
   const code = listModules().map((m) => m.code ?? '').join('\n');
   assert.match(code, /passed\(shot\.f\) && mayRead\(\)/);

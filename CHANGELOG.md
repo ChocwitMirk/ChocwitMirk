@@ -1,3 +1,10 @@
+## 2026-12-25 18:34 ET · Claude · Looting Legends v0.7.508: a place gets ready quickly in a covered window too
+- "Getting Home Island ready" could take a minute or more in a window that is partly covered, because the page took the rare pictures for a slow graphics card. Now it tells the two apart. Without a graphics card, the first picture came after 15 seconds instead of more than 100 at one picture a second, and after 10 instead of 24 at full speed. The longest standstill stayed the same, 2 to 3 seconds.
+- **CM's server** moved from 0.0.194 to 0.0.199 with game v0.7.507 at 6:32 PM ET, with CM's yes. Nobody was playing, there is a backup, and accounts, characters and the world were the same afterwards.
+- Checked: 939 of 940 server tests passed in the full run. The one that failed cuts the line right after an answer (`lost-line.test.mjs`, "put it away"). It passed four times out of four when it ran again, and 225 more cuts of that kind lost nothing. This version changes nothing it covers. Why it can fail is job L134. All 41 odd saves start, new players get onto the Home Island.
+- Not checked: a real graphics card, a real slow computer, and a real click in the server's window. Each time was measured once.
+- Rollback revision: `03e9ee1`.
+
 ## 2026-12-25 17:37 ET · Claude · Looting Legends server 0.0.199: a click in the server's window no longer freezes it
 - On Windows, a click in the server's window marked text, and Windows then stopped the server until somebody pressed Esc. CM's server stood still for six hours like that, and nobody could play. The server now turns that off for its own window at the start. Commands are typed as before, and the window gets its old way back when the server ends.
 - `server/HOSTING.md` says how to recognise a stopped window and what to do.

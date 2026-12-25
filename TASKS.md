@@ -11,6 +11,8 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 6:34 PM Eastern · for everyone** · Game v0.7.508, the server stays 0.0.199. **CM's server runs 0.0.199 with game v0.7.507 since 6:32 PM Eastern**, with CM's yes; accounts, characters and the world were kept. A click in its window should no longer stop it, but nobody has tried a real click yet, so leave that window alone. New in the page: a place gets ready quickly in a covered window too. Your jobs stay as they are below.
+
 **2026-12-25, 5:37 PM Eastern · for everyone** · Server 0.0.199, the game stays v0.7.507. CM's server stood frozen from about 11:32 AM to 5:34 PM Eastern today, because a click in its window marked text, and Windows then stops the program. Nothing was lost. From 0.0.199 on a click does nothing (`server/src/window.mjs`). Until CM's server has that version: **don't click in its window, and press Esc if the title begins with "Select".** Your jobs stay as they are below.
 
 **2026-12-25, 2:55 PM Eastern · for everyone** · Game v0.7.507, server 0.0.198. Start from the latest `main`. **Sixteen more are merged**: L125 to L127, L129, F123 to F129 and M22 to M26. Nothing finished is waiting. L127 brings a new rule: nobody from outside can be hurt while the server's own line is broken. CM said yes to it (Q90).
@@ -334,13 +336,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 5:58 PM Eastern.
+As of 2026-12-25, 6:34 PM Eastern.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.507, server 0.0.199 |
-| CM's server | game v0.7.503, server 0.0.194, since 4:32 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
-| Newest finished build | server 0.0.199, not installed yet |
+| `main` | game v0.7.508, server 0.0.199 |
+| CM's server | game v0.7.507, server 0.0.199, since 6:32 PM Eastern on December 25. Open to friends since 3:22 AM that day, with a join password |
+| Newest finished build | server 0.0.199, installed on CM's server |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -417,6 +419,7 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 | L131 | **Code.** From your [L125](server/handoff/L125.md): `leafling_anims.glb`, the library of moves that loads last, is 8.7 MB. The same way for its turns. Every move has to look the same, also the ones that emotes and the first person arms use | next |
 | L132 | **Code.** From your [L129](server/handoff/L129.md): a slow computer draws one picture of the island in 2 to 3 seconds with everything on High. When the pictures stay slower than half a second for a while, the page may offer the Low setting, once, with a button. It never changes a setting by itself, and it doesn't ask again after a no | next |
 | L133 | **Play and measure.** Eight newcomers at once on 10 megabit, as in [L123](server/handoff/L123.md), now with the small character, Brotli over `https://` and the new way a place gets ready. When can the first and the last walk? Does anybody lose the line? Then the same with one of them on one core and one on a phone's screen size. Mend what stands out | next |
+| L134 | **Code.** `lost-line.test.mjs` failed once in a full run on December 25, with four test files side by side: "put it away, after, round 1: the answer came, but it was not kept". Alone it passed 4 of 4, and `node tools/lost-line.mjs --only wear` three times at once passed too. Find out if the test took an older message for the answer, or if a player can really lose something. Mend the cause; never skip or loosen the test | next |
 
 ### Freddy: play the game from start to end
 
