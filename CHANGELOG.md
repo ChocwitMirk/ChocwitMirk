@@ -1,3 +1,26 @@
+## 2026-12-24 · Claude · Plushie Punch-Out: Xbox controller support
+- A controller works on every screen, not only in fights: menus, fighter select, move lists, online codes, pause. Two controllers for two players, rumble with an off switch, Xbox buttons in the move lists.
+- Fixed: a match could only be paused once.
+- Checked headless with a simulated controller, plus online play and the website copy. Not tested with a real controller.
+- Rollback revision: `e3776196`
+
+## 2026-12-24 21:01 ET · Claude · GCA V1 v1.0.133: shots that count at a distance
+
+- **Bullets reach as far as you can see someone.** They used to vanish after 22 m (pistol), 28 (SMG), 30 to 34 (rifles) and 48 (sniper), so a shot dead on past that did nothing, while bots could hit you from farther away.
+- **Guns hit people harder.** Through a full shield an M4 now takes about 12 body shots (it took 19), an AK 10 (16) and a sniper rifle 2. Damage fades slowly with distance. Rockets and grenades do more in matches. Cars take the same damage as before.
+- **The whole head counts.** The top of the head used to let shots through, and the body is a touch wider to match what you see.
+- Tighter hip fire, and every hit shows a marker in matches in third person too.
+- Aim assist for controllers and touch reaches farther (60 to 70 m).
+- Files: `games/gca-v1/index.html`
+- Rollback revision: `a5842303`
+
+## 2026-12-24 22:20 ET · Claude · Plastic Bag: new game under the orange book, code "bag"
+CM: "this one needs to go on the chocwitmirkgames website under the orange book with the code "bag""
+- New game at `games/plastic-bag/`: fly a plastic bag on the wind through a city, forest, subway, beach and snowy rooftops to the waste basket. Keyboard and touch.
+- Three.js and the fonts are kept in the game's folder, so it loads nothing from other sites.
+- Files: games/plastic-bag/, index.html (one new code)
+- Rollback revision: `f85f080e`
+
 ## 2026-12-24 22:10 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.496, server 0.0.189: raiders that can't steal at once, new spells and creatures to look at
 - **Fixed: raiders could come ashore right beside your chest** and be gone with your things before you could do anything, when the house stood far from it. This was also the rare loss in the crash test. (L95, PR 882)
 - **Fixed: a shut door in first person used up your rune or mana for nothing.** Magic aimed over a fence gets through in first person too. (L94, PR 893)
