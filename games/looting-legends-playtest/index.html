@@ -28215,40 +28215,70 @@ function iconMaterial(m) {
   iconMats.set(m, c);
   return c;
 }
-function drawIcon(key, obj) {
+// L89: the graphics card gets time for its part, and the page goes on meanwhile. Preparing a new kind of material took it a tenth to a third
+// of a second, and the page stood still for it as soon as it asked for the result. So a flag goes after the work, and the page looks at
+// it once a frame. (After 4 seconds it goes on in any case.)
+function flagged() { const gl = ir.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return { s, t: performance.now() }; }
+function passed(f) {
+  const gl = ir.getContext();
+  if (f.s && gl.getSyncParameter(f.s, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - f.t < 4000) return false;
+  gl.deleteSync(f.s); return true;
+}
+/** puts a picture's model on the stage and prepares its materials: returns what to wait for, or null when there was nothing new */
+function stageIcon(key, obj) {
   if (/^rune/.test(key)) obj.traverse((m) => { if (m.isMesh && m.material && m.material.normalMap) m.material = iconMaterial(m.material); });
+  const r = iconRenderer(), n = r.info.programs.length;
+  r.compile(obj, iCam, iScene);
+  return r.info.programs.length > n ? flagged() : null;
+}
+function drawIcon(key, obj) {
   const r = iconRenderer();
   const g = pose(key, obj);
   iScene.add(g);
-  const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-  // v0.7.140: coins are framed the same at every count, so one coin looks small and a heap fills the slot (as in Tibia)
-  const rad = /^mush-/.test(key) ? Math.max(0.07, Math.max(sz.x, sz.y, sz.z) * 0.62) : /^coin-/.test(key) ? Math.max(0.1, Math.max(sz.x, sz.y, sz.z) * 0.62) : /^rune/.test(key) ? Math.max(sz.x, sz.y, sz.z) * 0.56 : Math.max(sz.x, sz.y) * 0.545;   // v0.7.251: fills the slot by what you see (not by how deep it is)
-  iCam.position.set(c.x, c.y, c.z + (/^(rune|mush-|coin-)/.test(key) ? 0 : sz.z * 0.3) + rad / Math.tan((iCam.fov * Math.PI) / 360));
-  iCam.lookAt(c);
-  r.render(iScene, iCam);
-  icons.set(key, r.domElement.toDataURL('image/png'));
-  iScene.remove(g);
-  if (obj.userData.once) obj.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });      // L70: made for this picture only
+  try {
+    const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+    // v0.7.140: coins are framed the same at every count, so one coin looks small and a heap fills the slot (as in Tibia)
+    const rad = /^mush-/.test(key) ? Math.max(0.07, Math.max(sz.x, sz.y, sz.z) * 0.62) : /^coin-/.test(key) ? Math.max(0.1, Math.max(sz.x, sz.y, sz.z) * 0.62) : /^rune/.test(key) ? Math.max(sz.x, sz.y, sz.z) * 0.56 : Math.max(sz.x, sz.y) * 0.545;   // v0.7.251: fills the slot by what you see (not by how deep it is)
+    iCam.position.set(c.x, c.y, c.z + (/^(rune|mush-|coin-)/.test(key) ? 0 : sz.z * 0.3) + rad / Math.tan((iCam.fov * Math.PI) / 360));
+    iCam.lookAt(c);
+    r.render(iScene, iCam);
+  } finally {
+    iScene.remove(g);
+    if (obj.userData.once) obj.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });      // L70: made for this picture only
+  }
+  return flagged();
 }
-// L70: a few steps a frame, fewer when the device is slow: the game goes on meanwhile. Making a model is one step and drawing it is
-// the next, because a piece of armor takes a while for each. (A shop's 40 pictures used to be drawn in one frame, all of them.)
+function readIcon(key) { icons.set(key, ir.domElement.toDataURL('image/png')); }
+// L70: a few steps a frame, fewer when the device is slow: the game goes on meanwhile. (A shop's 40 pictures used to be drawn in one
+// frame, all of them.) L89: making a model, drawing it and reading the picture are a step each, and while the graphics card draws one
+// picture, the next model is made.
+let shot = null;      // drawn, not read yet: { k, f }
 function pump() {
   const t0 = performance.now();
-  for (let n = 0; n < 8 && queue.length && (!n || performance.now() - t0 < 6); n++) {
-    const [k, b] = queue[0];
+  for (let n = 0; n < 12 && (!n || performance.now() - t0 < 6); n++) {
+    let k = null;
     try {
-      if (!made) { made = b(); if (!made) queue.shift(); continue; }
-      drawIcon(k, made);
-    } catch (e) { console.warn('icon', k, e); icons.set(k, ''); }
-    made = null; queue.shift(); iconVersion++;
+      if (shot && passed(shot.f)) { k = shot.k; shot = null; readIcon(k); iconVersion++; }
+      else if (made && !shot && (!made.f || passed(made.f))) {
+        k = made.k; const m = made;
+        if (!m.staged) { m.staged = true; m.f = stageIcon(k, m.obj); if (m.f) continue; }
+        made = null; shot = { k, f: drawIcon(k, m.obj) };
+      } else if (!made && queue.length) {
+        const q = queue[0]; k = q[0];
+        if (q[2]) { q[3] = q[2](); q[2] = null; if (q[3]) continue; }
+        if (q[3]) { if (!q[3].step(t0 + 6)) continue; q[3] = null; continue; }
+        const obj = q[1](); queue.shift(); if (obj) made = { k, obj };
+      } else break;
+    } catch (e) { console.warn('icon', k, e); icons.set(k, ''); iconVersion++; if (made && made.k === k) made = null; if (queue.length && queue[0][0] === k) queue.shift(); }
   }
-  if (queue.length) requestAnimationFrame(pump); else pumping = false;
+  if (queue.length || made || shot) requestAnimationFrame(pump); else pumping = false;
 }
-// returns the icon's data URL, or null while it isn't drawn yet (it gets queued)
-function iconFor(key, build) {
+// returns the icon's data URL, or null while it isn't drawn yet (it gets queued). ahead: makes what `build` needs a little at a time (L89:
+// it returns something with a step(until) that says when it's done, or null)
+function iconFor(key, build, ahead) {
   if (icons.has(key)) return icons.get(key) || null;
   if (!src) return null;
-  if (!queue.some((q) => q[0] === key)) { queue.push([key, build]); if (!pumping) { pumping = true; requestAnimationFrame(pump); } }
+  if (!(made && made.k === key) && !(shot && shot.k === key) && !queue.some((q) => q[0] === key)) { queue.push([key, build, ahead]); if (!pumping) { pumping = true; requestAnimationFrame(pump); } }
   return null;
 }
 const runeIcon = (id) => iconFor('rune:' + id, () => runeStone(id));
@@ -41778,6 +41808,13 @@ class InventoryUI {
     }
   }
 
+  /** a picture of the model when one has been drawn, else the emoji; stacks show their count */
+  itemPic(it, n = 1) { const u = this.iconFor && this.iconFor(it, n); return u ? `<img class="ico-img${SMALL_ICON.has(it.id) ? ' ico-sm' : ''}" src="${u}" alt="">` : SMALL_ICON.has(it.id) ? `<span class="ico-small">${it.icon}</span>` : it.icon; }
+  /** L89: pictures were drawn since: puts them in their places. Drawing the whole window again for them took longer than the pictures. */
+  showPics() {
+    this.el.querySelectorAll('[data-pic]').forEach((e) => { const [id, n] = e.dataset.pic.split(':'), it = itemById(+id), u = it && this.iconFor && this.iconFor(it, +n), was = e.querySelector('img'); if (u && !(was && was.getAttribute('src') === u)) e.innerHTML = this.itemPic(it, +n); });
+  }
+
   render() {
     const inv = this.inv, L = inv.L, lvl = inv.level;
     const chestWhy = this.chestAccess();
@@ -41785,9 +41822,8 @@ class InventoryUI {
     const lo = expForLevel(lvl), hi = expForLevel(lvl + 1);
     const frac = Math.max(0, Math.min(1, (L.exp - lo) / Math.max(1, hi - lo)));
     const leg = LEGENDS.find((l) => l.key === inv.current);
-    // a picture of the model when one has been drawn, else the emoji; stacks show their count
-    const pic = (it, n = 1) => { const u = this.iconFor && this.iconFor(it, n); return u ? `<img class="ico-img${SMALL_ICON.has(it.id) ? ' ico-sm' : ''}" src="${u}" alt="">` : SMALL_ICON.has(it.id) ? `<span class="ico-small">${it.icon}</span>` : it.icon; };
-    const icon = (id, n = 1) => { const it = itemById(id); return it ? `<span class="ico">${pic(it, n)}</span>${n > 1 ? `<i class="cnt">${n}</i>` : ''}` : ''; };
+    const pic = (it, n = 1) => this.itemPic(it, n);
+    const icon = (id, n = 1) => { const it = itemById(id); return it ? `<span class="ico" data-pic="${id}:${n}">${pic(it, n)}</span>${n > 1 ? `<i class="cnt">${n}</i>` : ''}` : ''; };
     const tip = (id) => { const it = itemById(id); return it ? esc(it.name + (describe(it) ? ' — ' + describe(it) : '')) : ''; };
     // v0.7.116 (owner: "the inventory of the equipment you're currently wearing needs cleaned up to look more similar to
     // tibias"): Tibia's equipment window. Amulet, helmet, backpack; weapon, armour, shield; ring, legs, and the safe pocket
@@ -42400,7 +42436,7 @@ class Npcs {
   showPics() {
     const n = this.talking; if (!this.shopping || !n) return;
     const rows = this.shopTab === 'sell' ? this.sellPage(n) : this.shopRows(n);
-    this.el.querySelectorAll('.npc-shop .row').forEach((e) => { const r = rows[+e.dataset.i], p = e.querySelector('.pic'), h = r && this.shopPic(r.item); if (p && h && p.innerHTML !== h) p.innerHTML = h; });
+    this.el.querySelectorAll('.npc-shop .row').forEach((e) => { const r = rows[+e.dataset.i], p = e.querySelector('.pic'), h = r && this.shopPic(r.item); if (p && h && p.shown !== h) { p.innerHTML = h; p.shown = h; } });
   }
   renderShop(n) {
     const selling = this.shopTab === 'sell', both = this.shopRows(n).length > 0 && this.sellRows(n).length > 0;
@@ -54590,10 +54626,10 @@ invUI.iconFor = (it, n = 1) => {
   if (it.id === MIRN) return modelIcon('mirn-ring', () => { const g = makeMirnRing(THREE); g.rotation.x = 0.5; g.scale.setScalar(3); return g; });   // v0.7.152
   if (it.kind === 'shard') return shardGltf ? modelIcon((it.glow ? 'soul-shard-full' : 'soul-shard') + (hasSoul(it) ? '-' + it.id : ''), () => shardWithSoul(it)) : null;
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
-  if (hasMelee(it)) return modelIcon('melee-' + it.id, () => { const m = meleeLib().model(it.name); m.userData.iconPose = m.userData.headY ? 'axehead' : 'blade'; return m; });   // its own model
-  { const k = rangedKind(it); if (k) return modelIcon((k === 'book' ? 'shield-book-' : 'ranged-') + it.id, () => { const m = rangedLib().model(it.name); if (k !== 'book') m.userData.iconPose = 'blade'; return m; }); }   // its own model
-  if (hasThing(it)) { const t = toolTier(it); return modelIcon('thing-' + it.id + (t ? '-' + t : ''), () => thingLib().icon(it.id, t)); }   // its own model
-  if (hasArmour(it)) return modelIcon('armour-' + it.id, () => { const m = armourLib().make(it.name); m.userData.iconPose = 'worn'; m.userData.once = true; return m; });   // its own model
+  if (hasMelee(it)) return modelIcon('melee-' + it.id, () => { const m = meleeLib().model(it.name); m.userData.iconPose = m.userData.headY ? 'axehead' : 'blade'; return m; }, () => meleeLib().ahead(it.name));   // its own model
+  { const k = rangedKind(it); if (k) return modelIcon((k === 'book' ? 'shield-book-' : 'ranged-') + it.id, () => { const m = rangedLib().model(it.name); if (k !== 'book') m.userData.iconPose = 'blade'; return m; }, () => rangedLib().ahead(it.name)); }   // its own model
+  if (hasThing(it)) { const t = toolTier(it); return modelIcon('thing-' + it.id + (t ? '-' + t : ''), () => thingLib().icon(it.id, t), () => thingLib().ahead(it.id, t)); }   // its own model
+  if (hasArmour(it)) { let a = null; return modelIcon('armour-' + it.id, () => { const m = a ? a.made : armourLib().make(it.name); m.userData.iconPose = 'worn'; m.userData.once = true; return m; }, () => (a = armourLib().ahead(it.name))); }   // its own model
   requestBundledItem(it.id);
   const model = it.art || it.model || (it.slot === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
   if (!model) return modelIcon('made-' + (it.id === 40200 ? 'axe-' : it.id === 40201 ? 'sickle-' : '') + it.id, () => madeModel(it));   // v0.7.251
@@ -54607,7 +54643,7 @@ heroFirst.then(() => loadItemArt()).catch(() => {});
 warmRuneIcons();
 onArtReady(() => { updateGear(); if (invUI.open) invUI.render(); });
 let seenIcons = 0;
-setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.render(); npcs.showPics(); } }, 500);
+setInterval(() => { if (iconVersionNow() !== seenIcons) { seenIcons = iconVersionNow(); if (invUI.open) invUI.showPics(); npcs.showPics(); } }, 500);
 // NPCs (Cipfried in the Rookgaard temple)
 const npcs = new Npcs(scene, {
   inv,
@@ -54633,7 +54669,7 @@ function applyCatalogModel(id) {
   const model = fileModels.has(id) ? 'file:' + id : 'batch:' + id;
   if (it.slot || it.weaponType) it.model = model; else it.art = model;
 }
-function refreshItemsShown() { try { if (invUI.open) invUI.render(); updateGear(); } catch (e) { console.warn(e); } }
+function refreshItemsShown(all = true) { try { if (invUI.open) { if (all) invUI.render(); else invUI.showPics(); } updateGear(); } catch (e) { console.warn(e); } }
 var sharedLink = new SharedLink({
   onItems: async (text) => {
     const n = await loadItemDbFile(text);
@@ -54669,7 +54705,7 @@ function requestBundledItem(id) {
     if (isBasicSharedItem(id) || (item && !item.model && !item.art)) {
       bundledBasicModels.add(id);
       applyCatalogModel(id);
-      refreshItemsShown();
+      refreshItemsShown(false);
       if (net) for (const rp of net.remotes.values()) { const g = rp.info && rp.info.gear; if ((g && (g.w === id || g.s === id)) || (rp.hands && rp.hands.tool === id)) rp.applyLook = true; }   // v0.7.450: and in the hands of the players around you
     }
   }).catch((error) => console.warn('Map item #' + id, error));
@@ -62760,6 +62796,15 @@ function makeMeleeLib(THREE) {
   const ELEM = { fiery: { b: gl(0xf2641a), e: gl(0xffc64a), f: gl(0xffe27a) }, icy: { b: ic(0x7cc4f4), e: ic(0xe6f8ff), f: gl(0xb8ecff) },
     earth: { b: st(0x7d8a58), e: st(0xc4d68e), f: gl(0x62d63c) }, energy: { b: gl(0xa04ae0), e: gl(0xf0b4ff), f: gl(0xffe0ff) } };
 
+  // L89: a model made a little at a time. `build` runs at once, but its benches only write down the shapes, and step(until) then makes them one
+  // by one until that time; true once the model (`made`) is whole. Without it a bench makes every shape right away, as before.
+  let waiting = null;
+  function slowly(build, whole) {
+    const jobs = waiting = [], S = { made: null, step(until) { do { const j = jobs.shift(); if (j) j(); } while (jobs.length && performance.now() < until); if (jobs.length) return false; if (whole) { whole(S.made); whole = null; } return true; } };
+    try { S.made = build(); } finally { waiting = null; }
+    return S;
+  }
+
   // ---- the workbench: shapes go in, one piece per material comes out
   function bench(el) {
     const parts = {}, stack = [new THREE.Matrix4()]; let mtx = stack[0], nm = new THREE.Matrix3();
@@ -62767,6 +62812,8 @@ function makeMeleeLib(THREE) {
     const part = (p) => parts[p.k] || (parts[p.k] = { p: [], n: [], c: [] });
     const vert = (o, v, n) => { q.copy(v).applyMatrix4(mtx); o.p.push(q.x, q.y, q.z); q.copy(n).applyMatrix3(nm).normalize(); o.n.push(q.x, q.y, q.z); o.c.push(col.r, col.g, col.b); };
     const B = { headY: false, zone: [0.3, 0.8, 0.05] };
+    /** now, or later when the model is made slowly: in the place on the bench where it was asked for */
+    B.job = (fn) => { if (waiting) { const m = mtx; waiting.push(() => { mtx = m; nm.getNormalMatrix(m); fn(); mtx = stack[0]; nm.getNormalMatrix(mtx); }); } else fn(); return B; };
     B.points = (...ps) => { const r = [], want = ps.map((p) => new THREE.Color().setHex(p.c)); for (const k in parts) { const o = parts[k]; for (let i = 0; i < o.p.length; i += 3) if (want.some((w) => Math.abs(w.r - o.c[i]) + Math.abs(w.g - o.c[i + 1]) + Math.abs(w.b - o.c[i + 2]) < 0.002)) r.push([o.p[i], o.p[i + 1], o.p[i + 2]]); } return r; };
     B.put = (m, fn) => { stack.push(mtx); mtx = mtx.clone().multiply(m); nm.getNormalMatrix(mtx); fn(); mtx = stack.pop(); nm.getNormalMatrix(mtx); return B; };
     B.at = (at, dir, fn) => B.put(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...dir).normalize()), V(1, 1, 1)), fn);
@@ -62875,7 +62922,8 @@ function makeMeleeLib(THREE) {
     // spikes all round a head: at z, r out from the middle
     B.studs = (z, R, n, r, len, p, o = {}) => { for (let k = 0; k < n; k++) { const a = (k / n) * 2 * PI + (o.a || 0), t = o.tilt || 0; B.spike([Math.cos(a) * R, Math.sin(a) * R, z], [Math.cos(a), Math.sin(a), t], r, len, own(p, 'e'), o.s || 8); } return B; };
     B.own = own;
-    B.done = () => { const g = new THREE.Group(); for (const [k, o] of Object.entries(parts)) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(geo, MAT[k]); m.castShadow = true; g.add(m); } g.userData.headY = B.headY; return g; };
+    for (const k of ['geo', 'band', 'lathe', 'rod', 'ball', 'box', 'blob']) { const fn = B[k]; B[k] = (...a) => B.job(() => fn(...a)); }
+    B.done = () => { const g = new THREE.Group(); B.job(() => { for (const [k, o] of Object.entries(parts)) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(geo, MAT[k]); m.castShadow = true; g.add(m); } }); g.userData.headY = B.headY; return g; };
     return B;
   }
 
@@ -63128,13 +63176,16 @@ function makeMeleeLib(THREE) {
 
   const made = new Map(), clean = (n) => String(n || '').toLowerCase().replace(/^the ron /, 'ron ');
   const find = (n) => { n = clean(n); if (W[n]) return [n, null]; const m = /^(fiery|icy|earth|energy) (.+)$/.exec(n); return m && W[m[2]] ? [m[2], m[1]] : null; };
+  const make = (f) => { const b = bench(f[1] ? ELEM[f[1]] : null); W[f[0]](b); if (f[1]) b.job(() => dress(b, f[1])); return b.done(); };
   return {
+    /** L89: makes it a little at a time (slowly), or null when there is nothing to make. model() has it afterwards */
+    ahead(name) { const f = find(name), key = f && f.join('|'); return f && !made.has(key) ? slowly(() => make(f), (g) => { if (!made.has(key)) made.set(key, g); }) : null; },
     has: (name) => !!find(name),
     names: () => Object.keys(W),
-    kit: { bench, st, wd, gl, ic, mix, lite, deep, horn, skull, lance },   // the workbench, for the other weapons (makeRangedLib)
+    kit: { bench, slowly, st, wd, gl, ic, mix, lite, deep, horn, skull, lance },   // the workbench, for the other weapons (makeRangedLib)
     model(name) {
       const f = find(name); if (!f) return null; const key = f.join('|');
-      if (!made.has(key)) { const b = bench(f[1] ? ELEM[f[1]] : null); W[f[0]](b); if (f[1]) dress(b, f[1]); made.set(key, b.done()); }
+      if (!made.has(key)) made.set(key, make(f));
       const src = made.get(key), g = new THREE.Group(); for (const m of src.children) { const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = true; g.add(c); }
       g.userData.headY = src.userData.headY; g.userData.ownWeapon = f[0]; return g;
     },
@@ -63318,16 +63369,20 @@ function makeRangedLib(THREE, kit) {
   const KIND = {}; { let k = ''; const first = { 'elvish bow': 'bow', 'arbalest': 'xbow', 'spear': 'spear', 'throwing star': 'small', 'wand of vortex': 'wand', 'terra rod': 'rod', 'spellbook': 'book' }; for (const n in W) KIND[n] = k = first[n] || k; }
   const made = new Map(), clean = (n) => String(n || '').toLowerCase(), cords = new Map();
   const cordMat = (c) => { if (!cords.has(c)) cords.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); return cords.get(c); };
+  function make(n, noBolt) {
+    const b = bench(null); bare = !!noBolt; W[n](b); const g = b.done(); g.userData.bare = bare === 'yes'; bare = false;
+    if (b.cord) b.job(() => { const { x, z, c } = b.cord, s = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, z * 2, 6).rotateX(PI / 2).translate(x, 0, 0), cordMat(c)); s.name = 'bowstring'; g.add(s); });
+    return g;
+  }
   return {
+    ahead(name) { const n = clean(name); return n in W && !made.has(n) ? kit.slowly(() => make(n), (g) => { if (!made.has(n)) made.set(n, g); }) : null; },   // L89, as in makeMeleeLib
     has: (name) => clean(name) in W,
     kind: (name) => KIND[clean(name)] || '',   // bow, xbow (also those not called a crossbow), spear, small, wand, rod or book
     names: () => Object.keys(W),
     model(name, noBolt) {
       const n = clean(name); if (!(n in W)) return null;
       const key = noBolt ? n + ' bare' : n;
-      if (!made.has(key)) { const b = bench(null); bare = !!noBolt; W[n](b); const g = b.done(); g.userData.bare = bare === 'yes'; bare = false;
-        if (b.cord) { const { x, z, c } = b.cord, s = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, z * 2, 6).rotateX(PI / 2).translate(x, 0, 0), cordMat(c)); s.name = 'bowstring'; g.add(s); }
-        made.set(key, g); }
+      if (!made.has(key)) made.set(key, make(n, noBolt));
       const g = new THREE.Group(); for (const m of made.get(key).children) { const c = new THREE.Mesh(m.geometry, m.material); c.name = m.name; c.castShadow = true; g.add(c); }
       g.userData.ownWeapon = n; if (made.get(key).userData.bare) g.userData.bare = true; return g;
     },
@@ -63355,7 +63410,8 @@ function makeArmourLib(THREE, kit) {
   const rnd = (n) => { let s = n * 9301 + 49297; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; };
 
   // a skin through a grid of points f(i, j), painted per square; `side` 1: its outside is where the cross product points
-  function sheet(b, f, nu, nv, paint, flip) {
+  function sheet(b, ...a) { b.job(() => skin(b, ...a)); }
+  function skin(b, f, nu, nv, paint, flip) {
     const P = [], N = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) P.push(f(i / nu, j / nv));
     const at = (i, j) => P[clamp(i, 0, nu) * (nv + 1) + clamp(j, 0, nv)], loop = at(0, floor(nv / 2)).distanceTo(at(nu, floor(nv / 2))) < 1e-5;
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
@@ -63780,7 +63836,9 @@ function makeArmourLib(THREE, kit) {
     if (!cache.has(n)) cache.set(n, make(n));
     return cache.get(n).clone();
   }
-  return { model, make, made: (name) => cache.has(key(name)), has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W),
+  /** L89: the same, a little at a time: its `made` is the piece. (makeMeleeLib's slowly) */
+  const ahead = (name) => (W[key(name)] ? kit.slowly(() => make(name)) : null);
+  return { model, make, ahead, made: (name) => cache.has(key(name)), has: (name) => !!W[String(name || '').toLowerCase()], names: () => Object.keys(W),
     kit: { sheet, form, cut, leaf, both, rnd } };   // shapes for the other things you carry (makeThingLib)
 }
 var armourLibNow = null;
@@ -64322,12 +64380,14 @@ function makeThingLib(THREE, kit, shapes) {
 
   const cache = new Map();
   /** a new Group with the thing's own model (its shapes and materials shared with every other one of its kind) */
-  function model(id, t = 0) { if (!T[id]) return null; const key = t ? id + '|' + t : id; if (!cache.has(key)) { const b = bench(); tier = t; try { T[id].b(b); } finally { tier = 0; } const g = b.done(); delete g.userData.headY; cache.set(key, g); } return cache.get(key).clone(); }
+  function make(id, t) { const b = bench(); tier = t; try { T[id].b(b); } finally { tier = 0; } const g = b.done(); delete g.userData.headY; return g; }
+  function ahead(id, t = 0) { const key = t ? id + '|' + t : id; return T[id] && !T[id].shot && !cache.has(key) ? kit.slowly(() => make(id, t), (g) => { if (!cache.has(key)) cache.set(key, g); }) : null; }   // L89, as in makeMeleeLib
+  function model(id, t = 0) { if (!T[id]) return null; const key = t ? id + '|' + t : id; if (!cache.has(key)) cache.set(key, make(id, t)); return cache.get(key).clone(); }
   /** the same for its picture: posed */
   function icon(id, t = 0) { let m = null; if (T[id] && T[id].shot) { const b = bench(); T[id].b(b, true); m = b.done(); } else m = model(id, t); if (!m) return null; const g = new THREE.Group(); g.add(m); if (T[id].stand && T[id].pose !== 'blade') m.rotation.x = -PI / 2; g.userData.iconPose = T[id].pose; return g; }
   /** lying on the ground (or standing on it) */
   function ground(id) { const m = model(id); if (!m) return null; const g = new THREE.Group(); if (T[id].stand) m.rotation.x = -PI / 2; if (T[id].pose === 'axehead' && id !== 40062) m.rotation.z = PI / 2; g.add(m); g.userData.flat = true; const b = new THREE.Box3().setFromObject(g); m.position.y -= b.min.y - 0.005; return g; }
-  return { model, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number).filter(Boolean), tip: (id) => (T[id] && T[id].tip) || 0,
+  return { model, ahead, icon, ground, dressCoins, coin, has: (id) => !!T[id], ids: () => Object.keys(T).map(Number).filter(Boolean), tip: (id) => (T[id] && T[id].tip) || 0,
     hasSoul: (id) => !!T['soul ' + id], soul: (id) => icon('soul ' + id) };   // the creature in a filled soul shard (F77)
 }
 var thingLibNow = null;
