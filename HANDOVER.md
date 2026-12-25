@@ -25,15 +25,15 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 ## Tonight, December 25, 3:38 AM Eastern
 
-**Done:** game v0.7.502 and server 0.0.193 are on `main` and on the website. CM's server runs v0.7.501 and 0.0.192. All 856 tests pass. Nothing is half done.
+**Done:** game v0.7.503 and server 0.0.194 are on `main` and on the website. CM's server runs v0.7.501 and 0.0.192. All 863 tests pass. Nothing is half done.
 
-**Waiting:** only Levi's drafts [962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962) L116, [967](https://github.com/ChocwitMirk/ChocwitMirk/pull/967) L114 and
-[968](https://github.com/ChocwitMirk/ChocwitMirk/pull/968) L115. Leave them until they're marked ready. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
+**Waiting:** only Levi's drafts [962](https://github.com/ChocwitMirk/ChocwitMirk/pull/962) L116 and
+[975](https://github.com/ChocwitMirk/ChocwitMirk/pull/975) L117. Leave them until they're marked ready. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
 **What comes next, in this order:**
 
 1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
-2. A build of 0.0.193 for CM's server, and CM's yes to install it. It keeps the game smooth for those who play while a friend is still loading (L113), and a first visit loads 5 MB less.
+2. A build of 0.0.194 for CM's server, and CM's yes to install it. It keeps the game smooth for those who play while a friend is still loading (L113), and the first ten minutes load 10 MB less (L112, L114). The window tells CM more, such as when a friend tries a wrong join password (L115).
 3. L111, the rehearsal of a whole evening on Levi's own server. Its finds belong in the same release if they're ready.
 4. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 

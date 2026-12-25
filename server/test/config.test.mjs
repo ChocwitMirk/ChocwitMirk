@@ -34,6 +34,12 @@ test('unknown settings warn and change nothing', () => {
   assert.deepEqual(r.config, parseConfig('').config);
 });
 
+test('a join password that a comment cuts short is told, without the password (L115)', () => {
+  const r = parseConfig('[server]\npassword = blue #1 dragon'); assert.equal(r.config.server.password, 'blue');
+  assert.match(r.warnings.join(), /line 2: the join password ends before "#"/); assert.ok(!/blue|dragon/.test(r.warnings.join()));
+  assert.deepEqual(parseConfig(fs.readFileSync(example, 'utf8')).warnings, []); assert.deepEqual(parseConfig('[server]\npassword = blue#1;dragon').warnings, []);
+});
+
 test('server.ini is made from the example the first time and kept after that', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-config-'));
   try {

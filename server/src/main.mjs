@@ -38,10 +38,10 @@ export function startOrder(names) {
 
 /**
  * Start a server. opts: config (parsed), log, and for tests: pieces, protocol, game, gameDir, limits, areas (only these: building them
- * all takes most of the start).
+ * all takes most of the start), and onStopped: called when everything is saved and closed.
  * Returns { ctx, port, stop() }.
  */
-export async function startServer({ config, log, pieces, protocol, game, gameDir = path.dirname(GAME_PAGE), limits, areas }) {
+export async function startServer({ config, log, pieces, protocol, game, gameDir = path.dirname(GAME_PAGE), limits, areas, onStopped }) {
   pieces ??= await loadPieces();
   const protocolFile = path.join(ROOT, 'shared/protocol.mjs');
   if (protocol === undefined) protocol = fs.existsSync(protocolFile) ? await import(pathToFileURL(protocolFile).href) : null;
@@ -107,36 +107,45 @@ export async function startServer({ config, log, pieces, protocol, game, gameDir
     clearTimeout(hurry);
     await ctx.emit('save');
     await stopPieces();
+    onStopped?.();
   })());
   ctx.shutdown = stop;
   return { ctx, web, port: web.address().port, stop };
 }
 
-/** The program itself. home: the folder with server.ini, the data and the logs. */
-export async function run({ home = ROOT } = {}) {
+/** The program itself. home: the folder with server.ini, the data and the logs. hold(): keeps the window open until somebody has read it. */
+export async function run({ home = ROOT, hold = async () => {} } = {}) {
   let log = createLog();
   try {
     const { config, warnings, created } = loadConfig(path.join(home, 'server.ini'), path.join(ROOT, 'server.example.ini'));
     log = createLog({ dir: path.join(home, 'data/logs') });
     if (created) log.info(`Made a new settings file: ${path.join(home, 'server.ini')}`);
     for (const w of warnings) log.warn(`server.ini ${w}`);
-    const server = await startServer({ config, log });
+    // this file is there while the server runs, so the next start knows whether it was stopped or cut off
+    const running = path.join(home, 'data/running'), cutOff = fs.existsSync(running);
+    let leaving = false, crashed = false;
+    const server = await startServer({ config, log, onStopped: () => { if (!crashed) fs.rmSync(running, { force: true }); } });
+    fs.writeFileSync(running, 'The server is running, or was cut off before it could stop.\n');
+    server.ctx.hold = hold;
 
-    let leaving = false;
     const leave = async (why, code) => {
       if (leaving) { if (why === 'Ctrl+C') { log.warn('Stopping without waiting'); process.exit(1); } return; }
       leaving = true;
       log.info(`Shutting down (${why})...`);
-      setTimeout(() => { log.error('Shutting down took too long'); process.exit(1); }, 15000).unref();
-      await server.stop();
+      const late = setTimeout(() => { log.error('Shutting down took too long'); process.exit(1); }, 15000).unref();
+      await server.stop(crashed ? 'Something went wrong on the server, so it has to start again. Your character is safe.' : undefined);
+      clearTimeout(late);
       log.info('Everything is saved. Goodbye!');
+      if (crashed) { log.error('The server stopped because of an error. Start it again. What went wrong is in the newest file in data/logs.'); await hold(); }
       process.exit(code);
     };
     process.on('SIGINT', () => leave('Ctrl+C', 0));
     process.on('SIGTERM', () => leave('asked to stop', 0));
     process.on('SIGHUP', () => leave('window closed', 0)); // Windows: the console window's X
     if (process.platform === 'win32') process.on('SIGBREAK', () => leave('Ctrl+Break', 0));
-    process.on('uncaughtException', (e) => { log.error('Unexpected error', e); leave('unexpected error', 1); });
+    process.on('uncaughtException', (e) => { log.error('Unexpected error', e); crashed = true; leave('unexpected error', 1); });
+    if (cutOff) log.warn('Last time the server was cut off before it could stop: a crash, a power cut or a restart of the computer. What was saved until then is here. The newest files in data/logs may say why.');
+    log.info(config.server.password ? 'Joining needs the join password.' : 'There is no join password: whoever has the address can make an account. Set one in server.ini before friends join.');
     log.info(`"${config.server.name}" is running. Open http://localhost:${server.port} to play. Type help for commands, Ctrl+C to stop.`);
     return server;
   } catch (e) {
