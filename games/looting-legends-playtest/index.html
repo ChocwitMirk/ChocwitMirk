@@ -68808,7 +68808,9 @@ function hazardAt(P) {
       const Q = h.path;
       for (let k = 1; k < Q.length; k++) {
         const ax = Q[k - 1][0], az = Q[k - 1][2], vx = Q[k][0] - ax, vz = Q[k][2] - az, t = Math.max(0, Math.min(1, ((P.x - ax) * vx + (P.z - az) * vz) / (vx * vx + vz * vz || 1)));
-        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) < h.w / 2 && P.y < world.terrainHeight(P.x, P.z) + 0.6) return h;
+        if (Math.hypot(P.x - ax - t * vx, P.z - az - t * vz) >= h.w / 2) continue;
+        const g = world.terrainHeight(P.x, P.z);
+        if (P.y < g + 0.6 && P.y > g - 3) return h;   // F90: not in a cave below it
       }
       continue;
     }
