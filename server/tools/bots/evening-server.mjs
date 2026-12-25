@@ -97,6 +97,13 @@ const login = (name) => {
   return token;
 };
 
+/** a creature for a scene. Whatever nobody killed goes after six minutes, or a long day fills up with them */
+const brought = [];
+function bring(area, kind, p) {
+  while (brought[0]?.until < Date.now()) { const { r, area: a } = brought.shift(); if (!r.dead && !r.gone) ctx.creatures.get(a).remove(r); }
+  brought.push({ r: ctx.creatures.get(area).add(kind, p.x, p.z, 0, p.y), area, until: Date.now() + 360_000 });
+}
+
 const DO = {
   stranger: ({ n }) => login(`stranger_${n}`),
   /** logins straight into the database: over the network they are limited to 10 new accounts an hour */
@@ -128,13 +135,13 @@ const DO = {
     const at = wild(area), first = ids.length === 3 ? turn % 4 : 0;   // three take turns, so that every class plays
     ids.forEach((id, i) => { const s = who(id); if (!s) return; ready(s, CLASSES[(i + first) % 4]); if (mortal.includes(id)) healed.delete(id); else healed.add(id); put(s, area, at, 8); });
     // whoever isn't healed stays nearly dead until they die, with something strong beside them, so that somebody dies in most rounds
-    for (const id of mortal) { const s = who(id); if (!s) continue; frail.add(id); const p = ctx.world.standSpot(area, s.pos.x + 3, s.pos.z); ctx.creatures.get(area).add('Demon', p.x, p.z, 0, p.y); }
+    for (const id of mortal) { const s = who(id); if (!s) continue; frail.add(id); const p = ctx.world.standSpot(area, s.pos.x + 3, s.pos.z); bring(area, 'Demon', p); }
   },
   /** all in one square, with creatures that come for them */
   square({ ids }) {
-    const at = wild('rookgaard'), C = ctx.creatures.get('rookgaard');
+    const at = wild('rookgaard');
     ids.forEach((id, i) => { const s = who(id); if (s) { ready(s, CLASSES[i % 4]); healed.add(id); put(s, 'rookgaard', at, 10); } });
-    for (let i = 0; i < 12; i++) { const p = ctx.world.standSpot('rookgaard', at.x + Math.cos(i) * 12, at.z + Math.sin(i) * 12); C.add(['Troll', 'Orc', 'Cyclops', 'Minotaur'][i % 4], p.x, p.z, 0, p.y); }
+    for (let i = 0; i < 12; i++) { const p = ctx.world.standSpot('rookgaard', at.x + Math.cos(i) * 12, at.z + Math.sin(i) * 12); bring('rookgaard', ['Troll', 'Orc', 'Cyclops', 'Minotaur'][i % 4], p); }
   },
   trade({ ids, n }) {
     const sellers = ['rookgaard', 'lootalulu'].flatMap((area) => [...npcsIn(ctx, area)].filter(([name]) => { const d = ctx.game['app/data/npcs.js'].NPCS[name]; return d.shopList || d.sellList || d.shop; }).map(([name, at]) => ({ area, name, at })));
