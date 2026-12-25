@@ -19,10 +19,15 @@ const gzip = promisify(zlib.gzip);
 const ZIP_MEMORY = 96 * 1024 * 1024; // zipped models and maps kept ready; the ones not asked for longest go first
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 
-/** The caller's address. Behind a proxy it's the last X-Forwarded-For entry, the one our own proxy wrote. */
+/** Does the browser have this file already? It may name several, and a tunnel that packs a page anew marks its name as "weak": W/"..." */
+const has = (req, names) => String(req.headers['if-none-match'] || '').split(',').map((t) => t.trim().replace(/^W\//, '')).find((t) => names.includes(t));
+
+const NEARBY = /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/i;   // this computer and the home network
+
+/** The caller's address. Behind a proxy it's the last X-Forwarded-For entry, the one our own proxy wrote. The proxy runs at home: a line from elsewhere speaks for itself. */
 export function clientIp(req, behindProxy) {
   const direct = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
-  if (!behindProxy) return direct;
+  if (!behindProxy || !NEARBY.test(direct)) return direct;
   return String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || direct;
 }
 
@@ -183,8 +188,8 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     };
     const text = /^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext), packable = text || /^\.(glb|gltf|bin)$/.test(ext);
     if (packable) headers.Vary = 'Accept-Encoding';
-    const known = req.headers['if-none-match'];
-    if (known === etag || known === zipEtag) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
+    const known = has(req, [etag, zipEtag]);
+    if (known) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
     const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     const send = (data, coded) => {
       if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; }
@@ -222,7 +227,14 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     await pipeline(fs.createReadStream(name, { start, end }), res);
   }
 
-  return http.createServer(async (req, res) => {
+  const proxied = ctx.config.server.behind_proxy;
+  let told = proxied;
+  const web = http.createServer(async (req, res) => {
+    // friends come through a tunnel, but nobody told the server: then all of them share one address, and one friend's wrong passwords lock the others out
+    if (!told && /^(127\.|::1$)/.test(clientIp(req)) && (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'])) {
+      told = true;
+      ctx.log.warn('Players come in through a tunnel or proxy, and the server takes them all for one address. Set behind_proxy = true in server.ini and restart.');
+    }
     try {
       const pathname = (req.url || '/').split(/[?#]/)[0];
       if (pathname === '/api' || pathname.startsWith('/api/')) await api(req, res, pathname);
@@ -235,4 +247,8 @@ export function createHttp(ctx, { routes, gameDir, version }) {
         ? { error: e.code, message: e.message } : { error: 'server_error', message: 'Something went wrong on the server.' });
     }
   });
+  // A tunnel keeps its lines to the server for a minute and a half and uses them again. Closed by us first (5 seconds is usual), a login could go
+  // into a line that is just closing, and come back as an error.
+  if (proxied) web.keepAliveTimeout = 120_000;
+  return web;
 }

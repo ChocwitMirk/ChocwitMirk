@@ -1,6 +1,7 @@
 // The WebSocket side: accepts connections on /ws, enforces the limits in PROTOCOL.md, checks every message with
 // shared/protocol.mjs and hands it to the piece that owns it.
 import { WebSocketServer } from 'ws';
+import { addressKey } from './accounts.mjs';
 import { clientIp } from './http.mjs';
 import { answered, heard } from './late.mjs';
 
@@ -13,9 +14,10 @@ export const LIMITS = {
 const BEFORE_ENTER = new Set(['enter', 'ping', 'bye']);
 
 /** Which game page is calling: 'here' when this server sent it to the browser, 'elsewhere' (?server=), or null for a program without a page */
-function pageFrom(req) {
+function pageFrom(req, behindProxy) {
   if (!req.headers.origin) return null;
-  try { return new URL(req.headers.origin).host === String(req.headers.host).toLowerCase() ? 'here' : 'elsewhere'; } catch { return 'elsewhere'; }   // 'null': a page opened as a file
+  const mine = [req.headers.host, behindProxy && req.headers['x-forwarded-host']].map((h) => String(h).toLowerCase());   // some proxies put the server's own name in Host
+  try { return mine.includes(new URL(req.headers.origin).host) ? 'here' : 'elsewhere'; } catch { return 'elsewhere'; }   // 'null': a page opened as a file
 }
 
 /** handlers: Map t -> function(session, msg, ctx). check: from shared/protocol.mjs, or null (then every message is refused). */
@@ -31,9 +33,9 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
     if (!open) return refuse(socket, '503 Service Unavailable');
     const ip = clientIp(req, ctx.config.server.behind_proxy);
     let waiting = 0;
-    for (const s of sessions) if (!s.character && s.ip === ip) waiting++;
+    for (const s of sessions) if (!s.character && addressKey(s.ip) === addressKey(ip)) waiting++;
     if (waiting >= limits.waitingPerIp) return refuse(socket, '429 Too Many Requests');
-    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, pageFrom(req)));
+    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip, pageFrom(req, ctx.config.server.behind_proxy)));
   });
 
   function connect(ws, ip, page) {
