@@ -38,6 +38,8 @@ const POSE = {
   flex: pz({ yaw: -30, tor: [-6, 0, 0], hed: [0, 0, 0], la: [-6, 0, 94], le: -124, ra: [-6, 0, -94], re: -124, lt: [-6, 0, 14], lk: 6, rt: [6, 0, -14], rk: 6 }),
   held: pz({ tor: [-10, 0, 0], hed: [-30, 0, 0], la: [-30, 0, 70], le: -20, ra: [-30, 0, -70], re: -20, lt: [-30, 0, 16], lk: 50, rt: [-10, 0, -16], rk: 50 }),
   cast: pz({ yaw: 26, tor: [10, 0, 0], hed: [-6, 6, 0], la: [-94, 0, 12], le: -4, ra: [-94, 0, -2], re: -6, lt: [-44, 0, 7], lk: 44, rt: [34, 0, -7], rk: 10, sa: 1.15, sb: 1.15 }),
+  trunkUp: pz({ yaw: 10, tor: [-12, 0, 0], hed: [-22, -6, 0], la: [16, 0, 40], le: -60, ra: [16, 0, -40], re: -60, lt: [-34, 0, 9], lk: 40, rt: [22, 0, -9], rk: 40 }),
+  trunkOut: pz({ yaw: 10, tor: [12, 0, 0], hed: [-12, -6, 0], la: [34, 0, 34], le: -46, ra: [34, 0, -34], re: -46, lt: [-42, 0, 9], lk: 42, rt: [34, 0, -9], rk: 12 }),
   charge: pz({ yaw: -20, tor: [-6, -30, 0], hed: [0, 40, 0], la: [-40, 0, -20], le: -100, ra: [30, 0, -30], re: -110, lt: [-30, 0, 8], lk: 44, rt: [20, 0, -8], rk: 50 }),
   power: pz({ yaw: -20, tor: [-14, 0, 0], hed: [-26, 0, 0], jaw: 30, la: [-20, 0, 66], le: -96, ra: [-20, 0, -66], re: -96, lt: [-22, 0, 18], lk: 30, rt: [10, 0, -18], rk: 30 }),
   tug: pz({ yaw: 20, lean: -6, tor: [-24, 0, 0], hed: [14, 0, 0], jaw: 16, rt: [-84, 0, 2], rk: 52, sr: 1.1, lt: [16, 0, 8], lk: 20 }),
@@ -129,6 +131,21 @@ function armIK(M, n, t, w, x, max = 1.55) {
 }
 // The same pose thrown with the other arm, for fighters who have lost one.
 function otherArm(v) { const o = v.slice(); for (const [a, b, n] of [['la', 'ra', 3], ['le', 're', 1], ['sa', 'sb', 1]]) for (let j = 0; j < n; j++) { const s = n === 3 && j ? -1 : 1; o[PK[a][0] + j] = v[PK[b][0] + j] * s; o[PK[b][0] + j] = v[PK[a][0] + j] * s; } return o; }
+// Trunkston's trunk under his own control: it runs from his face to T.x ahead of him and T.y up, stretching as far as it must.
+// T.k blends from hanging loose to that line, T.w wraps the last piece around whatever is there, or, below zero,
+// arches the trunk over so that it comes down from above. T.b sends lumps along it: below zero towards his face, above zero out. Returns the tip.
+const TK = { a: [0, 1, 2, 3].map(i => V3(0, -Math.cos((20 + i * 7) * D2R), Math.sin((20 + i * 7) * D2R))), p: Array.from({ length: 5 }, () => V3()), q: Array.from({ length: 5 }, () => V3()), m: new THREE.Matrix4(), l: new THREE.Matrix4(), s: V3(), d: V3(), c: V3(), z: V3() };
+function trunkTo(M, T, X, Y, F, time) {
+  const B = [0, 1, 2, 3].map(i => M.bones['trunk' + i]), { p, q, m, l, s, d, c, z } = TK, u = B[0].getWorldScale(z).y, n = .195 * u; B.forEach((b, i) => p[i].setFromMatrixPosition(b.matrixWorld)); B[3].localToWorld(p[4].copy(TK.a[3]).multiplyScalar(.2));
+  const E = V3(X + F * T.x, Y + T.y, .16), W = Math.max(0, T.w || 0), A = Math.max(0, -(T.w || 0)), lump = T.b || 0; E.z *= 1 - A; d.copy(E).sub(p[0]); const D = d.length(); d.normalize(); q[0].copy(p[0]); q[4].copy(E); const rem = Math.max(.02, D - n), a = Math.min(rem * .34, n * 5); q[1].copy(p[0]).addScaledVector(d, a); q[2].copy(p[0]).addScaledVector(d, a + (rem - a) * .5); q[3].copy(p[0]).addScaledVector(d, rem);
+  if (W) { q[3].lerp(c.set(E.x - F * .1, E.y + .04, .42), W); q[4].lerp(c.set(E.x + F * .34, E.y - .1, .4), W); } { const up = Math.max(0, d.y - .4) * u * (1 - A); q[1].x += F * .34 * up; q[2].x += F * .26 * up; } if (A) { q[3].lerp(c.set(E.x - F * .03, E.y + .5 * u, 0), A); q[2].lerp(c.set(lerp(p[0].x, E.x, .72), E.y + .82 * u, .03), A); q[1].lerp(c.set(lerp(p[0].x, E.x, .3), Math.max(p[0].y + .3 * u, lerp(p[0].y, E.y + .8 * u, .72)), .06), A); } const am = Math.min(.05, D * .016) * (1 - W); q[1].y += Math.sin(time * 26) * am; q[2].y += Math.sin(time * 26 - 1.7) * am;
+  for (let i = 1; i < 5; i++) p[i].lerp(q[i], T.k);
+  B.forEach((b, i) => {
+    d.copy(p[i + 1]).sub(p[i]); const L = Math.max(.02, d.length()); d.divideScalar(L); s.setFromMatrixColumn(b.parent.matrixWorld, 0); s.addScaledVector(d, -s.dot(d)); if (s.lengthSq() < 1e-6) s.set(0, 0, 1); s.normalize(); c.crossVectors(s, d);
+    const e = TK.a[i], x = z.set(1, 0, 0), g = u * (1 + .5 * Math.abs(lump) * Math.max(0, Math.sin(time * 15 + (lump < 0 ? i : -i) * 1.6))); l.makeBasis(x, e, V3().crossVectors(x, e)).transpose(); m.makeBasis(s.multiplyScalar(g), d.multiplyScalar(L / .195), c.multiplyScalar(g)).multiply(l).setPosition(p[i]);
+    b.matrixAutoUpdate = false; b.matrix.copy(b.parent.matrixWorld).invert().multiply(m); b.matrixWorld.copy(m); for (const k of b.children) if (!k.name.startsWith('trunk')) k.updateMatrixWorld(true);
+  }); return p[4];
+}
 // Ears, tails, trunks, capes and scarves lag behind the body.
 function stepSprings(M, gustX) {
   for (const s of M.springs) {

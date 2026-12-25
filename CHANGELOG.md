@@ -24,6 +24,11 @@ L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 
 - Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.
 - Files: games/plushie-punch-out (new: js/roster2.js, js/moves2.js, js/outfits2.js, js/specials2.js; changed: plush, anim, fight, brawl, index.html)
 - Rollback revision: `90807f0`
+## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
+- The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
+- The washing machine's end tune starts half a second later.
+- Checked headless: both moves on every fighter, the finisher, online play, website copy. Not tested on a real phone.
+- Rollback revision: `90807f00`
 
 ## 2026-12-25 00:22 ET · Claude · Looting Legends: CM's server runs 0.0.190
 - CM's server moved from 0.0.186 to 0.0.190 with game v0.7.498 at 12:22 AM Eastern. Characters and the world were kept.
