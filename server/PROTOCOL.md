@@ -48,7 +48,7 @@ below hardly wait behind them. The server measures that with WebSocket pings, up
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
 | server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (the world's clock, in seconds: the time of day and the rain come from it, so they're the same for everyone), `players: [PlayerLook]`, `pvpOff?` (true when server.ini has `pvp = false`) | You're in |
 | server → client | `refuse` | `code`, `message`, `playing?` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes. `playing` with `in_use`: the page that plays this account still answers, so it's another window or device and no lost connection. `old_version`: another `protocol`, or a page that this server sent to the browser with another `gameVersion` than the page it has now (it stayed open during an update). A page from elsewhere (`?server=`) gets in, with a `sys` line about the versions |
-| both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
+| both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection. In the first 2 minutes after entering it is 90 seconds, as long as the browser answers the server's WebSocket pings |
 | client → server | `bye` | – | Logging out (the server saves, then closes). Within 60 seconds of a battle it answers `battle` with `stay` instead, and you stay |
 | server → client | `kick` | `message` | Removed by an admin or the server stopping |
 

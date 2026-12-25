@@ -30379,6 +30379,79 @@ const isBasicSharedItem = (id) => basicIds.has(id);
 return { get BLUEBERRY_BUSH() { return BLUEBERRY_BUSH; }, get BUSH_PICKED() { return BUSH_PICKED; }, get BLUEBERRY() { return BLUEBERRY; }, get BASIC_SHARED_ITEMS() { return BASIC_SHARED_ITEMS; }, get BUNDLED_SHARED_ITEMS() { return BUNDLED_SHARED_ITEMS; }, get BERRY_BUSH_IDS() { return BERRY_BUSH_IDS; }, get isSolidCatalogProp() { return isSolidCatalogProp; }, get hasBundledItem() { return hasBundledItem; }, get mapItemServerId() { return mapItemServerId; }, get isBasicSharedItem() { return isBasicSharedItem; } };
 })();
 
+// ===== app/view/pace.js
+__M["app/view/pace.js"] = (() => {
+// L129: a graphics card (or a computer that draws without one) that needs seconds for a picture. The page used to send it the next picture all
+// the same, and then stood still in one piece until there was room again: half a minute after entering, without a word to the server. Now it
+// looks at a flag behind the last picture, and while that isn't through for LATE ms it draws nothing new. The game goes on meanwhile.
+const LATE = 150, LOST = 30000;      // ms; after LOST it draws in any case
+const now = () => performance.now();
+class Pace {
+  constructor(gl) { this.gl = gl; this.flag = null; this.at = 0; this.slow = false; this.wants = false; this.turn = false; }
+  /** is the last picture through? */
+  through() {
+    const { gl } = this; if (!this.flag) return true;
+    if (gl.getSyncParameter(this.flag, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost() && now() - this.at < LOST) return false;
+    gl.deleteSync(this.flag); this.flag = null; this.slow = now() - this.at > LATE; return true;
+  }
+  /** may the next picture be drawn? */
+  free() {
+    if (!this.through() && now() - this.at > LATE) return false;
+    if (this.slow && this.wants && !this.turn) { this.turn = true; this.turnAt = now(); }      // first a small picture that is waiting to be read
+    if (this.turn && this.wants && now() - this.turnAt < 2000) return false;
+    this.turn = false; return true;
+  }
+  /** a picture went out */
+  sent() { if (this.flag) return; const { gl } = this; this.flag = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); this.at = now(); }
+  /** may a small picture be read now? Reading waits for everything sent before it, so on a slow one only when nothing is on its way */
+  mayRead() { if (!this.slow && !(this.flag && now() - this.at > LATE)) return true; this.wants = true; return this.through(); }
+}
+/**
+ * A new place, before its first picture: that one needs every material and every texture at once, and the page stood still for all of it.
+ * Here a few things at a time are drawn into a tiny picture nobody sees, more of them when it goes quickly, and the flag is awaited after each.
+ */
+const ASIDE = 31;      // a layer nothing else uses
+class Warm {
+  constructor(renderer, pace) { this.r = renderer; this.pace = pace; this.of = null; this.list = null; this.known = new WeakSet(); }
+  /** a little more for this place; true when its first picture may be drawn */
+  step(place, scene, camera) {
+    if (this.of === place) { if (!this.list) return true; } else this._begin(place, scene, camera);
+    if (!this.pace.through()) return false;
+    const took = now() - this.sentAt; if (this.sentAt) this.many = took < 60 ? this.many * 3 : took > 400 ? Math.max(1, this.many >> 1) : this.many;
+    if (this.done >= this.list.length) { this.list = null; this.target.dispose(); this.pace.slow = true; return true; }      // slow until the first picture says otherwise
+    this._draw(this.list.slice(this.done, this.done += this.many), scene, camera); return false;
+  }
+  get part() { return this.list ? this.done / Math.max(1, this.list.length) : 1; }
+  _begin(place, scene, camera) {
+    this.of = place; this.done = 0; this.many = 2; this.sentAt = 0; this.since = now(); this.list = []; this.lights = [];
+    const seen = new Set(), view = new THREE.Frustum(); camera.updateMatrixWorld(); scene.updateMatrixWorld();
+    view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    scene.traverseVisible((o) => {
+      if (o.isLight) this.lights.push(o);
+      if (!o.material || !o.geometry || o.frustumCulled && !view.intersectsObject(o)) return;
+      const M = [o.material].flat(), key = (m) => m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '') + (o.receiveShadow ? 'r' : '');
+      if (M.every((m) => seen.has(key(m)))) return;
+      for (const m of M) seen.add(key(m)); this.list.push(o);
+    });
+    // the marks of a picture on the screen (colours, tone), so that the materials made here are the ones it needs
+    const t = this.target = new THREE.WebGLRenderTarget(16, 16, { samples: 4, stencilBuffer: true }); t.texture.colorSpace = this.r.outputColorSpace; t.isXRRenderTarget = true;
+  }
+  _draw(some, scene, camera) {
+    const { r } = this, was = camera.layers.mask, all = [...some, ...this.lights], culled = some.map((o) => o.frustumCulled), before = r.getRenderTarget();
+    for (const o of all) o.layers.enable(ASIDE); for (const o of some) o.frustumCulled = false;
+    camera.layers.set(ASIDE); this.sentAt = now();
+    try { r.setRenderTarget(this.target); r.render(scene, camera); } catch (e) { console.warn('getting a place ready', e); this.done = this.list.length; }
+    finally { r.setRenderTarget(before); camera.layers.mask = was; for (const o of all) o.layers.disable(ASIDE); some.forEach((o, i) => { o.frustumCulled = culled[i]; }); }
+    this.pace.sent();
+  }
+}
+const all = new Map();      // one for each that draws every frame: the world, and the home screen while it's up
+const paceOf = (renderer) => { let p = all.get(renderer); if (!p) all.set(renderer, p = new Pace(renderer.getContext())); return p; }, dropPace = (renderer) => { all.delete(renderer); };
+/** may a small picture be read now, and it was */
+const mayRead = () => [...all.values()].filter((p) => !p.mayRead()).length === 0, wasRead = () => { for (const p of all.values()) p.wants = false; };
+return { get Pace() { return Pace; }, get Warm() { return Warm; }, get paceOf() { return paceOf; }, get dropPace() { return dropPace; }, get mayRead() { return mayRead; }, get wasRead() { return wasRead; } };
+})();
+
 // ===== app/view/item-art.js
 __M["app/view/item-art.js"] = (() => {
 // Item models from assets/items.glb (baked from the uploaded packs: orc weapons,
@@ -30389,7 +30462,7 @@ __M["app/view/item-art.js"] = (() => {
 // Runes: each has its own tile from assets/runes.glb (RUNE_REF.tile in data/runes.js). Without that
 // file they fall back to the stone models recoloured per rune (RUNE_LOOK): grey stone tinted, symbol glowing.
 // Icons for the inventory, HUD and hotkey wheel are drawn from the same models.
-const { gunzipMaybe } = __M["app/sim/gz.js"], { bigModels } = __M["app/sim/small-models.js"];
+const { gunzipMaybe } = __M["app/sim/gz.js"], { bigModels } = __M["app/sim/small-models.js"], { mayRead, wasRead } = __M["app/view/pace.js"];
 
 const { isBasicSharedItem } = __M["app/data/shared-item-ids.js"];
 
@@ -30729,7 +30802,7 @@ function drawIcon(key, obj) {
   }
   return flagged();
 }
-function readIcon(key) { icons.set(key, ir.domElement.toDataURL('image/png')); }
+function readIcon(key) { wasRead(); icons.set(key, ir.domElement.toDataURL('image/png')); }
 // L70: a few steps a frame, fewer when the device is slow: the game goes on meanwhile. (A shop's 40 pictures used to be drawn in one
 // frame, all of them.) L89: making a model, drawing it and reading the picture are a step each, and while the graphics card draws one
 // picture, the next model is made.
@@ -30739,7 +30812,7 @@ function pump() {
   for (let n = 0; n < 12 && (!n || performance.now() - t0 < 6); n++) {
     let k = null;
     try {
-      if (shot && passed(shot.f)) { k = shot.k; shot = null; readIcon(k); iconVersion++; }
+      if (shot && passed(shot.f) && mayRead()) { k = shot.k; shot = null; readIcon(k); iconVersion++; }
       else if (made && !shot && (!made.f || passed(made.f))) {
         k = made.k; const m = made;
         if (!m.staged) { m.staged = true; m.f = stageIcon(k, m.obj); if (m.f) continue; }
@@ -54162,6 +54235,7 @@ const ctrl = new Controller(world, MOVE);
 ctrl.reset(SPAWN, SPAWN.facing);
 
 // ---------- renderer
+const { paceOf, dropPace, Warm } = __M["app/view/pace.js"];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });   // v0.7.115: stencil for the pits (landmarks.js addPit)
 const TOUCH = isTouchDevice();
 if (TOUCH) document.body.classList.add('touch');
@@ -64116,7 +64190,9 @@ if (ONLINE) {
       refreshClothes();
       if (c.vocation && c.vocation !== 'none' && classOpen()) { await setOutfit(c.vocation, true); if (!d.inv && c.xp > inv.L.exp) { inv.L.exp = c.xp; inv.changed(); } }
     }
-    await goTo(w.area);
+    // L129: clothes and a place take a slow computer seconds to make: let the page answer in between
+    const rest = () => (first ? new Promise((r) => setTimeout(r, 0)) : null);
+    await rest(); await goTo(w.area); await rest();
     for (const r of [...creatures.list]) if (!r.mirror) creatures.despawn(r);      // our own game's, from before
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
     if (first) {
@@ -69848,14 +69924,14 @@ const homeUi = (() => {
     // the camera drifts a little, like breathing
     cam.position.set(-0.1 + Math.sin(t * 0.13) * 0.25, 1.2 + Math.sin(t * 0.21) * 0.06, 5.7 + Math.sin(t * 0.09) * 0.15);
     cam.lookAt(look);
-    R.render(S, cam);
+    const P = paceOf(R); if (P.free() && !(P.slow && online && online.going)) { R.render(S, cam); P.sent(); }   // L129
   }
   if (R) frame();
   function dispose() {
     alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size);
     if (!R) return;
     S.traverse((o) => { if (o.geometry && !o.isSkinnedMesh) o.geometry.dispose(); });
-    R.dispose(); try { R.forceContextLoss(); } catch (_) { /* gone already */ }
+    dropPace(R); R.dispose(); try { R.forceContextLoss(); } catch (_) { /* gone already */ }
     R = null;
   }
 
@@ -71354,8 +71430,18 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); if (!window.__homeOpen) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (!window.__homeOpen && warmed(P) && P.free()) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
+}
+
+// L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while
+let warm = null, warmSaid = false;
+function warmed(P) {
+  warm ||= new Warm(renderer, P);
+  const ok = warm.step(areaGroup, scene, camera);
+  if (!ok && performance.now() - warm.since > 1000) { warmSaid = true; hud.loading(`Getting ${AREAS[areaKey].name} ready… ${Math.round(warm.part * 100)}%`); }
+  else if (ok && warmSaid) { warmSaid = false; hud.loading(null); }
+  return ok;
 }
 
 // Speed lane: times a run between the 0 m and 40 m lines.

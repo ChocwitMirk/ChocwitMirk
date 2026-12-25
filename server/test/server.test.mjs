@@ -206,12 +206,26 @@ test('flooding and huge messages close the connection', withServer({}, async (s)
   assert.equal((await huge.closed).code, 1009);
 }));
 
-test('connections that never enter or go silent are closed', withServer({ limits: { enterMs: 150, silentMs: 400 } }, async (s) => {
+test('connections that never enter or go silent are closed', withServer({ limits: { enterMs: 150, silentMs: 400, newSilentMs: 400 } }, async (s) => {
   const idle = await connect(s), player = await connect(s);
   player.say({ t: 'enter' });
   assert.equal((await idle.closed).code, 1008);
   assert.equal(player.readyState, WebSocket.OPEN);
   assert.equal((await player.closed).code, 1001);
+}));
+
+// L129: a slow computer builds the world for a while and its page says nothing, but its browser still answers our pings
+const SLOW = { enterMs: 5000, silentMs: 500, pingMs: 100, newSilentMs: 2500 };
+test('a page that has just entered may be silent for longer, but only while its line answers', withServer({ limits: { ...SLOW, newMs: 60000 } }, async (s) => {
+  const builds = await connect(s), t0 = Date.now(); builds.say({ t: 'enter' });
+  const dead = new WebSocket(s.wsUrl, { autoPong: false }); dead.on('open', () => dead.send('{"t":"enter"}')); const closed = new Promise((r) => dead.on('close', (code) => r([code, Date.now() - t0])));
+  assert.equal((await builds.closed).code, 1001); const ms = Date.now() - t0;
+  assert.ok(ms > 2400, `closed after ${ms} ms`);
+  const [code, soon] = await closed; assert.equal(code, 1001); assert.ok(soon < 2200, `a dead line was closed after ${soon} ms`);
+}));
+test('that is over some time after entering', withServer({ limits: { ...SLOW, newMs: 900, newSilentMs: 20000 } }, async (s) => {
+  const old = await connect(s), t0 = Date.now(); old.say({ t: 'enter' });
+  assert.equal((await old.closed).code, 1001); assert.ok(Date.now() - t0 < 4000);
 }));
 
 test('one address can only hold a few waiting connections, and only /ws connects', withServer({ limits: { waitingPerIp: 2 } }, async (s) => {
