@@ -1,3 +1,12 @@
+# v0.24 — 2026-12-24
+- Owner request: removed the made-up content. Deleted the sample reviews, concept gallery, demo account, sample business plans and old schedule preview pages, plus the sample restaurant menu. They remain in Git history.
+- Removed the "Preview" banner. `demo.js` is now `site.js` and holds only prices, the menu and the text-size button.
+- Booking page: customers now write a request and send it to us by email. The page says the visit is not booked until we confirm. It takes no payment.
+- Added a private calendar test for the owner. It is off until `STW_TEST_API` in `booking-config.js` has an address, and it needs a secret link that is never stored here.
+- Privacy page rewritten. Terms are no longer marked as a draft; a lawyer has not reviewed them.
+- Tested in headless Chromium at phone and desktop widths: every page, the email request, and the calendar test and card payment against simulated Google and Stripe. Not tested with a real Google Calendar.
+- Rollback: 9debefea.
+
 # v0.23 — 2026-12-24
 - Owner decision: custom services start at $99.99. Shown on the pricing, home, business and booking pages. Each job is still priced by email before work starts.
 - Rollback: 13a3cb28.

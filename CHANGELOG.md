@@ -121,6 +121,11 @@ CM: "if you get mad you can flip the table making everything go flying everywher
 - Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
 - Page and server changed. The server is 0.0.188.
 - Rollback revision: `8a70992`
+## 2026-12-24 22:50 ET · Claude · Simply Tech Service Works v0.24: made-up content removed
+- Removed the sample reviews, gallery, demo account, sample plans and the "Preview" banner. Customers now send booking requests by email.
+- Checked headless on phone and desktop widths. No other part of the website changed.
+- Files: simply-tech-works/
+- Rollback revision: `9debefea`
 
 ## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
 - The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
