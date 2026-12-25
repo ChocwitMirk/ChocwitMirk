@@ -58,7 +58,7 @@ const LEVEL={easy:{depth:2,ms:300,noise:90},medium:{depth:5,ms:600,noise:14},har
 
 // ---------- Saved state ----------
 const KEY='kingstone.v1';
-let S={opp:'medium',world:'reef',force:true,sound:true,skins:['gem','gem'],match:null,power:true,kinds:[1,2,3,4,5,6,7],pace:'normal',board:E.start(),turn:1,hist:[],quiet:0,last:null,live:false};
+let S={opp:'medium',world:'reef',force:true,sound:true,skins:['gem','gem'],match:null,power:true,kinds:[1,2,3,4,5,6,7],pace:'normal',board:E.start(),turn:1,hist:[],quiet:0,last:null,live:false,flips:{'1':0,'-1':0},forfeit:0}; // flips: table flips each side has used this game
 const load=d=>{if(d&&Array.isArray(d.board)&&(d.board.length===64||d.board.length===193)&&WORLDS[d.world]&&OPP[d.opp])S={...S,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const SKINS={gem:'Gem',stone:'Stone',marble:'Marble',plant:'Plant',zombie:'Zombie',turtle:'Sea turtle'};
@@ -129,6 +129,7 @@ Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:30})
 const flash=new THREE.PointLight('#fff',0,14,1.6);scene.add(key,flash);
 
 // ---------- Board ----------
+const slabs=[]; // the four sides of the frame
 const board=new THREE.Group();scene.add(board);
 let flip=1; // -1 turns the board round, so the friend who joins also plays from the near edge
 const px=i=>((i&7)-3.5)*flip, pz=i=>((i>>3)-3.5)*flip;
@@ -139,7 +140,7 @@ for(let i=0;i<64;i++){const dark=((i>>3)+i)%2, m=dark?new THREE.MeshPhysicalMate
 const rockM=new THREE.MeshStandardMaterial({roughness:.75,metalness:.1,flatShading:true});
 const frameM=new THREE.MeshPhysicalMaterial({roughness:.3,metalness:.75,clearcoat:.5});
 for(const [x,z,w,d] of [[0,4.27,9.08,.5],[0,-4.27,9.08,.5],[4.27,0,.5,8.04],[-4.27,0,.5,8.04]]){
-  const f=new THREE.Mesh(new RoundedBoxGeometry(w,.44,d,3,.09),frameM);f.position.set(x,-.2,z);f.receiveShadow=f.castShadow=true;board.add(f)}
+  const f=new THREE.Mesh(new RoundedBoxGeometry(w,.44,d,3,.09),frameM);f.position.set(x,-.2,z);f.receiveShadow=f.castShadow=true;board.add(f);slabs.push(f)}
 { // broken-off rock beneath the board
   const g=new THREE.CylinderGeometry(6.1,1,3.6,14,6).rotateY(Math.PI/4).toNonIndexed(),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),s=Math.sin(x*3.1+y*2.3)*Math.cos(z*2.7-y*1.9);
@@ -489,6 +490,7 @@ function frame(ms){
   spG.attributes.position.needsUpdate=spG.attributes.color.needsUpdate=true;
   for(let i=rings.length;i--;){const r=rings[i];r.t+=dt/.7;const e=1-(1-Math.min(1,r.t))**3;r.m.scale.setScalar(.2+e*r.size);r.m.material.opacity=(1-e)*.8;if(r.t>=1){scene.remove(r.m);r.m.geometry.dispose();r.m.material.dispose();rings.splice(i,1)}}
   flash.intensity*=Math.exp(-dt*6);shake*=Math.exp(-dt*7);
+  stepFlight(dt);
   if(kb>=0){cursor.visible=true;cursor.position.set(px(kb),.04+Math.max(0,waveAt(px(kb),pz(kb))),pz(kb))}else cursor.visible=false;
   stepAim(dt);stepBlood(dt);stepSea();
   controls.autoRotate=!calm&&(document.body.classList.contains('menu')||over);controls.autoRotateSpeed=.5;controls.update();
@@ -673,7 +675,7 @@ const say=t=>{if($('status').textContent!==t)$('status').textContent=t};
 function hud(){const n=[0,0];S.board.slice(0,64).forEach(v=>{if(v)n[v>0?0:1]++});
   for(const [id,s,lost,c] of [['sa',1,12-n[1],'--pb'],['sb',-1,12-n[0],'--pa']]){const e=$(id);e.classList.toggle('on',S.turn===s&&!over);e.firstChild.textContent=S.opp==='two'?name(s):s===mine()?'You':S.online?'Friend':'Computer';
     e.lastChild.innerHTML=`<i style="--c:var(${c})"></i>`.repeat(lost);e.lastChild.setAttribute('aria-label',lost+' captured')}
-  $('undoB').disabled=!aiming&&(!!S.online||busy||!S.hist.length);$('hintB').disabled=!!S.online||busy||over||thinking||!human(S.turn)}
+  $('undoB').disabled=!aiming&&(!!S.online||busy||!!S.forfeit||!S.hist.length);$('hintB').disabled=!!S.online||busy||over||thinking||!human(S.turn);flipUI()}
 function setMarks(){marks=new Map();if(over||busy||!human(S.turn)||document.body.classList.contains('menu'))return;
   if(selected<0){for(const m of legal)if(S.force&&m.c.length)marks.set(m.p[0],.5)}
   else{for(const m of cands()){marks.set(m.p[via.length+1],1.1);marks.set(m.p.at(-1),1.1)}marks.set(selected,.35)}}
@@ -720,6 +722,7 @@ async function play(m,given){
   busy=false;turn()}
 async function turn(){
   const e=epoch;list();selected=-1;via=[];setMarks();
+  if(S.forfeit)return finish(-S.forfeit);
   const k=posKey(S.board,S.turn),rep=S.hist.filter(h=>posKey(h.board,h.turn)===k).length;
   if(!legal.length)return finish(-S.turn);if(S.quiet>=80||rep>=2)return finish(0,rep>=2);
   if(!S.board.slice(0,64).some(v=>v*S.turn<0))return finish(S.turn);
@@ -729,13 +732,50 @@ async function turn(){
   save()}
 async function finish(w,rep){over=true;if(S.online)S.online.end=[w,rep?1:0];if(S.online)publish();const e=epoch;S.live=false;hud();marks=new Map();
   const t=w===0?'A draw':S.opp==='two'?`${name(w)} wins`:w===mine()?'You win':S.online?'Your friend wins':'Computer wins';say(t);$('endT').textContent=t;
-  $('endP').textContent=w===0?(rep?'The same position came up three times.':'Forty moves each without a capture or a stone advancing.'):`${S.board.slice(0,64).some(v=>v*w<0)?`${name(-w)} has no legal move left`:`Every ${name(-w).toLowerCase()} stone is gone`} after ${Math.ceil(S.hist.length/2)} ${S.hist.length<3?'move':'moves'}.`;save();
+  $('endP').textContent=w===0?(rep?'The same position came up three times.':'Forty moves each without a capture or a stone advancing.'):S.forfeit?`${S.opp==='two'?name(-w):-w===mine()?'You':S.online?'Your friend':'The computer'} flipped the table twice. That is a forfeit.`:`${S.board.slice(0,64).some(v=>v*w<0)?`${name(-w)} has no legal move left`:`Every ${name(-w).toLowerCase()} stone is gone`} after ${Math.ceil(S.hist.length/2)} ${S.hist.length<3?'move':'moves'}.`;save();
   if(w){const col=tint(w);[0,2,4,5,7,9,10].forEach((d,i)=>note(w===mine()||S.opp==='two'?d+2:7-d,.14,i*.13));
-    for(const g of [...gems.values()].filter(g=>+g.userData.s===w)){await tween(190,()=>{});if(e!==epoch)return;const sq=g.userData.sq;ripple(sq,.08);shock(sq,col,3);shatter(px(sq),1.2,pz(sq),kit[w].debris,14,.9);if(!calm)tween(600,t=>g.userData.lift=Math.sin(t*Math.PI)*1.1)}}
+    if(!S.forfeit)for(const g of [...gems.values()].filter(g=>+g.userData.s===w)){await tween(190,()=>{});if(e!==epoch)return;const sq=g.userData.sq;ripple(sq,.08);shock(sq,col,3);shatter(px(sq),1.2,pz(sq),kit[w].debris,14,.9);if(!calm)tween(600,t=>g.userData.lift=Math.sin(t*Math.PI)*1.1)}}
   await wait(700);if(e===epoch&&over&&!document.body.classList.contains('menu')){$('end').hidden=false;$('again').focus({preventScroll:true})}}
-function reset(){epoch++;if(aiming){aiming.done(null);aiming=null}dropGun();busy=thinking=over=false;$('end').hidden=true}
-function newGame(){reset();Object.assign(S,{board:E.start(),turn:1,hist:[],quiet:0,last:null,live:true});if(S.power){S.board=[...S.board,...new Array(129).fill(0)];spawn(S.board)}kb=-1;sync(true);show(false);turn()}
-function undo(){if(S.online&&!aiming)return;if(aiming){reset();sync();say('Move taken back');turn();return}if(busy||!S.hist.length)return;reset();let h;do h=S.hist.pop();while(S.hist.length&&!human(h.turn));Object.assign(S,h);S.live=true;sync();tone(420,.12,.3,'sine',0,.5,.6);turn()}
+function reset(){settle();epoch++;if(aiming){aiming.done(null);aiming=null}dropGun();busy=thinking=over=false;$('end').hidden=true}
+// ---------- Flipping the table ----------
+// Each side may flip once a game: everything flies off, then goes back exactly where it was. A second flip is a forfeit.
+const noFlips=()=>({flips:{'1':0,'-1':0},forfeit:0}), flipper=()=>S.opp==='two'?S.turn:mine();
+let flight=null, sure=0;
+function flipUI(){const b=$('flipB'),last=S.flips[flipper()]>0;b.disabled=busy||over||!!aiming||!S.live;if(b.disabled||!last)sure=0;b.classList.toggle('last',last);
+  b.textContent=!last?'Flip table':sure?'Sure? You lose':'Flip and lose';b.title=last?'You have used your free flip. Flipping again forfeits the game.':'Send everything flying. It all goes back, once per game.'}
+$('flipB').onclick=()=>{const s=flipper();if(S.flips[s]>0&&!sure){const id=sure=setTimeout(()=>{if(sure===id){sure=0;flipUI()}},3500);say('Flip again and you forfeit');flipUI();return}
+  clearTimeout(sure);sure=0;audio();flipTable(s)};
+async function flipTable(s){if(busy||over||aiming||!S.live)return;reset();const e=epoch;busy=true;selected=-1;via=[];marks=new Map();kb=-1;
+  S.flips={...S.flips,[s]:S.flips[s]+1};const lose=S.flips[s]>1;if(lose)S.forfeit=s;if(S.online)publish();save();hud();
+  const who=S.opp==='two'?name(s):s===mine()?'You':S.online?'Your friend':'Computer';say(`${who} flipped the table!`);
+  await toss(s*flip>0?1:-1,lose);if(e!==epoch)return;busy=false;if(!lose)settle();turn()}
+// d is 1 when the near player heaves. The motion is simulated once and recorded, so the way back retraces it exactly.
+async function toss(d,stay){
+  tone(70,.6,.7,'sawtooth',0,.3,.35);tone(48,.7,1.1,'sine',.05,.3,.5);
+  const later=(ms,f)=>tween(ms,()=>{}).then(()=>{if(flight||calm)f()});
+  later(260,()=>{crash(S.skins[0]);shake=.55});later(430,()=>crash('stone'));later(620,()=>crash(S.skins[1]));for(let i=0;i<9;i++)later(700+i*150+rnd(0,90),()=>tone(rnd(110,420),.2,.12,'triangle',0,.3,.6));
+  if(calm){await tween(1100,()=>{});return} // reduced motion: the sound and the message, nothing thrown
+  const items=[...tiles,...slabs,...gems.values(),...pows.values()].map(o=>{const gem=o.userData.s!==undefined,pow=!!o.userData.m,slab=slabs.includes(o),p=o.position.clone(),far=(p.z*d+4.6)/9.2; // far: 1 at the edge being lifted
+    return {o,p,r:o.rotation.clone(),q0:o.quaternion.clone(),pos:p.clone(),q:o.quaternion.clone(),free:false,out:gem||pow?rnd(.1,.3):slab?.62:rnd(.3,.6),
+      v:new THREE.Vector3(rnd(-3.4,3.4)+p.x*.55,rnd(3.5,6)+far*(slab?3:4.5),-d*rnd(2,8)*(.5+far)),w:new THREE.Vector3(rnd(-7,7),rnd(-5,5),rnd(-7,7)).multiplyScalar(slab?.35:1),floor:-4.9,rec:[]}});
+  flight={items,t:0,acc:0,d,back:-1};
+  await tween(stay?2700:2500,()=>{});if(stay||!flight)return;
+  say('And back it goes');tone(180,.18,1.2,'sine',0,.6,4);const n=items[0].rec.length/7-1;flight.back=n;
+  await tween(1300,t=>{if(flight)flight.back=n*(1-t*t*(3-2*t))})}
+const fq=new THREE.Quaternion(), fv=new THREE.Vector3(), fx=new THREE.Vector3(1,0,0), fa=new THREE.Quaternion(), fb=new THREE.Quaternion();
+function stepFlight(dt){const F=flight;if(!F)return;
+  if(F.back>=0){const i=Math.floor(F.back),k=F.back-i;for(const m of F.items){const a=m.rec,x=i*7,y=Math.min(a.length-7,x+7);for(const [j,ax] of [[0,'x'],[1,'y'],[2,'z']])m.o.position[ax]=a[x+j]+(a[y+j]-a[x+j])*k;m.o.quaternion.copy(fa.fromArray(a,x+3).slerp(fb.fromArray(a,y+3),k))}return}
+  F.acc=Math.min(F.acc+dt,.1);const H=1/60;
+  while(F.acc>=H){F.acc-=H;const turn=-F.d*1.25*Math.min(1,F.t/.62)**2;F.t+=H;fq.setFromAxisAngle(fx,turn);const pz0=-4.6*F.d,py0=-.4;
+    for(const m of F.items){
+      if(!m.free){m.pos.copy(m.p);fv.set(m.p.x,m.p.y-py0,m.p.z-pz0).applyQuaternion(fq);m.pos.set(fv.x,fv.y+py0,fv.z+pz0);m.q.copy(fq).multiply(m.q0);if(F.t>=m.out)m.free=true}
+      else{m.v.y-=15*H;m.pos.addScaledVector(m.v,H);if(m.pos.y<m.floor&&m.v.y<0){m.pos.y=m.floor;m.v.y*=-.36;if(m.v.y<.9)m.v.y=0;m.v.x*=.62;m.v.z*=.62;m.w.multiplyScalar(.5)}
+        const l=m.w.length();if(l>.01)m.q.premultiply(fa.setFromAxisAngle(fv.copy(m.w).divideScalar(l),l*H)).normalize()}
+      m.rec.push(m.pos.x,m.pos.y,m.pos.z,m.q.x,m.q.y,m.q.z,m.q.w)}}
+  if(F.t>0)for(const m of F.items){m.o.position.copy(m.pos);m.o.quaternion.copy(m.q)}}
+function settle(){if(!flight)return;for(const m of flight.items){m.o.position.copy(m.p);m.o.rotation.copy(m.r)}flight=null}
+function newGame(){reset();Object.assign(S,{board:E.start(),turn:1,hist:[],quiet:0,last:null,live:true,...noFlips()});if(S.power){S.board=[...S.board,...new Array(129).fill(0)];spawn(S.board)}kb=-1;sync(true);show(false);turn()}
+function undo(){if(S.forfeit||S.online&&!aiming)return;if(aiming){reset();sync();say('Move taken back');turn();return}if(busy||!S.hist.length)return;reset();let h;do h=S.hist.pop();while(S.hist.length&&!human(h.turn));Object.assign(S,h);S.live=true;sync();tone(420,.12,.3,'sine',0,.5,.6);turn()}
 async function hint(){if(S.online||busy||over||thinking||!human(S.turn))return;const e=epoch;thinking=true;say('Looking for a good move');hud();const m=await ask({depth:9,ms:700,noise:0});if(e!==epoch)return;thinking=false;hud();if(!m)return;
   selected=m.p[0];via=[];marks=new Map(m.p.map(q=>[q,1.4]));note(6);note(8,.12,.12);say(m.c.length?'Try this jump':'Try this move')}
 function show(menu){document.body.classList.toggle('menu',menu);$('menu').hidden=!menu;$('resume').hidden=!S.live;$('resume').textContent=S.online?'Back to online game':'Back to current game';netUI();offset();resetView();if(!menu){canvas.focus({preventScroll:true})}}
@@ -818,7 +858,7 @@ function netUI(){const on=opp==='online';pwUI();$('net').hidden=!on;$('play').hi
   $('skB').disabled=!!S.online||on;$('skB').parentNode.style.opacity=on?.5:1;if(S.online)$('codeOut').textContent=S.online.code;if(!S.online&&!on)netMsg('')}
 function fields(){const f=S.online&&S.online.side<0;$('skA').value=S.skins[f?1:0];$('skB').value=S.skins[f?0:1];$('world').value=S.match?'match':S.world}
 function turnBoard(){flip=S.online?S.online.side:1;tiles.forEach((t,i)=>t.userData.sq=flip>0?i:63-i)}
-function publish(){if(!room||!S.online)return;const o=S.online;room.presence({rfc:1,key:o.key,to:o.to||null,side:o.side,skin:S.skins[o.side>0?0:1],g:o.g,n:o.n,mv:o.mv,end:o.end||null,again:o.again||0,
+function publish(){if(!room||!S.online)return;const o=S.online;room.presence({rfc:1,fl:S.flips[o.side],key:o.key,to:o.to||null,side:o.side,skin:S.skins[o.side>0?0:1],g:o.g,n:o.n,mv:o.mv,end:o.end||null,again:o.again||0,
   ...(o.n>=0?{b:packB(S.board),turn:S.turn,quiet:S.quiet}:{}),...(o.side>0?{force:S.force,world:S.world,kinds:S.kinds,pace:S.pace}:{})}).catch(()=>{})}
 async function connect(){link='joining';const o=S.online,api=await Promise.race([roomApi,new Promise(r=>setTimeout(()=>r(undefined),15000))]);if(S.online!==o)return;
   if(!api){link='off';leaveOnline();netMsg('Online play did not connect. Open the game on claude.ai while signed in. A friend also has to sign in and be invited to this page.');return}
@@ -837,16 +877,17 @@ function seen(peers){const o=S.online;if(!o)return;const all=peers.filter(p=>!p.
   if(o.side<0){if(goodKinds(f.kinds))S.kinds=f.kinds.slice();if(typeof f.pace==='string'&&Object.hasOwn(PACE,f.pace))S.pace=f.pace;pwUI()}
   const k=o.side>0?1:0;if(SKINS[f.skin]&&S.skins[k]!==f.skin){S.skins[k]=f.skin;fields();if(busy)o.redraw=true;else{buildKit();sync();hud()}}
   pump()}
-function deal(){const o=S.online;o.g++;o.n=0;o.mv=[];o.end=null;S.board=E.start();S.power=power;S.force=force;if(power){S.board=[...S.board,...new Array(129).fill(0)];spawn(S.board)}Object.assign(S,{turn:1,hist:[],quiet:0,last:null,live:true});begin(true)}
+function deal(){const o=S.online;o.g++;o.n=0;o.mv=[];o.end=null;S.board=E.start();S.power=power;S.force=force;if(power){S.board=[...S.board,...new Array(129).fill(0)];spawn(S.board)}Object.assign(S,{turn:1,hist:[],quiet:0,last:null,live:true,...noFlips()});begin(true)}
 function begin(drop){reset();kb=-1;turnBoard();buildKit();sync(drop);fields();publish();save();show(false);turn()}
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
-function adopt(f){const b=unpackB(f.b);if(!b||!int(f.g,1,1e6)||!int(f.n,0,1e6)||Math.abs(f.turn)!==1)return;const o=S.online,fresh=f.g!==o.g;o.g=f.g;o.n=f.n;o.mv=Array.isArray(f.mv)?f.mv.slice(-8):[];o.end=null;if(fresh)o.again=0;
+function adopt(f){const b=unpackB(f.b);if(!b||!int(f.g,1,1e6)||!int(f.n,0,1e6)||Math.abs(f.turn)!==1)return;const o=S.online,fresh=f.g!==o.g;o.g=f.g;o.n=f.n;o.mv=Array.isArray(f.mv)?f.mv.slice(-8):[];o.end=null;if(fresh){o.again=0;Object.assign(S,noFlips())}
   if(o.side<0){S.force=f.force!==false;if(WORLDS[f.world]&&f.world!==S.world&&fresh){S.world=f.world;S.match=false;applyWorld()}}S.power=b.length>64;
   Object.assign(S,{board:b,turn:f.turn,hist:[],quiet:int(f.quiet,0,99)?f.quiet:0,last:null,live:true});begin(fresh)}
 function pump(){ // take the friend's next move, or their whole board if several were missed
   const o=S.online,f=friend;if(!o||!f||busy||aiming)return;if(o.redraw){o.redraw=false;buildKit();sync();hud()}
   if(o.side>0&&over&&o.again>o.g&&f.again>o.g)return deal();
   if(int(f.g,1,1e6)&&f.g>o.g)return adopt(f);if(document.body.classList.contains('menu')||f.g!==o.g)return;
+  if(!over&&int(f.fl,0,2)&&f.fl>S.flips[-o.side])return flipTable(-o.side);
   if(f.n>o.n){const m=Array.isArray(f.mv)&&f.mv.find(q=>q&&q.n===o.n+1);
     if(m&&S.turn===-o.side&&Array.isArray(m.p)&&Array.isArray(m.c)){const hit=every.find(q=>route(q)===route(m)&&q.t===m.t),pop=Array.isArray(m.pop)&&int(m.pop[0],0,63)&&int(m.pop[1],1,7)&&S.board.length>64?m.pop:null;
       if(hit)return play(hit,{pop})}
