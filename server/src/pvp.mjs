@@ -15,6 +15,7 @@
 //   wanted(session)      true with red eyes: a death costs everything
 //   marked(session)      true with white or red eyes
 
+import { addressKey } from './accounts.mjs';
 import { die, raised } from './combat.mjs';
 import { clearShot } from './arrows.mjs';
 import { tell } from './chat.mjs';
@@ -147,10 +148,10 @@ function killed(ctx, { victim, killer }) {
   else {
     // Two rules for the server, so nobody makes gold with a second account: a bounty is never paid to someone at the same address,
     // and killing the same player again doesn't raise it.
-    const K = P.rec(k, names.killer), V = P.rec(v, names.victim), had = K.bounty, again = K.bountyFrom.includes(v), price = V.bounty, from = V.bountyFrom;
-    if (killer.ip === victim.ip) V.bounty = 0;
+    const K = P.rec(k, names.killer), V = P.rec(v, names.victim), had = K.bounty, again = K.bountyFrom.includes(v), price = V.bounty, from = V.bountyFrom, home = addressKey(killer.ip) === addressKey(victim.ip);
+    if (home) V.bounty = 0;
     const res = P.onKill(k, v, names);
-    if (killer.ip === victim.ip) V.bounty = price;
+    if (home) V.bounty = price;
     if (res.unjust && again) K.bounty = had;
     store(ctx, killer); store(ctx, victim);
     if (res.bounty) {

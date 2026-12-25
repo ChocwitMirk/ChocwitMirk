@@ -14809,7 +14809,7 @@ class Voice {
 
   /** each frame: volume and direction from where everyone stands. me = { x, y, z }, cam = the camera */
   update(me, cam, players) {
-    if (!this.net.on) { if (this.badge) this.badge.hidden = true; return; }
+    if (!this.net.on || this.net.isServer) { if (this.badge) this.badge.hidden = true; return; }   // a server has no voice yet (L106)
     { const open = !!this.mic && (this.s.mode === 'open' || (this.s.mode === 'ptt' && this.pttDown)); if (open !== this.talking) this._gate(); }
     for (const rp of players) if (!this.calls.has(rp.id)) this.connect(rp.id);
     const ac = this.ac;
@@ -51888,7 +51888,7 @@ class OnlineLogin {
   }
   _where() { return `<p class="who where"><b>${esc(this.net.addr.name || 'Server')}</b></p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
-  _join() { return '<label data-join hidden>Server password<input name="join" type="password" maxlength="72" autocomplete="off"></label>'; }
+  _join() { return '<label data-join hidden>Join password (from whoever runs the server)<input name="join" type="password" maxlength="72" autocomplete="off"></label>'; }
 
   // ---------- log in
   login() {

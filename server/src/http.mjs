@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
+import { addressKey, Limiter } from './limiter.mjs';
 
 export const MAX_BODY = 16 * 1024;
 const TYPES = {
@@ -15,14 +16,29 @@ const TYPES = {
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
   '.ogg': 'audio/ogg', '.wasm': 'application/wasm', '.woff2': 'font/woff2',
 };
+// L109: what one address may ask, signed in or not. Far more than a house full of players needs
+export const WEB_LIMITS = {
+  webConnections: 3000,       // open at the same time, from everybody
+  webConnectionsPerIp: 300,   // and from one address (behind a proxy they are all the proxy's: then only the next two count)
+  requestsPerIp: 400,         // being answered at the same time: the game asks for many models at once
+  apiPer10Seconds: 300,
+  requestMs: 30000,           // a request has to be here in full by then
+  idleMs: 120000,             // a connection on which nothing moves
+  zipping: 4,                 // models being zipped at the same time; until there's room the next ones go as they are
+};
 const gzip = promisify(zlib.gzip);
 const ZIP_MEMORY = 96 * 1024 * 1024; // zipped models and maps kept ready; the ones not asked for longest go first
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
 
-/** The caller's address. Behind a proxy it's the last X-Forwarded-For entry, the one our own proxy wrote. */
+/** Does the browser have this file already? It may name several, and a tunnel that packs a page anew marks its name as "weak": W/"..." */
+const has = (req, names) => String(req.headers['if-none-match'] || '').split(',').map((t) => t.trim().replace(/^W\//, '')).find((t) => names.includes(t));
+
+const NEARBY = /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/i;   // this computer and the home network
+
+/** The caller's address. Behind a proxy it's the last X-Forwarded-For entry, the one our own proxy wrote. The proxy runs at home: a line from elsewhere speaks for itself. */
 export function clientIp(req, behindProxy) {
   const direct = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
-  if (!behindProxy) return direct;
+  if (!behindProxy || !NEARBY.test(direct)) return direct;
   return String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || direct;
 }
 
@@ -62,7 +78,9 @@ export function resolveFile(root, pathname) {
 }
 
 /** Create (not start) the HTTP server. routes: every piece's routes together. */
-export function createHttp(ctx, { routes, gameDir, version }) {
+export function createHttp(ctx, { routes, gameDir, version, limits }) {
+  const most = { ...WEB_LIMITS, ...limits }, asked = new Limiter(most.apiPer10Seconds, 10000), busy = new Map();   // busy: address -> requests being answered
+  let zipping = 0;
   const table = [
     {
       method: 'GET', path: '/api/info', handler: () => ({
@@ -115,14 +133,16 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     return hit.tag;
   }
 
-  /** A model or map file zipped, or null if that saves less than a tenth (pictures inside, or zipped already). */
+  /** A model or map file zipped, or null if that saves less than a tenth (pictures inside, or zipped already) or too many are being zipped. */
   function zipped(real, tag) {
     let hit = zips.get(real);
     if (hit?.tag !== tag) {
+      if (zipping >= most.zipping) return null;
+      zipping++;
       hit = { tag, size: 0, data: fs.promises.readFile(real).then(async (plain) => {
         const small = await gzip(plain);
         return small.length < plain.length * 0.9 ? small : null;
-      }) };
+      }).finally(() => { zipping--; }) };
       hit.data.then((small) => {
         hit.size = small?.length ?? 0;
         let sum = 0;
@@ -151,6 +171,7 @@ export function createHttp(ctx, { routes, gameDir, version }) {
       }).end();
       return;
     }
+    if (!asked.take(addressKey(req.ip))) throw fail(429, 'too_many_tries', 'Too many requests. Wait a few seconds and try again.');
     const here = table.filter((r) => r.match.test(pathname));
     if (!here.length) throw fail(404, 'bad_request', 'There is nothing at that address.');
     const route = here.find((r) => r.method === req.method);
@@ -159,7 +180,6 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     route.match.exec(pathname).slice(1).forEach((v, i) => {
       try { req.params[route.names[i]] = decodeURIComponent(v); } catch { throw fail(400, 'bad_request', 'That address is not valid.'); }
     });
-    req.ip = clientIp(req, ctx.config.server.behind_proxy);
     req.token = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1] ?? null;
     const answer = await route.handler(req, await readBody(req), ctx);
     sendJson(req, res, answer.status ?? 200, answer.json ?? {});
@@ -183,8 +203,8 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     };
     const text = /^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext), packable = text || /^\.(glb|gltf|bin)$/.test(ext);
     if (packable) headers.Vary = 'Accept-Encoding';
-    const known = req.headers['if-none-match'];
-    if (known === etag || known === zipEtag) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
+    const known = has(req, [etag, zipEtag]);
+    if (known) { res.writeHead(304, { ...headers, ETag: known }).end(); return; }
     const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     const send = (data, coded) => {
       if (coded) { headers['Content-Encoding'] = 'gzip'; headers.ETag = zipEtag; }
@@ -222,8 +242,20 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     await pipeline(fs.createReadStream(name, { start, end }), res);
   }
 
-  return http.createServer(async (req, res) => {
+  const proxied = ctx.config.server.behind_proxy;
+  let told = proxied;
+  const web = http.createServer({ requestTimeout: most.requestMs, headersTimeout: most.requestMs, connectionsCheckingInterval: Math.min(5000, most.requestMs) }, async (req, res) => {
+    req.ip = clientIp(req, ctx.config.server.behind_proxy);
+    const home = addressKey(req.ip), n = (busy.get(home) || 0) + 1;
+    busy.set(home, n);
+    res.once('close', () => { const left = busy.get(home) - 1; if (left) busy.set(home, left); else busy.delete(home); });
+    // friends come through a tunnel, but nobody told the server: then all of them share one address, and one friend's wrong passwords lock the others out
+    if (!told && /^(127\.|::1$)/.test(clientIp(req)) && (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'])) {
+      told = true;
+      ctx.log.warn('Players come in through a tunnel or proxy, and the server takes them all for one address. Set behind_proxy = true in server.ini and restart.');
+    }
     try {
+      if (n > most.requestsPerIp) throw fail(429, 'too_many_tries', 'Too many requests at once. Wait a few seconds and try again.');
       const pathname = (req.url || '/').split(/[?#]/)[0];
       if (pathname === '/api' || pathname.startsWith('/api/')) await api(req, res, pathname);
       else await file(req, res, pathname);
@@ -235,4 +267,18 @@ export function createHttp(ctx, { routes, gameDir, version }) {
         ? { error: e.code, message: e.message } : { error: 'server_error', message: 'Something went wrong on the server.' });
     }
   });
+  web.setTimeout(most.idleMs);   // (ws.mjs watches its own)
+  web.maxConnections = most.webConnections;
+  const open = new Map();   // address -> connections, the game's own included
+  web.on('connection', (socket) => {
+    if (ctx.config.server.behind_proxy) return;
+    const home = addressKey(socket.remoteAddress), n = (open.get(home) || 0) + 1;
+    open.set(home, n);
+    socket.once('close', () => { const left = open.get(home) - 1; if (left) open.set(home, left); else open.delete(home); });
+    if (n > most.webConnectionsPerIp) socket.destroy();
+  });
+  // A tunnel keeps its lines to the server for a minute and a half and uses them again. Closed by us first (5 seconds is usual), a login could go
+  // into a line that is just closing, and come back as an error.
+  if (proxied) web.keepAliveTimeout = 120_000;
+  return web;
 }
