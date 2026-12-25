@@ -36,7 +36,7 @@ function plushUniforms() {
     uFlash: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(.5, .5, .6) }, uGust: { value: V3() }
   };
 }
-function plushMaterial(kind, U) { // kind: skin | shell | felt | shine
+function plushMaterial(kind, U) { // kind: skin | shell | felt | shine | wisp (loose strands of fluff)
   const m = kind === 'shine' ? new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x999999 })
     : new THREE.MeshLambertMaterial({ vertexColors: true, side: kind === 'felt' ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = s => {
@@ -45,7 +45,7 @@ function plushMaterial(kind, U) { // kind: skin | shell | felt | shine
     s.vertexShader = `attribute float aFur;varying vec3 vB;varying vec3 vBN;uniform vec3 uGust;uniform vec4 uWounds[${WOUNDS}];
       ${shell ? 'attribute float aShell;varying float vShell;' : ''}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vB=position;vBN=normal;
-      ${shell ? `vShell=aShell;float L=aFur*aShell;for(int i=0;i<${WOUNDS};i++)L+=.075*aShell*(1.-smoothstep(uWounds[i].w*.35,uWounds[i].w+.0001,distance(position,uWounds[i].xyz)));transformed+=normal*L+(vec3(0.,-.45,0.)+uGust)*L*aShell;` : ''}`);
+      ${shell ? `vShell=aShell;float L=aFur*aShell;for(int i=0;i<${WOUNDS};i++)L+=.075*aShell*(1.-smoothstep(uWounds[i].w*.35,uWounds[i].w+.0001,distance(position,uWounds[i].xyz)));transformed+=normal*L+(vec3(0.,-.45,0.)+uGust)*L*aShell;` : kind === 'wisp' ? 'transformed+=uGust*aFur*.22;' : ''}`);
     s.fragmentShader = `varying vec3 vB;varying vec3 vBN;uniform sampler2D uNoise;uniform vec4 uWounds[${WOUNDS}];
       uniform float uXray,uIce,uBurn,uCut;uniform vec3 uFlash,uRim,uCutCol;
       ${shell ? 'varying float vShell;' : ''}\n` + s.fragmentShader
@@ -100,7 +100,7 @@ const G3 = {
 const _c = new THREE.Color();
 
 class PlushBuilder {
-  constructor() { this.bones = {}; this.order = []; this.springs = []; this.L = { fur: [], felt: [], shine: [] }; }
+  constructor() { this.bones = {}; this.order = []; this.springs = []; this.L = { fur: [], felt: [], shine: [], wisp: [] }; }
   bone(name, parent, p, spring) {
     const b = new THREE.Bone(); b.name = name; const w = V3(...p); b.position.copy(w);
     if (parent) { this.bones[parent].add(b); w.add(this.bones[parent].bind); }
@@ -158,7 +158,7 @@ function buildPlush(def, accent, alt, shells, c = 0) { // c: 0 for the usual clo
   b.bone('root', null, [0, 0, 0]);
   b.bone('hips', 'root', [0, S.leg + .06, 0]);
   b.bone('chest', 'hips', [0, S.torso * .36, 0]);
-  b.bone('head', 'chest', [0, S.torso * .56, 0]);
+  b.bone('head', 'chest', [0, S.torso * .56 + (S.lift || 0), 0]);
   for (const [n, x] of [['L', 1], ['R', -1]]) {
     b.bone('arm' + n, 'chest', [x * S.sh, S.torso * .4, 0]); b.bone('fore' + n, 'arm' + n, [0, -S.arm / 2, 0]);
     b.bone('leg' + n, 'hips', [x * S.hip, 0, 0]); b.bone('shin' + n, 'leg' + n, [0, -S.leg / 2, 0]);
@@ -179,20 +179,24 @@ function buildPlush(def, accent, alt, shells, c = 0) { // c: 0 for the usual clo
   for (let i = 0; i < 7; i++) { const y = tc - th * .45 + i * th * .15, t = (y - tc) / th, k = Math.sqrt(1 - t * t) * (1 - .22 * sstep(-.3, 1, t) + .06 * Math.sin((t + 1) * 1.4)); b.add('felt', G3.sph(6, 5), i > 3 ? 'chest' : 'hips', { p: [0, y - (i > 3 ? S.torso * .36 : 0), S.td * k + F * .75], s: [.034, .008, .01], r: [0, 0, i % 2 ? 18 : -18], c: shade(main, .3) }); }
   // limbs
   for (const [n, x] of [['L', 1], ['R', -1]]) {
-    if (def.wing) {
+    if (def.tent) { // boneless arms: tapered, curled at the tip, with felt suckers
+      tentacle(b, 'arm' + n, 'fore' + n, S.arm, S.ar * 1.25, S.ar * .62, x, limbC, belly, F);
+    } else if (def.wing) {
       b.add('fur', G3.limb(S.arm, S.ar * 1.1, S.ar * .8, .06), 'arm' + n, { s: [.72, 1, 1.35], c: limbC, f: F, w: v => ['fore' + n, sstep(-S.arm * .36, -S.arm * .64, v.y)] });
       if (def.wing === 'feather') for (let i = 0; i < 4; i++) b.add('fur', G3.leaf(), 'fore' + n, { p: [0, -S.arm * .28 - i * .02, -.06 + i * .055], r: [180 - 24 + i * 15, 0, 0], s: [.16, .27, .5], c: i % 2 ? pawC : shade(pawC, .8), f: F * .5 });
     } else {
       b.add('fur', G3.limb(S.arm, S.ar, S.ar * .95), 'arm' + n, { c: paint ? v => paint(v, 'arm' + n, col) : limbC, f: F, w: v => ['fore' + n, sstep(-S.arm * .36, -S.arm * .64, v.y)] });
-      b.add('fur', G3.sph(20, 14), 'fore' + n, { p: [0, -S.arm * .5 - S.hand * .3, .01], s: [S.hand, S.hand * 1.05, S.hand * 1.08], c: pawC, f: F * .8 });
-      b.add('fur', G3.sph(10, 8), 'fore' + n, { p: [-x * S.hand * .3, -S.arm * .5 - S.hand * .15, S.hand * .95], s: S.hand * .42, c: pawC, f: F * .6 });
+      if (!def.noHands) { b.add('fur', G3.sph(20, 14), 'fore' + n, { p: [0, -S.arm * .5 - S.hand * .3, .01], s: [S.hand, S.hand * 1.05, S.hand * 1.08], c: pawC, f: F * .8 });
+      b.add('fur', G3.sph(10, 8), 'fore' + n, { p: [-x * S.hand * .3, -S.arm * .5 - S.hand * .15, S.hand * .95], s: S.hand * .42, c: pawC, f: F * .6 }); }
       if (col.claw) for (let i = -1; i < 2; i++) b.add('shine', G3.cone(8, 2), 'fore' + n, { p: [i * S.hand * .5, -S.arm * .5 - S.hand * 1.35, S.hand * .3], r: [180, 0, 0], s: [.028, .1, .028], c: col.claw });
     }
-    if (def.arms4) { // the second pair
+    if (def.arms4 && def.tent) tentacle(b, 'arm2' + n, 'fore2' + n, S.arm * .9, S.ar * 1.15, S.ar * .56, x, limbC, belly, F);
+    else if (def.arms4) { // the second pair
       const L = S.arm * .9, h = S.hand * .92, r = S.ar * .9;
-      b.add('fur', G3.limb(L, r, r * .95), 'arm2' + n, { c: limbC, f: F, w: v => ['fore2' + n, sstep(-L * .36, -L * .64, v.y)] });
+      b.add('fur', G3.limb(L, r, r * .95), 'arm2' + n, { c: paint ? v => paint(v, 'arm2' + n, col) : limbC, f: F, w: v => ['fore2' + n, sstep(-L * .36, -L * .64, v.y)] });
       b.add('fur', G3.sph(20, 14), 'fore2' + n, { p: [0, -L * .5 - h * .3, .01], s: [h, h * 1.05, h * 1.08], c: pawC, f: F * .8 }); b.add('fur', G3.sph(10, 8), 'fore2' + n, { p: [-x * h * .3, -L * .5 - h * .15, h * .95], s: h * .42, c: pawC, f: F * .6 });
     }
+    if (def.tent) { tentacle(b, 'leg' + n, 'shin' + n, S.leg, S.lr * 1.2, S.lr * .6, x, limbC, belly, F, S.foot); continue; }
     const lc = def.bareLegs ?? null, lf = lc ? 'felt' : 'fur';
     b.add(lf, G3.limb(S.leg, S.lr, S.lr * .92), 'leg' + n, { c: lc ?? (paint ? v => paint(v, 'leg' + n, col) : limbC), f: lc ? 0 : F, w: v => ['shin' + n, sstep(-S.leg * .36, -S.leg * .64, v.y)] });
     b.add(lf, G3.sph(20, 14), 'shin' + n, { p: [0, -S.leg * .5 + S.foot * .05, S.foot * .55], s: [S.foot * .92, S.foot * .66, S.foot * 1.45], c: lc ?? pawC, f: lc ? 0 : F * .7 });
@@ -243,6 +247,13 @@ function buildPlush(def, accent, alt, shells, c = 0) { // c: 0 for the usual clo
   return assemblePlush(b, geo, S, shells);
 }
 
+// One tentacle over a two-bone limb. foot: it ends in a coil that rests on the floor instead of a curled tip.
+function tentacle(b, up, lo, L, r0, r1, x, c, under, F, foot) {
+  b.add('fur', G3.limb(L, r0, r1), up, { c: v => v.z > r0 * .35 ? under : c, f: F, w: v => [lo, sstep(-L * .3, -L * .7, v.y)] });
+  let y = -L * .5, z = 0, a = foot ? 62 * D2R : 8 * D2R; const n = 9, st = (foot ? foot * 2.1 : L * .62) / n; for (let i = 0; i < n; i++) { const r = r1 * (1 - i / n * .62); y -= Math.cos(a) * st; z += Math.sin(a) * st; a += (foot ? (i > 3 ? 27 : 6) : 17) * D2R; b.add('fur', G3.sph(14, 10), lo, { p: [0, y, z], s: r, c, f: F * .8 }); }
+  for (let i = 0; i < 7; i++) { const t = .14 + i * .13, r = lerp(r0, r1, t), low = t > .5; b.add('felt', G3.tor(.38, 360, 14), low ? lo : up, { p: [(i % 2 ? .3 : -.3) * r, -L * t + (low ? L * .5 : 0), r * .93 + F * .75], s: [r * .3, r * .3, r * .22], c: shade(under, 1.25) }); }
+}
+
 function assemblePlush(b, geo, S, shells) {
   const group = new THREE.Group(), U = plushUniforms(); group.add(b.bones.root);
   group.updateMatrixWorld(true);
@@ -251,14 +262,15 @@ function assemblePlush(b, geo, S, shells) {
   meshes.skin = mk(geo.fur, plushMaterial('skin', U), true);
   if (geo.felt) meshes.felt = mk(geo.felt, plushMaterial('felt', U), true);
   if (geo.shine) meshes.shine = mk(geo.shine, plushMaterial('shine', U), false);
+  if (geo.wisp) meshes.wisp = mk(geo.wisp, plushMaterial('wisp', U), true);
   if (shells > 0) {
     const g = new THREE.InstancedBufferGeometry(); for (const k in geo.fur.attributes) g.setAttribute(k, geo.fur.attributes[k]); g.setIndex(geo.fur.index);
     g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, i) => (i + 1) / shells), 1)); g.instanceCount = shells;
     meshes.shell = mk(g, plushMaterial('shell', U), false); meshes.shell.receiveShadow = true;
   }
   return {
-    group, U, S, bones: b.bones, springs: b.springs.map(s => ({ ...s, pos: null, vel: V3() })), meshes, skeleton: sk,
-    xray(on) { U.uXray.value = on ? 1 : 0; for (const k of ['skin', 'felt', 'shine']) if (meshes[k]) { meshes[k].material.transparent = !!on; meshes[k].material.depthWrite = !on; } if (on && !this.guts) this.guts = stuffInside(b.bones, S); if (this.guts) this.guts.show(on); if (meshes.shell) meshes.shell.visible = !on; },
+    group, U, S, bones: b.bones, springs: b.springs.map(s => ({ ...s, pos: null, vel: V3() })), meshes, skeleton: sk, extra: b.extra || [],
+    xray(on) { U.uXray.value = on ? 1 : 0; for (const k of ['skin', 'felt', 'shine', 'wisp']) if (meshes[k]) { meshes[k].material.transparent = !!on; meshes[k].material.depthWrite = !on; } if (on && !this.guts) this.guts = stuffInside(b.bones, S); if (this.guts) this.guts.show(on); if (meshes.shell) meshes.shell.visible = !on; },
     dispose() { for (const k in meshes) { meshes[k].geometry.dispose(); meshes[k].material.dispose(); } sk.dispose(); group.removeFromParent(); }
   };
 }

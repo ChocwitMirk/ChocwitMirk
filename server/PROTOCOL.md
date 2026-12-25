@@ -29,6 +29,9 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 One address may ask the API 300 times in 10 seconds and have 400 requests answered at the same time; more get `too_many_tries` with status 429
 (`WEB_LIMITS` in `src/http.mjs`). A server that starts with a new join password ends every login, so everybody gives it once.
 
+While somebody from outside the server's home plays, files are sent no faster than the upload takes them (`src/pace.mjs`), so the messages
+below hardly wait behind them. The server measures that with WebSocket pings, up to ten a second to each player as long as files go out.
+
 ## WebSocket (`/ws` on the same port)
 
 - Text frames, each one JSON object `{ "t": "<type>", ... }`. Unknown types and bad fields are refused: the server drops the
