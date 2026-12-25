@@ -113,7 +113,7 @@ function applyPose(M, v, dir, off) {
   // Guard: both forearms go up in front of the face, whatever the head shape. ikL and ikR reach for a point in the world.
   if (off.guard > .01) {
     const hr = S.head, sn = S.snout || 0, alone = B.armL.loose || B.armR.loose;
-    for (const [n, x] of [['L', 1], ['R', -1]]) { const fr = x * m > 0; _t.set(alone ? 0 : x * hr * .36, hr * (.86 + (sn > .5 ? .6 : .26) + (fr ? .06 : -.06)), hr * (sn > .5 ? .8 : .86) + S.hand * (fr ? 1.1 : .9)).applyQuaternion(B.head.quaternion).add(B.head.position); armIK(M, n, _t, off.guard, x); }
+    for (const [n, x] of [['L', 1], ['R', -1]]) { const fr = x * m > 0; _t.set(alone ? 0 : x * hr * .36, hr * (.86 + (sn > .5 ? .6 : .26) + (fr ? .06 : -.06)) + (S.neck || 0) * .85, hr * (sn > .5 ? .8 : .86) + S.hand * (fr ? 1.1 : .9)).applyQuaternion(B.head.quaternion).add(B.head.position); armIK(M, n, _t, off.guard, x); }
   }
   if (off.ikL || off.ikR) { M.group.updateMatrixWorld(true); for (const [n, x] of [['L', 1], ['R', -1]]) if (off['ik' + n]) { _t.copy(off['ik' + n]); B.chest.worldToLocal(_t); armIK(M, n, _t, 1, x, 2.4); } }
 }
