@@ -1,3 +1,20 @@
+## 2026-12-25 01:54 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.499, server 0.0.191: new animals, spells that look like what they do, and ready for friends over the internet
+- **New Lion with a mane, Hyaena, Frog, Toad, both Tortoises, Seagull and Parrot**, in the style of the trolls. (F94, F97 and F98, PRs 935, 940 and 934)
+- **Strikes of their own** for the Hornwing, Bug, Wasp, Bonelord, Beholder, Snake, Centipede, frogs and tortoises. When and how hard they hit is as before. (F92, PR 931)
+- Dead rotworms lie down, dead chickens go limp, and the egg and the feather are the hen's own. (F94 and F100, PRs 935 and 943)
+- **Spells look like what they do:** stone spikes, icicles, a shaft of light, bands that hold, waves of ice, lightning and stone. In the dark they no longer shine white, and other players see them at the right height. (F85 and F95, PRs 930 and 939)
+- First person: whoever attacks you no longer stands with their head round your eyes. They stop 15 cm further away and hit as often as before. No more rags and gaps at the sleeves. (F96 and F99, PRs 938 and 942)
+- **A first visit is quicker:** at 25 megabit you walk after 7 seconds instead of 11, and the screen says how far it is. (L107, PR 925)
+- **On a slow line** a second press no longer drinks two potions, shuts the door again or says that someone else was faster, and clicks in shops no longer get lost. (L108, PR 923)
+- **Friends can come in through a tunnel:** each counts by their own address, and the server window says when `behind_proxy` is missing. (L106, PR 928)
+- The server limits what one address may ask, and a new join password counts at once for everybody. **With a join password set, everybody signs in once more after this update.** (L109, PR 922)
+- Chickens further away cost about a third to draw. (L110, PR 927)
+- A creature right in the middle of a ship's deck walks about too, and two tests that failed by chance are steady. (L103, PR 912)
+- Reports: a mage hunting with a Knight, aboard with the pirates, a chicken farm, and corrected gold numbers. (F71, F96, F101 and F70, PRs 936, 938, 941 and 937)
+- Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
+- Page and server changed. The server is 0.0.191.
+- Rollback revision: `24d4909`
+
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
 - Two new playable fighters using 3's recorded sounds: Lord Stinkerton (skunk) and Clawdius (crab), each with four combos, three variations, three outfits, an x-ray and a Plushality.
