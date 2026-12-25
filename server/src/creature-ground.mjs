@@ -111,5 +111,5 @@ export const newCreature = () => ({
   stunUntil: U, stunStars: U, slowUntil: U, slowMul: U, drunkUntil: U, polyUntil: U, poly: U, burn: U, burnBy: U, provoked: U, huntPet: U,
   youHit: U, ownerHitT: U, mouthOpen: U, speedMul: U,
   friend: U, friendUntil: U, pet: U, petRec: U, petTarget: U, petSic: U, owner: U, tag: U, raid: U, objective: U, persistent: U, asleep: U,
-  ridden: U, carried: U, mirror: U, adventurer: U, npc: U, bar: U,
+  ridden: U, carried: U, mirror: U, adventurer: U, npc: U, bar: U, turn: U, rested: 0,
 });

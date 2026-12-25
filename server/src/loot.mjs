@@ -69,7 +69,7 @@ function loot(session, msg, ctx) {
   const { COIN_VALUE } = ctx.game['app/game/inventory.js'], gold = got.reduce((sum, { id, n }) => sum + n * (COIN_VALUE[id] || 0), 0);
   // `from`: whose chest a raider took it from (raids.mjs)
   const names = got.map(({ id, n, from }) => countName(n, itemById(id).name) + (from && from.id !== session.character.id ? ` (stolen from ${from.name})` : ''));
-  session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' : ''}`, ...(gold && { gold }) });
+  session.send({ t: 'sys', kind: 'loot', text: `You loot ${names.join(', ')}.${got.length < want.length ? ' Your backpack is full, so the rest is left.' + inv.coinHint() : ''}`, ...(gold && { gold }) });
 }
 
 export const messages = {
