@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import v8 from 'node:v8';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
+import { DatabaseSync } from 'node:sqlite';
 import { parseConfig } from '../../src/config.mjs';
 import { createLog } from '../../src/log.mjs';
 import { loadPieces, startServer } from '../../src/main.mjs';
@@ -90,7 +91,14 @@ function wild(area) {
   return free[(turn += 37) % free.length];
 }
 
+const login = (name) => {
+  const a = ctx.db.accounts.create({ name, passHash: '-', email: null }), token = crypto.randomBytes(32).toString('base64url');
+  ctx.db.sessions.create({ token, accountId: a.id, expiresAt: Date.now() + 7 * 86400_000, ip: '' });
+  return token;
+};
+
 const DO = {
+  stranger: ({ n }) => login(`stranger_${n}`),
   /** logins straight into the database: over the network they are limited to 10 new accounts an hour */
   async start({ count, crowd }) {
     room = crowd ? Math.ceil(count / 4) : 2;
@@ -98,14 +106,10 @@ const DO = {
     process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
     const { config } = parseConfig('[server]\nport = 0\nmax_players = ' + (crowd ? count : 20));
     config.database.file = path.join(dir, 'world.db');
-    const quiet = createLog({ quiet: true });
-    server = await startServer({ config, log: { ...quiet, warn: (m, e) => note('warn', m, e), error: (m, e) => note('ERROR', m, e) }, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000, webConnectionsPerIp: 3000, apiPer10Seconds: 1e6 } });
+    const quiet = createLog({ quiet: true, dir: path.join(dir, 'logs') });
+    server = await startServer({ config, log: { ...quiet, warn: (m, e) => { quiet.warn(m, e); note('warn', m, e); }, error: (m, e) => { quiet.error(m, e); note('ERROR', m, e); } }, pieces: timed(await loadPieces()), limits: { ...LIMITS, waitingPerIp: 1000, webConnectionsPerIp: 3000, apiPer10Seconds: 1e6 } });
     ctx = server.ctx;
-    const logins = Array.from({ length: count }, (_, i) => {
-      const a = ctx.db.accounts.create({ name: `evening_${i + 1}`, passHash: '-', email: null }), token = crypto.randomBytes(32).toString('base64url');
-      ctx.db.sessions.create({ token, accountId: a.id, expiresAt: Date.now() + 86400_000, ip: '' });
-      return token;
-    });
+    const logins = Array.from({ length: count }, (_, i) => login(`evening_${i + 1}`));
     ctx.on('creature:death', () => { kills++; });
     ctx.on('player:died', (s) => { deaths++; frail.delete(s.character.id); });
     setInterval(() => {
@@ -121,8 +125,8 @@ const DO = {
   },
   /** ids: who; mortal: who isn't healed */
   fight({ ids, area, mortal = [] }) {
-    const at = wild(area);
-    ids.forEach((id, i) => { const s = who(id); if (!s) return; ready(s, CLASSES[i % 4]); if (mortal.includes(id)) healed.delete(id); else healed.add(id); put(s, area, at, 8); });
+    const at = wild(area), first = ids.length === 3 ? turn % 4 : 0;   // three take turns, so that every class plays
+    ids.forEach((id, i) => { const s = who(id); if (!s) return; ready(s, CLASSES[(i + first) % 4]); if (mortal.includes(id)) healed.delete(id); else healed.add(id); put(s, area, at, 8); });
     // whoever isn't healed stays nearly dead until they die, with something strong beside them, so that somebody dies in most rounds
     for (const id of mortal) { const s = who(id); if (!s) continue; frail.add(id); const p = ctx.world.standSpot(area, s.pos.x + 3, s.pos.z); ctx.creatures.get(area).add('Demon', p.x, p.z, 0, p.y); }
   },
@@ -183,14 +187,14 @@ const DO = {
     }
     return out;
   },
-  /** the first two in their house, the other two in the wild */
+  /** the last two in the wild, the others in their house */
   sleep({ ids, party }) {
     const at = shore(party), w = wild('rookgaard'), bed = ctx.buildings.pieces(HOME).find((p) => p.kind === 'bed' && ids.includes(p.owner));
     ids.forEach((id, i) => {
       const s = who(id);
       if (!s) return;
       ready(s, CLASSES[i % 4], [[GOLD, 30]]); healed.add(id);
-      if (i < 2) { if (bed) place(ctx, s, { area: HOME, x: bed.x + i, y: bed.y + 0.05, z: bed.z + 1.2 }); else put(s, HOME, at); } else put(s, 'rookgaard', w, 3);
+      if (i < Math.max(1, ids.length - 2)) { if (bed) place(ctx, s, { area: HOME, x: bed.x + i, y: bed.y + 0.05, z: bed.z + 1.2 }); else put(s, HOME, at); } else put(s, 'rookgaard', w, 3);
       s.battleAt = 0;
     });
   },
@@ -222,6 +226,16 @@ const DO = {
     const m = process.memoryUsage(), sum = (f) => [...ctx.world.areas.keys()].reduce((n, k) => n + f(k), 0);
     if (snapshot) v8.writeHeapSnapshot(snapshot);
     return { heap: +(m.heapUsed / 1e6).toFixed(1), buffers: +(m.arrayBuffers / 1e6).toFixed(1), rss: +(m.rss / 1e6).toFixed(0), players: ctx.players.size, creatures: sum((k) => ctx.creatures.get(k)?.all.length ?? [...(ctx.creatures.get(k)?.all ?? [])].length), pieces: sum((k) => ctx.buildings.pieces(k).length), rows: sum((k) => ctx.db.worldObjects.forArea(k).length), db: +(fs.statSync(path.join(dir, 'world.db')).size / 1e6).toFixed(2) };
+  },
+  /** what is on the disk: megabytes, how many of each, and how many rows in every table */
+  disk() {
+    const size = (...f) => { try { return fs.statSync(path.join(dir, ...f)).size / 1e6; } catch { return 0; } }, all = (d) => { try { return fs.readdirSync(path.join(dir, d)); } catch { return []; } };
+    const copies = all('backups'), sql = new DatabaseSync(path.join(dir, 'world.db'), { readOnly: true }), get = (q) => Object.values(sql.prepare(q).get())[0];
+    try {
+      const tables = Object.fromEntries(sql.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(({ name }) => [name, get(`SELECT COUNT(*) FROM ${name}`)]));
+      return { db: +size('world.db').toFixed(3), wal: +size('world.db-wal').toFixed(3), backups: copies.length, backupsMB: +copies.reduce((n, f) => n + size('backups', f), 0).toFixed(2), logs: +all('logs').reduce((n, f) => n + size('logs', f), 0).toFixed(3),
+        characters: +(get('SELECT TOTAL(LENGTH(data)) FROM characters') / 1e6).toFixed(3), biggest: get('SELECT MAX(LENGTH(data)) FROM characters'), tables };
+    } finally { sql.close(); }
   },
   said: () => said,
   async stop() { await server.stop(); return said; },
