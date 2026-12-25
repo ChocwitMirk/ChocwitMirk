@@ -28,10 +28,10 @@ Type these in the server's window and press Enter:
 | `players` | Who is in the world |
 | `say <text>` | Tell everyone something |
 | `kick <character> [reason]` | Disconnect a player. They can come back |
-| `ban <character> [30m, 12h or 7d] [reason]` | Ban the player's whole account, for good if you give no time. `@name` means an account name |
+| `ban <character> [30m, 12h or 7d] [reason]` | Ban the player's whole account, for good if you give no time. A new account can still be made with the join password. `@name` means an account name |
 | `unban <character>` | Lift a ban |
 | `goto <area> [x z]` or `goto <character>` | Only in the game's chat: teleport yourself |
-| `account <name> <password>` | Make an account, or give a player who forgot theirs a new password. Players can change their own with **Change Password** at their characters |
+| `account <name> <password>` | Make an account, or give a player who forgot theirs a new password (without spaces). Players can change their own with **Change Password** at their characters |
 | `save` | Save everyone now (it also happens by itself, all the time) |
 | `backup` | Copy the database now |
 | `backups` | List the copies, newest first |
@@ -40,6 +40,24 @@ Type these in the server's window and press Enter:
 
 To use them inside the game, put your account's name after `accounts =` under `[admin]` in `server.ini`, restart, and type them in
 chat with a `/` in front, such as `/kick Bob`. Only `account` works in the window alone.
+
+## When something comes up during the evening
+
+The window writes a line when somebody enters or leaves, in this computer's own time.
+
+| What | What to do | What your friends see |
+|---|---|---|
+| Who is on? | `players`. Somebody still loading or at the login screen isn't on the list | Nothing |
+| Somebody should calm down | `kick Bob be nice`. They can come straight back | Bob reads the reason and can log in again |
+| Somebody should stay away for a while | `ban Bob 2h be nice`, and `unban Bob` lifts it. The ban is for the account | Bob reads how long and why |
+| Somebody should stay away for good | `ban Bob`, **and a new join password** (next line): with the old one Bob can make a new account | The same |
+| A new join password | In `server.ini`, change what's after `password =` and save the file. Then `shutdown 5` (tells everyone, and stops after 5 minutes) and start the server again. Tell your friends the new one | "The server is shutting down". Later they log in again, with the new join password |
+| Somebody forgot their own password | `account bob NewPassword1`, with the account's name (`players` shows it), and tell them. They can change it at their characters | Whoever plays on that account has to log in again |
+| A friend can't get in | Look at the window. It says when somebody tried a wrong join password. If nothing appears there, they don't reach your server: see below | The page says what is wrong |
+| The server crashed, or the computer restarted | Start the server again. It says that it was cut off, and everything saved until then is there (after a power cut the last second or so may be missing). If you used a Cloudflare Tunnel and the computer restarted, start that again too, and send the new address | "Connection lost. Trying again…". When the server is back at the same address within ten minutes, they're in the world again by themselves |
+| Something went very wrong in the world | `backups`, then `restore` and a number: see "Going back to a backup" | To which moment the server goes back. Then they log in again |
+
+Don't put a space followed by `;` or `#` in the join password: what comes after is taken for a comment. The server warns when it sees that.
 
 ## Before the first friend joins
 
@@ -117,12 +135,16 @@ Don't forward port 7171 itself.
 The server copies its database when it starts and every hour while it runs (`backup_every_minutes`). It checks every copy. It keeps the
 newest 48 (`backups_to_keep`), plus the last one of each day for 14 days.
 
-- **The server runs:** type `backups`, then `restore` and the number you want. It asks you to confirm, and stops. Start it again.
+- **The server runs:** type `backups`. For yesterday's, take the first line with yesterday's date: that's the last one of that day. Type
+  `restore` and its number, and then what it asks you to type to confirm. It stops. Start it again.
 - **The server says the database is damaged and doesn't start:** copy the newest file from `data/backups`, paste it into `data`, and
   name it `restore.db`. Start the server.
 
 Either way, everyone goes back to that moment and has to log in again. Bans and new passwords from after it are gone too. The database
-from before is kept in `data` as `world-replaced-<date>.db`; delete it when you're sure you don't need it.
+from before is kept in `data` as `world-replaced-<date>.db`; delete it when you're sure you don't need it. Changed your mind? Stop the
+server, rename that file to `restore.db`, and start it again.
+
+The dates in the names of these files are in UTC, some hours ahead of the clock in America. `backups` shows your own time.
 
 ## Good to know
 

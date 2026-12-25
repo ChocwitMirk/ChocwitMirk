@@ -178,5 +178,3 @@ ROSTER.push(
   xray: ['Goose bumps', [['bite', 'chest'], ['backfist', 'head'], ['bite', 'head']]], fin: ['Migration season', 'flock'],
   taunt: ['HONK. That was your warning.', 'This is my pond now.'], end: 'Goosifer took the trophy, the podium, and one judge’s sandwich. Nobody said anything.' }
 );
-const CAST = ROSTER.map((r, i) => r.boss ? -1 : i).filter(i => i >= 0), BILL = [...CAST, ...ROSTER.map((r, i) => r.boss ? i : -1).filter(i => i >= 0)]; // everyone but the bosses, and the order on the select screen
-const anyOne = (...not) => { const L = CAST.filter(i => !not.includes(i)); return L[Math.random() * L.length | 0]; };

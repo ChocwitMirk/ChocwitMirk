@@ -44,12 +44,15 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
   function connect(ws, ip, home, page) {
     const session = {
       id: nextId++, ws, ip, home, page, account: null, character: null, area: null, pos: null,
+      lineAt: Date.now(),   // the last sign of life: a message, or the browser's own answer to a ping (M17)
       asking: null,   // what they asked for that is being dealt with right now: a `sys` line to them says so (L26)
       send(msg) {
         if (ws.readyState !== ws.OPEN) return;
         if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
         ws.send(JSON.stringify(msg.t === 'sys' && session.asking ? { ...msg, re: session.asking } : msg));
       },
+      /** Ask the browser for a sign of life now; the pace of the files hangs on it (pace.mjs). Returns the ping's name. */
+      ping() { const at = `f${performance.now()}`; if (ws.readyState === ws.OPEN) ws.ping(at); return at; },
       close(code = 1000, message = '') {
         end();
         // the reason in a close frame can be 123 bytes at most
@@ -85,12 +88,19 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
 
     sessions.add(session);
     ws.on('close', end);
-    ws.on('pong', (data) => { const at = data.toString('latin1'); if (asked.delete(at)) answered(session, Math.max(0, Date.now() - Number(at)) / 1000); });   // only what was asked, once
+    ws.on('pong', (data) => {   // only what was asked, once
+      session.lineAt = Date.now();
+      const at = data.toString('latin1');
+      if (session.line?.waiting.has(at)) { ctx.pace.heard(session, performance.now() - Number(at.slice(1)), at); return; }
+      if (!asked.delete(at)) return;
+      const ms = Math.max(0, Date.now() - Number(at));
+      answered(session, ms / 1000); ctx.pace?.heard(session, ms);
+    });
     ws.on('error', () => {}); // "close" always follows
     ws.on('message', (data, binary) => {
       if (ended) return;
       const now = Date.now();
-      lastHeard = now;
+      lastHeard = session.lineAt = now;
       // so many a second; what a break in the connection held up comes all at once and is no flood
       const gap = heard(session, now), full = gap > 0.25 ? limits.perSecond * (limits.saved ?? 10) : Math.max(limits.perSecond, left);
       left = Math.min(full, left + gap * limits.perSecond);

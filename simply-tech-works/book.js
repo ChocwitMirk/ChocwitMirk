@@ -60,6 +60,7 @@ const total = () => service().price + (emergency() ? info.emergency.extra : 0);
 function priceText(s) {
   if (!s) return 'Choose a service to see its price.';
   if (s.quote) return "Custom services start at $99.99. Email us what you have in mind, and we'll reply with a price.";
+  if (s.price === 0) return 'Free';
   return money(s.price) + ', including the $99 trip charge';
 }
 
@@ -121,7 +122,7 @@ function show() {
       'Email: ' + ($('email').value || 'Not provided'), 'Notes: ' + ($('details').value || 'None'),
     ].join('\n');
     $('estimate').textContent = (TEST ? 'Price (test, not charged): ' : !LIVE ? 'Price: ' : emergency() ? 'Held on your card, not charged yet: ' : 'Total due now: ') + money(total());
-    $('breakdown').textContent = 'Trip charge $99' + (service().price > 99 ? ' + service ' + money(service().price - 99) : '') + (emergency() ? ' + emergency visit ' + money(info.emergency.extra) : '');
+    $('breakdown').textContent = service().price === 0 ? '' : 'Trip charge $99' + (service().price > 99 ? ' + service ' + money(service().price - 99) : '') + (emergency() ? ' + emergency visit ' + money(info.emergency.extra) : '');
     if (LIVE) $('policyNote').querySelector('span').textContent = emergency() ? 'We hold this amount on your card and charge it only if we accept.' : 'You pay now to reserve your time.';
   }
   $('s' + step).querySelector('input,select,[tabindex]').focus();
