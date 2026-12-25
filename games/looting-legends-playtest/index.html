@@ -24212,7 +24212,7 @@ const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? 
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
   dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
-  cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
+  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 2.2, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
 };
@@ -24776,6 +24776,15 @@ const STRIDE = {
     hold: [['spine001', 'x', 4], ['spine005', 'x', -4], ['upper_armL', 'z', -58], ['upper_armR', 'z', 58], ['forearmL', 'x', -18], ['forearmR', 'x', -18]],
     sway: [['spine', 'y', -13], ['spine001', 'y', 11], ['spine003', 'y', 9], ['spine005', 'y', -7], ['upper_armL', 'x', 20], ['upper_armR', 'x', -20], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
     roll: [['spine', 'z', 6], ['spine001', 'z', -9], ['spine005', 'z', 4]] },
+  // F131: the same for the cyclops and for everybody in the troll's body
+  cyclops: { secs: 1.5, stride: 0.56, down: 0.64, lift: 0.055, sit: 0.085, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.065, ball: 0.205, sole: 0.046, tip: 0.75,   // heavy: long, slow steps, and the shoulders roll over the leg it stands on
+    hold: [['spine001', 'x', 5], ['spine002', 'x', 4], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', 4], ['upper_armR', 'z', -4], ['forearmL', 'x', -14], ['forearmR', 'x', -14]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 10], ['spine005', 'y', -8], ['upper_armL', 'x', 21], ['upper_armR', 'x', -21], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],
+    roll: [['spine', 'z', 4], ['spine001', 'z', -5], ['spine003', 'z', -4], ['spine005', 'z', 4]] },
+  troll: { secs: 1, stride: 0.52, down: 0.62, lift: 0.045, sit: 0.07, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.045, ball: 0.19, sole: 0.013, tip: 0.75,   // slouching: a round back, the head pushed forward, long arms that dangle
+    hold: [['spine001', 'x', 9], ['spine002', 'x', 9], ['spine003', 'x', 8], ['spine005', 'x', -19], ['upper_armL', 'x', -13], ['upper_armR', 'x', -13], ['upper_armL', 'z', -10], ['upper_armR', 'z', 10], ['forearmL', 'x', -8], ['forearmR', 'x', -8]],
+    sway: [['spine', 'y', -7], ['spine001', 'y', 7], ['spine003', 'y', 11], ['spine005', 'y', -9], ['upper_armL', 'x', 23], ['upper_armR', 'x', -23], ['forearmL', 'x', 12], ['forearmR', 'x', -12]],
+    roll: [['spine', 'z', 5], ['spine001', 'z', -8], ['spine005', 'z', 5]] },
 };
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
