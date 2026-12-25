@@ -25,7 +25,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 ## Where it stood on December 25, 2:55 PM Eastern
 
-**Done:** game v0.7.507 and server 0.0.199 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All 939 tests pass. Nothing is half done.
+**Done:** game v0.7.508 and server 0.0.199 are on `main` and on the website. CM's server runs v0.7.507 and 0.0.199, since 6:32 PM Eastern on December 25, with CM's yes. Accounts, characters and the world were the same as in the backup afterwards, and the friends' address stayed. 939 of 940 tests passed in the last full run; the one that failed passes when it runs again, and why is job L134. Nothing is half done.
 
 **Waiting:** nothing finished. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
@@ -33,7 +33,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
 2. **An address that stays the same.** CM is moving to an address of their own, and its DNS is going to Cloudflare. The website's records there stay on "DNS only". When Cloudflare shows the domain as active, a named tunnel is set up on CM's server. Only when that one is tested is the quick tunnel closed. None of this has happened yet. How friends keep their settings and their map, and a message for them, are in [server/HOSTING.md](server/HOSTING.md), "Moving to a new address". That needs server 0.0.197. Never write the address in this repository.
-3. A build of 0.0.199 for CM's server, and CM's yes to install it. **A click in the server's window no longer freezes it.** That shut everybody out for six hours on December 25; until it's installed, nobody should click in that window, and Esc wakes the server. It also loads the character in a third of the bytes (L125), and a slow computer no longer stands still for half a minute after entering, which could cost it the line (L129). The build of 0.0.197 is finished and checked too, and has everything that follows. Best before the new address, because only from this version on the old address can show friends the way (L121). It also mends climbing out of the water online (L117), raids that came after somebody had left (M17), being thrown off rocks at sea (L119), shots that went for a friend (L111), what friends read when somebody drops out (L118), and lets eight newcomers in sooner (L123). The update from 0.0.194 and the way back were tried up to 0.0.196 ([L122](server/handoff/L122.md)). Builds of 0.0.195 and 0.0.196 are made too, and older.
+3. One real click by a person in the window of CM's server. A click there used to stop the whole server, for six hours on December 25. 0.0.199 turns that off, but only simulated clicks were tried. Until then leave that window minimized, and press Esc if its title begins with "Select".
 4. L128 and L130 to L133: a server that runs a whole day, gravestones and fences that are as solid as they look, a smaller file of moves, an offer of the Low setting on slow computers, and eight newcomers at once again.
 5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 
@@ -42,7 +42,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 - **To merge:** a GitHub login that may write to this repository. All helpers' pull requests have come through CM's own account so far, and that one can merge. With an account of your own, CM adds it under
   Settings, Collaborators.
 - **To play on CM's server:** the address and the join password, from CM directly. Never from or in this repository.
-- **To install a build:** CM's yes for that version, and somebody at that PC: CM, or Claude in CM's project, which can reach it when CM asks. Give them the zip and its sha256 directly.
+- **To install a build:** CM's standing yes from December 25 covers builds that were tested: make a backup first, only while nobody is playing, and tell CM afterwards. It doesn't cover `server.ini`, the firewall, the router, Windows settings, the tunnel or the domain. It also takes somebody at that PC: CM, or Claude in CM's project, which can reach it when CM asks. Give them the zip and its sha256 directly.
 - **CM's answers:** ask CM yourself. CM's chat with Claude isn't in this repository, but every decision that still counts is in `TASKS.md`.
 
 **What was only in CM's project** and is here now: the scripts for checking a build and taking pictures, in [server/handoff/release-scripts](server/handoff/release-scripts/README.md). The finished builds
@@ -62,7 +62,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 - **Ask CM first** about anything else that changes how the game plays: balance, prices, rules, new features. One question at a time, in plain words, with what
   you would pick. Then write it in "Waiting for CM", and leave it out of the merge until the answer comes.
 - **Don't merge pull requests 303, 304 and 317** without CM. They change how the game plays and are out of date. Leave the pull requests of other games alone too.
-- **CM's server:** nothing gets installed there without CM's own yes for that version.
+- **CM's server:** only tested builds, with a backup first, while nobody is playing, and CM is told afterwards (CM's standing yes from December 25). Everything else there needs CM's own yes.
 - **What CM has asked for so far** is under "Still true from older updates" in `TASKS.md`. The looks: chunky, rounded, painted shapes like the trolls. In first person you see
   the character's own arms (`fpCutArm` and `fpPlaceArm`), never modelled ones.
 - **A hole that somebody could use against the server** is mended without saying here, in a pull request or in a changelog how it could be used. Say only what is mended.
