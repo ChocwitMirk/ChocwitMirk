@@ -27753,6 +27753,21 @@ function restLift(points, q, limbs = false, share = 1) {
 }
 /** turned over by `angle` towards `dir` (0: onto its face, a quarter of a circle: to its left) */
 const fallTurn = (dir, angle, out) => out.setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, -Math.sin(dir)), angle);
+/** M28: where the ring of a pet or a summon goes: around the feet. A troll stands at the front of its own middle and a dog is longer than wide, so a
+ *  ring around the middle lay behind the one and between the legs of the other. A worm's goes around its heap of earth, a flier's stays under it */
+function ringPlace(r) {
+  const small = Math.max(0.25, r.radius + 0.08), out = { x: 0, z: 0, radius: small };
+  if (!r.body || !r.root || r.dead || r.type?.float) return out;
+  if (r.type?.burrow) { out.radius = Math.max(small, r.radius * 2.7); return out; }
+  r.root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(r.root.matrixWorld).invert().multiply(r.body.matrixWorld), points = restPoints(r.body, restPick(r.body)).map((p) => p.applyMatrix4(toRoot));
+  const feet = points.filter((p) => p.y < Math.max(0.06, (r.height || 1) * 0.08)); if (feet.length < 4) return out;
+  const mid = (k) => { const v = feet.map((p) => p[k]).sort((a, b) => a - b), cut = Math.floor(v.length * 0.04); return (v[cut] + v[v.length - 1 - cut]) / 2; };
+  const most = small * 1.8, near = (v) => THREE.MathUtils.clamp(v, -small, small); out.x = near(mid('x')); out.z = near(mid('z'));
+  const far = feet.map((p) => Math.hypot(p.x - out.x, p.z - out.z)).sort((a, b) => a - b);
+  out.radius = THREE.MathUtils.clamp(far[Math.floor(far.length * 0.94)] + 0.06, small, most);
+  return out;
+}
 /** which way it falls and how far: near the way the blow pushed it, but not onto its head; an animal onto its side, its whole length on the ground */
 function fallPlan(r, points) {
   const d = r.rag?.dir || [0, r.rollDir || 1];
@@ -28122,9 +28137,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // ---- summons: a convinced creature or an animated skeleton fights for you, then goes
   makeFriend(r, secs, color = 0x6aff8a) {
     r.friend = true; r.friendUntil = this.clock + secs; r.aggro = false; r.pending = null; r.goal = null; r.atkT = 0.8;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.25, r.radius + 0.08), 0.025, 6, 28),
+    const at = ringPlace(r);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(at.radius, 0.025, 6, at.radius > 0.6 ? 44 : 28),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; ring.name = 'friendRing'; ring.userData.made = true;   // L71: its own, let go with it (_remove)
+    ring.rotation.x = Math.PI / 2; ring.position.set(at.x, 0.05, at.z); ring.name = 'friendRing'; ring.userData.made = true;   // L71: its own, let go with it (_remove)
     r.root.add(ring);
   }
   // a caught creature: healed, never leaves, a gold ring, follows you and never fights
@@ -28784,7 +28800,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
 }
 
-return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
+return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get ringPlace() { return ringPlace; }, get makeRat() { return makeRat; }, get patchCreatureMat() { return patchCreatureMat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
 })();
 
 // ===== app/ui/anims.js
@@ -60725,7 +60741,7 @@ var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlo
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
 ];
 var DECOR_DEFS = null;
-var DECOR_SPIDER_TILT = 1.1;
+var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
 function decorDefs() {
   if (DECOR_DEFS) return DECOR_DEFS;
   const st = () => hqState(), m = () => Math.min(kitno.s.m, kitno.missionCount), home = () => st().step >= 6;
@@ -60820,18 +60836,23 @@ function decorTrophyHead(holder, D, p) {
   const size = D.gold ? 0.8 : 0.55;
   const fit = (root, extra = 0) => {
     root.updateMatrixWorld(true);
-    const box = new THREE.Box3(); root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } } });
+    const box = new THREE.Box3(); root.traverseVisible((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } } });
     if (box.isEmpty()) return;
     const sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), s = size / Math.max(sz.x, sz.y, 0.01);
-    root.position.sub(c); root.position.z += sz.z / 2;
+    root.position.sub(c); root.position.z += sz.z * 0.42;   // a round back of a head goes a little into the wood (M28: it touched it at one point)
     const g = new THREE.Group(); g.scale.setScalar(s); g.position.z = 0.06 + extra; g.add(root); holder.add(g);
   };
-  if (T.proc === 'rat') {   // a whole rat, sat up on the plaque
-    try { const r = __M["app/view/creatures.js"].makeRat(); r.root.rotation.x = -0.5; fit(r.root, 0.02); } catch (_) { /* no rat */ }
+  if (T.proc === 'rat') {   // a whole rat, sat up on the plaque: its back end against the wood (M28: it hung in the air by the tip of its tail)
+    try { const r = __M["app/view/creatures.js"].makeRat(); r.parts.tail.removeFromParent(); r.root.rotation.x = -0.5; fit(r.root); } catch (e) { console.warn('rat trophy', e); }
     return;
   }
   __M["app/view/creature-models.js"].makeModelFromType(T).then((m) => {
+    for (const mat of m.mats) __M["app/view/creatures.js"].patchCreatureMat(mat, T.hue || 0, T.face || null, T);   // M28: in its own colors, as when it's alive (the poison spider was red)
     const root = m.root; root.updateMatrixWorld(true);
+    if (D.tilt) {   // M28: spiders: a whole one, clinging to the plaque with its face down. Its head alone came out as a brown strip
+      const a = m.actions.idle || m.actions.walk; if (a) { a.play(); m.mixer.update(0); }
+      const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); build.late(p, holder); return;
+    }
     const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
     let hb = bones.find((b) => /^head$/i.test(b.name)) || bones.find((b) => /head/i.test(b.name) && !/head/i.test((b.parent && b.parent.name) || ''));
     if (hb && /front|end/i.test(hb.name) && hb.parent && hb.parent.isBone) hb = hb.parent;
@@ -60840,7 +60861,7 @@ function decorTrophyHead(holder, D, p) {
       for (const b of bones) { const v = b.getWorldPosition(new THREE.Vector3()); if (Math.abs(v.x - cx) < w * 0.12 && v.y > best && b.children.some((c) => c.isBone)) { best = v.y; hb = b; } }
     }
     if (hb) { let top = hb; while (top.parent && top.parent.isBone) top = top.parent; if (top !== hb) { top.scale.multiplyScalar(1e-3); hb.scale.multiplyScalar(1e3); } }
-    if (D.tilt) { const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); } else fit(root);   // spiders: lift the face, the body into the wall
+    fit(root);
     build.late(p, holder);
   }).catch(() => { /* the model didn't load: the plaque stays bare */ });
 }
@@ -68408,21 +68429,22 @@ function makeThingLib(THREE, kit, shapes, henThing = null) {
   const eyes = (b, x, y, z, r, p, B) => both((s) => b.ball([s * x, y, z], r, p, [1, 1, 0.7], B ? 9 : 6));
 
   // the souls in the shards: what sits in it, in front of the shard, in a ring of its color
+  // M28: each in the colors its creature has now
   const soulOf = (id, c, fn) => { T['soul ' + id] = { pose: 'worn', shot: true, b: (b, B) => { hoop(b, [0, 0, -0.012], 0.066, 0.0058, gl(c), B); b.lathe([[0.064, -0.016], [0, -0.016]], gl(mix(c, 0x0a1420, 0.72)), { hard: true, s: B ? 28 : 14 }); fn(b, B); } }; };
   const ears = (b, x, y, r, p, q, B) => both((s) => { b.ball([s * x, y, -0.002], r, p, [1, 1, 0.45], B ? 12 : 7); b.ball([s * x, y, 0.005], r * 0.65, q, [1, 1, 0.4], B ? 10 : 6); });
   const snout = (b, B, p, k, e, nose) => { b.ball([0, -0.002, 0], 0.036, p, [1, 0.92, 0.85], B ? 16 : 9); b.ball([0, -0.014, 0.027], 0.02, k, [1, 0.8, 1.1], B ? 12 : 8); b.ball([0, -0.009, 0.048], 0.0068, nose, [1.2, 0.9, 0.8], 8); eyes(b, 0.0145, 0.009, 0.03, 0.0068, e, B); };
   const whisk = (b, B, p) => both((s) => { for (const y of [0.004, -0.006]) line3(b, [[s * 0.012, -0.014, 0.036], [s * 0.04, -0.013 + y, 0.034]], 0.0014, p, false); });
   for (const [id, c, p, k, e] of [[40120, 0xc8b8a0, 0x9a8a78, 0xc2b09c, BLACK], [40121, 0xe05a3a, 0x54443c, 0x7a6458, gl(0xff4a2a)]]) soulOf(id, c, (b, B) => { ears(b, 0.03, 0.03, 0.0195, wd(p), wd(0xe8a0a0), B); snout(b, B, wd(p), wd(k), e, wd(0xe88a90)); whisk(b, B, wd(0xe8e0d4)); flat(b, [[-0.005, 0], [0.005, 0], [0.004, -0.011], [-0.004, -0.011]], -0.0255, 0.043, 0.004, IVORY, 1, 0.001); });
-  soulOf(40122, 0xffd0e4, (b, B) => { const P = wd(0xf6f0ea); both((s) => { b.ball([s * 0.0145, 0.05, -0.002], 0.012, P, [0.9, 2.7, 0.6], B ? 12 : 7); b.ball([s * 0.0145, 0.05, 0.004], 0.0075, wd(0xf0a0b4), [0.9, 2.9, 0.5], B ? 10 : 6); b.ball([s * 0.011, -0.016, 0.029], 0.0115, P, [1, 0.85, 1], B ? 10 : 7); }); b.ball([0, -0.004, 0], 0.035, P, [1, 0.95, 0.9], B ? 16 : 9); eyes(b, 0.0165, 0.006, 0.0275, 0.0068, BLACK, B); b.ball([0, -0.008, 0.0395], 0.0058, wd(0xe87a94), [1.2, 0.8, 0.7], 8); b.box([0, -0.029, 0.031], [0.009, 0.011, 0.004], IVORY, 0.001); });
+  soulOf(40122, 0xffd0e4, (b, B) => { const P = wd(0x8a5236), M = wd(0xd9b48e); both((s) => { b.ball([s * 0.0145, 0.05, -0.002], 0.012, P, [0.9, 2.7, 0.6], B ? 12 : 7); b.ball([s * 0.0145, 0.05, 0.004], 0.0075, wd(0xf0a0b4), [0.9, 2.9, 0.5], B ? 10 : 6); b.ball([s * 0.011, -0.016, 0.029], 0.0115, M, [1, 0.85, 1], B ? 10 : 7); }); b.ball([0, -0.004, 0], 0.035, P, [1, 0.95, 0.9], B ? 16 : 9); eyes(b, 0.0165, 0.006, 0.0275, 0.0068, BLACK, B); b.ball([0, -0.008, 0.0395], 0.0058, wd(0xe87a94), [1.2, 0.8, 0.7], 8); b.box([0, -0.029, 0.031], [0.009, 0.011, 0.004], IVORY, 0.001); });
   soulOf(40123, 0xffb04a, (b, B) => { const P = wd(0xe8923a), D = wd(0xa85a1c); both((s) => { flat(b, [[s * 0.008, 0.02], [s * 0.034, 0.012], [s * 0.032, 0.052]], 0, 0, 0.014, P, 1, 0.003); flat(b, [[s * 0.0145, 0.021], [s * 0.03, 0.017], [s * 0.029, 0.041]], 0, 0.0075, 0.003, wd(0xf0b0a0), 1, 0.0005); b.ball([s * 0.009, -0.016, 0.03], 0.0125, wd(0xfff0dc), [1, 0.85, 0.9], B ? 10 : 7); b.ball([s * 0.0155, 0.007, 0.0275], 0.0085, gl(0x9ae84a), [1.1, 0.9, 0.7], B ? 10 : 7); b.ball([s * 0.0155, 0.007, 0.0332], 0.0042, BLACK, [0.5, 1.4, 0.5], 7); }); b.ball([0, -0.002, 0], 0.036, P, [1.05, 0.92, 0.85], B ? 16 : 9); b.ball([0, -0.0095, 0.0405], 0.005, wd(0xd86a78), [1.2, 0.8, 0.7], 7); for (const x of [-0.009, 0, 0.009]) blade2(b, x, 0.031, PI - x * 8, 0.018, 0.0032, D, 0.021, 0.006); whisk(b, B, wd(0xfff6e8)); });
-  soulOf(40124, 0xc88a4a, (b, B) => { const P = wd(0xb07a48), D = wd(0x5c3a22); snout(b, B, P, wd(0xf0dcc0), BLACK, BLACK); both((s) => b.ball([s * 0.036, 0.004, 0.006], 0.0145, D, [0.7, 1.8, 0.7], B ? 12 : 7)); b.ball([0.0145, 0.011, 0.024], 0.0125, D, [1, 1.1, 0.6], B ? 10 : 7); b.ball([0.0145, 0.009, 0.033], 0.0058, BLACK, [1, 1, 0.8], 7); b.ball([0.004, -0.032, 0.036], 0.0085, wd(0xe8607a), [0.9, 1.4, 0.45], B ? 10 : 7); });
+  soulOf(40124, 0xc88a4a, (b, B) => { const P = wd(0x8a4a26), D = wd(0x5a2c16); snout(b, B, P, wd(0xb87848), BLACK, BLACK); both((s) => { b.put(new THREE.Matrix4().makeRotationZ(s * -0.3).setPosition(s * 0.0235, 0.036, -0.002), () => { b.ball([0, 0, 0], 0.0135, P, [0.95, 2, 0.55], B ? 12 : 7); b.ball([0, -0.001, 0.005], 0.0085, D, [0.95, 2, 0.5], B ? 10 : 6); }); }); b.ball([0.004, -0.032, 0.036], 0.0085, wd(0xe8607a), [0.9, 1.4, 0.45], B ? 10 : 7); });
   const spiderish = (b, B, P, r, n, y0 = 0) => both((s) => { for (let i = 0; i < n; i++) { const a = 1.0 - i * (n > 3 ? 0.66 : 0.95); line3(b, [[s * 0.01, y0 + sin(a) * 0.008, 0.004], [s * 0.034 * (0.8 + cos(a) * 0.3), y0 + sin(a) * 0.03 + 0.006, 0.022], [s * 0.05 * (0.75 + cos(a) * 0.3), y0 + sin(a) * 0.05 - 0.004, 0.002]], r, P, B, { f: (t) => 1.15 - t * 0.6 }); } });
-  soulOf(40125, 0x7ad04a, (b, B) => { const P = gl(0x4aa038); spiderish(b, B, wd(0x2c4a22), 0.0036, 3); b.ball([0, -0.008, 0.008], 0.03, P, [0.9, 1.1, 0.6], B ? 16 : 9); b.ball([0, 0.026, 0.008], 0.0155, wd(0x2c4a22), [1.15, 0.8, 0.8], B ? 12 : 8); line3(b, [[0, 0.018, 0.021], [0, -0.01, 0.0275], [0, -0.038, 0.013]], 0.002, wd(0x2c4a22), B); eyes(b, 0.009, 0.03, 0.017, 0.0045, gl(0xffe04a), B); both((s) => { b.ball([s * 0.014, -0.004, 0.022], 0.005, gl(0xc8f07a), [1, 1, 0.5], 7); line3(b, [[s * 0.005, 0.034, 0.008], [s * 0.012, 0.048, 0.012], [s * 0.022, 0.052, 0.01]], 0.0018, wd(0x2c4a22), B); }); });
+  soulOf(40125, 0xc89a4a, (b, B) => { const P = wd(0x4a3018), S = wd(0xb48a4c); spiderish(b, B, wd(0x241610), 0.0036, 3); for (const [x, y, q] of [[0.017, -0.026, 0.006], [0.02, 0.006, 0.0055], [0.008, -0.014, 0.0045], [0.009, 0.01, 0.0045]]) both((s) => b.ball([s * x, y, 0.0255 - x * 0.35 - abs(y + 0.008) * 0.2], q, S, [1.2, 0.9, 0.5], 7)); b.ball([0, -0.008, 0.008], 0.03, P, [0.9, 1.1, 0.6], B ? 16 : 9); b.ball([0, 0.026, 0.008], 0.0155, wd(0x2c1c12), [1.15, 0.8, 0.8], B ? 12 : 8); line3(b, [[0, 0.018, 0.021], [0, -0.01, 0.0275], [0, -0.038, 0.013]], 0.002, wd(0x1c100a), B); eyes(b, 0.009, 0.03, 0.017, 0.0045, BLACK, B); both((s) => line3(b, [[s * 0.005, 0.034, 0.008], [s * 0.012, 0.048, 0.012], [s * 0.022, 0.052, 0.01]], 0.0018, wd(0x241610), B)); });
   soulOf(40126, 0xff9a3a, (b, B) => { const P = st(0xb85a24), D = st(0x7a3416); both((s) => { line3(b, [[s * 0.012, 0.004, 0.006], [s * 0.034, -0.002, 0.018], [s * 0.036, 0.018, 0.02]], 0.0058, P, B); b.ball([s * 0.036, 0.026, 0.02], 0.0125, P, [0.85, 1.1, 0.7], B ? 10 : 7); for (const q of [-1, 1]) fang(b, s * 0.036 + q * 0.0062, 0.028, -0.024, 0.0052, D, q * 0.35, B); for (const y of [-0.006, -0.018, -0.03]) line3(b, [[s * 0.01, y, 0.004], [s * 0.03, y - 0.004, 0.016], [s * 0.042, y - 0.014, 0.002]], 0.0031, D, B); }); b.ball([0, -0.012, 0.008], 0.0205, P, [0.95, 1.4, 0.6], B ? 14 : 8); b.rod([[0, -0.03, 0.012], [0, -0.034, 0.034], [0, -0.006, 0.052], [0, 0.02, 0.05]], 0.0082, P, { n: B ? 20 : 9, s: B ? 9 : 5, f: (t) => 1.1 - t * 0.35 }); b.ball([0, 0.022, 0.05], 0.009, D, [1, 1.1, 1], B ? 10 : 7); b.spike([0, 0.027, 0.05], [0, 1, 0.1], 0.0052, 0.018, BLACK, 6); eyes(b, 0.006, 0.012, 0.02, 0.0032, gl(0xffe04a), B); });
   soulOf(40127, 0xa88aff, (b, B) => { const P = wd(0x4a3c5c), W = wd(0x7a5a94); both((s) => { flat(b, [[s * 0.012, 0.014], [s * 0.03, 0.036], [s * 0.066, 0.026], [s * 0.061, 0], [s * 0.05, 0.004], [s * 0.044, -0.018], [s * 0.032, -0.008], [s * 0.016, -0.022]], 0, -0.001, 0.006, W, 1, 0.002); line3(b, [[s * 0.012, 0.012, 0.004], [s * 0.03, 0.035, 0.005], [s * 0.066, 0.026, 0.003]], 0.0032, P, B); flat(b, [[s * 0.004, 0.02], [s * 0.021, 0.012], [s * 0.02, 0.046]], 0, 0.004, 0.009, P, 1, 0.002); fang(b, s * 0.0055, -0.0115, 0.011, 0.003, IVORY, 0, B); }); b.ball([0, 0, 0.008], 0.0245, P, [1, 1.05, 0.9], B ? 14 : 8); eyes(b, 0.0095, 0.006, 0.0275, 0.0058, gl(0xffd23a), B); b.ball([0, -0.003, 0.0305], 0.0045, wd(0x8a5a6a), [1.2, 0.8, 0.7], 7); });
-  soulOf(40128, 0xffe08a, (b, B) => { const P = wd(0xfaf4e6), R = wd(0xe02c24); b.ball([0, -0.006, 0], 0.034, P, [0.95, 1.05, 0.85], B ? 16 : 9); for (const [x, y, r] of [[0, 0.036, 0.0115], [0, 0.041, 0.01], [0, 0.03, 0.01]]) b.ball([x + (y - 0.036) * 0.4, y, 0.012 - (y - 0.036) * 2.4], r, R, [0.55, 1.1, 1], B ? 10 : 7); eyes(b, 0.0155, 0.006, 0.0255, 0.0058, BLACK, B); b.at([0, -0.004, 0.024], [0, -0.12, 1], () => b.lathe([[0.0115, 0], [0.008, 0.012], [0, 0.026]], wd(0xf0a024), { hard: true, s: 8, sc: [1, 0.8, 1] })); both((s) => b.ball([s * 0.0045, -0.02, 0.031], 0.0068, R, [0.8, 1.5, 0.7], B ? 9 : 6)); });
-  soulOf(40129, 0x8ae05a, (b, B) => { const P = gl(0x4f9a34), n = 26; b.rod(Array.from({ length: n }, (_, i) => { const t = i / (n - 1), a = t * TAU * 1.9 - 0.4, r = 0.044 * (1 - t * 0.5); return [cos(a) * r, -0.03 + t * 0.026 + sin(a) * r * 0.3, sin(a) * -r * 0.5 + 0.012]; }).concat([[0.004, 0.012, 0.022], [0, 0.026, 0.026]]), 0.0105, P, { n: B ? 70 : 34, s: B ? 9 : 6, f: (t) => 0.35 + min(1, t * 4) * 0.7 }); b.ball([0, 0.032, 0.032], 0.0165, P, [1.05, 0.8, 1.25], B ? 14 : 8); eyes(b, 0.0105, 0.038, 0.042, 0.0045, gl(0xffe04a), B); line3(b, [[0, 0.026, 0.05], [0, 0.021, 0.062]], 0.002, wd(0xe0304a), false); both((s) => line3(b, [[0, 0.021, 0.062], [s * 0.005, 0.015, 0.068]], 0.0016, wd(0xe0304a), false)); });
-  soulOf(40130, 0xb4f02a, (b, B) => { const P = wd(0x3c5a26), G = gl(0x9ae82a); spiderish(b, B, P, 0.0042, 4, 0.002); b.ball([0, -0.017, 0.006], 0.0255, P, [0.95, 1.05, 0.8], B ? 16 : 9); b.ball([0, 0.014, 0.012], 0.0165, P, [1.05, 0.9, 0.9], B ? 12 : 8); for (const [x, y, r] of [[0, -0.012, 0.0062], [-0.01, -0.023, 0.0045], [0.01, -0.023, 0.0045], [0, -0.032, 0.004]]) b.ball([x, y, 0.0245 - abs(x) * 0.15], r, G, [1, 1, 0.5], 7); eyes(b, 0.0058, 0.02, 0.0245, 0.0042, G, B); eyes(b, 0.0118, 0.0145, 0.0215, 0.003, G, false); both((s) => fang(b, s * 0.0055, 0.006, 0.013, 0.0036, IVORY, 0, B)); });
+  soulOf(40128, 0xffe08a, (b, B) => { const P = wd(0xf0d9ac), R = wd(0xe02c24); b.ball([0, -0.006, 0], 0.034, P, [0.95, 1.05, 0.85], B ? 16 : 9); for (const [x, y, r] of [[0, 0.036, 0.0115], [0, 0.041, 0.01], [0, 0.03, 0.01]]) b.ball([x + (y - 0.036) * 0.4, y, 0.012 - (y - 0.036) * 2.4], r, R, [0.55, 1.1, 1], B ? 10 : 7); eyes(b, 0.0155, 0.006, 0.0255, 0.0058, BLACK, B); b.at([0, -0.004, 0.024], [0, -0.12, 1], () => b.lathe([[0.0115, 0], [0.008, 0.012], [0, 0.026]], wd(0xf0a024), { hard: true, s: 8, sc: [1, 0.8, 1] })); both((s) => b.ball([s * 0.0045, -0.02, 0.031], 0.0068, R, [0.8, 1.5, 0.7], B ? 9 : 6)); });
+  soulOf(40129, 0x8ae05a, (b, B) => { const P = wd(0x2f7a34), n = 26; b.rod(Array.from({ length: n }, (_, i) => { const t = i / (n - 1), a = t * TAU * 1.9 - 0.4, r = 0.044 * (1 - t * 0.5); return [cos(a) * r, -0.03 + t * 0.026 + sin(a) * r * 0.3, sin(a) * -r * 0.5 + 0.012]; }).concat([[0.004, 0.012, 0.022], [0, 0.026, 0.026]]), 0.0105, P, { n: B ? 70 : 34, s: B ? 9 : 6, f: (t) => 0.35 + min(1, t * 4) * 0.7 }); b.ball([0, 0.032, 0.032], 0.0165, P, [1.05, 0.8, 1.25], B ? 14 : 8); eyes(b, 0.0105, 0.038, 0.042, 0.0045, gl(0xffe04a), B); line3(b, [[0, 0.026, 0.05], [0, 0.021, 0.062]], 0.002, wd(0xe0304a), false); both((s) => line3(b, [[0, 0.021, 0.062], [s * 0.005, 0.015, 0.068]], 0.0016, wd(0xe0304a), false)); });
+  soulOf(40130, 0xb4f02a, (b, B) => { const P = wd(0x1f5a2a), G = gl(0x9ae82a); spiderish(b, B, wd(0x35b04c), 0.0042, 4, 0.002); b.ball([0, -0.017, 0.006], 0.0255, P, [0.95, 1.05, 0.8], B ? 16 : 9); b.ball([0, 0.014, 0.012], 0.0165, P, [1.05, 0.9, 0.9], B ? 12 : 8); for (const [x, y, r] of [[0, -0.012, 0.0062], [-0.01, -0.023, 0.0045], [0.01, -0.023, 0.0045], [0, -0.032, 0.004]]) b.ball([x, y, 0.0245 - abs(x) * 0.15], r, G, [1, 1, 0.5], 7); eyes(b, 0.0058, 0.02, 0.0245, 0.0042, G, B); eyes(b, 0.0118, 0.0145, 0.0215, 0.003, G, false); both((s) => fang(b, s * 0.0055, 0.006, 0.013, 0.0036, IVORY, 0, B)); });
   soulOf(40131, 0xffd42a, (b, B) => { const Y = wd(0xf6c21c); both((s) => { b.put(new THREE.Matrix4().makeRotationZ(s * -0.95).setPosition(s * 0.008, 0.01, -0.002), () => { b.ball([0, 0.03, 0], 0.0145, gl(0xd8f0ff), [0.9, 2, 0.16], B ? 12 : 7); }); b.put(new THREE.Matrix4().makeRotationZ(s * -1.75).setPosition(s * 0.008, 0.004, -0.002), () => b.ball([0, 0.024, 0], 0.011, gl(0xb8e0f8), [0.9, 2, 0.16], B ? 12 : 7)); line3(b, [[s * 0.004, 0.04, 0.012], [s * 0.01, 0.052, 0.018], [s * 0.019, 0.055, 0.018]], 0.0019, BLACK, B); }); b.ball([0, 0.012, 0.004], 0.0165, BLACK, [1, 0.95, 0.9], B ? 12 : 8); b.ball([0, 0.031, 0.01], 0.0145, Y, [1.15, 0.9, 0.9], B ? 12 : 8); eyes(b, 0.0095, 0.033, 0.018, 0.0062, BLACK, B); up(b, 0, -0.046, 0.004, () => [[0, 0.004, 0.006], [0.004, 0.0125, 0.012], [0.012, 0.017, 0.022], [0.022, 0.0185, 0.034], [0.034, 0.0155, 0.044]].forEach(([z0, r1, z1], i, L) => b.lathe([[i ? L[i - 1][1] : 0.001, z0], [r1, z1]], i % 2 ? Y : BLACK, { hard: true, s: B ? 14 : 8 }))); b.lathe([[0, 0], [0.0185, 0]], Y, { hard: true, s: 8, at: [0, -0.012, 0.003] }); b.spike([0, -0.044, 0.004], [0, -1, 0], 0.0028, 0.013, BLACK, 5); });
   soulOf(40140, 0xe8f6ff, (b, B) => { const P = gl(0xd6ecff); b.ball([0, 0.004, 0.004], 0.031, P, [1, 1.05, 0.7], B ? 16 : 9); for (const [x, l] of [[-0.02, 0.03], [0, 0.036], [0.02, 0.03]]) b.at([x, -0.008, 0.004], [x * 6, -1, 0], () => b.lathe([[0.0125, 0], [0.0115, l * 0.6], [0, l]], P, { hard: true, s: B ? 10 : 6 })); both((s) => b.ball([s * 0.023, 0.03, 0], 0.0125, P, [0.8, 1.35, 0.6], B ? 10 : 7)); eyes(b, 0.0115, 0.008, 0.0245, 0.0062, wd(0x24405c), B); b.ball([0, -0.0035, 0.0275], 0.0042, wd(0x24405c), [1.3, 0.8, 0.5], 7); hoop(b, [0, 0.056, 0.004], 0.017, 0.0028, gl(0xffe27a), B, [1, 0.35]); });
 
