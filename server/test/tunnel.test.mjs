@@ -105,7 +105,6 @@ test('a second window is told that somebody plays, and a lost line that the serv
   no = await (await second()).until('refuse');
   assert.deepEqual([no.code, no.playing], ['in_use', undefined]); assert.match(no.message, /^Anna's connection was cut a moment ago/);
   assert.equal(w.ctx.players.get(w.id), s, 'and Anna still stands there');
-  for (let i = 0; i < 200 && !s.character.data.inv.legends.none.homeQuest; i++) await new Promise((r) => setTimeout(r, 20));   // hq.mjs adds it once a second: not between the two looks
   // her line breaks: Ben reads that, and gets her back with everything
   // her empty quest record is added a moment after she comes in (src/hq.mjs)
   for (let i = 0; i < 300 && !s.character.data.inv.legends.none?.homeQuest; i++) await new Promise((r) => setTimeout(r, 20));
