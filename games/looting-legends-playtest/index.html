@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.495 — 12/24/2026</title>
+<title>Looting Legends Movement Lab — v0.7.496 — 12/24/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7244,7 +7244,12 @@ class Inventory {
     this.changed(); return '';
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
-  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : ' Drop something, or take it to your chest.'); }
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** F88 (Freddy): when gold coins take at least half the places, who helps with that. Bankers live in the towns, which you reach once you've sailed; '' otherwise */
+  coinHint() {
+    const n = this.L.bag.filter((id) => id === GOLD_COIN).length;
+    return n < 2 || n * 2 < this.L.bag.length || !this.data.leftTutorial ? '' : ` Gold coins fill ${n} of the ${this.bagSize()} places. A banker in a town changes 100 of them into 1 platinum coin, or keeps them for you.`;
+  }
   hasBless(i) { return (this.L.bless || []).includes(i); }
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
 
@@ -16690,6 +16695,7 @@ class Net {
         try { rp.look.set(rp.info.look || {}, v.model); } catch (e) { console.warn('net look', e); }
         try { rp.clothes.apply(rp.info.worn || {}, rp.info.wear !== false, true); } catch (e) { console.warn('net clothes', e); }
         try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, { ...rp.info.gear, ...rp.hands }, rp.fight); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
+        try { if (this.ctx.dressHead) this.ctx.dressHead(rp); } catch (e) { console.warn('net helmet', e); }   // F81: the helmet of the deep
         try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
@@ -17881,8 +17887,8 @@ class ServerNet extends Net {
     const P = this.party, list = Array.isArray(m.members) ? m.members : [];
     P.parties = list.length ? [{ id: 'server', leader: m.leader, ff: !!m.ff, members: list.map((q) => q.id), names: Object.fromEntries(list.map((q) => [q.id, String(q.name).slice(0, 24)])) }] : [];
     if (list.length) P.invited = null;
-    if (this.ctx.partyList) this.ctx.partyList(m.leader, list);   // L52: the list on the screen
-    const sig = JSON.stringify(P.parties) + list.map((q) => q.area);     // it also comes when someone's health or place changes
+    const why = this.ctx.partyList ? this.ctx.partyList(m.leader, list) : '';   // L52: the list on the screen
+    const sig = JSON.stringify(P.parties) + list.map((q) => q.area) + why;     // it also comes when someone's health or place changes
     if (sig !== this.partySig) { this.partySig = sig; P._changed(); }
   }
   _join(p) {
@@ -22274,7 +22280,8 @@ function headWeights(mesh) {
  * set(on) when the equipment changes; refresh() after anything else swaps the body's triangles (clothes, outfits).
  */
 class HeadGear {
-  constructor(hero) { this.hero = hero; this.on = false; this.helmet = null; this.bone = null; }
+  // shared: another player's character (F81), whose body and outfit share their shapes with everybody else dressed the same
+  constructor(hero, shared = false) { this.hero = hero; this.shared = shared; this.on = false; this.helmet = null; this.bone = null; }
   set(on) { this.on = !!on; this.refresh(); }
   _meshes() {
     const out = [];
@@ -22287,10 +22294,11 @@ class HeadGear {
     const meshes = this._meshes();
     // hide (or show again) the head's triangles on every skinned body / outfit mesh
     for (const m of meshes) {
-      const g = m.geometry, U = m.userData;
+      const U = m.userData; let g = m.geometry;
       if (!g.index) continue;
       if (this.on && m.visible) {
         if (g.index === U.helmIdx) continue;                  // already hidden
+        if (this.shared && U.helmGeo !== g) { const own = new THREE.BufferGeometry(); for (const k in g.attributes) own.setAttribute(k, g.attributes[k]); own.setIndex(g.index); own.morphAttributes = g.morphAttributes; own.boundingSphere = g.boundingSphere; m.geometry = U.helmGeo = g = own; }
         const w = U.headW || (U.headW = headWeights(m));
         if (!w) continue;
         const a = g.index.array, keep = [];
@@ -22304,7 +22312,7 @@ class HeadGear {
       }
     }
     // the helmet on the head bone, fitted to the head of the visible body
-    if (!this.on) { if (this.helmet) this.helmet.visible = false; return; }
+    if (!this.on) { this._show(false); return; }
     const body = meshes.find((m) => m.visible && (m.userData.headW || headWeights(m)));
     if (!body) return;
     const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
@@ -22319,7 +22327,13 @@ class HeadGear {
       this.helmet.matrixAutoUpdate = false;
       this.helmet.matrix.copy(this._fit(body, bi));
     }
-    this.helmet.visible = true;
+    this._show(true);
+  }
+  // F81: in first person what's on the head stays hidden (AnimController's hideHead): any change of gear there put the helmet in front of
+  // your eyes. It's remembered instead, for when you're back in third person
+  _show(v) {
+    const h = this.helmet; if (!h) return;
+    if (this.hero.headHidden) { h.visible = false; h.userData.fpWasVisible = v; } else h.visible = v;
   }
   // where the helmet goes, relative to the head bone: the head's size and middle in the body's bind pose
   _fit(body, bi) {
@@ -22403,6 +22417,17 @@ function seaward(world, x, z) {
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a); let h = 0; for (let d = 10; d <= 40; d += 10) h += world.terrainHeight(x + dx * d, z + dz * d); if (h < low) { low = h; best = [dx, dz]; } }
   return best;
 }
+/** F81: how far from the middle of a dive area you can dive. The reefs of Lootalulu and Kyra lie farther out than a hero can wade (29 and 37 m,
+ *  with 26 and 30 m to reach them), so nobody could dive there: then it reaches 8 m past the nearest shallow water. The server asks this too */
+function diveReach(world, m) {
+  const sea = world.waterLevel ?? 0;
+  if (!world.isDeepWater || !world.terrainHeight) return m.r;
+  for (let d = 0; d <= 60; d++) for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d;
+    if (world.terrainHeight(x, z) <= sea + 0.35 && !world.isDeepWater(x, z)) return Math.max(m.r, d > m.r - 4 ? d + 8 : 0);
+  }
+  return m.r;
+}
 function zoneSpot(world, key, m) {
   const A = { buoys: 7, ...m }; if (!A.out) A.out = seaward(world, A.x, A.z);
   {
@@ -22412,7 +22437,8 @@ function zoneSpot(world, key, m) {
       const a = base + (i / (A.buoys - 1) - 0.5) * 2.3;
       buoys.push([A.x + Math.sin(a) * A.r * 0.8, A.z + Math.cos(a) * A.r * 0.8]);
     }
-    return { area: key, x: A.x, z: A.z, r: A.r, zone: true, out: A.out, buoys };
+    const reach = diveReach(world, A);
+    return { area: key, x: A.x, z: A.z, r: reach, back: reach > A.r ? reach : 12, zone: true, out: A.out, buoys };
   }
 }
 function dockSpot(world, key) {
@@ -22471,7 +22497,7 @@ class Diving {
         const w = this.world, sea = w.waterLevel ?? 0;
         if (w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)) continue;   // v0.7.125 (owner): not from a cave under the sea
         if (p.y != null && p.y < sea - 2.5) continue;
-        if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -12) continue;    // not round the back of the island
+        if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -s.back) continue;    // not round the back of the island
         if (w.terrainHeight && w.terrainHeight(p.x, p.z) > sea + 0.35) continue;
         return s;
       }
@@ -22509,13 +22535,13 @@ class Diving {
   frame(scene, group, sky) {
     if (this.marks) for (const g of this.marks.children) g.position.y = g.userData.bob + Math.sin(performance.now() / 600 + g.position.x) * 0.05;
     if (this.key === 'underwater' && this.onUnderwater) this.onUnderwater(scene, group, sky);
-    if (this.key === 'underwater' && !this.trip && !this.wearing()) this.ascend('You took the helmet off: back up for air!');
+    if (this.key === 'underwater' && !this.trip && !this.wearing()) this.ascend('No air without the helmet: back up!');
     const t = this.trip;
     if (!t) { this.el.hidden = true; return false; }
     const k = Math.min(1, (performance.now() - t.start) / 1000 / t.dur);
     this.el.hidden = false;
     this.el.className = t.dir === 'up' ? 'up' : '';
-    const html = `<div class="helm">⛑️</div><h3>${t.dir === 'up' ? 'Ascending…' : 'Descending…'}</h3><div class="bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div>`
+    const html = `<div class="helm">🤿</div><h3>${t.dir === 'up' ? 'Ascending…' : 'Descending…'}</h3><div class="bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div>`
       + [0, 1, 2, 3, 4, 5].map((i) => `<i class="b" style="left:${12 + i * 15}%;animation-delay:${(i * 0.37).toFixed(2)}s"></i>`).join('');
     if (html !== t.html) { this.el.innerHTML = html; t.html = html; }
     if (k >= 1 && !t.done) {
@@ -22530,7 +22556,7 @@ class Diving {
   }
 }
 
-return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get Diving() { return Diving; } };
+return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get diveReach() { return diveReach; }, get spotsFor() { return spotsFor; }, get Diving() { return Diving; } };
 })();
 
 // ===== app/view/motes.js
@@ -23138,7 +23164,7 @@ return { get puppetOutfits() { return puppetOutfits; }, get setPuppetSource() { 
 __M["app/data/creature-types.js"] = (() => {
 // G20 (server plan): every creature kind's body data (size, radius, model file, how it moves: swims, flies, burrows ...), moved
 // unchanged out of app/view/creature-models.js so the dedicated server can read it with no 3D library. Plain data only.
-const LION_HUE = 0.35, SCORPION_HUE = 0.3;   // v0.7.293 (Tim): stand-in tints, picked from test pictures
+const SCORPION_HUE = 0.3;   // v0.7.293 (Tim): a stand-in tint, picked from test pictures
 const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', radius: 0.2, tint: 0x5c4a3c, scale: 1.12 },
@@ -23152,7 +23178,7 @@ const CREATURE_TYPES = {
   'Orc':           { file: 'orc', size: { h: 1.62 }, radius: 0.36, hitY: 0.6 },
   'Troll':         { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6 },
   // v0.7.273 (Freddy: "swamp trolls and frost trolls both look like trolls but swamps are swampy green and frost trolls are light blue / icy")
-  'Swamp Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x1f3312, 0x7a9a46] },
+  'Swamp Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x2f4a1a, 0x9abf58, 0.02, 0.25] },
   'Frost Troll':   { file: 'troll', size: { h: 1.95 }, radius: 0.42, hitY: 0.6, recolor: [0x4a80b0, 0xe8f6ff] },
   // the player's own character in the Monk and Necromancer outfits
   'Monk':          { puppet: 'monk', size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
@@ -23171,7 +23197,7 @@ const CREATURE_TYPES = {
   'Bonelord':      { file: 'bonelord', size: { h: 1.15 }, radius: 0.5, hitY: 0.55, float: 0.6, bleach: true, face: { eye: [0, 0.92, 0.4, 0.4, 0.3], mouth: [0, 0.38, 0.3, 0.36, 0.13], stalks: [[-0.88, 1.348, 0.452], [0.878, 1.338, 0.469], [-0.924, 0.411, -0.012], [0.948, 0.403, -0.003]], still: ['Bone_000', 'Bone_001', 'Bone_002', 'Bone_003'] } },
   // face (mesh units of the Glimmergloop file): eye [x, y, front z, half width, half height], mouth the same,
   // the four eyestalk eyeballs' centres, and the body bones that stay still while the stalks sway
-  'Beholder':      { file: 'bonelord', size: { h: 1.15 }, radius: 0.5, hitY: 0.55, float: 0.6, bleach: true, face: { eye: [0, 0.92, 0.4, 0.4, 0.3], mouth: [0, 0.38, 0.3, 0.36, 0.13], stalks: [[-0.88, 1.348, 0.452], [0.878, 1.338, 0.469], [-0.924, 0.411, -0.012], [0.948, 0.403, -0.003]], still: ['Bone_000', 'Bone_001', 'Bone_002', 'Bone_003'] } },          // the same eye under its other Tibia name
+  'Beholder':      { file: 'bonelord', size: { h: 1.15 }, radius: 0.5, hitY: 0.55, float: 0.6, bleach: true, hue: -1.2, face: { eye: [0, 0.92, 0.4, 0.4, 0.3], mouth: [0, 0.38, 0.3, 0.36, 0.13], stalks: [[-0.88, 1.348, 0.452], [0.878, 1.338, 0.469], [-0.924, 0.411, -0.012], [0.948, 0.403, -0.003]], still: ['Bone_000', 'Bone_001', 'Bone_002', 'Bone_003'] } },          // the same eye under its other Tibia name
   // v0.7.23: the owner's new animated deer (idle, walk, run), scaled to the player: antler tips about the player's height (1.75 m), head ~1.4 m
   'Deer':          { file: 'deer', size: { h: 2.3 }, radius: 0.47, hitY: 0.6, bleach: true, clips: { idle: 'deer_idle', walk: 'deer_walk', run: 'deer_run' } },
   'Horse':         { file: 'horse', size: { w: 2.3 }, radius: 0.55, hitY: 0.65, bleach: true },
@@ -23182,8 +23208,8 @@ const CREATURE_TYPES = {
   'Wolf':          { file: 'wolf_grey', size: { w: 1.95 }, radius: 0.45, hitY: 0.5, preyEater: true },
   // v0.7.273 (Freddy's Cyclops: walk, run and two ground stomps; idle, hit and roar borrowed from the troll, the same rig)
   'Cyclops':       { file: 'cyclops', size: { h: 3.5 }, radius: 0.75, hitY: 0.6, smasher: 2 },
-  'Frost Giant':   { file: 'troll', size: { h: 3.9 }, radius: 0.85, hitY: 0.6, tint: 0x9ec8ff, smasher: 3, placeholder: true },
-  'Zombie':        { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, tint: 0x9ab87a, placeholder: true },
+  'Frost Giant':   { file: 'troll', size: { h: 3.9 }, radius: 0.85, hitY: 0.6, recolor: [0x7fa9c8, 0xf4fbff, 0.02, 0.2], smasher: 3, placeholder: true },
+  'Zombie':        { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x39452a, 0x9aa878, 0.015, 0.22], placeholder: true },
   'Emberfang':     { file: 'emberfang', size: { h: 1.9 }, radius: 0.38, hitY: 0.6, igniter: true },
   'Chicken':       { proc: 'chicken', radius: 0.16, farm: true },
   'Turkey':        { proc: 'chicken', turkey: true, radius: 0.2, scale: 1.4 },   // Thanksgiving week (game/holidays.js): a chicken's HP and loot
@@ -23192,7 +23218,7 @@ const CREATURE_TYPES = {
   'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true },
   // v0.7.293 (Tim, L: "We need lions, hyenas, snakes and scorpians for the desert area"): STAND-IN models until real ones are made:
   // the lion is a bigger, golden hyaena; the scorpion is a small, dark red spider
-  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, hue: LION_HUE, bleach: true, preyEater: true, standIn: true },
+  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, recolor: [0xb07a34, 0xe8bc68, 0.02, 0.25], bleach: true, preyEater: true, standIn: true },
   'Scorpion':      { file: 'spider', size: { w: 0.95 }, radius: 0.32, hitY: 0.45, hue: SCORPION_HUE, walkSpeed: 0.8, standIn: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
   // v0.7.139 (owner, 12/07/2026: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be
@@ -23206,22 +23232,24 @@ const CREATURE_TYPES = {
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   // v0.7.295 (Tim): stand-ins for the Lootalulu ice island and jungle ruins until they have their own models: recoloured by
   // brightness (white fur; a black-brown ape on the troll's body)
-  'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, recolor: [0x9aa6ae, 0xf6f8fa], standIn: true,
+  'Polar Bear':    { file: 'bear', size: { w: 2.3 }, radius: 0.6, hitY: 0.55, preyEater: true, matte: true, recolor: [0xc6c4ba, 0xffffff, 0.005, 0.12], standIn: true,
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
   'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
   // v0.7.296 (Tim): stand-ins for the New Island until they have their own models: pirates on the people's body in the alt
   // ranger, ranger, alt knight and alt sorcerer clothes; a wyrm on the dragon (brown, no fire); scarabs on the spider (gold
   // and black); a mummy on the ghoul (bandage-pale)
-  'Pirate Marauder':  { puppet: 'evilranger_base', standIn: true, size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
-  'Pirate Cutthroat': { puppet: 'ranger_base', standIn: true, size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
-  'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
-  'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  // F89: hats, headscarves and beards (DRESS), a sabre or scimitar in the hand, and a cut with it instead of one of the two kicks. The kick
+  // (attack2) still comes as often as before and staggers as before
+  'Pirate Marauder':  { puppet: 'evilranger_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'scarf', [0, 0, 0], [0, 0, 0], 0xb3261e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], '']], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  'Pirate Cutthroat': { puppet: 'ranger_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'scarf', [0, 0, 0], [0, 0, 0], 0x24505a], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x2a1c12]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
   'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x16120a, 0xc9a640], walkSpeed: 0.7, standIn: true },
   'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x0e0b06, 0xe6c35a], walkSpeed: 0.7, standIn: true },
-  'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x5e4f36, 0xeee3c8], standIn: true },
-  'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x140f0b, 0x5a4434], standIn: true },
+  'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
+  'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
@@ -23230,9 +23258,9 @@ const CREATURE_TYPES = {
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
   'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x0a2416, 0x6fae6a], standIn: true },
-  'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x040208, 0x3c2a58], standIn: true },
+  'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x2c2148, 0x9a80c8, 0.015, 0.25], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
-  'Nomad':         { puppet: 'evildruid_base', standIn: true, size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  'Nomad':         { puppet: 'evildruid_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'scimitar']], gearScale: 1, dress: [['spine.005', 'desertScarf', [0, 0, 0], [0, 0, 0], 0xd9c49a]], size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   // v0.7.344 (CM: "maybe even a sheep or more rare black sheep mount"): STAND-IN sheep of simple shapes until real sheep art
   'Sheep':         { proc: 'sheep', radius: 0.42, standIn: true },
   'Black Sheep':   { proc: 'sheep', look: 'black', radius: 0.42, standIn: true },
@@ -23258,15 +23286,15 @@ const CREATURE_TYPES = {
   // their own skeletons (tools\\quara\\retarget.py); the pincher (a crab) has made-up clips (procanim.py); the predator and
   // the hydromancer are on the hero's rig (heroClips). Scouts: the same models, a little smaller.
   'Quara Constrictor': { file: 'quara_constrictor', size: { h: 1.8 }, radius: 0.45, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Constrictor Scout': { file: 'quara_constrictor', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Constrictor Scout': { file: 'quara_constrictor', size: { h: 1.6 }, radius: 0.42, hue: 2.6, hitY: 0.6, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Mantassin': { file: 'quara_mantassin', size: { h: 1.55 }, radius: 0.55, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Mantassin Scout': { file: 'quara_mantassin', size: { h: 1.35 }, radius: 0.5, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Mantassin Scout': { file: 'quara_mantassin', size: { h: 1.35 }, radius: 0.5, hue: 2.2, hitY: 0.55, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', attack2: 'attack2', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Pincher': { file: 'quara_pincher', size: { h: 1.5 }, radius: 0.9, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
-  'Quara Pincher Scout': { file: 'quara_pincher', size: { h: 1.3 }, radius: 0.8, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
+  'Quara Pincher Scout': { file: 'quara_pincher', size: { h: 1.3 }, radius: 0.8, hue: 3, hitY: 0.5, clips: { idle: 'idle', walk: 'walk', run: 'run', attack: 'attack', die: 'die', hit: 'hit', flyup: 'flyup' } },
   'Quara Predator': { file: 'quara_predator', size: { h: 2.1 }, radius: 0.45, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack', attack2: 'Charged Slash' } },
-  'Quara Predator Scout': { file: 'quara_predator', size: { h: 1.9 }, radius: 0.42, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack' } },
+  'Quara Predator Scout': { file: 'quara_predator', size: { h: 1.9 }, radius: 0.42, hue: -0.9, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Double Combo Attack' } },
   'Quara Hydromancer': { file: 'quara_hydromancer', size: { h: 1.9 }, radius: 0.42, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast' } },
-  'Quara Hydromancer Scout': { file: 'quara_hydromancer', size: { h: 1.75 }, radius: 0.4, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast_2' } },
+  'Quara Hydromancer Scout': { file: 'quara_hydromancer', size: { h: 1.75 }, radius: 0.4, hue: -1.6, hitY: 0.6, clips: { walk: 'Walking', run: 'Running' }, heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back', attack: 'Thrust Slash', cast: 'mage_soell_cast_2' } },
   'Dwarf':         { file: 'dwarf', size: { h: 1.25 }, radius: 0.33, hitY: 0.55, clips: { walk: 'Walking', run: 'Running', roar: 'Alert' },
                      heroClips: { idle: 'Combat_Stance', attack: 'Right Hand Sword Slash', attack2: 'Heavy Hammer Swing', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back' }, gear: [['main_hand', 'axe']] },
   'Dwarf Soldier': { file: 'dwarf_soilder', size: { h: 1.3 }, radius: 0.35, hitY: 0.55, clips: { walk: 'Walking', run: 'Running', cast: 'Rifle_Aim_Turn_Right', roar: 'Alert' },
@@ -23294,7 +23322,178 @@ const CREATURE_TYPES = {
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
 
-return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
+return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get SCORPION_HUE() { return SCORPION_HUE; } };
+})();
+
+// ===== app/view/creature-moves.js
+__M["app/view/creature-moves.js"] = (() => {
+// F86 (CM picked it from server/handoff/F78.md): strikes and walks for creatures whose model has none. Looks only: a creature bites
+// when it always did (r.bite, set by app/sim/creature-ai.js or the server) and the blow lands 0.15 s later, so every strike here is at
+// its furthest at HIT and takes its time afterwards.
+// Angles are degrees about the model's own axes, from the pose it was made in: x tips what stands up forward (and swings what hangs down
+// back), y turns it to its left, z leans it to its right. A bone's turn carries everything that hangs on it.
+const HIT = 0.16;
+// two models have no bones: these are laid in when the model loads. [name, parent, from, to, how thick the body is there], in the file's units
+const RIGS = {
+  stalker: [
+    ['pelvis', null, [-0.14, 0.12, -0.38], [-0.14, 0.42, -0.42], 1.3], ['spine', 'pelvis', [-0.14, 0.42, -0.42], [-0.04, 0.7, -0.15], 1.6], ['chest', 'spine', [-0.04, 0.7, -0.15], [0.01, 0.76, 0.16], 1.6],
+    ['neck', 'chest', [0.01, 0.76, 0.16], [0.03, 0.82, 0.32], 1], ['head', 'neck', [0.03, 0.82, 0.32], [0.03, 0.72, 0.54], 1.1],
+    ['armR', 'chest', [-0.3, 0.68, 0.04], [-0.52, 0.23, 0.0], 0.8], ['foreR', 'armR', [-0.52, 0.23, 0.0], [-0.34, -0.26, 0.42], 0.7], ['handR', 'foreR', [-0.34, -0.26, 0.42], [-0.22, -0.7, 0.6], 0.9],
+    ['armL', 'chest', [0.28, 0.68, 0.06], [0.35, 0.2, 0.02], 0.8], ['foreL', 'armL', [0.35, 0.2, 0.02], [0.4, -0.3, 0.44], 0.7], ['handL', 'foreL', [0.4, -0.3, 0.44], [0.47, -0.76, 0.6], 0.9],
+    ['legR', 'pelvis', [-0.28, 0.1, -0.36], [-0.37, -0.2, -0.06], 0.9], ['shinR', 'legR', [-0.37, -0.2, -0.06], [-0.5, -0.7, -0.55], 0.8], ['footR', 'shinR', [-0.5, -0.7, -0.55], [-0.5, -0.92, -0.25], 0.8],
+    ['legL', 'pelvis', [0.0, 0.1, -0.34], [0.2, -0.2, -0.08], 0.9], ['shinL', 'legL', [0.2, -0.2, -0.08], [0.13, -0.7, -0.62], 0.8], ['footL', 'shinL', [0.13, -0.7, -0.62], [0.27, -0.92, -0.38], 0.8]],
+  hyena: [
+    ['pelvis', null, [0, 0.1, -0.5], [0, 0.08, -0.85], 1.6], ['chest', 'pelvis', [0, 0.14, -0.3], [0, 0.22, 0.12], 1.7], ['neck', 'chest', [0, 0.28, 0.24], [0, 0.45, 0.5], 1.5], ['head', 'neck', [0, 0.5, 0.56], [0, 0.38, 0.9], 1.5],
+    ...[['L', 1], ['R', -1]].flatMap(([s, k]) => [
+      ['fore' + s, 'chest', [0.13 * k, 0.0, 0.16], [0.13 * k, -0.3, 0.12], 0.9], ['wrist' + s, 'fore' + s, [0.13 * k, -0.3, 0.12], [0.13 * k, -0.62, 0.15], 0.6], ['paw' + s, 'wrist' + s, [0.13 * k, -0.62, 0.15], [0.13 * k, -0.7, 0.28], 0.6],
+      ['hind' + s, 'pelvis', [0.13 * k, 0.0, -0.72], [0.13 * k, -0.2, -0.7], 1], ['hock' + s, 'hind' + s, [0.13 * k, -0.2, -0.7], [0.13 * k, -0.44, -0.86], 0.7], ['foot' + s, 'hock' + s, [0.13 * k, -0.44, -0.86], [0.13 * k, -0.7, -0.76], 0.6]])],
+};
+/** gives the model the bones of RIGS and ties every point to the ones it lies nearest */
+function addBones(scene, file) {
+  const R = RIGS[file]; let mesh = null; scene.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+  if (!R || !mesh || mesh.isSkinnedMesh) return;
+  const G = mesh.geometry, P = G.attributes.position, n = P.count, idx = new Uint16Array(n * 4), wgt = new Float32Array(n * 4), bones = [], by = {};
+  for (const [name, par, a] of R) {
+    const b = new THREE.Bone(), p = par && R.find((q) => q[0] === par)[2]; b.name = name;
+    b.position.set(a[0] - (p ? p[0] : 0), a[1] - (p ? p[1] : 0), a[2] - (p ? p[2] : 0)); by[name] = b; bones.push(b); if (par) by[par].add(b);
+  }
+  const near = R.map(() => 0);
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    R.forEach(([, , a, c, thick], k) => {
+      const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)));
+      near[k] = Math.pow((Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y, a[2] + dz * t - z) + 0.012) / thick, -6);
+    });
+    const top = near.map((w, k) => k).sort((p, q) => near[q] - near[p]).slice(0, 4), sum = top.reduce((s, k) => s + near[k], 0);
+    top.forEach((k, j) => { idx[i * 4 + j] = k; wgt[i * 4 + j] = near[k] / sum; });
+  }
+  G.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
+  const S = new THREE.SkinnedMesh(G, mesh.material); S.name = mesh.name; S.position.copy(mesh.position); S.quaternion.copy(mesh.quaternion); S.scale.copy(mesh.scale);
+  S.castShadow = mesh.castShadow; S.receiveShadow = mesh.receiveShadow; S.frustumCulled = false;
+  const up = mesh.parent; up.remove(mesh); up.add(S); S.add(bones[0]); scene.updateMatrixWorld(true); S.bind(new THREE.Skeleton(bones));
+}
+const swap = (p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [/L$/.test(k) ? k.slice(0, -1) + 'R' : /R$/.test(k) ? k.slice(0, -1) + 'L' : k, Array.isArray(v) ? [v[0], -v[1], -v[2]] : v]));
+const mirror = (S) => ({ ...S, keys: S.keys.map(([t, p]) => [t, swap(p)]) });
+const { sin, cos, abs, max, min, PI } = Math;
+/** two legs: hip, knee and heel of each, arms against the legs. q: where in the step it is, w: 0 standing to 1 */
+const biped = (A, knee) => (q, w) => {
+  const o = { up: 0 };
+  for (const [s, ph] of [['L', 0], ['R', PI]]) {
+    const a = sin(q + ph), lift = max(0, cos(q + ph));          // forward and lifted while it swings
+    o['hip' + s] = [-A * a * w - knee * 0.55 * lift * w, 0, 0]; o['knee' + s] = [knee * lift * w, 0, 0]; o['heel' + s] = [(A * a - knee * 0.45 * lift) * w, 0, 0];
+    o['arm' + s] = [A * 0.75 * a * w, 0, 0]; o['elbow' + s] = [-10 * max(0, -a) * w, 0, 0];
+  }
+  o.hips = [0, 7 * sin(q) * w, 2.5 * cos(q) * w]; o.chest = [3 * w, -10 * sin(q) * w, -2.5 * cos(q) * w]; o.up = -0.018 * (1 - cos(2 * q)) * w;
+  return o;
+};
+/** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high */
+const MOVES = {
+  demon: {
+    bones: { hips: 'Bone_001', belly: 'Bone_005', chest: 'Bone_004', neck: 'Bone_022', head: 'Bone_021', jaw: 'Bone_038', tail: 'Bone_009', tail2: 'Bone_008', tail3: 'Bone_007',
+      collarR: 'Bone_027', armR: 'Bone_026', elbowR: 'Bone_025', handR: 'Bone_024', collarL: 'Bone_032', armL: 'Bone_031', elbowL: 'Bone_030', handL: 'Bone_029',
+      hipR: 'Bone_019', kneeR: 'Bone_018', heelR: 'Bone_017', toeR: 'Bone_016', hipL: 'Bone_014', kneeL: 'Bone_013', heelL: 'Bone_012', toeL: 'Bone_011' },
+    pace: 0.95, walk: biped(24, 34),
+    still: (t) => ({ chest: [1.5 * sin(t * 1.6), 0, 0], head: [-1.5 * sin(t * 1.6), 5 * sin(t * 0.5), 0], armL: [0, 0, 1.5 * sin(t * 1.6)], armR: [0, 0, -1.5 * sin(t * 1.6)], tail: [0, 8 * sin(t * 0.9), 0], tail2: [0, 10 * sin(t * 0.9 - 0.8), 0] }),
+    strikes: (() => {
+      const rake = { dur: 0.85, keys: [
+        [0.09, { belly: [-6, -14, 0], chest: [-8, -22, 0], head: [4, 20, 0], armR: [-95, 0, -45], elbowR: [-45, 0, 0], handR: [-20, 0, 0], armL: [15, 0, 10], fwd: -0.03 }],
+        [HIT, { belly: [6, 14, 0], chest: [8, 26, 0], head: [-10, -20, 0], jaw: [16, 0, 0], armR: [-72, 38, 0], elbowR: [-12, 0, 0], handR: [10, 0, 0], armL: [28, 0, 18], hipL: [-20, 0, 0], kneeL: [14, 0, 0], fwd: 0.14 }],
+        [0.3, { belly: [8, 20, 0], chest: [10, 32, 0], head: [-14, -24, 0], jaw: [18, 0, 0], armR: [-38, 52, 0], elbowR: [-8, 0, 0], handR: [14, 0, 0], armL: [30, 0, 20], hipL: [-20, 0, 0], kneeL: [14, 0, 0], fwd: 0.13 }],
+        [0.85, {}]] };
+      const slam = { dur: 0.95, keys: [
+        [0.09, { belly: [-10, 0, 0], chest: [-14, 0, 0], head: [-8, 0, 0], jaw: [12, 0, 0], armR: [-140, 0, -14], armL: [-140, 0, 14], elbowR: [-40, 0, 0], elbowL: [-40, 0, 0], up: 0.03 }],
+        [HIT, { belly: [10, 0, 0], chest: [13, 0, 0], head: [-24, 0, 0], jaw: [20, 0, 0], armR: [-62, 12, 0], armL: [-62, -12, 0], elbowR: [-10, 0, 0], elbowL: [-10, 0, 0], fwd: 0.1, up: -0.01 }],
+        [0.36, { belly: [13, 0, 0], chest: [16, 0, 0], head: [-28, 0, 0], jaw: [16, 0, 0], armR: [-50, 14, 0], armL: [-50, -14, 0], elbowR: [-8, 0, 0], elbowL: [-8, 0, 0], fwd: 0.1, up: -0.01 }],
+        [0.95, {}]] };
+      return [rake, mirror(rake), slam];
+    })(),
+  },
+  spider: {
+    bones: { hips: 'Hips', chest: 'chest', head: 'head', tail: 'tailstart', hindL: 'backleg0', hindR: 'R_backleg0', legL: 'frontleg0', legR: 'R_frontleg0', footL: 'frontleg1', footR: 'R_frontleg1' },
+    strikes: [{ dur: 0.6, keys: [
+      [0.08, { chest: [-26, 0, 0], head: [-18, 0, 0], legL: [-42, 0, 8], legR: [-42, 0, -8], footL: [-24, 0, 0], footR: [-24, 0, 0], tail: [-14, 0, 0], up: 0.015, fwd: -0.05 }],
+      [HIT, { chest: [14, 0, 0], head: [34, 0, 0], legL: [-12, -14, 0], legR: [-12, 14, 0], footL: [10, 0, 0], footR: [10, 0, 0], tail: [-24, 0, 0], up: 0.0, fwd: 0.22 }],
+      [0.26, { chest: [10, 0, 0], head: [26, 0, 0], legL: [-8, -10, 0], legR: [-8, 10, 0], footL: [8, 0, 0], footR: [8, 0, 0], tail: [-20, 0, 0], fwd: 0.18 }],
+      [0.6, {}]] }],
+  },
+  stalker: {
+    bones: { hips: 'pelvis', belly: 'spine', chest: 'chest', neck: 'neck', head: 'head', armL: 'armL', elbowL: 'foreL', handL: 'handL', armR: 'armR', elbowR: 'foreR', handR: 'handR',
+      hipL: 'legL', kneeL: 'shinL', heelL: 'footL', hipR: 'legR', kneeR: 'shinR', heelR: 'footR' },
+    pace: 0.85, walk: biped(24, 26),
+    still: (t) => ({ chest: [1.5 * sin(t * 1.4), 0, 0], head: [2 * sin(t * 1.4 + 1), 7 * sin(t * 0.6), 4 * sin(t * 0.37)], elbowL: [2.5 * sin(t * 1.1), 0, 0], elbowR: [2.5 * sin(t * 1.1 + 2), 0, 0] }),
+    strikes: (() => {
+      const claw = { dur: 0.6, keys: [
+        [0.08, { belly: [-8, -10, 0], chest: [-10, -18, 0], head: [6, 18, 0], armR: [-60, 0, -40], elbowR: [-50, 0, 0], handR: [-25, 0, 0], armL: [14, 0, 0] }],
+        [HIT, { belly: [6, 8, 0], chest: [4, 24, 0], head: [-16, -20, 0], armR: [-68, 30, 0], elbowR: [4, 0, 0], handR: [6, 0, 0], armL: [30, 0, 10], fwd: 0.12 }],
+        [0.27, { belly: [9, 12, 0], chest: [6, 32, 0], head: [-18, -26, 0], armR: [-30, 46, 0], elbowR: [0, 0, 0], handR: [14, 0, 0], armL: [32, 0, 12], fwd: 0.1 }],
+        [0.6, {}]] };
+      return [claw, mirror(claw)];
+    })(),
+  },
+  hyena: {
+    bones: { hips: 'pelvis', chest: 'chest', neck: 'neck', head: 'head', foreL: 'foreL', wristL: 'wristL', pawL: 'pawL', hindL: 'hindL', hockL: 'hockL', footL: 'footL', foreR: 'foreR', wristR: 'wristR', pawR: 'pawR', hindR: 'hindR', hockR: 'hockR', footR: 'footR' },
+    pace: 1.05,
+    walk(q, w) {                         // a trot: the legs across from each other step together
+      const o = {}, A = 27;
+      for (const [s, ph] of [['L', 0], ['R', PI]]) {
+        const f = sin(q + ph), fl = max(0, cos(q + ph)), h = -f, hl = max(0, -cos(q + ph));
+        o['fore' + s] = [-A * f * w, 0, 0]; o['wrist' + s] = [44 * fl * w, 0, 0]; o['paw' + s] = [(A * f - 20 * fl) * w, 0, 0];
+        o['hind' + s] = [(-A * h - 12 * hl) * w, 0, 0]; o['hock' + s] = [34 * hl * w, 0, 0]; o['foot' + s] = [(A * h * 0.7 - 24 * hl) * w, 0, 0];
+      }
+      o.neck = [3 * cos(2 * q) * w, 0, 0]; o.head = [-3 * cos(2 * q) * w, 0, 0]; o.chest = [0, 3 * sin(q) * w, 0]; o.up = 0.012 * cos(2 * q) * w;
+      return o;
+    },
+    still(t) { const g = max(0, sin(t * 0.7)) > 0.6 ? (sin(t * 0.7) - 0.6) / 0.4 : 0; return { neck: [34 * g, 10 * sin(t * 0.45) * (1 - g), 0], head: [22 * g + 2 * sin(t * 2.2), 8 * sin(t * 0.45) * (1 - g), 0] }; },
+    strikes: (() => {
+      const bite = { dur: 0.55, keys: [
+        [0.08, { chest: [-6, 0, 0], neck: [-22, 8, 0], head: [-14, 6, 0], foreL: [14, 0, 0], foreR: [14, 0, 0], hindL: [14, 0, 0], hindR: [14, 0, 0], up: -0.05, fwd: -0.06 }],
+        [HIT, { chest: [-6, 0, 0], neck: [6, -4, 0], head: [2, -6, 16], foreL: [-34, 0, 0], foreR: [-26, 0, 0], wristL: [14, 0, 0], wristR: [10, 0, 0], hindL: [24, 0, 0], hindR: [24, 0, 0], up: 0.05, fwd: 0.2 }],
+        [0.24, { neck: [12, 12, 0], head: [2, 16, -20], foreL: [-10, 0, 0], foreR: [-8, 0, 0], hindL: [8, 0, 0], hindR: [8, 0, 0], fwd: 0.17 }],
+        [0.32, { neck: [10, -12, 0], head: [2, -16, 18], fwd: 0.12 }],
+        [0.55, {}]] };
+      return [bite, mirror(bite)];
+    })(),
+  },
+};
+const D2R = PI / 180, _e = new THREE.Euler(), _t = new THREE.Quaternion(), _m = new THREE.Matrix4(), ease = (u) => u * u * (3 - 2 * u);
+/** the pose of a strike at t seconds, added to `out` */
+function poseAt(S, t, out) {
+  let a = [0, {}], b = S.keys[S.keys.length - 1];
+  for (const k of S.keys) { if (k[0] >= t) { b = k; break; } a = k; }
+  const u = b[0] > a[0] ? ease(max(0, min(1, (t - a[0]) / (b[0] - a[0])))) : 1;
+  for (const [p, k] of [[a[1], 1 - u], [b[1], u]]) for (const n in p) mix(out, n, p[n], k);
+}
+function mix(out, n, v, k) { if (Array.isArray(v)) { const o = out[n] || (out[n] = [0, 0, 0]); for (let i = 0; i < 3; i++) o[i] += v[i] * k; } else out[n] = (out[n] || 0) + v * k; }
+/** the creature's bones by the short names of MOVES, each with how its parent lay when the model was made; null: this model needs no help */
+function bonesOf(r) {
+  if (r.mv !== undefined) return r.mv;
+  const M = r.type && MOVES[r.type.file]; if (!M || !r.body) return (r.mv = null);
+  let sk = null; r.body.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return (r.mv = null);
+  const L = sk.skeleton.bones, turn = (b) => { const i = L.indexOf(b), q = new THREE.Quaternion(); if (i >= 0) { _m.copy(sk.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), q, new THREE.Vector3()); } return q; };
+  const B = {}; for (const k in M.bones) { const b = L.find((o) => o.name === M.bones[k]); if (b) { const p = turn(b.parent); B[k] = { b, p, pi: p.clone().invert(), was: b.quaternion.clone() }; } }
+  return (r.mv = { M, B, t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
+}
+/** before the clips move: the bones as they left them, so a turn is never added twice */
+function letGo(r) { const V = bonesOf(r); if (V) for (const k in V.B) V.B[k].b.quaternion.copy(V.B[k].was); return V; }
+/** after the clips: steps, breath and strike on top. Returns { up, fwd } in body heights */
+function pose(r, dt) {
+  const V = r.mv, M = V.M, out = {};
+  if (r.bite > V.last + 0.3) { V.t = 0; V.S = M.strikes[V.n++ % M.strikes.length]; }
+  V.last = r.bite || 0; V.t += dt;
+  if (M.walk) {
+    const want = min(1, (r.speed || 0) / (0.6 * (r.height || 1))); V.w += (want - V.w) * min(1, dt * 8);
+    V.q = (V.q + dt * (r.speed || 0) / (M.pace * (r.height || 1)) * PI * 2) % (PI * 2);
+    if (V.w > 0.01) { const p = M.walk(V.q, V.w); for (const n in p) mix(out, n, p[n], 1); }
+    const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
+  }
+  if (V.t < V.S.dur) poseAt(V.S, V.t, out);
+  for (const k in V.B) {
+    const J = V.B[k], a = out[k]; J.was.copy(J.b.quaternion); if (!a) continue;
+    _t.setFromEuler(_e.set(a[0] * D2R, a[1] * D2R, a[2] * D2R, 'YXZ')); J.b.quaternion.premultiply(_t.premultiply(J.pi).multiply(J.p));
+  }
+  return out;
+}
+return { get HIT() { return HIT; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -23311,10 +23510,95 @@ const { loadPuppet, heroClips, heroRoot, puppetOutfits } = __M["app/view/puppet.
 // size: the model is scaled so this measurement matches, in metres
 //   { h }  standing height   { w } widest span across x/z (legs for spiders)
 // radius: body radius for reach and hits. hitY: where blows land, as a share of height.
-const { LION_HUE, SCORPION_HUE } = __M["app/data/creature-types.js"];   // G20
+const { SCORPION_HUE } = __M["app/data/creature-types.js"];   // G20
 // v0.7.314 (Tim: Minotaur Guard, Archer and Mage): pieces for creature types' "dress" (creature-models.js), in the minotaur's file
 // units (it stands 1.86 tall in its file). tuft: a crest of red hair from brow to nape; pauldron: a blue steel shoulder plate with
 // a gold rim and a second lame below; quiver: a leather quiver of crossbow bolts with dark bands and a strap
+// F89: what the pirates and Nomads wear on their heads, and the Mummy's loose ends. Placed in the character's own rest pose, whose head is
+// an egg round HEAD_AT (metres). a: round the head, 0 in front, to its left; t: down from the crown, 0 to PI.
+const HEAD_AT = [0, 1.337, 0], HEAD_R = [0.344, 0.3635, 0.323];
+function headwear(msh) {
+  const { sin, cos, abs, max, min, PI } = Math, clamp = (v) => max(0, min(1, v)), smooth = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
+  const cloth = {}, paint = (c, rough = 0.92, metal = 0) => cloth[c + '/' + metal] || (cloth[c + '/' + metal] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, side: THREE.DoubleSide, vertexColors: true }));
+  const made = {}, once = (key, fn) => made[key] || (made[key] = fn());          // every pirate shares the same shapes
+  // the head isn't quite an egg: it is fuller at the temples and the cheeks
+  const full = (t) => 1 + 0.06 * Math.exp(-(((t - 1) / 0.5) ** 2)) + 0.07 * Math.exp(-(((t - 2.1) / 0.35) ** 2));
+  const on = (a, t, q = 1) => { const k = q * full(t); return [HEAD_AT[0] + HEAD_R[0] * k * sin(t) * sin(a), HEAD_AT[1] + HEAD_R[1] * k * cos(t), HEAD_AT[2] + HEAD_R[2] * k * sin(t) * cos(a)]; };
+  /** a sheet: at(u, v) gives [x, y, z, shade], both 0 to 1 */
+  const sheet = (nu, nv, at) => {
+    const P = [], C = [], I = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = at(i / nu, j / nv), s = p[3] ?? 1; P.push(p[0], p[1], p[2]); C.push(s, s, s); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i; I.push(k, k + nu + 1, k + 1, k + 1, k + nu + 1, k + nu + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  };
+  const tube = (n, r, at, closed) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: n }, (_, i) => new THREE.Vector3(...at(i / (closed ? n : n - 1)))), closed), n * 2, r, 7, closed); return white(g); };
+  const white = (g) => { const n = g.attributes.position.count; g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); return g; };
+  const add = (g, geo, m, ...at) => { const o = msh(g, geo, m, ...at); o.userData.shared = true; return o; };
+  // a flat end of cloth that hangs from p: d which way it leans, len how long
+  const tail = (p, d, len, wide, wave = 1) => sheet(4, 12, (u, v) => { const w = wide * (1 - 0.25 * v) * (u - 0.5), b = sin(v * 5 + wave) * 0.018 * v; return [p[0] + d[0] * v * len + w * d[1] + b * d[0], p[1] - v * len * 0.86, p[2] + d[2] * v * len + w * (1 - abs(d[1])) * 0.4 + b, 0.72 + 0.28 * cos((u - 0.5) * 3 + v * 4)]; });
+  return {
+    scarf(col = 0xb3261e) {                       // tied behind the head, low over the brow
+      const g = new THREE.Group(), m = paint(col), low = (a) => 1.17 + 0.52 * smooth(0.5, 2.7, abs(a));
+      add(g, once('scarf', () => sheet(56, 16, (u, v) => { const a = (u - 0.5) * 2 * PI, t = v * low(a), back = smooth(1.2, PI, abs(a)) * v; const fold = sin(a * 11 + t * 6) * 0.012 * back + sin(a * 5) * 0.006 * v; return [...on(a, t, 1.03 + fold), 0.8 + 0.2 * cos(a * 11 + t * 6) * back + 0.12 * (1 - v)]; })), m);
+      add(g, once('scarfHem', () => tube(48, 0.017, (u) => { const a = (u - 0.5) * 2 * PI; return on(a, low(a), 1.035); }, true)), m);
+      add(g, once('knot', () => white(new THREE.SphereGeometry(0.05, 12, 8))), m, 0.03, 1.30, -0.365).scale.set(1.1, 0.8, 0.8);
+      add(g, once('tail1', () => tail([0.03, 1.3, -0.37], [0.35, 0.8, -0.5], 0.32, 0.15)), m); add(g, once('tail2', () => tail([0.03, 1.29, -0.37], [-0.45, 0.85, -0.35], 0.26, 0.13, 2.4)), m);
+      return g;
+    },
+    eyepatch() {
+      const g = new THREE.Group(), m = paint(0x17130f, 0.6), A = 0.4, T = 1.55;
+      add(g, once('patch', () => sheet(14, 8, (u, v) => { const q = u * 2 * PI, r = v * 0.2; const p = on(A + r * cos(q) * 0.95, T + r * sin(q) * (sin(q) > 0 ? 1.15 : 0.8), 1.02 + 0.03 * (1 - v * v)); return [...p, 0.8 + 0.2 * (1 - v)]; })), m);
+      add(g, once('strap', () => tube(40, 0.0085, (u) => { const a = A + u * 2 * PI; return on(a, 1.36 + 0.17 * cos(a - A), 1.018); }, true)), m);
+      return g;
+    },
+    beard(col = 0x2a1c12) {
+      const g = new THREE.Group(), m = paint(col, 1);
+      add(g, once('beard', () => sheet(44, 14, (u, v) => { const a = (u - 0.5) * 2.5, k = abs(a) / 1.25, top = 2.02 - 0.42 * smooth(0.5, 1, k), t = top + v * (2.75 - top), lock = abs(sin(a * 13 + v * 2)); const p = on(a, t, 1.02 + 0.10 * sin(min(1, v * 1.6) * PI / 2) * (1 - k * k * 0.8) + 0.02 * lock * v); p[1] -= v * v * (0.12 + 0.05 * lock) * (1 - k * k); p[2] += 0.05 * v * (1 - k); return [...p, 0.62 + 0.38 * lock]; })), m);
+      for (const s of [-1, 1]) add(g, once('moustache' + s, () => sheet(16, 6, (u, v) => { const a = s * (0.03 + 0.42 * u), q = (v - 0.5) * PI * 1.1; const p = on(a, 1.985 + 0.1 * u * u - sin(q) * 0.07 * (1 - u * 0.75), 1.03 + 0.06 * cos(q) * (1 - u * 0.6)); return [...p, 0.75 + 0.25 * sin(u * 16 + v * 5)]; })), m);
+      return g;
+    },
+    tricorn(col = 0x1b1a1e) {                      // three corners, one in front; the dark one has gold on its brim and a red feather
+      const g = new THREE.Group(), fine = col === 0x1b1a1e, m = paint(col, 0.85), Y = 1.49, corner = (a) => Math.pow((1 + cos(3 * a)) / 2, 1.4);
+      const brim = (a, v) => { const c = corner(a), R = 0.335 + v * (0.06 + 0.17 * c) + 0.02 * sin(v * PI); return [R * sin(a), Y + v * v * (0.25 - 0.13 * c) + 0.02 * v, R * cos(a) * 0.96]; };
+      add(g, once('brim', () => sheet(72, 8, (u, v) => [...brim(u * 2 * PI, v), 0.7 + 0.3 * v])), m);
+      add(g, once('crown', () => sheet(40, 10, (u, v) => { const a = u * 2 * PI, t = v * PI / 2, q = Math.pow(sin(t), 0.7); return [0.335 * q * sin(a), Y + 0.3 * Math.pow(cos(t), 0.6) - 0.02 * abs(sin(a * 1.5)) * cos(t), 0.322 * q * cos(a), 0.75 + 0.25 * cos(t)]; })), m);
+      add(g, once('hatBand', () => tube(40, 0.02, (u) => { const a = u * 2 * PI; return [0.34 * sin(a), Y + 0.015, 0.327 * cos(a)]; }, true)), paint(fine ? 0x7a1a18 : 0x2c1c10));
+      add(g, once('brimEdge', () => tube(72, 0.011, (u) => brim(u * 2 * PI, 1), true)), fine ? paint(0xd9a83a, 0.35, 0.75) : paint(0x3a2414));
+      if (fine) {
+        const red = paint(0xc0201c, 0.8), P = (u) => [0.36 + 0.1 * u + 0.03 * sin(u * 3), Y + 0.16 + 0.34 * sin(u * 1.9), 0.02 - 0.42 * u];
+        add(g, once('feather', () => sheet(8, 26, (u, v) => { const p = P(v), w = 0.075 * sin(PI * min(1, v * 0.93 + 0.07)) * (1 + 0.12 * sin(v * 60)), k = u - 0.5; return [p[0] + k * w * 0.9, p[1] - abs(k) * w * 0.5 + k * w * 0.5, p[2] - abs(k) * w * 0.8, 0.65 + 0.35 * abs(sin(v * 34 + abs(k) * 5))]; })), red);
+        add(g, once('quill', () => tube(12, 0.006, P)), paint(0xeadfc8)); add(g, once('brooch', () => white(new THREE.SphereGeometry(0.026, 10, 8))), paint(0xd9a83a, 0.35, 0.75), 0.36, Y + 0.16, 0.03);
+      } else add(g, once('button', () => white(new THREE.CylinderGeometry(0.035, 0.035, 0.014, 14))), paint(0xb08a4a, 0.4, 0.6), 0.325, Y + 0.17, 0.19, PI / 2, 0, -1.05);
+      return g;
+    },
+    desertScarf(col = 0xd9c49a) {                  // wound round the head and over the nose: only the eyes show
+      const g = new THREE.Group(), m = paint(col), dark = paint(0x3a2a22), B = 0.98, ring = (t) => tube(44, 0.017, (u) => { const a = u * 2 * PI; return on(a, t + 0.12 * (1 - cos(a)) / 2, 1.075); }, true);
+      add(g, once('wrapTop', () => sheet(64, 22, (u, v) => { const a = (u - 0.5) * 2 * PI, side = smooth(0.62, 0.95, abs(a)), t = v * (1.3 + 1.35 * side), f = sin(t * 9 + a * 3) * 0.011 + sin(a * 9 + t * 2) * 0.006; return [...on(a, t, 1.05 + f), 0.84 + 0.16 * cos(t * 9 + a * 3)]; })), m);
+      add(g, once('veil', () => sheet(40, 12, (u, v) => { const a = (u - 0.5) * 2.3, t = 1.8 + 0.05 * cos(a * 2) * (1 - v) + v * 0.95, f = sin(v * 14 + a * 2) * 0.012; const p = on(a, t, 1.05 + f + 0.03 * cos(a)); return [...p, 0.8 + 0.2 * cos(v * 14 + a * 2)]; })), m);
+      add(g, once('cape', () => sheet(48, 8, (u, v) => { const a = PI + (u - 0.5) * 4.4, R = 0.3 + 0.13 * Math.pow(v, 0.7) + 0.014 * sin(a * 12) * v; return [R * sin(a), 1.16 - v * 0.29, R * cos(a) * 0.86 - 0.02, 0.76 + 0.24 * cos(a * 12) * v]; })), m);
+      add(g, once('cord1', () => ring(B)), dark); add(g, once('cord2', () => ring(B + 0.11)), dark);
+      return g;
+    },
+    strip(len = 0.3) {                             // a loose end of the Mummy's linen
+      const g = new THREE.Group(); add(g, once('strip' + len, () => tail([0, 0, 0], [0.18, 0.9, 0.12], len, 0.055, len * 9)), paint(0xb9a57c)); return g;
+    },
+  };
+}
+/** F89: how far along the limb each point lies, once for each of the two layers of linen (they cross), and a third number to tell places apart */
+function wrapLines(mesh) {
+  const G = mesh.geometry; if (G.attributes.wrapAt) return;
+  const B = mesh.skeleton.bones, n = G.attributes.position.count, out = new Float32Array(n * 3), p = new THREE.Vector3(), at = mesh.skeleton.boneInverses.map((m) => new THREE.Vector3().setFromMatrixPosition(m.clone().invert()));
+  // each bone's line: from it to the bone that follows; how far from the hips it begins
+  const L = B.map((b, i) => { const kids = b.children.map((c) => B.indexOf(c)).filter((k) => k >= 0), to = kids.sort((x, y) => at[y].distanceTo(at[i]) - at[x].distanceTo(at[i]))[0]; const d = to != null ? at[to].clone().sub(at[i]) : new THREE.Vector3(0, -1, 0); if (d.lengthSq() < 1e-6) d.set(0, -1, 0); return d.normalize(); });
+  const S = B.map((b, i) => { let s = 0, c = b, k = i; while (c.parent && B.includes(c.parent)) { const q = B.indexOf(c.parent); s += at[q].distanceTo(at[k]); c = c.parent; k = q; } return s; });
+  const side = L.map((d) => new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize()), I = G.attributes.skinIndex, W = G.attributes.skinWeight;
+  for (let i = 0; i < n; i++) {
+    let x = 0, y = 0, sum = 0; p.fromBufferAttribute(G.attributes.position, i).applyMatrix4(mesh.bindMatrix);
+    for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const b = I.getComponent(i, k), dx = p.x - at[b].x, dy = p.y - at[b].y, dz = p.z - at[b].z, a = dx * L[b].x + dy * L[b].y + dz * L[b].z, t = dx * side[b].x + dy * side[b].y + dz * side[b].z; x += w * (S[b] + a + t * 0.3); y += w * (S[b] + a - t * 0.55); sum += w; }
+    out[i * 3] = x / (sum || 1); out[i * 3 + 1] = y / (sum || 1); out[i * 3 + 2] = p.x + p.z * 1.3 + p.y * 0.37;
+  }
+  G.setAttribute('wrapAt', new THREE.BufferAttribute(out, 3));
+}
 const DRESS = (() => {
   const mat = (c, r = 0.85, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   const HAIR = {}, B = mat(0x2c4a9c, 0.4, 0.55), G = mat(0xd9a83a, 0.3, 0.8), L = mat(0x6b4423), D = mat(0x3b2414), W = mat(0xa58055, 0.7), F = mat(0xe2dccb, 0.9), S = mat(0x8a8f96, 0.35, 0.8);
@@ -23346,6 +23630,7 @@ const DRESS = (() => {
       msh(g, new THREE.BoxGeometry(0.035, 0.6, 0.012), D, 0.07, 0.0, 0.05, 0, 0, 0.1);   // the strap down its side
       return g;
     },
+    ...headwear(msh),
   };
 })();
 const { CREATURE_TYPES, SPAWN_LIST } = __M["app/data/creature-types.js"];   // G20: the data moved there
@@ -23400,6 +23685,7 @@ function loadCreatureModel(file) {
       .then((gltf) => {
         (globalThis.__llMark || (() => {}))('preparing creature model ' + file);
         const scene = gltf.scene;
+        __M["app/view/creature-moves.js"].addBones(scene, file);   // F86: bones for a model that came without
         let skinned = null;
         scene.traverse((o) => {
           if (o.isMesh) {
@@ -23488,7 +23774,7 @@ async function makeModelFromType(T) {
   model.traverse((o) => {
     if (o.isMesh) {
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); mats.push(m); }
+      for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); if (T.matte) m.metalness = 0; mats.push(m); }   // F87: matte: fur that the model file made shine like metal, which turns white into grey
     }
   });
   // v0.7.321 (Freddy: the magic shop NPCs are the Sorcerer "in different colors"): this copy's own materials get its colours
@@ -23519,6 +23805,7 @@ async function makeModelFromType(T) {
     }
   }
   if (T.hair) hairColour(model, T.hair);
+  if (T.bandage) model.traverse((o) => { if (o.isSkinnedMesh) wrapLines(o); });   // F89
   if (T.split) for (const [n, [a, b]] of Object.entries(T.split)) clips[n] = cut(tpl.clips.walk, n, a, b);
   const actions = {};
   for (const n in clips) actions[n] = mixer.clipAction(clips[n]);
@@ -23550,7 +23837,7 @@ async function makeModelFromType(T) {
       // the bone's own scale (the model's file units) would shrink or grow the gear: undo it so gear is hero-sized before the creature's scale
       const ws = new THREE.Vector3(); b.updateWorldMatrix(true, false); b.getWorldScale(ws); const is = new THREE.Vector3(); inner.updateWorldMatrix(true, false); inner.getWorldScale(is);
       g.scale.setScalar(is.x / ws.x * (T.gearScale || 1.35));
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.made = true; } });   // L56: made for this one creature, and let go with it
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (!o.userData.shared) o.userData.made = true; } });   // L56: made for this one creature, and let go with it
       b.add(g);
     }
   }
@@ -23563,7 +23850,7 @@ async function makeModelFromType(T) {
       if (i < 0 || !make) continue;
       const g = make(arg), M = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(1, 1, 1));
       g.matrixAutoUpdate = false; g.matrix.copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix).multiply(M);
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.made = true; } });
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (!o.userData.shared) o.userData.made = true; } });
       sk.skeleton.bones[i].add(g);
     }
   }
@@ -23672,7 +23959,9 @@ function hidden(w, a, b) {
  *  in an arc. hid(a, b): is that line blocked? own: its sides count only where no wall cuts them off from it (it leans on the far side) */
 function clearShot(hid, P, r, own = false) {
   const a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || (r.player ? 1.7 : 0.6), d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
-  const free = (p, q) => !hid(p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
+  // for magic two lines 4 cm apart, so that none gets through the crack beside a shut door (L94)
+  const ox = (r.z - P.z) / d * 0.04, oz = (P.x - r.x) / d * 0.04, off = (q) => ({ x: q.x + ox, y: q.y, z: q.z + oz });
+  const free = (p, q) => !hid(p, q) && !(own && hid(off(p), off(q))), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
   const mid = at(0, h * 0.6), beside = (side) => { const q = at(side, h * 0.6); return free(a, q) && (!own || free(mid, q)); };
   if (free(a, mid) || free(a, at(0, h)) || free(a, at(0, h + OVER)) || beside(w) || beside(-w)) return true;
   const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
@@ -23688,7 +23977,39 @@ function blastReaches(hid, w, P, r) {
   return !(w.wallBetween(P, r) || w.wallBetween(off(P), off(r))) || clearShot(hid, P, r, true);
 }
 
-return { meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
+/** the highest ground at or below y, or NaN. What hangs above y doesn't count */
+function groundBelow(w, x, z, y) {
+  for (let m = y + 1, i = 0; i < 4; i++) {
+    const s = w.surfaceAt(x, z, m);
+    if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
+    return s.h === -Infinity ? NaN : s.h;
+  }
+  return NaN;
+}
+/**
+ * What the crosshair is on: along the ray from o the first creature (meets(p): who is at this point?) or the ground, { creature, point, miss? }.
+ * A high wall was never ground: the ray goes on behind it, and boltReaches and blastReaches say whether a spell gets there. What stands up but
+ * isn't much higher than your eyes, like a shut door, was, so wands and runes went off at the door for nothing. For magic (L94) such things
+ * are now like a wall. With no creature behind it the ray still ends at a fence or a rock, but not at a shut door. P: your feet
+ */
+function aimAlong(w, P, o, d, max, meets, magic = false) {
+  let p = o, stop = null, out = null;
+  const end = (r) => (stop && !(out && w.wallBetween(P, { x: out.x, y: P.y, z: out.z })) ? { creature: null, point: stop } : r);
+  for (let t = 0.3; t < max; t += 0.15) {
+    p = { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t };
+    const creature = meets(p);
+    if (creature) return { creature, point: p };
+    const g = groundBelow(w, p.x, p.z, p.y);
+    if (p.y <= g) {
+      const at = { x: p.x, y: g, z: p.z };
+      if (!magic || p.y - d.y * 0.15 > g || g - w.terrainHeight(p.x, p.z) < 0.05) return end({ creature: null, point: at });   // the land, or it came down on it from above
+      stop ||= at;                                                                                                             // it went into its side
+    } else if (stop) out ||= p;
+  }
+  return end({ creature: null, point: p, miss: true });
+}
+
+return { groundBelow, aimAlong, meleeSkill, meleePower, pointPower, blowDamage, soakBite, bitePoison, CLASS_ROLE, classTakes, classBlock, wandPower, bowPower, PVP_SHARE, MAGIC_STOPS_AT_WALLS, hidden, clearShot, boltReaches, blastReaches };
 })();
 
 // ===== app/sim/creature-ai.js
@@ -23778,6 +24099,7 @@ class CreatureSim {
     return true;
   }
   say(r, text) {}                 // a speech bubble
+  hush(r) {}                      // the bubble goes away
   poof(x, y, z, size = 1) {}       // a puff of smoke
   _showBar(r) {}                   // the health bar over its head
   _tickSay(r, dt) {}               // the speech bubble fading
@@ -24773,9 +25095,10 @@ class CreatureSim {
     this._tickFx(dt);   // puffs of smoke (drawing only)
     (globalThis.__llMark || (() => {}))('creatures: keeping apart');
     this._separate(player);
-    const mark = globalThis.__llMark || (() => {});
+    const mark = globalThis.__llMark || (() => {}), whole = dt;
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const r = this.list[i];
+      const r = this.list[i], dt = this.turnOf ? this.turnOf(r, whole) : whole;   // L96: the server lets some take turns; 0: not now
+      if (!dt) continue;
       mark('creature: ' + r.kind);
       r.t += dt;
       if (Math.abs(r.kx) + Math.abs(r.kz) > 0.01) {
@@ -24910,6 +25233,173 @@ function leavesFirst(list, player) {
 return { get leavesFirst() { return leavesFirst; }, get CreatureSim() { return CreatureSim; }, get MAX_GRADE() { return MAX_GRADE; }, get FLIERS() { return FLIERS; }, get TILE() { return TILE; }, get SIGHT() { return SIGHT; }, get SNEAK_FRONT() { return SNEAK_FRONT; }, get SNEAK_BEHIND() { return SNEAK_BEHIND; }, get ALERT_SECS() { return ALERT_SECS; }, get noticeRange() { return noticeRange; }, get LEASH() { return LEASH; }, get PET_PREY() { return PET_PREY; }, get PET_AI() { return PET_AI; }, get ROAM() { return ROAM; }, get bell() { return bell; }, get rollRange() { return rollRange; }, get meleeDamage() { return meleeDamage; }, get ELEMENT_OF() { return ELEMENT_OF; }, get CREATURE_FALL() { return CREATURE_FALL; }, get CULL_DIST() { return CULL_DIST; }, get T_DISSOLVE() { return T_DISSOLVE; }, get T_BONES() { return T_BONES; }, get T_POOF() { return T_POOF; } };
 })();
 
+// ===== app/view/lite-models.js
+__M["app/view/lite-models.js"] = (() => {
+// L98: the Rat (15,700 triangles) and the pirates (71,000 to 80,000) with fewer triangles, where you can't see the difference.
+//
+// A lighter copy uses the same points as the model (places, normals, texture, bones: nothing is stored twice) and only a shorter
+// list of triangles. So it moves, tears and dissolves like the whole one, and a new outfit needs no new file: the lists are worked
+// out once for each model, in a worker, and until they're there the whole model is drawn.
+
+/**
+ * Shorter lists of triangles for one mesh, one for each of `wants` (how many triangles, most first). Points are only left out, never
+ * moved or added: again and again the edge whose loss changes shape, shading, texture and bones the least is folded onto one of its
+ * ends (quadric error, Garland & Heckbert; with the look of each point in it, Hoppe). It is sent to the worker as text: it must not use anything from outside.
+ */
+function fewerTriangles({ pos, nor, uv, si, sw, index, wants }) {
+  const n = pos.length / 3, K = 8, W = 11 + K * 4;
+  // sizes: the model is about 1 big, so that errors mean the same for a rat and a pirate
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const v of index) for (let k = 0; k < 3; k++) { const x = pos[v * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+  const size = 1 / (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1), P = new Float64Array(n * 3), S = new Float64Array(n * K);
+  for (let i = 0; i < n * 3; i++) P[i] = pos[i] * size;
+  // the look of a point: its normal, its place on the texture, and three numbers that stand for its bones
+  const mix = (b, k) => { const x = Math.sin(b * 127.1 + k * 311.7 + 1) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < 3; k++) S[i * K + k] = nor[i * 3 + k] * 0.03;
+    if (uv) for (let k = 0; k < 2; k++) S[i * K + 3 + k] = uv[i * 2 + k] * 1.2;
+    if (si) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 4; j++) s += sw[i * 4 + j] * mix(si[i * 4 + j], k); S[i * K + 5 + k] = s * 0.1; }
+  }
+  // points at the same place are one corner (the texture's seams cut them apart)
+  const at = new Map(), g = new Int32Array(n).fill(-1);
+  for (const v of index) if (g[v] < 0) { const k = pos[v * 3] + ',' + pos[v * 3 + 1] + ',' + pos[v * 3 + 2]; let q = at.get(k); if (q === undefined) at.set(k, (q = v)); g[v] = q; }
+  let T = []; for (let t = 0; t < index.length; t += 3) { const a = index[t], b = index[t + 1], c = index[t + 2]; if (g[a] !== g[b] && g[b] !== g[c] && g[a] !== g[c]) T.push(a, b, c); }
+  T = Uint32Array.from(T);
+
+  // sums of squared distances to planes: G for each corner (the shape), Q for each point (its look). The last number of G's 11 is the area
+  const Q = new Float64Array(n * W), G = new Float64Array(n * 11);
+  const plane = (A, o, x, y, z, d, w) => { A[o] += w * x * x; A[o + 1] += w * y * y; A[o + 2] += w * z * z; A[o + 3] += w * x * y; A[o + 4] += w * x * z; A[o + 5] += w * y * z; A[o + 6] += w * x * d; A[o + 7] += w * y * d; A[o + 8] += w * z * d; A[o + 9] += w * d * d; };
+  const form = (A, o, x, y, z) => A[o] * x * x + A[o + 1] * y * y + A[o + 2] * z * z + 2 * (A[o + 3] * x * y + A[o + 4] * x * z + A[o + 5] * y * z + A[o + 6] * x + A[o + 7] * y + A[o + 8] * z) + A[o + 9];
+  const edges = (L) => { const m = new Map(); for (let t = 0; t < L.length; t += 3) for (let k = 0; k < 3; k++) { const a = L[t + k], b = L[t + (k + 1) % 3], x = g[a], y = g[b], q = x < y ? x * n + y : y * n + x; const e = m.get(q); if (e) { e.c++; if (!((e.a === a && e.b === b) || (e.a === b && e.b === a))) e.seam = true; } else m.set(q, { a, b, c: 1, t, seam: false }); } return m; };
+  const nrm = (a, b, c, out) => {
+    const x1 = P[b * 3] - P[a * 3], y1 = P[b * 3 + 1] - P[a * 3 + 1], z1 = P[b * 3 + 2] - P[a * 3 + 2], x2 = P[c * 3] - P[a * 3], y2 = P[c * 3 + 1] - P[a * 3 + 1], z2 = P[c * 3 + 2] - P[a * 3 + 2];
+    out[0] = y1 * z2 - z1 * y2; out[1] = z1 * x2 - x1 * z2; out[2] = x1 * y2 - y1 * x2; const l = Math.hypot(out[0], out[1], out[2]); if (l > 0) { out[0] /= l; out[1] /= l; out[2] /= l; } return l;
+  };
+  const N = [0, 0, 0], N2 = [0, 0, 0];
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t], b = T[t + 1], c = T[t + 2], area = nrm(a, b, c, N); if (!area) continue;
+    const d = -(N[0] * P[a * 3] + N[1] * P[a * 3 + 1] + N[2] * P[a * 3 + 2]);
+    for (const v of [a, b, c]) { plane(G, g[v] * 11, N[0], N[1], N[2], d, area); G[g[v] * 11 + 10] += area; }
+    // how each part of the look changes along the triangle
+    const x1 = P[b * 3] - P[a * 3], y1 = P[b * 3 + 1] - P[a * 3 + 1], z1 = P[b * 3 + 2] - P[a * 3 + 2], x2 = P[c * 3] - P[a * 3], y2 = P[c * 3 + 1] - P[a * 3 + 1], z2 = P[c * 3 + 2] - P[a * 3 + 2];
+    const d00 = x1 * x1 + y1 * y1 + z1 * z1, d01 = x1 * x2 + y1 * y2 + z1 * z2, d11 = x2 * x2 + y2 * y2 + z2 * z2, den = d00 * d11 - d01 * d01; if (den < 1e-24) continue;
+    for (let k = 0; k < K; k++) {
+      const s0 = S[a * K + k], s1 = S[b * K + k] - s0, s2 = S[c * K + k] - s0, u = (d11 * s1 - d01 * s2) / den, w = (d00 * s2 - d01 * s1) / den;
+      const gx = x1 * u + x2 * w, gy = y1 * u + y2 * w, gz = z1 * u + z2 * w, gd = s0 - gx * P[a * 3] - gy * P[a * 3 + 1] - gz * P[a * 3 + 2];
+      for (const v of [a, b, c]) { const o = v * W; plane(Q, o, gx, gy, gz, gd, area); const q = o + 11 + k * 4; Q[q] += gx * area; Q[q + 1] += gy * area; Q[q + 2] += gz * area; Q[q + 3] += gd * area; }
+    }
+    for (const v of [a, b, c]) Q[v * W + 10] += area;
+  }
+  // rims (sleeves, hems) and seams keep their line: a wall stands on each of their edges
+  const rim = new Uint8Array(n);
+  for (const e of edges(T).values()) {
+    if (e.c > 1 && !e.seam) continue;
+    const { a, b, t } = e; if (!nrm(T[t], T[t + 1], T[t + 2], N)) continue;
+    const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], l = Math.hypot(x, y, z);
+    let nx = y * N[2] - z * N[1], ny = z * N[0] - x * N[2], nz = x * N[1] - y * N[0]; const q = Math.hypot(nx, ny, nz); if (!q) continue; nx /= q; ny /= q; nz /= q;
+    const d = -(nx * P[a * 3] + ny * P[a * 3 + 1] + nz * P[a * 3 + 2]); for (const v of [a, b]) plane(G, g[v] * 11, nx, ny, nz, d, l * l * (e.c === 1 ? 10 : 1));
+    if (e.c === 1) rim[g[a]] = rim[g[b]] = 1;
+  }
+  const look = (a, b) => {      // what point a's surroundings lose when b stands for a
+    const o = a * W, x = P[b * 3], y = P[b * 3 + 1], z = P[b * 3 + 2]; let e = form(Q, o, x, y, z);
+    for (let k = 0; k < K; k++) { const s = S[b * K + k], q = o + 11 + k * 4; e += s * s * Q[o + 10] - 2 * s * (Q[q] * x + Q[q + 1] * y + Q[q + 2] * z + Q[q + 3]); }
+    return Math.abs(e);
+  };
+
+  const out = [], to = new Int32Array(n), busy = new Uint8Array(n), first = new Int32Array(n + 1), mate = new Map();
+  for (const want of wants) {
+    for (let round = 0; round < 60 && T.length / 3 > want; round++) {
+      const m = T.length / 3;
+      // the triangles round each corner
+      first.fill(0); for (let i = 0; i < T.length; i++) first[g[T[i]] + 1]++; for (let i = 0; i < n; i++) first[i + 1] += first[i];
+      const fan = new Uint32Array(T.length), fill = first.slice(0, n); for (let i = 0; i < T.length; i++) fan[fill[g[T[i]]]++] = Math.floor(i / 3) * 3;
+      const E = edges(T), list = [];
+      // each point of corner A goes to the point of corner B it shares a triangle with, or A can't go to B
+      const pair = (A, B) => {
+        mate.clear();
+        for (let i = first[A]; i < first[A + 1]; i++) { const t = fan[i]; let a = -1, b = -1; for (let k = 0; k < 3; k++) { const v = T[t + k]; if (g[v] === A) a = v; else if (g[v] === B) b = v; } if (!mate.has(a)) mate.set(a, -1); if (b >= 0) { const w = mate.get(a); if (w >= 0 && w !== b) return false; mate.set(a, b); } }
+        for (const b of mate.values()) if (b < 0) return false;
+        return true;
+      };
+      for (const e of E.values()) {
+        const A = g[e.a], B = g[e.b]; let best = Infinity, x = 0, y = 0;
+        for (const [p, q] of [[A, B], [B, A]]) {
+          if (rim[p] && e.c !== 1) continue;
+          if (!pair(p, q)) continue;
+          let c = form(G, p * 11, P[q * 3], P[q * 3 + 1], P[q * 3 + 2]) / (G[p * 11 + 10] || 1), s = 0, w = 0; for (const [a, b] of mate) { s += look(a, b); w += Q[a * W + 10]; } c = Math.abs(c) + s / (w || 1);
+          if (c < best) { best = c; x = p; y = q; }
+        }
+        if (best < Infinity) list.push([best, x, y]);
+      }
+      list.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < n; i++) to[i] = i; busy.fill(0);
+      let gone = 0; const over = m - want, stop = list.length ? list[Math.min(list.length - 1, Math.floor(over / 2))][0] * 1.5 : 0;
+      for (const [c, A, B] of list) {
+        if (gone >= over || c > stop) break;
+        if (busy[A] || busy[B]) continue;
+        // no more than the edge's own triangles may touch both ends (or the surface folds onto itself), and none may turn over
+        const near = new Set(); let share = 0, ok = true, both = 0;
+        for (let i = first[A]; i < first[A + 1]; i++) for (let k = 0; k < 3; k++) near.add(g[T[fan[i] + k]]);
+        const seen = new Set(); for (let i = first[B]; i < first[B + 1]; i++) for (let k = 0; k < 3; k++) { const q = g[T[fan[i] + k]]; if (q !== A && q !== B && near.has(q) && !seen.has(q)) { seen.add(q); both++; } }
+        for (let i = first[A]; i < first[A + 1] && ok; i++) {
+          const t = fan[i], v = [T[t], T[t + 1], T[t + 2]]; if (v.some((q) => g[q] === B)) { share++; continue; }
+          const l = nrm(v[0], v[1], v[2], N), w = v.map((q) => (g[q] === A ? B : q)), l2 = nrm(w[0], w[1], w[2], N2);
+          if (!l2 || (l && N[0] * N2[0] + N[1] * N2[1] + N[2] * N2[2] < 0.3)) ok = false;
+        }
+        if (!ok || both > share || !pair(A, B)) continue;
+        for (const [a, b] of mate) { to[a] = b; for (let k = 0; k < W; k++) Q[b * W + k] += Q[a * W + k]; }
+        for (let k = 0; k < 11; k++) G[B * 11 + k] += G[A * 11 + k];
+        for (const q of near) busy[q] = 1; for (const q of seen) busy[q] = 1; busy[B] = 1;
+        gone += share;
+      }
+      if (!gone) break;
+      const L = []; for (let t = 0; t < T.length; t += 3) { const a = to[T[t]], b = to[T[t + 1]], c = to[T[t + 2]]; if (g[a] !== g[b] && g[b] !== g[c] && g[a] !== g[c]) L.push(a, b, c); }
+      T = Uint32Array.from(L);
+    }
+    out.push(T.slice());
+  }
+  return out;
+}
+
+// one worker for all, gone again when there's nothing left to do
+let worker = null; const waiting = new Map(), known = new WeakMap(); let nr = 0;
+function ask(job, done) {
+  if (!worker) {
+    const url = URL.createObjectURL(new Blob([fewerTriangles.toString() + '\nonmessage = (e) => { const lists = fewerTriangles(e.data.job); postMessage({ id: e.data.id, lists }, lists.map((l) => l.buffer)); };'], { type: 'text/javascript' }));
+    worker = new Worker(url); URL.revokeObjectURL(url);
+    worker.onmessage = (e) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (!waiting.size) { worker.terminate(); worker = null; } f(e.data.lists); };
+    worker.onerror = () => { worker.terminate(); worker = null; waiting.clear(); };      // then the whole models stay
+  }
+  waiting.set(++nr, done); worker.postMessage({ id: nr, job });
+}
+/** The lighter copies of a geometry: [the whole one, the first step, the second ...], once `ready`. shares: how much of the triangles each keeps */
+function liteLists(geo, shares) {
+  let q = known.get(geo); if (q) return q;
+  known.set(geo, (q = [geo])); q.ready = false;
+  const A = geo.attributes, use = [A.position, A.normal, A.uv, A.skinIndex, A.skinWeight];
+  if (!geo.index || !A.normal || Object.keys(geo.morphAttributes).length || use.some((a) => a && (a.isInterleavedBufferAttribute || a.normalized))) return q;
+  const [pos, nor, uv, si, sw] = use.map((a) => (a ? Float32Array.from(a.array) : null)), index = Uint32Array.from(geo.index.array);
+  try {
+    ask({ pos, nor, uv, si, sw, index, wants: shares.map((s) => s * index.length / 3) }, (lists) => {
+      for (const l of lists) {
+        const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]);
+        g.setIndex(new THREE.BufferAttribute(A.position.count > 65535 ? l : Uint16Array.from(l), 1));
+        g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; q.push(g);
+      }
+      q.ready = true;
+    });
+  } catch (e) { console.warn('lighter models', e); }
+  return q;
+}
+/** Which step to draw `far` away (steps: [[from metres, ...] ...], 0: the whole one), when step `is` is drawn now: it changes back a little nearer than it changed, so it doesn't flicker on the line. */
+function liteLevel(steps, is, far) {
+  let n = 0; while (n < steps.length && far >= steps[n][0] * (n < is ? 0.9 : 1)) n++;
+  return n;
+}
+
+return { get fewerTriangles() { return fewerTriangles; }, get liteLists() { return liteLists; }, get liteLevel() { return liteLevel; } };
+})();
+
 // ===== app/view/creatures.js
 __M["app/view/creatures.js"] = (() => {
 const HOL = __M["app/game/holidays.js"];   // holiday hats and turkeys
@@ -24921,10 +25411,17 @@ const { CreatureSim, leavesFirst, meleeDamage, CREATURE_FALL, T_DISSOLVE, T_BONE
 const { RAT } = __M["app/view/rat-data.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
 const { CREATURE_TYPES, makeModelCreature } = __M["app/view/creature-models.js"];
+const { liteLists, liteLevel } = __M["app/view/lite-models.js"];   // L98
+const CM = __M["app/view/creature-moves.js"];   // F86: strikes and walks for models without their own
 
 const RAT_SCALE = 0.27;       // old-build units -> metres (about 0.6 m nose to rump, plus tail)
 const MAX_CREATURES = 40;
 const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
+
+// L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
+// the clothes']. The clothes keep more: they lie close on the skin, and it would show through
+const PIRATE = [[1.2, 0.25, 0.55], [4.5, 0.1, 0.35], [12, 0.04, 0.15]];
+const LITE = { rat: [[0.6, 0.3], [2.3, 0.08]], 'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE };
 
 let ratGeo = null, ratMat = null;
 function decode(p) {
@@ -25302,9 +25799,9 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   const u = { uDiss: { value: 0 }, uBleach: { value: 0 }, uHue: { value: hue }, uRot: { value: 0 } };
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake instead of being still"): a static
   // model can slither (a wave runs down the body from head to tail in the vertex shader) and be recoloured by brightness
-  const sl = T && T.slither, rc = T && T.recolor, wm = T && T.worm;
+  const sl = T && T.slither, rc = T && T.recolor, bd = T && T.bandage, wm = T && T.worm;
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
-  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 } });
+  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
@@ -25317,19 +25814,21 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
       // the mouth opens and closes; a swallow bulge runs from the mouth down the body; the body sways side to side more
       // the higher up it is, and ripples (caterpillar rings) run along it, faster while it crawls.
       const f = (x) => Number(x).toFixed(4), M = wm.mouth, A = wm.axis;
-      sh.vertexShader = 'uniform float uWT, uWMove, uWLive;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uWT, uWMove, uWLive, uWBend, uWGape;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 mc = vec3(${f(M[0])}, ${f(M[1])}, ${f(M[2])}), ax = normalize(vec3(${f(A[0])}, ${f(A[1])}, ${f(A[2])}));
           vec3 d = transformed - mc; float along = dot(d, ax); vec3 rad = d - ax * along; float rl = length(rad);
           float mouthK = (1.0 - smoothstep(${f(wm.mouthR * 0.6)}, ${f(wm.mouthR * 1.5)}, rl)) * (1.0 - smoothstep(0.0, ${f(wm.mouthR * 1.2)}, abs(along)));
           float gulp = sin(uWT * 3.2) * 0.5 + 0.5;
-          transformed += (rl > 1e-4 ? rad / rl : vec3(0.0)) * mouthK * (gulp - 0.35) * ${f(wm.mouthR * 0.35)} * uWLive;
+          transformed += (rl > 1e-4 ? rad / rl : vec3(0.0)) * mouthK * ((gulp - 0.35) * (1.0 - abs(uWGape)) * ${f(wm.mouthR * 0.35)} + uWGape * ${f(wm.mouthR * 0.5)}) * uWLive;
           float s = length(transformed - mc) / ${f(wm.len)};
           float bulge = exp(-pow((s - fract(uWT * 0.32)) * 7.0, 2.0)) * ${f(wm.gulp)};
           float rings = sin(s * 26.0 - uWT * (2.0 + uWMove * 6.0)) * ${f(wm.rings)} * (0.4 + uWMove);
           transformed += objectNormal * (bulge + rings) * uWLive;
           float hgt = clamp((transformed.y - ${f(wm.ymin)}) / ${f(wm.ymax - wm.ymin)}, 0.0, 1.0);
           transformed.x += sin(uWT * 1.6 + transformed.y * 2.5) * ${f(wm.sway)} * hgt * hgt * (1.0 + uWMove) * uWLive;
-          transformed.z += sin(uWT * 1.1 + 1.3) * ${f(wm.sway * 0.5)} * hgt * hgt * uWLive; }`);
+          transformed.z += sin(uWT * 1.1 + 1.3) * ${f(wm.sway * 0.5)} * hgt * hgt * uWLive;
+          float ba = uWBend * 0.8 * smoothstep(0.15, 0.75, hgt), bc = cos(ba), bs = sin(ba); vec2 bp = transformed.yz - vec2(${f(wm.ymin * 0.45)}, 0.1);   // F86: its strike
+          transformed.yz = vec2(${f(wm.ymin * 0.45)}, 0.1) + vec2(bp.x * bc - bp.y * bs, bp.x * bs + bp.y * bc); }`);
     }
     if (sl) {
       // the body runs along the model's z (head at +z): side-to-side wave, stronger toward the tail, travelling tailward
@@ -25356,12 +25855,28 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
     if (rc) {
       const v = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`; };
       // dark scales → the first colour, light belly / bands → the second (the texture's pattern is kept)
+      // F87: rc[2] and rc[3]: how bright (0 to 1, linear) the texture is where the first colour ends and the second is reached, for a texture that is dark all over
       sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(0.08, 0.55, lm)); }
+          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(${(rc[2] ?? 0.08).toFixed(3)}, ${(rc[3] ?? 0.55).toFixed(3)}, lm)); }
+        if (uHue != 0.0)`);
+    }
+    if (bd) {   // F89: strips of old linen, wound round every limb twice, crossing each other, with gaps where the dead skin shows
+      sh.vertexShader = 'attribute vec3 wrapAt;\nvarying vec3 vWrap;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWrap = wrapAt;');
+      sh.fragmentShader = sh.fragmentShader.replace('vec3 hueRot(', `varying vec3 vWrap;
+        vec4 linen(float c, float wide, float seed) {   // a strip's colour, and how much of it is there
+          float n = floor(c / wide), f = fract(c / wide), rnd = h3(vec3(n * 1.7 + seed, seed, 3.1));
+          float fray = (n3(vWrap * 90.0 + seed) - 0.5) * 0.10, edge = min(f, 1.0 - f) + fray;
+          float weave = 0.93 + 0.07 * sin(c * 900.0) * sin(vWrap.z * 700.0), dirt = n3(vWrap * 14.0 + seed * 3.0);
+          vec3 col = mix(vec3(0.56, 0.45, 0.28), vec3(0.38, 0.28, 0.155), rnd) * weave * mix(1.0, 0.62, smoothstep(0.45, 0.85, dirt));
+          col *= mix(0.34, 1.0, smoothstep(0.02, 0.17, edge));
+          return vec4(col, smoothstep(0.0, 0.05, edge)); }
+        vec3 hueRot(`).replace('if (uHue != 0.0)', `{ vec4 a = linen(vWrap.x, 0.052, 1.0), b = linen(vWrap.y, 0.06, 7.0);
+          float gap = smoothstep(0.66, 0.72, n3(vWrap * 7.5 + 4.0)), over = step(0.5, n3(vWrap * 5.0 + 11.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, a.rgb, a.a * (1.0 - gap)); diffuseColor.rgb = mix(diffuseColor.rgb, b.rgb, b.a * over * (1.0 - gap)); }
         if (uHue != 0.0)`);
     }
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (wm ? '-worm' + wm.len : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (bd ? '-linen' : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -25717,9 +26232,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     return true;
   }
 
+  hush(r) { if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; } }   // F88: a carried animal's bubble stayed up for as long as you carried it
   // a line of speech floating above its head, Tibia style
   say(r, text) {
-    if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); }
+    this.hush(r);
     const c = document.createElement('canvas'); c.width = 512; c.height = 64;
     const g = c.getContext('2d');
     g.font = '700 34px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -25891,6 +26407,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
   // ---- G20: the drawing half of update() (CreatureSim.update in app/sim/creature-ai.js calls these)
   _tickFx(dt) {
+    this._lite();
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i];
       p.t += dt; p.vx *= Math.exp(-3 * dt); p.vz *= Math.exp(-3 * dt); p.vy *= Math.exp(-2 * dt);
@@ -25898,6 +26415,19 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       p.m.scale.setScalar(1 + p.t * 5);
       p.m.material.opacity = Math.max(0, 0.85 * (1 - p.t / 0.7));
       if (p.t > 0.7) { this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); this.puffs.splice(i, 1); }
+    }
+  }
+  // L98: the Rat and the pirates are drawn with fewer triangles the farther they are (view/lite-models.js)
+  _lite() {
+    const cam = this.camera; if (!cam) return;
+    const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
+    for (const r of this.list) {
+      const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible) continue;
+      if (!r.lite) { r.lite = { is: 0, of: [] }; r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.npcPart != null ? 2 : 1]))]); }); }
+      const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
+      if (want === L.is) continue;
+      if (!L.of.every(([, q]) => q.ready)) continue;      // not worked out yet: the whole model
+      L.is = want; for (const [mesh, q] of L.of) mesh.geometry = q[want];
     }
   }
   _viewAsleep(r, dt) {
@@ -26041,7 +26571,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       r.mixer.update(dt);
       if (r.procDie && !r.type.slither) bodyFall(r,dt);
       if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) un.uSlA.value *= Math.exp(-2.5 * dt);   // v0.7.135: a dead snake goes still
-      if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) un.uWLive.value *= Math.exp(-2 * dt);       // v0.7.139: a dead rotworm goes limp
+      if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) { un.uWLive.value *= Math.exp(-2 * dt); un.uWBend.value *= Math.exp(-3 * dt); un.uWGape.value *= Math.exp(-3 * dt); }       // v0.7.139: a dead rotworm goes limp
       if (r.type.burrow) {   // v0.7.139: it doesn't topple, it slumps back down its hole
         r.body.rotation.set(0, 0, 0);
         r.body.position.y = Math.max(-(r.height || 1) * 0.85, (r.body.position.y || 0) - dt * 0.35);
@@ -26097,6 +26627,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const w = Math.min(1, r.speed * 0.8);
     let y = 0, rx = 0, rz = 0;
     if (T.face) this._animateFace(r, dt);
+    const V = CM.letGo(r), N = V && CM.pose(r, dt), H = r.height || 1;   // F86
     if (T.burrow) {
       // v0.7.139: rises out of the ground over a second when it appears; the bottom of its body stays in the ground
       r.emerge = Math.min(1, (r.emerge ?? 1) + dt / 1.2);
@@ -26120,18 +26651,31 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       // hovers and bobs; leans into its movement
       y = T.float + Math.sin(r.t * 2.1) * 0.07;
       rx = -0.18 * w + Math.sin(r.t * 1.3) * 0.04; rz = Math.sin(r.t * 1.7) * 0.05;
-    } else if (T.hop) {
+    } else if (T.hop && !V) {
       // bounds along when moving; stops now and then to graze when still
       const q = Math.abs(Math.sin(r.phase * 1.6));
       y = q * 0.16 * w; rx = Math.sin(r.phase * 1.6) * 0.1 * w;
       if (w < 0.1) { r.graze = (r.graze || 0) + dt; const g = Math.max(0, Math.sin(r.graze * 0.7)); rx = g > 0.6 ? 0.22 * (g - 0.6) / 0.4 : 0; }
     }
-    if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
+    if (V) { r.bite = Math.max(0, r.bite - dt * 3); y += (N.up || 0) * H; r.body.position.z = (N.fwd || 0) * H; }
+    else if (T.worm) {   // F86: rears up with its mouth wide open, then throws itself at you and snaps shut
+      const t = this._biteT(r, dt), k = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const bend = -0.4 * k(0, 0.08) + 1.0 * k(0.08, CM.HIT) - 0.6 * k(0.28, 0.7), gape = k(0, 0.08) - k(CM.HIT, 0.24);
+      for (const un of r.uniforms) if (un.uWBend) { un.uWBend.value = bend; un.uWGape.value = gape; }
+      r.body.position.z = r.radius * 0.35 * Math.max(0, bend);
+    } else if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
     else r.body.position.z = 0;
     r.body.position.y = y + (r.burrowY || 0);
     r.body.rotation.x = rx;
     r.body.rotation.z = rz + Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
+  }
+
+  // F86: seconds since it last bit (a big number: long ago), for the strikes that are not made of bones
+  _biteT(r, dt) {
+    if (r.bite > (r.biteWas || 0) + 0.3) { r.biteT = 0; r.biteN = (r.biteN || 0) + 1; }
+    r.bite = Math.max(0, (r.bite || 0) - dt * 3); r.biteWas = r.bite;
+    return (r.biteT = (r.biteT ?? 9) + dt);
   }
 
   // the bonelord's face and eyestalks: blinks, glances, a mouth that works, stalks that sway
@@ -26206,8 +26750,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
     }
-    // spiders and rabbits have no attack clip: a quick lunge of the body
-    if (r.bite > 0 && !A.attack) {
+    const V = CM.letGo(r);   // F86
+    // rabbits have no attack clip: a quick lunge of the body
+    if (V) { r.bite = Math.max(0, r.bite - dt * 3); r.body.rotation.x = 0; }
+    else if (r.bite > 0 && !A.attack) {
       r.bite = Math.max(0, r.bite - dt * 3);
       const k = Math.sin(r.bite * Math.PI);
       r.body.rotation.x = -0.25 * k; r.body.position.z = r.radius * 0.35 * k;
@@ -26218,6 +26764,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.body.position.y = 0;
     r.body.rotation.z = Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
+    if (V) { const N = CM.pose(r, dt); r.body.position.y = (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
   }
 
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
@@ -26273,12 +26820,25 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.body.rotation.x = Math.sin(r.phase * 1.7 + 1.3) * 0.1 * w;
     r.body.rotation.z = Math.sin(r.t * 40) * 0.25 * r.flinch;
     if (P.tail) P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2;
-    if (r.bite > 0) {
-      r.bite = Math.max(0, r.bite - dt * 3.5);
-      const k = Math.sin(r.bite * Math.PI);
-      if (P.aL) P.aL.rotation.x = -1.5 * k; if (P.aR) P.aR.rotation.x = -1.5 * k;
-      r.body.rotation.x = -0.25 * k; r.body.position.z = 0.06 * k;
-    } else r.body.position.z = 0;
+    if (r.kind !== 'Rat' && r.kind !== 'Cave Rat') {
+      if (r.bite > 0) {
+        r.bite = Math.max(0, r.bite - dt * 3.5);
+        const k = Math.sin(r.bite * Math.PI);
+        if (P.aL) P.aL.rotation.x = -1.5 * k; if (P.aR) P.aR.rotation.x = -1.5 * k;
+        r.body.rotation.x = -0.25 * k; r.body.position.z = 0.06 * k;
+      } else r.body.position.z = 0;
+      return;
+    }
+    // F86: the rat crouches, leaps at your leg with its front paws out, hangs on and shakes its head, and drops back
+    const t = this._biteT(r, dt), k = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const low = k(0, 0.06) - k(0.06, 0.1), leap = k(0.06, CM.HIT) - k(0.36, 0.52), shake = (k(0.14, 0.18) - k(0.32, 0.38)) * Math.sin(t * 55);
+    if (leap > 0 || low > 0) {
+      for (const n of ['aL', 'aR']) if (P[n]) P[n].rotation.x = -1.7 * leap + 0.4 * low;
+      for (const n of ['lL', 'lR']) if (P[n]) P[n].rotation.x = 1.0 * leap - 0.5 * low;
+      if (P.tail) P.tail.rotation.y += shake * 0.8;
+    }
+    r.body.position.y += 0.13 * leap - 0.02 * low; r.body.position.z = 0.17 * leap - 0.05 * low;
+    r.body.rotation.x += -0.55 * leap + 0.12 * low; r.body.rotation.z += shake * 0.22; r.body.rotation.y = shake * 0.3;
   }
 }
 
@@ -39876,6 +40436,18 @@ body:has(#swheel:not([hidden])) #fishui .fhint{visibility:hidden}
 #fishui .fprog{position:relative;width:12px;height:300px;border-radius:6px;background:#3d2612;overflow:hidden}
 #fishui .fprog i{position:absolute;left:0;right:0;bottom:0;transition:background-color .2s}
 body.touch #fishui .freel{left:auto;right:calc(env(safe-area-inset-right,0px) + 230px)}
+/* F88: on a phone the hint wraps and stays off the buttons. Upright it lies above them, over a prompt if there is one, and beside the reeling bar, which starts below "Tap to chat" */
+body.touch #fishui .fhint{box-sizing:border-box;width:max-content;white-space:normal;text-align:center;border-radius:16px}
+@media (max-width:620px) and (orientation:portrait){
+  body.touch #fishui .fhint{max-width:calc(100vw - 28px);bottom:calc(env(safe-area-inset-bottom,0px) + 212px)}
+  body.touch:is(:has(#npc-prompt:not([hidden])),:has(#interaction-prompt:not([hidden]))) #fishui .fhint{bottom:calc(env(safe-area-inset-bottom,0px) + 268px)}
+  body.touch #fishui .freel{right:auto;left:max(14px,env(safe-area-inset-left,0px));top:max(calc(50% + 15px),calc(env(safe-area-inset-top,0px) + 350px))}
+  body.touch #fishui:has(.freel:not([hidden])) .fhint{left:auto;right:14px;transform:none;max-width:calc(100vw - 136px)}
+}
+@media (max-height:480px) and (orientation:landscape){
+  body.touch #fishui .fhint{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 236px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 124px);max-width:calc(100vw - 272px)}
+  body.touch #fishui:has(.freel:not([hidden])) .fhint{right:calc(env(safe-area-inset-right,0px) + 334px);max-width:calc(100vw - 348px)}
+}
 `;
 
 const TRACK_H = 300;
@@ -46247,7 +46819,7 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it, so put what you want to keep in your chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it. The stash chest by the campfire on the Home Island is yours already: put what you want to keep in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -46278,7 +46850,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.495';   // v0.7.495: Pickle pays 15 gold for an iron ore, not 40 (CM)
+const VERSION = '0.7.496';   // v0.7.496: raiders don't start beside your chest, shut doors and magic, new looks for spells and creatures
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -49712,7 +50284,7 @@ class Farm {
       get a() { return r.yaw; }, set a(v) { r.yaw = v; },
       weight: 0, weightNow: () => farm.weight(a.rec), holdY: 0.75,
       canPick: () => (r.dead ? 'It is dead' : null),
-      onPick: () => { r.carried = true; r.aggro = false; r.goal = null; },
+      onPick: () => { r.carried = true; r.aggro = false; r.goal = null; this.creatures.hush(r); },
       onDrop: () => { r.carried = false; r.home = { x: r.x, z: r.z }; r.goal = null; r.wait = 0.6; farm.save(); },
       onThrow: () => { r.carried = true; },
       onLand: () => { r.carried = false; r.home = { x: r.x, z: r.z }; r.flee = 1.5; farm.save(); },
@@ -50421,8 +50993,11 @@ class Raids {
         const ak = a + (k ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4 : 0), d = Math.max(14, 30 + Math.random() * 8 - Math.floor(k / 4) * 5);
         const s = findStandSpot(w, L.centre.x + Math.cos(ak) * d, L.centre.z + Math.sin(ak) * d, { area: c.area(), maxR: 20 });
         const how = raidWet(w, s.x, s.z) ? 0 : 1 + this.canCome(s);     // the best of: dry, one it can walk from, not a long way round
-        if (how > good) { spot = s; dir = ak; good = how; }
-        if (how === 3) break;
+        // L95: the chest can be far from the middle of the base. One that starts beside it would steal and be home at once
+        const st = c.stash && c.stash(), far = st ? Math.hypot(s.x - st.x, s.z - st.z) : 99;
+        const rank = far < 14 ? Math.min(how, far < 4 ? 0.5 : 1.5) : how;
+        if (rank > good) { spot = s; dir = ak; good = rank; }
+        if (rank === 3) break;
       }
       try {
         const r = await c.creatures.spawn(L.T.creature, spot.x, spot.z, dir + Math.PI);
@@ -52116,8 +52691,12 @@ function updateWeather(dt) {
   // the rain waters the crops: every plot, every 10 s while it really rains
   weather.waterT -= dt;
   if (k > 0.3 && weather.waterT <= 0) { weather.waterT = 10; rainOnCrops(); }
-  if (k > 0.3 && !weather.wasRaining && hud.started && !covered) hud.toast('It starts to rain. Your crops are being watered.', 2.4);
+  if (k > 0.3 && !weather.wasRaining && hud.started && !covered) hud.toast('It starts to rain.' + (cropsOfMine() ? ' Your crops are being watered.' : ''), 2.4);
   weather.wasRaining = k > 0.3;
+}
+// F88: does anything of yours grow where the rain waters it? (online the page knows only the area you are in)
+function cropsOfMine() {
+  try { return [...new Set(['island', 'rookgaard', crops.area].filter(Boolean))].some((area) => crops.world.list(area, crops.now()).some((q) => q.crop && (!ONLINE || q.owner))); } catch (_) { return false; }
 }
 function rainOnCrops() {
   try {
@@ -52840,29 +53419,21 @@ function groundY(x, z, hint = ctrl.pos.y + 2) {
 }
 // L73: the ground under something in the air at y. groundY also takes what is up to a metre over it, so a shot that passed under
 // a floor or a lintel "landed" on it, and a spear or stone thrown in a cave on the hill over your head (terrainHeight). The 1 m is for steep ground, which rises that much from one step to the next
-function groundBelow(x, z, y) {
-  for (let m = y + 1, i = 0; i < 4; i++) {
-    const s = world.surfaceAt(x, z, m);
-    if (s.src && s.src.min && s.src.max && s.src.min[1] > y) { m = s.src.min[1]; continue; }
-    return s.h === -Infinity ? NaN : s.h;
-  }
-  return NaN;
-}
-// march along a ray: the first creature or the ground it meets
-function traceRay(o, d, max, players = false, foes = false) {
-  const p = new THREE.Vector3();
-  for (let t = 0.3; t < max; t += 0.15) {
-    p.copy(o).addScaledVector(d, t);
+function groundBelow(x, z, y) { return COMBAT_RULES.groundBelow(world, x, z, y); }
+// march along a ray: the first creature or the ground it meets. magic: for wands and runes, see aimAlong in sim/combat-rules.js
+function traceRay(o, d, max, players = false, foes = false, magic = false) {
+  const meets = (p) => {
     for (const c of creatures.list) {
       if (c.dead || (foes && c.friend)) continue;
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
-      if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
+      if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return c;
     }
-    if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
-    const g = groundBelow(p.x, p.z, p.y);
-    if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
-  }
-  return { creature: null, point: p.clone(), miss: true };
+    if (players) for (const c of netFoes()) if ((players === true || players(c)) && Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return c;   // v0.7.240
+    return null;
+  };
+  const r = COMBAT_RULES.aimAlong(world, ctrl.pos, o, d, max, meets, magic);
+  r.point = new THREE.Vector3(r.point.x, r.point.y, r.point.z);
+  return r;
 }
 // v0.7.98 (owner: "the fishing rod needs to be in the player's hand"): the rod's butt sits in the right hand's
 // grip (the rig's main_hand socket), so it moves with the hand; falls back to a point in front of the chest
@@ -53213,6 +53784,7 @@ function throwStone(rune, to, el, onLand, speed = 16) {
 }
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
+const STOPPED_RUNES = ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'];   // walls stop these. (Healing, and raising or clearing something, don't ask)
 function useRune() {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil) return;
   fixRuneSel();
@@ -53228,7 +53800,7 @@ function useRune() {
     const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
     yaw = Math.atan2(d.x, d.z);
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(o, d, true), true); return; }
-    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze' || (['area', 'field'].includes(rune.kind) && ((p) => canHitPlayer(p, false))));   // v0.7.240: players too, in first person (L86: a blast goes off at them, as at a creature)
+    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze' || (['area', 'field'].includes(rune.kind) && ((p) => canHitPlayer(p, false))), false, STOPPED_RUNES.includes(rune.kind));   // v0.7.240: players too, in first person (L86: a blast goes off at them, as at a creature)
     creature = tr.creature; point = tr.point;
   } else {
     if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(chestPos(0.9), new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize(), false), false); return; }
@@ -53265,8 +53837,8 @@ function useRune() {
     return;
   }
   if (RUNE_NEEDS_CREATURE[rune.kind] && !creature && !fp) { hud.toast('No creature in range.', 1.2); return; }
-  // what flies at a creature, or goes off at a spot, needs a way there. (Healing, and raising or clearing something, don't ask)
-  if (creature ? ['missile', 'paralyze', 'convince', 'area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !boltReaches(creature)
+  // what flies at a creature, or goes off at a spot, needs a way there
+  if (creature ? STOPPED_RUNES.includes(rune.kind) && !boltReaches(creature)
     : point && ['area', 'field', 'polymorph', 'drunk'].includes(rune.kind) && !blastReaches({ x: point.x, y: groundY(point.x, point.z, point.y + 1), z: point.z })) { inTheWay(); return; }
   if (rune.kind === 'missile') {
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
@@ -55958,14 +56530,28 @@ function pvpLocked(say, other) {
 function maxLevel() { return Math.max(inv.level, ...Object.entries(inv.data.legends || {}).filter(([key]) => allowedClass(key)).map(([, L]) => levelFor(L?.exp || 0))); }
 const NOTICE_KEY = 'll-notices-v1';
 let notices = {}; try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) || '{}') || {}; } catch (_) { notices = {}; }
+// L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment.
+const NOTE_QUIET = 10, NOTE_FOE = 12;   // seconds since the last blow, given or taken, and metres to the nearest hostile creature (it sees you from 8)
+function quietMoment() {
+  if (!net || !net.on || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
+  if (!reportEl.hidden || menu.open || invUI.open || craftUI.open || wheel.isOpen || build.active || npcs.talking || voyage || askEl || petUi.renaming || sleepState.on || !net.chatInput.hidden || cartRide || ctrl.glide) return false;
+  const p = ctrl.pos;
+  return !creatures.list.some((r) => !r.dead && !r.friend && !r.pet && (r.aggro || (r.def && r.def.flags && r.def.flags.hostile)) && Math.abs(r.y - p.y) < 5 && Math.hypot(r.x - p.x, r.z - p.z) < NOTE_FOE);
+}
+// how many seconds it has been quiet. From 0 again with a new level: the server's word of the blow that brought it comes up to a second later
+let noteQuiet = 0;
+function noticeStep() { noteQuiet = quietMoment() ? noteQuiet + 1 : 0; levelNotices(); }
 function levelNotices() {
-  const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
+  if (ONLINE && noteQuiet < 3) return;   // noticeStep asks again every second
+  const lv = inv.level, seen = (k) => notices[k], mark = (k) => { notices[k] = Date.now(); if (ONLINE) { net.request({ t: 'noticed', id: k }); return; } try { localStorage.setItem(NOTICE_KEY, JSON.stringify(notices)); } catch (_) { /* storage off */ } };
+  if (ONLINE && lv >= CLASS_LEVEL && classKey() !== 'none' && !seen('classes' + CLASS_LEVEL)) mark('classes' + CLASS_LEVEL);   // has a class already: nothing to tell
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
       ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Speak to the Oracle, on top of your Home Island or in any town, to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
+    if (ONLINE) return;   // the next note waits for a quiet moment of its own
   }
   if (lv >= PROTECT_LEVEL - 1 && !seen('pvpSoon' + PROTECT_LEVEL)) {
     mark('pvpSoon' + PROTECT_LEVEL);
@@ -59025,14 +59611,14 @@ function partyExpSplit(xp, c) {
 
 // ---- L52: the party on the screen, online: who leads (★), class and health. The server says it once a second at most
 const partyHud = { el: null, key: '', rows: [], list: [] };
-/** why a member doesn't share my kills now ('map', 'far', 'level'), or '' */
+/** why a member doesn't share my kills now ('away', 'map', 'far', 'level'), or '' */
 function partyWhyNot(id) {
   if (id === net.myId) return '';
   const me = partyHud.list.find((q) => q.id === net.myId), q = partyHud.list.find((o) => o.id === id);
-  if (me && q) return q.online ? partyApart(me, q) : 'map';
+  if (me && q) return q.online ? partyApart(me, q) : 'away';
   const rp = net.remotes.get(id); return rp && rp.area === areaKey ? '' : 'map';   // peer to peer
 }
-const PARTY_WHY = { map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
+const PARTY_WHY = { away: 'away', map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
 function partyList(leader, list) {
   const H = partyHud; H.list = list;
   if (!H.el) { if (!list.length) return; H.el = document.createElement('div'); H.el.id = 'party-hud'; H.el.setAttribute('aria-label', 'Your party'); document.body.append(H.el); hud.edge(H.el, '--party-end'); }
@@ -59052,10 +59638,11 @@ function partyList(leader, list) {
     el.className = 'vbar hp pm' + (pct < 20 ? ' low' : pct < 50 ? ' mid' : '') + (q.online && q.area === net.area ? '' : ' off');
     bar.style.width = pct + '%';
     const word = !q.online ? 'away' : !pct ? 'fallen' : q.area !== net.area ? 'far off' : '';
-    cls.textContent = why === 'far' ? 'no exp: far' : why === 'level' ? 'no exp: level' : was;   // they get no share of my kills now
+    cls.textContent = why === 'far' ? 'no exp: far' : why === 'level' ? 'no exp: level' : why ? 'no exp' : was;   // they get no share of my kills now (on another map or away, the word behind it says which)
     cls.className = cls.textContent === was ? '' : 'noexp';
     how.textContent = word || pct + '%'; how.className = word ? 'how' : 'how pct';
   });
+  return list.map((q) => partyWhyNot(q.id)).join();   // the party window shows it too
 }
 
 // ---- the party in your inventory
@@ -61253,9 +61840,16 @@ net = new (ONLINE ? ServerNet : Net)({
   },
   readPad: () => input.readPad(), onPad: () => input.device === 'gamepad',
   relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
-  gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
+  gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, h: wearingDivingHelmet() ? DIVING_HELMET : null, net: !!(catchNet && catchNet.out) }),
   smoke: (c, dir, power) => smokePuff(c, dir, power),
   dressGear: (rig, g, fight) => dressGear(rig, g, fight),
+  // F81: another player's helmet of the deep. They stood there bald: their hair was gone under it, and the helmet didn't show
+  dressHead: (rp) => {
+    const on = !!rp.info && !!rp.info.gear && rp.info.gear.h === DIVING_HELMET;
+    if (!on && !rp.headGear) return;
+    for (const m of (rp.outfits && rp.outfits.meshes) || []) if (m.userData.hidesHair) m.visible = !on;   // instead of a hood
+    (rp.headGear = rp.headGear || new HeadGear(rp.view, true)).set(on);
+  },
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
   blockFx: (view, kind, toward, parry) => {   // v0.7.179
     const p = view.root.position; blockSparks(toward, parry, view.rig, kind, p);
@@ -61281,7 +61875,8 @@ menu.ctx.net = net;
 net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearHat(v.model, 'santa', { bone: v.headBone || undefined }); } catch (e) { console.warn('holiday hat', e); } } };   // v0.7.405: the others wear the Santa hat too
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
-  for (const n of ['classes' + CLASS_LEVEL, 'pvpSoon' + PROTECT_LEVEL, 'pvpOn' + PROTECT_LEVEL]) notices[n] = 1;   // these tell about the single-player islands
+  notices = {};   // what this browser has seen says nothing about this character (L97)
+  setInterval(noticeStep, 1000);
   net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
   net.ctx.dress = () => {
     const key = state.outfit; if (!outfits.piecesOf(key)) return undefined;   // no class outfit on (yet): the server keeps what it has
@@ -61304,7 +61899,7 @@ if (ONLINE) {
       O.colorState = () => ({ [O.colorKey(rp.info.outfit)]: dress().colors || {} });
     }
     // one change after the other, so that the newest is the one that stays on
-    rp.dressing = (rp.dressing || Promise.resolve()).then(() => rp.outfits.wear(key)).then(() => { if (rp.outfits.current !== 'none' && rp.clothes) rp.clothes.apply(rp.info.worn || {}, false, false); if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); }).catch((e) => console.warn('net outfit', e));
+    rp.dressing = (rp.dressing || Promise.resolve()).then(() => rp.outfits.wear(key)).then(() => { if (rp.outfits.current !== 'none' && rp.clothes) rp.clothes.apply(rp.info.worn || {}, false, false); if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); net.ctx.dressHead(rp); }).catch((e) => console.warn('net outfit', e));
   };
   const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
   let goingTo = null;
@@ -61319,6 +61914,7 @@ if (ONLINE) {
     const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
     if (w.time > 0) { const ahead = w.time - Date.now() / 1000; clock.world = () => Date.now() / 1000 + ahead; }      // everyone sees the same sun and rain
     if (first) {
+      notices = { ...d.notices };
       for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
       if (c.name) localStorage.setItem('ll.playerName', String(c.name));
       if (d.inv && d.inv.legends) { inv.data = d.inv; inv.data.constellation = Array.isArray(inv.data.constellation) ? inv.data.constellation : []; inv.perks = __M["app/data/constellation.js"].constellationBonuses(inv.data.constellation); }
@@ -61392,7 +61988,7 @@ if (ONLINE) {
     if (!was) return;
     if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
     if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(chestPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
-    if (v.level > was.level) { inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
+    if (v.level > was.level) { noteQuiet = 0; inv.onLevelUp(v.level, was.level); tens(was.level, v.level, 'level'); }
   };
   net.ctx.skillUp = (skill, level) => {
     tens(level - 1, level, skill === 'magic' ? 'magic level' : SKILL_NAME[skill] || skill);
@@ -62657,10 +63253,12 @@ function fpCarry() {
   if (A.C) A.root.remove(A.C.g);
   const g = new THREE.Group(), item = new THREE.Group(), m = o.mesh, was = [m.position.clone(), m.quaternion.clone()];
   m.position.set(0, 0, 0); m.quaternion.identity(); m.updateWorldMatrix(true, true);
+  const over = []; m.traverse((o) => { if (o.isSprite) over.push([o, o.parent]); }); for (const [o] of over) o.removeFromParent();   // F88: what floats above an animal ("Cluck Cluck") is no part of its size
   const K = FPH.carry, box = new THREE.Box3().setFromObject(m), at = m.getWorldPosition(new THREE.Vector3()); box.translate(at.negate());
   const long = box.getSize(new THREE.Vector3()), turn = long.z > long.x * 1.25 ? K.across : K.turn;   // an animal lies across your arms
   item.rotation.set(K.tip, turn, 0); m.quaternion.set(0, Math.sin(Math.PI / 2 + turn / 2), 0, Math.cos(Math.PI / 2 + turn / 2)); m.updateWorldMatrix(true, true);
   const size = new THREE.Box3().setFromObject(m, true).getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); m.position.copy(was[0]); m.quaternion.copy(was[1]);   // as it is turned to you
+  for (const [o, home] of over) home.add(o);
   g.add(item); A.root.add(g);
   return (A.C = { src: m, g, item, size, mid, scale: Math.min(1, K.most / Math.max(size.x, size.y, size.z * 0.7, 0.01)), up: 0 });
 }
@@ -63916,6 +64514,8 @@ function makeMeleeLib(THREE) {
 }
 var meleeLibNow = null;
 function meleeLib() { return meleeLibNow || (meleeLibNow = makeMeleeLib(THREE)); }
+// F89: the pirates' and Nomads' blades are the ones players carry; their shapes stay when a pirate goes
+for (const n of ['sabre', 'scimitar']) GEAR[n] = () => { const m = meleeLib().model(n); m.traverse((o) => { if (o.isMesh) o.userData.shared = true; }); return m; };
 // a sword, axe or club with a model of its own (one picked in the shared item database still wins)
 function hasMelee(it) { return !!it && /^(sword|axe|club)$/.test(it.weaponType || '') && !/^file:/.test(it.model || '') && meleeLib().has(it.name); }
 // Bows, crossbows, spears and other thrown things, wands, rods and spellbooks have a model of their own too (F52)
@@ -65898,7 +66498,7 @@ function lootAll() {
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => countName(n, itemById(id).name));
   const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
-  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, 2.4);
+  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' + inv.coinHint() : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, full && inv.coinHint() ? 5 : 2.4);
   return true;
 }
 // the "loot" prompt and a glint over bodies that still hold something
@@ -66348,7 +66948,7 @@ function fireShot(move) {
   const power = nextShotPower == null ? 0.6 : nextShotPower; nextShotPower = null;   // v0.7.147: how far it was wound up / drawn
   if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
-  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false)) : null;   // L78: a wand, stone or snowball at another player too
+  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2, (p) => canHitPlayer(p, false), false, move.shot === 'wand') : null;   // L78: a wand, stone or snowball at another player too
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : move.shot === 'wand' ? magicTarget(range, true) : spellTarget(range, true));
   if (move.shot === 'wand' && target && !boltReaches(target)) { inTheWay(); fighter.shotReady = 0; return; }
   if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)

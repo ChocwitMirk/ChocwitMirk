@@ -113,6 +113,9 @@ test('enter: only your own, one at a time, and what you did is saved when you le
   assert.equal(again.level, game['app/game/inventory.js'].levelFor(6000));
   const look = playerLook(ctx.players.get(a.id));
   assert.equal(look.look.gear.w, again.data.inv.legends.knight.equip.weapon);
+  assert.equal(look.look.gear.h, null);
+  again.data.inv.legends.knight.equip.head = 5461;
+  assert.equal(playerLook(ctx.players.get(a.id)).look.gear.h, 5461, 'others see the helmet of the deep (F81)');
   assert.equal(look.data, undefined);
   assert.deepEqual(ctx.errors, []);
 });

@@ -1,3 +1,45 @@
+## 2026-12-24 22:10 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.496, server 0.0.189: raiders that can't steal at once, new spells and creatures to look at
+- **Fixed: raiders could come ashore right beside your chest** and be gone with your things before you could do anything, when the house stood far from it. This was also the rare loss in the crash test. (L95, PR 882)
+- **Fixed: a shut door in first person used up your rune or mana for nothing.** Magic aimed over a fence gets through in first person too. (L94, PR 893)
+- **On a server the notes at level 8, 9 and 10 open now**, once for each character and not during a fight. Characters already there get the ones they missed. (L97, PR 883)
+- The party list says "no exp" for friends on another map or away. (L99, PR 895)
+- **New looks for the big spells:** Berserk, Front Sweep, Groundshaker, Eternal Winter, Avalanche, Stone Shower, Thunderstorm, Rage of the Skies, Divine Caldera, Explosion and Polymorph. (F83, PR 896)
+- **Real strikes for 16 creatures** and a walk for the Demon, Stalkers and Hyaena (F86, PR 891), **new colors for 13** (F87, PR 899), and hats, headscarves and sabres for the pirates and the Nomad, bandages for the Mummy (F89, PR 901). When a blow lands and how hard is as before.
+- The dive spots at Lootalulu and Kyra can be reached, and others see your helmet of the deep. Nobody can get that helmet yet. (F81, PR 894)
+- Five small ones: a hen's size in your hands, the fishing hint on a phone, rain without crops, a word about the banker, the Oracle's chest. (F88, PR 890)
+- Less work for the server with creatures far from everybody (L96, PR 884), and the Rat and pirates lighter to draw from afar (L98, PR 889).
+- Reports: F70 (where to hunt from level 40 to 60) and F79 (four classes against the hardest places).
+- Checked: all 769 server tests pass, all 41 odd saves start in the real page, and the new creatures and four of the new spells were looked at together. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.189.
+- Rollback revision: `500efd0`
+
+## 2026-12-24 22:25 ET · Claude · Rippin' Racin': pattern and Flip & Simon day jobs, online lobby, highway day cycle
+CM: "we are adding a pattern logic game as a day job, spot the rule and finish the pattern or spot the one thing that doesnt fit.. Rule flip and simon style sequence memory game will be another day job (it will alternate between the two)" / "Make sure if you back out of a game it still keeps your friend in the game and you can choose different games to play together" / "while playing the endless highway I want 1 hour to be 1 day, nighttime needs to be 5 minutes, dawn needs to be 10 and dusk needs to be 10"
+- Patterns day job (2 new map spots): finish number and shape patterns or pick the odd one out; 3 levels; wrong answers show the rule.
+- Flip & Simon day job (2 new map spots): 4 rounds alternating Rule flip (sort cards left/right by a rule that suddenly changes) and Simon (repeat a growing light sequence).
+- Online: backing out of a game (pause menu or results) sends both players back to the lobby, still connected, so the host can pick another mode. Disconnect button in the lobby actually leaves.
+- Highway: real-time day cycle, 1 hour = 1 day: 35 min day, 10 min dusk, 5 min night, 10 min dawn. Headlights switch on at nightfall; friends share the host's time of day. Highway starts in the morning.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `ee9bed4f`
+
+## 2026-12-24 21:55 ET · Claude · Rippin' Racin': day job spots, Spanish and focus tables
+CM: "the day job also needs to be a couple places on the map. Day jobs are either math exercises, basic language exercises (basically a tiny version of duo lingo but just with very basic spanish words ...)" / "there should be another day job thats schulte tables that you get a certain amount of money based off how quickly you do the tables"
+- Six green $ day job spots in the city (2 math, 2 Spanish, 2 focus tables), on the minimap and full map. Drive in and press Enter / Y / tap to work; Back to driving returns you to the spot. The menu Day job button still works.
+- Spanish: 60 s shifts of everyday words and phrases (greetings, yes/no, help, prices, how many, up/down/above/below, where to put this, I can/can't, numbers, colors, days, months). Pick from 4, answers are spoken aloud, missed words listed at the end.
+- Focus tables (Schulte): tap 1 to N in order on 3×3 to 6×6 grids; pay scales with speed, wrong tap +1 s, best times saved.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `b2e3833d`
+
+## 2026-12-24 22:40 ET · Claude · Rippin' Racin': highway cruise, animals, online on the website
+CM: "the online play for this should work by having one person host then the friends join with a code ... free drive ... watch races together and bet on them ... an infinite highway thats 4 lines wide ... biomes ... cruise control ... horn ... headlights" / "little animals ... racoons, opossums, and deer" / "deer crossing signs"
+- New mode Highway cruise (main menu and online): endless 4-lane highway that loops through Frostpine Pass (snow), Greenfield Valley (grass, small towns), Sunscorch Desert, Golden Plains, Old Timber Forest and Emerald Jungle. Built from the game's own cars, buildings and trees; traffic both ways.
+- Cruise control (C / tap Y / CRUISE button) holds speed and keeps your lane; up/down change it 5 mph at a time so friends can match. L / View / LIGHTS toggles headlights, H / HORN honks; your friend sees and hears both.
+- Raccoons and opossums cross the road and dent your car; deer can total it above ~50 mph. Yellow deer crossing signs mark deer zones.
+- Online modes: Race (with $ or pink slip bets), Police chase, Free drive (city together), Highway cruise, Watch & bet (host lines up a race, both place their own bets, race waits for both).
+- Online now works on the website: host gets a code and friends join peer-to-peer through the free PeerJS service (bundled, MIT). On Claude it still uses Claude's room.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `91f2b476`
+
 ## 2026-12-24 21:16 ET · Claude · Checkers: flip the table
 CM: "if you get mad you can flip the table making everything go flying everywhere. You can do it 1 time a game and it will reset exactly where everyone was before you flip it. If you flip it twice thats forfitting and you lose the game"
 - New Flip table button: the board, checkers and power-ups fly off, then return exactly where they were.
