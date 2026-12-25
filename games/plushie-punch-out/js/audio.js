@@ -57,6 +57,8 @@ const Snd = {
   boom() { this.tone(110, 28, .7, .9); this.hiss(400, .6, .7, .5, 'lowpass', 0, 60); },
   gong() { for (const [f, v] of [[98, .4], [147, .25], [207, .2], [311, .12], [466, .07]]) this.tone(f, f * .985, 2.6, v); this.hiss(2000, .4, .1, .5); },
   ice() { for (let i = 0; i < 6; i++) this.tone(1500 + Math.random() * 2400, 900, .14, .1, 'triangle', i * .025); }, zap() { this.tone(1400, 180, .18, .2, 'sawtooth'); }, fire() { this.hiss(300, .5, .5, .5, 'lowpass', 0, 1200); }, wet() { this.hiss(900, .3, .3, .7, 'bandpass', 0, 2400); }, magic() { [0, 4, 7, 12, 16].forEach((n, i) => this.tone(660 * 2 ** (n / 12), 660 * 2 ** (n / 12), .22, .1, 'triangle', i * .045)); },
+  blast(k) { // the big shouts: honk, croak, wing gust, sneeze
+    if (k === 'honk') { for (const m of [1, 1.26, 1.5, 2.02]) this.tone(210 * m, 180 * m, .55, .16, 'sawtooth'); this.hiss(900, .4, .3, .8); } else if (k === 'croak') { for (let i = 0; i < 12; i++) this.tone(110, 75, .04, .4, 'sawtooth', i * .036); } else if (k === 'gust') this.hiss(300, .7, .6, .7, 'bandpass', 0, 1600); else if (k === 'sneeze') { this.tone(500, 1200, .18, .2, 'triangle'); this.hiss(1500, .5, .6, .6, 'bandpass', .14, 500); } else this.hiss(400, .5, .3, .6); },
   ui(k) { k ? this.tone(520, 780, .09, .16, 'triangle') : this.tone(360, 420, .05, .1, 'triangle'); },
   voice(v, p = 1) { // animal calls
     if (!this.ctx) return; const [k, f0, set] = v, f = f0 * p, hurt = p > 1.2, now = this.ctx.currentTime;
@@ -70,6 +72,16 @@ const Snd = {
     else if (k === 'honk') { this.tone(f, f * .9, .16, .25, 'sawtooth'); this.tone(f * 1.02, f * .8, .26, .25, 'square', .2); }
     else if (k === 'neigh') { for (let i = 0; i < 9; i++) this.tone(f * (2 - i * .1), f * (1.8 - i * .1), .06, .17, 'sawtooth', i * .055); }
     else if (k === 'trumpet') { this.tone(f, f * 2.4, .18, .28, 'sawtooth'); this.tone(f * 2.4, f * 1.9, .5, .28, 'sawtooth', .17); }
+    else if (k === 'ook') { for (let i = 0; i < 4; i++) this.tone(f * (1 + i * .16), f * (1.5 + i * .2), .09, .22, 'sawtooth', i * .11); this.tone(f * 2.4, f * 1.7, .2, .16, 'square', .46); }
+    else if (k === 'gurgle') { for (let i = 0; i < 7; i++) this.tone(f * (1 + (i % 3) * .3), f * (1.5 + (i % 2) * .5), .09, .24, 'sine', i * .07); this.tone(f * 1.2, f * .7, .5, .2, 'sawtooth', .1); this.hiss(500, .5, .12, 3); }
+    else if (k === 'goose') { for (const [d, t] of [[0, .13], [.18, .3]]) { this.tone(f, f * .82, t, .24, 'sawtooth', d); this.tone(f * 1.98, f * 1.6, t, .12, 'square', d); this.hiss(f * 5, t, .1, 4, 'bandpass', d); } }
+    else if (k === 'ribbit') { for (const d of [0, .22]) for (let i = 0; i < 5; i++) this.tone(f * (d ? 1.35 : 1), f * (d ? 1.6 : .9), .035, .3, 'sawtooth', d + i * .032); }
+    else if (k === 'sigh') { this.tone(f * 1.5, f * .8, .8, .3, 'triangle'); this.tone(f * 2.2, f * 1.1, .6, .1, 'sawtooth', .05); this.hiss(700, .7, .1, 1.4); }
+    else if (k === 'chitter') { for (let i = 0; i < 10; i++) this.tone(f * (1 + (i * 3 % 4) * .22), f * .8, .028, .13, 'square', i * .042); }
+    else if (k === 'clack') { for (let i = 0; i < 5; i++) { this.tone(f * (i % 2 ? 1.3 : 1), f * .5, .03, .24, 'square', i * .085); this.hiss(3000, .02, .3, 2, 'bandpass', i * .085); } this.tone(210, 150, .3, .14, 'sawtooth', .1); }
+    else if (k === 'snicker') { for (let i = 0; i < 6; i++) { this.tone(f * (1.4 - i * .09), f * (1 - i * .05), .06, .15, 'sawtooth', i * .08); this.hiss(1800, .05, .08, 2, 'bandpass', i * .08); } }
+    else if (k === 'hoot') { this.tone(f, f * .94, .2, .34, 'sine'); this.tone(f * .98, f * .86, .5, .36, 'sine', .28); this.tone(f * 2, f * 1.8, .4, .05, 'triangle', .28); this.hiss(600, .5, .05, 2, 'bandpass', .28); }
+    else if (k === 'poof') { this.tone(f, f * 1.9, .1, .18, 'sine'); this.tone(f * 1.5, f * 2.3, .12, .16, 'triangle', .12); this.hiss(2600, .16, .1, .8, 'bandpass', .05, 900); }
     else { this.tone(f * 1.6, f * .7, .7, .4, 'sawtooth'); this.tone(f * 2.45, f, .6, .22, 'square'); this.hiss(500, .6, .3, .8); }
   },
   // --- theme song: streams on the title screen and menus, fades out when a fight starts, picks up where it left off ---
