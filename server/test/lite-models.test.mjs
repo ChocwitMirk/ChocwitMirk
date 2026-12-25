@@ -48,3 +48,22 @@ test('the step changes with the distance, and not back and forth on the line', (
   assert.equal(liteLevel(steps, 2, 3.5), 1);
   assert.equal(liteLevel(steps, 3, 0.2), 0, 'right in front of you: the whole one');
 });
+
+test('L100: a hat of cloth and gold is one piece, seen from both sides as before', () => {
+  const { onePiece } = modules['app/view/cull.js'];
+  const hat = () => {
+    const g = new THREE.Group();
+    for (const [i, color] of [0x1b1a1e, 0xd9a83a].entries()) {
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide }));
+      o.position.z = i; o.userData.shared = true; g.add(o);
+    }
+    return g;
+  };
+  assert.equal(onePiece(hat()).children.length, 2, 'what players hold is joined as before');
+  const [one, ...more] = onePiece(hat(), true).children;
+  assert.equal(more.length, 0); assert.equal(one.material.side, THREE.DoubleSide);
+  assert.equal(one.geometry.index.count, 2 * 32 * 3, 'every triangle'); assert.equal(one.geometry.attributes.position.count, 2 * 25, 'each point once');
+  const { index, out } = lists(one.geometry, [0.2], { col: one.geometry.attributes.color.array });
+  assert.ok(out[0].length < index.length / 2);
+  const zs = new Set([...out[0]].map((v) => one.geometry.attributes.position.getZ(v))); assert.deepEqual([...zs].sort(), [0, 1], 'both parts are still there');
+});

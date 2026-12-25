@@ -5,7 +5,46 @@
 - Online, friends see you crouch and slide. Until the file has loaded, the old animations play.
 - `games/gca-v1/tools/make-moves.py` and `moves.txt` make the file; add a line to take another clip.
 - Checked headless: hero moves in frame strips, with and without a gun, first person, townspeople and cops getting up, one killed while getting up, a team deathmatch with 7 bots (score pushed to the limit to reach the end screen), and a simulated online player. Not tested: two real machines online, a phone, a real controller, play by hand.
-- Rollback revision: `4d789cee7c7d7d3b2c482d309c7dc62be52bb0e9`
+- Rollback revision: `f2c436581ba88aa9595b04fcbf5a3b9007f722e8`
+
+## 2026-12-24 23:55 ET · Claude · GCA V1 v1.0.136: better gunshots
+3: "please look at motorcycle metalhead apocolypse for good gunshot sounds"
+- The pistol, Desert Eagle, AK, M4, SMG, rifle, sniper, shotgun and auto shotgun have new shots, mixed from Motorcycle Metalhead Apocalypse's recordings. GCA's old clips were cut short, so the bang died almost at once.
+- As in Metalhead, a deep, slowed rifle shot sits under the blast (every gun but the SMG). The AK, SMG, sniper and auto shotgun keep some of their old crack on top.
+- Cops, gangs, soldiers, bots and other players use the same files, so they change too. The rocket launcher and reload sounds are as before.
+- Files: games/gca-v1/index.html, games/gca-v1/assets/gca-audio/gun_*.mp3 (20 files) and its credits, tools/gca-gunshots/bake.py, CHANGELOG.md
+- Tested headless in Chrome: every gun loads and plays its new shots, automatic fire drops none, and the mix never clips. Not tested: by ear, on a phone, or online.
+- Rollback revision: `e3ed3466`
+
+## 2026-12-24 23:47 ET · Claude · Looting Legends: build steps in HANDOVER.md corrected
+- Zip the server folder before starting it, so that no `data` or `server.ini` gets into the zip. The right folder, and what a build behind a proxy needs.
+- Documents only.
+- Rollback revision: `b0d0feb`
+
+## 2026-12-24 23:27 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.498, server 0.0.190: looks for healing and shields, and fewer unfair moments in caves
+- **Every healing, haste, shield and conjuring spell has a look of its own.** Magic Shield and Protector stay visible as long as they last, for others too. (F84, PR 902)
+- **Fixed: under a low cave roof every shot and spell was refused** with "Something is in the way". (F91, PR 908)
+- **Fixed: lava on a hill burnt people in the cave below it.** (F90, PR 907)
+- The Tarantula, the Hydra and the Scarabs are no longer nearly black, and the Polar Bear has a nose, eyes and a mouth. (F93, PR 909)
+- When the server stops for an update, the reload button waits until it is back, and the message says that your character is safe. (L102, PR 911)
+- Friend to friend, without a server, a party shares experience by CM's rule too: 30 metres, and levels that are close. (L104, PR 913)
+- The Nomad, the Monk, the Necromancer, the pirates and creature strikes cost less to draw. (L100 and L101, PRs 906 and 905)
+- Report: a party that dives, rides, sleeps or loses its line agrees with the server. (L105, PR 915)
+- **Knights get an emergency heal at level 45: Intense Wound Cleansing** (`exura gran ico`), 200 mana, once in 10 minutes. CM's choice (Q75). Nobody could cast it before. (F84, PR 902)
+- Checked: all 787 server tests pass, all 41 odd saves start in the real page, and the creatures and nine of the spell looks were looked at together. Not tested on a real phone or graphics card.
+- Page and server changed. The server is 0.0.190.
+- Rollback revision: `4d789ce`
+
+## 2026-12-24 22:35 ET · Claude · GCA V1 v1.0.135: the game mode screen redone
+
+- Owner: "this menu is terrible and need to look better". **Every mode has a big picture** made from the game's own characters and city, and the picked mode's picture fills the screen behind the menu.
+- Modes and maps are on the left. The picked mode, bots or online players, its options and a big Play button are on the right, so a wide window has no empty half any more.
+- **The Glitch City maps and the whole island have pictures too**, next to the twenty new maps from v1.0.134.
+- The home screen's game mode button shows the picked mode's picture.
+- The titles use the Lilita One lettering on every computer. Impact came out smeared on Windows.
+- Phones: modes and maps swipe sideways, and Play stays in reach.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/`, seven pictures in `games/gca-v1/assets/maps/`.
+- Rollback revision: `4d789cee`
 
 ## 2026-12-24 23:30 ET · Claude · Looting Legends: a handover page
 CM: "can you make sure you have a changelog setup for someone to take over your work if needed"
@@ -171,7 +210,7 @@ CM: "if you get mad you can flip the table making everything go flying everywher
 - Removed the sample reviews, gallery, demo account, sample plans and the "Preview" banner. Customers now send booking requests by email.
 - Checked headless on phone and desktop widths. No other part of the website changed.
 - Files: simply-tech-works/
-- Rollback revision: `4d789cee7c7d7d3b2c482d309c7dc62be52bb0e9`
+- Rollback revision: `9debefea`
 
 ## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
 - The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
