@@ -16243,7 +16243,7 @@ const CLEAN = {
   blast(a) {
     if (!Array.isArray(a[0]) || !a[0].length || a[0].length > 200) return null;
     const tiles = a[0].map((t) => (Array.isArray(t) && at([t[0], 0, t[1]]) ? [t[0], t[1], num(t[2], 0, 20, 0)] : null));
-    return tiles.includes(null) ? null : [tiles, word(a[1])];
+    const y = num(a[2], -1000, 1000); return tiles.includes(null) ? null : [tiles, word(a[1]), ...(y === undefined ? [] : [y])];   // F95: y = how high the ground is there
   },
   shot(a) {
     const from = at(a[1]), v = at(a[2]); if (!word(a[0]) || !from || !v || Math.hypot(...v) > 200) return null;
@@ -16980,7 +16980,7 @@ class Net {
     wrap(spellFx, 's', 'darkPuff', (pos, n, power) => mine(pos) ? [V(pos), n, power] : null);
     wrap(spellFx, 's', 'zaps', (pos, n, spread, cols) => mine(pos) ? [V(pos), n, spread, cols] : null);
     for (const n of STRIKES) wrap(spellFx, 's', n, (pos, how) => mine(pos, 14) ? [V(pos), typeof how === 'number' ? r2(how) : !!how] : null);   // v0.7.434: a strike's own look, on its target
-    wrap(runeFx, 'r', 'blast', (tiles, el) => [tiles.map((t) => [r2(t.x), r2(t.z), t.ring || 0]), el]);
+    wrap(runeFx, 'r', 'blast', (tiles, el, groundAt) => { const m = tiles.reduce((a, t) => (t.ring < a.ring ? t : a)); return [tiles.map((t) => [r2(t.x), r2(t.z), t.ring || 0]), el, r2(groundAt(m.x, m.z))]; });   // F95: with the height in its middle, or who stands over a cave sees it on the grass
   }
   /** main.js: something of ours is drawn for ourselves only (the others hear of it in another way) */
   unshared(draw) { const was = this.replaying; this.replaying = true; try { return draw(); } finally { this.replaying = was; } }
@@ -17025,7 +17025,7 @@ class Net {
       else if (m.n === 'heal') S.heal(V(a[0]), a[1] || {});
       else if (m.n === 'darkPuff') S.darkPuff(V(a[0]), a[1], a[2]);
       else if (m.n === 'zaps') S.zaps(V(a[0]), a[1], a[2], a[3]);
-      else if (m.n === 'blast') R.blast(a[0].map(([x, z, ring]) => ({ x, z, ring })), a[1], (x, z) => this.ctx.groundY(x, z));
+      else if (m.n === 'blast') R.blast(a[0].map(([x, z, ring]) => ({ x, z, ring })), a[1], (x, z) => this.ctx.groundY(x, z, a[2]));
     } catch (e) { console.warn('net fx', m.n, e); } finally { this.replaying = false; }
   }
 
@@ -28441,9 +28441,9 @@ class SpellFx {
   /** F83: steel that sweeps round a spot, level with the ground: a blow that hits all round (Berserk) or everyone in front of you (Front Sweep) */
   steel(pos, yaw, R, { arc = 2.4, turns = 0, life = 0.4, delay = 0 } = {}) {
     const g = new THREE.Group(), lie = new THREE.Group(); g.position.set(pos.x, pos.y, pos.z); lie.rotation.x = -Math.PI / 2; g.add(lie); g.visible = false;
-    const w = Math.min(0.42, R * 0.24), parts = [];
+    const w = Math.min(0.42, R * 0.24), parts = [], gleam = 0.3 + 0.7 * (this.daylight ? this.daylight(pos) : 1);   // F95: steel gleams less in the dark
     for (const [k, color, op, dy, solid] of [[1.5, 0x5f7694, 0.55, -0.012, true], [1, 0xf6faff, 0.95, 0, true], [2.4, 0x8fbcff, 0.35, -0.02, false]]) {
-      const m = new THREE.Mesh(crescentGeo(R - w * k / 2, w * k, arc, 40), this._dmat(color, op, solid)); m.position.z = dy; m.renderOrder = 8; m.userData.op = op; lie.add(m); parts.push(m);
+      const m = new THREE.Mesh(crescentGeo(R - w * k / 2, w * k, arc, 40), this._dmat(color, op, solid)); m.material.color.multiplyScalar(gleam); m.position.z = dy; m.renderOrder = 8; m.userData.op = op; lie.add(m); parts.push(m);
     }
     this._anim(g, delay + life, (t) => {
       if (t < delay) return;
@@ -41885,7 +41885,7 @@ class Blasts {
     this.looks = { winter: this.winter, ice: this.avalanche, earth: this.stones, energy: this.thunder, skies: this.skies, holy: this.caldera, berserk: this.berserk, quake: this.quake, poof: this.poof, explosion: this.explosion };
   }
   has(look) { return Object.hasOwn(this.looks, look); }
-  draw(look, tiles, groundAt, cx, cz) { this.looks[look].call(this, tiles, groundAt, cx, cz); }
+  draw(look, tiles, groundAt, cx, cz) { this.at = { x: cx, y: groundAt(cx, cz), z: cz }; this.looks[look].call(this, tiles, groundAt, cx, cz); }
 
   // ---- what they are made of
   after(t, run) { if (t > 0) this.due.push({ t, run }); else run(); }
@@ -41896,13 +41896,15 @@ class Blasts {
     this.live.push({ m, t: -delay, life, tick, op });
     return m;
   }
-  /** how light it is outside: what doesn't shine by itself is darker at night and in caves */
-  light() { return this.fx.daylight ? this.fx.daylight() : 1; }
+  /** how light it is there: what doesn't shine by itself is as dark or as light as the ground it lies on (F95) */
+  light(at = this.at) { return this.fx.daylight ? this.fx.daylight(at) : 1; }
+  /** a color as it looks in the light at that spot */
+  inLight(color, x, y, z) { return C.set(color).multiplyScalar(this.light({ x, y, z })).getHex(); }
   /** right in front of your eyes: a bolt there would cross the whole screen */
   close(t) { const c = this.fx.camera; return !!c && Math.hypot(t.x - c.position.x, t.z - c.position.z) < 1.8; }
   /** a soft low cloud that spreads over the ground: dust, snow, smoke */
   low(x, y, z, color, { size = 0.34, life = 0.75, op = 0.34, out = null, delay = 0, grow = 0.75 } = {}) {
-    C.set(color).multiplyScalar(this.light()); const c = C.getHex(), vel = out || [rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)];
+    const c = this.inLight(color, x, y, z), vel = out || [rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)];
     this.after(delay, () => this.fx.sprite({ x, y: y + size * 0.32, z }, 'smoke', { size, color: c, life: life * rnd(0.8, 1.2), grow, op, vel: [vel[0], 0.12, vel[2]], spin: rnd(-0.6, 0.6) }));
   }
   /** a jagged line of lightning from a to b that flickers and is gone. bend: how far it strays */
@@ -41962,7 +41964,7 @@ class Blasts {
       }
       if (Math.random() < 0.55) this.low(t.x, y, t.z, 0xe8f6ff, { delay: delay + 0.05, op: 0.26, size: 0.4 });
       if (Math.random() < 0.7) this.chip(t.x, y, t.z, splinter, 0xf2fbff, { delay: delay + 0.08, size: 0.022, up: 2.2, speed: 0.8, life: 0.8 });
-      this.rune.scorch(t.x, y, t.z, 0.6 + Math.random() * 0.15, 0xc4e9ff, delay);
+      this.rune.scorch(t.x, y, t.z, 0.6 + Math.random() * 0.15, this.inLight(0xc4e9ff, t.x, y, t.z), delay);
     }
     this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xaee4ff, 0.8);
   }
@@ -41974,7 +41976,7 @@ class Blasts {
         for (let i = 0; i < 3; i++) this.chip(x, y, z, splinter, pick(ICE), { size: 0.045, long: 2.2, speed: 1.6, life: 0.6 });
         this.low(x, y, z, 0xf4fbff, { op: 0.75, size: 0.48, life: 0.65 });
       });
-      this.rune.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0xd6f0ff, delay + 0.17);
+      this.rune.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, this.inLight(0xd6f0ff, t.x, y, t.z), delay + 0.17);
     }
     this.rune.lightFlash(cx, groundAt(cx, cz), cz, 0xbdf0ff, 0.6);
   }
@@ -53654,7 +53656,18 @@ function updateMagic(dt) {
 const runeFx = new RuneFx(scene);
 runeFx.fx = spellFx;                       // fire and dark-matter blasts are drawn with the spell particles
 spellFx.groundAt = (x, z) => groundY(x, z, ctrl.pos.y + 1.5);
-spellFx.camera = camera; spellFx.daylight = () => 1 - 0.68 * Math.max(sky.night || 0, sky.cave || 0);   // F83
+spellFx.camera = camera;   // F83
+// F95: how light it is at a spot (yours if none is given), 0.16 to 1: the day, and the lamps, torches, light spells and glowing plants round it.
+// Never quite 0, so that a blast of ice or stones is still seen in a pitch-dark cave
+spellFx.daylight = (at = ctrl.pos) => {
+  let k = 1 - 0.95 * Math.max(sky.night || 0, sky.cave || 0);
+  if (k < 1) for (const l of [caveLight, magicLight, ...torchPool, ...glowPool.map((g) => g.light)]) {
+    if (!(l.intensity > 0)) continue;
+    const d = Math.max(1, Math.hypot(l.position.x - at.x, l.position.y - at.y, l.position.z - at.z)), edge = l.distance ? Math.max(0, 1 - (d / l.distance) ** 4) : 1;
+    k += l.intensity / Math.PI * d ** -l.decay * edge * edge;
+  }
+  return Math.max(0.16, Math.min(1, k));
+};
 const runes = { sel: 0, cdA: 0, cdH: 0, cdS: 0, disguise: null, disguiseLeft: 0, disguiseName: '' };
 // v0.7.22: runes are items you own (a stack's count = its charges). You buy them from Xodet (New Rook)
 // or loot them, and each needs a level and a magic level (the server's spells.xml).
@@ -62154,7 +62167,7 @@ net = new (ONLINE ? ServerNet : Net)({
   onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now, dt, speed) => tickDisguise(rp, now, dt, speed),   // v0.7.241
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
   toast: (m, t) => hud.toast(m, t),
-  groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
+  groundY: (x, z, y = ctrl.pos.y) => groundY(x, z, y + 1),
 });
 net.installFx(spellFx, runeFx);
 invUI.partyHtml = () => partyHtml(); invUI.onParty = (a) => onPartyAction(a);   // v0.7.158
