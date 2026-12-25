@@ -17881,8 +17881,8 @@ class ServerNet extends Net {
     const P = this.party, list = Array.isArray(m.members) ? m.members : [];
     P.parties = list.length ? [{ id: 'server', leader: m.leader, ff: !!m.ff, members: list.map((q) => q.id), names: Object.fromEntries(list.map((q) => [q.id, String(q.name).slice(0, 24)])) }] : [];
     if (list.length) P.invited = null;
-    if (this.ctx.partyList) this.ctx.partyList(m.leader, list);   // L52: the list on the screen
-    const sig = JSON.stringify(P.parties) + list.map((q) => q.area);     // it also comes when someone's health or place changes
+    const why = this.ctx.partyList ? this.ctx.partyList(m.leader, list) : '';   // L52: the list on the screen
+    const sig = JSON.stringify(P.parties) + list.map((q) => q.area) + why;     // it also comes when someone's health or place changes
     if (sig !== this.partySig) { this.partySig = sig; P._changed(); }
   }
   _join(p) {
@@ -58652,14 +58652,14 @@ function partyExpSplit(xp, c) {
 
 // ---- L52: the party on the screen, online: who leads (★), class and health. The server says it once a second at most
 const partyHud = { el: null, key: '', rows: [], list: [] };
-/** why a member doesn't share my kills now ('map', 'far', 'level'), or '' */
+/** why a member doesn't share my kills now ('away', 'map', 'far', 'level'), or '' */
 function partyWhyNot(id) {
   if (id === net.myId) return '';
   const me = partyHud.list.find((q) => q.id === net.myId), q = partyHud.list.find((o) => o.id === id);
-  if (me && q) return q.online ? partyApart(me, q) : 'map';
+  if (me && q) return q.online ? partyApart(me, q) : 'away';
   const rp = net.remotes.get(id); return rp && rp.area === areaKey ? '' : 'map';   // peer to peer
 }
-const PARTY_WHY = { map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
+const PARTY_WHY = { away: 'away', map: 'another map', far: 'too far away for experience', level: "levels too far apart for experience" };
 function partyList(leader, list) {
   const H = partyHud; H.list = list;
   if (!H.el) { if (!list.length) return; H.el = document.createElement('div'); H.el.id = 'party-hud'; H.el.setAttribute('aria-label', 'Your party'); document.body.append(H.el); hud.edge(H.el, '--party-end'); }
@@ -58679,10 +58679,11 @@ function partyList(leader, list) {
     el.className = 'vbar hp pm' + (pct < 20 ? ' low' : pct < 50 ? ' mid' : '') + (q.online && q.area === net.area ? '' : ' off');
     bar.style.width = pct + '%';
     const word = !q.online ? 'away' : !pct ? 'fallen' : q.area !== net.area ? 'far off' : '';
-    cls.textContent = why === 'far' ? 'no exp: far' : why === 'level' ? 'no exp: level' : was;   // they get no share of my kills now
+    cls.textContent = why === 'far' ? 'no exp: far' : why === 'level' ? 'no exp: level' : why ? 'no exp' : was;   // they get no share of my kills now (on another map or away, the word behind it says which)
     cls.className = cls.textContent === was ? '' : 'noexp';
     how.textContent = word || pct + '%'; how.className = word ? 'how' : 'how pct';
   });
+  return list.map((q) => partyWhyNot(q.id)).join();   // the party window shows it too
 }
 
 // ---- the party in your inventory
