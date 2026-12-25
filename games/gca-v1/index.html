@@ -8,7 +8,7 @@
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};
 /* v1.0.124 (owner: "have it reset all characters to be like day 1 of playing"): clears this browser's GCA save and nothing else on the site.
    Your name, sound, camera and button settings stay. */
-var KEEP=["mouseSens","touchSens","invertY","sprintToggle","fovThird","fovFirst","camDistance2","shoulderSide","headBob","cameraShake","padLookSens","padLookCurve","padDeadInner","padDeadOuter","padTurnBoost","southpaw","aimAssist","padLayout","layoutV","renderCap","bindings","sfxVolume","musicVolume","voiceVolume","ambienceVolume","musicInGame"],SET="ll-rebuild-settings-v1",NAME="ll.playerName",DONE="gca-day1-v1.0.124";
+var KEEP=["mouseSens","touchSens","invertY","sprintToggle","fovThird","fovFirst","camDistance2","shoulderSide","headBob","cameraShake","padLookSens","padLookCurve","padDeadInner","padDeadOuter","padTurnBoost","southpaw","aimAssist","padLayout","layoutV","renderCap","bindings","sfxVolume","musicVolume","voiceVolume","announcerVolume","ambienceVolume","musicInGame"],SET="ll-rebuild-settings-v1",NAME="ll.playerName",DONE="gca-day1-v1.0.124";
 window.gcaWipeSave=function(keepPrefs){
   var L=localStorage,name=L.getItem(NAME),keep=null,i,k,all=[];
   if(keepPrefs)try{var d=JSON.parse(L.getItem(SET)||"null");if(d){keep={};KEEP.forEach(function(q){if(d[q]!==undefined)keep[q]=d[q];});}}catch(_){}
@@ -34695,6 +34695,7 @@ class Menu {
           this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
+          this.slider('s-caller', 'Match announcer', 0, 1, 0.05, () => (S.announcerVolume != null ? S.announcerVolume : 1), (v) => { S.announcerVolume = v; save(); if (this.ctx.onAnnouncerVolume) this.ctx.onAnnouncerVolume(v); }, ''),   // v1.0.147
         ]),
         this.group('Mouse', [
           this.slider('s-ms', 'Look sensitivity', 0.2, 3, 0.05, () => S.mouseSens, (v) => { S.mouseSens = v; save(); }),
@@ -43014,6 +43015,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   onMusicVolume: (v) => ambience.setMusicVolume(v),
   onAmbienceVolume: (v) => ambience.setAmbienceVolume(v),
   onVoiceVolume: (v) => sfx.setVoiceVolume(v),
+  onAnnouncerVolume: (v) => gcaCaller.setVolume(v),
   hotkeys: {
     cls: () => syncKit().cls,
     slots: () => hotkeys().map((h) => (h ? h.k + ':' + h.id : '')),
@@ -60095,6 +60097,44 @@ const GCA_MODES = {
   oddball: { n: 'Oddball', s: 'Grab the ball and hold it. You can\'t shoot while you carry it, and everyone wants it.',
     d: { hold: 100, time: 10, teams: 0, size: 8, bots: 1, diff: 1, map: 'downtown', area: 75, gun: 'rifle', pick: 1, life: 1, shield: 100, wait: 3, ff: 0, veh: 1, city: 0 } },
 };
+// v1.0.147 (owner: "cut these and use them in the multiplayer modes just like halo uses the double kill! triple kill! etc"): the match
+// announcer. Clips: assets/voice/call-<key>-a.mp3 and -b.mp3 (two takes of every line), cut by tools/gca-announcer/cut.py.
+const GCA_CALLS = {
+  // kills in a row, each within WINDOW seconds of the one before; past the last one it stays on the last one
+  multi: { 2: ['line-01', 'Double kill'], 3: ['line-02', 'Triple kill'], 4: ['line-03', 'Overkill'], 5: ['line-04', 'Unstoppable'] },
+  // kills in one life
+  spree: { 5: ['line-05', 'Killing spree'], 10: ['line-06', 'Killing frenzy'], 15: ['line-07', 'Running riot'] },
+};
+const gcaCaller = (() => {
+  const WINDOW = 4.5, TOP = Math.max(...Object.keys(GCA_CALLS.multi)), bufs = new Map(), last = {};
+  let src = null, wait = [], bus = null, turn = 0;
+  const volume = () => settings.data.announcerVolume ?? 1;
+  function load(key) {
+    if (!bufs.has(key)) bufs.set(key, fetch(`assets/voice/call-${key}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => sfx.ctx.decodeAudioData(b))
+      .catch(() => { bufs.delete(key); return null; }));   // tried again the next time
+    return bufs.get(key);
+  }
+  // fetched when a match starts, so the first call isn't late
+  function ready() { if (sfx.ctx) for (const set of Object.values(GCA_CALLS)) for (const [key] of Object.values(set)) { load(key + '-a'); load(key + '-b'); } }
+  // One voice: a line is never cut off. Of the multikills waiting for it to finish only the newest is still true, so it takes the older one's place.
+  function say(key, kind) { if (!sfx.ctx || volume() <= 0) return; wait = wait.filter(w => w.kind !== kind); wait.push({ key, kind }); if (!src) play(); }
+  async function play() {
+    const w = wait.shift(); if (!w) { src = null; return; }
+    const my = ++turn, s = src = sfx.ctx.createBufferSource(), take = last[w.key] = last[w.key] === 'a' ? 'b' : last[w.key] === 'b' ? 'a' : Math.random() < .5 ? 'a' : 'b';
+    const b = await load(w.key + '-' + take); if (my !== turn) return;
+    if (!b) return play();
+    if (!bus) { bus = sfx.ctx.createGain(); bus.connect(sfx.ctx.destination); }
+    bus.gain.value = volume(); s.buffer = b; s.connect(bus); s.onended = () => { if (my === turn) play(); }; s.start();
+  }
+  function hush() { turn++; wait = []; try { if (src) src.stop(); } catch (_) {} src = null; }
+  // you got a kill: n = how many in a row, streak = how many this life. Says it, and gives back the words for the banner.
+  function kill(n, streak) {
+    const m = GCA_CALLS.multi[Math.min(n, TOP)], s = GCA_CALLS.spree[streak];
+    if (m) say(m[0], 'multi'); if (s) say(s[0], 'spree');
+    return m ? m[1] : s ? s[1] : '';
+  }
+  return { WINDOW, ready, kill, hush, setVolume: v => { if (bus) bus.gain.value = v; }, _dbg: () => ({ bufs, wait, playing: src, turn }) };
+})();
 const gcaBR = (() => {
   const NAMES = ['Rook','Vex','Nyx','Jett','Ash','Kite','Raze','Mako','Sable','Pike','Quinn','Dax','Lux','Orin','Wynn','Bram'];
   const BR_GUNS = ['glock','desert-eagle','tactical','shotgun','ak','m4','rifle','auto-shotgun','sniper'], PICK_GUNS = ['shotgun','sniper','ak','desert-eagle','auto-shotgun','tactical','rifle','launcher'];
@@ -60335,7 +60375,7 @@ const gcaBR = (() => {
   }
   function begin(P) {   // v1.0.134: a friend's game: the map has to be here before the match can start
     const C = cleanCfg(P.cfg); if (gcaArena.id !== ownMap(C)) { const token = S.token, t0 = performance.now(); getMap(C, token, () => begin({ ...P, clock: fin(P.clock) + (performance.now() - t0) / 1000 })); return; }
-    gcaBots.prepare(); buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
+    gcaBots.prepare(); gcaCaller.ready(); buildUi(); const was = S.on; gcaHome.coverOff(); document.body.classList.add('in-match');
     if (!was) {
       gcaBike.lend(true); S.home = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing }; S.weap0 = cityEquipped || ''; S.police0 = gcaPolice.enabled;
       try { if (vehicles.driving) vehicles.exit(true); } catch (_) {}
@@ -60355,6 +60395,7 @@ const gcaBR = (() => {
     big(GCA_MODES[S.cfg.mode].n, goalText(), 3.2);
   }
   function clear() {
+    gcaCaller.hush();
     for (const e of S.ents.values()) dropEnt(e);
     for (const L of S.loot) if (L.g) L.g.removeFromParent();
     if (S.ball && S.ball.g) S.ball.g.removeFromParent();
@@ -60477,9 +60518,9 @@ const gcaBR = (() => {
     v.dead = true; if (m.pl) v.place = m.pl; if (v.bot) v.dieT = 0;
     feed(k, v, k ? m.h ? 'headshot' : isBall() && S.ball && S.ball.by === k.pid ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : 'is out:');
     if (S.spec === v) S.spec = k && !k.dead ? k : null;
-    if (k === M && v !== M) {
-      S.streak++; S.multi = S.t - S.multiT < 4.5 ? S.multi + 1 : 1; S.multiT = S.t;
-      const medal = { 2: 'Double kill', 3: 'Triple kill', 4: 'Overkill' }[S.multi] || (S.multi > 4 ? 'Unstoppable' : { 5: 'Killing spree', 10: 'Killing frenzy', 15: 'Running riot' }[S.streak]);
+    if (k === M && v !== M && foe(M, v)) {   // v1.0.147: shooting your own team earns nothing
+      S.streak++; S.multi = S.multi && S.t - S.multiT < gcaCaller.WINDOW ? S.multi + 1 : 1; S.multiT = S.t;
+      const medal = gcaCaller.kill(S.multi, S.streak);   // v1.0.147
       big(medal || (m.h ? 'Headshot' : 'Eliminated'), v.name, medal ? 2.2 : 1.4); try { gcaGun.hitmark('kill'); sfx.play('skill_up', { vol: .35 }); } catch (_) {}
     }
   }
