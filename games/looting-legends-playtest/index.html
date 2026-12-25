@@ -42480,6 +42480,14 @@ const rod = new THREE.CylinderGeometry(1, 1, 1, 5, 1);                          
 const pillar = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); pillar.translate(0, 0.5, 0);
 const band = new THREE.RingGeometry(0.86, 1, 48); band.rotateX(-Math.PI / 2);
 const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.42 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ShapeGeometry(s); })();
+const bubble = new THREE.IcosahedronGeometry(1, 1);
+/** F106: a flat spiral of two turns, for what makes you dizzy */
+const spiral = (() => {
+  const N = 72, p = [], ix = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, a = u * Math.PI * 4, w = 0.075 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.06)); for (const k of [-1, 1]) p.push(Math.sin(a) * (u + w * k), 0, Math.cos(a) * (u + w * k)); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2, i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+})();
+const GLASS = [0x8a3cff, 0xc79aff, 0x6a22e0], LEAF = [0x4f8f34, 0x79b548, 0x35692a], ALE = [0xffb52e, 0xffd676, 0xe88f1a];
 const ICE = [0xa6dcff, 0xe4f6ff, 0x6db6ee], STONE = [0x8a7a66, 0x6e6152, 0xa39480], EARTH = [0x6b4d30, 0x84643f, 0x574029], GOLD = [0xffd24a, 0xffb21a, 0xfff0a8], STORM = [0xf4ecff, 0x9a5cff];
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), Q = new THREE.Quaternion(), C = new THREE.Color(), X = new THREE.Vector3(), Z = new THREE.Vector3(), B = new THREE.Matrix4();
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.random() * l.length | 0];
@@ -42490,7 +42498,7 @@ class Blasts {
     this.motes = motesOf(scene); this.fx = fx; this.rune = rune;
     this.live = [];      // { m, t, life, tick }: a mote and what it does; t < 0 = not begun
     this.due = [];       // { t, run }: later
-    this.looks = { winter: this.winter, ice: this.avalanche, earth: this.stones, energy: this.thunder, skies: this.skies, holy: this.caldera, berserk: this.berserk, quake: this.quake, poof: this.poof, explosion: this.explosion };
+    this.looks = { winter: this.winter, ice: this.avalanche, earth: this.stones, energy: this.thunder, skies: this.skies, holy: this.caldera, berserk: this.berserk, quake: this.quake, poof: this.poof, explosion: this.explosion, drunk: this.drunk, unfield: this.unfield, shatter: this.shatter, wither: this.wither };
   }
   has(look) { return Object.hasOwn(this.looks, look); }
   draw(look, tiles, groundAt, cx, cz) { this.at = { x: cx, y: groundAt(cx, cz), z: cz }; this.looks[look].call(this, tiles, groundAt, cx, cz); }
@@ -42715,6 +42723,74 @@ class Blasts {
     }
     this.ringOut(cx, g, cz, 1.7, 0xff9ad8, { life: 0.4, op: 0.8 }); this.rune.lightFlash(cx, g, cz, 0xffa8e0, 0.8);
   }
+  /** Drunkenness (F106): ale splashes, bubbles wobble up and burst, and a spiral turns over the ground */
+  drunk(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz);
+    for (const [turn, size, color, op] of [[1, 1.45, 0xffd676, 0.9], [-0.6, 0.8, 0xfff3d0, 0.8]]) {
+      const m = this.mote(spiral, color, { life: 1.5, op }, (m, u, t) => { const k = size * popUp(u * 3.5); m.scale.set(k, 1, k); m.rotation.y = -turn * t * 5; m.material.opacity = op * Math.min(1, (1 - u) * 2.5); });
+      m.position.set(cx, g + (turn > 0 ? 0.07 : 0.1), cz);
+    }
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.05;
+      this.low(t.x, y, t.z, 0xe8b050, { delay, size: 0.5, op: 0.4, life: 0.9 });
+      for (let i = 0; i < 3; i++) this.chip(t.x, y, t.z, splinter, pick(ALE), { size: 0.035, up: 2.6, speed: 0.9, delay });
+      if (!this.close(t)) for (let i = 0; i < 3; i++) this.bubble(t.x + rnd(-0.45, 0.45), y, t.z + rnd(-0.45, 0.45), { size: rnd(0.05, 0.12), delay: delay + rnd(0, 0.5), up: rnd(0.8, 1.35) });
+    }
+    this.rune.lightFlash(cx, g, cz, 0xffc45a, 0.6);
+  }
+  /** wobbles up, and bursts into drops */
+  bubble(x, y, z, { size, delay, up }) {
+    const ph = Math.random() * 6, life = rnd(0.7, 1.1); let last = 0;
+    const at = (t) => [x + Math.sin(ph + t * 6) * 0.09, y + 0.08 + up * t, z + Math.cos(ph + t * 5) * 0.09];
+    this.mote(bubble, pick(ALE), { op: 0.6, life, delay }, (m, u, t) => {
+      const k = size * Math.min(1, t * 6), w = 1 + 0.12 * Math.sin(t * 16 + ph); m.position.set(...at(t)); m.scale.set(k * w, k / w, k * w); if (u > 0.93) m.material.opacity = 0;
+      if (u > 0.93 && !last) { last = 1; for (let i = 0; i < 3; i++) this.fx.spark({ x: m.position.x, y: m.position.y, z: m.position.z }, 0xfff0c0, { size: 0.014, vel: [rnd(-0.7, 0.7), rnd(0, 0.8), rnd(-0.7, 0.7)], life: 0.25, dark: true, op: 1 }); }
+    });
+    this.mote(splinter, 0xffffff, { op: 0.9, life: life * 0.93, delay }, (m, u, t) => { const p = at(t), k = size * Math.min(1, t * 6); m.position.set(p[0] + k * 0.35, p[1] + k * 0.55, p[2] + k * 0.35); m.scale.setScalar(k * 0.2); });
+  }
+  /** Destroy Field (F106): a ring of light closes and takes the fire, poison and lightning with it, up and away */
+  unfield(tiles, groundAt, cx, cz) {
+    const g = groundAt(cx, cz), secs = 0.5;
+    for (const [delay, R, color] of [[0, 1.6, 0xd8f4ff], [0.1, 1.25, 0x8ad8ff]]) this.mote(band, color, { life: secs, delay, op: 0.95 }, (m, u) => { const k = R * (1 - u * u) + 0.02; m.scale.set(k, 1, k); m.material.opacity = 0.95 * Math.min(1, (1 - u) * 5); }).position.set(cx, g + 0.06, cz);
+    for (let i = 0; i < 36; i++) {
+      const a = i * 2.39996, R = rnd(0.5, 1.4), color = [0xff7a1f, 0x58c83a, 0xa66bff][i % 3], delay = rnd(0, 0.16), top = rnd(1.1, 1.7), size = rnd(0.05, 0.09);
+      this.mote(splinter, color, { life: 0.85, delay }, (m, u, t) => {
+        const q = Math.min(1, t / secs), r = R * (1 - q * q) + 0.03, b = a + q * q * 4 + t * 2, f = Math.max(0, (t - secs * 0.6) / (0.85 - secs * 0.6)); m.position.set(cx + Math.sin(b) * r, g + 0.16 + 0.12 * Math.sin(i) * (1 - q) + top * f * f, cz + Math.cos(b) * r);
+        const k = size * (1 - f * 0.8) * Math.min(1, t * 12); m.scale.set(k, k * (1.4 + 3 * f), k); m.rotation.set(0, b, 0);
+      });
+    }
+    this.after(secs * 0.8, () => {
+      this.fx.sprite({ x: cx, y: g + 0.25, z: cz }, 'glow', { size: 0.7, color: 0xbfeaff, life: 0.3, grow: 1.2, op: 0.9 }); this.ringOut(cx, g, cz, 0.9, 0xf2fcff, { life: 0.4, op: 0.7 });
+      for (let i = 0; i < 10; i++) this.float(star, 0xeaf9ff, cx + rnd(-0.6, 0.6), g, cz + rnd(-0.6, 0.6), { size: 0.04, up: rnd(0.5, 1), delay: rnd(0, 0.15), life: 0.7, spin: 4 });
+    });
+    this.rune.lightFlash(cx, g, cz, 0xbfe8ff, 0.5);
+  }
+  /** a wall that was there comes down in pieces: they fly off, fall and lie a while */
+  pieces(cx, g, cz, cols, geo, { n, size, long, lit = true, op = 0.9, out = 1.5 }) {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996, h = 0.12 + 1.7 * ((i * 0.7548777) % 1), d = rnd(0.25, 0.5), x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, v = out * rnd(0.5, 1.2), vy = rnd(0.4, 2), k = size * rnd(0.6, 1.5), spin = [rnd(-9, 9), rnd(-9, 9)], life = rnd(1.1, 1.6);
+      const land = (vy + Math.sqrt(vy * vy + 4 * 4.6 * h)) / 9.2;
+      this.mote(geo, cols[i % cols.length], { op, life, lit }, (m, u, t) => { const f = Math.min(t, land), e = Math.min(1, (1 - u) * 4); m.position.set(x + Math.sin(a) * v * f, g + 0.03 + Math.max(0, h + vy * f - 4.6 * f * f), z + Math.cos(a) * v * f); m.rotation.set(spin[0] * f, a, spin[1] * f); m.scale.set(k * e, k * long * e, k * 0.3 * e); });
+    }
+  }
+  /** Destroy Magic Wall (F106): cracks of light run over it, and it bursts like glass */
+  shatter(tiles, groundAt, mx, mz) {
+    for (const { x: cx, z: cz } of tiles.slice(0, 12)) {      // a tile for each wall, never more than a few
+      const g = groundAt(cx, cz), few = tiles.length > 2;
+      for (let i = 0; i < (few ? 4 : 7); i++) { const a = i * 2.39996, b = a + rnd(0.6, 1.6), d = 0.52; this.bolt([cx + Math.sin(a) * d, g + rnd(0.1, 0.9), cz + Math.cos(a) * d], [cx + Math.sin(b) * d, g + rnd(1, 1.9), cz + Math.cos(b) * d], { w: 0.016, life: 0.26, bend: 0.14, cols: [0xffffff, 0x9a5cff] }); }
+      this.pieces(cx, g, cz, GLASS, splinter, { n: few ? 22 : 52, size: 0.12, long: 1.9 });
+      this.fx.sprite({ x: cx, y: g + 0.95, z: cz }, 'glow', { size: 1.3, color: 0x9a5cff, life: 0.25, grow: 1.6, op: 0.8 }); this.ringOut(cx, g, cz, 1.7, 0xc79aff, { life: 0.4, op: 0.8 });
+    }
+    this.rune.lightFlash(mx, groundAt(mx, mz), mz, 0xa66bff, 0.9);
+  }
+  /** the same rune on Wild Growth: leaves and twigs */
+  wither(tiles, groundAt) {
+    for (const { x: cx, z: cz } of tiles.slice(0, 12)) {
+      const g = groundAt(cx, cz);
+      this.pieces(cx, g, cz, LEAF, splinter, { n: tiles.length > 2 ? 20 : 40, size: 0.09, long: 1.5, op: 1, out: 1.2 }); this.pieces(cx, g, cz, EARTH, rod, { n: 10, size: 0.022, long: 14, op: 1, out: 1 });
+      for (let i = 0; i < 6; i++) this.low(cx + rnd(-0.4, 0.4), g, cz + rnd(-0.4, 0.4), 0x8f9a5a, { size: 0.45, op: 0.45, life: 0.8 });
+    }
+  }
   /** goes up, slows, and sways down again */
   float(geo, color, x, y, z, { size, up, delay, life, spin, flat = false }) {
     const ph = Math.random() * 6, sway = flat ? 0.18 : 0.05;
@@ -42937,14 +43013,15 @@ rock.scale(1, 0.6, 0.8);
 const pillar = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); pillar.translate(0, 0.5, 0);
 const beam = new THREE.CylinderGeometry(1, 1, 1, 6, 1);
 const band = new THREE.TorusGeometry(1, 0.075, 5, 28); band.rotateX(Math.PI / 2);
-const link = new THREE.TorusGeometry(1, 0.32, 4, 8);
+const link = new THREE.TorusGeometry(1, 0.32, 4, 8), bubble = new THREE.IcosahedronGeometry(1, 1);
+const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.42 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false }); })();
 const STONE = [0x8a7a66, 0x6e6152, 0xa39480], EARTH = [0x6b4d30, 0x84643f, 0x574029], ICE = [0xa6dcff, 0xe4f6ff, 0x6db6ee];
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.random() * l.length | 0];
 
 class Hits extends Blasts {
   constructor(scene, fx) {
     super(scene, fx, { scorch() {}, lightFlash() {} });
-    this.looks = { stalagmite: this.stalagmite, icicle: this.icicle, holylight: this.holylight, hold: this.hold };
+    this.looks = { stalagmite: this.stalagmite, icicle: this.icicle, holylight: this.holylight, hold: this.hold, dizzy: this.dizzy };
     this.waves = { ice: this.iceWave, energy: this.energyWave, earth: this.earthWave, beam: this.beam };
     this.who = null;      // main.js: who stands at a spot, as a function that says where they are now ({ x, y, z, r, h }), or null when it's over
   }
@@ -42998,6 +43075,19 @@ class Hits extends Blasts {
         const p = D.p, end = over ? Math.max(0, 1 - (t - over) / 0.25) : Math.min(1, (life - t) / 0.3), shut = 1 + 1.6 * Math.max(0, 1 - t / 0.22), R = (p.r + 0.12) * shut, h = p.y + p.h * (0.2 + 0.27 * i), a = k / 8 * TAU + t * (i % 2 ? -1.3 : 1.3), tilt = (i - 1) * 0.22, py = Math.sin(a) * tilt * R;
         if (!end) { m.scale.setScalar(1e-4); return; }
         if (!k) { m.position.set(p.x, h, p.z); m.rotation.set(0, 0, Math.atan(tilt)); m.scale.set(R, 0.6 * end, R); m.material.opacity = 0.9 * end; } else { m.position.set(p.x + Math.sin(a) * R, h + py, p.z + Math.cos(a) * R); m.rotation.set(0, a, 0.5); m.scale.setScalar(0.05 * end + 1e-4); }
+      });
+    }
+  }
+
+  /** Drunkenness (F106): stars and bubbles go round its head for `secs` */
+  dizzy(x, y, z, g, secs) {
+    const at = this.who && this.who(x, y, z, 'drunkUntil'), life = Math.max(1, secs || 1), D = { p: { x, y: g, z, r: 0.35, h: Math.max(0.6, (y - g) * 2) } }; let over = 0;
+    for (let i = 0; i < 7; i++) {
+      const big = i < 4, a0 = big ? i / 4 * TAU : (i - 4) / 3 * TAU + 0.5;
+      this.mote(big ? star : bubble, big ? (i % 2 ? 0xffffff : 0xffe14a) : 0xffb52e, { life, op: big ? 1 : 0.7 }, (m, u, t) => {
+        if (!i) { const now = at && !over ? at() : null; if (now) D.p = now; else if (at && !over) over = t; }
+        const p = D.p, k = Math.min(1, t * 4) * (over ? Math.max(0, 1 - (t - over) / 0.25) : Math.min(1, (life - t) / 0.4)), R = Math.max(0.24, Math.min(0.5, p.r + 0.06)), a = a0 + t * (big ? 3.4 : 2.2), tilt = 0.09 * Math.sin(a + t * 1.7);
+        m.position.set(p.x + Math.sin(a) * R, p.y + (p.top || p.h) + 0.1 + tilt + (big ? 0 : 0.12), p.z + Math.cos(a) * R); m.rotation.set(0, a, big ? t * 3 : 0); m.scale.setScalar((big ? 0.085 : 0.035) * k + 1e-4);
       });
     }
   }
@@ -54668,7 +54758,7 @@ function runeFlash(rune) {
 function throwStone(rune, to, el, onLand, speed = 16) {
   const st = runeStone(rune.id);
   if (st) st.scale.setScalar(1.3);
-  spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, look: 'rune:' + rune.id, spin: 14, arc: 0.6, trail: true, burst: rune.kind !== 'area' && rune.kind !== 'polymorph', style: rune.id === 'explosion' ? 'fire' : undefined } : {});
+  spellFx.missile(handPos(), to, el, onLand, speed, st ? { obj: st, look: 'rune:' + rune.id, spin: 14, arc: 0.6, trail: true, burst: !['area', 'polymorph', 'drunk', 'destroyfield', 'destroywall'].includes(rune.kind), style: rune.id === 'explosion' ? 'fire' : undefined } : {});
 }
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
@@ -54811,7 +54901,9 @@ function useRune() {
     }
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     const cx = point.x, cz = point.z;
-    throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), 'physical', () => {
+    // F106: what it does shows. (Online the server may have taken the wall away before the stone lands, so look now what it is)
+    const near = rune.kind === 'destroywall' && walls.filter((w) => away(w, point) < R).sort((p, q) => away(p, point) - away(q, point)), show = rune.kind === 'destroyfield' ? 'unfield' : near && near.length ? (near[0].look === 'plant' ? 'wither' : 'shatter') : 'physical';
+    throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.kind === 'destroyfield' ? 'ice' : rune.kind === 'destroywall' ? 'energy' : 'physical', () => {
       sfxOut('utility', {}, { x: cx, z: cz });
       let n = 0;
       if (rune.kind === 'destroyfield') n = clearFields(cx, cz, 1.6);
@@ -54819,7 +54911,7 @@ function useRune() {
       else {
         for (const c of creatures.list) if (creatures.lies(c) && Math.hypot(c.x - cx, c.z - cz) < 1.6) { if (!ONLINE) c.loot = []; creatures.crumble(c); n++; }   // what was in it goes too, or the body would stay for its loot
       }
-      runeFx.blast([{ x: cx, z: cz, ring: 0 }], 'physical', (x, z) => groundY(x, z, ctrl.pos.y + 1));
+      runeFx.blast((near && near.length ? near : [point]).map((o) => ({ x: o.x, z: o.z, ring: 0 })), show, (x, z) => groundY(x, z, ctrl.pos.y + 1));
       if (!n && !ONLINE) hud.toast(rune.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : rune.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.', 1.2);
     });
     return;
@@ -54839,13 +54931,13 @@ function useRune() {
     // custom/polymorph.lua and custom/drunk.lua: everything on the 3x3 around the spot, for 20 s
     spendRune(rune); runes[cdKey] = now + RUNE_COOLDOWN.attack;
     const cx = point.x, cz = point.z;
-    throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.kind === 'drunk' ? 'fire' : 'earth', () => {
+    throwStone(rune, new THREE.Vector3(cx, groundY(cx, cz, point.y + 1) + 0.15, cz), rune.kind === 'drunk' ? 'holy' : 'earth', () => {
       sfxOut('utility', {}, { x: cx, z: cz });
-      runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'fire' : 'poof', (x, z) => groundY(x, z, ctrl.pos.y + 1));
+      runeFx.blast(placeTiles({ area: 'AREA_SQUARE1X1' }, cx, cz, 0), rune.kind === 'drunk' ? 'drunk' : 'poof', (x, z) => groundY(x, z, ctrl.pos.y + 1));
       let n = 0;
       for (const c of creatures.list) {
         if (c.dead || c.friend || Math.abs(c.x - cx) > 1.5 + (c.radius || 0.2) || Math.abs(c.z - cz) > 1.5 + (c.radius || 0.2) || !blastReaches(c, { x: cx, y: groundY(cx, cz, point.y + 1), z: cz })) continue;
-        if (rune.kind === 'drunk') creatures.drunk(c, rune.duration); else creatures.polymorph(c, rune.duration);
+        if (rune.kind === 'drunk') { spellFx.burst({ x: c.x, y: c.y + (c.hitH || 0.2), z: c.z }, 'holy', rune.duration, 1, 'dizzy'); creatures.drunk(c, rune.duration); } else creatures.polymorph(c, rune.duration);
         spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, rune.kind === 'drunk' ? 'drunk' : 'polymorphed', rune.kind === 'drunk' ? '#ff9a6a' : '#9dff8a', { h: 0.16 });
         n++;
       }
@@ -62147,11 +62239,11 @@ function updateLightOrbs(dt) {
 }
 const otherOrbs = new Map();
 // F85: who stands there, for the bands of Paralyze that go with them. The function says null once they're dead, gone or free again
-spellFx.hits.who = (x, y, z) => {
+spellFx.hits.who = (x, y, z, until = 'slowUntil') => {
   const near = (p, d = 0.9) => Math.hypot(p.x - x, p.z - z) < d && Math.abs(p.y - y) < 2, began = performance.now();
   const c = creatures.list.filter((c) => !c.dead && near(c)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
-  const was = c && c.slowUntil;      // (only whoever used the rune knows how long it is slow)
-  if (c) return () => (c.dead || !creatures.list.includes(c) || (c.slowUntil !== was && c.slowUntil < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, (c.hitH || 0.3) * 2) });
+  const was = c && c[until];      // (only whoever used the rune knows how long it is slow)
+  if (c) return () => (c.dead || !creatures.list.includes(c) || (c[until] !== was && c[until] < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, (c.hitH || 0.3) * 2), top: c.height });
   const rp = [...net.remotes.values()].find((r) => r.view.root.visible && near(r.view.root.position));
   if (rp) return () => (rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 });
   if (near(ctrl.pos)) return () => (health.dead || (performance.now() - began > 1500 && !buff('paralyze')) ? null : rig.mode === 'first' ? { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 1.3, h: 0.9 } : { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 0.45, h: 1.6 });
