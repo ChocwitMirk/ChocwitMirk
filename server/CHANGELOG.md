@@ -3,6 +3,19 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.194 (2026-12-25)
+
+- The window and the log use this computer's time. The log starts a new file at midnight here.
+- The window says whether joining needs a password, when somebody tried a wrong one, and whether the server was cut off last time. It stays open after `restore` or an error.
+- `ban` understands `2 h`, `2 hours` and `45 min`, and asks about a number it doesn't understand.
+- A warning when a ` #` or ` ;` cuts the join password short.
+- With game v0.7.503 (smaller music).
+
+## 0.0.193 (2026-12-25)
+
+- While somebody from outside the server's home plays, files are sent no faster than the upload takes them, so nobody's blows and steps wait behind a friend who is loading (`src/pace.mjs`, L113).
+- With game v0.7.502.
+
 ## 0.0.192 (2026-12-25)
 
 - With game v0.7.501: new players start on the Home Island again, not on an empty sea. The server's own code is as in 0.0.191.

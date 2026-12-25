@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.144</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.145</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6253,25 +6253,27 @@ function shoulderWeights(pts, bones, armMax = Infinity) {
 
 // v0.7.90: blur the bone weights over the cloth by distance (not along the body's triangles, which are long and
 // thin across the chest and made the weights, and so the cloth, zig-zag when the body moved). Hems keep theirs.
-function blurWeights(pts, R) {
-  const cell = new Map(), key = (x, y, z) => `${x},${y},${z}`, c = (v) => Math.floor(v / R);
-  pts.forEach((q, i) => { const k = key(c(q.p[0]), c(q.p[1]), c(q.p[2])); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i); });
-  const s2 = (R * 0.5) ** 2, out = new Array(pts.length);
-  for (let i = 0; i < pts.length; i++) {
-    const q = pts[i], keep = Math.max(1 - Math.min(1, Math.max(0, (q.g - 0.01) / 0.05)), 1 - Math.min(1, Math.max(0, (q.p[1] - BELT - 0.02) / 0.06)));
+function blurWeights(pts, R) {   // v1.0.145: the same sums as before, in plain arrays (it took most of the time of cutting a shirt)
+  const n = pts.length, cell = new Map(), c = (v) => Math.floor(v / R) + 512, key = (x, y, z) => (x * 1024 + y) * 1024 + z;
+  const X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n), J = new Int32Array(n * 4), W = new Float64Array(n * 4); let bones = 0;
+  pts.forEach((q, i) => { X[i] = q.p[0]; Y[i] = q.p[1]; Z[i] = q.p[2]; for (let k = 0; k < 4; k++) { J[i * 4 + k] = q.j[k]; W[i * 4 + k] = q.w[k]; bones = Math.max(bones, q.j[k] + 1); }
+    const k = key(c(X[i]), c(Y[i]), c(Z[i])); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i); });
+  const s2 = (R * 0.5) ** 2, out = new Array(n), sum = new Float64Array(bones), hit = [], on = new Uint8Array(bones);
+  for (let i = 0; i < n; i++) {
+    const q = pts[i], x = X[i], y = Y[i], z = Z[i], keep = Math.max(1 - Math.min(1, Math.max(0, (q.g - 0.01) / 0.05)), 1 - Math.min(1, Math.max(0, (y - BELT - 0.02) / 0.06)));
     if (keep >= 1) { out[i] = null; continue; }
-    const cx = c(q.p[0]), cy = c(q.p[1]), cz = c(q.p[2]), w = new Map(); let tot = 0;
+    const cx = c(x), cy = c(y), cz = c(z); let tot = 0; hit.length = 0;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       const l = cell.get(key(cx + dx, cy + dy, cz + dz)); if (!l) continue;
       for (const o of l) {
-        const p = pts[o].p, d2 = (p[0] - q.p[0]) ** 2 + (p[1] - q.p[1]) ** 2 + (p[2] - q.p[2]) ** 2;
-        if (d2 > R * R || (p[0] > 0) !== (q.p[0] > 0) && Math.abs(p[0] - q.p[0]) > 0.05) continue;
+        const d2 = (X[o] - x) ** 2 + (Y[o] - y) ** 2 + (Z[o] - z) ** 2;
+        if (d2 > R * R || (X[o] > 0) !== (x > 0) && Math.abs(X[o] - x) > 0.05) continue;
         const f = Math.exp(-d2 / (2 * s2)); tot += f;
-        for (let k = 0; k < 4; k++) if (pts[o].w[k] > 0) w.set(pts[o].j[k], (w.get(pts[o].j[k]) || 0) + pts[o].w[k] * f);
+        for (let k = o * 4; k < o * 4 + 4; k++) if (W[k] > 0) { const j = J[k]; if (!on[j]) { on[j] = 1; sum[j] = 0; hit.push(j); } sum[j] += W[k] * f; }
       }
     }
     const mix = new Map();
-    for (const [j, x] of w) mix.set(j, (x / tot) * (1 - keep));
+    for (const j of hit) { mix.set(j, (sum[j] / tot) * (1 - keep)); on[j] = 0; }
     for (let k = 0; k < 4; k++) if (q.w[k] > 0) mix.set(q.j[k], (mix.get(q.j[k]) || 0) + q.w[k] * keep);
     out[i] = mix;
   }
@@ -8310,16 +8312,22 @@ function measure(body) {
   }
   // nearest body point per region (skin weights + build-slider push for the bent details)
   const cell = 0.03, grids = {};
-  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  // v1.0.145: numbers as keys, and every place is looked up once (dressing somebody took a tenth of a second)
+  const at3 = (cx, cy, cz) => ((cx + 512) * 1024 + cy + 512) * 1024 + cz + 512, key = (x, y, z) => at3(Math.floor(x / cell), Math.floor(y / cell), Math.floor(z / cell));
+  const PX = Float64Array.from({ length: n }, (_, i) => P.getX(i)), PY = Float64Array.from({ length: n }, (_, i) => P.getY(i)), PZ = Float64Array.from({ length: n }, (_, i) => P.getZ(i)), known = new Map();
   for (let i = 0; i < n; i++) { const rg = region[i]; const G = grids[rg] || (grids[rg] = new Map()); const k = key(P.getX(i), P.getY(i), P.getZ(i)); let l = G.get(k); if (!l) G.set(k, (l = [])); l.push(i); }
   const nearest = (rgs, x, y, z) => {
+    const id = rgs.join() + '|' + x + '|' + y + '|' + z, was = known.get(id); if (was !== undefined) return was;
+    const b = search(rgs, x, y, z); if (known.size > 60000) known.clear(); known.set(id, b); return b;
+  };
+  const search = (rgs, x, y, z) => {
     let best = -1, bd = Infinity;
     for (let ring = 0; ring < 8 && best < 0; ring++) {
       const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
       for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) for (let dz = -ring; dz <= ring; dz++) {
         if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== ring) continue;
-        for (const rg of rgs) { const l = grids[rg] && grids[rg].get(`${cx + dx},${cy + dy},${cz + dz}`); if (!l) continue;
-          for (const i of l) { const d = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2 + (P.getZ(i) - z) ** 2; if (d < bd) { bd = d; best = i; } } }
+        for (const rg of rgs) { const l = grids[rg] && grids[rg].get(at3(cx + dx, cy + dy, cz + dz)); if (!l) continue;
+          for (const i of l) { const d = (PX[i] - x) ** 2 + (PY[i] - y) ** 2 + (PZ[i] - z) ** 2; if (d < bd) { bd = d; best = i; } } }
       }
     }
     return best;
@@ -34204,7 +34212,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.144';   // v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
+const VERSION = '1.0.145';   // v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -45965,7 +45973,7 @@ function frameBody(now) {
 
   const f = input.poll(real);
   streetSound.tick(vehicles.driving,f);
-  if (gcaHome.on) { gcaHome.frame(f, real, dt); acc = 0; return; }   // v1.0.121
+  if (gcaHome.on) { gcaBots.work(real); gcaHome.frame(f, real, dt); acc = 0; return; }   // v1.0.121 (v1.0.145: the people in town are dressed meanwhile)
   if (gcaBR.S.ended) { lastInput = f; f.attackHeld = f.aim = false; gcaHome.endFrame(f, real, dt); acc = 0; return; }   // v1.0.121: the scoreboard
   if(armory.open){input.takeEdges();acc=0;return;}
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
@@ -46767,7 +46775,7 @@ const cityPedestrians = (() => {
   const pants=['#273952','#25272b','#7a6149','#6d757a','#425c48','#374a6a'];
   const skins=['#fff2e3','#efd0a8','#d2a077','#a97755','#80573f','#563524'];
   const hairColors=['#211a17','#39251b','#76502f','#c69a52','#a34e29','#99928a'];
-  const people=[]; let template=null, pending=false, failed=false, spawnClock=0, serial=0, activeWorld=null;
+  const people=[]; let template=null, pending=false, failed=false, spawnClock=0, serial=0, emptyT=0, activeWorld=null;
   const hairGeo=new THREE.SphereGeometry(.30,28,12,0,Math.PI*2,0,Math.PI*.52);
   const PED_HP_MIN=75, PED_HP_MAX=110;   // v1.0.19 (was 30-49)
   // v1.0.19 (owner: "theyre just as fast as you so its kind of hard to catch people"): running away is 78% of your sprint (run) speed
@@ -46813,6 +46821,7 @@ const cityPedestrians = (() => {
   }
   function remove(p){
     if(p.dizzy)dizzy(p,false);
+    if(p.civ){if(p.dog){dropDog(p.dog);p.dog=null;}p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);p.root.removeFromParent();gcaBots.give(p.civ);p.civ=null;return;}   // v1.0.145
     if(p.dog){dropDog(p.dog);p.dog=null;}   // v1.0.32
     p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);
     p.root.removeFromParent();p.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))if(!m.userData.gcaShared)m.dispose();});
@@ -46888,6 +46897,7 @@ const cityPedestrians = (() => {
     return floor.h;
   }
   function spawn(px,pz,loc=null){
+    const drive=!!loc;
     for(let i=0;!loc&&i<40;i++){
       const a=Math.random()*Math.PI*2,r=10+Math.random()*20,x=px+Math.sin(a)*r,z=pz+Math.cos(a)*r;
       if(people.some(p=>Math.hypot(p.x-x,p.z-z)<2.8))continue;
@@ -46895,10 +46905,13 @@ const cityPedestrians = (() => {
       const y=safe(x,z);if(y!==null&&y>1.15&&!vehicles.list.some(c=>Math.hypot(c.x-x,c.z-z)<c.len*.55+1.2)){loc={x,y,z};break;}
     }
     if(!loc)return;
-    const model=cloneSkinned(template.model), root=new THREE.Group();root.add(model);
-    const female=(serial++%2===0), h=(female?.90:.97)+Math.random()*.10, width=.90+Math.random()*.18;
-    model.scale.set(width,h,width); const skin=pick(skins), shirt=pick(shirts), trouser=pick(pants);
-    model.traverse(o=>{if(o.isMesh){
+    // v1.0.145 (owner: "this is what all the civilians need to look like as well"): the match bots' characters. While the first ones are
+    // being dressed the street stays empty for a moment; only if they can't be made does it go back to the plain people.
+    const root=new THREE.Group(),civ=gcaBots.take({root},!!drive);if(!civ&&!drive&&++emptyT<60)return;if(civ){emptyT=0;civ.used={root};}
+    const model=civ?civ.model:cloneSkinned(template.model);root.add(model);
+    const female=civ?civ.female:(serial++%2===0), h=civ?civ.height/template.height:(female?.90:.97)+Math.random()*.10, width=.90+Math.random()*.18;
+    if(!civ)model.scale.set(width,h,width); const skin=pick(skins), shirt=pick(shirts), trouser=pick(pants);
+    if(!civ)model.traverse(o=>{if(o.isMesh){
       o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
       const color=o.userData.clothes==='shirt'?shirt:o.userData.clothes==='pants'?trouser:o.userData.clothes==='shoes'?'#242426':skin;
       for(const m of [].concat(o.material))if(m.color)m.color.set(color);
@@ -46906,33 +46919,36 @@ const cityPedestrians = (() => {
     }});
     // v1.0.30 (owner: "there needs to be old men and old woman pedestrians"): about 1 in 5 is old: white or grey hair, a little
     // shorter, a slow shuffle and a walking cane
-    const elder=Math.random()<.2;
-    if(elder){model.scale.y*=.93;}
-    hair(model,elder?pick(female?['bob','curly','short']:['bald','short','swept']):pick(female?['bob','long','pony','curly','swept']:['bald','bald','swept','short','curly','pony']),elder?pick(['#ececec','#d6d6d2','#b8b8b4','#9c9c98']):pick(hairColors),template.height);
+    const elder=civ?civ.elder:Math.random()<.2;
+    if(elder&&!civ){model.scale.y*=.93;}
+    if(!civ)hair(model,elder?pick(female?['bob','curly','short']:['bald','short','swept']):pick(female?['bob','long','pony','curly','swept']:['bald','bald','swept','short','curly','pony']),elder?pick(['#ececec','#d6d6d2','#b8b8b4','#9c9c98']):pick(hairColors),template.height);
     if(elder){const hand=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('hand.R'))||model.getObjectByName('hand.R');
       if(hand){const cane=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:0x5a3a1e,roughness:.6});
         const stick=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.8,8),wm);stick.position.y=-.36;cane.add(stick);
         const hook=new THREE.Mesh(new THREE.TorusGeometry(.05,.014,6,12,Math.PI),wm);hook.position.set(.05,.04,0);cane.add(hook);
-        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);}}
+        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);
+        // v1.0.145: it stays upright whatever the arm does (the old people's walk of v1.0.143 turned it up through their back)
+        const q=new THREE.Quaternion(),t=new THREE.Quaternion(),e=new THREE.Euler();cane.updateMatrixWorld=function(){const p=root.userData.caneOf;if(!(p&&(p.dead||p.rag||p.up))){hand.getWorldQuaternion(q);this.quaternion.copy(q.invert()).multiply(t.setFromEuler(e.set(-.12,root.rotation.y,0,'YXZ')));}THREE.Group.prototype.updateMatrixWorld.call(this,true);};}}
     const mixer=new THREE.AnimationMixer(model),idle=template.clips.idle&&mixer.clipAction(template.clips.idle),walk=template.clips.walk&&mixer.clipAction(template.clips.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);walk.time=Math.random()*walk.getClip().duration;}
     const anim={};
     for(const n of ['run','guard','kick','hit','die'])if(template.clips[n]){anim[n]=mixer.clipAction(template.clips[n]);anim[n].enabled=true;anim[n].play().setEffectiveWeight(0);if(['kick','hit','die'].includes(n)){anim[n].setLoop(THREE.LoopOnce,1);anim[n].clampWhenFinished=true;anim[n].stop();}}
     const yaw=Math.random()*6.28;root.position.set(loc.x,loc.y,loc.z);root.rotation.y=yaw;areaGroup.add(root);
-    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,female,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
+    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,female,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,civ,skinC:civ?civ.skinC:null,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
     // v1.0.19 (owner: "give the people walking around a little more health so it takes a bit to beat someone up"): 75-110 HP (was 30-49),
     // about 2.3x the punches. 55% fighters (was 45%).
     person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     moodOf(person);   // v1.0.32
-    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}   // v1.0.63
-    if(gang)model.traverse(o=>{if(o.name==='gca-town-hair')o.visible=false;});   // the crew hats sit close to the head
+    const hb=civ&&person.headBone,hs=hb&&hb.scale.clone();if(hb)hb.scale.setScalar(1);   // v1.0.145: the crew hats are fitted on a head at full size
+    let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}if(hb)hb.scale.copy(hs);   // v1.0.63
+    if(gang)model.traverse(o=>{if(o.name==='gca-town-hair'||o.name==='gca-hair-anchor'||o.name==='gca-hair')o.visible=false;});   // the crew hats sit close to the head
     else if(HOL.townHats())gcaFace.hat(model,HOL.townHat());
-    gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
+    if(!civ)gcaBody.finish(model,{female,elder});   // v1.0.137: after the hair and hats
     if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     try{gcaMoves.dress(person);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
-    people.unshift(person);return person;
+    if(elder)root.userData.caneOf=person;if(civ)civ.used=person;people.unshift(person);return person;
   }
 
   function takeCar(c,cop){
@@ -47317,7 +47333,7 @@ const cityPedestrians = (() => {
     hit(p,p.hp);p.gibbed=true;p.root.visible=false;p.downFor=99;
     if(!goreGeo)goreGeo=[new THREE.IcosahedronGeometry(1,0),new THREE.BoxGeometry(1.4,1,1.2),new THREE.DodecahedronGeometry(1,0)];
     const cy=p.y+p.height*.5;let shirt=0xc8141c,skin=0xd2a077;
-    try{p.model.traverse(o=>{if(o.isMesh){const m=[].concat(o.material)[0];if(m&&m.color){if(o.userData.clothes==='shirt')shirt=m.color.getHex();else if(!o.userData.clothes)skin=m.color.getHex();}}});}catch(_){}
+    try{p.model.traverse(o=>{if(o.isMesh){const m=[].concat(o.material)[0];if(m&&m.color){if(o.userData.clothes==='shirt')shirt=m.color.getHex();else if(!o.userData.clothes)skin=m.color.getHex();}}});if(p.skinC)skin=p.skinC.getHex();}catch(_){}
     for(let i=0;i<18;i++){
       const col=i<2?shirt:i<3?skin:GORE_RED[i%GORE_RED.length];
       const m=new THREE.Mesh(goreGeo[i%3],new THREE.MeshStandardMaterial({color:col,roughness:.55,flatShading:true,transparent:true}));
@@ -47468,7 +47484,7 @@ const cityPedestrians = (() => {
     return best;
   }
   const limbGeo={arm:new THREE.CapsuleGeometry(.055,.42,4,8),leg:new THREE.CapsuleGeometry(.075,.6,4,8)},flyingLimbs=[];
-  function skinColor(p){let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&!o.userData.clothes&&o.material&&!Array.isArray(o.material)&&o.material.color)c=o.material.color;});return c||new THREE.Color('#d2a077');}
+  function skinColor(p){if(p.skinC)return p.skinC;let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&!o.userData.clothes&&o.material&&!Array.isArray(o.material)&&o.material.color)c=o.material.color;});return c||new THREE.Color('#d2a077');}
   function clothColor(p,part){let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&o.userData.clothes===part&&o.material&&o.material.color)c=[].concat(o.material)[0].color;});return c;}
   function sever(p,limb,dir,point){
     p.cuts=p.cuts||{};if(p.cuts[limb])return false;p.cuts[limb]=true;
@@ -47768,6 +47784,7 @@ const cityPedestrians = (() => {
     const limit=window.gcaBR&&gcaBR.quiet?0:(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;   // v1.0.121: a match clears the streets
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
     {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding)&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    if(limit)gcaBots.work(dt);   // v1.0.145
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
     goreTick(dt);   // v1.0.21
@@ -48714,13 +48731,13 @@ const gcaPolice=(()=>{
   function makeCop(x,y,z,yaw,opt={}){
     if(!copTpl)return null;
     const soldier=!!opt.soldier;
-    const model=cloneSkinned(copTpl.model),root=new THREE.Group();root.add(model);
-    const h=.97+Math.random()*.08,w=.98+Math.random()*.12;model.scale.set(w,h,w);
-    model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
+    const root=new THREE.Group(),civ=opt.civ?gcaBots.take({root}):null,model=civ?civ.model:cloneSkinned(copTpl.model);root.add(model);
+    const h=civ?civ.height/copTpl.height:.97+Math.random()*.08,w=.98+Math.random()*.12;if(!civ)model.scale.set(w,h,w);
+    if(!civ)model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(v=>v.clone()):o.material.clone();
       if(soldier&&o.userData.clothes){const col=/shoe/.test(o.userData.clothes)?'#2b2418':/vest/.test(o.userData.clothes)?'#3d4426':/pant/.test(o.userData.clothes)?'#4a5230':'#55603a';for(const m of [].concat(o.material))if(m.color){m.color.set(col);if(m.map&&/long|shirt/.test(o.userData.clothes))m.map=null;}}   // v1.0.24: army olive
       if(!o.userData.clothes&&!o.userData.copGear){const skins=['#f2d2b0','#d2a077','#a97755','#80573f','#563524'],s=skins[(cops.length+Math.floor(x))%skins.length|0]||'#d2a077';for(const m of [].concat(o.material))if(m.color&&o.isSkinnedMesh)m.color.set(s);}
       o.castShadow=false;o.receiveShadow=true;}});
-    dressHead(model,copTpl.height,soldier);gcaBody.finish(model);
+    if(!civ){dressHead(model,copTpl.height,soldier);gcaBody.finish(model);}
     const mixer=new THREE.AnimationMixer(model),cl=copTpl.clips;
     const idle=cl.idle&&mixer.clipAction(cl.idle),walk=cl.walk&&mixer.clipAction(cl.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);}
@@ -48732,12 +48749,12 @@ const gcaPolice=(()=>{
     // v1.0.24: a baton (3 stars) and a yellow taser (3 stars) in the same hand
     const baton=batonMesh(),tz=taserGun();baton.visible=tz.visible=false;if(hand){baton.position.set(-.01,.1,0);tz.position.set(-.01,.115,0);hand.add(baton,gcaBody.aimed(tz));}
     const hp=soldier?T.soldierHp:T.copHp;
-    const p={x,y,z,model,root,mixer,idle,walk,yaw,goal:yaw,timer:1,speed:T.copWalk,weight:0,anim,hp,maxHp:hp,radius:.32,height:copTpl.height*h,soldier,baton,taserObj:tz,gear:'?',
+    const p={x,y,z,model,root,mixer,idle,walk,yaw,goal:yaw,timer:1,speed:T.copWalk,weight:0,anim,hp,maxHp:hp,radius:.32,height:copTpl.height*h,civ,skinC:civ?civ.skinC:null,soldier,baton,taserObj:tz,gear:'?',
       personality:'cop',mode:'cop',react:0,cooldown:0,attackTime:0,dead:false,cop:true,state:S.level>0?'chase':'patrol',fireT:rnd(.6,1.4),bustT:0,gun,hand,
       arm:findBone(model,/^upper_arm\.?R$/),fore:findBone(model,/^forearm\.?R$/),seenT:-99,stuckT:0};
     p.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     try{gcaMoves.dress(p);}catch(e){console.warn('GCA moves (dress):',e);}   // v1.0.143
-    cops.push(p);cityPedestrians.people.push(p);
+    if(civ)civ.used=p;cops.push(p);cityPedestrians.people.push(p);
     return p;
   }
   function removeCop(p){
@@ -48745,6 +48762,7 @@ const gcaPolice=(()=>{
     const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);
     const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);
     try{p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);}catch(_){}
+    if(p.civ){p.root.removeFromParent();gcaBots.give(p.civ);p.civ=null;return;}   // v1.0.145
     p.root.removeFromParent();p.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))m.dispose();});
   }
   function inView(x,y,z){
@@ -49702,7 +49720,7 @@ const gcaPolice=(()=>{
   const api={copInside,copForCar,pistolMesh:()=>pistol(),pointArm,tracer,   // v1.0.63: gangs borrow the cops' pistol, aiming arm and tracers
     tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,heliMesh,startTicket,payTicket,   // v1.0.24
     jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},
-    figure(x,y,z,yaw){if(!copTpl)prepareCop();const p=makeCop(x,y,z,yaw);if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},prepareFigure:prepareCop,   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them. v1.0.106: club staff can start the Leafling template even before the police tick.
+    figure(x,y,z,yaw,plain){if(!copTpl)prepareCop();const p=makeCop(x,y,z,yaw,{civ:plain});if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},prepareFigure:prepareCop,   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them. v1.0.106: club staff can start the Leafling template even before the police tick.
 guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},figAnim:animate,   // v1.0.33
     toggleSiren,wearUniform,takeUniform,get uniform(){return uniform;},get playerSiren(){return playerSiren;},   // v1.0.26
     get enabled(){return enabled;},set enabled(v){enabled=!!v;if(!enabled){clearAll();sirenStop();}},
@@ -52064,13 +52082,14 @@ const gcaTown=(()=>{
   const bone=(p,re)=>{let b=null;p.model.traverse(o=>{if(!b&&o.isBone&&re.test(o.name))b=o;});return b;};
   // a person who is not part of the street crowd (nothing in the game targets them), dressed in the given colours
   function figure(x,y,z,yaw,o){
-    const p=gcaPolice.figure(x,y,z,yaw);if(!p)return null;
+    const p=gcaPolice.figure(x,y,z,yaw,!o.keep);if(!p)return null;   // v1.0.145: dressed like the people in town
     try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;
       if(o.scale){p.root.scale.setScalar(o.scale);p.height*=o.scale;}
-      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){if(!q.userData.gcaHand&&q.parent.name!=='gca-face')q.visible=false;return;}   // v1.0.144: the hat and badge go, the new face and hands stay
+      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){let own=!!q.userData.gcaHand||q.parent.name==='gca-face';for(let a=q.parent;p.civ&&a&&!own&&a!==p.root;a=a.parent)own=a.name==='gca-hair-anchor'||a.name==='gca-hair';if(!own)q.visible=false;return;}   // v1.0.144: the hat and badge go, the new face and hands stay
         const c=q.userData.clothes;if(!c)return;
         for(const m of [].concat(q.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set(o.shoes||'#222');else if(/pant/.test(c)){m.color.set(o.pants||'#333');}else{m.color.set(o.shirt||'#fff');m.map=null;}
           if(o.shine&&!/shoe/.test(c)){m.metalness=.55;m.roughness=.25;m.emissive=new THREE.Color(o.shine);m.emissiveIntensity=.25;}m.needsUpdate=true;}});
+      if(!o.keep)gcaBots.tint(p.civ,o.shirt||'#fff',o.pants||'#333');   // v1.0.145
       p.armL=bone(p,/^upper_arm\.?L$/);p.armR=bone(p,/^upper_arm\.?R$/);p.spine=bone(p,/^spine\.?00[12]$/);
     }catch(e){console.warn('GCA figure:',e);}
     return p;
@@ -57660,6 +57679,7 @@ const gcaGangs=(()=>{
     let g=t;if(Math.random()<.18){const o=makeTurfs().filter(q=>q!==t);g=pick(o)||t;}
     model.traverse(o=>{if(!o.isMesh||!o.userData.clothes)return;for(const m of [].concat(o.material)){if(!m.color)continue;
       if(o.userData.clothes==='shirt'){m.color.set(g.col);m.map=null;m.needsUpdate=true;}else if(o.userData.clothes==='pants')m.color.set(g.dark);}});
+    gcaBots.tint(p.civ,g.col,g.dark);   // v1.0.145
     hat(model,g.hat==='mix'?(Math.random()<.5?'beanie':'bandana'):g.hat,g.col,g.dark,height);
     p.gang=g.id;p.personality='fighter';p.mood='grumpy';p.hp=p.maxHp=Math.round(p.maxHp*1.15);p.speed=Math.min(p.speed,.95);
     p.gScan=rnd(.2,1);p.fireT=rnd(.5,1.2);
@@ -59535,12 +59555,14 @@ const gcaBots = (() => {
     const bone = n => view.rig.bone(n);
     return { view, root: view.root, model, body, look, clothes, ddA: a, ddW, arm: bone('upper_arm.R'), fore: bone('forearm.R'), hand: bone('hand.R'), spare: true };
   }
-  function dress(p, L) {
+  function dress(p, L) { for (const _ of dressing(p, L)); }
+  function* dressing(p, L) {   // v1.0.145: in parts, so the people in town can be dressed over several frames
     const s = L && L.look || {}; p.look.set({ height: +s.height || 1, build: +s.build || 0, skin: String(s.skin || SKINS[2]) }, p.model); p.height = 1.7 * p.look.values.height;
     const st = DDW.normalize({ dd: L && L.dd }, dyes), k = DDW.ddLook(st); if (L && HEX.test(L.shirt || '')) { k.top = { kind: k.top.kind === 'none' || k.top.kind === 'gca-none' ? 'tee' : k.top.kind, color: parseInt(L.shirt.slice(1), 16) }; k.jacket = { kind: 'none' }; }
     const worn = p.ddW.pieces(k);
-    for (const part in worn) { const g = piece(part, worn[part].paint && worn[part].paintKey); if (!g) continue; p.clothes.geo[part] = g; if (p.clothes.meshes[part]) p.clothes.meshes[part].geometry = g; }
+    for (const part in worn) { if (!geos[part]) yield; const g = piece(part, worn[part].paint && worn[part].paintKey); if (!g) continue; p.clothes.geo[part] = g; if (p.clothes.meshes[part]) p.clothes.meshes[part].geometry = g; }
     p.clothes.apply(worn, true, true); if (p.clothes.bodyKey) keeps[p.clothes.bodyKey] = p.body.geometry.index;
+    yield; wearFace(p.model, st, false); yield;
     p.info = { dd: st, ex: 'None', lk: k, plain: true }; p.ddKey = ''; dressRemote(p);
     p.model.traverse(o => { if (o.isMesh) o.castShadow = false; if (o.isSkinnedMesh) { o.boundingSphere = BALL; o.frustumCulled = true; } });
   }
@@ -59552,13 +59574,59 @@ const gcaBots = (() => {
     if (!p || p.spare) return; p.spare = true; p.root.visible = false; drop(p); const v = p.view; if (v.previewAction) v.previewAction.stop(); v.preview = v.previewAction = null; v.air = v.fallMix = v.legYaw = 0; v.prevFacing = null;
     free.push(p);
   }
+  // ---------- v1.0.145: the people in town (owner: "this is what all the civilians need to look like as well") ----------
+  // They are the same characters. Dressing one takes a while, so a stock of them is made in small parts while you play and used
+  // again and again: somebody new on the pavement costs next to nothing. take({female}) hands one out with all that is on it noted
+  // down; give(c) puts everything back (a gang's colours, hats, canes, lost arms).
+  const stock = [], TAG = { 'dd-tee': 'shirt', 'dd-tank': 'shirt', 'dd-long': 'shirt', 'dd-pants': 'pants', 'dd-shorts': 'pants', 'dd-briefs': 'pants', 'dd-shoes': 'shoes' };
+  const GREY = ['#ececec', '#d6d6d2', '#b8b8b4', '#9c9c98'], OLD_F = /bob|short|bun|coils|bald/, WILD_CUT = /mohawk|spiky|liberty/, UNDER_HAT = /bob|long_straight|short_crop|buzz|bald|bowl|curtains|braids|horseshoe/, HEADGEAR = /headphones|cap|beanie|hat|horn|crown/;
+  let job = null, wait = 0, decks = null, made = 0;
+  function citizen() {
+    const D = decks || (decks = { skin: deck(SKINS), f: deck(cuts(HAIR_F)), m: deck(cuts(HAIR_M)), top: deck(slot('top')), bottoms: deck(slot('bottoms')), shoes: deck(slot('shoes')), extras: deck(slot('extras').filter(i => !/crown/.test(i))), build: deck([-1, -.6, -.2, .15, .5, .8, 1]), tall: deck([.92, .95, .98, 1.01, 1.04, 1.08]) });
+    const female = made++ % 2 === 0, elder = made % 5 === 0, hats = HOL.townHats(), s = D.skin(), fits = h => !(elder && (female ? !OLD_F.test(h) : WILD_CUT.test(h))) && !(hats && !UNDER_HAT.test(h));
+    let hair = 'hair-bald', extra = Math.random() < .3 ? D.extras() : 'extras-none'; for (let i = 0; i < 20; i++) { const h = female ? D.f() : D.m(); if (fits(h)) { hair = h; break; } } if (female && hair === 'hair-bald') hair = 'studio-hair-bob'; if (hats && HEADGEAR.test(extra)) extra = 'extras-none';
+    return { female, elder, look: { skin: s, build: +Math.max(-1, Math.min(1, D.build() + rnd(-.12, .12))).toFixed(2), height: +(elder ? rnd(.88, .95) : D.tall() * (female ? .985 : 1)).toFixed(3) },
+      dd: { hair, hairColor: elder ? any(GREY) : Math.random() < .08 ? any(WILD) : SKINS.indexOf(s) > 5 || Math.random() < .35 ? any(DARK) : any(FAIR), costume: 'costume-none', top: D.top(), jacket: 'jacket-none', bottoms: D.bottoms(), shoes: D.shoes(), extras: extra, face: { ...gcaFace.townFace({ female, elder }), hairColor: null } } };
+  }
+  function* tailor() {
+    const C = citizen(), p = make(); p.root.removeFromParent(); yield; yield* dressing(p, C);
+    Object.assign(p, { female: C.female, elder: C.elder, skinC: new THREE.Color(C.look.skin), spare: false, busy: false }); p.model.removeFromParent();
+    for (const k in p.clothes.meshes) p.clothes.meshes[k].userData.clothes = TAG[k] || k;
+    p.model.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); stock.push(p);
+  }
+  // one small part at a time; the whole stock is there after about ten seconds in town
+  function work(dt) {
+    if ((wait -= dt) > 0 || !cosmeticAnchor || cosmeticAnchor.parent !== hero.headBone || !prepare()) return; wait = .05;
+    if (!job) { for (let i = stock.length - 1; i >= 0; i--) if (stock[i].busy && !stock[i].used.root.parent) { const u = stock[i].used; stock[i].gone = (stock[i].gone || 0) + 1; if (stock[i].gone > 200 && !cityPedestrians.people.includes(u)) stock.splice(i, 1); } else stock[i].gone = 0;
+      const free = stock.reduce((n, p) => n + !p.busy, 0); if (stock.length >= (TOUCH ? 14 : 26) || free >= (TOUCH ? 3 : 6) && stock.length >= (TOUCH ? 8 : 16)) { wait = 1; return; } job = tailor(); }
+    try { if (job.next().done) job = null; } catch (e) { job = null; wait = 20; console.warn('GCA people: dressing', e); }
+  }
+  function take(who, now) {   // who = the person it is for; now: make one on the spot if there is none
+    let l = stock.filter(p => !p.busy); if (!l.length && now && base && cosmeticAnchor) { for (const _ of tailor()); l = [stock[stock.length - 1]]; } if (!l.length) return null;
+    const p = l[Math.floor(Math.random() * Math.min(l.length, 6))]; stock.splice(stock.indexOf(p), 1); stock.push(p);   // the longest unused come first
+    p.busy = true; p.used = who; const was = p.was = new Map(), hair = p.ddP;
+    p.model.traverse(o => { const r = { v: o.visible }; if (o.isBone) { r.p = o.position.clone(); r.q = o.quaternion.clone(); r.s = o.scale.clone(); } if (o.isMesh) r.m = [].concat(o.material).map(m => [m, m.color && m.color.getHex(), m.map, m.metalness, m.roughness, m.emissive && m.emissive.getHex(), m.emissiveIntensity]); was.set(o, r); });
+    p.keepHair = hair; return p;
+  }
+  // a uniform or a gang's colours: the hems and waistband change along with the shirt and trousers, and the print goes
+  function tint(p, shirt, pants) {
+    if (!p) return; const k = p.info.lk, near = (c, o) => { if (o === undefined) return 0; const q = new THREE.Color(o), a = Math.hypot(c.r, c.g, c.b), b = Math.hypot(q.r, q.g, q.b); if (b < .02 || a < .01) return 0; return (c.r * q.r + c.g * q.g + c.b * q.b) / a / b > .99 && a / b > .25 && a / b < 1.3 ? a / b : 0; };
+    for (const m of p.ddW.meshes) { const t = m.material, c = t.color; if (t.map) { m.visible = false; continue; } if (!c || t.metalness > .3) continue; const s = near(c, k.top && k.top.color), l = s ? 0 : near(c, k.bottoms && k.bottoms.color); if (s && shirt) c.set(shirt).multiplyScalar(Math.min(1, s)); else if (l && pants) c.set(pants).multiplyScalar(Math.min(1, l)); }
+  }
+  function give(p) {
+    if (!p || !p.busy) return; p.busy = false; p.used = null; p.model.removeFromParent(); const extra = [];
+    for (let o = p.ddP; o && o !== p.model; o = o.parent) if (o === p.ddP) o.traverse(q => { if (!p.was.has(q)) p.was.set(q, { v: q.visible }); });   // hair that arrived later
+    p.model.traverse(o => { const r = p.was.get(o); if (!r) { extra.push(o); return; } o.visible = r.v; if (r.p) { o.position.copy(r.p); o.quaternion.copy(r.q); o.scale.copy(r.s); }
+      if (r.m) for (const [m, c, map, me, ro, em, ei] of r.m) { if (m.color && c != null && !m.userData.gcaShared) m.color.setHex(c); if (m.map !== map) { m.map = map; m.needsUpdate = true; } if (me !== undefined) { m.metalness = me; m.roughness = ro; } if (m.emissive) { m.emissive.setHex(em); m.emissiveIntensity = ei; } } });
+    for (const o of extra) if (!extra.includes(o.parent)) o.removeFromParent(); p.was = null;
+  }
   // what it holds: a gun in both hands (gcaGun.carry), or a bat in one
   function drop(p) { if (p.gunG) releaseCityModel(p.gunG); p.gunG = null; p.gunId = ''; }
   function hold(p, id) {
     if ((p.gunId || '') === (id || '')) return; drop(p); p.gunId = id || ''; if (!id || id === 'bat' || !GCA_GUN[id]) return;
     p.gunG = gcaMakeGun(id); p.gunG.visible = false; scene.add(p.gunG);
   }
-  return { deal, body, release, prepare, hold, drop, get ready() { return !!base; }, _dbg: () => ({ free: free.length, geos: Object.keys(geos), keeps: Object.keys(keeps) }) };
+  return { deal, body, release, prepare, hold, drop, work, take, give, tint, get stock() { return stock; }, get ready() { return !!base; }, _dbg: () => ({ free: free.length, geos: Object.keys(geos), keeps: Object.keys(keeps) }) };
 })();
 window.gcaBots = gcaBots;
 // ===================== v1.0.141: the vehicles of a match =====================

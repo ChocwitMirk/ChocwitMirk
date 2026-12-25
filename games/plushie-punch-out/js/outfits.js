@@ -1,9 +1,10 @@
 'use strict';
-/* Alternate outfits, three per plushie. To add or change one, edit OUTFITS at the bottom.
+/* Alternate outfits, three or four per plushie. To add or change one, edit OUTFITS at the bottom.
    n name, how the way to unlock it (see UNLOCK), col fur colours to swap, body proportions to swap,
    tone recolours all the fur, paint draws a pattern on it, dress(H) puts the clothes on (without it the usual ones stay on).
+   as turns the wearer into another fighter of the same kind, moves and all (see DOUBLES in outfits2.js).
    H.A is the colour of the chosen variation, so every outfit still shows which one is in play.                              */
-const UNLOCK = { wins: { t: n => `Win 3 fights as ${n}`, of: 3 }, tower: { t: n => `Clear the tower as ${n}`, of: 1 }, master: { t: n => `Win 10 fights as ${n}`, of: 10 } };
+const UNLOCK = { wins: { t: n => `Win 3 fights as ${n}`, of: 3 }, tower: { t: n => `Clear the tower as ${n}`, of: 1 }, master: { t: n => `Win 10 fights as ${n}`, of: 10 }, free: { t: () => 'Ready to wear', of: 0 } };
 
 // ---- the wardrobe ----
 // Parts placed together: positions and sizes inside the group are multiplied by k, then turned by r and moved to p.
