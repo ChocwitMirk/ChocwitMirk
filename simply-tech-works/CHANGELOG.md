@@ -1,3 +1,7 @@
+# v0.25 — 2026-12-25
+- Owner request: a free test appointment for checking Google Calendar. It is offered only through the owner's private test link.
+- Rollback: 1321a465.
+
 # v0.24 — 2026-12-24
 - Owner request: removed the made-up content. Deleted the sample reviews, concept gallery, demo account, sample business plans and old schedule preview pages, plus the sample restaurant menu. They remain in Git history.
 - Removed the "Preview" banner. `demo.js` is now `site.js` and holds only prices, the menu and the text-size button.

@@ -8,7 +8,80 @@
 - Match bots find their way in through the door and up the stairs. Every player online gets the same houses.
 - Files: games/gca-v1/index.html, CHANGELOG.md
 - Checked headless in Chrome: walked every room and stair of all 24 with the keys; excavator bucket on one, one brought down with the player upstairs, and its return; bots sent to a player upstairs in four houses; 30 seconds each of Team Deathmatch downtown, Slayer on Nuketown and Battle Royale; day and night. Not tested: a real online match, a phone, a controller, or play by hand.
-- Rollback revision: `24d4909e`
+- Rollback revision: `3ad1c1c1`
+
+## 2026-12-25 02:50 ET · Claude · GCA V1 v1.0.141: every vehicle drives in every match type
+3: "Make sure players can drive all of the vehicles in all of the match types. Every single match type unless they turn off vehicles in the settings before the game"
+- **Every mode.** You can drive in Team Deathmatch, Slayer, Oddball and Battle Royale. Before this only Battle Royale let you drive, and the 20 match maps had no vehicles at all.
+- **Every map.** The fleet is parked around each match: the neon sports cars, motorbikes, monster trucks, tank, cement mixer, pickups, bulldozer, excavator, forklift, fire truck, city cars, a police car and the police helicopter. Each one gets a clear bay it can drive out of. Office 2 and Backrooms are indoors, so they get the bikes and the forklift. Mine is tight, so the biggest trucks don't fit there.
+- Planes work where there is a runway (Airport and the whole-island Battle Royale). Jet skis, speedboats and surfboards work at the island's shore and are free in a match.
+- **Vehicles option** (On or Off) in the settings of every mode. Off means no vehicles are placed and nothing can be driven.
+- Cars hit the walls of the match maps, drive up their ramps and don't climb furniture. Tank shells stop at walls.
+- Running a rival over counts as your kill in every mode; teammates are safe unless friendly fire is on. Leaving the map in the air or on wheels gets the same "Get back to the fight" countdown as on foot. You drop the ball if you fly.
+- Vehicles are small white squares on the radar. A wrecked one is back in its bay after about 20 seconds, one in the water or off the map after about 6. All of them are gone when the match ends.
+- Online, the host places the vehicles and sends them to everyone, and others see you fly.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Checked headless in Chrome: vehicle placement on all 20 maps and the 6 city areas; got into, drove and got out of all 27 ground vehicles; full-speed driving on every match map; the helicopter in all four modes; planes, jet ski, speedboat and surfboard; wrecks and lost cars coming back; the option in every mode at computer and phone size; the end of a match; driving in free roam. Not tested: a real online match, a real phone, a controller, play by hand. Bots don't drive.
+- Rollback revision: `2f681de`
+
+## 2026-12-25 03:00 ET · Claude · GCA V1 v1.0.140: make your own tattoos, and cleaner hairstyles
+3: "clean up the hairstyles a bit and then also let the player customize tattoos like black ops cod emblems where you can make your own and place it on the characters arms or face"
+- **Tattoo maker** (Locker, Tattoos tab). Build a tattoo from more than 120 shapes, letters and numbers, up to 24 layers each. Every layer can be moved, sized, stretched, turned, flipped, copied, mirrored, coloured and made see-through, with undo. Works with a mouse, a keyboard or fingers. Keep up to 6 designs, or start from one of 8 ready-made ones.
+- **Wear it** on the left arm, right arm or face (anywhere on the head), up to 8 at once, with sliders for place, size and turn. The camera turns to show it.
+- Tattoos bend with the arm, hide under sleeves, show on your arms in first person, are saved, and are sent to other players.
+- **Hair.** 16 of the 22 hairstyles are rebuilt to fit the head: bob, long, buzz, bowl, curtains, pompadour, ponytail, bun, afro, coils, puffs, dreads, braids, mohawk, spiky and horseshoe.
+- Files: games/gca-v1/index.html, CHANGELOG.md
+- Looked at headless in Chrome: every rebuilt hairstyle from three sides, the maker with mouse and keys on a computer and a phone size, saving, tattoos on arms and head, another player's model with tattoos, first person. Not tested: a real online match, a real phone, by hand.
+- Rollback revision: `1bd7846`
+
+## 2026-12-25 02:25 ET · Freddy and Claude · Looting Legends v0.7.500: chicken farm fixes, and walks for the Hornwing and the Bug
+- Feeding a farm animal uses up one piece of food. A chick's health grows with it. (F102, PR 951)
+- The button says how warm an egg lies and how far along it is, and what would become of it where you put it down. A message says when one goes bad. (F102)
+- With something in your arms, the button puts it down, also beside the Farmer's Catalog. (F102)
+- The Hornwing and the Bug move their legs when they walk. The Energy Elemental, the Seagull and the Parrot have strikes of their own; when and how hard they hit is as before. (F103, PR 953)
+- Checked: all 826 server tests pass and all 41 odd saves start in the real page. Not tested on a real phone or graphics card.
+- Page only. The server stays 0.0.191.
+- Rollback revision: `83f37bc`
+
+## 2026-12-25 · Claude · CM's server: getting ready for friends over the internet
+- `cloudflared` 2026.12.2 was downloaded and checked. No tunnel has been opened, and the server is closed to the internet until CM's final yes.
+- The join password, visitor addresses, two players at once and saving were tested on a copy of the world with server 0.0.190.
+- The live server and its world are unchanged.
+
+## 2026-12-25 · Claude · Plushie Punch-Out: frog, owl, monkey, spider and goose
+- Five new playable fighters using 3's recorded sounds: Croakley (frog), Hoodini (owl), Bongo (monkey), Madame Webster (spider) and Goosifer (goose), each with their own specials, combos, three outfits and a Plushality.
+- The wet squish sound plays when frog slime or a web hits someone. The fighter select screen fits 21 fighters.
+- Checked headless: specials, combos, Plushalities, computer matches, brawls, online by code in a simulated room, and phone-sized screens. Not tested on a real phone, and nobody at Claude's end can hear the sounds.
+- Files: games/plushie-punch-out/, CHANGELOG.md
+- Rollback revision: `b431fa60`
+
+## 2026-12-25 02:20 ET · Claude · New game: The Leash of Dust, Chapter 1 prototype
+- The orange book has a new code, `leash`. It opens The Leash of Dust, a first-person story game: Chapter 1, the consciousness scene, and It's Just a Dream as a demo inside it.
+- It's Just a Dream itself and its code `dream` are unchanged.
+- The German Shepherd is Chocwit Mirk Studios' own model.
+- The written lines in Chapter 1 are placeholders until the author replaces them.
+- Checked headless: the code on a desktop and a phone-sized homepage, the chapter from start to end, all checkpoints, a simulated controller, and the demo and back. Not tested on a real phone, controller or graphics card.
+- Files: games/the-leash-of-dust/, one new code in index.html, CHANGELOG.md
+- Rollback revision: `83c52d3d`
+
+## 2026-12-25 01:54 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.499, server 0.0.191: new animals, spells that look like what they do, and ready for friends over the internet
+- **New Lion with a mane, Hyaena, Frog, Toad, both Tortoises, Seagull and Parrot**, in the style of the trolls. (F94, F97 and F98, PRs 935, 940 and 934)
+- **Strikes of their own** for the Hornwing, Bug, Wasp, Bonelord, Beholder, Snake, Centipede, frogs and tortoises. When and how hard they hit is as before. (F92, PR 931)
+- Dead rotworms lie down, dead chickens go limp, and the egg and the feather are the hen's own. (F94 and F100, PRs 935 and 943)
+- **Spells look like what they do:** stone spikes, icicles, a shaft of light, bands that hold, waves of ice, lightning and stone. In the dark they no longer shine white, and other players see them at the right height. (F85 and F95, PRs 930 and 939)
+- First person: whoever attacks you no longer stands with their head round your eyes. They stop 15 cm further away and hit as often as before. No more rags and gaps at the sleeves. (F96 and F99, PRs 938 and 942)
+- **A first visit is quicker:** at 25 megabit you walk after 7 seconds instead of 11, and the screen says how far it is. (L107, PR 925)
+- **On a slow line** a second press no longer drinks two potions, shuts the door again or says that someone else was faster, and clicks in shops no longer get lost. (L108, PR 923)
+- **Friends can come in through a tunnel:** each counts by their own address, and the server window says when `behind_proxy` is missing. (L106, PR 928)
+- The server limits what one address may ask, and a new join password counts at once for everybody. **With a join password set, everybody signs in once more after this update.** (L109, PR 922)
+- Meat keeps Freddy's red drumstick. (F100)
+- Chickens further away cost about a third to draw. (L110, PR 927)
+- A creature right in the middle of a ship's deck walks about too, and two tests that failed by chance are steady. (L103, PR 912)
+- Reports: a mage hunting with a Knight, aboard with the pirates, a chicken farm, and corrected gold numbers. (F71, F96, F101 and F70, PRs 936, 938, 941 and 937)
+- Checked: all 819 server tests pass, all 41 odd saves start in the real page, and the new animals and the chickens, alive and dead, were looked at together. Not tested on a real phone, a real graphics card or a real tunnel.
+- Page and server changed. The server is 0.0.191.
+- Rollback revision: `24d4909`
+
 
 ## 2026-12-25 · Claude · Plushie Punch-Out: skunk and crab
 3: "the fart noises are for the skunk, the clicking noises are for the crab"
