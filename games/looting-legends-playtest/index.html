@@ -40813,7 +40813,7 @@ function attachEditorObjects(world, group) {
           w.traverse((n) => {
             n.userData.sharedMapItem = false;
             const u = n.material && n.material.uniforms && n.material.uniforms.uTime;
-            if (u) n.onBeforeRender = () => { u.value = performance.now() / 1000; };
+            if (u) n.onBeforeRender = () => { u.value = performance.now() / 1000 % 1800; };   // (starts over every half hour: a big number makes the pattern coarse)
           });
           holder.add(w);
           result.drawn++;
