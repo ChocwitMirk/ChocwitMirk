@@ -18165,7 +18165,7 @@ class ServerNet extends Net {
       this._setStatus('Waiting to get back in…', 'connecting');
     } else {
       const k = this.tries || 0;
-      if (k >= RETRY.length) { this.lost('The connection to the server was lost. Check your internet connection, then log in again.'); return; }
+      if (k >= RETRY.length) { this.lost('The server hasn\'t answered for ten minutes. Your character is safe. If your internet works, ask whoever runs the server: it may be off, or have a new address.'); return; }
       this.tries = k + 1; ms = RETRY[k];
       if (!k || k === 4) this._chatLine(null, k ? 'Still no answer from the server. Trying again every 15 seconds…' : 'Connection lost. Trying again…');
       if (!k && !away()) this.ctx.toast('Connection lost. Trying again: wait a moment.', 6);   // L40

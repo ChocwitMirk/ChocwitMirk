@@ -20,10 +20,11 @@ import { tell } from './chat.mjs';
 import { DEATH_MS } from './players.mjs';
 
 const BACK_MS = 120000;            // someone whose connection drops keeps their place this long
+const ALL_MS = 15 * 60000;         // but when nobody of the party is here, as after a break of the server's own line, it waits for them this long (L127)
 const LATE_MS = 12 * 3600e3;       // and is told that it's gone if they come back within this
 const BURST = 6, EVERY_MS = 700;   // party actions a player can do
 const PINS = 4, PIN_MS = 700, PIN_FAR = 250;   // marks a player can set, and how far off (the game's aim reaches 160 m)
-const states = new WeakMap();      // ctx -> { P: PartyNet, net, seen: Map id -> last known member row, gone: Map id -> until, late: Map id -> when they lost their place }
+const states = new WeakMap();      // ctx -> { P: PartyNet, net, seen: Map id -> last known member row, gone: Map id -> { until, left }, late: Map id -> when they lost their place }
 const down = new WeakMap(), rates = new WeakMap(), pins = new WeakMap(), sent = new WeakMap();   // session -> lies dead until; session -> { left, at }; session -> the last `party` message as text
 
 const idOf = (session) => session.character.id;
@@ -160,7 +161,10 @@ export function start(ctx) {
     const each = partyShare(xp, others.length + 1);
     return [killer, ...others].map((s) => [s, each]);
   };
-  ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session)); update(ctx);
+  ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session));
+    // the first one back: from here the others have their two minutes
+    for (const id of P.mine(idOf(session))?.members ?? []) { const g = gone.get(id); if (g?.waited) { g.until = Date.now() + BACK_MS; g.waited = false; } }
+    update(ctx);
     if (late.delete(idOf(session))) tell(session, 'You were away for more than two minutes, so you are no longer in the party. Ask your friends to invite you again.');
   });
   ctx.on('player:died', (session, by) => fell(ctx, session, by));
@@ -168,14 +172,19 @@ export function start(ctx) {
     const id = idOf(session);
     P.invites.delete(id);
     for (const [to, inv] of P.invites) if (inv.from === id) P.invites.delete(to);
-    if (P.mine(id)) gone.set(id, Date.now() + BACK_MS); else seen.delete(id);
+    if (P.mine(id)) gone.set(id, { until: Date.now() + BACK_MS, left: Date.now() }); else seen.delete(id);
   });
 }
 
 export function tick(ctx) {
   if (ctx.tick.n % 20) return;   // once a second
   const { P, seen, gone, late } = states.get(ctx), now = Date.now();
-  for (const [id, until] of gone) if (now >= until) { gone.delete(id); P._remove(id, `${seen.get(id).name} was away for two minutes and is no longer in the party.`); seen.delete(id); late.set(id, now); }
+  for (const [id, g] of gone) {
+    const p = P.mine(id), nobody = p && !p.members.some((m) => ctx.players.has(m));
+    if (nobody) g.waited = true;
+    if (now < g.until || nobody && now - g.left < ALL_MS) continue;
+    gone.delete(id); P._remove(id, `${seen.get(id).name} was away for two minutes and is no longer in the party.`); seen.delete(id); late.set(id, now);
+  }
   for (const [id, at] of late) if (now - at > LATE_MS) late.delete(id); else break;   // the oldest come first
   update(ctx);
 }
