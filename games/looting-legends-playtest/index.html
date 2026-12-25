@@ -23293,6 +23293,177 @@ const SPAWN_LIST = Object.keys(CREATURE_TYPES);
 return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
 })();
 
+// ===== app/view/creature-moves.js
+__M["app/view/creature-moves.js"] = (() => {
+// F86 (CM picked it from server/handoff/F78.md): strikes and walks for creatures whose model has none. Looks only: a creature bites
+// when it always did (r.bite, set by app/sim/creature-ai.js or the server) and the blow lands 0.15 s later, so every strike here is at
+// its furthest at HIT and takes its time afterwards.
+// Angles are degrees about the model's own axes, from the pose it was made in: x tips what stands up forward (and swings what hangs down
+// back), y turns it to its left, z leans it to its right. A bone's turn carries everything that hangs on it.
+const HIT = 0.16;
+// two models have no bones: these are laid in when the model loads. [name, parent, from, to, how thick the body is there], in the file's units
+const RIGS = {
+  stalker: [
+    ['pelvis', null, [-0.14, 0.12, -0.38], [-0.14, 0.42, -0.42], 1.3], ['spine', 'pelvis', [-0.14, 0.42, -0.42], [-0.04, 0.7, -0.15], 1.6], ['chest', 'spine', [-0.04, 0.7, -0.15], [0.01, 0.76, 0.16], 1.6],
+    ['neck', 'chest', [0.01, 0.76, 0.16], [0.03, 0.82, 0.32], 1], ['head', 'neck', [0.03, 0.82, 0.32], [0.03, 0.72, 0.54], 1.1],
+    ['armR', 'chest', [-0.3, 0.68, 0.04], [-0.52, 0.23, 0.0], 0.8], ['foreR', 'armR', [-0.52, 0.23, 0.0], [-0.34, -0.26, 0.42], 0.7], ['handR', 'foreR', [-0.34, -0.26, 0.42], [-0.22, -0.7, 0.6], 0.9],
+    ['armL', 'chest', [0.28, 0.68, 0.06], [0.35, 0.2, 0.02], 0.8], ['foreL', 'armL', [0.35, 0.2, 0.02], [0.4, -0.3, 0.44], 0.7], ['handL', 'foreL', [0.4, -0.3, 0.44], [0.47, -0.76, 0.6], 0.9],
+    ['legR', 'pelvis', [-0.28, 0.1, -0.36], [-0.37, -0.2, -0.06], 0.9], ['shinR', 'legR', [-0.37, -0.2, -0.06], [-0.5, -0.7, -0.55], 0.8], ['footR', 'shinR', [-0.5, -0.7, -0.55], [-0.5, -0.92, -0.25], 0.8],
+    ['legL', 'pelvis', [0.0, 0.1, -0.34], [0.2, -0.2, -0.08], 0.9], ['shinL', 'legL', [0.2, -0.2, -0.08], [0.13, -0.7, -0.62], 0.8], ['footL', 'shinL', [0.13, -0.7, -0.62], [0.27, -0.92, -0.38], 0.8]],
+  hyena: [
+    ['pelvis', null, [0, 0.1, -0.5], [0, 0.08, -0.85], 1.6], ['chest', 'pelvis', [0, 0.14, -0.3], [0, 0.22, 0.12], 1.7], ['neck', 'chest', [0, 0.28, 0.24], [0, 0.45, 0.5], 1.5], ['head', 'neck', [0, 0.5, 0.56], [0, 0.38, 0.9], 1.5],
+    ...[['L', 1], ['R', -1]].flatMap(([s, k]) => [
+      ['fore' + s, 'chest', [0.13 * k, 0.0, 0.16], [0.13 * k, -0.3, 0.12], 0.9], ['wrist' + s, 'fore' + s, [0.13 * k, -0.3, 0.12], [0.13 * k, -0.62, 0.15], 0.6], ['paw' + s, 'wrist' + s, [0.13 * k, -0.62, 0.15], [0.13 * k, -0.7, 0.28], 0.6],
+      ['hind' + s, 'pelvis', [0.13 * k, 0.0, -0.72], [0.13 * k, -0.2, -0.7], 1], ['hock' + s, 'hind' + s, [0.13 * k, -0.2, -0.7], [0.13 * k, -0.44, -0.86], 0.7], ['foot' + s, 'hock' + s, [0.13 * k, -0.44, -0.86], [0.13 * k, -0.7, -0.76], 0.6]])],
+};
+/** gives the model the bones of RIGS and ties every point to the ones it lies nearest */
+function addBones(scene, file) {
+  const R = RIGS[file]; let mesh = null; scene.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+  if (!R || !mesh || mesh.isSkinnedMesh) return;
+  const G = mesh.geometry, P = G.attributes.position, n = P.count, idx = new Uint16Array(n * 4), wgt = new Float32Array(n * 4), bones = [], by = {};
+  for (const [name, par, a] of R) {
+    const b = new THREE.Bone(), p = par && R.find((q) => q[0] === par)[2]; b.name = name;
+    b.position.set(a[0] - (p ? p[0] : 0), a[1] - (p ? p[1] : 0), a[2] - (p ? p[2] : 0)); by[name] = b; bones.push(b); if (par) by[par].add(b);
+  }
+  const near = R.map(() => 0);
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    R.forEach(([, , a, c, thick], k) => {
+      const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)));
+      near[k] = Math.pow((Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y, a[2] + dz * t - z) + 0.012) / thick, -6);
+    });
+    const top = near.map((w, k) => k).sort((p, q) => near[q] - near[p]).slice(0, 4), sum = top.reduce((s, k) => s + near[k], 0);
+    top.forEach((k, j) => { idx[i * 4 + j] = k; wgt[i * 4 + j] = near[k] / sum; });
+  }
+  G.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
+  const S = new THREE.SkinnedMesh(G, mesh.material); S.name = mesh.name; S.position.copy(mesh.position); S.quaternion.copy(mesh.quaternion); S.scale.copy(mesh.scale);
+  S.castShadow = mesh.castShadow; S.receiveShadow = mesh.receiveShadow; S.frustumCulled = false;
+  const up = mesh.parent; up.remove(mesh); up.add(S); S.add(bones[0]); scene.updateMatrixWorld(true); S.bind(new THREE.Skeleton(bones));
+}
+const swap = (p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [/L$/.test(k) ? k.slice(0, -1) + 'R' : /R$/.test(k) ? k.slice(0, -1) + 'L' : k, Array.isArray(v) ? [v[0], -v[1], -v[2]] : v]));
+const mirror = (S) => ({ ...S, keys: S.keys.map(([t, p]) => [t, swap(p)]) });
+const { sin, cos, abs, max, min, PI } = Math;
+/** two legs: hip, knee and heel of each, arms against the legs. q: where in the step it is, w: 0 standing to 1 */
+const biped = (A, knee) => (q, w) => {
+  const o = { up: 0 };
+  for (const [s, ph] of [['L', 0], ['R', PI]]) {
+    const a = sin(q + ph), lift = max(0, cos(q + ph));          // forward and lifted while it swings
+    o['hip' + s] = [-A * a * w - knee * 0.55 * lift * w, 0, 0]; o['knee' + s] = [knee * lift * w, 0, 0]; o['heel' + s] = [(A * a - knee * 0.45 * lift) * w, 0, 0];
+    o['arm' + s] = [A * 0.75 * a * w, 0, 0]; o['elbow' + s] = [-10 * max(0, -a) * w, 0, 0];
+  }
+  o.hips = [0, 7 * sin(q) * w, 2.5 * cos(q) * w]; o.chest = [3 * w, -10 * sin(q) * w, -2.5 * cos(q) * w]; o.up = -0.018 * (1 - cos(2 * q)) * w;
+  return o;
+};
+/** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high */
+const MOVES = {
+  demon: {
+    bones: { hips: 'Bone_001', belly: 'Bone_005', chest: 'Bone_004', neck: 'Bone_022', head: 'Bone_021', jaw: 'Bone_038', tail: 'Bone_009', tail2: 'Bone_008', tail3: 'Bone_007',
+      collarR: 'Bone_027', armR: 'Bone_026', elbowR: 'Bone_025', handR: 'Bone_024', collarL: 'Bone_032', armL: 'Bone_031', elbowL: 'Bone_030', handL: 'Bone_029',
+      hipR: 'Bone_019', kneeR: 'Bone_018', heelR: 'Bone_017', toeR: 'Bone_016', hipL: 'Bone_014', kneeL: 'Bone_013', heelL: 'Bone_012', toeL: 'Bone_011' },
+    pace: 0.95, walk: biped(24, 34),
+    still: (t) => ({ chest: [1.5 * sin(t * 1.6), 0, 0], head: [-1.5 * sin(t * 1.6), 5 * sin(t * 0.5), 0], armL: [0, 0, 1.5 * sin(t * 1.6)], armR: [0, 0, -1.5 * sin(t * 1.6)], tail: [0, 8 * sin(t * 0.9), 0], tail2: [0, 10 * sin(t * 0.9 - 0.8), 0] }),
+    strikes: (() => {
+      const rake = { dur: 0.85, keys: [
+        [0.09, { belly: [-6, -14, 0], chest: [-8, -22, 0], head: [4, 20, 0], armR: [-95, 0, -45], elbowR: [-45, 0, 0], handR: [-20, 0, 0], armL: [15, 0, 10], fwd: -0.03 }],
+        [HIT, { belly: [6, 14, 0], chest: [8, 26, 0], head: [-10, -20, 0], jaw: [16, 0, 0], armR: [-72, 38, 0], elbowR: [-12, 0, 0], handR: [10, 0, 0], armL: [28, 0, 18], hipL: [-20, 0, 0], kneeL: [14, 0, 0], fwd: 0.14 }],
+        [0.3, { belly: [8, 20, 0], chest: [10, 32, 0], head: [-14, -24, 0], jaw: [18, 0, 0], armR: [-38, 52, 0], elbowR: [-8, 0, 0], handR: [14, 0, 0], armL: [30, 0, 20], hipL: [-20, 0, 0], kneeL: [14, 0, 0], fwd: 0.13 }],
+        [0.85, {}]] };
+      const slam = { dur: 0.95, keys: [
+        [0.09, { belly: [-10, 0, 0], chest: [-14, 0, 0], head: [-8, 0, 0], jaw: [12, 0, 0], armR: [-140, 0, -14], armL: [-140, 0, 14], elbowR: [-40, 0, 0], elbowL: [-40, 0, 0], up: 0.03 }],
+        [HIT, { belly: [10, 0, 0], chest: [13, 0, 0], head: [-24, 0, 0], jaw: [20, 0, 0], armR: [-62, 12, 0], armL: [-62, -12, 0], elbowR: [-10, 0, 0], elbowL: [-10, 0, 0], fwd: 0.1, up: -0.01 }],
+        [0.36, { belly: [13, 0, 0], chest: [16, 0, 0], head: [-28, 0, 0], jaw: [16, 0, 0], armR: [-50, 14, 0], armL: [-50, -14, 0], elbowR: [-8, 0, 0], elbowL: [-8, 0, 0], fwd: 0.1, up: -0.01 }],
+        [0.95, {}]] };
+      return [rake, mirror(rake), slam];
+    })(),
+  },
+  spider: {
+    bones: { hips: 'Hips', chest: 'chest', head: 'head', tail: 'tailstart', hindL: 'backleg0', hindR: 'R_backleg0', legL: 'frontleg0', legR: 'R_frontleg0', footL: 'frontleg1', footR: 'R_frontleg1' },
+    strikes: [{ dur: 0.6, keys: [
+      [0.08, { chest: [-26, 0, 0], head: [-18, 0, 0], legL: [-42, 0, 8], legR: [-42, 0, -8], footL: [-24, 0, 0], footR: [-24, 0, 0], tail: [-14, 0, 0], up: 0.015, fwd: -0.05 }],
+      [HIT, { chest: [14, 0, 0], head: [34, 0, 0], legL: [-12, -14, 0], legR: [-12, 14, 0], footL: [10, 0, 0], footR: [10, 0, 0], tail: [-24, 0, 0], up: 0.0, fwd: 0.22 }],
+      [0.26, { chest: [10, 0, 0], head: [26, 0, 0], legL: [-8, -10, 0], legR: [-8, 10, 0], footL: [8, 0, 0], footR: [8, 0, 0], tail: [-20, 0, 0], fwd: 0.18 }],
+      [0.6, {}]] }],
+  },
+  stalker: {
+    bones: { hips: 'pelvis', belly: 'spine', chest: 'chest', neck: 'neck', head: 'head', armL: 'armL', elbowL: 'foreL', handL: 'handL', armR: 'armR', elbowR: 'foreR', handR: 'handR',
+      hipL: 'legL', kneeL: 'shinL', heelL: 'footL', hipR: 'legR', kneeR: 'shinR', heelR: 'footR' },
+    pace: 0.85, walk: biped(24, 26),
+    still: (t) => ({ chest: [1.5 * sin(t * 1.4), 0, 0], head: [2 * sin(t * 1.4 + 1), 7 * sin(t * 0.6), 4 * sin(t * 0.37)], elbowL: [2.5 * sin(t * 1.1), 0, 0], elbowR: [2.5 * sin(t * 1.1 + 2), 0, 0] }),
+    strikes: (() => {
+      const claw = { dur: 0.6, keys: [
+        [0.08, { belly: [-8, -10, 0], chest: [-10, -18, 0], head: [6, 18, 0], armR: [-60, 0, -40], elbowR: [-50, 0, 0], handR: [-25, 0, 0], armL: [14, 0, 0] }],
+        [HIT, { belly: [6, 8, 0], chest: [4, 24, 0], head: [-16, -20, 0], armR: [-68, 30, 0], elbowR: [4, 0, 0], handR: [6, 0, 0], armL: [30, 0, 10], fwd: 0.12 }],
+        [0.27, { belly: [9, 12, 0], chest: [6, 32, 0], head: [-18, -26, 0], armR: [-30, 46, 0], elbowR: [0, 0, 0], handR: [14, 0, 0], armL: [32, 0, 12], fwd: 0.1 }],
+        [0.6, {}]] };
+      return [claw, mirror(claw)];
+    })(),
+  },
+  hyena: {
+    bones: { hips: 'pelvis', chest: 'chest', neck: 'neck', head: 'head', foreL: 'foreL', wristL: 'wristL', pawL: 'pawL', hindL: 'hindL', hockL: 'hockL', footL: 'footL', foreR: 'foreR', wristR: 'wristR', pawR: 'pawR', hindR: 'hindR', hockR: 'hockR', footR: 'footR' },
+    pace: 1.05,
+    walk(q, w) {                         // a trot: the legs across from each other step together
+      const o = {}, A = 27;
+      for (const [s, ph] of [['L', 0], ['R', PI]]) {
+        const f = sin(q + ph), fl = max(0, cos(q + ph)), h = -f, hl = max(0, -cos(q + ph));
+        o['fore' + s] = [-A * f * w, 0, 0]; o['wrist' + s] = [44 * fl * w, 0, 0]; o['paw' + s] = [(A * f - 20 * fl) * w, 0, 0];
+        o['hind' + s] = [(-A * h - 12 * hl) * w, 0, 0]; o['hock' + s] = [34 * hl * w, 0, 0]; o['foot' + s] = [(A * h * 0.7 - 24 * hl) * w, 0, 0];
+      }
+      o.neck = [3 * cos(2 * q) * w, 0, 0]; o.head = [-3 * cos(2 * q) * w, 0, 0]; o.chest = [0, 3 * sin(q) * w, 0]; o.up = 0.012 * cos(2 * q) * w;
+      return o;
+    },
+    still(t) { const g = max(0, sin(t * 0.7)) > 0.6 ? (sin(t * 0.7) - 0.6) / 0.4 : 0; return { neck: [34 * g, 10 * sin(t * 0.45) * (1 - g), 0], head: [22 * g + 2 * sin(t * 2.2), 8 * sin(t * 0.45) * (1 - g), 0] }; },
+    strikes: (() => {
+      const bite = { dur: 0.55, keys: [
+        [0.08, { chest: [-6, 0, 0], neck: [-22, 8, 0], head: [-14, 6, 0], foreL: [14, 0, 0], foreR: [14, 0, 0], hindL: [14, 0, 0], hindR: [14, 0, 0], up: -0.05, fwd: -0.06 }],
+        [HIT, { chest: [-6, 0, 0], neck: [6, -4, 0], head: [2, -6, 16], foreL: [-34, 0, 0], foreR: [-26, 0, 0], wristL: [14, 0, 0], wristR: [10, 0, 0], hindL: [24, 0, 0], hindR: [24, 0, 0], up: 0.05, fwd: 0.2 }],
+        [0.24, { neck: [12, 12, 0], head: [2, 16, -20], foreL: [-10, 0, 0], foreR: [-8, 0, 0], hindL: [8, 0, 0], hindR: [8, 0, 0], fwd: 0.17 }],
+        [0.32, { neck: [10, -12, 0], head: [2, -16, 18], fwd: 0.12 }],
+        [0.55, {}]] };
+      return [bite, mirror(bite)];
+    })(),
+  },
+};
+const D2R = PI / 180, _e = new THREE.Euler(), _t = new THREE.Quaternion(), _m = new THREE.Matrix4(), ease = (u) => u * u * (3 - 2 * u);
+/** the pose of a strike at t seconds, added to `out` */
+function poseAt(S, t, out) {
+  let a = [0, {}], b = S.keys[S.keys.length - 1];
+  for (const k of S.keys) { if (k[0] >= t) { b = k; break; } a = k; }
+  const u = b[0] > a[0] ? ease(max(0, min(1, (t - a[0]) / (b[0] - a[0])))) : 1;
+  for (const [p, k] of [[a[1], 1 - u], [b[1], u]]) for (const n in p) mix(out, n, p[n], k);
+}
+function mix(out, n, v, k) { if (Array.isArray(v)) { const o = out[n] || (out[n] = [0, 0, 0]); for (let i = 0; i < 3; i++) o[i] += v[i] * k; } else out[n] = (out[n] || 0) + v * k; }
+/** the creature's bones by the short names of MOVES, each with how its parent lay when the model was made; null: this model needs no help */
+function bonesOf(r) {
+  if (r.mv !== undefined) return r.mv;
+  const M = r.type && MOVES[r.type.file]; if (!M || !r.body) return (r.mv = null);
+  let sk = null; r.body.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return (r.mv = null);
+  const L = sk.skeleton.bones, turn = (b) => { const i = L.indexOf(b), q = new THREE.Quaternion(); if (i >= 0) { _m.copy(sk.skeleton.boneInverses[i]).invert().decompose(new THREE.Vector3(), q, new THREE.Vector3()); } return q; };
+  const B = {}; for (const k in M.bones) { const b = L.find((o) => o.name === M.bones[k]); if (b) { const p = turn(b.parent); B[k] = { b, p, pi: p.clone().invert(), was: b.quaternion.clone() }; } }
+  return (r.mv = { M, B, t: 9, q: 0, w: 0, n: Math.floor(Math.random() * 7), last: 0, S: M.strikes[0], out: {} });
+}
+/** before the clips move: the bones as they left them, so a turn is never added twice */
+function letGo(r) { const V = bonesOf(r); if (V) for (const k in V.B) V.B[k].b.quaternion.copy(V.B[k].was); return V; }
+/** after the clips: steps, breath and strike on top. Returns { up, fwd } in body heights */
+function pose(r, dt) {
+  const V = r.mv, M = V.M, out = {};
+  if (r.bite > V.last + 0.3) { V.t = 0; V.S = M.strikes[V.n++ % M.strikes.length]; }
+  V.last = r.bite || 0; V.t += dt;
+  if (M.walk) {
+    const want = min(1, (r.speed || 0) / (0.6 * (r.height || 1))); V.w += (want - V.w) * min(1, dt * 8);
+    V.q = (V.q + dt * (r.speed || 0) / (M.pace * (r.height || 1)) * PI * 2) % (PI * 2);
+    if (V.w > 0.01) { const p = M.walk(V.q, V.w); for (const n in p) mix(out, n, p[n], 1); }
+    const s = M.still(r.t || 0); for (const n in s) mix(out, n, s[n], 1 - V.w);
+  }
+  if (V.t < V.S.dur) poseAt(V.S, V.t, out);
+  for (const k in V.B) {
+    const J = V.B[k], a = out[k]; J.was.copy(J.b.quaternion); if (!a) continue;
+    _t.setFromEuler(_e.set(a[0] * D2R, a[1] * D2R, a[2] * D2R, 'YXZ')); J.b.quaternion.premultiply(_t.premultiply(J.pi).multiply(J.p));
+  }
+  return out;
+}
+return { get HIT() { return HIT; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+})();
+
 // ===== app/view/creature-models.js
 __M["app/view/creature-models.js"] = (() => {
 // Animated creature models (Meshy / Sketchfab GLBs in assets/creatures).
@@ -23396,6 +23567,7 @@ function loadCreatureModel(file) {
       .then((gltf) => {
         (globalThis.__llMark || (() => {}))('preparing creature model ' + file);
         const scene = gltf.scene;
+        __M["app/view/creature-moves.js"].addBones(scene, file);   // F86: bones for a model that came without
         let skinned = null;
         scene.traverse((o) => {
           if (o.isMesh) {
@@ -24917,6 +25089,7 @@ const { CreatureSim, leavesFirst, meleeDamage, CREATURE_FALL, T_DISSOLVE, T_BONE
 const { RAT } = __M["app/view/rat-data.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
 const { CREATURE_TYPES, makeModelCreature } = __M["app/view/creature-models.js"];
+const CM = __M["app/view/creature-moves.js"];   // F86: strikes and walks for models without their own
 
 const RAT_SCALE = 0.27;       // old-build units -> metres (about 0.6 m nose to rump, plus tail)
 const MAX_CREATURES = 40;
@@ -25300,7 +25473,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   // model can slither (a wave runs down the body from head to tail in the vertex shader) and be recoloured by brightness
   const sl = T && T.slither, rc = T && T.recolor, wm = T && T.worm;
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
-  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 } });
+  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
@@ -25313,19 +25486,21 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
       // the mouth opens and closes; a swallow bulge runs from the mouth down the body; the body sways side to side more
       // the higher up it is, and ripples (caterpillar rings) run along it, faster while it crawls.
       const f = (x) => Number(x).toFixed(4), M = wm.mouth, A = wm.axis;
-      sh.vertexShader = 'uniform float uWT, uWMove, uWLive;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uWT, uWMove, uWLive, uWBend, uWGape;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 mc = vec3(${f(M[0])}, ${f(M[1])}, ${f(M[2])}), ax = normalize(vec3(${f(A[0])}, ${f(A[1])}, ${f(A[2])}));
           vec3 d = transformed - mc; float along = dot(d, ax); vec3 rad = d - ax * along; float rl = length(rad);
           float mouthK = (1.0 - smoothstep(${f(wm.mouthR * 0.6)}, ${f(wm.mouthR * 1.5)}, rl)) * (1.0 - smoothstep(0.0, ${f(wm.mouthR * 1.2)}, abs(along)));
           float gulp = sin(uWT * 3.2) * 0.5 + 0.5;
-          transformed += (rl > 1e-4 ? rad / rl : vec3(0.0)) * mouthK * (gulp - 0.35) * ${f(wm.mouthR * 0.35)} * uWLive;
+          transformed += (rl > 1e-4 ? rad / rl : vec3(0.0)) * mouthK * ((gulp - 0.35) * (1.0 - abs(uWGape)) * ${f(wm.mouthR * 0.35)} + uWGape * ${f(wm.mouthR * 0.5)}) * uWLive;
           float s = length(transformed - mc) / ${f(wm.len)};
           float bulge = exp(-pow((s - fract(uWT * 0.32)) * 7.0, 2.0)) * ${f(wm.gulp)};
           float rings = sin(s * 26.0 - uWT * (2.0 + uWMove * 6.0)) * ${f(wm.rings)} * (0.4 + uWMove);
           transformed += objectNormal * (bulge + rings) * uWLive;
           float hgt = clamp((transformed.y - ${f(wm.ymin)}) / ${f(wm.ymax - wm.ymin)}, 0.0, 1.0);
           transformed.x += sin(uWT * 1.6 + transformed.y * 2.5) * ${f(wm.sway)} * hgt * hgt * (1.0 + uWMove) * uWLive;
-          transformed.z += sin(uWT * 1.1 + 1.3) * ${f(wm.sway * 0.5)} * hgt * hgt * uWLive; }`);
+          transformed.z += sin(uWT * 1.1 + 1.3) * ${f(wm.sway * 0.5)} * hgt * hgt * uWLive;
+          float ba = uWBend * 0.8 * smoothstep(0.15, 0.75, hgt), bc = cos(ba), bs = sin(ba); vec2 bp = transformed.yz - vec2(${f(wm.ymin * 0.45)}, 0.1);   // F86: its strike
+          transformed.yz = vec2(${f(wm.ymin * 0.45)}, 0.1) + vec2(bp.x * bc - bp.y * bs, bp.x * bs + bp.y * bc); }`);
     }
     if (sl) {
       // the body runs along the model's z (head at +z): side-to-side wave, stronger toward the tail, travelling tailward
@@ -26037,7 +26212,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       r.mixer.update(dt);
       if (r.procDie && !r.type.slither) bodyFall(r,dt);
       if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) un.uSlA.value *= Math.exp(-2.5 * dt);   // v0.7.135: a dead snake goes still
-      if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) un.uWLive.value *= Math.exp(-2 * dt);       // v0.7.139: a dead rotworm goes limp
+      if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) { un.uWLive.value *= Math.exp(-2 * dt); un.uWBend.value *= Math.exp(-3 * dt); un.uWGape.value *= Math.exp(-3 * dt); }       // v0.7.139: a dead rotworm goes limp
       if (r.type.burrow) {   // v0.7.139: it doesn't topple, it slumps back down its hole
         r.body.rotation.set(0, 0, 0);
         r.body.position.y = Math.max(-(r.height || 1) * 0.85, (r.body.position.y || 0) - dt * 0.35);
@@ -26093,6 +26268,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const w = Math.min(1, r.speed * 0.8);
     let y = 0, rx = 0, rz = 0;
     if (T.face) this._animateFace(r, dt);
+    const V = CM.letGo(r), N = V && CM.pose(r, dt), H = r.height || 1;   // F86
     if (T.burrow) {
       // v0.7.139: rises out of the ground over a second when it appears; the bottom of its body stays in the ground
       r.emerge = Math.min(1, (r.emerge ?? 1) + dt / 1.2);
@@ -26116,18 +26292,31 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       // hovers and bobs; leans into its movement
       y = T.float + Math.sin(r.t * 2.1) * 0.07;
       rx = -0.18 * w + Math.sin(r.t * 1.3) * 0.04; rz = Math.sin(r.t * 1.7) * 0.05;
-    } else if (T.hop) {
+    } else if (T.hop && !V) {
       // bounds along when moving; stops now and then to graze when still
       const q = Math.abs(Math.sin(r.phase * 1.6));
       y = q * 0.16 * w; rx = Math.sin(r.phase * 1.6) * 0.1 * w;
       if (w < 0.1) { r.graze = (r.graze || 0) + dt; const g = Math.max(0, Math.sin(r.graze * 0.7)); rx = g > 0.6 ? 0.22 * (g - 0.6) / 0.4 : 0; }
     }
-    if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
+    if (V) { r.bite = Math.max(0, r.bite - dt * 3); y += (N.up || 0) * H; r.body.position.z = (N.fwd || 0) * H; }
+    else if (T.worm) {   // F86: rears up with its mouth wide open, then throws itself at you and snaps shut
+      const t = this._biteT(r, dt), k = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const bend = -0.4 * k(0, 0.08) + 1.0 * k(0.08, CM.HIT) - 0.6 * k(0.28, 0.7), gape = k(0, 0.08) - k(CM.HIT, 0.24);
+      for (const un of r.uniforms) if (un.uWBend) { un.uWBend.value = bend; un.uWGape.value = gape; }
+      r.body.position.z = r.radius * 0.35 * Math.max(0, bend);
+    } else if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
     else r.body.position.z = 0;
     r.body.position.y = y + (r.burrowY || 0);
     r.body.rotation.x = rx;
     r.body.rotation.z = rz + Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
+  }
+
+  // F86: seconds since it last bit (a big number: long ago), for the strikes that are not made of bones
+  _biteT(r, dt) {
+    if (r.bite > (r.biteWas || 0) + 0.3) { r.biteT = 0; r.biteN = (r.biteN || 0) + 1; }
+    r.bite = Math.max(0, (r.bite || 0) - dt * 3); r.biteWas = r.bite;
+    return (r.biteT = (r.biteT ?? 9) + dt);
   }
 
   // the bonelord's face and eyestalks: blinks, glances, a mouth that works, stalks that sway
@@ -26202,8 +26391,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
     }
-    // spiders and rabbits have no attack clip: a quick lunge of the body
-    if (r.bite > 0 && !A.attack) {
+    const V = CM.letGo(r);   // F86
+    // rabbits have no attack clip: a quick lunge of the body
+    if (V) { r.bite = Math.max(0, r.bite - dt * 3); r.body.rotation.x = 0; }
+    else if (r.bite > 0 && !A.attack) {
       r.bite = Math.max(0, r.bite - dt * 3);
       const k = Math.sin(r.bite * Math.PI);
       r.body.rotation.x = -0.25 * k; r.body.position.z = r.radius * 0.35 * k;
@@ -26214,6 +26405,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.body.position.y = 0;
     r.body.rotation.z = Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
+    if (V) { const N = CM.pose(r, dt); r.body.position.y = (N.up || 0) * r.height; r.body.position.z = (N.fwd || 0) * r.height; }   // F86: a bite for everything on the spider's body
   }
 
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
@@ -26269,12 +26461,25 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.body.rotation.x = Math.sin(r.phase * 1.7 + 1.3) * 0.1 * w;
     r.body.rotation.z = Math.sin(r.t * 40) * 0.25 * r.flinch;
     if (P.tail) P.tail.rotation.y = Math.sin(r.phase * 0.85) * 0.5 * w + Math.sin(r.t * 4) * 0.2;
-    if (r.bite > 0) {
-      r.bite = Math.max(0, r.bite - dt * 3.5);
-      const k = Math.sin(r.bite * Math.PI);
-      if (P.aL) P.aL.rotation.x = -1.5 * k; if (P.aR) P.aR.rotation.x = -1.5 * k;
-      r.body.rotation.x = -0.25 * k; r.body.position.z = 0.06 * k;
-    } else r.body.position.z = 0;
+    if (r.kind !== 'Rat' && r.kind !== 'Cave Rat') {
+      if (r.bite > 0) {
+        r.bite = Math.max(0, r.bite - dt * 3.5);
+        const k = Math.sin(r.bite * Math.PI);
+        if (P.aL) P.aL.rotation.x = -1.5 * k; if (P.aR) P.aR.rotation.x = -1.5 * k;
+        r.body.rotation.x = -0.25 * k; r.body.position.z = 0.06 * k;
+      } else r.body.position.z = 0;
+      return;
+    }
+    // F86: the rat crouches, leaps at your leg with its front paws out, hangs on and shakes its head, and drops back
+    const t = this._biteT(r, dt), k = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const low = k(0, 0.06) - k(0.06, 0.1), leap = k(0.06, CM.HIT) - k(0.36, 0.52), shake = (k(0.14, 0.18) - k(0.32, 0.38)) * Math.sin(t * 55);
+    if (leap > 0 || low > 0) {
+      for (const n of ['aL', 'aR']) if (P[n]) P[n].rotation.x = -1.7 * leap + 0.4 * low;
+      for (const n of ['lL', 'lR']) if (P[n]) P[n].rotation.x = 1.0 * leap - 0.5 * low;
+      if (P.tail) P.tail.rotation.y += shake * 0.8;
+    }
+    r.body.position.y += 0.13 * leap - 0.02 * low; r.body.position.z = 0.17 * leap - 0.05 * low;
+    r.body.rotation.x += -0.55 * leap + 0.12 * low; r.body.rotation.z += shake * 0.22; r.body.rotation.y = shake * 0.3;
   }
 }
 
