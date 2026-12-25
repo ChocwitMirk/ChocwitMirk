@@ -12539,9 +12539,9 @@ const DEFAULTS = {
   bindings: JSON.parse(JSON.stringify(DEFAULT_BINDINGS)),
 };
 
-// kept in the settings, but not a setting: your keys, how you look, the clothes you sewed, and the time of day
+// kept in the settings, but not a setting: your keys, how you look, the clothes you sewed, the time of day, and that you were asked about Low
 const NOT_SETTINGS = new Set(['bindings', 'layoutV', 'look', 'hair', 'wardrobe', 'outfit', 'outfitColors', 'outfitColorsV', 'outfitHat', 'outfitStyles', 'addons',
-  'phoenixShift', 'supplyShift', 'dayOffset', 'hour']);
+  'phoenixShift', 'supplyShift', 'dayOffset', 'hour', 'lowOffered']);
 
 class Settings {
   constructor() {
@@ -43427,6 +43427,22 @@ const PRESETS = {
 const DEFAULT_GRAPHICS = { preset: 'high', ...PRESETS.high, showFps: false };
 const SHADOW = { off: 0, low: 1024, high: 2048, ultra: 4096 };
 
+/**
+ * L132: do the pictures stay slow? Counts the seconds spent on pictures that took longer than SLOW ms each. A quick one takes four times its
+ * own length off again, and a single long wait (a new place, a big window) counts for 3 seconds at most.
+ */
+const SLOW = 500, SLOW_FOR = 20000, SLOW_MOST = 3000;
+class SlowPictures {
+  constructor() { this.last = 0; this.sum = 0; }
+  drawn(now) {
+    const took = now - this.last; if (this.last) this.sum = took > SLOW ? Math.min(SLOW_FOR, this.sum + Math.min(SLOW_MOST, took)) : Math.max(0, this.sum - 4 * took);
+    this.last = now;
+  }
+  /** nothing is drawn for another reason (another tab, a new place getting ready): what comes next doesn't count as one long picture */
+  pause() { this.last = 0; }
+  get slow() { return this.sum >= SLOW_FOR; }
+}
+
 /** which preset these settings match, or 'custom' */
 function presetOf(G) {
   for (const [k, P] of Object.entries(PRESETS)) if (Object.keys(P).every((f) => G[f] === P[f])) return k;
@@ -43445,6 +43461,8 @@ class Graphics {
     else S.graphics = { ...DEFAULT_GRAPHICS, ...S.graphics };
   }
   get G() { return this.c.settings.data.graphics; }
+  /** L132: would the Low setting still take something off? */
+  get aboveLow() { const { G } = this, L = PRESETS.low; return G.scale > L.scale || G.shadows !== L.shadows || G.view > L.view; }
   /** L47: back to what a new player starts with */
   reset() { this.c.settings.data.graphics = this.normal(); this.c.settings.save(); this.apply(); }
   normal() { return { ...DEFAULT_GRAPHICS, ...(this.c.touch ? { preset: 'medium', ...PRESETS.medium } : {}) }; }
@@ -43509,7 +43527,7 @@ class Graphics {
   }
 }
 
-return { get PRESETS() { return PRESETS; }, get DEFAULT_GRAPHICS() { return DEFAULT_GRAPHICS; }, get presetOf() { return presetOf; }, get Graphics() { return Graphics; } };
+return { get PRESETS() { return PRESETS; }, get DEFAULT_GRAPHICS() { return DEFAULT_GRAPHICS; }, get presetOf() { return presetOf; }, get SlowPictures() { return SlowPictures; }, get Graphics() { return Graphics; } };
 })();
 
 // ===== app/view/trees.js
@@ -54399,7 +54417,7 @@ const { glowSprite, flicker, makeBeam, makePhoenix } = __M["app/view/loot-fx.js"
 const { partyShare, partyApart, PARTY_BONUS, PARTY_NEAR } = __M["app/net/party.js"];   // v0.7.158
 const { PHOENIX, currentDrop, dropTime, dropRandom, birdAt, chestAt, phoenixLoot, opened: phoenixOpened } = __M["app/game/phoenix.js"];
 const { MIRN, MIRN_FULL, MIRN_CUT, mirnState, mirnActive, mirnMinutes, mirnTalk, makeMirnRing } = __M["app/game/mirn.js"];
-const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
+const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
@@ -59022,7 +59040,7 @@ let notices = {}; try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) ||
 // L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment.
 const NOTE_QUIET = 10, NOTE_FOE = 12;   // seconds since the last blow, given or taken, and metres to the nearest hostile creature (it sees you from 8)
 function quietMoment() {
-  if (!net || !net.on || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
+  if (ONLINE && (!net || !net.on) || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
   if (!reportEl.hidden || menu.open || invUI.open || craftUI.open || wheel.isOpen || build.active || npcs.talking || voyage || askEl || petUi.renaming || sleepState.on || !net.chatInput.hidden || cartRide || ctrl.glide) return false;
   const p = ctrl.pos;
   return !creatures.list.some((r) => !r.dead && !r.friend && !r.pet && (r.aggro || (r.def && r.def.flags && r.def.flags.hostile)) && Math.abs(r.y - p.y) < 5 && Math.hypot(r.x - p.x, r.z - p.z) < NOTE_FOE);
@@ -62373,6 +62391,20 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
 const gfx = new Graphics({ renderer, scene, camera, settings, creatures, springs, sun: () => sun, sky: () => sky, touch: TOUCH });
 try { gfx.apply(); } catch (e) { console.warn('graphics', e); }
 menu.ctx.graphics = { gfx, PRESETS, presetOf };
+// L132: when the pictures stay slower than half a second, the game offers the Low setting: once, in a quiet moment, and it changes nothing by itself
+const slowPictures = new SlowPictures();
+let lowQuiet = 0;
+function offerLow() {
+  if (settings.data.lowOffered || !slowPictures.slow || !gfx.aboveLow || window.__homeOpen || document.hidden || !quietMoment()) { lowQuiet = 0; return; }
+  if (++lowQuiet < 3) return;
+  settings.data.lowOffered = true; settings.save(); haltForTalk();
+  askFirst('The game runs slowly here', `Your ${TOUCH ? 'device' : 'computer'} needs more than half a second for each picture. The Low setting looks simpler and runs faster. You can change it at any time in the menu, under Graphics.`, 'Use the Low setting', 'Keep it as it is', () => {
+    warm = null; gfx.setPreset('low');      // (everything gets ready for it a little at a time, like a new place)
+    hud.toast('Graphics are set to Low.', 3); if (!TOUCH) input.requestLock();
+  });
+  const card = askEl.querySelector('.card'); card.tabIndex = -1; card.style.outline = 'none'; card.focus();      // nobody asked for this question: a jump just now must not answer it
+}
+setInterval(offerLow, 1000);
 // L47: "Reset all settings" is heard and seen at once: what only listens when its slider moves is told here
 menu.ctx.onReset = () => {
   const S = settings.data, vol = (v, d) => (v != null ? v : d);
@@ -69949,7 +69981,7 @@ input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { 
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
+  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !askEl && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -71695,7 +71727,7 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (!window.__homeOpen && warmed(P) && P.free()) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
 
