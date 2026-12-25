@@ -153,6 +153,56 @@
 - Files: games/gca-v1/index.html, games/gca-v1/assets/modes/, CHANGELOG.md
 - Looked at headless in Chrome: AK, M4, shotgun, tactical, sniper, launcher, Glock, Desert Eagle, bat, T-shirt, tank top, flannel, jacket, a cop, another player's model loading, and first person with the bat. Not tested: a real online match, a phone, a controller, or play by hand.
 
+## 2026-12-25 03:19 ET · Claude · Plushie Punch-Out: one tile per animal, 3's versions worn as outfits
+L: "lets use 3s as alternate outfits", "make sure 3 didnt do any good fighting updates that we are removing by doing this"
+- Bongo, Goosifer, Croakley, Madame Webster, Clawdius, Lord Stinkerton and Hoodini are now a fifth outfit on Ragz, The Honkfather, Ribbit Riot, Webster, Pinchy, Stinkbomb and Hoots. They are open from the start.
+- Wearing one brings all of 3's fighter: body, voice and recorded sounds, stats, combos, variations, specials and Plushality. 3's shared changes (Trunkston's trunk moves, squish and splash sounds, the guard fix) were checked line by line and are all still in.
+- Not reachable for now: the three extra outfits each of 3's seven had. Their code is still in `outfits.js`.
+- Wins and tower clears earned with 3's seven move to the fighter that wears them. Fighter numbers did not change.
+- Checked headless: saves, select screen on desktop and phone sizes, tower, computer matches, simulated online play. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (outfits, outfits2, fight, main, net), css/game.css, index.html
+- Rollback revision: `a02e727`
+
+## 2026-12-25 02:46 ET · Claude · Plushie Punch-Out: the expansion joined with 3's frog, owl, monkey, spider and goose
+- 3's five newest fighters (Croakley, Hoodini, Bongo, Madame Webster, Goosifer) and L's own frog, owl, monkey, spider and goose are all playable. With the skunks and crabs that makes seven animals that appear twice. L: "go ahead and keep them and ill make the decision on which one to keep."
+- 3's keep their ids and saved numbers. L's now go by `ribbit`, `hoots`, `ragz`, `webster` and `honkfather`, and their props and finishers have names of their own.
+- Checked headless: every special of all ten, Plushalities of five, a computer match for each pair, simulated online play, and the select screen on desktop and phone sizes. Not tested on a real phone.
+- Files: games/plushie-punch-out/js (roster2, outfits2, specials2, props2, plush, fight, net, newcomers), index.html
+- Rollback revision: `1bd7846`
+
+## 2026-12-25 01:43 ET · Claude · Plushie Punch-Out: the expansion joined with 3's skunk and crab
+- Lord Stinkerton and Clawdius (3's, already live) and Stinkbomb and Pinchy (L's) are all playable side by side. 3's two keep their saved numbers and sounds. L's two now go by the ids `stinkbomb` and `pinchy`. So there are two skunks and two crabs until L and 3 choose.
+- Trunkston's new trunk moves and the slower washer tune are in too.
+- Checked: every special and Plushality of the four, computer matches, and simulated online games.
+- Files: games/plushie-punch-out/js (newcomers, roster2, outfits2, specials2, props2, arenas2, fight, net, main), index.html
+- Rollback revision: `24d4909`
+
+## 2026-12-25 00:52 ET · Claude · Plushie Punch-Out: a much fuzzier Lint
+L: "this guy needs to be more fuzzy like the dust bunnies from big comfy couch"
+- Lint is now a ball of long, loose fluff from ears to feet, thousands of thin strands that part around his face. His eyes, nose and cheeks are bigger so they show through it. It works in all his outfits, and his top hat sits in front of his ears.
+- Checked: his four outfits, X-ray, arm rip and sewing, throws, two computer matches, a brawl and a simulated online game.
+- Files: games/plushie-punch-out (js/plush.js, js/roster2.js, js/outfits2.js, index.html)
+- Rollback revision: `851292e`
+
+## 2026-12-25 00:30 ET · Claude · Plushie Punch-Out: 12 new arenas with hazards that strike
+L: "Expand Plushie Punch-Out by adding the following 10 playable characters and 12 fighting arenas."
+- **New small arenas:** The Icebox, The Dollhouse, The Aquarium, The Toy Railroad, The Sandbox, The Arcade, The Witch's Workshop, The Snow Globe, The Toy Soldier Battlefield, The Lost and Found, Under the Bed, and Christmas Fireplace (Season's Beatings). There are 18 small arenas now, plus the four brawl maps.
+- **Hazards strike by themselves:** icicles, slamming doors and a falling staircase, a giant tentacle, trains, cave-ins and a digger, a giant pinball, exploding potions and a boiling cauldron, a hand that shakes the globe, toy artillery, falling boxes, a vacuum cleaner, and burning logs. Each shows a warning at the top of the screen and a mark or a clear approach before it hits. Computer fighters try to get out of the way too.
+- The Icebox floor is slippery, the Arcade has bumpers at its edges, and fire leaves a plushie charred and smoking for a few seconds.
+- Under the Bed has seven dust bunnies that wander, chase each other, hide, and run from fighters and the vacuum.
+- **Lint is a secret fighter.** Win a fight Under the Bed to unlock him. Until then his tile shows "???", and he never turns up as a random opponent.
+- Tower floors use the new arenas. Bosses still wait in The Stuffing Works. Online play has the new fighters, arenas and hazards.
+- Checked: a full computer match in each of the 12 new arenas, matches in the six old ones, four brawls with the new fighters, every hazard for warning, hit and a way to dodge it, a simulated online game (host and guest compared), and the menus at desktop and phone size. Not tested on a real phone, on a real graphics card, or over a real online connection.
+- Files: games/plushie-punch-out (new: js/arenas2.js, js/hazards2.js, js/props2.js, img/ for the 12 arenas; changed: main, net, fight, audio, stage, css/game.css, index.html)
+- Rollback revision: `90807f0`
+
+## 2026-12-25 00:25 ET · Claude · Plushie Punch-Out: 10 new fighters
+- **New fighters:** Ragz the sock monkey, Captain Squish the octopus, The Honkfather the goose, Ribbit Riot the frog, Shellshock the turtle, Webster the spider, Pinchy the crab, Stinkbomb the skunk, Hoots the owl, and Lint the dust bunny. No animal repeated one in the game when they were made, except that Lint is a dust bunny and Hopscotch is a rabbit.
+- Each has its own stance and way of moving, normal attacks, four combos, four specials (one changes with the variation), an X-ray, a way to rip arms off, a Plushality, a voice, and three outfits to unlock.
+- They tear, lose stuffing, shed loose threads, lose arms and get sewn up like the first 14. The selection grid shows regular fighters first, then bosses, then the secret one.
+- Checked: every attack and special of each new fighter, X-ray, arm rip and sewing, and throws, both giving and taking. In computer matches they won between 1 and 6 of 8, so I gave the weaker ones more health, and Ragz harder combos.
+- Files: games/plushie-punch-out (new: js/roster2.js, js/moves2.js, js/outfits2.js, js/specials2.js; changed: plush, anim, fight, brawl, index.html)
+- Rollback revision: `90807f0`
 ## 2026-12-25 · Claude · Plushie Punch-Out: Trunkston's trunk moves
 - The trunk shoots straight out and the water leaves from its tip; new trunk grab (down + Special) pulls the opponent in; new Plushality vacuums out the stuffing and blows it up like a fountain. Royal stomp moved to the Ringmaster variation, in place of Big top slam.
 - The washing machine's end tune starts half a second later.

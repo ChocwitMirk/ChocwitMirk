@@ -89,6 +89,8 @@ function applyPose(M, v, dir, off) {
   const one = (bn, a) => { if (!B[bn].loose && !B[bn].parent.loose) B[bn].rotation.set(a * D2R, 0, 0); };
   one('fore' + lead, g('le')); one('fore' + rear, g('re')); one('shin' + lead, g('lk')); one('shin' + rear, g('rk'));
   if (B.jaw) B.jaw.rotation.x = Math.max(-.05, g('jaw') * D2R);
+  if (B.pinL) { const a = Math.max(0, g('jaw')) * D2R; B.pinL.rotation.x = B.pinR.rotation.x = -.16 - a; } // a crab's claws open and shut with the jaw
+  if (S.shy && !B.head.loose) { const k = clamp((g('sl') - .2) / .6, 0, 1); B.head.scale.setScalar(.3 + .7 * k); B.head.position.set(0, B.head.rest.y - (1 - k) * S.torso * .34, 0); } // short legs mean a turtle has pulled everything in
   if (!B['arm' + lead].loose) B['arm' + lead].scale.set(1, g('sa'), 1); if (!B['arm' + rear].loose) B['arm' + rear].scale.set(1, g('sb'), 1); B['leg' + lead].scale.y = g('sl'); B['leg' + rear].scale.y = g('sr');
   if (B.arm2L) for (const [n, a, e, s] of [[lead, 'la', 'le', 'sa'], [rear, 'ra', 're', 'sb']]) { // the lower arms copy the upper pair, held lower and wider
     const i = PK[a][0], x = n === 'L' ? 1 : -1, k = .55 + .35 * clamp((g(s) - 1) / .5, 0, 1), A = B['arm2' + n]; A.rotation.set(lerp(-34, v[i], k) * D2R, v[i + 1] * D2R * m * k, (lerp(20, v[i + 2] * m * x, k) + 6) * x * D2R); B['fore2' + n].rotation.set(lerp(-74, g(e), k) * D2R, 0, 0); A.scale.set(1, 1 + (g(s) - 1) * .8, 1);
@@ -109,6 +111,9 @@ function applyPose(M, v, dir, off) {
   _e.set(g('lean') * D2R, 0, 0); _q.setFromEuler(_e); M.group.quaternion.setFromEuler(new THREE.Euler(0, face + (g('yaw') + (off.spin || 0)) * D2R * m, 0)).multiply(_q);
   if (g('roll')) M.group.quaternion.multiply(_q.setFromEuler(new THREE.Euler(0, 0, g('roll') * D2R * m)));
   M.group.position.set(off.x, off.y + g('y') * S.scale, off.z || 0); M.group.scale.setScalar(S.scale * (off.scale || 1));
+  if (off.tl || off.tr) { // somersaults and rolls turn around the middle of the body: tl head over heels, tr sideways
+    const c = _v.set(0, S.leg * .8 + S.torso * .45, 0).multiplyScalar(S.scale * (off.scale || 1)).applyQuaternion(M.group.quaternion), p = M.group.position.add(c); M.group.quaternion.multiply(_q.setFromEuler(_e.set((off.tl || 0) * D2R, 0, (off.tr || 0) * D2R * m))); p.sub(_v.set(0, S.leg * .8 + S.torso * .45, 0).multiplyScalar(S.scale * (off.scale || 1)).applyQuaternion(M.group.quaternion));
+  }
   if (off.sx) M.group.scale.multiply(_v.set(...off.sx));
   // Guard: both forearms go up in front of the face, whatever the head shape. ikL and ikR reach for a point in the world.
   if (off.guard > .01) {
