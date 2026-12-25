@@ -104,3 +104,9 @@ test('by touch only build mode demolishes: no button for it while you walk throu
     b.onPad = () => true; assert.ok(b.inHand(pos), 'with a controller too');
   } finally { touch = false; }
 });
+
+test("on a friend's piece the button says at once that it isn't yours (M31)", () => {
+  const b = hut(); b.pick = { ...b.floor, owner: 'other' };
+  b.gDown(); b.holding(0.7); b.holding(0.7); b.gUp();
+  assert.deepEqual(b.said, ['That belongs to someone else']); assert.equal(b.pieces.length, 6);
+});
