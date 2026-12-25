@@ -1,3 +1,12 @@
+## 2026-12-24 22:25 ET · Claude · Rippin' Racin': pattern and Flip & Simon day jobs, online lobby, highway day cycle
+CM: "we are adding a pattern logic game as a day job, spot the rule and finish the pattern or spot the one thing that doesnt fit.. Rule flip and simon style sequence memory game will be another day job (it will alternate between the two)" / "Make sure if you back out of a game it still keeps your friend in the game and you can choose different games to play together" / "while playing the endless highway I want 1 hour to be 1 day, nighttime needs to be 5 minutes, dawn needs to be 10 and dusk needs to be 10"
+- Patterns day job (2 new map spots): finish number and shape patterns or pick the odd one out; 3 levels; wrong answers show the rule.
+- Flip & Simon day job (2 new map spots): 4 rounds alternating Rule flip (sort cards left/right by a rule that suddenly changes) and Simon (repeat a growing light sequence).
+- Online: backing out of a game (pause menu or results) sends both players back to the lobby, still connected, so the host can pick another mode. Disconnect button in the lobby actually leaves.
+- Highway: real-time day cycle, 1 hour = 1 day: 35 min day, 10 min dusk, 5 min night, 10 min dawn. Headlights switch on at nightfall; friends share the host's time of day. Highway starts in the morning.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `ee9bed4f`
+
 ## 2026-12-24 21:55 ET · Claude · Rippin' Racin': day job spots, Spanish and focus tables
 CM: "the day job also needs to be a couple places on the map. Day jobs are either math exercises, basic language exercises (basically a tiny version of duo lingo but just with very basic spanish words ...)" / "there should be another day job thats schulte tables that you get a certain amount of money based off how quickly you do the tables"
 - Six green $ day job spots in the city (2 math, 2 Spanish, 2 focus tables), on the minimap and full map. Drive in and press Enter / Y / tap to work; Back to driving returns you to the spot. The menu Day job button still works.
