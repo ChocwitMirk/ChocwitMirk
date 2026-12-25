@@ -54041,6 +54041,7 @@ giveFalcon();   // v0.7.362
 const DROP_CAP = 200;
 // L83: a floor or a table is gone: what lay on it falls to what is under it. Without `gone` (you just arrived, and nobody saw it go): whatever hangs in the air
 function thingsFall(gone) {
+  if (!pageReady) return;   // L87: something falls as soon as your house is put up, before the page has got to `carry`: the game didn't start. The map comes in after that and looks again
   if (ONLINE || build.key !== areaKey || carry.world !== world) return;
   let n = 0;
   for (const o of carry.objs) {
@@ -56948,7 +56949,7 @@ function decorMesh(p, ghostMat) {
         for (let k = 0; k < 60; k++) {
           const own = it.model || it.art || '';
           if (!shown || own !== as) {
-            const m = itemModel(it, 1);
+            const m = pageReady ? itemModel(it, 1) : null;   // L87: a shield asks for what stands further down the page
             if (m) {
               const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), s = Math.min(3, 0.7 / Math.max(sz.x, sz.y, sz.z, 0.05)); m.scale.multiplyScalar(s); m.position.y = 0.94 - b.min.y * s;
               if (shown) g.remove(shown);

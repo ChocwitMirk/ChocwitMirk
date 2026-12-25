@@ -2,8 +2,10 @@
 // Online is in build.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import * as THREE from 'three';
-import { loadGameModules } from '../shared/game-modules.mjs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
 import { decorDef } from '../src/decor.mjs';
 
 const { modules } = loadGameModules(), { Build } = modules['app/game/build.js'], { Carry } = modules['app/game/carry.js'], { World } = modules['app/sim/world.js'];
@@ -53,4 +55,15 @@ test('a thing lies the same way after a visit elsewhere, whatever its number, an
   assert.deepEqual(carry.objs.map((o) => [o.item, o.a, o.mesh.rotation.y]), [[2147, 1.25, 1.25], [0, 0.5, 0.5]]);
   carry.moveTo(carry.objs[0], { x: 1, y: 0.5, z: 3 });
   assert.deepEqual([carry.objs[0].y, ...carry.objs[0].mesh.position], [0.5, 1, 0.5, 3]);
+});
+
+test('L87: a house of which something falls while the page is still starting does not stop the game', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), from = page.indexOf('function thingsFall('), to = page.indexOf('\nconst inHouse', from); assert.ok(from > 0 && to > from);
+  const run = (ready) => {
+    const box = { pageReady: ready, ONLINE: false, build: { key: 'island', layOn: () => true, thingLands: (o) => ({ ...o, y: 0 }) }, areaKey: 'island', world: 1, moved: [] };
+    // `carry` is declared below its first use, as in the page
+    vm.runInNewContext(page.slice(from, to) + `\nif (!pageReady) thingsFall([{}]);\nconst carry = { world, objs: [{ y: 3 }], flying: [], held: null, moveTo: (o, to) => moved.push(to.y), save() {} };\nif (pageReady) thingsFall([{}]);`, box);
+    return box.moved;
+  };
+  assert.deepEqual([...run(false)], []); assert.deepEqual([...run(true)], [0], 'and once the page has started, things fall as before');
 });
