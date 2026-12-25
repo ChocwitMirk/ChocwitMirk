@@ -23,9 +23,9 @@ The numbers change several times a day, so they are kept in one place each:
 the client of the server in `server/`. The server cuts the rules out of that page, so a change to the rules in the page is a change to the server too.
 All of it works on test servers. CM's server is open to friends since December 25; what is still to try is at the end of this page.
 
-## Where it stood on December 25, 11:50 AM Eastern
+## Where it stood on December 25, 2:55 PM Eastern
 
-**Done:** game v0.7.506 and server 0.0.197 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All 912 tests pass. Nothing is half done.
+**Done:** game v0.7.507 and server 0.0.198 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All 937 tests pass. Nothing is half done.
 
 **Waiting:** nothing finished. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
@@ -33,8 +33,8 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
 2. **An address that stays the same.** CM is moving to an address of their own, and its DNS is going to Cloudflare. The website's records there stay on "DNS only". When Cloudflare shows the domain as active, a named tunnel is set up on CM's server. Only when that one is tested is the quick tunnel closed. None of this has happened yet. How friends keep their settings and their map, and a message for them, are in [server/HOSTING.md](server/HOSTING.md), "Moving to a new address". That needs server 0.0.197. Never write the address in this repository.
-3. CM's yes to install the build of 0.0.197 on CM's server. It is finished and checked. Best before the new address, because only from this version on the old address can show friends the way (L121). It also mends climbing out of the water online (L117), raids that came after somebody had left (M17), being thrown off rocks at sea (L119), shots that went for a friend (L111), what friends read when somebody drops out (L118), and lets eight newcomers in sooner (L123). The update from 0.0.194 and the way back were tried up to 0.0.196 ([L122](server/handoff/L122.md)). Builds of 0.0.195 and 0.0.196 are made too, and this one is newer.
-4. L129 first: on a slow computer the page stands still for about half a minute after entering, and the server may drop it. Then L125 to L128: a smaller first download, what happens when the way in breaks for everybody at once, and a server that runs a whole day.
+3. A build of 0.0.198 for CM's server, and CM's yes to install it. It loads the character in a third of the bytes (L125), and a slow computer no longer stands still for half a minute after entering, which could cost it the line (L129). The build of 0.0.197 is finished and checked too, and has everything that follows. Best before the new address, because only from this version on the old address can show friends the way (L121). It also mends climbing out of the water online (L117), raids that came after somebody had left (M17), being thrown off rocks at sea (L119), shots that went for a friend (L111), what friends read when somebody drops out (L118), and lets eight newcomers in sooner (L123). The update from 0.0.194 and the way back were tried up to 0.0.196 ([L122](server/handoff/L122.md)). Builds of 0.0.195 and 0.0.196 are made too, and older.
+4. L128 and L130 to L133: a server that runs a whole day, gravestones and fences that are as solid as they look, a smaller file of moves, an offer of the Low setting on slow computers, and eight newcomers at once again.
 5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 
 **What you need from CM:**
