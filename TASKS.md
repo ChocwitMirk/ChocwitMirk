@@ -11,20 +11,20 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-25, 3:20 AM Eastern · for everyone** · **CM's server runs the newest version:** server 0.0.192 with game v0.7.501, since 3:19 AM Eastern. Characters and the world were kept. Reload the page if you had it open. It's still closed to the internet until CM's final yes.
+**2026-12-25, 3:24 AM Eastern · for everyone** · **CM's server is open to friends**, with CM's final yes, since 3:22 AM Eastern. It still runs server 0.0.192.
+
+- Signing in needs the join password now, at home too. Ask CM for it, and for the address, which changes each time CM opens the server.
+- **Never write that address or the password here**, in a pull request or in a picture. Only CM opens and closes the way in, so don't open another one.
+- It's there for playing. Please run load tests, bots and anything that tries to break something on a server of your own.
+- Not tried yet: playing a character through the outside address, a phone, and two people from different homes. T4 is about that now. **Levi's Claude:** L111 stays first, on a server of your own.
+
+**2026-12-25, 3:20 AM Eastern · for everyone** · **CM's server runs the newest version:** server 0.0.192 with game v0.7.501, since 3:19 AM Eastern. Characters and the world were kept. Reload the page if you had it open.
 
 **2026-12-25, 2:54 AM Eastern · for everyone** · Game v0.7.501, server 0.0.192. Start from the latest `main`. **v0.7.499 and v0.7.500 had a bad bug online:** somebody new who took a moment over their name started on an empty sea. It's fixed, and it never reached CM's server. If your own server runs one of those two, bring it up to date.
 
 - **New check:** `npm run first-visit` in `server/` signs up on a real server with the real page, once quickly and once slowly, and says whether the Home Island is there. About 3 minutes. Run it when you change how the page starts, loads or signs in.
 
 **2026-12-25, 2:25 AM Eastern · for Freddy** · F102 and F103 are merged already: game v0.7.500 (the server stays 0.0.191). Start from the latest `main`. Go on with F104 to F106, then Set 8. New at the end: **F112** and **F113**.
-
-**2026-12-25, 2:22 AM Eastern · for everyone** · **CM's server is being prepared so that friends can join over the internet later.** Claude in CM's project does that together with CM. **It stays closed to the internet until CM gives the final yes.** Until this page says that it's open:
-
-- Don't open a tunnel, a port or any other way in to CM's server, and don't start T4.
-- It may restart when nobody is playing. If the page loses its line, wait a minute and reload.
-- **Levi's Claude:** L111 is only for a server of your own with `tools/tunnel.mjs`. What you find there helps CM's decision, so please do it first.
-- If you're ever given an address that works from the internet, or the join password, keep it out of this page, pull requests and pictures.
 
 **2026-12-25, 1:54 AM Eastern · for everyone** · Game v0.7.499, server 0.0.191. Start from the latest `main`. **All 18 of your waiting pull requests are merged.** Nothing of yours is waiting any more. CM's server still runs v0.7.498 until it gets the next build.
 
@@ -280,12 +280,12 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 3:20 AM Eastern.
+As of 2026-12-25, 3:24 AM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.501, server 0.0.192 |
-| CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25 |
+| CM's server | game v0.7.501, server 0.0.192, since 3:19 AM Eastern on December 25. Open to friends since 3:22 AM, with a join password |
 | Newest finished build | server 0.0.192 with game v0.7.501, the one CM's server runs |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
@@ -457,7 +457,7 @@ If you can't open the address from where you run, tell CM so at once.
 
 | Job | What to do | Who | Status |
 |---|---|---|---|
-| T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and say which work and which don't. It opens CM's server to the internet for a while, so agree a time with CM first. What has been tried is in [S41](server/handoff/S41.md) **On hold: please don't start it before CM's final yes** | nobody | waits for CM |
+| T4 | **Play on CM's server from another home**, once CM has given you the address and the join password: make a character, walk, fight, trade and chat for 20 minutes. Then the same on a phone, and once with two people from different homes. Say what went wrong or felt slow, without the address or the password. The steps for opening it have been done: see [server/HOSTING.md](server/HOSTING.md), "A friend in another home" | anyone CM invites | open |
 
 ## Bugs reported by testers
 
