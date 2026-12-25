@@ -31,7 +31,7 @@ test('a ripe plant has the button before a stone beside it, but not in a fight',
   const at = (s) => { const i = all.indexOf(s); assert.ok(i > 0, s); return i; };
   assert.ok(at('fc.harvest && !inTrouble(P)') < at('nearGatherable(P)'));
   assert.ok(at('if (inTrouble(P)) return null;') < at('{ const fc = farmContext(P); if (fc) return fc; }'));
-  const given = { crops: { ahead: () => ({ crop: 1 }), ripe: () => true, label: () => 'Carrot' }, ctrl: { facing: 0 }, CROPS: { 1: { name: 'carrot' } } };
+  const given = { crops: { ahead: () => ({ crop: 1 }), ripe: () => true, label: () => 'Carrot' }, ctrl: { facing: 0 }, CROPS: { 1: { name: 'carrot' } }, canWater: () => null };
   assert.equal(run(['farmContext'], given, 'farmContext')(P).harvest, true);
   assert.ok(!run(['farmContext'], { ...given, crops: { ...given.crops, ripe: () => false } }, 'farmContext')(P).harvest, 'one that still grows leaves the stone its button');
 });
@@ -49,4 +49,19 @@ test('the first hoe explains a field, the next one only the gold squares', () =>
   for (let i = 0; i < 4; i++) hold(hoe, 'hoe');
   assert.match(said[3], /gold squares/);
   assert.equal(said[4], 'hoe in hand.', 'M24: explained twice, then only its name');
+});
+
+test('a dry plant is watered with its own button, when you carry a can with water in it that reaches (M29)', () => {
+  const said = [], p = { id: 'a', x: 0, z: 1, crop: 1 }, make = ({ label = 'carrot · 1 h to go · needs water', can = 5, slot = 3, at = { x: 0, z: 1 }, tier = 0 } = {}) => run(['farmContext', 'canWater'], {
+    crops: { ahead: () => p, ripe: () => false, label: () => label, can }, ctrl: { facing: 0 }, CROPS: { 1: { name: 'carrot' } }, inv: { L: {}, bagIndex: () => slot }, itemById: (id) => ({ id }),
+    FT: { FARM_TOOLS: { can: { item: 7734 } }, toolState: () => ({ t: tier }), bonus: () => 0 }, aheadPoint: () => at, toolCells: () => [{ x: 5, z: 5 }], plotId: (x, z) => (x === 5 ? 'b' : 'a'),
+    useWateringCan: (it) => { said.push(it.id); return 'Watered'; }, hud: { toast: (m) => said.push(m) } }, 'farmContext')(P);
+  const c = make(); assert.equal(c.label, 'Water the carrot · 1 h to go'); c.run(); assert.deepEqual(said, [7734, 'Watered']);
+  for (const no of [{ label: 'carrot · 1 h to go' }, { can: 0 }, { slot: -1 }, { at: { x: 0, z: 3 } }, { tier: 1 }]) assert.doesNotMatch(make(no).label, /^Water/, JSON.stringify(no));
+});
+
+test('using seeds plants them at an empty plot, and elsewhere says how (M29)', () => {
+  const use = (p) => { let planted = 0; const crops = { ahead: () => p, lastSeed: 1 }; const text = run(['useItem'], { health: {}, MIXED_SEEDS: 7732, crops, ctrl: { pos: P }, farmContext: () => ({ run: () => planted++ }) }, 'useItem')(0, { id: 7732 }); return [text, planted, crops.lastSeed]; };
+  assert.deepEqual(use({ crop: 0 }), [null, 1, 7732]);
+  assert.match(use(null)[0], /Dig a farm plot/); assert.equal(use({ crop: 4 })[1], 0);
 });
