@@ -1,3 +1,10 @@
+## 2026-12-24 23:10 ET · Claude · Rippin' Racin': cruise control lane keeping
+CM: "when driving with cruise control on it should keep you within the lines on both sides of the road, for some reason it only works with oncoming traffic"
+- Cruise control now holds the lane you're in on all 4 lanes (it could slide a lane over before). Tap left/right to change lanes; it settles into the new lane.
+- Edge guard: with cruise on you can't steer over the edge line on either side; holding a direction stops at the outer lane.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8f1b63e1`
+
 ## 2026-12-24 23:00 ET · Claude · Rippin' Racin': separate music and sound effects toggles
 CM: "turning off the music shouldnt turn off the sound fx but it does"
 - The ♪ button now turns only the music on/off (remembered). A new 🔊 button next to it turns sound effects on/off.

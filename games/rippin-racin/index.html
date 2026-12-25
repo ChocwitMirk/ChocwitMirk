@@ -2075,7 +2075,12 @@ function hwyAI(c,dt){const h=c.hw;if(!h){c.in.thr=-1;c.in.steer=0;return}const t
   for(const a of hwyAn){if(a.st==='gone')continue;const dx=a.x-c.x,dy=a.y-c.y,f=dx*ca+dy*sa,l=-dx*sa+dy*ca;if(f>0&&f<260&&Math.abs(l)<30)tv=Math.min(tv,Math.max(0,(f-70)*1.6))}
   const sp=c.vx*ca+c.vy*sa;c.in.thr=sp<tv-10?1:sp>tv+30?-1:.2}
 function hwyCruise(c){if(!hwyCr.on)return;const ca=Math.cos(c.a),sa=Math.sin(c.a),sp=c.vx*ca+c.vy*sa;c.in.thr=clamp((hwyCr.v-sp)/50,-.7,1);
-  if(Math.abs(c.in.steer)<.08&&Math.abs(c.x-hwyX(c.y))<HRW+20){const off=c.x-hwyX(c.y);const lanes=[-66,-22,22,66];let best=lanes[0];for(const l of lanes)if(Math.abs(l-off)<Math.abs(best-off))best=l;const dir=Math.sin(c.a)<0?-1:1,ty=c.y+dir*170,tx=hwyLaneX(ty,best);c.in.steer=clamp(wrapA(Math.atan2(ty-c.y,tx-c.x)-c.a)*2.2,-1,1)}}
+  // lane keeping: hold the lane you're in, change lanes by steering, never drift over either edge line
+  const off=c.x-hwyX(c.y),ra=Math.atan2(-1,-hwyDX(c.y)),he=wrapA(c.a-ra);
+  if(Math.abs(c.in.steer)>.08){hwyCr.lane=null;const lim=HRW-20,po=off+Math.sin(he)*Math.max(0,sp)*.3,hold=t=>clamp((clamp((t-po)*.012,-.35,.35)-he)*3.2,-1,1);if(po>lim-30&&c.in.steer>0)c.in.steer=Math.min(c.in.steer,hold(lim));if(po<-lim+30&&c.in.steer<0)c.in.steer=Math.max(c.in.steer,hold(-lim));return}
+  if(Math.abs(off)>HRW+150)return;
+  if(hwyCr.lane==null){let b=HL4[0];for(const l of HL4)if(Math.abs(l-off)<Math.abs(b-off))b=l;hwyCr.lane=b}
+  const want=clamp((hwyCr.lane-off)*.012,-.35,.35);c.in.steer=clamp((want-he)*3.2,-1,1)}
 function hwyToggleCruise(){const P=player;if(!P||mode!=='hwy')return;if(hwyCr.on){hwyCr.on=false;msg('Cruise off',1,'acc small');return}const sp=Math.max(0,P.vx*Math.cos(P.a)+P.vy*Math.sin(P.a));const mph=Math.max(25,Math.round(sp*.15/5)*5);hwyCr={on:true,v:mph/.15};msg('Cruise '+mph+' mph · ↑ ↓ to adjust',1.6,'acc small')}
 function hwyAdj(d){if(!hwyCr.on)return;const mph=clamp(Math.round(hwyCr.v*.15/5)*5+d*5,25,95);hwyCr.v=mph/.15;msg('Cruise '+mph+' mph',.8,'acc small')}
 function hwyLights(){const P=player;if(!P||mode!=='hwy')return;P.lightsOff=!P.lightsOff;if(online)online.lo=P.lightsOff?1:0}
