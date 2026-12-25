@@ -25,7 +25,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 ## Tonight, December 25, 3:38 AM Eastern
 
-**Done:** game v0.7.504 and server 0.0.195 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All 878 tests pass. Nothing is half done.
+**Done:** game v0.7.505 and server 0.0.196 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All TESTCOUNT tests pass. Nothing is half done.
 
 **Waiting:** nothing finished. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
@@ -33,8 +33,8 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 1. **The first friend from outside**, as soon as CM invites one: see [Friends over the internet](#friends-over-the-internet). What goes wrong there comes before everything else.
 2. **An address that stays the same.** CM is moving to an address of their own, and its DNS is going to Cloudflare. The website's records there stay on "DNS only". When Cloudflare shows the domain as active, a named tunnel is set up on CM's server. Only when that one is tested is the quick tunnel closed. None of this has happened yet. Never write the address in this repository.
-3. A build of 0.0.195 for CM's server, and CM's yes to install it. It mends climbing out of the water online (L117) and raids that came after somebody had left (M17).
-4. L111, the rehearsal of a whole evening on Levi's own server. Its finds belong in the same release if they're ready.
+3. A build of 0.0.196 for CM's server, and CM's yes to install it. It mends climbing out of the water online (L117), raids that came after somebody had left (M17), being thrown off rocks at sea (L119), shots that went for a friend (L111), and what friends read when somebody drops out (L118). A build of 0.0.195 is made too, and this one is newer.
+4. L121: what friends lose when the server gets its new address, and what to tell them.
 5. CM's open questions, one at a time: "Waiting for CM" in [TASKS.md](TASKS.md#waiting-for-cm). The ones that friends will notice first are Q16 (where players may fight), Q5 (what potions and arrows cost) and Q59 (kills that count for a quest).
 
 **What you need from CM:**

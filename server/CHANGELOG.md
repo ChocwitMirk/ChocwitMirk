@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.196 (2026-12-25)
+
+- Whoever loses the line is said to have "lost the connection". `refuse` with `in_use` tells whether somebody really plays there (L118).
+- Beside rocks at sea the server goes along with the page's way to the shore. From a beach out to sea is still refused (L119).
+- Mass Healing shows its own look on the friends it heals (F107).
+- An animal that is shot from far off runs, and so does a dog that is hit (F113).
+- `tools/lag.mjs --all` slows the page itself too, for use in front of `tools/tunnel.mjs` (L111). The log test no longer needs a computer on UTC.
+- With game v0.7.505.
+
 ## 0.0.195 (2026-12-25)
 
 - Climbing out of the water, as the page does it, is no longer corrected. Everything else is checked as before (L117).
