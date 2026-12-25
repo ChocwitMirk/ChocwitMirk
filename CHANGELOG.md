@@ -1,3 +1,11 @@
+## 2026-12-25 17:37 ET · Claude · Looting Legends server 0.0.199: a click in the server's window no longer freezes it
+- On Windows, a click in the server's window marked text, and Windows then stopped the server until somebody pressed Esc. CM's server stood still for six hours like that, and nobody could play. The server now turns that off for its own window at the start. Commands are typed as before, and the window gets its old way back when the server ends.
+- `server/HOSTING.md` says how to recognise a stopped window and what to do.
+- The game's page is the same (v0.7.507).
+- Checked: all 939 server tests pass. The finished Windows program ran under Wine, a stand-in for Windows: the setting was off while it ran and back afterwards, and typed commands worked.
+- Not checked: a real click on a real Windows computer.
+- Rollback revision: `c041490`.
+
 ## 2026-12-25 14:55 ET · Claude · Looting Legends v0.7.507, server 0.0.198: a quicker first minute, furry rats, and birds you can hit
 - **A slow computer no longer stands still after entering.** A new place is made ready a little at a time, and says how far it is. The longest standstill went from 14 to 24 seconds down to 5 to 7. The server waits longer for a page that has just entered, as long as its browser answers (L129).
 - **When the server's own line breaks,** nothing hurts the friends from outside until they are back, and their party waits 15 minutes. The server's window says what happened. This is a new rule, and CM said yes to it (L127, Q90).
