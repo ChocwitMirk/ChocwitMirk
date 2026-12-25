@@ -23563,7 +23563,51 @@ const MOVES = {
       return [bite, mirror(bite)];
     })(),
   },
+  // F92: the ones that still tipped forward
+  hornwing: {                              // rears with its wings thrown open and gores you, or rakes with a front paw
+    bones: { hips: 'Bone_001', chest: 'Bone_005', neck: 'Bone_031', head: 'Bone_029', legL: 'Bone_039', shinL: 'Bone_037', pawL: 'Bone_036', legR: 'Bone_046', shinR: 'Bone_044', pawR: 'Bone_043', wingL: 'Bone_049', wingR: 'Bone_053', tail: 'Bone_024', tail2: 'Bone_022' },
+    strikes: (() => {
+      const gore = { dur: 0.75, keys: [
+        [0.09, { chest: [-20, 0, 0], neck: [-18, 0, 0], head: [-6, 0, 0], legL: [-14, 0, 0], legR: [-22, 0, 0], shinL: [30, 0, 0], shinR: [36, 0, 0], wingL: [-8, 0, -26], wingR: [-8, 0, 26], tail: [12, 0, 0], fwd: -0.05 }],
+        [HIT, { chest: [6, 0, 0], neck: [34, 0, 0], head: [16, 0, 0], legL: [-16, 0, 0], legR: [-10, 0, 0], wingL: [16, 0, -38], wingR: [16, 0, 38], tail: [-10, 0, 0], fwd: 0.16 }],
+        [0.3, { chest: [4, 0, 0], neck: [20, 0, 0], head: [-4, 0, 0], legL: [-12, 0, 0], legR: [-6, 0, 0], wingL: [10, 0, -30], wingR: [10, 0, 30], fwd: 0.14 }],
+        [0.75, {}]] };
+      const rake = { dur: 0.7, keys: [
+        [0.09, { chest: [-14, -12, 0], neck: [-6, 10, 0], legR: [-62, 0, -18], shinR: [28, 0, 0], pawR: [-20, 0, 0], legL: [12, 0, 0], wingL: [-6, 0, -20], wingR: [-6, 0, 24], tail: [6, -12, 0], fwd: -0.03 }],
+        [HIT, { chest: [-6, 14, 0], neck: [8, -12, 0], legR: [-68, 26, 0], shinR: [-6, 0, 0], pawR: [16, 0, 0], legL: [4, 0, 0], wingL: [8, 0, -24], wingR: [8, 0, 30], tail: [0, 14, 0], fwd: 0.12 }],
+        [0.28, { chest: [0, 18, 0], neck: [8, -14, 0], legR: [-26, 30, 0], pawR: [14, 0, 0], wingL: [6, 0, -18], wingR: [6, 0, 22], fwd: 0.1 }],
+        [0.7, {}]] };
+      return [gore, rake, gore, mirror(rake)];
+    })(),
+  },
+  bug: {                                   // lifts its wing cases and its front legs, jaws wide, and nips
+    bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05' },
+    strikes: [{ dur: 0.6, keys: [
+      [0.09, { chest: [-30, 0, 0], head: [-14, 0, 0], jawL: [0, 32, 0], jawR: [0, -32, 0], feelL: [-30, 0, 0], feelR: [-30, 0, 0], legL: [-30, 0, 0], legR: [-30, 0, 0], shinL: [-18, 0, 0], shinR: [-18, 0, 0], caseL: [26, -24, 0], caseR: [26, 24, 0], fwd: -0.12 }],
+      [HIT, { chest: [4, 0, 0], head: [20, 0, 0], jawL: [0, -16, 0], jawR: [0, 16, 0], feelL: [26, 0, 0], feelR: [26, 0, 0], legL: [-24, 0, 0], legR: [-24, 0, 0], caseL: [34, -34, 0], caseR: [34, 34, 0], tail: [8, 0, 0], fwd: 0.42 }],
+      [0.27, { head: [6, 0, 0], jawL: [0, -14, 0], jawR: [0, 14, 0], feelL: [12, 0, 0], feelR: [12, 0, 0], legL: [-16, 0, 0], legR: [-16, 0, 0], caseL: [20, -20, 0], caseR: [20, 20, 0], fwd: 0.32 }],
+      [0.6, {}]] }],
+  },
+  wasp: {                                  // backs off, then swings its sting forward under itself
+    bones: { body: 'Bone_001', head: 'Bone_004', waist: 'Bone_019', tail: 'Bone_018', wingL: 'Bone_033', wingR: 'Bone_031', legL: 'Bone_043', legR: 'Bone_038', midL: 'Bone_029', midR: 'Bone_024', armL: 'Bone_016', armR: 'Bone_010' },
+    strikes: [{ dur: 0.65, keys: [
+      [0.09, { body: [16, 0, 0], head: [-14, 0, 0], waist: [16, 0, 0], tail: [10, 0, 0], wingL: [-14, 0, 0], wingR: [-14, 0, 0], up: 0.1, fwd: -0.14 }],
+      [HIT, { body: [-38, 0, 0], head: [30, 0, 0], waist: [-38, 0, 0], tail: [-34, 0, 0], legL: [22, 0, -12], legR: [22, 0, 12], midL: [12, 0, -14], midR: [12, 0, 14], armL: [-20, 0, 0], armR: [-20, 0, 0], wingL: [20, 0, 0], wingR: [20, 0, 0], up: 0.02, fwd: 0.26 }],
+      [0.27, { body: [-34, 0, 0], head: [28, 0, 0], waist: [-32, 0, 0], tail: [-26, 0, 0], legL: [18, 0, -10], legR: [18, 0, 10], wingL: [12, 0, 0], wingR: [12, 0, 0], up: 0.03, fwd: 0.2 }],
+      [0.65, {}]] }],
+  },
+  bonelord: {                              // tips back with its mouth wide open, then bites, its eyestalks whipping forward
+    bones: { body: 'Bone_000', topL: 'Bone_019', topR: 'Bone_025', tipL: 'Bone_017', tipR: 'Bone_023', lowL: 'Bone_009', lowR: 'Bone_013' },
+    strikes: [{ dur: 0.75, keys: [
+      [0.09, { body: [-24, 0, 0], topL: [-18, 0, -8], topR: [-18, 0, 8], tipL: [-16, 0, 0], tipR: [-16, 0, 0], lowL: [-14, -16, 0], lowR: [-14, 16, 0], gape: 1.2, up: 0.05, fwd: -0.1 }],
+      [HIT, { body: [20, 0, 0], topL: [30, 0, 6], topR: [30, 0, -6], tipL: [18, 0, 0], tipR: [18, 0, 0], lowL: [0, 26, 0], lowR: [0, -26, 0], gape: 0.7, up: -0.02, fwd: 0.3 }],
+      [0.2, { body: [18, 0, 0], topL: [26, 0, 4], topR: [26, 0, -4], tipL: [16, 0, 0], tipR: [16, 0, 0], lowL: [0, 22, 0], lowR: [0, -22, 0], gape: -1, fwd: 0.28 }],
+      [0.36, { body: [6, 0, 0], topL: [-6, 0, 0], topR: [-6, 0, 0], gape: -0.6, fwd: 0.16 }],
+      [0.75, {}]] }],
+  },
 };
+/** how far a strike at t seconds is through the time from a to b, 0 to 1, starting and ending softly */
+const between = (t) => (a, b) => ease(max(0, min(1, (t - a) / (b - a))));
 const D2R = PI / 180, _e = new THREE.Euler(), _t = new THREE.Quaternion(), _m = new THREE.Matrix4(), ease = (u) => u * u * (3 - 2 * u);
 /** the pose of a strike at t seconds, added to `out` */
 function poseAt(S, t, out) {
@@ -23603,7 +23647,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get HIT() { return HIT; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -25863,10 +25907,11 @@ const PROC_BUILD = {
       S(ball(0.14), plate, 0, 0.56, 0, 1, 0.3, 1.15)];
     for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.5, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.38; L.push(S(ball(0.11), plate, x, 0.47, z, 1, 0.32, 1.1, -z * 1.2, 0, x * 1.4)); }
     if (thorn) for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, rr = k < 1 ? 0 : 0.32, x = Math.sin(a) * rr, z = Math.cos(a) * rr * 1.2, y = rr ? 0.5 : 0.6; L.push(S(cone(0.045, 0.17, 5), 0xd8c89a, x, y + 0.06, z, 1, 1, 1, z * 1.6, 0, -x * 1.6)); }
-    L.push(S(cyl(0.085, 0.1, 0.3), skin, 0, 0.24, 0.62, 1, 1, 1, Math.PI / 2 - 0.3), S(ball(0.13, 1), skin, 0, 0.3, 0.8, 1, 0.85, 1.3), S(ball(0.025, 0), 0x111111, -0.075, 0.34, 0.87), S(ball(0.025, 0), 0x111111, 0.075, 0.34, 0.87), S(cone(0.05, 0.08, 5), 0x3a3a26, 0, 0.27, 0.95, 1, 1, 1, Math.PI / 2));
+    // F92: head and neck apart from the shell, so it can pull them in and snap
+    const head = merge([S(cyl(0.085, 0.1, 0.56), skin, 0, 0.2, 0.495, 1, 1, 1, Math.PI / 2 - 0.3), S(ball(0.13, 1), skin, 0, 0.3, 0.8, 1, 0.85, 1.3), S(ball(0.025, 0), 0x111111, -0.075, 0.34, 0.87), S(ball(0.025, 0), 0x111111, 0.075, 0.34, 0.87), S(cone(0.05, 0.08, 5), 0x3a3a26, 0, 0.27, 0.95, 1, 1, 1, Math.PI / 2)]);
     const leg = merge([S(cyl(0.085, 0.1, 0.22), skin, 0, -0.11, 0), S(ball(0.1, 0), skin, 0, -0.2, 0.03, 1, 0.45, 1.25)]);
     const tail = S(cone(0.05, 0.16, 5), skin, 0, 0, -0.06, 1, 1, 1, -Math.PI / 2);
-    return { kind: 'walk', h: 0.62, body: merge(L), parts: [['aL', leg, -0.37, 0.22, 0.42], ['aR', leg, 0.37, 0.22, 0.42], ['lL', leg, -0.35, 0.22, -0.42], ['lR', leg, 0.35, 0.22, -0.42], ['tail', tail, 0, 0.18, -0.66]] };
+    return { kind: 'walk', h: 0.62, body: merge(L), parts: [['head', head, 0, 0, 0], ['aL', leg, -0.37, 0.22, 0.42], ['aR', leg, 0.37, 0.22, 0.42], ['lL', leg, -0.35, 0.22, -0.42], ['lR', leg, 0.35, 0.22, -0.42], ['tail', tail, 0, 0.18, -0.66]] };
   },
   // frog, and the toad (look: 'toad': brown, warty): a squat body, bulging eyes, folded hind legs it hops with
   frog(T) {
@@ -25877,7 +25922,8 @@ const PROC_BUILD = {
     for (let k = 0; k < (toad ? 16 : 7); k++) { const a = k * 2.4, rr = 0.06 + (k % 4) * 0.035; L.push(S(ball(toad ? 0.03 : 0.035, 0), spot, Math.sin(a) * rr, 0.27 - rr * 0.35, -0.05 + Math.cos(a) * rr * 1.3, 1, toad ? 0.9 : 0.35, 1)); }
     const hind = merge([S(ball(0.07, 1), skin, 0, -0.02, 0.02, 0.8, 0.6, 1.8), S(cyl(0.025, 0.025, 0.16), skin, 0, -0.07, 0.1, 1, 1, 1, 1.1), S(box(0.09, 0.015, 0.12), skin, 0, -0.11, 0.17)]);
     const front = merge([S(cyl(0.022, 0.022, 0.12), skin, 0, -0.06, 0), S(box(0.07, 0.012, 0.06), skin, 0, -0.12, 0.02)]);
-    return { kind: 'hop', h: 0.32, body: merge(L), parts: [['lL', hind, -0.15, 0.12, -0.12], ['lR', hind, 0.15, 0.12, -0.12], ['aL', front, -0.12, 0.12, 0.17], ['aR', front, 0.12, 0.12, 0.17]] };
+    const tongue = merge([S(cyl(0.016, 0.02, 1, 6), 0xd8607a, 0, 0, 0.5, 1, 1, 1, Math.PI / 2), S(ball(0.034, 1), 0xe87a90, 0, 0, 1, 1.1, 0.7, 0.12)]);   // F92: one long, drawn out when it strikes
+    return { kind: 'hop', h: 0.32, body: merge(L), parts: [['tongue', tongue, 0, 0.175, 0.28], ['lL', hind, -0.15, 0.12, -0.12], ['lR', hind, 0.15, 0.12, -0.12], ['aL', front, -0.12, 0.12, 0.17], ['aR', front, 0.12, 0.12, 0.17]] };
   },
   // seagull, and the parrot (look: 'parrot': red, blue and yellow, a long tail and a hooked beak): flies about, wings flapping
   bird(T) {
@@ -26022,7 +26068,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake instead of being still"): a static
   // model can slither (a wave runs down the body from head to tail in the vertex shader) and be recoloured by brightness
   const sl = T && T.slither, rc = T && T.recolor, bd = T && T.bandage, wm = T && T.worm;
-  if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
+  if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 }, uSlB: { value: 0 } });
   if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 }, uWBend: { value: 0 }, uWGape: { value: 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
   // F93: keep: [x, y, z, half width, half height, half depth, brightness] in the model file's own units: in there recolor leaves the
@@ -26058,10 +26104,15 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
     if (sl) {
       // the body runs along the model's z (head at +z): side-to-side wave, stronger toward the tail, travelling tailward
       const f = (x) => Number(x).toFixed(4);
-      sh.vertexShader = 'uniform float uSlP, uSlA;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uSlP, uSlA, uSlB;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { float t = clamp((${f(sl.head)} - transformed.z) / ${f(sl.head - sl.tail)}, 0.0, 1.0);
           transformed.x += uSlA * (0.25 + 0.75 * t) * sin(transformed.z * ${f(sl.k)} + uSlP);
-          transformed.y += uSlA * 0.12 * t * sin(transformed.z * ${f(sl.k * 0.5)} + uSlP * 0.5); }`);
+          transformed.y += uSlA * 0.12 * t * sin(transformed.z * ${f(sl.k * 0.5)} + uSlP * 0.5);
+          float sz = transformed.z - ${f(sl.head * 0.05 + sl.tail * -0.05)};   // F92: its strike. The front half rises in a bow, the head level at the top
+          if (uSlB != 0.0 && sz > 0.0) { float st = sz / 10.0, a = 0.0; vec2 q = vec2(0.0);
+            for (int i = 0; i < 10; i++) { a = uSlB * sin(min(1.0, (float(i) + 0.5) * st / ${f(sl.head * 0.9)}) * 3.1416); q += vec2(cos(a), sin(a)) * st; }
+            a = uSlB * sin(min(1.0, sz / ${f(sl.head * 0.9)}) * 3.1416);
+            transformed.yz = vec2(q.y + transformed.y * cos(a), transformed.z - sz + q.x - transformed.y * sin(a)); } }`);
     }
     sh.fragmentShader = `uniform float uDiss, uBleach, uHue, uRot;\nvarying vec3 vWP;
       float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -26802,7 +26853,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.model) {
       r.mixer.update(dt);
       if (r.procDie && !r.type.slither) bodyFall(r,dt);
-      if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) un.uSlA.value *= Math.exp(-2.5 * dt);   // v0.7.135: a dead snake goes still
+      if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) { un.uSlA.value *= Math.exp(-2.5 * dt); un.uSlB.value *= Math.exp(-9 * dt); }   // v0.7.135: a dead snake goes still
       if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) { un.uWLive.value *= Math.exp(-2 * dt); un.uWBend.value *= Math.exp(-3 * dt); un.uWGape.value *= Math.exp(-3 * dt); }       // v0.7.139: a dead rotworm goes limp
       if (r.type.burrow) {   // v0.7.139: it doesn't topple, it slumps back down its hole
         r.body.rotation.set(0, 0, 0);
@@ -26828,6 +26879,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     } else {
       // the rat: rolls onto its back, legs twitch, rots to its little skeleton
       bodyFall(r,dt);
+      if (r.procKind && r.biteT < 1) {   // F92: killed in the middle of a strike: the tongue goes in, a raised head comes down
+        const u = Math.min(1, dt * 9), P = r.parts; if (P.tongue) P.tongue.visible = false;
+        for (const n of ['head', 's0', 's1', 's2', 's3', 's4']) if (P[n]) { const h = P[n].userData.home; P[n].position.y += (h[1] - P[n].position.y) * u; P[n].position.z += (h[2] - P[n].position.z) * u; P[n].rotation.x *= 1 - u; }
+      }
       const tw = Math.max(0, 1 - r.deadT / 2.5) * Math.sin(r.deadT * 30) * 0.4;
       for (const n of ['lL', 'lR', 'aL', 'aR']) if (r.parts[n]) r.parts[n].rotation.x = tw * (n[0] === 'l' ? 1 : -1);
       if (r.deadT > T_DISSOLVE) {
@@ -26858,8 +26913,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.phase = (r.phase || 0) + dt * (2 + r.speed * 6);
     const w = Math.min(1, r.speed * 0.8);
     let y = 0, rx = 0, rz = 0;
+    const V = CM.letGo(r);   // F86
     if (T.face) this._animateFace(r, dt);
-    const V = CM.letGo(r), N = V && CM.pose(r, dt), H = r.height || 1;   // F86
+    const N = V && CM.pose(r, dt), H = r.height || 1;
+    if (N && N.gape) for (const un of r.uniforms) if (un.uMouth) un.uMouth.value = Math.max(0, Math.min(1.25, un.uMouth.value + N.gape));   // F92: the bonelord's bite
     if (T.burrow) {
       // v0.7.139: rises out of the ground over a second when it appears; the bottom of its body stays in the ground
       r.emerge = Math.min(1, (r.emerge ?? 1) + dt / 1.2);
@@ -26895,6 +26952,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       const bend = -0.4 * k(0, 0.08) + 1.0 * k(0.08, CM.HIT) - 0.6 * k(0.28, 0.7), gape = k(0, 0.08) - k(CM.HIT, 0.24);
       for (const un of r.uniforms) if (un.uWBend) { un.uWBend.value = bend; un.uWGape.value = gape; }
       r.body.position.z = r.radius * 0.35 * Math.max(0, bend);
+    } else if (T.slither) {   // F92: draws its head up and back, then shoots forward with its whole front half
+      const t = this._biteT(r, dt), k = CM.between(t), up = k(0, 0.09) - k(0.09, CM.HIT), out = k(0.09, CM.HIT) - k(0.26, 0.6);
+      for (const un of r.uniforms) if (un.uSlB) un.uSlB.value = 1.45 * up + 0.3 * out;
+      r.body.position.z = r.radius * (1.5 * out - 0.4 * up);
     } else if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
     else r.body.position.z = 0;
     r.body.position.y = y + (r.burrowY || 0);
@@ -27034,7 +27095,26 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
       if (P.arc) { P.arc.rotation.y = r.t * 4; P.arc.visible = Math.sin(r.t * 23) > -0.3; }
       if (r.mat.emissiveIntensity != null) r.mat.emissiveIntensity = 0.75 + Math.random() * 0.5;
     }
-    if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3.5); const b = Math.sin(r.bite * Math.PI); rx -= 0.3 * b; r.body.position.z = (r.radius || 0.3) * 0.4 * b; }
+    if (kind === 'crawl' || kind === 'hop' || (kind === 'walk' && P.head)) {   // F92: strikes of their own, furthest at CM.HIT
+      const t = this._biteT(r, dt), K = CM.between(t), wind = K(0, 0.09) - K(0.09, CM.HIT), out = K(0.09, CM.HIT) - K(0.28, 0.6);
+      if (kind === 'walk') {                     // the tortoise pulls its head in and snaps, its shell lurching after it
+        P.head.position.z = -0.2 * wind + 0.2 * out; P.head.position.y = 0.05 * out; P.head.rotation.x = 0;
+        rx += 0.05 * wind - 0.1 * out; r.body.position.z = -0.05 * wind + 0.14 * out;
+        P.lL.rotation.x += 0.35 * out; P.lR.rotation.x += 0.35 * out; P.aL.rotation.x -= 0.3 * out; P.aR.rotation.x -= 0.3 * out;
+      } else if (kind === 'hop') {               // the frog ducks, jumps up and lashes out with its tongue
+        const far = K(0.09, CM.HIT) - K(0.2, 0.3), T2 = P.tongue;
+        T2.visible = far > 0.02; T2.scale.set(1, 1, Math.max(0.02, 0.5 * far)); T2.rotation.x = 0.12 - 0.25 * far;
+        y += 0.09 * out - 0.03 * wind; rx += 0.16 * wind - 0.3 * out; r.body.position.z = -0.04 * wind + 0.1 * out;
+        P.lL.rotation.x += 1.1 * out; P.lR.rotation.x += 1.1 * out; P.aL.rotation.x -= 0.6 * out; P.aR.rotation.x -= 0.6 * out;
+      } else {                                   // the centipede rears up on its hind legs and comes down with its pincers
+        const bend = 1.35 * wind + 0.22 * out, from = P.s5.userData.home; let py = from[1], pz = from[2];
+        [0.45, 0.85, 1, 0.8, 0.4, -0.35].forEach((f, i) => {
+          const part = i < 5 ? P['s' + (4 - i)] : P.head, h = part.userData.home, a = bend * f, d = h[2] - (i < 5 ? P['s' + (5 - i)] : P.s0).userData.home[2];
+          py += Math.sin(a) * d; pz += Math.cos(a) * d; part.position.y = py; part.position.z = pz; part.rotation.x = -a - (i === 5 ? 0.35 * wind - 0.3 * out : 0);
+        });
+        r.body.position.z = -0.08 * wind + 0.26 * out;
+      }
+    } else if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3.5); const b = Math.sin(r.bite * Math.PI); rx -= 0.3 * b; r.body.position.z = (r.radius || 0.3) * 0.4 * b; }
     else r.body.position.z = 0;
     r.body.position.y = y; r.body.rotation.x = rx; r.body.rotation.z = rz;
   }
