@@ -43,3 +43,15 @@ test('a spear, and a wand or stone in first person, reach another player you may
   assert.equal(at(), null); assert.equal(at(true), friend); assert.equal(at(box.canHitPlayer), foe);
   assert.match(cut('fireShot'), /traceRay\([^\n]*\(p\) => canHitPlayer\(p, false\)[,)]/);
 });
+
+test('L111: a rod, a wand, a spell and a bow pick the creature, not the friend who stands in front of it', () => {
+  const at = (x, z, more) => ({ x, y: 0, z, radius: 0.32, dead: false, ...more }), friend = at(0, 2, { netPlayer: 1 }), foe = at(0.4, 3, { netPlayer: 2 }), troll = at(0, 6), list = [];
+  let others = [friend];
+  const box = { Math, creatures: { list }, netFoes: () => others, canHitPlayer: (p) => p === foe, lockTarget: () => null, rig: { mode: 'third' }, ctrl: { facing: 0, pos: { x: 0, y: 0, z: 0 } }, shotReaches: () => true, boltReaches: () => true };
+  const { spellTarget } = vm.runInNewContext(`${cut('spellTarget')}\n({ spellTarget })`, box);
+  assert.equal(spellTarget(8), friend, 'nobody else there: you hear why it does nothing');
+  list.push(troll);
+  assert.equal(spellTarget(8), troll); assert.equal(spellTarget(8, true), troll);
+  others = [friend, foe]; assert.equal(spellTarget(8), foe, 'somebody you may fight counts as before');
+  list.length = 0; others = [friend, foe]; assert.equal(spellTarget(8), foe); others.reverse(); assert.equal(spellTarget(8), foe);
+});

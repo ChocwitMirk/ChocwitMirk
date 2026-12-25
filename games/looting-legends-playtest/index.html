@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.504 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.505 — 12/25/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -666,10 +666,16 @@ body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px;
 body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 106px); bottom: auto; width: min(480px, calc(100vw - 28px)); z-index: 25; }
 body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
 body.touch.building :is(#netchat, #netbadge) { display: none; }
-body.touch #build-bar .pcs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; touch-action: pan-x; }   /* one line you swipe along */
-body.touch #build-bar .pcs .pc { flex: none; font-size: 13px; padding: 8px 12px; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
-body.touch #build-bar .tier { padding: 8px 14px; font-size: 13px; }
-body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; min-height: 44px; font-size: 12.5px; }
+/* M16: the pieces in two lines you swipe along, Decor beside the material, and what is wrong on a pill above the panel: a low panel, for the floor in front of you */
+body.touch #build-bar .pcs { flex-flow: column wrap; align-items: stretch; align-content: flex-start; justify-content: flex-start; height: 74px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+body.touch #build-bar :is(.pcs, .tab) .pc { flex: none; display: block; box-sizing: border-box; height: 34px; line-height: 17px; font-size: 13px; padding: 7px 10px; text-align: center; } body.touch #build-bar .pc:not(.dtab) b, body.touch #build-bar .dtab b { display: none; }
+body.touch #build-bar .mid { gap: 6px 8px; margin: 6px 0 0; } body.touch #build-bar .cost { flex: 1 1 100%; text-align: center; font-size: 12px; } body.touch #build-bar .cost span { margin: 0 4px; }
+body.touch #build-bar .tier { padding: 8px 12px; font-size: 13px; } body.touch #build-bar :is(.tier, .tab):empty { display: none; }
+body.touch #build-bar .st { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 100%; box-sizing: border-box; min-height: 0; padding: 4px 12px; border-radius: 999px; background: rgba(24,20,38,.86); pointer-events: none; }
+body.touch #build-bar .st:empty { display: none; }
+body.touch #build-bar .tbtns button { flex: 1 1 auto; min-width: 40px; padding-inline: 2px; min-height: 44px; font-size: 12.5px; } body.touch #build-bar .tbtns :is([data-b="l"], [data-b="r"]) { font-size: 20px; padding-block: 0; }
+@media (max-width: 380px) { body.touch #build-bar .tbtns button { font-size: 11px; } body.touch #build-bar .mid { gap: 6px; } body.touch #build-bar .mid :is(.tab .pc, .tier, .fix) { padding-inline: 7px; } }
+body.touch.building #quest-hud { display: none; }   /* it took the finger that turns the view */
 body.touch #netchat.open #netbadge, body.touch:has(#netchat.open) #quest-hud { display: none; }
 body.touch #inv .inv-opts button { min-height: 42px; } body.touch #inv button[data-a^="party:kick"] { min-height: 36px; min-width: 76px; }
 body.touch #inv :is(.bslot, .islot) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -691,8 +697,10 @@ body.touch :is(#netchat, .npc-type, #intro, #petname) input { font-size: 16px; }
   body.touch #build-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }
   body.touch #t-sprint { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 214px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
   body.touch.building #t-sprint { display: none; }
-  body.touch #build-bar:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 5px 8px; } body.touch #build-bar :is(.pcs, .tbtns) { flex: 0 0 100%; margin: 0; }
-  body.touch #build-bar .mid { margin: 0; } body.touch #build-bar .pcs .pc { padding: 5px 10px; } body.touch #build-bar .tbtns button { min-height: 36px; padding: 4px 6px; }
+  /* M16: on its side one line of pieces, with what it costs at the end, and everything else on one line below it */
+  body.touch #build-bar:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 6px 8px; } body.touch #build-bar .mid { display: contents; }
+  body.touch #build-bar .pcs { flex: 0 0 calc(100% - 100px); flex-flow: row nowrap; height: auto; } body.touch #build-bar .cost { order: 1; flex: 0 0 92px; font-size: 10.5px; line-height: 1.15; text-align: left; white-space: nowrap; } body.touch #build-bar .cost span { display: block; margin: 0; }
+  body.touch #build-bar :is(.tab, .tier, .fix) { order: 2; } body.touch #build-bar .tbtns { order: 3; flex: 1 1 236px; gap: 5px; margin: 0; }
   body.touch #quest-hud { max-width: 38vw; font-size: .7rem; padding: .4rem .6rem; }
   body.touch #netchat { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); width: min(420px, 44vw); }
   body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 58px); bottom: auto; }
@@ -9110,6 +9118,7 @@ class Controller {
             [this.pos.z - b.min[2], 0, -1], [b.max[2] - this.pos.z, 0, 1],
           ].sort((a, c) => a[0] - c[0]);
           nx = opts[0][1]; nz = opts[0][2]; push = opts[0][0] + r;
+          if (push > 1) push = 0.1;   // L119: deep in a big rock (your head went up into its underside): not all of it in one step
         }
         this.pos.x += nx * push;
         this.pos.z += nz * push;
@@ -9133,7 +9142,10 @@ class Controller {
         let gx = w.shoreDistance(x + e, z) - w.shoreDistance(x - e, z);
         let gz = w.shoreDistance(x, z + e) - w.shoreDistance(x, z - e);
         const gl = Math.hypot(gx, gz) || 1; gx /= gl; gz /= gl;
-        const need = w.terrain.seaLimit - w.shoreDistance(x, z) + 0.01;
+        let need = w.terrain.seaLimit - w.shoreDistance(x, z) + 0.01;
+        // L119: off a rock or a deck out at sea the shore can be metres away. You used to land there in one step, in or
+        // behind another rock; now you drift there (this runs twice a step: about 6 m a second)
+        if (need > 0.5) need = 0.05;
         this.pos.x += gx * need; this.pos.z += gz * need;
         const into = this.vel.x * gx + this.vel.z * gz;
         if (into < 0) { this.vel.x -= into * gx; this.vel.z -= into * gz; }
@@ -11727,6 +11739,82 @@ class Input {
 return { FIXED_KEYS: FIXED_KEYS, PIECE_KEYS: PIECE_KEYS, rebind: rebind, get DEFAULT_BINDINGS() { return DEFAULT_BINDINGS; }, get ACTION_LABELS() { return ACTION_LABELS; }, get PAD() { return PAD; }, get PAD_LAYOUTS() { return PAD_LAYOUTS; }, get CONTEXT_PAD() { return CONTEXT_PAD; }, get CONTEXT_HOLD() { return CONTEXT_HOLD; }, get PAD_LAYOUT() { return PAD_LAYOUT; }, get setPadLayout() { return setPadLayout; }, get padLayout() { return padLayout; }, get Input() { return Input; } };
 })();
 
+// ===== app/sim/sound-parts.js
+__M["app/sim/sound-parts.js"] = (() => {
+// L120: cuts a stretch out of a sound file that is still packed, as a small file of its own. A browser can only unpack a whole file, and a
+// song is 75 MB then. Unpacked 8 seconds at a time it's under 10. Reads .ogg with Opus and .mp3, and says null to anything else.
+//   soundParts(bytes) -> { length (s), cut(from, to) -> { file, end } }
+// `file` holds what is heard from `from` to `to`, and a little more before it: a decoder needs a moment to be right. `end` is where in the
+// sound the file stops, in seconds. Count from there, because some decoders swallow a bit at the start.
+const CRC = new Uint32Array(256).map((_, i) => { let r = i << 24; for (let k = 0; k < 8; k++) r = r & 0x80000000 ? (r << 1) ^ 0x04c11db7 : r << 1; return r; });
+const word = (u, at) => String.fromCharCode(...u.subarray(at, at + 4));
+const join = (list) => { const out = new Uint8Array(list.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of list) { out.set(x, at); at += x.length; } return out; };
+
+function oggParts(u) {
+  const D = new DataView(u.buffer, u.byteOffset, u.length), packets = []; let at = 0, open = [], last = 0;
+  while (at + 27 <= u.length) {
+    if (word(u, at) !== 'OggS') return null;
+    const n = u[at + 26]; let body = at + 27 + n, size = 0;
+    if (D.getUint32(at + 6, true) !== 0xffffffff) last = D.getUint32(at + 6, true) + D.getInt32(at + 10, true) * 2 ** 32;
+    for (let i = 0; i < n; i++) {
+      const k = u[at + 27 + i]; size += k;
+      if (k < 255) { open.push(u.subarray(body, body + size)); packets.push(open.length > 1 ? join(open) : open[0]); open = []; body += size; size = 0; }
+    }
+    if (size) open.push(u.subarray(body, body + size));      // goes on on the next page
+    at = body + size;
+  }
+  if (packets.length < 3 || word(packets[0], 0) !== 'Opus' || word(packets[1], 0) !== 'Opus') return null;
+  const [head, tags, ...sound] = packets, skip = head[10] | head[11] << 8, STEP = 960;      // 20 ms each, as server/tools/small-sounds.mjs makes them
+  if (sound.some((p) => { const c = p[0] >> 3; return (p[0] & 3) || !(c < 12 ? c % 4 === 1 : c < 16 ? c % 2 === 1 : c % 4 === 3); })) return null;
+  const page = (list, flags, spot, no) => {
+    const sizes = []; for (const p of list) { for (let n = p.length; n >= 0; n -= 255) sizes.push(Math.min(255, n)); }
+    const h = new Uint8Array(27 + sizes.length), d = new DataView(h.buffer);
+    h.set([79, 103, 103, 83, 0, flags]); d.setUint32(6, spot, true); d.setUint32(14, 1, true); d.setUint32(18, no, true); h[26] = sizes.length; h.set(sizes, 27);
+    const out = join([h, ...list]); let c = 0; for (let i = 0; i < out.length; i++) c = (c << 8) ^ CRC[(c >>> 24) ^ out[i]];
+    new DataView(out.buffer).setUint32(22, c >>> 0, true); return out;
+  };
+  return {
+    length: (last - skip) / 48000,
+    cut(from, to) {
+      const a = Math.max(0, Math.floor(from * 48000 / STEP) - 5), b = Math.min(sound.length, Math.ceil((to * 48000 + skip) / STEP) + 1), pages = [page([head], 2, 0, 0), page([tags], 0, 0, 1)];
+      const stop = Math.min(b * STEP, last) - a * STEP;      // the last page says where it ends
+      for (let i = a; i < b; i += 40) pages.push(page(sound.slice(i, Math.min(b, i + 40)), i + 40 >= b ? 4 : 0, i + 40 >= b ? stop : (i + 40 - a) * STEP, pages.length));
+      return { file: join(pages).buffer, end: (a * STEP + stop - skip) / 48000 };
+    },
+  };
+}
+
+const KBIT = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+function mp3Parts(u) {
+  let at = word(u, 0).startsWith('ID3') ? 10 + (u[6] << 21 | u[7] << 14 | u[8] << 7 | u[9]) : 0; const frames = []; let rate = 0, step = 0, lead = 0, tail = 0;
+  while (at + 4 <= u.length) {
+    if (u[at] !== 0xff || (u[at + 1] & 0xe6) !== 0xe2) { if (word(u, at).startsWith('TAG') || (frames.length && u.length - at < 4096)) break; return null; }      // layer 3 only
+    const v = u[at + 1] >> 3 & 3, r = u[at + 2] >> 2 & 3, bits = KBIT[v === 3 ? 0 : 1][u[at + 2] >> 4]; if (v === 1 || r === 3 || !bits) return null;
+    const hz = [44100, 48000, 32000][r] / (v === 3 ? 1 : v === 2 ? 2 : 4), n = Math.floor((v === 3 ? 144000 : 72000) * bits / hz) + (u[at + 2] >> 1 & 1);
+    if (rate && hz !== rate) return null; rate = hz; step = v === 3 ? 1152 : 576;
+    if (at + n > u.length) break;
+    const told = frames.length ? -1 : String.fromCharCode(...u.subarray(at + 4, at + 44)).search(/Xing|Info/);
+    if (told < 0) frames.push(u.subarray(at, at + n));
+    else {      // the first one only tells about the others, such as how much silence was put before and after the sound
+      const x = at + 4 + told; if (u[x + 7] === 15 && x + 144 <= at + n) { lead = u[x + 141] << 4 | u[x + 142] >> 4; tail = (u[x + 142] & 15) << 8 | u[x + 143]; if (lead) lead += 529; tail = Math.max(0, tail - 529); }
+    }
+    at += n;
+  }
+  if (frames.length < 20) return null;
+  return {
+    length: (frames.length * step - lead - tail) / rate,
+    cut(from, to) {
+      const a = Math.max(0, Math.floor((from * rate + lead) / step) - 8), b = Math.min(frames.length, Math.ceil((to * rate + lead) / step) + 3);
+      return { file: join(frames.slice(a, b)).buffer, end: (b * step - lead) / rate };
+    },
+  };
+}
+
+const soundParts = (bytes) => { const u = new Uint8Array(bytes); return u.length < 64 ? null : word(u, 0) === 'OggS' ? oggParts(u) : mp3Parts(u); };
+
+return { get soundParts() { return soundParts; } };
+})();
+
 // ===== app/view/sfx.js
 __M["app/view/sfx.js"] = (() => {
 // Spell and rune sounds (the user's clips, cut into assets/sfx/*.mp3):
@@ -11790,11 +11878,11 @@ const playsOgg = (C) => (ogg = ogg || Promise.race([
   new Promise((r) => setTimeout(r, 2000, false)),      // no answer is a no
   (async () => { try { return (await C.decodeAudioData(Uint8Array.from(atob(TINY), (c) => c.charCodeAt(0)).buffer)).length > 0; } catch (e) { return false; } })(),
 ]));
-/** a sound of assets/sfx/, ready to play, or null */
-async function loadSound(C, name) {
+/** a sound of assets/sfx/, ready to play, or null. `read` makes something else of the file's bytes, and throws if this browser can't play them */
+async function loadSound(C, name, read = (bytes) => C.decodeAudioData(bytes)) {
   const usual = /^coins_/.test(name) ? ['.wav'] : ['.mp3', '.mp3.wasm'];
   for (const end of SMALL.includes(name) && await playsOgg(C) ? ['.ogg', ...usual] : usual) {
-    try { const r = await fetch(`assets/sfx/${name}${end}`); if (!r.ok) continue; return await C.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* try the next name */ }
+    try { const r = await fetch(`assets/sfx/${name}${end}`); if (!r.ok) continue; return await read(await r.arrayBuffer()); } catch (e) { /* try the next name */ }
   }
   return null;
 }
@@ -12017,6 +12105,11 @@ __M["app/view/ambience.js"] = (() => {
 // Each layer fades toward its target level, so day turning to night crossfades birds into crickets.
 
 const { loadSound } = __M["app/view/sfx.js"];   // L114
+const { soundParts } = __M["app/sim/sound-parts.js"];
+
+// L120: a song is unpacked in parts of PART seconds, always AHEAD seconds before it's heard, and each part goes over into the next one within
+// SEAM seconds (both play the same there, so nothing is heard of it). Whole songs were 75 MB each and stayed.
+const PART = 8, AHEAD = 10, SEAM = 0.01;
 
 const PRE = 0.1;
 // name -> [file, loop period (s), level that makes it sit right next to the others]
@@ -12070,6 +12163,11 @@ const RESTART = new Set(['battle', 'cave']);
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** gives a played part's memory back at once: left to the browser it can stay for a minute, and a song leaves 20 MB a minute behind */
+function drop(b) {
+  try { for (let c = 0; c < b.numberOfChannels; c++) { const a = b.getChannelData(c).buffer; if (a.transfer) a.transfer(0); } } catch (e) { /* the browser does it, later */ }
+}
+
 class Ambience {
   constructor(sfx) {
     this.sfx = sfx;
@@ -12096,18 +12194,50 @@ class Ambience {
     if (L.src || L.loading) return;
     L.loading = true;
     const [file, period] = LOOPS[name];
-    let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
-    if (!buf) buf = await loadSound(C, file);
+    // v0.7.112: kept, so a restart doesn't download it again. L120: kept as it came, packed; a file of an unknown kind is unpacked whole
+    if (!L.sound) L.sound = await loadSound(C, file, async (bytes) => {
+      const parts = soundParts(bytes); if (!parts) return { whole: await C.decodeAudioData(bytes) };
+      const one = parts.cut(0, 0.1); await C.decodeAudioData(one.file);      // can this browser play it?
+      return parts;
+    });
     L.loading = false;
-    if (!buf) { L.failed = true; return; }
-    L.buf = buf;
-    const g = L.gain || C.createGain(); g.gain.value = 0; if (!L.gain) g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
-    const s = C.createBufferSource(); s.buffer = buf; s.loop = true;
-    if (period) { s.loopStart = PRE; s.loopEnd = Math.min(buf.duration - 0.01, PRE + period); }   // v0.7.295: period 0 loops the whole file
-    s.connect(g);
+    if (!L.sound) { L.failed = true; return; }
+    if (!L.gain) { L.gain = C.createGain(); L.gain.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb); }
+    L.gain.gain.value = 0;
+    const whole = L.sound.whole, length = whole ? whole.duration : L.sound.length;
+    // v0.7.295: period 0 loops the whole file
+    L.lo = period ? PRE : 0; L.hi = period ? Math.min(length - 0.01, PRE + period) : length;
     // music starts at the top; ambience at a random point so it never sounds the same twice
-    s.start(0, !period ? 0 : MUSIC.has(name) ? PRE : PRE + Math.random() * period * 0.9);
-    L.gain = g; L.src = s;
+    const from = L.lo + (!period || MUSIC.has(name) ? 0 : Math.random() * period * 0.9);
+    if (whole) {
+      const s = C.createBufferSource(); s.buffer = whole; s.loop = true; if (period) { s.loopStart = L.lo; s.loopEnd = L.hi; }
+      s.connect(L.gain); s.start(0, from); L.src = s; return;
+    }
+    const src = { on: new Set(), stop() { this.over = true; for (const s of this.on) { try { s.stop(); } catch (e) { /* stopped */ } } this.on.clear(); }, disconnect() {} };
+    L.src = src; L.top = C.currentTime + 0.05 - (from - L.lo); L.next = null;      // L.top: when the loop's start was, or would have been, heard
+    this._ahead(L);
+  }
+  /** L120: unpacks the next part and lines it up, one at a time */
+  async _ahead(L) {
+    const C = this.sfx.ctx, src = L.src; if (!src || !src.on || src.busy) return;
+    const now = C.currentTime + 0.05, long = L.hi - L.lo;
+    if (!L.next || L.next.at < now) { const at = Math.max(now, L.top); L.next = { at, from: L.lo + (at - L.top) % long, cold: true }; }      // the first one, or it was away: it goes on where it would be by now
+    if (L.next.at > now + AHEAD) return;
+    const { at, from, cold } = L.next, to = Math.min(L.hi, from + PART), seam = Math.min(SEAM, L.sound.length - to);
+    src.busy = true;
+    let b = null, end = 0;
+    try { const one = L.sound.cut(from, to + seam); end = one.end; b = await C.decodeAudioData(one.file); } catch (e) { /* this part stays silent */ }
+    src.busy = false;
+    if (src.over) return;
+    L.next = { at: at + to - from, from: to >= L.hi - 1e-6 ? L.lo : to, seam };
+    const late = Math.max(0, C.currentTime + 0.01 - at);
+    if (!b || late >= to - from) { L.seam = SEAM; return; }      // the next one fades in
+    const s = C.createBufferSource(), g = C.createGain(), even = (t) => Math.round(t * b.sampleRate) / b.sampleRate, when = even(at + late), stop = at + to - from;      // on whole samples: between two of them the high tones get dull
+    s.buffer = b; s.connect(g); g.connect(L.gain);
+    if (cold || late || L.seam) { g.gain.value = 0; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + SEAM); }
+    L.seam = seam; if (seam) { g.gain.setValueAtTime(1, stop); g.gain.linearRampToValueAtTime(0, stop + seam); }
+    src.on.add(s); s.onended = () => { src.on.delete(s); s.disconnect(); g.disconnect(); s.buffer = null; drop(b); };
+    s.start(when, even(Math.max(0, b.duration - (end - from) + late)), even(to - from - late + seam));
   }
   // targets: { name: 0..1 } for every layer that should be heard; the rest fade out
   update(dt, targets) {
@@ -12121,6 +12251,8 @@ class Ambience {
       L.level += (want - L.level) * Math.min(1, dt * rate * 3);
       if (Math.abs(L.level - want) < 0.002) L.level = want;
       L.gain.gain.value = L.level * LOOPS[name][2];
+      // L120: what can't be heard isn't unpacked. Its time goes on, so it comes back as if it had played all along
+      if (L.src && L.src.on) { if (L.level > 0 || want > 0) this._ahead(L); else if (L.next) { L.src.stop(); L.src = { ...L.src, on: new Set(), over: false, busy: false }; L.next = null; } }
       // v0.7.112: silent and not wanted: stop it, so next time it starts from the top
       if (RESTART.has(name) && L.level === 0 && want === 0 && L.src) { try { L.src.stop(); } catch (e) { /* stopped */ } L.src.disconnect(); L.src = null; }
     }
@@ -13229,6 +13361,221 @@ function equip(rig, index) {
 return { get bowStart() { return bowStart; }, get xbowStart() { return xbowStart; }, get ELEMENT_GLOW() { return ELEMENT_GLOW; }, get GEAR() { return GEAR; }, get SOCKETS() { return SOCKETS; }, get loadOverrides() { return loadOverrides; }, get saveOverrides() { return saveOverrides; }, get Rig() { return Rig; }, get LOADOUTS() { return LOADOUTS; }, get equip() { return equip; } };
 })();
 
+// ===== app/view/riding.js
+__M["app/view/riding.js"] = (() => {
+// How a character sits on a mount (Freddy: "clean up all the mounting animations so the characters look better on top of them").
+// It finds the animal's back, middle and width once, when somebody climbs on, and remembers which bone of the animal is under the
+// seat. After that the rider stays on that spot while the animal walks and gallops: legs down both sides, hands on its neck, the
+// back leaning with the speed and the slope. Climbing on and off is a short hop from where they stood. Looks only: where you
+// are, how fast you go and when you get off is decided elsewhere (mountFrame in game/main.js, net/p2p.js for other players).
+
+// at: the seat, ahead (+) or behind (-) the animal's middle · neck: how far ahead of the seat the hands hold on, and how high above
+// it · lean: how far the back tips forward standing, and more at a full run (radians), all in metres for the animal at its usual size
+const RIDE = {
+  'Wolf':        { at: -0.1, neck: [0.32, 0.17], lean: [0.24, 0.28] },
+  'Winter Wolf': { at: -0.1, neck: [0.32, 0.17], lean: [0.24, 0.28] },
+  'Bear':        { at: -0.14, neck: [0.34, 0.1], lean: [0.4, 0.18] },
+  'Polar Bear':  { at: -0.14, neck: [0.34, 0.1], lean: [0.4, 0.18] },
+  'Sheep':       { at: -0.1, neck: [0.3, 0.07], lean: [0.42, 0.14] },
+  'Black Sheep': { at: -0.1, neck: [0.3, 0.07], lean: [0.42, 0.14] },
+  'Horse':       { at: -0.22, neck: [0.32, 0.16], lean: [0.24, 0.24] },
+};
+const RIDE_ANY = { at: -0.1, neck: [0.3, 0.12], lean: [0.3, 0.2] };
+const BONES = ['spine', 'spine.001', 'spine.002', 'spine.003', 'spine.004', 'spine.005', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R', 'shoulder.L', 'shoulder.R', 'upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R'];
+const ARMS = /shoulder|arm|hand/, BACK = /spine/;
+const HIP = 0.065, LEG = 0.075;     // the hip joints this far above the animal's back; half as thick as a leg
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const a1 = V(), a2 = V(), a3 = V(), a4 = V(), q1 = Q(), q2 = Q(), q3 = Q(), UP = new THREE.Vector3(0, 1, 0);
+const smooth = (u) => u * u * (3 - 2 * u), clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+/** turn a bone by a rotation given in the world */
+function turn(b, q) { b.parent.getWorldQuaternion(q3); q2.copy(q3).invert().multiply(q).multiply(q3); b.quaternion.premultiply(q2); b.updateMatrixWorld(true); }
+/** point a bone (from it to its child) along dir */
+function aim(b, child, dir) { b.getWorldPosition(a3); child.getWorldPosition(a4).sub(a3).normalize(); turn(b, q1.setFromUnitVectors(a4, dir)); }
+
+/** the animal's back: a spot on it that moves with its skin, how it slopes, and how wide it is further down */
+function fitSaddle(r, R) {
+  const root = r.root; root.updateMatrixWorld(true);
+  const yaw = root.rotation.y, f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), o = root.position;
+  // its shape as it stands right now, once, for all the rays (a ray through a skinned mesh works out every bone again)
+  const meshes = [], p = V(), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  root.traverse((m) => {
+    if (!m.isMesh || !m.visible || m.name === 'friendRing' || !m.geometry.attributes.position) return;
+    if (!m.isSkinnedMesh) { meshes.push(m); return; }
+    const n = m.geometry.attributes.position.count, at = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld).toArray(at, i * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setIndex(m.geometry.index);
+    const c = new THREE.Mesh(g, mat); c.userData.of = m; meshes.push(c);
+  });
+  const ray = new THREE.Raycaster(); ray.layers.enableAll();
+  const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObjects(meshes, false).find((h) => h.face && h.point.y > o.y + 0.12) || null; };
+  const down = (z) => cast(p.copy(o).addScaledVector(f, z).addScaledVector(UP, 4), a1.set(0, -1, 0));
+  // the bone that skin belongs to
+  const pin = (h) => {
+    const m = h.object.userData.of || h.object; let b = m;
+    if (m.isSkinnedMesh) {
+      const J = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight; let best = -1;
+      for (let k = 0; k < 4; k++) { const w = W.getComponent(h.face.a, k); if (w > best) { best = w; b = m.skeleton.bones[J.getComponent(h.face.a, k)]; } }
+    }
+    return { b, at: b.worldToLocal(h.point.clone()) };
+  };
+  const s = down(R.at), a = down(R.at + 0.16), c = down(R.at - 0.16);
+  if (!s) return null;
+  const wide = [];
+  for (let d = 0; d <= 0.5; d += 0.1) {
+    let w = 0;
+    for (const k of [1, -1]) { const h = cast(p.copy(s.point).addScaledVector(side, k * 1.5).addScaledVector(f, 0.05).addScaledVector(UP, -d - 0.02), a1.copy(side).multiplyScalar(-k)); if (h) w += Math.abs(a2.copy(h.point).sub(s.point).dot(side)) / 2; }
+    wide.push(Math.max(w, wide.length ? wide[wide.length - 1] * 0.9 : 0));
+  }
+  return { r, seat: pin(s), fore: a && pin(a), aft: c && pin(c), wide };
+}
+
+class Rider {
+  constructor() { this.fit = null; this.on = false; this.t = 1; this.dur = 0.5; this.from = V(); this.yaw = 0; this.w = 0; this.kept = []; this.pos = V(); this.turnY = 0; this.bob = 0; this.bobV = 0; this.pitch = 0; this.slope = 0; this.roll = 0; this.clock = 0; this.run = 0; }
+
+  /** every frame they ride: the animal under them, and how fast it goes (0 to 1 is standing to running) */
+  sit(r, run) {
+    this.marked = true; this.goal = run;
+    if (this.fit && this.fit.r === r && this.on) return;
+    if (this.bad === r) return;
+    let fit = null; try { fit = fitSaddle(r, RIDE[r.def && r.def.name] || RIDE_ANY); } catch (e) { console.warn('saddle', e); }
+    if (!fit) { this.bad = r; return; }
+    this.fit = fit; this.R = RIDE[r.def && r.def.name] || RIDE_ANY; this.start = 'on'; this.on = true;
+  }
+
+  /** the bones as the animations left them, before the next animation step */
+  undo() { for (const k of this.kept) k[0].quaternion.copy(k[1]); this.kept.length = 0; }
+  /** no time passes (a menu is open): the character is where it was */
+  hold(view) { if (this.w > 0) { view.body.position.copy(this.pos); view.body.rotation.y = this.turnY; } }
+
+  hips(view, out) { const L = view.rig.bone('thigh.L'), D = view.rig.bone('thigh.R'); L.getWorldPosition(out); return out.add(D.getWorldPosition(a1)).multiplyScalar(0.5); }
+
+  /** after the animations: put the character on the animal's back. False: they're off, and nothing is left to do */
+  pose(view, dt) {
+    const rig = view.rig, B = (n) => rig.bone(n);
+    if (!rig || !B('thigh.L')) return true;
+    const dead = view.isDead && view.isDead();
+    if (!this.marked && this.on) { this.on = false; this.start = 'off'; }
+    this.marked = false;
+    if (dead || !this.fit) { this.last = null; this.w = 0; return !!this.on; }
+    view.root.updateMatrixWorld(true);
+    const own = this.hips(view, V());                                       // where the hips are without us
+    if (this.start) {                                                       // a hop starts where they stood (or sat)
+      const at = this.start === 'on' ? this.stood || own : this.last || own, to = this.start === 'on' ? this.fit.r.root.position : own, far = Math.hypot(at.x - to.x, at.z - to.z);
+      this.from.copy(at); this.t = far > 4.5 ? 1 : 0; this.dur = 0.42 + 0.06 * Math.min(4, far); this.yaw = this.start === 'on' && this.stood ? Math.atan2(Math.sin(this.stoodYaw - view.root.rotation.y), Math.cos(this.stoodYaw - view.root.rotation.y)) : 0;
+      this.side = (at.x - to.x) * Math.cos(view.root.rotation.y) - (at.z - to.z) * Math.sin(view.root.rotation.y) >= 0 ? 1 : -1;
+      if (this.start === 'on') { this.bob = this.bobV = 0; this.lastY = null; this.slope = 0; }
+      this.start = null; this.stood = null;
+    }
+    this.t = Math.min(1, this.t + dt / this.dur); this.clock += dt;
+    const u = smooth(this.t); this.w = this.on ? clamp01(this.t * 1.8) : 1 - u;
+    if (!this.on && this.t >= 1) { this.fit = null; this.w = 0; this.last = null; return false; }
+    const w = this.w, F = this.fit, R = this.R, H = V();
+    this.run += ((this.on ? this.goal || 0 : 0) - this.run) * Math.min(1, dt * 5);
+
+    // ---- the animal's back now
+    const yaw = view.root.rotation.y, f = V().set(Math.sin(yaw), 0, Math.cos(yaw)), side = V().set(Math.cos(yaw), 0, -Math.sin(yaw));
+    const at = (P, out) => P.b.localToWorld(out.copy(P.at));
+    if (this.on) {
+      F.r.root.updateMatrixWorld(true);
+      const seat = at(F.seat, V());
+      if (F.fore && F.aft) { const x = at(F.fore, a1).clone().sub(at(F.aft, a2)); const s = Math.atan2(x.y, Math.max(0.05, Math.hypot(x.x, x.z))); this.slope += (Math.max(-0.6, Math.min(0.6, s)) - this.slope) * Math.min(1, dt * 14); }
+      // their weight: the back comes up and they sink into it, it drops and they are light for a moment
+      const y = seat.y - F.r.root.position.y; if (this.lastY == null) this.lastY = y;
+      const n = Math.max(1, Math.ceil(dt / 0.012)), h = Math.min(dt, 0.1) / n;
+      for (let i = 0; i < n; i++) { this.bobV += (-this.bob * 260 - this.bobV * 20) * h; this.bob += this.bobV * h; }
+      this.bob = Math.max(-0.05, Math.min(0.05, this.bob - (y - this.lastY) * 0.5)); this.lastY = y;
+      seat.y += HIP + Math.max(-0.02, this.bob * 0.5);
+      // upright across the animal: straight over the seat, whatever the skin does sideways
+      H.copy(seat); this.seat = seat;
+    }
+    // ---- the hop
+    const goal = this.on ? H : own, p = V().lerpVectors(this.from, goal, u);
+    if (this.t < 1) p.y += Math.sin(Math.PI * this.t) * (this.on ? 0.3 : 0.22);
+    this.last = (this.last || V()).copy(p);
+
+    // ---- the pose: from the standing model, then every joint where it belongs
+    const other = view.preview && view.preview.name !== view.rideClip ? view.preview.w : 0;   // (a spell or a hit plays over it: the legs keep riding)
+    if (!this.rest) this.rest = restPose(view);
+    for (const n of BONES) {
+      const b = B(n), q = this.rest.get(n); if (!b || !q) continue;
+      this.kept.push([b, b.quaternion.clone()]);
+      const k = w * (ARMS.test(n) || (BACK.test(n) && n !== 'spine') ? 1 - other : 1);
+      this[n] = this[n] || Q(); this[n].copy(b.quaternion);
+      b.quaternion.slerp(q, k);
+    }
+    this.turnY = this.yaw * (1 - u); view.body.rotation.y = this.turnY; view.body.position.set(0, 0, 0);
+    view.root.updateMatrixWorld(true);
+
+    const lean = (R.lean[0] + R.lean[1] * this.run - this.slope * 0.35 - this.bob * 3 + Math.sin(this.clock * 1.6) * 0.012) * w;
+    const right = V().copy(side), pitch = (x) => Q().setFromAxisAngle(right, x);
+    // turning: they lean into it
+    const tr = this.py == null ? 0 : Math.atan2(Math.sin(yaw - this.py), Math.cos(yaw - this.py)) / Math.max(dt, 1e-3); this.py = yaw;
+    this.roll += (Math.max(-0.22, Math.min(0.22, -tr * 0.07 * this.run)) - this.roll) * Math.min(1, dt * 7);
+    turn(B('spine'), pitch(lean * 0.45).premultiply(Q().setFromAxisAngle(f, this.roll * w)));
+    const k = w * (1 - other);
+    for (const n of ['spine.001', 'spine.002', 'spine.003']) if (B(n) && k > 0) turn(B(n), pitch(lean * 0.25 * (1 - other)));
+    // the head stays level and looks ahead, a little around when the animal stands
+    const neck = B('spine.005') || B('spine.004');
+    if (neck && k > 0) turn(neck, pitch(-lean * 1.05 * k).premultiply(Q().setFromAxisAngle(UP, Math.sin(this.clock * 0.5) * 0.14 * (1 - Math.min(1, this.run * 2)) * k)));
+
+    // to the seat
+    const now = this.hips(view, V()), d = view.root.worldToLocal(p.clone()).sub(view.root.worldToLocal(now));
+    this.pos.copy(d); view.body.position.copy(d); view.root.updateMatrixWorld(true);
+
+    // legs: each joint as far out as the animal is wide there
+    const width = (down) => { const x = Math.max(0, Math.min(F.wide.length - 1.001, down / 0.1)), i = Math.floor(x); return F.wide[i] + (F.wide[i + 1] - F.wide[i]) * (x - i); };
+    for (const [n, s] of [['L', 1], ['R', -1]]) {
+      const T = B('thigh.' + n), S = B('shin.' + n), A = B('foot.' + n), toe = A && A.children.find((c) => c.isBone);
+      if (!T || !S || !A) continue;
+      const q0 = [T, S, A].map((b) => b.quaternion.clone());
+      const L1 = T.getWorldPosition(V()).distanceTo(S.getWorldPosition(a1)), L2 = S.getWorldPosition(V()).distanceTo(A.getWorldPosition(a1));
+      // over and round the animal's side: the smallest angle outward that clears it
+      const clear = (x0, y0, len, max) => { for (let g = 0.1; g < max; g += 0.05) { const x = x0 + Math.sin(g) * len, y = y0 - Math.cos(g) * len; if (y > 0 || x > width(-y) + LEG) return g; } return max; };
+      const hip = T.getWorldPosition(V()).sub(p), x0 = Math.abs(hip.dot(side)), fwd = 0.5 - 0.12 * this.run, reach = Math.cos(fwd);
+      const g1 = clear(x0, HIP, L1 * reach, 1.5), kx = x0 + Math.sin(g1) * L1 * reach, ky = HIP - Math.cos(g1) * L1 * reach, back = 0.3 + 0.35 * this.run, g2 = clear(kx, ky, L2 * Math.cos(back), g1);
+      const dir = (g, z) => V().copy(side).multiplyScalar(s * Math.sin(g) * Math.cos(z)).addScaledVector(UP, -Math.cos(g) * Math.cos(z)).addScaledVector(f, Math.sin(z));
+      aim(T, S, dir(g1, fwd)); aim(S, A, dir(g2, -back));
+      if (toe) aim(A, toe, V().copy(f).addScaledVector(side, s * 0.3).addScaledVector(UP, -0.1).normalize());
+      // the hop: the far leg swings over its back, both come in from how they stood
+      if (w < 1) { [T, S, A].forEach((b, i) => { b.quaternion.copy(q0[i].slerp(b.quaternion, w)); }); T.updateMatrixWorld(true); }
+      if (this.t < 1 && s !== this.side) { const o = Math.sin(Math.PI * clamp01(this.on ? this.t * 1.15 : this.t * 1.3)); turn(T, Q().setFromAxisAngle(f, s * 0.9 * o)); }
+    }
+
+    // arms: hands on its neck (a bow is held out at the side: Combat.bowRest)
+    if (k > 0.01) for (const [n, s] of [['L', 1], ['R', -1]]) {
+      const U = B('upper_arm.' + n), E = B('forearm.' + n), D = B('hand.' + n); if (!U || !E || !D) continue;
+      const q0 = [U, E, D].map((b) => this[(b === U ? 'upper_arm.' : b === E ? 'forearm.' : 'hand.') + n]);
+      const g = Math.cos(this.slope), hold = V().copy(p).addScaledVector(f, R.neck[0] * g).addScaledVector(UP, R.neck[1] - HIP + Math.sin(this.slope) * R.neck[0]).addScaledVector(side, n === 'L' && this.bow ? 0.2 : s * 0.12);
+      const S = U.getWorldPosition(V()), L1 = S.distanceTo(E.getWorldPosition(a1)), L2 = a1.distanceTo(D.getWorldPosition(a2)), v = hold.sub(S), L = Math.max(Math.abs(L1 - L2) + 0.01, Math.min(L1 + L2 - 0.015, v.length())); v.normalize();
+      const x = (L1 * L1 - L2 * L2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, L1 * L1 - x * x)), pole = V().copy(side).multiplyScalar(s * 0.9).addScaledVector(UP, -0.6).addScaledVector(f, -0.3); pole.addScaledVector(v, -pole.dot(v)).normalize();
+      const el = V().copy(v).multiplyScalar(x).addScaledVector(pole, h);
+      const end = V().copy(v).multiplyScalar(L).sub(el).normalize();
+      aim(U, E, el.normalize()); aim(E, D, end);
+      if (n === 'R') turn(D, Q().setFromUnitVectors(V().set(0, 0, 1).applyQuaternion(D.getWorldQuaternion(q1)), V().copy(f).addScaledVector(side, -0.75).addScaledVector(UP, 0.7).normalize()));   // what they hold lies along the hand: ahead and outward, clear of the face and the animal's head
+      if (k < 1) { [U, E, D].forEach((b, i) => { b.quaternion.copy(Q().copy(q0[i]).slerp(b.quaternion, k)); }); U.updateMatrixWorld(true); }
+    }
+    this.bow = false;
+    return true;
+  }
+}
+/** each bone's turn in the model as it was made (standing, arms out) */
+function restPose(view) {
+  let sk = null; view.model.traverse((o) => { if (!sk && o.isSkinnedMesh && !o.userData.outfit) sk = o.skeleton; });
+  const out = new Map(), M = new Map(); if (!sk) return out;
+  sk.bones.forEach((b, i) => M.set(b, sk.boneInverses[i].clone().invert()));
+  const p = V(), s = V();
+  for (const n of BONES) { const b = view.rig.bone(n); if (!b || !M.has(b)) continue; const q = Q(); const m = M.has(b.parent) ? M.get(b.parent).clone().invert().multiply(M.get(b)) : null; if (m) m.decompose(p, q, s); else q.copy(b.quaternion); out.set(n, q); }
+  return out;
+}
+/** r: the animal under this character this frame, run: 0 standing to 1 running, clip: the sitting animation underneath */
+function rideOn(view, r, run, clip) { if (!view.loaded || !view.rig) return; view.rideClip = clip; (view.ride || (view.ride = new Rider())).sit(r, run); }
+/** where they stand just before they climb on, for the hop */
+function rideFrom(view) { if (!view.loaded || !view.rig) return; const R = view.ride || (view.ride = new Rider()); view.root.updateMatrixWorld(true); R.stood = R.hips(view, R.stood || V()); R.stoodYaw = view.root.rotation.y; }
+
+return { get RIDE() { return RIDE; }, get rideOn() { return rideOn; }, get rideFrom() { return rideFrom; } };
+})();
+
 // ===== app/view/character.js
 __M["app/view/character.js"] = (() => {
 // Character view: loads the shared-rig model and drives its animation from
@@ -14039,7 +14386,8 @@ class CharacterView {
     // v0.7.160: the cheeks (view/cheeks.js), put on the body the first time it updates, then kept dressed and coloured
     if (this.model && this.cheeks === undefined) { let b = null; this.model.traverse((o) => { if (!b && o.isSkinnedMesh && !o.userData.outfit) b = o; }); this.cheeks = b && b.parent ? addCheeks(b) : null; }
     if (this.cheeks) this.cheeks.update(dt);
-    if (!(dt > 0)) return;   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
+    if (!(dt > 0)) { if (this.ride) this.ride.hold(this); return; }   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
+    if (this.ride) this.ride.undo();
     this.mixer.update(dt);
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview);
     if (this.capeLegs) this.tameLegsForCape();
@@ -14056,6 +14404,7 @@ class CharacterView {
       const a = swW * (SWIM_HEAD_TILT.idle + (SWIM_HEAD_TILT.stroke - SWIM_HEAD_TILT.idle) * (this.swimMv || 0));
       this.headBone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), SWIM_HEAD_TILT.sign * a));
     }
+    if (this.ride && !this.ride.pose(this, dt)) this.ride = null;   // on a mount (view/riding.js)
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
       const hide = !!s.hideHead;
@@ -15799,6 +16148,10 @@ class Combat {
     const U = new THREE.Vector3(0, 1, 0).applyQuaternion(mq), F = new THREE.Vector3(0, 0, 1).applyQuaternion(mq);
     const axis = U.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(F, Math.sin(BOW_REST_TIP)).normalize();
     const belly = F.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(U, -Math.sin(BOW_REST_TIP)).normalize();
+    if (this.hero.ride && this.hero.ride.on) {   // on a mount it lies along your left side, clear of the face and the animal's neck
+      const X = new THREE.Vector3(1, 0, 0).applyQuaternion(mq);
+      this.hero.ride.bow = true; axis.copy(F).multiplyScalar(0.8).addScaledVector(U, 0.5).addScaledVector(X, 0.35).normalize(); belly.copy(X).addScaledVector(U, -0.3).normalize();
+    }
     this._placeBow(axis, belly, 1);
     this._bowString(0);
   }
@@ -16845,7 +17198,7 @@ class Net {
         if (rp.rideGhost && rp.rideGhost !== g) { rp.rideGhost.ridden = null; if (rp.rideGhost.bar) rp.rideGhost.bar.sp.visible = true; rp.rideGhost = null; }
         if (lift > 0) {
           if (SIT && (!v.preview || v.preview.name !== SIT || v.preview.stopping)) { this._shareClip(rp, SIT); v.playPreview(SIT, true, false, true, { fade: 8 }); }
-          if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6])); rp.rideGhost = g; }
+          if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6]), v); rp.rideGhost = g; }
         } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
         rp.riding = lift > 0; }
       if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now, dt, st[4]);   // v0.7.241 (v0.7.348: + how fast they move, for a creature disguise)
@@ -17359,7 +17712,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard'];   // (new ones at the end)
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard', 'held'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
@@ -17418,7 +17771,7 @@ const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
 // WOKE_S: the same right after the phone woke up or changed its network. A tick of the page is counted, not the clock: after it stood
 // still, what the server sent meanwhile is read first
 const SAY_S = 6, CUT_S = 15, WOKE_S = 5;
-const BUSY_MS = 3000, BUSY_MAX = 25;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
+const BUSY_MS = 3000, BUSY_MAX = 25, ELSEWHERE_MS = 8000;   // the server still counts you as playing from before the break (30 s, server/src/ws.mjs): ask this often, and so many times
 const away = () => typeof document !== 'undefined' && document.hidden;
 const RETRY = [1000, 2000, 4000, 8000, ...Array(40).fill(15000)];   // a lost connection is tried again this often, for ten minutes: a server that died has to be started again first (L25)
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
@@ -17445,6 +17798,8 @@ class ServerNet extends Net {
       const wake = () => this._wake();
       document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('online', wake);
       const line = navigator.connection; if (line && line.addEventListener) line.addEventListener('change', wake);
+      // L118: a laptop that was closed doesn't always say that it woke up, but its clock has jumped
+      let at = Date.now(); setInterval(() => { const slept = Date.now() - at > 15000; at = Date.now(); if (slept) wake(); }, 2000);
     }
     this.party.invitedBy = (m) => {
       this.party.invited = { from: m.from, name: String(m.name || 'Someone').slice(0, 24), until: Date.now() + 60e3 };
@@ -17489,7 +17844,7 @@ class ServerNet extends Net {
     return new Promise((res, rej) => {
       let ws, done = false, opened = false;
       this.openAt = Date.now(); this.giveUp = () => fail('The connection to the server was lost.', 'network');
-      const fail = (msg, code) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
+      const fail = (msg, code, playing) => { if (done) return; done = true; clearInterval(to); const e = new Error(msg); e.code = code; e.playing = !!playing; e.opened = opened && (code === 'network' || code === 'timeout'); try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
       // counted second by second: while a slow device builds the world its page stands still, and the answer is waiting behind that
       let waited = 0; const to = setInterval(() => { if (++waited >= 15) fail('The server did not answer.', 'timeout'); }, 1000);
       this._setStatus('Connecting…', 'connecting');
@@ -17499,7 +17854,7 @@ class ServerNet extends Net {
         let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
         if (!m || typeof m !== 'object') return;
         if (done) { if (this.ws === ws) this._message(m); return; }
-        if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code);
+        if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code, m.playing);
         else if (m.t === 'kick') fail(String(m.message || 'Removed by the server.').slice(0, 300), 'kick');
         else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', n: m.n }));
         else if (m.t === 'welcome') { done = true; clearInterval(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
@@ -17587,14 +17942,16 @@ class ServerNet extends Net {
     this._forgetWild();
     if (this.closing || !was && !this.tries) { this.mode = 'off'; this._renderUi(); return; }
     this._setStatus('Connection lost', 'connecting');
+    this.brokeAt = Date.now();
     this._again();
   }
-  /** `why`: 'in_use' when the server answers, but hasn't noticed yet that the old connection broke */
-  _again(why, words) {
+  /** `why`: 'in_use' when the server answers, but hasn't noticed yet that the old connection broke. `playing`: whoever plays there still answers.
+   *  That can be our own old connection for some 5 seconds; after that it's another window or device, and waiting for it is no use (L118) */
+  _again(why, words, playing) {
     let ms;
     if (why === 'in_use') {
       this.busy = (this.busy || 0) + 1; ms = BUSY_MS;
-      if (this.busy > BUSY_MAX) { this.lost(words, why); return; }      // no: somebody plays with this account elsewhere
+      if (this.busy > BUSY_MAX || playing && Date.now() - this.brokeAt > ELSEWHERE_MS) { this.lost(words, why); return; }      // no: somebody plays with this account elsewhere
       if (this.busy === 1) {
         const text = 'The server hasn\'t noticed yet that your connection broke, so your character still stands there. It lets you back in within half a minute.';
         this._chatLine(null, text); this.ctx.toast(text, 8);
@@ -17611,7 +17968,7 @@ class ServerNet extends Net {
       clearTimeout(this.againT); this.retry = null;
       if (this.closing) return;
       try { await this._arrive(await this._open(), false); }
-      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(e.code, e.message); else this.lost(e.message, e.code); }
+      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(e.code, e.message, e.playing); else this.lost(e.message, e.code); }
     };
     // L92: with the phone asleep or another app in front it waits until you look again (_wake), so your character isn't put back into a fight alone
     this.retry = go; this.againT = setTimeout(() => { if (!away()) go(); }, ms);
@@ -17677,7 +18034,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, held: s[25] & 4, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -18077,7 +18434,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0)] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0) | (a.held ? 4 : 0)] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -23359,9 +23716,9 @@ const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', radius: 0.2, tint: 0x5c4a3c, scale: 1.12 },
   'Rabbit':        { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] } },
-  'Poison Spider': { file: 'spider', size: { w: 0.62 }, radius: 0.25, hitY: 0.5, hue: 1.9, walkSpeed: 0.5 },
-  'Giant Spider':  { file: 'spider', size: { w: 4.45 }, radius: 1.95, hitY: 0.45, walkSpeed: 3.2 },   // 135% of the first size
-  'Spider':        { file: 'spider', size: { w: 0.6 }, radius: 0.22, hitY: 0.5, walkSpeed: 0.5 },     // v0.7.273 (Freddy): a giant spider the size of a rat
+  'Poison Spider': { file: 'spider', size: { w: 0.62 }, radius: 0.25, hitY: 0.5, hue: 1.9 },
+  'Giant Spider':  { file: 'spider', size: { w: 4.45 }, radius: 1.95, hitY: 0.45 },   // 135% of the first size
+  'Spider':        { file: 'spider', size: { w: 0.6 }, radius: 0.22, hitY: 0.5 },     // v0.7.273 (Freddy): a giant spider the size of a rat
   'Skeleton':      { file: 'skeleton', size: { h: 1.72 }, radius: 0.32, hitY: 0.6 },
   'Ghoul':         { file: 'ghoul', size: { h: 1.72 }, radius: 0.34, hitY: 0.6 },
   'Goblin':        { file: 'goblin', size: { h: 1.15 }, radius: 0.3, hitY: 0.55 },                                  // Grimblethorn: small, throws stones
@@ -23408,8 +23765,7 @@ const CREATURE_TYPES = {
   'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true, coat: 'hyaena' },
   // v0.7.293 (Tim, L: "We need lions, hyenas, snakes and scorpians for the desert area"): STAND-IN models until real ones are made:
   // the lion is a bigger hyaena in its own coat and mane (F94); the scorpion is a small, dark red spider
-  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, bleach: true, preyEater: true, standIn: true, coat: 'lion',
-                     dress: [['head', 'maneFace', [0, 0, 0], [0, 0, 0]], ['neck', 'maneNeck', [0, 0, 0], [0, 0, 0]], ['chest', 'maneChest', [0, 0, 0], [0, 0, 0]], ['pelvis', 'tailTuft', [0, 0, 0], [0, 0, 0]]] },
+  'Lion':          { file: 'hyena', size: { w: 2.0 }, radius: 0.5, hitY: 0.55, bleach: true, preyEater: true, standIn: true, coat: 'lion', mane: true },
   'Scorpion':      { file: 'spider', size: { w: 0.95 }, radius: 0.32, hitY: 0.45, hue: SCORPION_HUE, walkSpeed: 0.8, standIn: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
   // v0.7.139 (owner, 12/07/2026: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be
@@ -23438,14 +23794,14 @@ const CREATURE_TYPES = {
   'Pirate Buccaneer': { puppet: 'evilknight_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x5a3a22], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x7a3a18]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Pirate Corsair':   { puppet: 'evilsorcerer_base', standIn: true, heroClips: { attack: 'Right Hand Sword Slash' }, gear: [['main_hand', 'sabre']], gearScale: 1, dress: [['spine.005', 'tricorn', [0, 0, 0], [0, 0, 0], 0x1b1a1e], ['spine.005', 'eyepatch', [0, 0, 0], [0, 0, 0], ''], ['spine.005', 'beard', [0, 0, 0], [0, 0, 0], 0x17130f]], size: { h: 1.8 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
   'Wyrm':          { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x2e2414, 0xa08a52], standIn: true },
-  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
-  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], walkSpeed: 0.7, standIn: true },
+  'Scarab':        { file: 'spider', size: { w: 1.25 }, radius: 0.42, hitY: 0.45, recolor: [0x5c4a1c, 0xe0bc52, 0.03, 0.32], standIn: true },
+  'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x3f5c40, 0xf2d272, 0.03, 0.32], standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x2a2118, 0x6b5a40], bandage: true, dress: [['forearm.L', 'strip', [0.5, 0.86, 0.05], [0, 0.6, 0], 0.34], ['forearm.R', 'strip', [-0.49, 0.8, 0.09], [0, -0.4, 0], 0.26], ['spine.005', 'strip', [-0.1, 1.42, 0.12], [0, -2.4, 0], 0.4], ['spine', 'strip', [0.16, 0.86, -0.3], [0, 0.9, 0], 0.36]], standIn: true },
   'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x3a2e26, 0x9a7a5e, 0.02, 0.25], standIn: true },
   // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
   // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
   // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
-  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], walkSpeed: 0.8, standIn: true },
+  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x56382a, 0xb98658, 0.03, 0.28], standIn: true },
   'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
                      worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
   // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
@@ -23580,13 +23936,22 @@ const biped = (A, knee) => (q, w) => {
 };
 /** one leg's step: at: 1 far forward to -1 far back, going back evenly while it stands; up: how high it is lifted while it swings forward */
 const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? { at: 1 - 2 * u / 0.55, up: 0 } : { at: -cos((u - 0.55) / 0.45 * PI), up: sin((u - 0.55) / 0.45 * PI) }; };
+/** F112: how fast the feet of a model's own walk and run go back along the ground at normal clip speed, in metres a second for a model 1 m high: the clip is played so that they match the ground. Measured for every
+    model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
+const GAIT = {
+  bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
+  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.12, most: 2.2 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
+  cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.83 }, goblin: { walk: 0.8 }, dwarf: { walk: 0.49, run: 1.55 },
+  quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
+  spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
+};
 /** what each model does. bones: a short name for each bone used; pace: metres in one full round of steps, for a model 1 m high; quick: no more rounds a second than this, or running legs only flicker */
 const MOVES = {
   demon: {
     bones: { hips: 'Bone_001', belly: 'Bone_005', chest: 'Bone_004', neck: 'Bone_022', head: 'Bone_021', jaw: 'Bone_038', tail: 'Bone_009', tail2: 'Bone_008', tail3: 'Bone_007',
       collarR: 'Bone_027', armR: 'Bone_026', elbowR: 'Bone_025', handR: 'Bone_024', collarL: 'Bone_032', armL: 'Bone_031', elbowL: 'Bone_030', handL: 'Bone_029',
       hipR: 'Bone_019', kneeR: 'Bone_018', heelR: 'Bone_017', toeR: 'Bone_016', hipL: 'Bone_014', kneeL: 'Bone_013', heelL: 'Bone_012', toeL: 'Bone_011' },
-    pace: 0.95, walk: biped(24, 34),
+    pace: 0.55, quick: 3.4, walk: biped(30, 38),
     still: (t) => ({ chest: [1.5 * sin(t * 1.6), 0, 0], head: [-1.5 * sin(t * 1.6), 5 * sin(t * 0.5), 0], armL: [0, 0, 1.5 * sin(t * 1.6)], armR: [0, 0, -1.5 * sin(t * 1.6)], tail: [0, 8 * sin(t * 0.9), 0], tail2: [0, 10 * sin(t * 0.9 - 0.8), 0] }),
     strikes: (() => {
       const rake = { dur: 0.85, keys: [
@@ -23613,7 +23978,7 @@ const MOVES = {
   stalker: {
     bones: { hips: 'pelvis', belly: 'spine', chest: 'chest', neck: 'neck', head: 'head', armL: 'armL', elbowL: 'foreL', handL: 'handL', armR: 'armR', elbowR: 'foreR', handR: 'handR',
       hipL: 'legL', kneeL: 'shinL', heelL: 'footL', hipR: 'legR', kneeR: 'shinR', heelR: 'footR' },
-    pace: 0.85, walk: biped(24, 26),
+    pace: 0.62, quick: 4.4, walk: biped(24, 26),
     still: (t) => ({ chest: [1.5 * sin(t * 1.4), 0, 0], head: [2 * sin(t * 1.4 + 1), 7 * sin(t * 0.6), 4 * sin(t * 0.37)], elbowL: [2.5 * sin(t * 1.1), 0, 0], elbowR: [2.5 * sin(t * 1.1 + 2), 0, 0] }),
     strikes: (() => {
       const claw = { dur: 0.6, keys: [
@@ -23626,7 +23991,7 @@ const MOVES = {
   },
   hyena: {
     bones: { hips: 'pelvis', chest: 'chest', neck: 'neck', head: 'head', foreL: 'foreL', wristL: 'wristL', pawL: 'pawL', hindL: 'hindL', hockL: 'hockL', footL: 'footL', foreR: 'foreR', wristR: 'wristR', pawR: 'pawR', hindR: 'hindR', hockR: 'hockR', footR: 'footR' },
-    pace: 1.05,
+    pace: 0.76, quick: 5.5,
     walk(q, w) {                         // a trot: the legs across from each other step together
       const o = {}, A = 27;
       for (const [s, ph] of [['L', 0], ['R', PI]]) {
@@ -23682,7 +24047,7 @@ const MOVES = {
   bug: {                                   // lifts its wing cases and its front legs, jaws wide, and nips
     bones: { chest: 'joint_06', head: 'joint_29', jawL: 'joint_39', jawR: 'joint_41', feelL: 'joint_45', feelR: 'joint_43', legL: 'joint_37', legR: 'joint_33', shinL: 'joint_36', shinR: 'joint_32', caseL: 'joint_11', caseR: 'joint_09', tail: 'joint_05',
       midL: 'joint_27', midR: 'joint_23', hindL: 'joint_19', hindR: 'joint_15', kneeL: 'joint_26', kneeR: 'joint_22', heelL: 'joint_18', heelR: 'joint_14' },
-    pace: 0.5, quick: 7,
+    pace: 0.32, quick: 9,
     walk(q, w) {                           // F103: three legs on the ground, three in the air: front and back of one side with the middle one of the other
       const o = {}, A = 24;
       for (const [k, s] of [['L', 1], ['R', -1]]) for (const [n, m, ph] of [['leg', 'shin', 0], ['mid', 'knee', PI], ['hind', 'heel', 0]]) { const c = step(q + ph + (s > 0 ? 0 : PI)); o[n + k] = [n === 'leg' ? -8 * c.at * w : 0, -s * A * c.at * w, s * 17 * c.up * w]; o[m + k] = [0, 0, s * 13 * c.up * w]; }
@@ -23755,7 +24120,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -23839,11 +24204,20 @@ const MANE = {
     ...ring(0.27, 0.16, 0.11, 0.12, 7, 0.24, 0.25, 0x44260f, 0x6e401a, 180, 2.0, 4.28)],
   tailTuft: () => Array.from({ length: 7 }, (_, i) => { const t = i / 7 * 2 * PI; return [[0.02 * sin(t), -0.33, -0.905 + 0.02 * cos(t)], [0.35 * sin(t), -1, 0.35 * cos(t)], 0.17, 0.075, 0x2c1509, 0x4a220e, [sin(t), 0, cos(t) + 0.01]]; }),
 };
-const made = {}; let mat = null;
-/** a piece of the mane, for DRESS in creature-models.js; every lion shares the shapes */
-function mane(name) {
-  const g = new THREE.Group(), m = new THREE.Mesh(made[name] || (made[name] = locks(MANE[name]())), mat || (mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })));
-  m.userData.shared = true; g.add(m); return g;
+let made = null, mat = null;
+// F110: the mane and the tail's tuft were four more meshes on the lion's bones (ten drawn things for a lion with its shadow). Now they are one skin on
+// the lion's own bones: every lock belongs wholly to one bone, so it moves as before
+const ON = { maneFace: 'head', maneNeck: 'neck', maneChest: 'chest', tailTuft: 'pelvis' };
+/** the lion's mane and tuft as one skinned mesh beside its body `sk`; every lion shares the shape */
+function mane(sk) {
+  if (!made) {
+    const lists = Object.keys(MANE).map((n) => MANE[n]()), g = locks(lists.flat()), n = g.attributes.position.count, per = n / lists.flat().length, at = new Uint16Array(n * 4), w = new Float32Array(n * 4); let v = 0;
+    Object.keys(MANE).forEach((k, i) => { const b = sk.skeleton.bones.findIndex((o) => o.name === ON[k]); for (const end = v + lists[i].length * per; v < end; v++) { at[v * 4] = max(0, b); w[v * 4] = 1; } });
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(at, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+    made = g; mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+  }
+  const m = new THREE.SkinnedMesh(made, mat); m.name = 'mane'; m.castShadow = true; m.frustumCulled = false; m.userData.shared = m.userData.piece = true;
+  m.position.copy(sk.position); m.quaternion.copy(sk.quaternion); m.scale.copy(sk.scale); sk.parent.add(m); m.updateMatrixWorld(true); m.bind(sk.skeleton, sk.bindMatrix); return m;
 }
 return { get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
 })();
@@ -24197,6 +24571,7 @@ async function makeModelFromType(T) {
   // v0.7.314: pieces fixed to bones (DRESS), placed in the model's own rest pose (file units): each moves exactly like skin
   // weighted wholly to that bone (bone's world x its inverse bind x the mesh's bind matrix x the piece's rest placement)
   const fixed = new Map();   // L100: the pieces at one place of one bone
+  if (T.mane) { let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (sk) __M["app/view/creature-coats.js"].mane(sk); }   // F94: the lion's
   if (T.dress) {
     let sk = null; model.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; });
     if (sk) for (const [bn, kind, p, r, arg] of T.dress) {
@@ -25171,12 +25546,14 @@ class CreatureSim {
     const def = r.def, F = def.flags;
     const pdC = player ? Math.hypot(player.x - r.x, player.z - r.z) : 1e9;
     const pd = pdC - r.radius;                                  // distance from its body edge
-    const fleeing = F.runonhealth && r.hp <= F.runonhealth;
+    // F113: a dog has no bite, so once hurt it runs like the other animals (it stood there until it was nearly dead)
+    const fleeing = F.runonhealth && (r.hp <= F.runonhealth || (r.hp < r.maxHp && !F.hostile && !r.provoked && !def.attacks?.length));
     // v0.7.224: animals that run from you are sneaked up on too; once one has seen you, or been hit, it stays alert a while
     const notice = noticeRange(r, player);
     if (fleeing && player && (pd < notice || r.aggro || r.hp < r.hpSeen || (r.alertUntil > this.clock && pd < SIGHT))) r.alertUntil = this.clock + ALERT_SECS;
+    if (fleeing && r.hp < r.hpSeen && pd >= SIGHT) r.hurtUntil = this.clock + ALERT_SECS;   // F113: shot from further off than it can see (a bow reaches 21 m): it runs too
     r.hpSeen = r.hp;
-    const scared = fleeing && !!player && pd < SIGHT && r.alertUntil > this.clock;
+    const scared = fleeing && !!player && (pd < SIGHT || r.hurtUntil > this.clock) && r.alertUntil > this.clock;
     // notice you inside SIGHT; once hunting, keep at it until you're LEASH away or it has strayed ROAM from its spawn
     const strayed = Math.hypot(r.x - r.origin.x, r.z - r.origin.z) > ROAM;
     // v0.7.107: one of you in a cave and the other on the ground above (or in another cave level): it can't see you
@@ -25790,8 +26167,9 @@ const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 // L98: [from how many metres (for a view 90 degrees high; a narrower one, or a zoom, counts as nearer), how much of the body's triangles is left, and of
 // the clothes', and of the hat's and the sabre's]. The clothes keep more: they lie close on the skin, and it would show through
 const PIRATE = [[1.2, 0.25, 0.55, 0.6], [4.5, 0.1, 0.35, 0.25], [12, 0.04, 0.15, 0.08]], ROBED = [[1.2, 0.6, 1], [4.5, 0.3, 0.7], [12, 0.12, 0.4]];   // the Monk's and the Necromancer's model is a lighter one to begin with
-const LITE = { sheep: [[1.6, 0.35], [5, 0.12]], centipede: [[1, 0.35], [3, 0.12]], chicken: [[2.6], [4.2]], rat: [[0.6, 0.3], [2.3, 0.08]],   // the chicken's are built (chickenSteps); nearer than about 4.5 m it's whole, CM likes how it looks
-  tortoise: [[1.6, 0.35], [5, 0.12]], frog: [[0.7, 0.35], [2.4, 0.12]], bird: [[0.8, 0.35], [2.8, 0.12]],
+const LITE = { sheep: [[1.6, 0.35], [5, 0.12], [9, 0.05]], centipede: [[1, 0.35], [3, 0.12]], chicken: [[2.6], [4.2]], rat: [[0.6, 0.3], [2.3, 0.08]],   // the chicken's are built (chickenSteps); nearer than about 4.5 m it's whole, CM likes how it looks
+  tortoise: [[1.6, 0.35], [5, 0.12], [9, 0.05]], frog: [[0.7, 0.35], [2.4, 0.12], [5.5, 0.05]], bird: [[0.8, 0.35], [2.8, 0.12], [9, 0.05]],
+  Lion: [[2, 0.6, 1, 0.6], [5, 0.35, 1, 0.3], [10, 0.15, 1, 0.12]],   // F110
   'Pirate Marauder': PIRATE, 'Pirate Cutthroat': PIRATE, 'Pirate Buccaneer': PIRATE, 'Pirate Corsair': PIRATE, Nomad: PIRATE, Monk: ROBED, Necromancer: ROBED };
 
 let ratGeo = null, ratMat = null;
@@ -26724,15 +27102,17 @@ const _fe = new THREE.Euler(), _fq = new THREE.Quaternion();
 // around"): limbs fall at about half speed (RAG_G), lose their swing faster and bend less far from the pose.
 const RAG_G = 5.2, RAG_DAMP = 13, RAG_CONE = 0.7, RAG_VMAX = 2.6;
 const RAG_STIFF = /^(spine|pelvis|hips|chest|root|tailstart)/i;   // F105: the trunk stays as it is: bent back, it held the rest up in the air
+const LOLL = /^(zombie|mummy|ghoul)$/, NECK = /^spine00[45]$/;   // F114: these stoop, so on their back they looked up. Their neck gives way until the back of the head lies on the ground
 function looseJoints(r, dt, ground) {
   if (!r.joints) {
     r.joints = [];
     r.body.traverse(bone => {
-      if (!bone.isBone || RAG_STIFF.test(bone.name) || (onBack(r) && !isLimb(bone)) || !bone.parent?.isBone || (/^Bone_/.test(bone.name) && !isLimb(bone))) return;
+      const neck = NECK.test(bone.name) && LOLL.test(r.type.file || '');
+      if (!bone.isBone || (RAG_STIFF.test(bone.name) && !neck) || (onBack(r) && !isLimb(bone)) || !bone.parent?.isBone || (/^Bone_/.test(bone.name) && !isLimb(bone))) return;
       const child = bone.children.find(c => c.isBone && c.position.lengthSq() > 1e-8);
       if (!child) return;
       const tip = child.getWorldPosition(new THREE.Vector3());
-      r.joints.push({bone, child, rest:bone.quaternion.clone(), tip, velocity:new THREE.Vector3()});
+      r.joints.push({bone, child, rest:bone.quaternion.clone(), tip, velocity:new THREE.Vector3(), pad:neck ? r.height*0.09 : 0.015});
     });
   }
   const step = Math.min(dt, 1/30);
@@ -26754,7 +27134,7 @@ function looseJoints(r, dt, ground) {
     velocity.y -= G*step;
     tip.addScaledVector(velocity,step);
     const floor = ground(tip.x,tip.z,r.y+0.35);
-    if (floor != null) tip.y = Math.max(tip.y,floor+0.015);
+    if (floor != null) tip.y = Math.max(tip.y,floor+j.pad);
     offset.subVectors(tip,pivot).clampLength(length,length);
     tip.copy(pivot).add(offset);
     local.copy(tip); bone.parent.worldToLocal(local).sub(bone.position).normalize();
@@ -26776,10 +27156,11 @@ function releaseJoints(r) {
 // ground, and whoever leans forward or is longer than tall (a dragon, a fawn, a demon) stood on its head or its tail. Now some points of its
 // own shape say how it lies lowest and flattest, and hold it up on the ground while it falls.
 const REST_POINTS = 260, REST_SINK = 0.04;        // that share of its trunk may go into the ground: a horn, a fin. The arm it lies on may too: held up by its arms it looked alive
+const HEAVY = { demon: 0.3, quara_mantassin: 0.22 };   // F114: their arms and legs are so thick that half the body went under. No more than this share may
 const ON_BACK = /^(spider|bug|quara_pincher)$/;   // these roll over onto their back, legs up
-const ON_SIDE = /^(dragon|hornwing|fawn|wasp|quara_mantassin)$/;   // and these fall onto their side, as every animal on four legs does
+const ON_SIDE = /^(dragon|hornwing|fawn|wasp|demon)$/;   // and these fall onto their side, as every animal on four legs does
 const LIMB = /arm|hand|thumb|^f_|thigh|shin|foot|toe|fore|leg/i;      // these bend where the ground is (looseJoints); the trunk and the head carry the body
-const FACE_UP = /^(orc|dummy)$/;   // on their face these knelt
+const FACE_UP = /^(orc|dummy|quara_mantassin)$/;   // on their face these knelt
 const HEAD_TAIL = /neck|head|jaw|tail|ear/i;    // an animal on its side doesn't lie on its antlers or its tail either
 const onBack = (r) => r.onBack || ON_BACK.test(r.type.file || '');
 // v0.7.154 (owner: "the deer ... need to fall more realistically and flat to the ground")
@@ -26812,10 +27193,12 @@ function restPoints(body, pick) {
   return pick.map(([o, i, limb]) => { const v = new THREE.Vector3(); if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); v.limb = limb; return v; });
 }
 /** how far up a body turned like this must go to lie on the ground, and the heights of its points. Its arms and legs don't hold it up, unless `limbs` */
-function restLift(points, q, limbs = false) {
+function restLift(points, q, limbs = false, share = 1) {
   const a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x);
   const all = points.map((p) => a * p.x + b * p.y + c * p.z), y = Float32Array.from(all.filter((_, i) => limbs || !points[i].limb)).sort();
-  return { lift: -(y[Math.floor(y.length * REST_SINK)] || 0), all };
+  let low = y[Math.floor(y.length * REST_SINK)] || 0;
+  if (share < 1) low = Math.min(low, Float32Array.from(all).sort()[Math.floor(all.length * share)]);
+  return { lift: -low, all };
 }
 /** turned over by `angle` towards `dir` (0: onto its face, a quarter of a circle: to its left) */
 const fallTurn = (dir, angle, out) => out.setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, -Math.sin(dir)), angle);
@@ -26827,7 +27210,7 @@ function fallPlan(r, points) {
   const animal = onSide(r), blow = animal ? side : FACE_UP.test(r.type.file || '') ? Math.PI : Math.atan2(d[1], d[0]), step = Math.PI / (animal ? 40 : 8), turn = new THREE.Quaternion(), h = r.height || 1;
   let best = null;
   for (let k = animal ? -5 : -8; k < (animal ? 6 : 8); k++) for (const target of [1.35, 1.57, 1.75]) {
-    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn)), y = all.sort((a, b) => a - b), n = y.length;
+    const dir = blow + k * step, { lift, all } = restLift(points, fallTurn(dir, target, turn), false, HEAVY[r.type.file]), y = all.sort((a, b) => a - b), n = y.length;
     const middle = y.reduce((a, b) => a + Math.abs(b + lift), 0) / n, top = y[Math.floor(n * 0.96)] + lift;
     const cost = middle + 0.8 * top + h * ((animal ? 0.004 : 0.025) * Math.abs(k) + 0.05 * Math.abs(target - 1.57));
     if (!best || cost < best.cost) best = { cost, dir, target };
@@ -26853,7 +27236,7 @@ function bodyFall(r,dt) {
   fallTurn(spin.dir, spin.angle, r.body.quaternion);
   // on the ground with its own shape; one that floated, or whose legs give way, comes down to it
   const points = restPoints(r.body, spin.pick), legs = 1 - THREE.MathUtils.smoothstep(spin.angle / spin.target, 0.3, 1);   // it still stands on its legs as it starts to fall
-  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion).lift, restLift(points, r.body.quaternion, true).lift, legs);
+  const lift = THREE.MathUtils.lerp(restLift(points, r.body.quaternion, false, HEAVY[r.type.file]).lift, restLift(points, r.body.quaternion, true).lift, legs);
   spin.drop += 9.8*step; spin.y -= spin.drop*step;
   if (spin.y <= lift) { spin.y = lift; spin.drop = 0; }
   r.body.position.y = spin.y;
@@ -27304,7 +27687,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     const cam = this.camera; if (!cam) return;
     const at = cam.matrixWorld.elements, zoom = Math.tan(cam.fov * Math.PI / 360);
     for (const r of this.list) {
-      const steps = LITE[r.type.proc || (r.type.puppet && r.kind)]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
+      const steps = LITE[r.type.proc || r.kind]; if (!steps || !r.root.visible || r.shed) continue;   // (shed: a dead bird, birdDown has its own shape)
       if (!r.lite) { r.lite = { is: 0, of: r.bird ? chickenSteps(r) : [] }; if (!r.bird) r.body.traverse((o) => { if (o.isMesh && (r.model ? o.isSkinnedMesh || o.userData.piece : o.material === r.mat)) r.lite.of.push([o, liteLists(o.geometry, steps.map((s) => s[o.userData.piece ? 3 : o.userData.npcPart != null ? 2 : 1]))]); }); }
       const L = r.lite, want = liteLevel(steps, L.is, Math.hypot(r.x - at[12], r.y + r.height / 2 - at[13], r.z - at[14]) * zoom);
       if (want === L.is) continue;
@@ -27644,17 +28027,17 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     if (r.onceT > 0) {
       r.onceT -= dt;
     } else {
-      const hs = Math.max(0.25, (r.height || 1) / 1.7);
+      const hs = Math.max(0.25, (r.height || 1) / 1.7), G = CM.GAIT[T.file] || {}, most = G.most || 3;   // F112: steps that fit the ground
       const simple = !A.run;          // spiders and the rabbit: one cycle, sped up or slowed down
       if (simple) {
         const moving = r.speed > 0.08;
         if (A.idle && !moving) { this._play(r, 'idle', 0.25); A.idle.timeScale = 1; }
         else {
           this._play(r, 'walk', 0.2);
-          A.walk.timeScale = moving ? Math.min(3.5, r.speed / ((T.walkSpeed || 1) * (T.file === 'spider' ? 1 : hs))) : 0;
+          A.walk.timeScale = !moving ? 0 : G.walk ? Math.min(G.most, r.speed / (G.walk * r.height)) : Math.min(3.5, r.speed / hs);
         }
-      } else if (r.speed > 1.9 * hs) { this._play(r, 'run', 0.2); A.run.timeScale = Math.min(1.8, r.speed / (3.8 * hs)); }
-      else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
+      } else if (r.speed > (G.from ? G.from * r.height : 1.9 * hs)) { this._play(r, 'run', 0.2); A.run.timeScale = G.run ? Math.max(0.4, Math.min(most, r.speed / (G.run * r.height))) : Math.min(1.8, r.speed / (3.8 * hs)); }
+      else if (r.speed > 0.12) { this._play(r, 'walk', 0.25); A.walk.timeScale = G.walk ? Math.max(0.4, Math.min(most, r.speed / (G.walk * r.height))) : Math.max(0.5, Math.min(2, r.speed / (1.1 * hs))); }
       else if (A.idle) this._play(r, 'idle', 0.3);
       else { this._play(r, 'walk', 0.3); A.walk.timeScale = 0; }     // no idle clip: stand still mid-step
     }
@@ -27678,7 +28061,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
   _animateProc(r, dt) {
     const T = r.type, P = r.parts, w = Math.min(1, r.speed * 1.2), kind = r.procKind, k = T.scale || 1;
-    r.phase += dt * (2 + r.speed * 9 / k);
+    r.phase += dt * (T.proc === 'sheep' ? 1.2 + r.speed * 6.2 : (2 + r.speed * 9 / k) * (kind === 'walk' ? 1.25 : 1));   // F112: sheep paddled, tortoises slid
     let y = 0, rx = 0, rz = Math.sin(r.t * 40) * 0.2 * r.flinch;
     if (kind === 'walk') {                       // a slow plod, the shell rocking a little
       const q = Math.sin(r.phase * 1.2) * 0.55 * w;
@@ -27726,7 +28109,9 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
         P.aL.rotation.z += (-1.05 * wind + 0.35 * out - P.aL.rotation.z) * hold; P.aR.rotation.z = -P.aL.rotation.z;
         P.aL.rotation.y = -0.85 * out + 0.2 * wind; P.aR.rotation.y = -P.aL.rotation.y;
         rx += -0.6 * wind + 0.62 * out - 0.25 * beat; rz *= 1 - hold; if (T.look === 'parrot') rz += 0.5 * out;   // the parrot twists its beak in
-        y += 0.1 * wind - 0.2 * out; r.body.position.z = -0.16 * wind + 0.42 * out;
+        if (t <= dt) r.stoop = this._stoop(r, T.float || 1) / k;
+        const low = (r.stoop || 0) * (K(0.05, CM.HIT) - K(0.28, 0.65)); rx += 0.35 * Math.min(1, low);
+        y += 0.1 * wind - 0.2 * out - low; r.body.position.z = -0.16 * wind + 0.42 * out;
       } else if (kind === 'hover') {             // F103: the elemental pulls its shards in behind it, then drives them all forward as one spike
         const far = out + 0.35 * wind;
         for (let i = 0; P['sh' + i]; i++) {
@@ -27751,10 +28136,22 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.body.position.y = y; r.body.rotation.x = rx; r.body.rotation.z = rz;
   }
 
+  /** F113: how much deeper a bird has to dive to reach what it strikes at (it pecked the air a metre above a rat). Another player's page
+   *  isn't told whom it strikes, so there it's the nearest creature in front of it; with none, it's a person, as tall as it flies */
+  _stoop(r, fly) {
+    let c = r.face && r.face.height ? r.face : null, best = 1.6;
+    if (!c) for (const o of this.list) {
+      if (o === r || o.dead) continue;
+      const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz) - (o.radius || 0.3);
+      if (d < best && Math.abs(o.y - r.y) < 1.5 && dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw) > 0) { best = d; c = o; }
+    }
+    return c ? Math.max(0, Math.min(fly - 0.25, fly - 0.2 - (c.y - r.y) - c.height * 0.8)) : 0;
+  }
+
   // the old build's leg swing, bob and tail wag
   _animateRat(r, dt) {
     if (r.procKind) return this._animateProc(r, dt);   // v0.7.307
-    r.phase += dt * (2 + r.speed * 9);
+    r.phase += dt * (r.kind === 'Rat' || r.kind === 'Cave Rat' ? Math.min(32, 2 + r.speed * 9 + 14 * Math.min(1, r.speed * 2)) : 2 + r.speed * 9);   // F112: a rat's short legs scurry
     const q = Math.sin(r.phase * 1.7), w = Math.min(1, r.speed * 1.2), P = r.parts;
     if (P.lL) P.lL.rotation.x = q * w;
     if (P.aR) P.aR.rotation.x = q * w;
@@ -38627,14 +39024,17 @@ ${NOISE}
 float wfF(vec2 p) { float f = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { f += a * wfN(p); p = p * 2.03 + 17.1; a *= 0.5; } return f; }
 #include <fog_pars_fragment>
 void main() {
-  float u = vUv.x, y = vUv.y;
-  float xm = u * uWidth, ym = y * max(uDrop, 1.0);                   // metres across and down
-  float speed = uTime * uFlow * (2.2 + y * 5.5);                      // speeds up as it falls (metres a second, roughly)
+  float u = vUv.x, y = max(vUv.y, 0.0);                             // (above the lip vUv.y is below 0)
+  float xm = u * uWidth, L = max(uDrop, 1.0);                   // metres across and down
+  // It speeds up as it falls: 2.2 m/s at the lip, 3.5 times that at the bottom. ym is how far down a piece of water is, counted in
+  // the time it took, so all of it moves on together. (Time x a speed that differs down the fall squeezed the streaks together
+  // more and more: a few minutes into the game they lay across it like ripples on a lake.)
+  float ym = vUv.y < 0.0 ? vUv.y * L : L * log(1.0 + 2.5 * y) / 2.5, speed = uTime * uFlow * 2.2;
   // long streaks: noise stretched down the fall (5x), scrolling with the water
   float st = wfF(vec2(xm * 1.9 * uStreaks, (ym - speed) * 0.33));
   float fine = wfN(vec2(xm * 7.0 * uStreaks, (ym - speed * 1.25) * 1.1));
   // chunks of white water tumbling down inside the fall
-  float chunk = wfF(vec2(xm * 1.1, (ym - speed * 1.1) * 0.9) + 31.0);
+  float chunk = wfF(vec2(xm * 1.3, (ym - speed * 1.1) * 0.5) + 31.0);
   float aer = clamp(0.25 + y * 0.9, 0.0, 1.0);                          // more air (whiter) the further it has fallen
   float white = smoothstep(0.52, 0.8, st * 0.75 + chunk * 0.45 + fine * 0.22 - (1.0 - aer) * 0.17);
   white = max(white, smoothstep(0.55, 1.0, y) * uFoam);                // all foam at the bottom
@@ -38645,19 +39045,19 @@ void main() {
   float shade = mix(1.08, 0.72, across * across);
   vec3 deep = mix(uColor * vec3(0.42, 0.56, 0.62), vec3(0.5, 0.55, 0.58), aer * 0.6);
   vec3 col = mix(deep, vec3(0.74, 0.77, 0.8), clamp(white * (1.0 - lip * 0.8) + lipHi * 0.5, 0.0, 1.0)) * shade;   // (kept below white: tone mapping flattens bright texture)
-  float grain = wfN(vec2(xm * 9.0, (ym - speed * 1.3) * 3.0)) * 0.55 + wfN(vec2(xm * 22.0, (ym - speed * 1.4) * 7.0)) * 0.45;
-  float clump = wfF(vec2(xm * 2.2, (ym - speed * 1.15) * 1.3) + 3.0);
-  float clumpHi = smoothstep(0.55, 0.68, clump), clumpSh = smoothstep(0.5, 0.62, wfF(vec2(xm * 2.2, (ym + 0.3 - speed * 1.15) * 1.3) + 3.0)) * (1.0 - clumpHi);
+  float grain = wfN(vec2(xm * 9.0, (ym - speed * 1.3) * 1.3)) * 0.55 + wfN(vec2(xm * 22.0, (ym - speed * 1.4) * 2.6)) * 0.45;
+  float clump = wfF(vec2(xm * 2.2, (ym - speed * 1.15) * 0.7) + 3.0);
+  float clumpHi = smoothstep(0.55, 0.68, clump), clumpSh = smoothstep(0.5, 0.62, wfF(vec2(xm * 2.2, (ym + 0.4 - speed * 1.15) * 0.7) + 3.0)) * (1.0 - clumpHi);
   float fw = clamp(fwidth(xm) * 30.0 - 0.2, 0.0, 1.0);                     // far away: the fine grain only sparkles, so fade it out
   grain = mix(grain, 0.62, fw);
   col *= (0.5 + 0.85 * grain) * mix(0.62, 1.12, smoothstep(0.3, 0.75, st));                                            // fine texture: droplets and ripples in the water
   col = mix(col, vec3(1.05), clumpHi * 0.6 * aer) * (1.0 - clumpSh * 0.28 * aer);   // tumbling clumps: lit tops, shaded undersides
   // ragged edges that break up as it falls
-  float rag = wfN(vec2(y * uDrop * 0.6 - speed * 0.4, u * 3.0)) * (0.05 + y * 0.12);
+  float rag = wfN(vec2((ym - speed) * 0.6, u * 3.0)) * (0.05 + y * 0.12);
   float edge = smoothstep(0.0, 0.05 + rag, u) * smoothstep(1.0, 0.95 - rag, u);
   float a = uOpacity * edge * mix(0.62, 1.0, white) * mix(1.0, 0.78, lip);
   a *= smoothstep(1.0, 0.94, y);                                       // melts into the pool
-  a = clamp(a * 1.15, 0.0, 1.0);
+  a = clamp(a * 1.15, 0.0, 1.0) * smoothstep(-1.4 / L, -0.7 / L, vUv.y);   // and comes in softly where it flows to the lip
   // the front veil: loose white water and spray peeling off the front, fast and broken
   if (uVeil > 0.5) {
     float v = wfF(vec2(xm * 1.3, (ym - speed * 1.35) * 0.4) + 7.0);
@@ -38712,7 +39112,7 @@ void main() {
   // v0.75: mist as soft billowing puffs (camera-facing quads, so they can be big: points have a size limit). Each puff has
   // a ragged cloudy edge, rises and spreads from where the water lands, and fades. Used for the mist cloud and the splash.
   const PUFF_VS = `uniform float uTime; uniform float uSize; uniform float uHeight; uniform float uRadius; uniform float uRate; uniform float uUp;
-attribute vec3 seed; varying vec2 vUv; varying float vLife; varying float vSeed;
+attribute vec3 seed; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh;
 #include <fog_pars_vertex>
 void main() {
   float life = fract(uTime * uRate * (0.7 + seed.z * 0.6) + seed.x);
@@ -38726,16 +39126,20 @@ void main() {
   mv.xy += position.xy * sz;
   vec4 mvPosition = mv;
   gl_Position = projectionMatrix * mv;
+  // a flat puff that stands half in the rock or the water showed a hard line there: it counts as a little nearer, and fades low down
+  vHigh = c.y + dot(vec3(viewMatrix[1]), vec3(position.xy * sz, 0.0));
+  vec4 near = projectionMatrix * (mv + vec4(0.0, 0.0, min(min(sz * 0.35, 0.8), max(0.0, -mv.z - 0.5)), 0.0));
+  gl_Position.z = near.z / near.w * gl_Position.w;
   #include <fog_vertex>
 }`;
-  const PUFF_FS = `uniform float uAmt; uniform float uTime; varying vec2 vUv; varying float vLife; varying float vSeed;
+  const PUFF_FS = `uniform float uAmt; uniform float uTime; varying vec2 vUv; varying float vLife; varying float vSeed; varying float vHigh;
 ${NOISE}
 #include <fog_pars_fragment>
 void main() {
   vec2 c = vUv * 2.0 - 1.0; float r = length(c);
   float n = wfN(c * 2.2 + vSeed * 40.0 + uTime * 0.15) * 0.6 + wfN(c * 5.0 + vSeed * 9.0 - uTime * 0.2) * 0.4;
   float cloud = pow(smoothstep(1.0, 0.0, r + (n - 0.5) * 0.55), 1.6);
-  float a = cloud * smoothstep(0.0, 0.18, vLife) * smoothstep(1.0, 0.55, vLife) * uAmt;
+  float a = cloud * smoothstep(0.0, 0.18, vLife) * smoothstep(1.0, 0.55, vLife) * smoothstep(-0.6, 0.7, vHigh) * uAmt;
   if (a < 0.003) discard;
   gl_FragColor = vec4(vec3(0.94, 0.965, 1.0) * (0.92 + 0.08 * n), a);
   #include <tonemapping_fragment>
@@ -38815,14 +39219,21 @@ void main() {
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
+  // the rows of a sheet: below 0 metres before the lip, then 0..1 down the fall, close together near the lip where it bends most.
+  // It used to begin at the lip, cut off square: now the water comes flowing (or out of the rock) to it and rounds over
+  const ROWS = [-1.4, -0.7, 0]; for (let i = 1; i <= 28; i++) ROWS.push((i / 28) ** 1.6);
+  function onFall(p, row) {
+    if (row < 0) return { s: 0, v: row / Math.max(1, p.drop), y: 0.03, z: p.lip + row };
+    const [y, z] = WF.path(p, row); return { s: row, v: row, y, z };
+  }
   function sheetGeo(p, inset, out, widthK) {   // the falling sheet, pushed back (inset) or forward (out), narrower or wider
-    const R = 28, C = 14, pos = [], uv = [], idx = [];
-    for (let r = 0; r <= R; r++) {
-      const s = r / R, [y, z] = WF.path(p, s), w = p.width * widthK * (1 + p.spread * s) / 2;
+    const C = 14, R = ROWS.length - 1, pos = [], uv = [], idx = [];
+    for (const row of ROWS) {
+      const { s, v, y, z } = onFall(p, row), w = p.width * widthK * (1 + p.spread * s) / 2;
       for (let c = 0; c <= C; c++) {
         const u = c / C, wob = Math.sin(u * 9.1 + s * 4.0 + out * 7) * 0.06 * s * p.width / 6;
-        pos.push((u * 2 - 1) * w, y, z + wob - inset * (1 - s * 0.5) + out * (0.3 + s));
-        uv.push(u, s);
+        pos.push((u * 2 - 1) * w, y - (row < 0 ? inset * 0.2 : 0), z + wob - inset * (1 - s * 0.5) + out * (0.3 + s));
+        uv.push(u, v);
       }
     }
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + C + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -38846,13 +39257,13 @@ void main() {
     for (const c of [...o.children]) { o.remove(c); c.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); }
     const col = new THREE.Color(p.color);
     // sheet: rows down the fall, columns across; wider toward the bottom (spread)
-    const R = 28, C = 14, pos = [], uv = [], idx = [];
-    for (let r = 0; r <= R; r++) {
-      const s = r / R, [y, z] = WF.path(p, s), w = p.width * (1 + p.spread * s) / 2;
+    const C = 14, R = ROWS.length - 1, pos = [], uv = [], idx = [];
+    for (const row of ROWS) {
+      const { s, v, y, z } = onFall(p, row), w = p.width * (1 + p.spread * s) / 2, round = Math.min(1, s * 5);
       for (let c = 0; c <= C; c++) {
         const u = c / C, wob = Math.sin(u * 9.1 + s * 4.0) * 0.06 * s * p.width / 6;
-        const bulge = Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)) * Math.min(0.9, p.width * 0.12);   // v0.75: a rounded column
-        pos.push((u * 2 - 1) * w, y, z + wob + bulge); uv.push(u, s);
+        const bulge = Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)) * Math.min(0.9, p.width * 0.12) * round;   // v0.75: a rounded column (level at the lip)
+        pos.push((u * 2 - 1) * w, y, z + wob + bulge); uv.push(u, v);
       }
     }
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + C + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -38888,10 +39299,10 @@ void main() {
     // the lower part of the falls)
     if (p.mist > 0) {
       const wd = p.width * (1 + p.spread * 0.5), big = Math.min(1, p.drop / 15);
-      const small = Math.min(1, 0.3 + p.drop / 12);   // small drops make a little mist, not a cloud
+      const small = Math.min(1, 0.15 + p.drop / 13);   // small drops make a little mist, not a cloud
       const mk = (name, N, uni, order) => { const m = new THREE.Mesh(puffs(N, wd * 3 + p.drop), shaderMat(PUFF_VS, PUFF_FS, uni)); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.position.set(0, by + 0.1, bz); o.add(m); return m; };
       mk('Mist', Math.round((24 + wd * 5) * Math.min(1.5, p.mist + 0.3)), { uSize: { value: (1.8 + wd * 0.4) * small }, uHeight: { value: Math.min(p.drop * 0.55, 2.5 + wd * 0.9 * (0.5 + big)) }, uRadius: { value: (wd * 1.1 + 1) * small }, uRate: { value: 0.07 }, uUp: { value: 0.7 }, uAmt: { value: 0.5 * p.mist * small } }, 5);
-      mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: 0.9 + wd * 0.17 }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.7 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
+      mk('Splash', Math.round((14 + wd * 3) * Math.max(0.4, p.spray)), { uSize: { value: (0.9 + wd * 0.17) * (0.4 + small * 0.6) }, uHeight: { value: (1.2 + p.drop * 0.09) * (0.6 + p.flow * 0.4) }, uRadius: { value: wd * 0.55 }, uRate: { value: 0.45 }, uUp: { value: 0.45 }, uAmt: { value: 0.6 * Math.max(0.4, p.spray) } }, 6);
       if (p.drop > 4) { const cur = mk('Mist curtain', Math.round(10 + p.drop * 0.8), { uSize: { value: 1.1 + wd * 0.2 }, uHeight: { value: p.drop * 0.6 }, uRadius: { value: wd * 0.45 }, uRate: { value: 0.05 }, uUp: { value: 1.0 }, uAmt: { value: 0.2 * p.mist } }, 5); cur.position.z = bz - p.reach * 0.25; }
     }
     // v0.69.21: fine spray bursting up where it lands
@@ -39027,36 +39438,37 @@ float rvH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
 float rvN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(rvH(i), rvH(i + vec2(1.0, 0.0)), f.x), mix(rvH(i + vec2(0.0, 1.0)), rvH(i + vec2(1.0, 1.0)), f.x), f.y); }`;
   const VS = `attribute float aFoam;
-varying vec2 vUv; varying float vFoam; varying vec3 vW;
+attribute float aEnd;
+varying vec2 vUv; varying float vFoam; varying vec3 vW; varying float vEnd;
 #include <fog_pars_vertex>
-void main() { vUv = uv; vFoam = aFoam; vW = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+void main() { vUv = uv; vFoam = aFoam; vEnd = aEnd; vW = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`;
   // a running river: lighter, shallow banks; a darker middle; streaks and foam carried downstream; white water on rapids
   const RIVER_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity;
-varying vec2 vUv; varying float vFoam; varying vec3 vW;
+varying vec2 vUv; varying float vFoam; varying vec3 vW; varying float vEnd;
 ${NOISE}
 #include <fog_pars_fragment>
 void main() {
-  float x = vUv.x, y = vUv.y, sp = uTime * uFlow * (0.7 + vFoam * 2.0);
+  float x = vUv.x, y = vUv.y, sp = uTime * uFlow * 0.7;   // (one speed all along: faster where it foams squeezed the pattern together there, more every minute)
   float mid = 1.0 - abs(x - 0.5) * 2.0;
   float n = rvN(vec2(x * 3.0, y * 0.9 - sp)) * 0.6 + rvN(vec2(x * 7.0 + 3.0, y * 2.2 - sp * 1.6)) * 0.4;
   float streak = smoothstep(0.58, 0.92, n);
   float bank = smoothstep(0.35, 0.0, mid) * smoothstep(0.45, 0.75, rvN(vec2(x * 14.0, y * 3.0 - sp * 0.7)));
-  float rapids = vFoam * smoothstep(0.3, 0.75, rvN(vec2(x * 9.0, y * 4.0 - sp * 2.0)));
+  float rapids = vFoam * smoothstep(0.3, 0.75, rvN(vec2(x * 9.0, y * 2.5 - sp * 4.0)));
   vec3 col = mix(uColor * 1.15, uColor * 0.55, smoothstep(0.0, 0.8, mid));
   col += vec3(0.08) * rvN(vW.xz * 0.35 + vec2(0.0, -sp * 0.2));
   float foam = clamp(streak * 0.3 + bank * 0.55 + rapids, 0.0, 1.0) * uFoam;
   col = mix(col, vec3(1.0), foam);
   float a = uOpacity * smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x);
-  gl_FragColor = vec4(col, mix(a, 1.0, foam * 0.6) * smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x));
+  gl_FragColor = vec4(col, mix(a, 1.0, foam * 0.6) * smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x) * (1.0 - vEnd));   // vEnd: it begins and ends softly, not cut off square
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
   // a still pond: dark in the middle, lighter at the edge, slow ripples
   const POND_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity;
-varying vec2 vUv; varying float vFoam; varying vec3 vW;
+varying vec2 vUv; varying float vFoam; varying vec3 vW; varying float vEnd;
 ${NOISE}
 #include <fog_pars_fragment>
 void main() {
@@ -39087,7 +39499,7 @@ void main() {
     if (cur.length) strips.push(cur);
     for (const s of strips) {
       if (s.length < 2) continue;
-      const pos = [], uv = [], fo = [], idx = []; let along = 0;
+      const pos = [], uv = [], fo = [], en = [], idx = []; let along = 0;
       for (let q = 0; q < s.length; q++) {
         const i = s[q], a = pts[s[Math.max(0, q - 1)]], b = pts[s[Math.min(s.length - 1, q + 1)]], P = pts[i];
         let dx = b[0] - a[0], dz = b[2] - a[2]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
@@ -39096,17 +39508,18 @@ void main() {
         pos.push(P[0] + nx, y, P[2] + nz, P[0] - nx, y, P[2] - nz);
         uv.push(0, along / Math.max(1, p.width), 1, along / Math.max(1, p.width));
         const f = foamAt[i] || 0; fo.push(f, f);
+        const e = Math.max(0, 1 - Math.min(i, pts.length - 1 - i) / 3); en.push(e, e);
         if (q) { const v = q * 2; idx.push(v - 2, v - 1, v, v - 1, v + 1, v); }
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFoam', new THREE.Float32BufferAttribute(fo, 1)); g.setIndex(idx);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFoam', new THREE.Float32BufferAttribute(fo, 1)); g.setAttribute('aEnd', new THREE.Float32BufferAttribute(en, 1)); g.setIndex(idx);
       g.computeVertexNormals();
       const m = new THREE.Mesh(g, mat(RIVER_FS, p)); m.name = 'River water'; m.renderOrder = 2; m.raycast = () => {};
       o.add(m);
     }
     for (const q of p.ponds || []) {
       const g = new THREE.CircleGeometry(q[3], 40); g.rotateX(-Math.PI / 2);
-      const n = g.attributes.position.count; g.setAttribute('aFoam', new THREE.Float32BufferAttribute(new Float32Array(n).fill(q[4] || 0), 1));
+      const n = g.attributes.position.count; g.setAttribute('aEnd', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aFoam', new THREE.Float32BufferAttribute(new Float32Array(n).fill(q[4] || 0), 1));
       const m = new THREE.Mesh(g, mat(POND_FS, p)); m.position.set(q[0], q[1] + 0.03, q[2]); m.name = 'Pond'; m.renderOrder = 2; m.raycast = () => {}; m.material.side = THREE.FrontSide;   // v0.75: not seen from below (hung in the air under steep falls)
       o.add(m);
     }
@@ -40694,6 +41107,66 @@ function addEditorCollision(world, o, def, parts, M) {
 }
 
 /**
+ * Waterfalls and rivers are drawn from their own shape, which knows nothing of the ground. Here they are fitted to it:
+ * pools and ponds end where the ground drops away (on a steep mountain they hung in the air like saucers), a river that has
+ * lost its bed lies on the ground, and a waterfall with nothing to fall down is left out.
+ */
+function seatWater(world, w, alone) {   // alone: no other waterfall feeds it or falls from it
+  if (!world.terrainHeight) return;
+  const DEEP = 1.35, v = new THREE.Vector3(), a = new THREE.Vector3();   // a pond's bed is 1.2 m down
+  const ground = (x, z) => { const h = world.terrainHeight(x, z); return Number.isFinite(h) ? h : -1e9; };
+  w.updateMatrixWorld(true);
+  // how much (0..1) of the way from a to b has ground under it
+  const reach = (from, to) => { for (let t = 0.1; t < 1.01; t += 0.1) if (ground(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) < from.y - DEEP) return t - 0.1; return 1; };
+  for (const m of [...w.children]) {
+    const P = m.geometry && m.geometry.attributes.position; if (!P) continue;
+    if (m.name === 'Pond' || m.name === 'Plunge pool') {
+      const c = a.fromBufferAttribute(P, 0).applyMatrix4(m.matrixWorld).clone(), n = P.count - 2, R = [];   // (the last point is the first again)
+      if (ground(c.x, c.z) < c.y - DEEP * 1.5) { m.visible = false; continue; }
+      for (let i = 0; i < n; i++) R.push(reach(c, v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld)));
+      const even = (L, by) => L.map((_, i) => { let k = 0; for (let j = -by; j <= by; j++) k += L[(i + j + n) % n]; return k / (by * 2 + 1); });
+      const K = even(R.map((k, i) => Math.min(k, R[(i + 1) % n], R[(i + n - 1) % n])).map((k) => k < 1 ? k * 0.8 : 1), 3), D = [];
+      for (let i = 0; i < n; i++) {
+        P.setX(i + 1, P.getX(0) + (P.getX(i + 1) - P.getX(0)) * K[i]); P.setZ(i + 1, P.getZ(0) + (P.getZ(i + 1) - P.getZ(0)) * K[i]);
+        const e = v.fromBufferAttribute(P, i + 1).applyMatrix4(m.matrixWorld), low = Math.max(ground(e.x, e.z), world.waterLevel ?? -1e9);
+        D.push(R[i] < 1 ? Math.min(0.7, Math.max(0, e.y - low)) : 0);
+      }
+      // where it ends in the open the water spills over the edge, down onto the rock
+      even(D, 3).forEach((d, i) => P.setY(i + 1, P.getY(i + 1) - d));
+      P.setXYZ(n + 1, P.getX(1), P.getY(1), P.getZ(1));
+    } else if (m.name === 'Foam trail') {
+      let far = 0; for (let i = 0; i < P.count; i++) far = Math.max(far, P.getZ(i));
+      const k = reach(a.set(0, 0, 0).applyMatrix4(m.matrixWorld), v.set(0, 0, far).applyMatrix4(m.matrixWorld));
+      if (k < 0.5) m.visible = false; else m.scale.z *= k;
+    } else if (m.name === 'River water') {
+      const n = P.count / 2, low = [];
+      for (let i = 0; i < n; i++) {
+        const l = a.fromBufferAttribute(P, i * 2).applyMatrix4(m.matrixWorld), r = v.fromBufferAttribute(P, i * 2 + 1).applyMatrix4(m.matrixWorld), k = 1.5 / Math.max(0.1, l.distanceTo(r));
+        // the banks, 1.5 m beside the water, and the ground under it
+        const bank = Math.max(ground(l.x + (l.x - r.x) * k, l.z + (l.z - r.z) * k), ground(r.x + (r.x - l.x) * k, r.z + (r.z - l.z) * k)), bed = Math.max(ground(l.x, l.z), ground(r.x, r.z), ground((l.x + r.x) / 2, (l.z + r.z) / 2));
+        low.push(bank < l.y - 0.3 && bed > l.y - DEEP ? Math.max(0, l.y - bed - 0.06) : 0);
+      }
+      for (let i = 0; i < n; i++) { let d = 0; for (let j = -2; j <= 2; j++) d += low[Math.min(n - 1, Math.max(0, i + j))] / 5; if (d > 0.01) for (const q of [i * 2, i * 2 + 1]) P.setY(q, P.getY(q) - d); }
+    }
+  }
+  const p = w.userData.cm.metadata.waterfall;
+  if (p) {   // the lip, and the ground where it lands
+    const lip = a.set(0, 0, 0).applyMatrix4(w.matrixWorld), foot = v.set(0, -p.drop, (p.lip || 0) + (p.reach || 0) + 0.5).applyMatrix4(w.matrixWorld);
+    if (lip.y - ground(foot.x, foot.z) < 1) w.visible = false;
+    // one that springs from a rock wall comes out of a rounded mouth, not a straight slot
+    const back = foot.set(0, 0, (p.lip || 0) - 1.4).applyMatrix4(w.matrixWorld);
+    if (alone && ground(back.x, back.z) > lip.y + 1) for (const m of w.children) {
+      if (m.name !== 'Waterfall sheet' && m.name !== 'Waterfall back sheet' && m.name !== 'Waterfall veil') continue;
+      const P = m.geometry.attributes.position, U = m.geometry.attributes.uv, tall = Math.abs(w.scale.y) || 1, wide = Math.abs(w.scale.x) || 1;
+      for (let i = 0; i < P.count; i++) {
+        const q = U.getX(i) * 2 - 1, near = Math.max(0, 1 - Math.max(0, U.getY(i)) * p.drop * tall / 3);   // the first 3 m
+        P.setX(i, P.getX(i) * (1 - 0.22 * near * near)); P.setY(i, P.getY(i) - p.width * wide / tall * 0.2 * q * q * near);
+      }
+    }
+  }
+}
+
+/**
  * Draw the editor objects of the current area (world.rook.meta.editorObjects, written by sim/cmworld.js) and add their
  * collision. Returns { drawn, missing: { assetId: count } }.
  */
@@ -40733,10 +41206,11 @@ function attachEditorObjects(world, group) {
           w.userData.cm = { assetId: id, metadata: o.metadata || {} };
           (id === 'water.river' ? lib.River : lib.Waterfall).rebuild(w);
           w.position.fromArray(o.position); w.rotation.set(o.rotation[0] || 0, o.rotation[1] || 0, o.rotation[2] || 0); w.scale.fromArray(o.scale);
+          seatWater(world, w, id === 'water.waterfall' && !list.some((q) => q !== o && q.assetId === id && Math.hypot(q.position[0] - o.position[0], q.position[2] - o.position[2]) < 12));
           w.traverse((n) => {
             n.userData.sharedMapItem = false;
             const u = n.material && n.material.uniforms && n.material.uniforms.uTime;
-            if (u) n.onBeforeRender = () => { u.value = performance.now() / 1000; };
+            if (u) n.onBeforeRender = () => { u.value = performance.now() / 1000 % 1800; };   // (starts over every half hour: a big number makes the pattern coarse)
           });
           holder.add(w);
           result.drawn++;
@@ -46219,7 +46693,7 @@ class Build {
       }
       if (k === 'stairs' && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 1 });
       if (k === 'roof') {
-        if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, cy: c.y + 0.7 });
+        if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, by: [(c.x + q.x) / 2, c.y + 0.35, (c.z + q.z) / 2] });   // M16: it slopes up from the wall you aim at; on a corner it was always the wall built first
         if (q.kind === 'ceiling') out.push({ x: q.x, y: q.y + CEIL, z: q.z, a: q.a + quarter, cy: q.y + 1 });
         if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, by: [q.x + x / 2, q.y + CELL / 2, q.z + z / 2] }); }   // the next row: aimed at by the upper edge of this one
       }
@@ -47058,13 +47532,12 @@ class Build {
 #build-bar .help { text-align: center; opacity: .7; font-weight: 600; font-size: 12px; margin-top: 2px; }
 #build-cross[hidden] { display: none; }
 #build-bar .pc, #build-bar .tier { cursor: pointer; }
-#build-bar .fix { display: none; } body.touch #build-bar .fix { display: inline-block; min-height: 34px; padding: 3px 12px; border-radius: 999px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 12.5px var(--f-body, sans-serif); }
+#build-bar :is(.fix, .tab:empty) { display: none; } body.touch #build-bar .fix { display: inline-block; min-height: 34px; padding: 3px 12px; border-radius: 999px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 12.5px var(--f-body, sans-serif); }
 #build-bar .tbtns { display: none; gap: 6px; justify-content: center; margin-top: 6px; }
 #build-bar .tbtns button { flex: 1; max-width: 110px; padding: 8px 6px; border-radius: 12px; border: 2px solid rgba(201,240,168,.5); background: rgba(143,208,106,.18); color: #f3f0e6; font: 800 13px var(--f-body, sans-serif); touch-action: none; }
 #build-bar .tbtns .place { background: #8fd06a; color: #1d2a12; } #build-bar .tbtns .rm { background: rgba(255,120,100,.25); border-color: rgba(255,150,130,.6); }
 body.touch #build-bar { left: max(10px, env(safe-area-inset-left, 0px)); transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: calc(100vw - 120px - max(10px, env(safe-area-inset-left, 0px))); max-width: 640px; padding: 6px 8px; }
 body.touch #build-bar .help { display: none; } body.touch #build-bar .tbtns { display: flex; }
-body.touch #build-bar .mid { margin: 4px 0 2px; } body.touch #build-bar .pc { font-size: 11px; padding: 3px 6px; }
 body.building #t-attack, body.building #t-block, body.building #t-pet, body.building #t-spell, body.building #t-heal, body.building #t-rune, body.building #t-runenext, body.building #t-roll { display: none; }
 #t-build { width: 40px; height: 40px; border-radius: 12px; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 48px); top: calc(env(safe-area-inset-top, 0px) + 10px); background: rgba(90, 140, 50, .8); font-size: 18px; font-family: var(--f-body, sans-serif); }
 #build-cross { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #c9f0a8; z-index: 21; pointer-events: none; }
@@ -47073,7 +47546,7 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
 #build-prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: #f2c45a; color: #3a2410; font: 800 13px var(--f-body, sans-serif); text-align: center; }`;
     document.head.appendChild(css);
     const el = document.createElement('div'); el.id = 'build-bar'; el.hidden = true;
-    el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tier"></span><button class="fix">🔧 Repair</button><span class="cost"></span></div><div class="st"></div>'
+    el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tab"></span><span class="tier"></span><button class="fix">🔧 Repair</button><span class="cost"></span></div><div class="st"></div>'
       + '<div class="tbtns"><button data-b="l">⟲</button><button data-b="r">⟳</button><button class="place" data-b="place">Place</button><button class="rm" data-b="rm">Remove</button><button data-b="done">Done</button></div>'
       + '<div class="help"></div>';
     document.body.appendChild(el); this.el = el;
@@ -47091,7 +47564,8 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
       const k = b.dataset.b;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
-        if (k === 'l') this.rot = (this.rot + 3) % 4; else if (k === 'r') this.rot = (this.rot + 1) % 4;
+        if ((k === 'l' || k === 'r') && this.decorOn) this.drot = ((this.drot || 0) + (k === 'l' ? 7 : 1)) % 8;   // M16: they turned only walls, never furniture
+        else if (k === 'l') this.rot = (this.rot + 3) % 4; else if (k === 'r') this.rot = (this.rot + 1) % 4;
         else if (k === 'place') this.place(); else if (k === 'rm') this.gDown(); else if (k === 'done') this.setActive(false);
       });
       if (k === 'rm') { b.addEventListener('pointerup', () => this.gUp()); b.addEventListener('pointercancel', () => this.gUp()); }
@@ -47110,13 +47584,15 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
     const k = (a) => keyOf(this.bindings(), a), turn = k('buildRotL') + ' / ' + k('buildRotR'), put = k('attack') === 'LMB' ? 'Left click' : k('attack');   // L47: the keys you chose
     const own = ['buildRotL', 'buildRotR', 'buildTier', 'buildDemolish'].flatMap((a) => this.bindings()[a] || []), still = (code, t) => (own.includes(code) ? '' : ` · ${t}`);   // a fixed key you gave another job isn't named
     const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">${pad ? 'D-pad ▼' : 'L'}</b></span>`;   // v0.7.330
+    const touch = touchUi(), row = touch ? '' : tab;   // M16: on touch it stands still beside the material: in the row you swipe it was out of sight
+    this.el.querySelector('.tab').innerHTML = touch ? tab : '';
     if (this.decorOn) {
       const L = this.decorList(), cur = this.decorSel(L);
       if (cur) this.dsel = L.indexOf(cur);
       this.barHas = L.map((D) => D.name).join();
-      this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
+      this.el.querySelector('.pcs').innerHTML = row + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
         + `<span class="pc dbook">📖 Decor Book</span>`;
-      this.el.querySelector('.tier').textContent = touchUi() ? 'Decorate · ⟲ ⟳ turn 45°' : `Decorate · ${turn} turn 45°`;
+      this.el.querySelector('.tier').textContent = touch ? '' : `Decorate · ${turn} turn 45°`;
       this.el.querySelector('.help').textContent = `${put} place · ${turn} turn · 1–0, [ ] = decoration · tap ${k('buildDemolish')} pick up${still('KeyL', 'L back to building')} · ${k('build')} done`;
       if (pad) {   // L41: the controller's buttons instead of the keys
         this.el.querySelectorAll('.pc[data-d] > b').forEach((b) => b.remove());
@@ -47127,7 +47603,7 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
       return;
     }
     this.el.querySelector('.help').textContent = `${put} place · ${turn} rotate · 1–0, - = piece · ${k('buildTier')} tier · tap ${k('buildDemolish')} pick up (30 s) · hold ${k('buildDemolish')} demolish${still('KeyR', 'R repair')}${still('KeyL', 'L decorate')} · ${k('build')} done`;
-    this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}">${num(i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']')}${p.short || p.name}</span>`).join('');
+    this.el.querySelector('.pcs').innerHTML = row + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}">${num(i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']')}${p.short || p.name}</span>`).join('');
     this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + (touchUi() ? '' : pad ? ' (D-pad ▲)' : ` (${k('buildTier')})`);
     this.lastCost = ''; this.renderCost();
   }
@@ -48051,7 +48527,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.504';   // v0.7.504: a warning before you demolish what holds up other pieces, and a quicker arrival where many things lie
+const VERSION = '0.7.505';   // v0.7.505: riders sit on their mounts, waterfalls flow, feet stay on the ground, and party shots go for the creature
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -53151,6 +53627,7 @@ const { Sfx } = __M["app/view/sfx.js"];
 const { Ambience, ambienceTargets } = __M["app/view/ambience.js"];
 const { Settings } = __M["app/settings.js"];
 const { CameraRig } = __M["app/view/camera.js"];
+const { rideOn, rideFrom } = __M["app/view/riding.js"];
 const { CharacterView } = __M["app/view/character.js"];
 const { Net } = __M["app/net/p2p.js"];
 const { OnlineLogin } = __M["app/ui/online-login.js"];
@@ -54108,16 +54585,18 @@ function spellTarget(range, shot = false, ok = null) {
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
   }
-  // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend)
+  // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend). L111: whoever you may
+  // not hurt (your party, most places) only when there is nothing else: a friend in front of you took the shot meant for the Troll
+  let spared = null, ss = 1e9;
   for (const p of netFoes()) {
     const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z, d = Math.hypot(dx, dz);
     if (d - p.radius > range + 0.5 || (ok && !ok(p))) continue;
     let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (a > 0.3) continue;
     const score = d + a * 2.2 + 1.5;
-    if (score < bs) { bs = score; best = p; }
+    if (!canHitPlayer(p, false)) { if (score < ss) { ss = score; spared = p; } } else if (score < bs) { bs = score; best = p; }
   }
-  return best;
+  return best || spared;
 }
 // walls stop wands, rods, attack spells and runes, by the same rules as on the server (sim/combat-rules.js MAGIC_STOPS_AT_WALLS)
 const sightHidden = (a, b) => COMBAT_RULES.hidden(world, a, b);
@@ -58499,7 +58978,7 @@ const MOUNTS = {
 // red: worn out below this share of health · calm: seconds a worn-out one keeps still (each feed starts it again) ·
 // again: seconds before a worn-out one gives up again · reach: metres to feed it, ride: to climb on ·
 // sitH: the sitting pose's seat height above the hero's feet · seatBack: how far its hips sit behind the hero's feet · forget: seconds a half-tamed creature remembers your feeding
-const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, sitH: 0.46, seatBack: 0.22, seatSide: 0.1, sitClip: 'Chair_Sit_Idle_M', forget: 180 };
+const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, sitH: 0.46, seatBack: 0.22, sitClip: 'Chair_Sit_Idle_M', forget: 180 };
 let mount = null;   // { c, rec, lift, back, area, last }
 const mountDef = (c) => (c && c.def && MOUNTS[c.def.name]) || null;
 const lowName = (c) => c.def.name.toLowerCase();
@@ -58637,6 +59116,7 @@ function mountStart(c) {
   if (sneak.on) sneak.on = false;
   if (catchNet.out) putNetAway();
   mount = { c, rec: c.petRec, lift: 0, liftTo: S.lift, back: S.back, area: areaKey, last: { x: c.x, y: Math.max(ctrl.pos.y, c.y), z: c.z } };
+  rideFrom(hero);   // (the hop up starts where you stood)
   // you climb on: you move to its back, it stays where it is
   ctrl.reset({ x: c.x, y: Math.max(ctrl.pos.y, c.y), z: c.z }, c.yaw); prev = ctrl.snapshot();
   c.ridden = { x: c.x, y: c.y, z: c.z, yaw: c.yaw, speed: 0 }; c.goal = null; c.petTarget = null;
@@ -58675,6 +59155,7 @@ function mountFrame(dt, vis, facing) {
   const c = R.c;
   R.lift += (R.liftTo - R.lift) * Math.min(1, dt * 10);
   placeMount(c, vis.x, ctrl.grounded ? vis.y : ctrl.pos.y, vis.z, facing, ctrl.horizSpeed);
+  rideOn(hero, c, rideRun(c), MOUNT.sitClip);
   R.last = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z };
   vis.y += R.lift;
   // the sitting pose stays on (a spell or a hit can play over it for a moment)
@@ -58683,11 +59164,11 @@ function mountFrame(dt, vis, facing) {
 // a mount under its rider (you, or another player whose pet it is: net/p2p.js): rider's feet at x, y, z, facing, moving at speed
 function placeMount(c, x, y, z, facing, speed) {
   const fx = Math.sin(facing), fz = Math.cos(facing), b = -MOUNT.seatBack;
-  const sx = Math.cos(facing) * MOUNT.seatSide, sz = -Math.sin(facing) * MOUNT.seatSide;   // (the pose sits a little to one side)
-  c.ridden = { x: x + fx * b + sx, y, z: z + fz * b + sz, yaw: facing, speed: speed / ((mountDef(c) || { speed: 1 }).speed * 0.9) };
+  c.ridden = { x: x + fx * b, y, z: z + fz * b, yaw: facing, speed: speed / ((mountDef(c) || { speed: 1 }).speed * 0.9) };
   c.x = c.ridden.x; c.y = c.ridden.y; c.z = c.ridden.z; c.yaw = facing;
   if (c.root) { c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = facing; }
 }
+const rideRun = (c) => Math.min(1, (c.ridden ? c.ridden.speed : 0) / 6);   // how hard it runs, 0 to 1, for the rider's pose
 const mountSpeedMul = () => (mount ? (mountDef(mount.c) || { speed: 1 }).speed : 1);
 // ---- the look-at card, the info card and the aiming hint (beside the crosshair)
 const petCard = (() => {
@@ -62509,7 +62990,8 @@ spellFx.hits.who = (x, y, z, until = 'slowUntil') => {
   const was = c && c[until];      // (only whoever used the rune knows how long it is slow)
   if (c) return () => (c.dead || !creatures.list.includes(c) || (c[until] !== was && c[until] < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, (c.hitH || 0.3) * 2), top: c.height });
   const rp = [...net.remotes.values()].find((r) => r.view.root.visible && near(r.view.root.position));
-  if (rp) return () => (rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 });
+  let held = false;      // F107: their game says so until a healing spell or their time ends it (an older one never does)
+  if (rp) return () => { const last = rp.buf[rp.buf.length - 1], now = !!(last && last.s[25] & 4), free = held && !now; held = held || now; return free || rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 }; };
   if (near(ctrl.pos)) return () => (health.dead || (performance.now() - began > 1500 && !buff('paralyze')) ? null : rig.mode === 'first' ? { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 1.3, h: 0.9 } : { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 0.45, h: 1.6 });
   return null;
 };
@@ -62520,7 +63002,7 @@ function updateShields(dt) {
   const A = spellFx.auras, here = new Set(net.remotes.values());
   A.shields('me', shieldsUp(), ctrl.pos, dt, { tall: look.values.height || 1, eyes: rig.mode === 'first' });
   for (const rp of here) {
-    const last = rp.buf[rp.buf.length - 1], root = rp.view.root, up = (last && !rp.dead && root.visible && last.s[25]) || 0;   // older games send no [25]
+    const last = rp.buf[rp.buf.length - 1], root = rp.view.root, up = (last && !rp.dead && root.visible && last.s[25] & 3) || 0;   // older games send no [25]
     if (!up && !shieldsSeen.has(rp)) continue;
     shieldsSeen.add(rp); A.shields(rp, up, root.visible ? root.position : null, dt, { tall: (rp.info && rp.info.look && rp.info.look.height) || 1 });
   }
@@ -63105,10 +63587,10 @@ net = new (ONLINE ? ServerNet : Net)({
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
   level: () => inv.level,
-  shields: () => shieldsUp(),   // F84: and our magic shield
+  shields: () => shieldsUp() | (buff('paralyze') ? 4 : 0),   // F84: and our magic shield. F107: 4 is held by Paralyze
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
-  rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
+  rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed, view) => { placeMount(g, x, y, z, facing, speed); rideOn(view, g, rideRun(g), MOUNT.sitClip); },
   act: heroAct, hand: heroHand, showAct, otherDoes,   // L45
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
@@ -64204,6 +64686,7 @@ const FPV = {
   // F111: in an upright window half the crossbow was outside the picture. There it is held nearer the middle and further off (all of it at 1 wide to 2 high)
   xbowUp: { hip: [0.045, -0.24, -0.72], ads: [0, -0.15, -0.62] },
   bow: { hip: [-0.17, -0.07, -0.56], ads: [-0.09, -0.04, -0.52], scale: 0.85, cant: 0.32, pull: 0.3 },
+  bowUp: { hip: [-0.06, -0.09, -0.74], ads: [0, -0.05, -0.7] },   // F115: the same for the bow
 };
 let fpView = null;
 const fpScene = new THREE.Scene();
@@ -64234,7 +64717,7 @@ function setFpWeapon(w) {
 function fpMuzzle() {
   const ads = fpView ? fpView.ads : 0, xb = fpView && fpView.xb;
   const off = xb ? new THREE.Vector3(0.15 * (1 - ads), -0.12 + 0.05 * ads, -0.6) : new THREE.Vector3(-0.06, -0.05, -0.5);
-  if (xb) off.lerp(new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95), fpUpright());
+  off.lerp(xb ? new THREE.Vector3(0.042 * (1 - ads), -0.19 + 0.07 * ads, -0.95) : new THREE.Vector3(-0.04 * (1 - ads), -0.08 + 0.03 * ads, -0.7), fpUpright());
   return camera.getWorldPosition(new THREE.Vector3()).add(off.applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())));
 }
 // 0: the window is at least as wide as high, 1: twice as high as wide or more
@@ -64253,7 +64736,7 @@ function updateFpView(dt) {
   const a = fpView.ads, k = fpView.kick, bob = rig.bobAmp * (1 - 0.7 * a), ph = rig.bobPhase || fpView.t * 6;
   const draw = chargeShot && chargeShot.kind === 'bow' ? chargePower() : 0;
   const at = (K) => new THREE.Vector3(...K.hip).lerp(new THREE.Vector3(...K.ads), a);
-  _fpo.copy(at(C)); if (fpView.xb) _fpo.lerp(at(FPV.xbowUp), fpUpright());
+  _fpo.copy(at(C)); _fpo.lerp(at(fpView.xb ? FPV.xbowUp : FPV.bowUp), fpUpright());
   _fpo.x += Math.sin(fpView.t * 1.3) * 0.002 + Math.sin(ph) * 0.006 * bob;
   _fpo.y += Math.sin(fpView.t * 1.7) * 0.002 - Math.abs(Math.cos(ph)) * 0.008 * bob;
   _fpo.z += 0.06 * k + (fpView.xb ? 0 : -0.02 * draw);
@@ -64327,7 +64810,7 @@ const FPH = {
   fish: { elbow: [0.62, -0.62, -0.3], ready: [[0.25, -0.29, -0.55], [-0.12, 0.62, -0.75], [-1, 0, 0]], charge: [[0.3, -0.2, -0.42], [0.12, 0.95, 0.5], [-1, 0, 0]], cast: [[0.2, -0.26, -0.6], [-0.1, 0.12, -1], [-1, 0, 0]], wait: [[0.25, -0.29, -0.56], [-0.14, 0.42, -0.9], [-1, 0, 0]], reel: [[0.24, -0.27, -0.55], [-0.12, 0.72, -0.7], [-1, 0, 0]] },
   carry: { top: -0.13, near: -0.56, most: 0.42, turn: 0.42, across: 1.2, tip: 0.2, hand: 0.55, palm: [-0.05, 0.08, 0] },   // what you carry: its top edge, how far off its near side is, the largest it is shown, how it is turned to you (a long one lies across) and tipped, the hands' size and where the palm is
   // a bow and a crossbow, in the weapon's own frame (a bow: +x to the target, +z up its limbs; a crossbow: +z to the target, +y up): where the hands are and what they close round. On a bow both are a little under the arrow, so you see it
-  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0] },
+  bow: { hand: 0.55, L: [0, 0, -0.085], under: -0.06, elbowL: [-0.42, -0.62, -0.12], pull: 0.17, handR: 0.42, rest: [0.24, -0.34, -0.5], restZ: [-0.3, 0.8, -0.5], elbowR: [0.3, -0.66, -0.12], fingers: [-0.01, 0.17, 0], upL: [-0.75, -0.82, -0.12], upR: [1.08, -0.55, -0.1] },
   xbow: { hand: 0.48, R: [0, -0.075, -0.04], Rz: [0, 1, 0.45], elbowR: [0.34, -0.6, 0], L: [0, -0.06, 0.24], Lz: [0.1, 0.25, 1], elbowL: [-0.34, -0.6, -0.15], up: { apart: 2.8, low: 0.2 } },
   off: { rest: [[-0.42, -0.36, -0.6], [-0.55, 0.12, -0.85], 0.8], block: [[-0.14, -0.2, -0.5], [-0.12, 0.1, -1], 0.9], light: [[-0.3, -0.32, -0.55]] },
   arm: { fore: 1, upper: 1.5, reach: 1.2 },   // the forearm and the upper arm beside the hand, and how far on the arm runs past the edge of the picture
@@ -64541,14 +65024,15 @@ function fpBowHands(A, B, place, dt) {
   const K = B.xb ? FPH.xbow : FPH.bow, turn = B.turn, at = (x, y, z) => new THREE.Vector3(x, y, z).multiply(B.hb.scale).applyQuaternion(B.hb.quaternion).add(B.hb.position).applyQuaternion(turn).add(B.at);
   const way = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(B.hb.quaternion).applyQuaternion(turn), elbow = (q) => place(new THREE.Vector3(...q), 1);
   const put = (arm, p, z, el, off = SOCK_R, size = K.hand) => fpPlaceArm(arm, p, fpHold(z, p.clone().sub(el)), off, el, size);
+  const up = fpUpright();
   if (B.xb) {
-    const up = fpUpright(), far = (q) => { const p = elbow(q); p.x *= 1 + (K.up.apart - 1) * up; p.y -= K.up.low * up; return p; };   // upright: the arms further apart, or the sleeves cover the stock
+    const far = (q) => { const p = elbow(q); p.x *= 1 + (K.up.apart - 1) * up; p.y -= K.up.low * up; return p; };   // upright: the arms further apart, or the sleeves cover the stock
     put(A.armR, at(...K.R), way(...K.Rz), far(K.elbowR)); put(A.armL, at(...K.L), way(...K.Lz), far(K.elbowL)); return;
   }
-  put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL));
+  put(A.armL, at(...K.L), way(0, 0, 1), elbow(K.elbowL).lerp(elbow(K.upL), up));   // upright: the elbows out to the sides, or the sleeves cover the bow
   // the other hand waits low, goes to the string as you begin to draw, and falls back when the arrow is off
   const want = B.nock == null ? 0 : 1; A.draw = (A.draw || 0) + (want - (A.draw || 0)) * (1 - Math.exp(-(want ? 26 : 12) * dt));
-  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), hold = at(B.nock == null ? B.hb.userData.stringX : B.nock, 0, K.under), e = fpEase(A.draw), er = elbow(K.elbowR);
+  const rest = place(new THREE.Vector3(...K.rest), 1).add(A.bob), hold = at(B.nock == null ? B.hb.userData.stringX : B.nock, 0, K.under), e = fpEase(A.draw), er = elbow(K.elbowR).lerp(elbow(K.upR), up);
   put(A.armR, rest.lerp(hold, e), new THREE.Vector3(...K.restZ).lerp(way(0, 0, 1), e), er, K.fingers, K.handR);
 }
 // ---- the rod: it goes from one way of holding it to the next

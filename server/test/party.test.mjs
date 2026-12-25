@@ -91,7 +91,9 @@ test('a lost connection keeps the place for two minutes', (t) => {
   s.step(60000); a.got.length = 0; a.enter(); assert.deepEqual(a.last(), [a.id, 'Anna,Bertil,Cecilia']);
   s.step(120000); assert.equal(s.ctx.party.same(a.id, b.id), true);
   a.leave(); b.got.length = 0; s.step(121000);
-  assert.deepEqual(b.last(), [b.id, 'Bertil,Cecilia'], 'the next one leads'); assert.equal(b.got.find((m) => m.t === 'sys').text, 'Anna left the party. Bertil leads the party now.');
+  assert.deepEqual(b.last(), [b.id, 'Bertil,Cecilia'], 'the next one leads'); assert.equal(b.got.find((m) => m.t === 'sys').text, 'Anna was away for two minutes and is no longer in the party. Bertil leads the party now.');
+  const told = (p) => p.got.some((m) => m.t === 'sys' && /you are no longer in the party/.test(m.text));
+  a.got.length = 0; a.enter(); assert.ok(told(a), 'and Anna hears it when she comes back'); a.leave(); a.got.length = 0; a.enter(); assert.ok(!told(a), 'once');
   c.got.length = 0; s.step(); assert.equal(c.got.length, 0, 'nothing new, nothing sent');
 });
 

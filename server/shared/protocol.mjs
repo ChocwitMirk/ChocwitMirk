@@ -218,7 +218,7 @@ const CLIENT_ALSO = {
 
 const SERVER = {
   welcome: { you: id, character: isObjectRule, area: areaKey, pos, time: num(0, Number.MAX_SAFE_INTEGER, 3), players: list(playerLook, 1000), pvpOff: opt(bool) },
-  refuse: { code, message: line },
+  refuse: { code, message: line, playing: opt(bool) },
   ping: CLIENT.ping,
   pong: CLIENT.pong,
   kick: { message: line },

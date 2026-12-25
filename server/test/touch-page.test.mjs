@@ -94,3 +94,17 @@ test('H10: on a phone the quest box, chat line and party stand below the Trainin
   assert.ok(top('@media (max-height: 480px) and (orientation: landscape) { body.touch #party-hud', 'body\\.touch #party-hud') >= 77);
   assert.match(page, /touchUi\(\) \? 'Tap a star to see what it does/);
 });
+
+test('M16: building by touch: ⟲ ⟳ turn furniture as well as walls, and Decor stands still beside the material', () => {
+  const from = page.indexOf("if ((k === 'l' || k === 'r') && this.decorOn)"), code = page.slice(from, page.indexOf('else if (k === \'place\')', from));
+  assert.ok(from > 0);
+  const turn = new Function('k', code), b = { decorOn: false, rot: 0 }, tap = (...ks) => { for (const k of ks) turn.call(b, k); return [b.rot, b.drot]; };
+  assert.deepEqual(tap('r', 'r', 'l', 'l', 'l'), [3, undefined], 'a wall by a quarter');
+  b.decorOn = true;
+  assert.deepEqual(tap('r', 'r'), [3, 2], 'a chair by an eighth, and the wall stays as it was');
+  assert.deepEqual(tap('l', 'l', 'l'), [3, 7]);
+  // the tab is not in the row you swipe along, and the quest box doesn't take the finger that turns the view
+  assert.match(page, /<div class="mid"><span class="tab"><\/span><span class="tier">/);
+  assert.match(page, /row = touch \? '' : tab;/);
+  assert.match(page, /body\.touch\.building #quest-hud \{ display: none; \}/);
+});

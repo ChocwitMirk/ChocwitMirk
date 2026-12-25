@@ -197,7 +197,7 @@ function fallAsleep(ctx, session) {
   const row = stays && (bed || !ctx.stopping) ? { characterId: c.id, area, ...at } : null;
   const left = battleLeft(session);   // they closed the game in a battle
   const { fell } = session, untold = fell && (session.wakes || fell.until > Date.now());   // they closed the game before the page told them what dying cost them (L48), or their phone slept through it: they haven't moved since (L92)
-  c.data.sleep = { at: Date.now(), bed: !!bed, ...(untold && { fell: { by: fell.by, player: fell.player, lost: fell.lost, away: !(fell.until > Date.now()) } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!stays && { gone: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
+  c.data.sleep = { at: Date.now(), bed: !!bed, ...(untold && { fell: { by: fell.by, player: fell.player, lost: fell.lost, away: !(fell.until > Date.now()) } }), ...(left && { battle: session.battleAt + BATTLE_MS }), ...(!stays && { gone: true }), ...(session.dropped && { cut: true }) };   // (gone: no rest. The server stopping doesn't cost anyone theirs)
   session.puff = !stays && !session.dead;
   try { change(ctx, [session], () => {}, () => { if (row) ctx.db.sleepers.put(row); }); } catch (e) { ctx.log.error(`${c.name} left without a sleeping body`, e); return; }
   if (row) lieDown(ctx, row, c);
@@ -227,7 +227,7 @@ function wakeUp(ctx, session) {
   if (f) tell(session, `While you slept, ${f.by} found you and killed you. Everything you carried is gone (${f.things} thing${f.things === 1 ? '' : 's'}).${f.exp ? ` You lost ${f.exp} experience.` : ''} Next time, log out somewhere safe.`, 'warn');
   else if (sleep?.fell) tell(session, fellWords(ctx, sleep.fell), 'warn');
   else if (slept && sleep?.bed) tell(session, 'You wake up in your bed.');
-  else if (slept) tell(session, 'You wake up where you fell asleep. Nobody found you.');
+  else if (slept && !(sleep?.cut && away < 2)) tell(session, 'You wake up where you fell asleep. Nobody found you.');
   if (sleep?.gone && away >= STAM.delay) tell(session, 'You logged out without a bed, so you got no rest while you were away. Sleep in a bed to get stamina back.');
   if (got >= 1) tell(session, `You slept ${words(away)} ${sleep?.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${words(got)} stamina (${words(now)} of 42 h).`);
   sendStats(ctx, session);

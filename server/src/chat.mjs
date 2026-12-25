@@ -106,5 +106,5 @@ export function start(ctx) {
     tell(session, online(ctx));
     others(session, `${session.character.name} joined the game.`);
   });
-  ctx.on('player:leave', (session) => others(session, `${session.character.name} left the game.`));
+  ctx.on('player:leave', (session) => others(session, session.dropped ? `${session.character.name} lost the connection.` : `${session.character.name} left the game.`));
 }

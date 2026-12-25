@@ -1,3 +1,19 @@
+## 2026-12-25 08:57 ET · Claude · Looting Legends v0.7.505, server 0.0.196: riding, waterfalls, steps that fit, and friends who drop out
+- **Riding:** you sit on the animal's back with a leg on each side, move with it, and hop on and off. Asked for by Freddy.
+- **Waterfalls** flow down again. The longer the page was open, the more they looked like ripples (Freddy).
+- **Creatures' feet stay on the ground:** bears and wolves paddled, dragons and the Demon glided. Their speeds are the same (F112).
+- **In a party your wand, rod, spells and bow go for the creature**, not for the friend in front of it (L111).
+- **When somebody's internet drops out, friends read "lost the connection"**, and a window whose character is played elsewhere says so within seconds (L118).
+- **Stepping off a rock at sea you drift ashore** instead of being thrown up to 17 metres (L119).
+- **Music needs about a sixth of the memory** after a tour through nine places: 95 MB instead of 559 (L120).
+- **Building by touch:** a lower panel, furniture turns, and a roof slopes from the wall you aim at (M16).
+- **Animals run when they're shot from far off, and a dog when it's hit** (F113). Claude chose this while CM was away, and it's one merge that can be taken back alone.
+- The Demon, the Quara Mantassins, the Zombie, the Mummy and the Ghoul lie better when dead (F114). The whole bow is in an upright picture (F115). Paralyze ends on everybody's screen, and Mass Healing looks the same online (F107). Lions cost a third of the drawing (F110).
+- Played and written down: three friends of level 20 for an hour (F109), a mage behind walls (M14), a Druid who heals a Knight (F108), and two hours with friends through a tunnel (L111).
+- Checked: all 899 server tests pass, all 41 odd saves start, new players get onto the Home Island, and a rider on a running bear was looked at.
+- Not checked: a real phone, a real graphics card, and the music with ears.
+- Rollback revision: `d8333fd`.
+
 ## 2026-12-25 04:27 ET · Claude · Looting Legends v0.7.504, server 0.0.195: out of the water, a safer house, and a quicker way home
 - **Climbing out of the water onto a steep bank no longer pulls you back in** online (L117).
 - **Before you demolish something that holds up other pieces, the game says how many will be lost** and asks you to do it again (M15).
