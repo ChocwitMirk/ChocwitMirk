@@ -1,3 +1,9 @@
+## 2026-12-25 03:22 ET · Claude · CM's server is open to friends
+- With CM's final yes, CM's server (still 0.0.192) is open to friends through a Cloudflare quick tunnel. Everybody needs the join password to sign in. Characters and the world are unchanged, and there is a backup.
+- Checked through the outside address: the page and the island's map load, the game connection works, signing in and signing up are refused without the join password, and the private files that were tried can't be read.
+- Not tried yet: a character playing through it, a phone, and two people from different homes (T4).
+- To close it: close the tunnel's window on the server's computer. To open it again: `Open to friends.bat` there. The address changes each time.
+
 ## 2026-12-25 03:19 ET · Claude · CM's server moved to 0.0.192
 - CM's server went from 0.0.190 to 0.0.192 (game v0.7.501). A backup was made first, and characters and the world were identical to it afterwards.
 - `behind_proxy = true` is set, so that the server can tell visitors apart once friends come through a tunnel.

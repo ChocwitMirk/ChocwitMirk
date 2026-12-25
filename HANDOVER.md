@@ -21,7 +21,7 @@ The numbers change several times a day, so they are kept in one place each:
 
 **The big picture:** the game is one page, `games/looting-legends-playtest/index.html`. It runs alone in the browser (single player), and the same page is
 the client of the server in `server/`. The server cuts the rules out of that page, so a change to the rules in the page is a change to the server too.
-All of it works on test servers. What is still to come before friends play over the internet is at the end of this page.
+All of it works on test servers. CM's server is open to friends since December 25; what is still to try is at the end of this page.
 
 ## Your first half hour
 
@@ -94,12 +94,21 @@ the folder, the commands, backups and the network.
 7. If anything is wrong: stop it, put the old `.exe`, `files` and `data` copy back, and start that.
 8. Write the version and the time in "What runs where".
 
-## What is left before friends play over the internet
+## Friends over the internet
 
-1. An evening with two real people on CM's server, along the [test list](TASKS.md#test-list-for-cms-server). Then mend what they find.
-2. Let friends in from outside. The steps are in [server/HOSTING.md](server/HOSTING.md), "A friend in another home": a join password, `behind_proxy = true`, and a Cloudflare Tunnel.
-   It isn't set up yet, and CM has to be at the PC for it.
-3. A short try with one friend from outside before inviting more. Voice chat and phones too, because they have only been tried on test servers and pretend phones.
+CM gave the final yes, and CM's server is open to friends since December 25, 3:22 AM Eastern: a join password, `behind_proxy = true`, and a
+Cloudflare quick tunnel. The steps are in [server/HOSTING.md](server/HOSTING.md), "A friend in another home".
+
+- **CM closes it** by closing the tunnel's window on the server's computer, and **opens it again** with `Open to friends.bat` there. The address changes each time.
+  The game goes on at home while it's closed.
+- Only CM decides whether it's open. Never write the address or the password in this repository.
+- Tried through the outside address: the page and the island's map load, the game connects, nobody gets in without the join password, and the private files that were tried can't be read.
+
+Still to try, in this order:
+
+1. A character really playing through the outside address, and one on a phone.
+2. Two people from different homes. `players` in the server's window should show a different address for each.
+3. An evening with two real people, along the [test list](TASKS.md#test-list-for-cms-server). Then mend what they find.
 
 ## Before you stop
 
