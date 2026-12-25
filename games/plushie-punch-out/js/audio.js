@@ -20,10 +20,10 @@ const Snd = {
     }, () => { });
   },
   // Plays one of the named clips, never the same one twice in a row. False means there is nothing to play yet.
-  clip(names, v = 1, rate = 1, at = 0, cut = 9) {
+  clip(names, v = 1, rate = 1, at = 0, cut = 9, exact) {
     const C = this.ctx, B = this.buf; if (!C || !B) return false; const k = names[0], now = C.currentTime + at; let n = names[Math.random() * names.length | 0]; if (names.length > 1 && n === this.last[k]?.[0]) n = names[(names.indexOf(n) + 1) % names.length];
     if (now - (this.last[k]?.[1] ?? -1) < .035) return true; this.last[k] = [n, now];
-    const s = C.createBufferSource(), g = C.createGain(), [t, len] = CLIPS.at[n]; s.buffer = B; s.playbackRate.value = rate * (.95 + Math.random() * .1); g.gain.value = v; s.connect(g); g.connect(this.S); s.start(now, t + this.lead, len + .02); if (cut < len) { g.gain.setValueAtTime(v, now + cut); g.gain.linearRampToValueAtTime(0, now + cut + .12); } return true;
+    const s = C.createBufferSource(), g = C.createGain(), [t, len] = CLIPS.at[n]; s.buffer = B; s.playbackRate.value = rate * (exact ? 1 : .95 + Math.random() * .1); g.gain.value = v; s.connect(g); g.connect(this.S); s.start(now, t + this.lead, len + .02); if (cut < len) { g.gain.setValueAtTime(v, now + cut); g.gain.linearRampToValueAtTime(0, now + cut + .12); } return true;
   },
   vol() { if (this.ctx) { this.S.gain.value = this.sfx; this.M.gain.value = this.mus * .5; } },
   tone(f0, f1, t, v = .3, type = 'sine', at = 0, out) { const C = this.ctx; if (!C) return; const o = C.createOscillator(), g = C.createGain(), T = C.currentTime + at; o.type = type; o.frequency.setValueAtTime(Math.max(20, f0), T); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), T + t); g.gain.setValueAtTime(.0001, T); g.gain.exponentialRampToValueAtTime(v, T + .006); g.gain.exponentialRampToValueAtTime(.0001, T + t); o.connect(g); g.connect(out || this.S); o.start(T); o.stop(T + t + .03); },
@@ -40,6 +40,11 @@ const Snd = {
   barrage(t = 1.3) { if (this.clip(['barrage'], .8, 1, 0, t)) this.busy = this.ctx.currentTime + t; else this.hit(.8); }, // a run of blows lasting t seconds, in place of single ones
   gallop() { if (!this.clip(['gallop'], .8)) this.barrage(.55); },
   ufo() { if (!this.clip(['ufo'], .6)) this.tone(300, 900, 1.6, .12); }, // the saucer arrives
+  // trap sounds: exact speed, because the traps are timed to them
+  wash() { if (!this.clip(['washrun'], .75, 1, 0, 9, 1)) for (let i = 0; i < 12; i++) this.tone(70 + i * 6, 60, .16, .2, 'sine', i * .2); }, // the drum turning
+  washDone() { if (!this.clip(['washdone'], .7, 1, 0, 9, 1)) [1120, 1500, 1400, 1260, 1120, 940].forEach((f, i) => this.tone(f, f, .18, .12, 'triangle', i * .22)); }, // the end-of-wash tune, over just as the door opens
+  jackWind() { if (!this.clip(['jackwind'], .8, 1, 0, 9, 1)) [523, 659, 659, 784, 659, 523, 587].forEach((f, i) => this.tone(f * 1.5, f * 1.5, .1, .16, 'triangle', i * .18)); },
+  jackPop() { if (!this.clip(['jackpop'], .9, 1, 0, 9, 1)) this.pop(); },
   bell() { if (!this.clip(['bell'], .85)) this.gong(); },
   fall(p = 1) { if (!this.clip(['fall'], .5 + p * .45, 1.08 - p * .12)) this.hit(.5 * p); },
   clash() { if (!this.clip(['clash'], .6)) this.magic(); },
