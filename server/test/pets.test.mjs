@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGameModules } from '../shared/game-modules.mjs';
+import * as THREE from 'three';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,6 +56,22 @@ test('F123: a rider who dies leaves their mount by the body until they get up; t
   q = look(false, 60); q.frame(2000); assert.ok(q.list.includes(q.g) && q.g.x === 60 && q.g.net.x === 60); assert.deepEqual(q.puffs, [1, 60]);
   q = look(false, 2); q.frame(2000); assert.ok(q.g.net.x === 2 && !q.puffs.length, 'their bed is right there: it walks');
   q = look(true); q.net._forgetWild(); assert.ok(!q.list.length && !q.net.waiting.size, 'you went to another area');
+});
+
+test('F128: whoever dies in the saddle falls beside the animal, on their own screen and on a friend\'s', () => {
+  const { rideOn } = loadGameModules().modules['app/view/riding.js'], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  const fall = (more, wide) => {
+    const root = new THREE.Object3D(), body = new THREE.Object3D(), bones = {}; root.add(body); root.position.set(10, 0, 10);
+    for (const n of ['thigh.L', 'thigh.R']) { bones[n] = new THREE.Object3D(); bones[n].position.y = 0.8; body.add(bones[n]); }
+    const view = { loaded: true, root, body, rig: { bone: (n) => bones[n] }, ...more };
+    rideOn(view, { root: null }, 0, 'sit');                        // (no animal to sit on here: only the rider that remembers it)
+    Object.assign(view.ride, { last: V(10, 1.6, 10), w: 1, side: 1, fit: { wide: [0.1, wide] } });
+    for (let i = 0; i < 60; i++) view.ride.pose(view, 1 / 60);
+    return body.position;
+  };
+  for (const more of [{ isDead: () => true }, { preview: { name: 'Dead' } }]) for (const wide of [0.2, 0.4]) {
+    const p = fall(more, wide); assert.ok(Math.abs(p.x - 0.7 - wide) < 0.01 && Math.abs(p.y) < 0.01 && Math.abs(p.z) < 0.01, `${Object.keys(more)} ${wide}: ${p.toArray()}`);
+  }
 });
 
 test('the training net works on the Home Island, and not on the Hunting Island or anywhere else', () => {
