@@ -9,7 +9,7 @@ const Net = (() => {
   class Out { constructor() { this.s = ''; } c(n) { this.s += AB[clamp(n | 0, 0, N - 1)]; } q(v, lo, hi) { const k = Math.round(clamp(((Number.isFinite(v) ? v : 0) - lo) / (hi - lo), 0, 1) * MX); this.s += AB[k / N | 0] + AB[k % N]; } }
   class In { constructor(s) { this.s = String(s); this.i = 0; } c() { return IX[this.s[this.i++]] || 0; } q(lo, hi) { const a = this.c(), b = this.c(); return lo + (a * N + b) / MX * (hi - lo); } get end() { return this.i >= this.s.length; } }
   const STATES = ['idle', 'walk', 'crouch', 'block', 'dash', 'prejump', 'air', 'atk', 'hit', 'bstun', 'frozen', 'juggle', 'down', 'get', 'spec', 'held', 'caught', 'cine', 'dizzy', 'out'], PHASES = ['ready', 'fight', 'ko', 'finish', 'cine', 'done'], PARTS = ['', 'foreL', 'foreR', 'shinL', 'shinR'];
-  const KINDS = ['carrot', 'egg', 'honey', 'laser', 'goo', 'ice', 'star', 'bubble', 'bell', 'peanut', 'button', 'needle', 'crack', 'icicle', 'splash', 'meteor', 'saucer', 'ufo', 'fire', 'yarnball', 'yarn', 'puddle', 'feather', 'block', 'ball', 'soap', 'crate', 'cake', 'spool', 'bigegg', 'fin', 'milk', 'calf', 'mallet'], LIMBS = ['armL', 'armR', 'legL', 'legR', 'head'];
+  const KINDS = ['carrot', 'egg', 'honey', 'laser', 'goo', 'ice', 'star', 'bubble', 'bell', 'peanut', 'button', 'needle', 'crack', 'icicle', 'splash', 'meteor', 'saucer', 'ufo', 'fire', 'yarnball', 'yarn', 'puddle', 'feather', 'block', 'ball', 'soap', 'crate', 'cake', 'spool', 'bigegg', 'fin', 'milk', 'calf', 'mallet', 'stink', 'leak', 'shell'], LIMBS = ['armL', 'armR', 'legL', 'legR', 'head'];
   const FLAT = ['y', 'free', 'sa', 'sb', 'sl', 'sr', 'sq'].map(k => PK[k][0]), LO = [], HI = []; for (let i = 0; i < PN; i++) { LO[i] = FLAT.includes(i) ? -4 : -420; HI[i] = -LO[i]; }
   // Fighter numbers that are blended between two snapshots: [range, read, write].
   const TR = { k: 0, x: .6, y: 1, w: 0, b: 0 }, trunk = (n, lo, hi) => [lo, hi, f => (f.trunk || TR)[n], (f, v) => { (f.trunk ||= { ...TR })[n] = v; }];
@@ -42,7 +42,7 @@ const Net = (() => {
     refresh() { clearTimeout(this.rt); this.rt = setTimeout(() => { if (ui.className === 'lobby') { const k = JSON.stringify([this.lob, this.all?.map(p => [p.peer, p.presence.f])]); if (k !== this.key0) { this.key0 = k; keepScroll(() => ACT.lobby()); } } }, 60); },
     // ---- starting a match: the same recipe is built on every screen ----
     start() {
-      const L = this.lob, seat = q => { const p = this.all.find(z => z.peer === q); return hero(p?.presence.f); }, list = L.p.slice(0, L.mode === 'mk' ? 2 : 4).map(q => [...seat(q), q]), used = list.map(q => q[0]); if (L.mode !== 'mk' && (L.fill || L.mode === 'team')) while (list.length < 4) { let i; do i = rnd(11) | 0; while (used.includes(i)); used.push(i); list.push([i, rnd(3) | 0, anyFit(), '']); } if (list.length < 2) return;
+      const L = this.lob, seat = q => { const p = this.all.find(z => z.peer === q); return hero(p?.presence.f); }, list = L.p.slice(0, L.mode === 'mk' ? 2 : 4).map(q => [...seat(q), q]), used = list.map(q => q[0]); if (L.mode !== 'mk' && (L.fill || L.mode === 'team')) while (list.length < 4) { const i = anyOne(...used); used.push(i); list.push([i, rnd(3) | 0, anyFit(), '']); } if (list.length < 2) return;
       const go = { id: Date.now() % 1e9 | 0, m: L.mode, a: L.map, l: list }; this.ev = []; this.seq = 0; this.frame = 0; this.end = null; this.inp = {}; this.put({ go, end: null, s: null }); this.begin(go);
     },
     begin(go) {
@@ -113,11 +113,11 @@ const Net = (() => {
   const un3 = (i, vis) => { const t = [i.q(-30, 30), i.q(-12, 48), i.q(-10, 10), i.q(-3.15, 3.15), i.q(-3.15, 3.15), i.q(-3.15, 3.15), i.q(0, 8)]; if (vis) t.push(i.q(0, 8), i.c()); return t; };
   const put3 = (m, a, b, k) => { if (!m) return; b ||= a; const far = Math.abs(a[0] - b[0]) > 2, L = i => far ? a[i] : lerp(a[i], b[i], k); m.position.set(L(0), L(1), L(2)); m.rotation.set(a[3], a[4], a[5]); m.scale.setScalar(L(6)); if (a.length > 7) { m.scale.y = L(7); m.visible = !!a[8]; } };
   // Calls that are repeated on the other screens: effects, sounds and messages. The third entry is the argument that counts particles.
-  const WIRE = {}, LOW = new Set(['light', 'charge', 'flame', 'mist', 'puff', 'dust', 'tone', 'beam']);
+  const WIRE = {}, LOW = new Set(['light', 'charge', 'flame', 'mist', 'puff', 'dust', 'tone', 'beam', 'gas']);
   NET.hook = () => {
     let deep = 0; const on = (o, n, k, cnt) => { WIRE[k] = [o, n, cnt]; const f = o[n]; if (!f) return; o[n] = function (...a) { if (!deep) NET.rec(k, a); deep++; try { return f.apply(this, a); } finally { deep--; } }; };
-    for (const [n, c] of [['impact'], ['fluff', 3], ['bits', 4], ['spark', 4], ['puff', 4], ['dust', 2], ['ring'], ['light'], ['charge'], ['flame', 3], ['mist', 3], ['orb'], ['beam']]) on(G.fx, n, n, c);
-    for (const n of ['whoosh', 'hit', 'block', 'squeak', 'rip', 'barrage', 'bell', 'fall', 'clash', 'oof', 'pop', 'crack', 'boom', 'gong', 'ice', 'zap', 'fire', 'wet', 'magic', 'tone', 'voice', 'gallop', 'ufo', 'wash', 'washDone', 'jackWind', 'jackPop']) on(Snd, n, 's_' + n); on(G, 'shake', 'shake'); on(G, 'flashScreen', 'flashScreen'); for (const n of ['note', 'hits', 'banner', 'sub', 'cineOn']) on(hud, n, 'h_' + n); LOW.add('s_tone');
+    for (const [n, c] of [['impact'], ['fluff', 3], ['bits', 4], ['spark', 4], ['puff', 4], ['dust', 2], ['ring'], ['light'], ['charge'], ['flame', 3], ['mist', 3], ['gas', 4], ['orb'], ['beam']]) on(G.fx, n, n, c);
+    for (const n of ['whoosh', 'hit', 'block', 'squeak', 'rip', 'barrage', 'bell', 'fall', 'clash', 'oof', 'pop', 'crack', 'boom', 'gong', 'ice', 'zap', 'fire', 'wet', 'magic', 'tone', 'voice', 'gallop', 'ufo', 'wash', 'washDone', 'jackWind', 'jackPop', 'toot', 'snap']) on(Snd, n, 's_' + n); on(G, 'shake', 'shake'); on(G, 'flashScreen', 'flashScreen'); for (const n of ['note', 'hits', 'banner', 'sub', 'cineOn']) on(hud, n, 'h_' + n); LOW.add('s_tone');
   };
   return NET;
 })();
