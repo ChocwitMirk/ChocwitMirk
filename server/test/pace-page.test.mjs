@@ -27,9 +27,10 @@ test('a new place is drawn a little at a time before its first picture, and ever
   const gl = card(), p = new Pace(gl), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100), drawn = [], light = new THREE.DirectionalLight(); scene.add(light);
   const box = new THREE.BoxGeometry(), stone = new THREE.MeshStandardMaterial(), at = (m, z) => { const o = new THREE.Mesh(box, m); o.position.z = z; scene.add(o); return o; };
   const front = [at(stone, -5), at(new THREE.MeshStandardMaterial(), -5), at(new THREE.MeshStandardMaterial(), -6), at(new THREE.MeshStandardMaterial(), -7)]; at(stone, -9); at(new THREE.MeshStandardMaterial(), 50); at(new THREE.MeshStandardMaterial(), -5).visible = false;
-  let target = null; const r = { outputColorSpace: 'srgb', getRenderTarget: () => target, setRenderTarget: (t) => { target = t; }, render: (s, c) => { assert.ok(target?.isXRRenderTarget); assert.ok(light.layers.test(c.layers)); drawn.push(s.children.filter((o) => o.isMesh && o.layers.test(c.layers))); } };
+  let target = null; const r = { outputColorSpace: 'srgb', getRenderTarget: () => target, setRenderTarget: (t) => { target = t; }, render: (s, c) => { assert.ok(target?.isXRRenderTarget); assert.equal(target.texture.internalFormat, 'RGBA8', 'or the card refuses the picture'); assert.ok(light.layers.test(c.layers)); drawn.push(s.children.filter((o) => o.isMesh && o.layers.test(c.layers))); } };
   const w = new Warm(r, p), masks = scene.children.map((o) => o.layers.mask); let n = 0;
-  while (!w.step('island', scene, camera)) { assert.ok(++n < 50); if (n % 2) assert.equal(w.step('island', scene, camera), false, 'waits for the card'); gl.done(); }
+  while (!w.step('island', scene, camera)) { assert.ok(++n < 50); assert.ok(!p.mayRead(), 'item pictures wait'); if (n % 2) assert.equal(w.step('island', scene, camera), false, 'waits for the card'); gl.done(); }
+  assert.ok(p.mayRead());
   assert.deepEqual(new Set(drawn.flat()), new Set(front), 'one of each kind that is in view'); assert.ok(drawn.length > 1); assert.equal(drawn.flat().length, 4);
   assert.deepEqual(scene.children.map((o) => o.layers.mask), masks); assert.equal(camera.layers.mask, 1); assert.equal(target, null); assert.ok(front.every((o) => o.frustumCulled));
   assert.ok(w.step('island', scene, camera), 'once for each place'); assert.ok(!w.step('caves', scene, camera));
@@ -39,4 +40,11 @@ test('a new place is drawn a little at a time before its first picture, and ever
 test('the item pictures ask before they read', () => {
   const code = listModules().map((m) => m.code ?? '').join('\n');
   assert.match(code, /passed\(shot\.f\) && mayRead\(\)/);
+});
+
+test('a flag that is through stays through while the reading waits, and is not asked again', () => {
+  const src = /function passed\(f\) \{[\s\S]*?\n\}/.exec(listModules().map((m) => m.code ?? '').join('\n'))[0], gone = new Set(); let asked = 0;
+  const gl = { SIGNALED: 1, getSyncParameter: (s) => { asked++; assert.ok(!gone.has(s), 'asked for a flag that is gone'); return 1; }, deleteSync: (s) => { gone.add(s); } };
+  const passed = new Function('ir', src + '; return passed;')({ getContext: () => gl }), f = { s: {}, t: performance.now() };
+  assert.ok(passed(f)); assert.ok(passed(f)); assert.equal(asked, 1);
 });

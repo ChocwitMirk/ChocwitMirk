@@ -30387,7 +30387,7 @@ __M["app/view/pace.js"] = (() => {
 const LATE = 150, LOST = 30000;      // ms; after LOST it draws in any case
 const now = () => performance.now();
 class Pace {
-  constructor(gl) { this.gl = gl; this.flag = null; this.at = 0; this.slow = false; this.wants = false; this.turn = false; }
+  constructor(gl) { this.gl = gl; this.flag = null; this.at = 0; this.slow = false; this.wants = false; this.turn = false; this.warmAt = -1e9; }
   /** is the last picture through? */
   through() {
     const { gl } = this; if (!this.flag) return true;
@@ -30404,7 +30404,8 @@ class Pace {
   /** a picture went out */
   sent() { if (this.flag) return; const { gl } = this; this.flag = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); this.at = now(); }
   /** may a small picture be read now? Reading waits for everything sent before it, so on a slow one only when nothing is on its way */
-  mayRead() { if (!this.slow && !(this.flag && now() - this.at > LATE)) return true; this.wants = true; return this.through(); }
+  mayRead() { if (now() - this.warmAt < 2000) return false;      // a new place first
+    if (!this.slow && !(this.flag && now() - this.at > LATE)) return true; this.wants = true; return this.through(); }
 }
 /**
  * A new place, before its first picture: that one needs every material and every texture at once, and the page stood still for all of it.
@@ -30416,9 +30417,9 @@ class Warm {
   /** a little more for this place; true when its first picture may be drawn */
   step(place, scene, camera) {
     if (this.of === place) { if (!this.list) return true; } else this._begin(place, scene, camera);
-    if (!this.pace.through()) return false;
+    this.pace.warmAt = now(); if (!this.pace.through()) return false;
     const took = now() - this.sentAt; if (this.sentAt) this.many = took < 60 ? this.many * 3 : took > 400 ? Math.max(1, this.many >> 1) : this.many;
-    if (this.done >= this.list.length) { this.list = null; this.target.dispose(); this.pace.slow = true; return true; }      // slow until the first picture says otherwise
+    if (this.done >= this.list.length) { this.list = null; this.pace.warmAt = -1e9; this.target.dispose(); this.pace.slow = true; return true; }      // slow until the first picture says otherwise
     this._draw(this.list.slice(this.done, this.done += this.many), scene, camera); return false;
   }
   get part() { return this.list ? this.done / Math.max(1, this.list.length) : 1; }
@@ -30435,6 +30436,7 @@ class Warm {
     });
     // the marks of a picture on the screen (colours, tone), so that the materials made here are the ones it needs
     const t = this.target = new THREE.WebGLRenderTarget(16, 16, { samples: 4, stencilBuffer: true }); t.texture.colorSpace = this.r.outputColorSpace; t.isXRRenderTarget = true;
+    t.texture.internalFormat = 'RGBA8';      // the same for both its halves, or the card refuses to put them together
   }
   _draw(some, scene, camera) {
     const { r } = this, was = camera.layers.mask, all = [...some, ...this.lights], culled = some.map((o) => o.frustumCulled), before = r.getRenderTarget();
@@ -30776,7 +30778,7 @@ function flagged() { const gl = ir.getContext(), s = gl.fenceSync(gl.SYNC_GPU_CO
 function passed(f) {
   const gl = ir.getContext();
   if (f.s && gl.getSyncParameter(f.s, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - f.t < 4000) return false;
-  gl.deleteSync(f.s); return true;
+  if (f.s) gl.deleteSync(f.s); f.s = null; return true;      // asked again when the reading has to wait (L129)
 }
 /** puts a picture's model on the stage and prepares its materials: returns what to wait for, or null when there was nothing new */
 function stageIcon(key, obj) {
