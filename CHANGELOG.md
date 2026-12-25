@@ -1,3 +1,15 @@
+## 2026-12-25 03:20 ET · Claude · GCA V1 v1.0.146: better blood and getting shot
+3: "make the blood and gettin shot animations look better as well"
+- **Blood.** A bullet sends a fine mist and a cone of drops out of the far side, blood hits a wall behind within 3.5 m and runs down it, drops are drawn-out streaks, stains start wet and darken, and a pool spreads under a body.
+- **Fixed: blood was hidden on roads and pavements.** They are drawn 2 to 4 cm above the ground the game measures, so the stains lay underneath.
+- **Wounds.** The bullet leaves a mark on the skin or clothes where it went in; it bends with the body and soaks outwards. At most 7 per body and 36 in all; they fade after 40 s and go when you respawn.
+- **Getting shot.** The part that was hit jerks the way the bullet flew, on top of the hit clips, and the clip fits the part (head, body, legs). Killed from the front you go over backwards, from behind onto your face. A shotgun within 7 m throws people off their feet.
+- **Thrown bodies** stop at a wall instead of sliding into the building, and no longer vanish from view when thrown far.
+- Works on people in town, cops, match bots and you (in first person the blood goes behind you).
+- Speed: all blood is four draw calls (it was one per drop and per stain), and its shaders are built while the game loads.
+- Checked headless: AK and shotgun, hits on head, chest, arm and leg, deaths from the front and behind, on grass, road, pavement, by a wall and in water; you being shot in third and first person; knock-downs and getting up; a 7-bot team match; a simulated online player. Not tested: a real online match, a phone, play by hand.
+- Rollback revision: `6957422895c2dff801a8041aeea39d1582eb0beb`
+
 ## 2026-12-25 04:30 ET · Claude · Baby Battle Central: cleaner babies, a fourth baby, smoother animations, real swimming
 
 - **Cleaner babies:** all three babies were repainted again.
