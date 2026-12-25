@@ -46676,7 +46676,7 @@ class Build {
     if (this.gHold >= 0) {
       const q = this.aimed();
       if (q !== this.target) { this.gHold = -1; this.status('Demolish cancelled'); }
-      else { this.gHold += dt; this.status('Demolishing ' + BY_K[q.kind].name.toLowerCase() + '… ' + Math.min(100, Math.round(this.gHold / 1.2 * 100)) + '%'); if (this.gHold >= 1.2) { this.gHold = -1; this.demolish(q, 0.5); } }
+      else { this.gHold += dt; this.status('Demolishing ' + BY_K[q.kind].name.toLowerCase() + '… ' + Math.min(100, Math.round(this.gHold / 1.2 * 100)) + '%'); if (this.gHold >= 1.2) { this.gHold = -1; if (this.sure(q, 'Hold ' + this.removeKey())) this.demolish(q, 0.5); } }
     }
     if (this.onPad && this.onPad() !== this.pad) this.render();   // L41: you changed between keyboard and controller
     this.pos = pos;   // v0.7.351: place() lifts you onto a foundation built under you
@@ -46721,10 +46721,11 @@ class Build {
     const q = this.aimed();
     if (!q) { this.toast('Aim at one of your pieces'); return; }
     // freshly placed: pick it straight back up, everything refunded
-    if (q.t && performance.now() / 1000 - q.t < 30) { this.demolish(q, 1, true); return; }
+    if (q.t && performance.now() / 1000 - q.t < 30) { if (this.sure(q, (touchUi() ? 'Tap ' : 'Press ') + this.removeKey())) this.demolish(q, 1, true); return; }
     this.target = q; this.gHold = 0;
   }
-  gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.toast(`Hold ${this.onPad && this.onPad() ? 'X' : touchUi() ? 'Remove' : keyOf(this.bindings(), 'buildDemolish')} to demolish`); } }
+  gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.toast(`Hold ${this.removeKey()} to demolish`); } }
+  removeKey() { return this.onPad && this.onPad() ? 'X' : touchUi() ? 'Remove' : keyOf(this.bindings(), 'buildDemolish'); }
   pieceName(q) { return (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase(); }
   // v0.7.356 (owner: "there needs to be a destroy option for building stuff like on ark where you can destroy the walls or
   // foundations you build and get the materials back"): outside build mode, aim at one of your own pieces close by
@@ -46761,9 +46762,34 @@ class Build {
     if (d.t >= DEMO_HOLD) {
       this.demo = null; this.look = null;
       const fresh = d.q.t && performance.now() / 1000 - d.q.t < 30;
-      this.demolish(d.q, fresh ? 1 : 0.5, fresh);
+      if (this.sure(d.q, 'Hold ' + (this.glyph('talk').replace(/<[^>]+>/g, '') || 'the button'))) this.demolish(d.q, fresh ? 1 : 0.5, fresh);
     }
     return true;
+  }
+  /** M15: everything that comes down when q goes, q itself too. Nothing is changed */
+  fallsWith(q) {
+    const all = this.pieces, gone = new Set([q]);
+    try {
+      for (let last = [q]; last.length;) {
+        const next = all.filter((p) => {
+          if (gone.has(p) || !last.some((r) => Math.hypot(p.x - r.x, p.z - r.z) < 11)) return false;   // a ceiling hangs at most 3 cells out
+          this.pieces = all.filter((o) => Math.abs(o.x - p.x) < 11 && Math.abs(o.z - p.z) < 11);
+          return !this.supported(p, gone);
+        });
+        for (const p of next) gone.add(p);
+        last = next;
+      }
+    } finally { this.pieces = all; }
+    return gone;
+  }
+  /** M15: other pieces would be lost with q: say so the first time, and go ahead when asked again within 10 seconds */
+  sure(q, how) {
+    const n = this.fallsWith(q).size - 1, W = this.warned, now = performance.now(), id = q.id ?? q;
+    this.warned = null;
+    if (!n || (W && W.id === id && n <= W.n && now - W.at < 10000)) return true;
+    this.warned = { id, n, at: now };
+    this.toast(`${n} piece${n > 1 ? 's stand' : ' stands'} on this and will be lost. ${how} again to demolish`);
+    return false;
   }
   demolish(q, k, picked) {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
