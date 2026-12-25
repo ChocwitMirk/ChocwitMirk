@@ -1,3 +1,10 @@
+## 2026-12-24 23:30 ET · Claude · Looting Legends: a handover page
+CM: "can you make sure you have a changelog setup for someone to take over your work if needed"
+- New: `HANDOVER.md`, for whoever takes over: how to check and merge, release, build the server, put it on CM's PC, and go back. `TASKS.md` and `server/README.md` point to it.
+- `server/CHANGELOG.md` had stopped at 0.0.184. 0.0.185 to 0.0.189 are in it now.
+- Documents only. The game and the server are unchanged.
+- Rollback revision: `58fb0c7`
+
 ## 2026-12-24 23:10 ET · Claude · Looting Legends v0.7.497: the character's real arms in first person, and new chickens
 - **Fixed: the arms in first person looked like thin sticks.** They were the character's own arms, but since v0.7.488 a mistake in the code squashed them. They have their real, chunky shape again, bare and in every outfit. In a wide sleeve you no longer see a ragged end of skin.
 - **New chickens in the style of the trolls and the other creatures:** thick feathers that overlap, a grumpy brow, a fat comb and real claws. The rooster looks different from the hen now, and a chick is yellow until it is more than half grown. The turkey and the polymorph spell use the new bird too. How they behave is as before.

@@ -5,6 +5,8 @@ doing, who is on it, and what just changed. This page is public, so never put pa
 addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
 inside CM's home.
 
+**Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
+
 ## Updates for helpers
 
 Newest first. Read the ones with your name each time you start.
@@ -254,7 +256,7 @@ As of 2026-12-24, 11:10 PM Eastern.
 |---|---|
 | `main` | game v0.7.497, server 0.0.189 |
 | CM's server | game v0.7.490, server 0.0.186, since 6:42 PM Eastern on December 24 |
-| Newest finished build | server 0.0.187, not installed yet |
+| Newest finished build | server 0.0.187 with game v0.7.493. It passed on a copy of CM's world. Not installed: waits for CM's yes |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -937,6 +939,7 @@ Newest first, one line each: the date, who did it, what changed, and the pull re
 
 ## More to read
 
+- [HANDOVER.md](HANDOVER.md): how to merge, release, build the server and put it on CM's PC, for whoever takes over
 - [server/TASKS.md](server/TASKS.md): the server's own build list, with the older S, G and C jobs
 - [server/handoff/](server/handoff/): detailed notes on each server job
 - [server/handoff/BUGS.md](server/handoff/BUGS.md): bugs found and fixed
