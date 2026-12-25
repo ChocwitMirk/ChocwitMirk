@@ -106,11 +106,12 @@ test('a second window is told that somebody plays, and a lost line that the serv
   assert.deepEqual([no.code, no.playing], ['in_use', undefined]); assert.match(no.message, /^Anna's connection was cut a moment ago/);
   assert.equal(w.ctx.players.get(w.id), s, 'and Anna still stands there');
   // her line breaks: Ben reads that, and gets her back with everything
-  const lines = () => ben.got.filter((m) => m.t === 'sys').map((m) => m.text), before = JSON.stringify(s.character.data.inv.legends);
+  const lines = () => ben.got.filter((m) => m.t === 'sys').map((m) => m.text), before = structuredClone(s.character.data.inv.legends.none);
   anna.ws.terminate(); for (let i = 0; i < 200 && !lines().includes('Anna lost the connection.'); i++) await new Promise((r) => setTimeout(r, 20));
   assert.ok(lines().includes('Anna lost the connection.'), lines().join('\n'));
   const back = await second(); const hi = await back.until('welcome'); assert.equal(hi.you, w.id); assert.equal(w.ctx.players.get(w.id).ip, '198.51.100.9');
-  assert.equal(JSON.stringify(w.ctx.players.get(w.id).character.data.inv.legends), before);
+  const now = w.ctx.players.get(w.id).character.data.inv.legends.none;   // (the server adds the settler's quest when it first looks at it, which may be in between: hq.mjs)
+  for (const k of Object.keys(before)) if (k !== 'homeQuest') assert.deepEqual(now[k], before[k], k);
   back.ws.close(1000); for (let i = 0; i < 200 && !lines().includes('Anna left the game.'); i++) await new Promise((r) => setTimeout(r, 20));
   assert.ok(lines().includes('Anna left the game.'), 'who closes the page isn\'t said to have lost the connection');
   assert.deepEqual(w.said, []);
