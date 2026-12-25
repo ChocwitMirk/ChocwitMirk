@@ -1,3 +1,12 @@
+## 2026-12-25 02:20 ET · Claude · New game: The Leash of Dust, Chapter 1 prototype
+- The orange book has a new code, `leash`. It opens The Leash of Dust, a first-person story game: Chapter 1, the consciousness scene, and It's Just a Dream as a demo inside it.
+- It's Just a Dream itself and its code `dream` are unchanged.
+- The German Shepherd is Chocwit Mirk Studios' own model.
+- The written lines in Chapter 1 are placeholders until the author replaces them.
+- Checked headless: the code on a desktop and a phone-sized homepage, the chapter from start to end, all checkpoints, a simulated controller, and the demo and back. Not tested on a real phone, controller or graphics card.
+- Files: games/the-leash-of-dust/, one new code in index.html, CHANGELOG.md
+- Rollback revision: `83c52d3d`
+
 ## 2026-12-25 01:54 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.499, server 0.0.191: new animals, spells that look like what they do, and ready for friends over the internet
 - **New Lion with a mane, Hyaena, Frog, Toad, both Tortoises, Seagull and Parrot**, in the style of the trolls. (F94, F97 and F98, PRs 935, 940 and 934)
 - **Strikes of their own** for the Hornwing, Bug, Wasp, Bonelord, Beholder, Snake, Centipede, frogs and tortoises. When and how hard they hit is as before. (F92, PR 931)
