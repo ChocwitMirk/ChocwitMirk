@@ -5,7 +5,12 @@
 - Cops, gangs, soldiers, bots and other players use the same files, so they change too. The rocket launcher and reload sounds are as before.
 - Files: games/gca-v1/index.html, games/gca-v1/assets/gca-audio/gun_*.mp3 (20 files) and its credits, tools/gca-gunshots/bake.py, CHANGELOG.md
 - Tested headless in Chrome: every gun loads and plays its new shots, automatic fire drops none, and the mix never clips. Not tested: by ear, on a phone, or online.
-- Rollback revision: `b0d0feb7`
+- Rollback revision: `e3ed3466`
+
+## 2026-12-24 23:47 ET · Claude · Looting Legends: build steps in HANDOVER.md corrected
+- Zip the server folder before starting it, so that no `data` or `server.ini` gets into the zip. The right folder, and what a build behind a proxy needs.
+- Documents only.
+- Rollback revision: `b0d0feb`
 
 ## 2026-12-24 23:27 ET · Levi's Claude, Freddy and Claude · Looting Legends v0.7.498, server 0.0.190: looks for healing and shields, and fewer unfair moments in caves
 - **Every healing, haste, shield and conjuring spell has a look of its own.** Magic Shield and Protector stay visible as long as they last, for others too. (F84, PR 902)
