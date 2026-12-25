@@ -17704,7 +17704,7 @@ function serverAddress(text, page) {
 }
 
 const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
-const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard'];   // (new ones at the end)
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead', 'faint', 'slide', 'ward', 'guard', 'held'];   // (new ones at the end)
 /** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed, fade };
  *  the name '-' is a move broken off. flip: 0 to 1, how far round. act: 0 or [kind, ...numbers] (main.js heroAct). hand: main.js heroHand */
 function packAnim(a) {
@@ -18026,7 +18026,7 @@ class ServerNet extends Net {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
-    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], faint: s[20], flip: s[21], slide: s[22], act: s[23], hand: s[24], ward: s[25] & 1, guard: s[25] & 2, held: s[25] & 4, dead: m.d, clip: { ...c, name: live ? c.name : '' } });
     const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
     const sig = JSON.stringify(out);
     if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
@@ -18426,7 +18426,7 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = lift ? 1 : v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead || !!rp.fell;
-    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0)] });
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on, a.faint ? 1 : 0, a.flip, a.slide ? 1 : 0, a.act, a.hand, (a.ward ? 1 : 0) | (a.guard ? 2 : 0) | (a.held ? 4 : 0)] });
     while (rp.buf.length > 20) rp.buf.shift();
     const first = rp.clipN === undefined;
     if (a.clipN !== rp.clipN && (!first || (a.clip && a.clip.hold)) && a.clip && rp.view.loaded && !rp.fell) {
@@ -62945,7 +62945,8 @@ spellFx.hits.who = (x, y, z, until = 'slowUntil') => {
   const was = c && c[until];      // (only whoever used the rune knows how long it is slow)
   if (c) return () => (c.dead || !creatures.list.includes(c) || (c[until] !== was && c[until] < creatures.clock) ? null : { x: c.x, y: c.y, z: c.z, r: c.radius || 0.25, h: Math.min(2.4, (c.hitH || 0.3) * 2), top: c.height });
   const rp = [...net.remotes.values()].find((r) => r.view.root.visible && near(r.view.root.position));
-  if (rp) return () => (rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 });
+  let held = false;      // F107: their game says so until a healing spell or their time ends it (an older one never does)
+  if (rp) return () => { const last = rp.buf[rp.buf.length - 1], now = !!(last && last.s[25] & 4), free = held && !now; held = held || now; return free || rp.dead || !rp.view.root.visible || !net.remotes.has(rp.id) ? null : { x: rp.view.root.position.x, y: rp.view.root.position.y, z: rp.view.root.position.z, r: 0.45, h: 1.6 }; };
   if (near(ctrl.pos)) return () => (health.dead || (performance.now() - began > 1500 && !buff('paralyze')) ? null : rig.mode === 'first' ? { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 1.3, h: 0.9 } : { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, r: 0.45, h: 1.6 });
   return null;
 };
@@ -62956,7 +62957,7 @@ function updateShields(dt) {
   const A = spellFx.auras, here = new Set(net.remotes.values());
   A.shields('me', shieldsUp(), ctrl.pos, dt, { tall: look.values.height || 1, eyes: rig.mode === 'first' });
   for (const rp of here) {
-    const last = rp.buf[rp.buf.length - 1], root = rp.view.root, up = (last && !rp.dead && root.visible && last.s[25]) || 0;   // older games send no [25]
+    const last = rp.buf[rp.buf.length - 1], root = rp.view.root, up = (last && !rp.dead && root.visible && last.s[25] & 3) || 0;   // older games send no [25]
     if (!up && !shieldsSeen.has(rp)) continue;
     shieldsSeen.add(rp); A.shields(rp, up, root.visible ? root.position : null, dt, { tall: (rp.info && rp.info.look && rp.info.look.height) || 1 });
   }
@@ -63541,7 +63542,7 @@ net = new (ONLINE ? ServerNet : Net)({
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
   level: () => inv.level,
-  shields: () => shieldsUp(),   // F84: and our magic shield
+  shields: () => shieldsUp() | (buff('paralyze') ? 4 : 0),   // F84: and our magic shield. F107: 4 is held by Paralyze
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
   rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed, view) => { placeMount(g, x, y, z, facing, speed); rideOn(view, g, rideRun(g), MOUNT.sitClip); },
