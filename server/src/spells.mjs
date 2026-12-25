@@ -229,8 +229,8 @@ function healParty(ctx, session, sp, kit, inv) {
     const got = Math.round(o.hp - before);
     if (got) { healed.push(`${o.name} +${got}`); s.send({ t: 'sys', kind: 'info', text: `${c.name}'s ${sp.name}: +${got}` }); }
     sendStats(ctx, s);
-    // the green sparks on them, for everyone who sees them and for themselves
-    const show = { t: 'fx', from: c.id, ar: s.area, o: 's', n: 'heal', a: [[r2(s.pos.x), r2(s.pos.y), r2(s.pos.z)], {}] };
+    // the green crosses on them, for everyone who sees them and for themselves (F107: the look of the spell, as in a game without a server)
+    const show = { t: 'fx', from: c.id, ar: s.area, o: 's', n: 'heal', a: [[r2(s.pos.x), r2(s.pos.y), r2(s.pos.z)], { ...sp.fx, n: 2 }] };
     s.send(show);
     for (const near of nearby(ctx, s, 60)) if (near !== s && (near === session || near.sees.has(s))) near.send(show);
   }
