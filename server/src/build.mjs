@@ -277,7 +277,9 @@ function decor(session, msg, ctx) {
   const made = { kind: 'decor', tier: 'wood', x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), d: p.d, it: p.it, kit: p.kit, rep: states.get(ctx).clock() };
   made.id = change(ctx, [session], () => {
     A.b.take(A.b.cost('decor', 1, made));
-    for (const id of [made.it, made.kit]) if (id) { const i = inv.L.bag.indexOf(id); if (i >= 0) inv.takeOne(i); }   // onto the stand, or the kit used up
+    const on = made.it ? inv.L.bag.indexOf(made.it) : -1, kit = made.kit ? inv.L.bag.indexOf(made.kit) : -1;
+    if (on >= 0) inv.dropFromBag(on);   // onto the stand (it holds a single thing)
+    if (kit >= 0) inv.takeOne(kit);     // the kit is used up
   }, () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: rowData(made) }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
 }

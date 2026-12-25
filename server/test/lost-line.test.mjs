@@ -15,10 +15,10 @@ import { buffOf } from '../src/spells.mjs';
 import { loadGameModules } from '../shared/game-modules.mjs';
 import { loseTheLine } from '../tools/lost-line.mjs';
 
-test('a line lost around the answer to any kind of change loses, doubles and jams nothing', async () => {
+test('a line lost around the answer to any kind of change, or a save that fails, loses, doubles and jams nothing', async () => {
   const { table, wrong } = await loseTheLine({ times: 2 });
   assert.deepEqual(wrong, []);
-  assert.ok(Object.keys(table).length >= 34, 'every kind of change was played');
+  assert.ok(Object.keys(table).length >= 37, 'every kind of change was played');
 });
 
 /** a server with one player in it, who can come back */
