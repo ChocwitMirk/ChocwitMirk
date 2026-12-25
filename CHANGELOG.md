@@ -1,3 +1,10 @@
+## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
+CM: "makle the vent steam look much better"
+- The vents now blow lit, curling steam that swells and thins out as it rises, in all five levels. It parts around the bag. It replaces the white streaks.
+- Checked headless on the website copy. Not tested on a real graphics card or phone.
+- Files: games/plastic-bag/js/core.js, js/levels.js, js/game.js, index.html (version tags so browsers fetch the new files)
+- Rollback revision: `1327f39f`
+
 ## 2026-12-24 22:35 ET · Claude · Rippin' Racin': Spanish family words and real talk
 CM: "there should also be all the family names, etc for the spanish speaking learning job if that isnt one already. I also want it to have common phrases people actually use when they talk not just the classic by the book teachings"
 - New Spanish lesson Family: mom, dad, siblings, kids, grandparents, grandkids, aunts, uncles, cousins, nieces, nephews, spouse, boyfriend/girlfriend, in-laws, step-parents, godparents.

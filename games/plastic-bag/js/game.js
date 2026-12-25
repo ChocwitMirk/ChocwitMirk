@@ -44,7 +44,7 @@ function load(i) {
   scene.fog = new THREE.Fog(d.sky.fog, d.fog[0], d.fog[1]); renderer.setClearColor(d.sky.fog);
   hemi.color.set(d.light.sky); hemi.groundColor.set(d.light.gnd); hemi.intensity = d.light.hi * (d.light.fill || .55); sun.color.set(d.light.sun); sun.intensity = d.light.si;
   L.coup = L.coupons.map(c => { const m = new THREE.Group(); m.add(couponMesh.clone()); L.place(m, c.s, c.x, c.y); return m.children[0]; });
-  L.checks.forEach(s => banner(s)); L.wind.userData.setPx(px); if (L.motes) L.motes.material.uniforms.px.value = px;
+  L.checks.forEach(s => banner(s)); if (L.motes) L.motes.material.uniforms.px.value = px;
 }
 const couponMesh = model(b => { for (let i = 0; i < 5; i++) b.box(0, 0, -.5 + i * .21, .62, .2, .04, i === 4 ? '#d3202c' : '#ffd23c', { l: 'glow', e: 1.1, rx: .06 * i }); for (let i = 0; i < 3; i++) b.box(0, 0, -.38 + i * .21, .4, .07, .07, '#a86a00', { l: 'glow', e: 1 }); });
 function banner(s) { // checkpoint: a line of paper flags
@@ -209,7 +209,7 @@ function tick(dt) {
     if (S.mode === 'win') { S.end += dt; S.s = lerp(S.s, L.len, 1 - Math.exp(-dt * 9)); S.x *= Math.exp(-dt * 9); S.y = lerp(S.y, .9, 1 - Math.exp(-dt * 5)); S.tuck = 1; S.vs = S.vx = S.vy = 0; bag.group.scale.setScalar(lerp(bag.group.scale.x, .72, 1 - Math.exp(-dt * 5))); }
     for (const m of L.movers) if (m.mesh.visible = !m.off && m.s > S.s - 90 && m.s < S.s + 380) m.mesh.rotation.y = L.path.at(m.s, m.x, m.y, m.mesh.position) + m.ry;
     SHARE.uTime.value = S.clock; L.anim.forEach(f => f(S.clock)); L.coup.forEach((m, i) => { m.rotation.y = S.clock * 2 + i; });
-    bag.deform(dt, S); blockShow(); L.wind.userData.t.value = S.clock; fireworks.update(S.clock, px);
+    bag.deform(dt, S); blockShow(); L.wind.userData.t.value = S.clock; L.path.at(S.s, S.x, S.y, L.wind.userData.bag); fireworks.update(S.clock, px);
   }
   const th = L.path.at(S.s, S.x, S.y, bag.group.position); bag.group.rotation.y = th; bag.group.visible = !(S.inv > 0 && S.inv < 1.6 && S.tears && S.mode === 'play' && Math.sin(S.clock * 30) > .4);
   const g = surface(S.s, S.x, S.y), hgt = S.y - g, sc = clamp(.75 + hgt * .05, .7, 1.3); L.path.at(S.s, S.x, g + .06, blob.position); ring.position.copy(blob.position); blob.scale.setScalar(sc); ring.scale.setScalar(sc + .1); blob.visible = ring.visible = hgt < 25 && S.mode !== 'win'; blob.material.opacity = clamp(.5 - hgt * .025, .18, .5); ring.material.color.set(hgt < 2 ? '#ff3b30' : '#ffffff');
@@ -271,7 +271,7 @@ for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { i
 $('gust').addEventListener('pointerdown', e => { e.preventDefault(); Sound.start(); input.gust = true; }); $('gust').addEventListener('click', e => { if (e.detail === 0) input.gust = true; });
 
 const top = Math.min(devicePixelRatio || 1, 2); let ratio = top;
-function size() { const w = innerWidth, h = innerHeight; if (!w || !h) return; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (best()) post.size(Math.round(w * ratio), Math.round(h * ratio)); else post.free(); cam.aspect = w / h; cam.fov = w / h < .8 ? 74 : w / h < 1.2 ? 66 : 56; cam.updateProjectionMatrix(); px = h * ratio / Math.tan(cam.fov * Math.PI / 360) * .5; if (L) { L.wind.userData.setPx(px); if (L.motes) L.motes.material.uniforms.px.value = px; } }
+function size() { const w = innerWidth, h = innerHeight; if (!w || !h) return; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (best()) post.size(Math.round(w * ratio), Math.round(h * ratio)); else post.free(); cam.aspect = w / h; cam.fov = w / h < .8 ? 74 : w / h < 1.2 ? 66 : 56; cam.updateProjectionMatrix(); px = h * ratio / Math.tan(cam.fov * Math.PI / 360) * .5; if (L) { if (L.motes) L.motes.material.uniforms.px.value = px; } }
 addEventListener('resize', size);
 
 // on devices that cannot keep up, ease off in steps: glow and rays, then shadows. Resolution never drops below the screen's own, which would look blurry
