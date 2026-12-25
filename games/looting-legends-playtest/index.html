@@ -21726,6 +21726,8 @@ function hoodSkeleton(body, file) {
 // F73: where an outfit gapes (under the arms, in a sleeve, between the legs of a robe) you looked at bare skin. The body under an outfit made
 // of pieces has the colour of a dark lining now; the head, the neck and what comes out of the sleeves stay skin. LINING: per outfit look
 const LINING = { knight: '#35303a', 'knight:evil': '#1e161b', paladin: '#17301d', 'paladin:evil': '#1f1215', sorcerer: '#35124a', 'sorcerer:evil': '#1f0f13', druid: '#4a2413', 'druid:evil': '#2b120e' };
+// F99: the cuffs of these have slits in their folds, and up close in first person you saw skin through them: there the lining starts at the cuff (fpCutArm)
+const SLIT_CUFFS = ['knight:evil', 'sorcerer:evil', 'druid:evil'];
 const ARM_BONE = { L: /^(upper_armL|forearmL|handL|Bone_02[459])$/, R: /^(upper_armR|forearmR|handR|Bone_0(19|20|30))$/ };
 /** how much every point of the body is lining (0 to 1), and where each sleeve ends (metres out from the middle, arms straight out) */
 function lining(body, base) {
@@ -22029,7 +22031,7 @@ class OutfitManager {
       const dark = underAttr && this.mesh && this.piecesOf(key) && LINING[this.colorKey(key)];
       if (dark) {      // F73
         const { out, cuff } = lining(body, this.mesh.geometry);
-        underAttr.array.set(out); underAttr.needsUpdate = true; body.userData.cuff = cuff;
+        underAttr.array.set(out); underAttr.needsUpdate = true; body.userData.cuff = cuff; cuff.slits = SLIT_CUFFS.includes(this.colorKey(key));
         if (this.onUnder) this.onUnder(dark);
       }
       if (data.under2 && under2Attr) {
@@ -63184,6 +63186,9 @@ const fpBetween = (a, b, k) => ({ p: a.p.clone().lerp(b.p, k), q: a.q.clone().sl
 const FP_BONES = { R: ['upper_armR', 'forearmR', 'handR', 'Bone_020', 'Bone_019', 'Bone_030'], L: ['upper_armL', 'forearmL', 'handL', 'Bone_025', 'Bone_024', 'Bone_029'] };
 function fpWorn() { const L = []; if (hero.model) hero.model.traverse((o) => { if (o.isSkinnedMesh && o.visible && o.geometry.index && o.geometry.attributes.skinIndex) L.push(o); }); return L; }
 const fpWornKey = (L) => L.map((m) => { const x = m.geometry.index; return m.uuid + ':' + (x.fpId || (x.fpId = ++fpWornKey.n)) + ':' + x.version + ':' + x.count; }).join(); fpWornKey.n = 0;
+// F99: the skin's own material, but only its outside: the inside showed as a dotted light line round the wrist and along the arm
+const fpOneSided = (m) => Array.isArray(m) ? m.map(fpOneSided) : m.side === THREE.FrontSide ? m : fpOneSided.of.get(m) || fpOneSided.of.set(m, Object.create(m, { side: { value: THREE.FrontSide, writable: true } })).get(m);
+fpOneSided.of = new WeakMap();
 // the arm of one side as meshes, with where its joints are in the rest pose (arms straight out)
 function fpCutArm(worn, side) {
   // (all of the skin: in third person what the sleeve covers isn't drawn, but here you look into the sleeve. That part is made thinner, so it stays inside)
@@ -63193,7 +63198,7 @@ function fpCutArm(worn, side) {
     const at = names.map((n) => m.skeleton.bones.findIndex((b) => b.name === n)); if (at.slice(0, 3).some((i) => i < 0)) continue;
     if (!rest) { const J = (i) => m.skeleton.boneInverses[at[i]].clone().invert(); rest = { hand: J(2), shoulder: new THREE.Vector3().setFromMatrixPosition(J(0)), elbow: new THREE.Vector3().setFromMatrixPosition(J(1)), wrist: new THREE.Vector3().setFromMatrixPosition(J(2)) }; }
     const G = m.geometry, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, all = m.userData.fullIndex || G.index, I = all.array, mine = new Uint8Array(SI.count), set = new Set(at.filter((i, k) => i >= 0 && !(k === 0 && m.userData.piece && m.userData.piece !== 'base')));   // F73: an add-on's shoulder plate or mantle is drawn out with the upper arm, a spike beside the hand: only what it has on the forearm
-    for (let v = 0; v < SI.count; v++) { let w = 0; for (let k = 0; k < 4; k++) if (set.has(SI.getComponent(v, k))) w += SW.getComponent(v, k); mine[v] = w > 0.5 ? 1 : 0; }
+    for (let v = 0; v < SI.count; v++) { let w = 0; for (let k = 0; k < 4; k++) if (set.has(SI.getComponent(v, k))) w += SW.getComponent(v, k); mine[v] = w > (!m.userData.fullIndex && Math.abs(G.attributes.position.getX(v)) > Math.abs(rest.shoulder.x) + 0.02 ? 0.2 : 0.5) ? 1 : 0; }   // F99: the underside of a sleeve hangs on the chest too: without it the sleeve ended in rags at the elbow
     const keep = []; for (let t = 0; t < all.count; t += 3) if (mine[I[t]] && mine[I[t + 1]] && mine[I[t + 2]]) keep.push(I[t], I[t + 1], I[t + 2]);
     if (!keep.length) continue;
     const geo = new THREE.BufferGeometry(); for (const k in G.attributes) geo.setAttribute(k, G.attributes[k]); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(keep), 1));
@@ -63204,10 +63209,11 @@ function fpCutArm(worn, side) {
       const sleeve = m.userData.cuff && m.userData.cuff[side], cuff = !(bare.length > used.length * 0.2) ? 9 : sleeve || bare[Math.floor(bare.length * 0.02)];
       for (const v of used) if (sleeve || !shown[v]) { const k = 1 - 0.4 * THREE.MathUtils.smoothstep(cuff - far(v), 0.01, 0.1); P.setXYZ(v, P.getX(v), c.y + (P.getY(v) - c.y) * k, c.z + (P.getZ(v) - c.z) * k); }
       geo.setAttribute('position', P);
+      if (sleeve && m.userData.cuff.slits) { const U = G.attributes.under.clone(); for (const v of used) U.setX(v, Math.max(U.getX(v), THREE.MathUtils.clamp((cuff + 0.02 - far(v)) / 0.02, 0, 1))); geo.setAttribute('under', U); }
     }
     // bones that aren't in the world: fpPlaceArm says where they are, in front of the camera
     const bones = m.skeleton.bones.map((b) => { const q = new THREE.Bone(); q.name = b.name; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; return q; });
-    const sk = new THREE.Skeleton(bones, m.skeleton.boneInverses.map((q) => q.clone())), mesh = new THREE.SkinnedMesh(geo, m.material);
+    const sk = new THREE.Skeleton(bones, m.skeleton.boneInverses.map((q) => q.clone())), mesh = new THREE.SkinnedMesh(geo, m.userData.fullIndex ? fpOneSided(m.material) : m.material);
     mesh.bindMode = THREE.DetachedBindMode || 'detached'; mesh.bind(sk, m.bindMatrix); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; g.add(mesh);
     const role = new Map(at.map((i, k) => [i, k])), binds = sk.boneInverses.map((q) => q.clone().invert());
     sets.push({ sk, role, binds, mesh, skin: !!m.userData.fullIndex });
