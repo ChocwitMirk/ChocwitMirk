@@ -50050,8 +50050,11 @@ class Raids {
         const ak = a + (k ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4 : 0), d = Math.max(14, 30 + Math.random() * 8 - Math.floor(k / 4) * 5);
         const s = findStandSpot(w, L.centre.x + Math.cos(ak) * d, L.centre.z + Math.sin(ak) * d, { area: c.area(), maxR: 20 });
         const how = raidWet(w, s.x, s.z) ? 0 : 1 + this.canCome(s);     // the best of: dry, one it can walk from, not a long way round
-        if (how > good) { spot = s; dir = ak; good = how; }
-        if (how === 3) break;
+        // L95: the chest can be far from the middle of the base. One that starts beside it would steal and be home at once
+        const st = c.stash && c.stash(), far = st ? Math.hypot(s.x - st.x, s.z - st.z) : 99;
+        const rank = far < 14 ? Math.min(how, far < 4 ? 0.5 : 1.5) : how;
+        if (rank > good) { spot = s; dir = ak; good = rank; }
+        if (rank === 3) break;
       }
       try {
         const r = await c.creatures.spawn(L.T.creature, spot.x, spot.z, dir + Math.PI);
