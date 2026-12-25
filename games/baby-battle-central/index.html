@@ -258,6 +258,7 @@
     <button class="big skinChoice" data-skin="baby_a" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby A</span></button>
     <button class="big skinChoice" data-skin="baby_b" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby B</span></button>
     <button class="big skinChoice" data-skin="explorer" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby C</span></button>
+    <button class="big skinChoice" data-skin="baby_d" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby D</span></button>
     <div class="sub hidden" id="skinStatus" aria-live="polite"></div>
     <button class="big pink" id="skinConfirm" disabled>Continue</button>
     <button class="big gray" id="skinBack">Back</button>
@@ -319,7 +320,7 @@
   <div class="panel" style="text-align:left;font-size:13px;line-height:1.5">
     <h2 style="text-align:center">Credits</h2>
     <b>Baby Battle Central</b> — Chocwit Mirk Studios<br>
-    Furniture, appliances, babies, doors, handgun &amp; props: Meshy AI models generated for Chocwit Mirk Studios. Model created with Meshy – CC BY 4.0.<br>Babies: Baby A shared on the Meshy community by Chocwit Mirk; all three babies repainted in toon colours by Chocwit Mirk Studios.<br><br>
+    Furniture, appliances, babies, doors, handgun &amp; props: Meshy AI models generated for Chocwit Mirk Studios. Model created with Meshy – CC BY 4.0.<br>Babies: Baby A shared on the Meshy community by Chocwit Mirk; all the babies repainted in toon colours by Chocwit Mirk Studios; Baby D is Baby A in new colours.<br>Swimming, treading water and falling: clips from the Looting Legends leafling (Meshy animation library), retargeted onto the babies.<br><br>
     <b>Licensed models (CC BY 4.0)</b><br>
     “Shotgun” by Pieter Ferreira — <a href="https://sketchfab.com/3d-models/shotgun-120ea3daf7f844999f56caac1b4a1c84" target="_blank" rel="noopener">Sketchfab</a><br>
     “Cake”, “Candy” and “Cookies” by charalamboscharalambous8 — <a href="https://sketchfab.com/3d-models/cake-2a7fb109c3654e28860b8ca99c6f1fbd" target="_blank" rel="noopener">cake</a>, <a href="https://sketchfab.com/3d-models/candy-34bbb16e80dd4b768089b9b31d291aea" target="_blank" rel="noopener">candy</a>, <a href="https://sketchfab.com/3d-models/cookies-8b3696b48ff5404e88b60f127ffc7f22" target="_blank" rel="noopener">cookies</a> (Sketchfab)<br>
@@ -5226,18 +5227,18 @@ const RoomLight = {
 
 // Inverted-hull outline material: pushes vertices out along the world-space normal.
 // For skinned meshes the outline is itself a SkinnedMesh on the same skeleton, using the skinned normal.
-function outlineMaterial(thick, skinned) {
+function outlineMaterial(thick, skinned, back = 1.5) {
   const m = new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
   m.onBeforeCompile = sh => {
-    sh.uniforms.uThick = { value: thick };
+    sh.uniforms.uThick = { value: thick }; sh.uniforms.uBack = { value: back };
     // pushed out along a SMOOTHED normal (olNormal: averaged over every vertex sharing a position), so bumpy / faceted
-    // scanned models don't get the dark shell poking through their surface; then nudged back in depth for the same reason
-    sh.vertexShader = 'uniform float uThick;\nattribute vec3 olNormal;\n' + sh.vertexShader
+    // scanned models don't get the dark shell poking through their surface; then nudged back in depth only (not sideways) for the same reason
+    sh.vertexShader = 'uniform float uThick;\nuniform float uBack;\nattribute vec3 olNormal;\n' + sh.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = olNormal;\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
       .replace('#include <begin_vertex>', skinned ? 'vec3 transformed = vec3(position); vec3 bbN = objectNormal;' : 'vec3 transformed = vec3(position); vec3 bbN = olNormal;')
-      .replace('#include <project_vertex>', 'vec4 bbW = modelMatrix * vec4(transformed, 1.0); vec3 bbM = transpose(inverse(mat3(modelMatrix))) * bbN; float bbL = length(bbM); if (bbL > 1e-6) bbW.xyz += bbM / bbL * uThick; vec4 mvPosition = viewMatrix * bbW; mvPosition.z -= uThick * 1.5; gl_Position = projectionMatrix * mvPosition;');
+      .replace('#include <project_vertex>', 'vec4 bbW = modelMatrix * vec4(transformed, 1.0); vec3 bbM = transpose(inverse(mat3(modelMatrix))) * bbN; float bbL = length(bbM); if (bbL > 1e-6) bbW.xyz += bbM / bbL * uThick; vec4 mvPosition = viewMatrix * bbW; vec4 bbBack = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - uThick * uBack, 1.0); gl_Position = projectionMatrix * mvPosition; gl_Position.z = bbBack.z / bbBack.w * gl_Position.w;');
   };
-  m.customProgramCacheKey = () => 'outline3' + (skinned ? 'skin' : '');
+  m.customProgramCacheKey = () => 'outline5' + (skinned ? 'skin' : '');
   return m;
 }
 function outlineNormals(g) {
@@ -5269,7 +5270,7 @@ function outlineNormals(g) {
   g.setAttribute('olNormal', new THREE.BufferAttribute(out, 3));
   return true;
 }
-function addOutlines(root, thick) {
+function addOutlines(root, thick, back = 1.5) {
   if (!Settings.data.outlines) return;
   let mat = null, smat = null;
   const meshes = []; root.traverse(o => { if (o.isMesh && !o.userData.isOutline) meshes.push(o); });
@@ -5278,10 +5279,10 @@ function addOutlines(root, thick) {
     if (!outlineNormals(o.geometry)) continue;
     let ol;
     if (o.isSkinnedMesh) {
-      ol = new THREE.SkinnedMesh(o.geometry, smat || (smat = outlineMaterial(thick, true)));
+      ol = new THREE.SkinnedMesh(o.geometry, smat || (smat = outlineMaterial(thick, true, back)));
       ol.bind(o.skeleton, o.bindMatrix);
       ol.frustumCulled = false;
-    } else ol = new THREE.Mesh(o.geometry, mat || (mat = outlineMaterial(thick, false)));
+    } else ol = new THREE.Mesh(o.geometry, mat || (mat = outlineMaterial(thick, false, back)));
     ol.userData.isOutline = true; ol.renderOrder = -1;
     o.add(ol);
   }
@@ -5535,7 +5536,7 @@ const Assets = {
     return new Promise((res, rej) => {
       if (window.BBC_ASSETS && window.BBC_ASSETS[name]) return res();
       const s = document.createElement('script');
-      const version = ['baby_a', 'baby_b', 'explorer'].includes(name) ? '?v=baby1209-toon' : SWAPPED_MODELS.has(name) ? '?v=lp1218' : '';
+      const version = ['baby_a', 'baby_b', 'explorer', 'baby_moves', 'baby_d_skin'].includes(name) ? '?v=baby1225' : SWAPPED_MODELS.has(name) ? '?v=lp1218' : '';
       s.src = 'assets/models/' + name + '.js' + version;
       s.onload = () => (window.BBC_ASSETS && window.BBC_ASSETS[name]) ? res() : rej(new Error('empty ' + name));
       s.onerror = () => rej(new Error('missing ' + name));
@@ -6391,12 +6392,32 @@ function syncSwitchViews() { for (const v of switchViews) v.nub.position.y = C.l
 // Both babies share one Rigify skeleton and these clips (renamed by the asset build):
 // idle, walk, run, sprint, crawl, jump, tantrum, jab_left, jab_right, kick, death, knockdown, getup.
 // Crawling = the in-place climb clip with the whole body tipped forward onto hands and knees.
-const BABY_SKINS = { baby_a: { name: 'Baby A' }, baby_b: { name: 'Baby B' }, explorer: { name: 'Baby C' } };
+// Baby D wears its own paint on Baby A's body (one small texture instead of a whole second model).
+const BABY_SKINS = { baby_a: { name: 'Baby A' }, baby_b: { name: 'Baby B' }, explorer: { name: 'Baby C' }, baby_d: { name: 'Baby D', body: 'baby_a', paint: 'baby_d_skin' } };
+const babyBody = name => (BABY_SKINS[name] && BABY_SKINS[name].body) || name;
+// Extra clips shared by every baby (retargeted from the Looting Legends leafling): swim, swim_idle, fall.
+const BabyMoves = {
+  clips: null, promise: null,
+  load() {
+    return this.promise || (this.promise = Assets.script('baby_moves').then(() => {
+      const raw = JSON.parse(window.BBC_ASSETS.baby_moves); delete window.BBC_ASSETS.baby_moves;
+      // parsed clips carry no uuid, and the mixer caches actions by uuid: give each its own or they'd all play the first one
+      this.clips = {}; for (const body in raw) this.clips[body] = raw[body].map(c => { const clip = THREE.AnimationClip.parse(c); clip.uuid = THREE.MathUtils.generateUUID(); return clip; });
+    }).catch(e => { console.warn('[BBC] extra baby clips failed', e); this.clips = {}; }));
+  },
+  for(body) { return (this.clips && this.clips[body]) || []; }
+};
+function loadBabyPaint(name) {
+  return Assets.script(name).then(() => new Promise((res, rej) => new THREE.TextureLoader().load(window.BBC_ASSETS[name], t => {
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; res(t);
+  }, undefined, rej)));
+}
 const BABY_HEIGHT = 0.5;
 const PUNCH_CLIPS = ['jab_left', 'jab_right', 'hook_left', 'hook_right'];
 // Ground speed of each clip at timeScale 1 (m/s, measured from the foot bones at baby scale) and
 // where in each cycle a foot lands (fraction of the clip). Playback rate = speed / clip speed.
-const CLIP_SPEED = { walk: 0.33, run: 1.13, sprint: 1.37, crawl: 0.3 };      // base moves: the babies' own clips
+const CLIP_SPEED = { walk: 0.33, run: 1.13, sprint: 1.37, crawl: 0.3, swim: 0.3 };      // base moves: the babies' own clips (swim: a lazy stroke, sped up)
+const LOCO = ['walk', 'run', 'sprint', 'crawl', 'swim'];   // cyclic moves: switching between them keeps the stride's phase
 const FOOTFALLS = { walk: [0.27, 0.78], run: [0.29, 0.79], sprint: [0.3, 0.83], crawl: [0.25, 0.75] };
 
 function makePrimBaby(mats) {
@@ -6445,7 +6466,7 @@ function makeBabyView(outlines, menuOnly = false) {
 function attachSkin(v, name) {
   if (v.skins[name]) return v.skins[name];
   const gltf = BabyGLTF[name]; if (!gltf) return null;
-  const dims = C.MODEL_DIMS[name];
+  const dims = C.MODEL_DIMS[babyBody(name)];
   const s = BABY_HEIGHT / (dims.max[1] - dims.min[1]);
   const model = SkeletonUtils.clone(gltf.scene);          // skeleton-safe clone: one per baby
   model.position.set(-(dims.min[0] + dims.max[0]) / 2, -dims.min[1], -(dims.min[2] + dims.max[2]) / 2);
@@ -6456,8 +6477,8 @@ function attachSkin(v, name) {
     if (o.isBone) { bones[o.name] = o; bones[o.name.replace(/\./g, '')] = o; }
     if (o.isBone && (o.name.replace(/\./g, '') === 'handR' || o.name === 'mixamorigRightHand')) hand = o;
     if (!o.isMesh) return;
-    const m = new THREE.MeshToonMaterial({ map: o.material.map || null, color: 0xffffff, gradientMap: GRADIENT });
-    if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshToonMaterial({ map: gltf.paint || o.material.map || null, color: 0xffffff, gradientMap: GRADIENT });
+    if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
     m.userData.base = m.color.clone(); v.mats.push(m);
     o.material = m; o.frustumCulled = false;               // animation moves vertices outside the bind-pose bounds
   });
@@ -6471,7 +6492,7 @@ function attachSkin(v, name) {
       bones['f_middle01' + side] = bones[prefix + 'HandMiddle1'];
     }
   }
-  if (v.outlines) addOutlines(g, 0.0045);
+  if (v.outlines) addOutlines(g, 0.0036, 4.5);   // babies: a slimmer line, pushed back so it never shows through chin/ear creases
   v.ghostA = null;
   v.outlineList = null;
   g.visible = false;
@@ -6499,9 +6520,13 @@ function setBabySkin(v, name) {
   }
 }
 function loadBabySkins() {
+  const withMoves = {};
   for (const name of Object.keys(BABY_SKINS)) {
-    Assets.get(name).then(gltf => {
-      BabyGLTF[name] = gltf;
+    const body = babyBody(name), paint = BABY_SKINS[name].paint;
+    Promise.all([Assets.get(body), paint ? loadBabyPaint(paint) : null, BabyMoves.load()]).then(([gltf, map]) => {
+      // the shared extra clips are added to each body once
+      if (!withMoves[body]) withMoves[body] = { ...gltf, animations: [...gltf.animations, ...BabyMoves.for(body).filter(c => !gltf.animations.some(a => a.name === c.name))] };
+      BabyGLTF[name] = map ? { ...withMoves[body], paint: map } : withMoves[body];
       for (const v of babyViews) if (v.wanted === name) setBabySkin(v, name);
       SkinPicker.refresh();
     }).catch(() => {
@@ -6524,6 +6549,11 @@ function play(sk, name, fade) {
   if (sk.current === name || !sk.actions[name]) return sk.actions[name];
   const next = sk.actions[name], prev = sk.actions[sk.current];
   next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.play();
+  // walk -> run -> sprint (and back): start the new clip at the same point in the stride, so the feet don't skip
+  if (prev && LOCO.includes(name) && LOCO.includes(sk.current) && FOOTFALLS[name] && FOOTFALLS[sk.current]) {
+    const ph = prev.time / prev.getClip().duration - FOOTFALLS[sk.current][0] + FOOTFALLS[name][0];
+    next.time = (((ph % 1) + 1) % 1) * next.getClip().duration;
+  }
   if (prev && fade > 0) prev.crossFadeTo(next, fade, false); else if (prev) prev.stop();
   sk.current = name;
   return next;
@@ -6710,7 +6740,7 @@ function keepArmsClear(sk, v, dt) {
   }
 }
 // Picks and drives the animation for the current movement / fight state.
-function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f) {
+function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f, swimming = false) {
   const ledge = st && (st.hang || st.climb);
   if (ledge) { crouched = false; grounded = false; }
   const dead = f && !f.alive, stunned = f && f.alive && f.down > 0;   // 'stunned' here = knocked down
@@ -6753,12 +6783,24 @@ function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f) {
       rate = sk.actions[want] ? sk.actions[want].getClip().duration / ACT_CLIP[f.act] : 1; }
     else if (v.hitT > 0 && grounded && moveSpeed < 0.6) { want = 'hit'; rate = 2.2; fade = 0.06; }
     else if (v.emote) want = v.emote === 'dance' && sk.actions.dance ? 'dance' : 'tantrum';
-    else if (v.airT > 0.02) { want = 'jump'; rate = 1.5; fade = 0.06; }
-    else if (crouched) { want = 'crawl'; rate = moveSpeed / CLIP_SPEED.crawl; }
+    else if (swimming && sk.actions.swim) {          // a proper stroke when moving, treading water when still
+      v.swimMove = moveSpeed > (v.swimMove ? 0.1 : 0.18);
+      if (v.swimMove) { want = 'swim'; rate = Math.min(2.2, Math.max(0.8, moveSpeed / CLIP_SPEED.swim)); } else want = 'swim_idle';
+      fade = 0.4;
+    }
+    // airborne: the jump pose for a real jump or a short hop; a tucked fall once a drop goes on (not for every little step down)
+    else if (!grounded && st && (st.vy > 0.4 || v.airT > 0.14)) {
+      if (sk.actions.fall && v.airT > 0.45 && st.vy < -1.6) { want = 'fall'; fade = 0.25; } else { want = 'jump'; rate = 1.5; fade = 0.08; }
+    }
+    else if (crouched || swimming) { want = 'crawl'; rate = moveSpeed / CLIP_SPEED.crawl; }
     else if (f?.zombie && moveSpeed > 0.08) { want = 'walk'; rate = moveSpeed / CLIP_SPEED.walk; }
-    else if (moveSpeed > 1.3) { want = 'sprint'; rate = moveSpeed / CLIP_SPEED.sprint; }
-    else if (moveSpeed > 0.8) { want = 'run'; rate = moveSpeed / CLIP_SPEED.run; }
-    else if (moveSpeed > 0.08) { want = 'walk'; rate = moveSpeed / CLIP_SPEED.walk; }
+    else {                                             // walk / run / sprint, with a little slack so speeds near a threshold don't flicker
+      const cur = sk.current, up = k => (cur === k ? -0.07 : 0.05);
+      if (moveSpeed > 1.3 + up('sprint')) { want = 'sprint'; rate = moveSpeed / CLIP_SPEED.sprint; }
+      else if (moveSpeed > 0.8 + up('run') && !(cur === 'sprint' && moveSpeed > 1.23)) { want = 'run'; rate = moveSpeed / CLIP_SPEED.run; }
+      else if (moveSpeed > 0.08) { want = cur === 'run' && moveSpeed > 0.73 ? 'run' : 'walk'; rate = moveSpeed / CLIP_SPEED[want]; }
+      if (LOCO.includes(want) && LOCO.includes(cur) && want !== cur) fade = 0.3;
+    }
     if (attacking && newAct && sk.current === want && sk.actions[want]) sk.actions[want].reset().play();
     if (sk.current === 'climb' && grounded && !ledge && !attacking) fade = 0.15;
     const startingMenuDance = want === 'dance' && sk.current !== want && v.danceOffset != null;
@@ -9186,7 +9228,7 @@ const Hud = {
 };
 
 function drawBabyPortrait(canvas, name) {
-  const gltf = BabyGLTF[name], dims = C.MODEL_DIMS[name];
+  const gltf = BabyGLTF[name], dims = C.MODEL_DIMS[babyBody(name)];
   const portrait = new THREE.Scene();
   const model = SkeletonUtils.clone(gltf.scene);
   const rig = new THREE.Group();
@@ -9204,7 +9246,7 @@ function drawBabyPortrait(canvas, name) {
   const materials = new Map();
   const faceMaterial = source => {
     if (!materials.has(source)) materials.set(source, new THREE.MeshToonMaterial({
-      map: source.map, color: source.color, gradientMap: GRADIENT, side: source.side,
+      map: gltf.paint || source.map, color: source.color, gradientMap: GRADIENT, side: source.side,
       alphaTest: source.alphaTest, vertexColors: source.vertexColors
     }));
     return materials.get(source);
@@ -10278,7 +10320,7 @@ function makeFistGeometryData(chub = 1) {
   return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), palm };
 }
 // skin and palm-side tones taken from each baby's own model texture, so your fists match the baby you picked
-const FP_SKIN_TONE = { baby_a: [0xd9a895, 0xedbca7], baby_b: [0x6d4a3b, 0xcca18e], explorer: [0xf1b397, 0xfec5ad] };
+const FP_SKIN_TONE = { baby_a: [0xd9a895, 0xedbca7], baby_b: [0x6d4a3b, 0xcca18e], explorer: [0xf1b397, 0xfec5ad], baby_d: [0xb98869, 0xd0a187] };
 const FPFists = {
   root: null, hands: [], side: 0, lastAct: null, lastT: 9, phase: 0,
   build() {
@@ -10405,7 +10447,10 @@ function updateFighterViews(dt, playerSpeed) {
     const sp = isMe ? playerSpeed : Math.hypot(s.vx, s.vz);
     if (v.laid && !f.inDrawer) { v.root.rotation.set(0, v.root.rotation.y, 0); v.laid = false; }
     const swimming = C.inPool(s) || (C.match.mode === 'shark' && f.shark);
-    v.root.position.set(s.x, s.y - (swimming ? 0.13 : 0), s.z);
+    // in the water: shoulders at the surface while treading water, near the top while stroking along
+    const sink = !swimming ? 0 : v.active && v.active.actions.swim ? (sp > 0.14 ? 0.12 : 0.27) : 0.13;
+    v.swimSink = (v.swimSink || 0) + (sink - (v.swimSink || 0)) * Math.min(1, dt * 6);
+    v.root.position.set(s.x, s.y - v.swimSink, s.z);
     const ledge = s.hang || s.climb;
     let want = null;
     const grabbed = f.grab && C.PLACEMENTS.find(p => p.id === f.grab);
@@ -10424,7 +10469,7 @@ function updateFighterViews(dt, playerSpeed) {
     const ducked = !isMe && f.hiddenIn && me && Math.hypot(me.s.x - s.x, me.s.z - s.z) > 0.9 && !(Player.gs && Math.hypot(Player.gs.x - s.x, Player.gs.z - s.z) < 0.9);
     if (!isMe) { v.root.visible = !f.inCar && !ducked; v.blob.visible = !f.inCar && !ducked; }
     else if (f.inCar) { v.root.visible = false; v.blob.visible = false; }
-    animateBaby(v, dt, s.grounded, s.crouched || swimming, sp, s, f);
+    animateBaby(v, dt, s.grounded, s.crouched, sp, s, f, swimming);
     if (f.inDrawer) layInDrawer(v, f);
     if (swimming) v.blob.visible = false;
     SharkViews.update(v, f, dt, isMe);

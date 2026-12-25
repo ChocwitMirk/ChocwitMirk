@@ -1,3 +1,22 @@
+## 2026-12-25 · Claude · Baby Battle Central: cleaner babies, a fourth baby, smoother animations, real swimming
+
+- **Cleaner babies:** all three babies were repainted again.
+  - Smoother, flatter skin; Baby C's dark specks are gone; the scan's unpainted seam pixels are rebuilt; no white streaks in the hair.
+  - The baby outline is slimmer and pushed back in depth only, so it no longer shows through chin and ear creases or sits off to one side.
+- **Baby D:** a new fourth baby (warm skin, ginger hair, mint diaper tabs). It wears its own paint on Baby A's body, a 350 KB texture instead of another 10 MB model. It's in the picker, the menu and bot skins, and has its own first-person fist colour.
+- **Swimming:**
+  - Babies now do a real swim stroke when moving in the pool and tread water when still, instead of crawling.
+  - The body sits at the right depth for each: flat near the surface when swimming, shoulders at the surface when treading.
+  - Clips are retargeted from the Looting Legends leafling's 753-clip Meshy set onto every baby's skeleton, including Baby B's Mixamo bone names, in a shared 480 KB file.
+- **Falling and jumping:** a long drop now plays a tucked mid-air fall. Little steps down no longer flash the jump pose.
+- **Smoother walking:** walk → run → sprint now keeps the stride's phase, so the feet don't skip, with a longer blend. Speeds hovering near a threshold no longer flicker between clips.
+- The band corner changes from Dec 24 are in this release too.
+- **Tests:**
+  - Self-tests passed in all 4 houses, along with the smoke test and the two-player sync check.
+  - Clip-switching checks passed (no flicker; clean walk/run/sprint, swim/tread and jump/fall changes).
+  - Screenshots were checked of the babies, faces, pool swimming and the picker on desktop and phone.
+- Rollback revision: `7442fa43` (main before this release).
+
 ## 2026-12-24 · Claude · Baby Battle Central: tidy band corners, no band in the default house
 
 - The band set is now 8 separate instruments plus a stage rug. In the Grand House and the Garden House they are set up in an L in a living room corner instead of one jumbled model in the middle of a room:
