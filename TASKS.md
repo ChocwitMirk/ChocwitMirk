@@ -532,6 +532,12 @@ the rest to Tim.
   - What I expected: a word about it while I aim, such as "No room to step on: turn it"
   - Class, level and place: no class, level 39, a house on Kyra (-240, -78)
   - Browser and device: Chromium on Linux as a phone, 390 by 664, v0.7.504
+- **Looks: a friend's horse vanishes at once when they die riding** · for CM · Freddy (played by Claude), 2026-12-25
+  - What I did: rode a horse beside a friend and died in the saddle (F121)
+  - What happened: on the friend's screen the horse was gone within a third of a second, while the rider was still falling. The server moves pets to where you wake up at once. On my own screen the horse stayed
+  - What I expected: the horse stays beside the body until the rider gets up, or goes in a puff of smoke
+  - Class, level and place: Sorcerer, level 40, Lootalulu
+  - Browser and device: Chromium on Linux, v0.7.505, own server
 - **Feels: at home, "Hold to demolish wall" lies over the middle of a phone's screen** · job M19 · Freddy (played by Claude), 2026-12-25
   - What I did: walked through my own house with an upright phone, not building
   - What happened: beside almost every wall the wide button came up in front of my character, also joined to the door: "Close door · hold to demolish window wall"
