@@ -1,3 +1,12 @@
+## 2026-12-24 22:25 ET · Claude · GCA V1 v1.0.134: twenty new multiplayer maps
+- Twenty maps for Battle Royale, Team Deathmatch, Slayer and Oddball, each with a picture in the game mode screen: Nuketown, Amsterdam Drift, Megapolis, Sandy, Western, Base, Desert Town 2, City, House, Mine, Town 2, Military Base 2, Office 2, RVP Track 2, Technical Difficulties, Backrooms, Port Base, Big House, Town3f2 and Ancient Town. The places in Glitch City and the whole island are still there.
+- A map loads only when a match on it starts and is thrown away afterwards, so the city is no heavier than before. Friends who join load the same map first.
+- Walls, floors, stairs and roofs are solid for players, bots and bullets. Fall in the water on one of these maps and you are back on land after three seconds.
+- Authors, licences and links: `games/gca-v1/CITY_PACKS_CREDITS.md`. The licence of Town3f2, Ancient Town, Big House and Port Base does not allow changed copies; the owner says they have permission.
+- Checked headless: a bot match on every map, a random sprint and jump run on every map with a check that no wall lets you through, the map picker at 1280x720, 390x844 and 844x390, city and island matches, going back to the city, and joining as a friend with a simulated host. Not tested: two real machines online, a real phone, a real controller, play by hand.
+- The maps need the website: there are no `assets-js` copies for opening the page straight from a drive.
+- Rollback revision: `04b5e862e55d48c9119075b9f73bfe540b372060`
+
 ## 2026-12-24 · Claude · Plushie Punch-Out: Xbox controller support
 - A controller works on every screen, not only in fights: menus, fighter select, move lists, online codes, pause. Two controllers for two players, rumble with an off switch, Xbox buttons in the move lists.
 - Fixed: a match could only be paused once.
