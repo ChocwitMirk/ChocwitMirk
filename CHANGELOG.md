@@ -12,6 +12,17 @@
 - Page and server changed. The server is 0.0.190.
 - Rollback revision: `4d789ce`
 
+## 2026-12-24 22:35 ET · Claude · GCA V1 v1.0.135: the game mode screen redone
+
+- Owner: "this menu is terrible and need to look better". **Every mode has a big picture** made from the game's own characters and city, and the picked mode's picture fills the screen behind the menu.
+- Modes and maps are on the left. The picked mode, bots or online players, its options and a big Play button are on the right, so a wide window has no empty half any more.
+- **The Glitch City maps and the whole island have pictures too**, next to the twenty new maps from v1.0.134.
+- The home screen's game mode button shows the picked mode's picture.
+- The titles use the Lilita One lettering on every computer. Impact came out smeared on Windows.
+- Phones: modes and maps swipe sideways, and Play stays in reach.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/`, seven pictures in `games/gca-v1/assets/maps/`.
+- Rollback revision: `4d789cee`
+
 ## 2026-12-24 23:30 ET · Claude · Looting Legends: a handover page
 CM: "can you make sure you have a changelog setup for someone to take over your work if needed"
 - New: `HANDOVER.md`, for whoever takes over: how to check and merge, release, build the server, put it on CM's PC, and go back. `TASKS.md` and `server/README.md` point to it.
