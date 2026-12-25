@@ -16695,6 +16695,7 @@ class Net {
         try { rp.look.set(rp.info.look || {}, v.model); } catch (e) { console.warn('net look', e); }
         try { rp.clothes.apply(rp.info.worn || {}, rp.info.wear !== false, true); } catch (e) { console.warn('net clothes', e); }
         try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, { ...rp.info.gear, ...rp.hands }, rp.fight); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
+        try { if (this.ctx.dressHead) this.ctx.dressHead(rp); } catch (e) { console.warn('net helmet', e); }   // F81: the helmet of the deep
         try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
@@ -22279,7 +22280,8 @@ function headWeights(mesh) {
  * set(on) when the equipment changes; refresh() after anything else swaps the body's triangles (clothes, outfits).
  */
 class HeadGear {
-  constructor(hero) { this.hero = hero; this.on = false; this.helmet = null; this.bone = null; }
+  // shared: another player's character (F81), whose body and outfit share their shapes with everybody else dressed the same
+  constructor(hero, shared = false) { this.hero = hero; this.shared = shared; this.on = false; this.helmet = null; this.bone = null; }
   set(on) { this.on = !!on; this.refresh(); }
   _meshes() {
     const out = [];
@@ -22292,10 +22294,11 @@ class HeadGear {
     const meshes = this._meshes();
     // hide (or show again) the head's triangles on every skinned body / outfit mesh
     for (const m of meshes) {
-      const g = m.geometry, U = m.userData;
+      const U = m.userData; let g = m.geometry;
       if (!g.index) continue;
       if (this.on && m.visible) {
         if (g.index === U.helmIdx) continue;                  // already hidden
+        if (this.shared && U.helmGeo !== g) { const own = new THREE.BufferGeometry(); for (const k in g.attributes) own.setAttribute(k, g.attributes[k]); own.setIndex(g.index); own.morphAttributes = g.morphAttributes; own.boundingSphere = g.boundingSphere; m.geometry = U.helmGeo = g = own; }
         const w = U.headW || (U.headW = headWeights(m));
         if (!w) continue;
         const a = g.index.array, keep = [];
@@ -22309,7 +22312,7 @@ class HeadGear {
       }
     }
     // the helmet on the head bone, fitted to the head of the visible body
-    if (!this.on) { if (this.helmet) this.helmet.visible = false; return; }
+    if (!this.on) { this._show(false); return; }
     const body = meshes.find((m) => m.visible && (m.userData.headW || headWeights(m)));
     if (!body) return;
     const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
@@ -22324,7 +22327,13 @@ class HeadGear {
       this.helmet.matrixAutoUpdate = false;
       this.helmet.matrix.copy(this._fit(body, bi));
     }
-    this.helmet.visible = true;
+    this._show(true);
+  }
+  // F81: in first person what's on the head stays hidden (AnimController's hideHead): any change of gear there put the helmet in front of
+  // your eyes. It's remembered instead, for when you're back in third person
+  _show(v) {
+    const h = this.helmet; if (!h) return;
+    if (this.hero.headHidden) { h.visible = false; h.userData.fpWasVisible = v; } else h.visible = v;
   }
   // where the helmet goes, relative to the head bone: the head's size and middle in the body's bind pose
   _fit(body, bi) {
@@ -22408,6 +22417,17 @@ function seaward(world, x, z) {
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a); let h = 0; for (let d = 10; d <= 40; d += 10) h += world.terrainHeight(x + dx * d, z + dz * d); if (h < low) { low = h; best = [dx, dz]; } }
   return best;
 }
+/** F81: how far from the middle of a dive area you can dive. The reefs of Lootalulu and Kyra lie farther out than a hero can wade (29 and 37 m,
+ *  with 26 and 30 m to reach them), so nobody could dive there: then it reaches 8 m past the nearest shallow water. The server asks this too */
+function diveReach(world, m) {
+  const sea = world.waterLevel ?? 0;
+  if (!world.isDeepWater || !world.terrainHeight) return m.r;
+  for (let d = 0; d <= 60; d++) for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d;
+    if (world.terrainHeight(x, z) <= sea + 0.35 && !world.isDeepWater(x, z)) return Math.max(m.r, d > m.r - 4 ? d + 8 : 0);
+  }
+  return m.r;
+}
 function zoneSpot(world, key, m) {
   const A = { buoys: 7, ...m }; if (!A.out) A.out = seaward(world, A.x, A.z);
   {
@@ -22417,7 +22437,8 @@ function zoneSpot(world, key, m) {
       const a = base + (i / (A.buoys - 1) - 0.5) * 2.3;
       buoys.push([A.x + Math.sin(a) * A.r * 0.8, A.z + Math.cos(a) * A.r * 0.8]);
     }
-    return { area: key, x: A.x, z: A.z, r: A.r, zone: true, out: A.out, buoys };
+    const reach = diveReach(world, A);
+    return { area: key, x: A.x, z: A.z, r: reach, back: reach > A.r ? reach : 12, zone: true, out: A.out, buoys };
   }
 }
 function dockSpot(world, key) {
@@ -22476,7 +22497,7 @@ class Diving {
         const w = this.world, sea = w.waterLevel ?? 0;
         if (w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)) continue;   // v0.7.125 (owner): not from a cave under the sea
         if (p.y != null && p.y < sea - 2.5) continue;
-        if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -12) continue;    // not round the back of the island
+        if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -s.back) continue;    // not round the back of the island
         if (w.terrainHeight && w.terrainHeight(p.x, p.z) > sea + 0.35) continue;
         return s;
       }
@@ -22514,13 +22535,13 @@ class Diving {
   frame(scene, group, sky) {
     if (this.marks) for (const g of this.marks.children) g.position.y = g.userData.bob + Math.sin(performance.now() / 600 + g.position.x) * 0.05;
     if (this.key === 'underwater' && this.onUnderwater) this.onUnderwater(scene, group, sky);
-    if (this.key === 'underwater' && !this.trip && !this.wearing()) this.ascend('You took the helmet off: back up for air!');
+    if (this.key === 'underwater' && !this.trip && !this.wearing()) this.ascend('No air without the helmet: back up!');
     const t = this.trip;
     if (!t) { this.el.hidden = true; return false; }
     const k = Math.min(1, (performance.now() - t.start) / 1000 / t.dur);
     this.el.hidden = false;
     this.el.className = t.dir === 'up' ? 'up' : '';
-    const html = `<div class="helm">⛑️</div><h3>${t.dir === 'up' ? 'Ascending…' : 'Descending…'}</h3><div class="bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div>`
+    const html = `<div class="helm">🤿</div><h3>${t.dir === 'up' ? 'Ascending…' : 'Descending…'}</h3><div class="bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div>`
       + [0, 1, 2, 3, 4, 5].map((i) => `<i class="b" style="left:${12 + i * 15}%;animation-delay:${(i * 0.37).toFixed(2)}s"></i>`).join('');
     if (html !== t.html) { this.el.innerHTML = html; t.html = html; }
     if (k >= 1 && !t.done) {
@@ -22535,7 +22556,7 @@ class Diving {
   }
 }
 
-return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get Diving() { return Diving; } };
+return { get DIVE_SECS() { return DIVE_SECS; }, get HOME_DIVE_AREA() { return HOME_DIVE_AREA; }, get diveReach() { return diveReach; }, get spotsFor() { return spotsFor; }, get Diving() { return Diving; } };
 })();
 
 // ===== app/view/motes.js
@@ -61327,9 +61348,16 @@ net = new (ONLINE ? ServerNet : Net)({
   },
   readPad: () => input.readPad(), onPad: () => input.device === 'gamepad',
   relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
-  gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
+  gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, h: wearingDivingHelmet() ? DIVING_HELMET : null, net: !!(catchNet && catchNet.out) }),
   smoke: (c, dir, power) => smokePuff(c, dir, power),
   dressGear: (rig, g, fight) => dressGear(rig, g, fight),
+  // F81: another player's helmet of the deep. They stood there bald: their hair was gone under it, and the helmet didn't show
+  dressHead: (rp) => {
+    const on = !!rp.info && !!rp.info.gear && rp.info.gear.h === DIVING_HELMET;
+    if (!on && !rp.headGear) return;
+    for (const m of (rp.outfits && rp.outfits.meshes) || []) if (m.userData.hidesHair) m.visible = !on;   // instead of a hood
+    (rp.headGear = rp.headGear || new HeadGear(rp.view, true)).set(on);
+  },
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
   blockFx: (view, kind, toward, parry) => {   // v0.7.179
     const p = view.root.position; blockSparks(toward, parry, view.rig, kind, p);
@@ -61379,7 +61407,7 @@ if (ONLINE) {
       O.colorState = () => ({ [O.colorKey(rp.info.outfit)]: dress().colors || {} });
     }
     // one change after the other, so that the newest is the one that stays on
-    rp.dressing = (rp.dressing || Promise.resolve()).then(() => rp.outfits.wear(key)).then(() => { if (rp.outfits.current !== 'none' && rp.clothes) rp.clothes.apply(rp.info.worn || {}, false, false); if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); }).catch((e) => console.warn('net outfit', e));
+    rp.dressing = (rp.dressing || Promise.resolve()).then(() => rp.outfits.wear(key)).then(() => { if (rp.outfits.current !== 'none' && rp.clothes) rp.clothes.apply(rp.info.worn || {}, false, false); if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); net.ctx.dressHead(rp); }).catch((e) => console.warn('net outfit', e));
   };
   const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
   let goingTo = null;
