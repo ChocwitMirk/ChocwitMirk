@@ -31,11 +31,12 @@ async function readEditorMap(game, dir, file) {
 
 /** the blueberry bushes placed on the map, as the game's attachMapItems (view/map-items.js) adds them. (build.mjs makes them pickable) */
 function addBerryBushes(game, world, meta) {
-  const { BERRY_BUSH_IDS, BUSH_PICKED } = game['app/data/shared-item-ids.js'], { makeBerryBush } = game['app/view/resource-props.js'];
+  const { BERRY_BUSH_IDS, BUSH_PICKED } = game['app/data/shared-item-ids.js'], { makeBerryBush, berryBushShape } = game['app/view/resource-props.js'];
   world.berryBushes = [];
   for (const { id, position: [x, y, z], scale } of meta.itemProps || []) {
     if (!BERRY_BUSH_IDS.has(id)) continue;
     const s = Math.abs(scale[1]) || 1, box = world.addBox(x - 0.45 * s, y, z - 0.45 * s, x + 0.45 * s, y + 0.9 * s, z + 0.45 * s, { color: 'none', tag: 'berry' });
+    box.shape = berryBushShape(x, y, z, s);
     world.berryBushes.push({ x, y, z, s, mesh: makeBerryBush(() => 0.5, id === BUSH_PICKED), box });
   }
   world._grid = null;

@@ -30959,6 +30959,21 @@ function makeBerryBush(rnd, picked = false) {
   setBerryBushPicked(group, picked);
   return group;
 }
+/** M25: what a shot meets of a berry bush of size s at x, y, z: a round bush, not the square box round it. The same on the server */
+let bushRound = null;
+function berryBushShape(x, y, z, s) {
+  let made = null;
+  return () => {
+    if (made) return made;
+    if (!bushRound) {
+      const g = new THREE.IcosahedronGeometry(1, 2);
+      g.scale(BUSH_RX * 1.15, BUSH_RY * 1.15, BUSH_RX * 1.15).translate(0, BUSH_CY, 0);
+      bushRound = __M["app/sim/world.js"].shapeOf(new Float32Array(g.attributes.position.array));   // no index: three points a triangle
+    }
+    const k = 1 / s;
+    return (made = [{ of: bushRound, inv: [k, 0, 0, -x * k, 0, k, 0, -y * k, 0, 0, k, -z * k] }]);
+  };
+}
 /** Picked (2786): berries gone. Not picked (2785): berries back. Keeps the server id on the model. */
 function setBerryBushPicked(group, picked) {
   if (group.userData.berries) group.userData.berries.visible = !picked;
@@ -30993,7 +31008,7 @@ function makeBlueberryCluster() {
   return g;
 }
 
-return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
+return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get berryBushShape() { return berryBushShape; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
 })();
 
 // ===== app/view/map-items.js
@@ -31001,7 +31016,7 @@ __M["app/view/map-items.js"] = (() => {
 
 const { makeArt } = __M["app/view/item-art.js"];
 const { BERRY_BUSH_IDS, BUSH_PICKED } = __M["app/data/shared-item-ids.js"];
-const { makeBerryBush } = __M["app/view/resource-props.js"];
+const { makeBerryBush, berryBushShape } = __M["app/view/resource-props.js"];
 const { LANDMARKS, makeLandmark } = __M["app/view/landmarks.js"];
 
 const markerGeometry = new THREE.BoxGeometry(0.28, 0.28, 0.28).translate(0, 0.14, 0);
@@ -31034,6 +31049,7 @@ function attachMapItems(world, group, requestModel) {
         ref.bush.traverse((node) => { node.userData.sharedMapItem = true; if (node.isMesh) node.receiveShadow = true; });
         anchor.add(ref.bush);
         ref.box = world.addBox(x - 0.45 * s, y, z - 0.45 * s, x + 0.45 * s, y + 0.9 * s, z + 0.45 * s, { color: 'none', tag: 'berry' });
+        ref.box.shape = berryBushShape(x, y, z, s);
         world.berryBushes.push({ x, y, z, s, mesh: ref.bush, box: ref.box });
       }
       return;
@@ -41467,7 +41483,11 @@ function settleRocks(world, objs, mats, parts) {
 }
 
 // L124: things that aren't square carry their own shape, which shots go by (shapeHit in app/sim/world.js). Made at the first shot past one
-const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_vein(#|$)|lava_rock(#|$)/;
+// M25: and fences, because the rail of one that stands at an angle has a box as deep as the whole piece, right across the gaps you see through
+const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$|kit\.fence\.|struct\.fence$)|_vein(#|$)|lava_rock(#|$)|_iron_fence(#|$)/;
+// M25: gravestones. The map has them without collision, so you walked and shot straight through. The standing stone is solid now, and the
+// low mound and the foot aren't. null instead of the pattern: as before
+const GRAVESTONE = /^lootalulu_(headstone|old_grave|grave_cross)(#|$)/;
 const shapes = new WeakMap();   // geometry -> its triangles, for all that have this model
 function shotShape(parts, M) {
   const at = M.clone();
@@ -41484,8 +41504,25 @@ function shotShape(parts, M) {
   }));
 }
 
+function addGravestone(world, parts, M) {
+  const stone = [];
+  _b.makeEmpty();
+  for (const p of parts) {
+    if (!p.geo.boundingBox) p.geo.computeBoundingBox();
+    const b = p.geo.boundingBox.clone().applyMatrix4(p.rel);
+    if (b.max.y < 0.6) continue;   // the mound and the foot: you step over them
+    stone.push(p);
+    _b.union(p.geo.boundingBox.clone().applyMatrix4(_m.multiplyMatrices(M, p.rel)));
+  }
+  if (_b.isEmpty()) return 0;
+  // 'prop': it stops a step and a shot, but it is no wall (NO_WALL): you can loot past it
+  world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'prop' }).shape = shotShape(stone, M);
+  return 1;
+}
+
 /** Collision for one placed object, from the parts of its model (world-space boxes). drawn: the parts you see, when those are others. */
 function addEditorCollision(world, o, def, parts, M, drawn = null) {
+  if (GRAVESTONE && GRAVESTONE.test(o.assetId)) return addGravestone(world, parts, M);
   const mode = o.collision || (def && def.collision) || 'box';
   if (mode === 'none' || mode === 'trigger') return 0;
   const tags = ((def && def.tags) || []).join(' ') + ' ' + o.assetId;
@@ -46411,7 +46448,7 @@ const keyOf = (...a) => __M["app/ui/hud.js"].keyOf(...a);
 
 const { BUILD_PLOTS, plotAt } = __M["app/game/zones.js"];
 const { Together } = __M["app/view/cull.js"];
-const { makeBerryBush, setBerryBushPicked, makeGatheringRock } = __M["app/view/resource-props.js"];
+const { makeBerryBush, berryBushShape, setBerryBushPicked, makeGatheringRock } = __M["app/view/resource-props.js"];
 const { BLUEBERRY_BUSH, BUSH_PICKED, BLUEBERRY } = __M["app/data/shared-item-ids.js"];
 // v0.7.82: picking a blueberry bush, the way Tibia's actions/scripts/other/blueberrybush.lua does it:
 // use it to get 3 blueberries; it turns into a bare bush and grows them back after 5 minutes (BLUEBERRYBUSH_DECAY_INTERVAL).
@@ -46746,8 +46783,9 @@ class Build {
         const m = kind === 'rock' ? makeGatheringRock(detailRandom) : makeBerryBush(detailRandom);
         if (kind === 'berry') m.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
         const radius = (kind === 'rock' ? 0.7 : 0.45) * sc;
-        w.addBox(x - radius, kind === 'rock' ? y - 0.3 : y, z - radius,
+        const box = w.addBox(x - radius, kind === 'rock' ? y - 0.3 : y, z - radius,
           x + radius, y + (kind === 'rock' ? 0.75 : 0.9) * sc, z + radius, { color: 'none', tag: kind });
+        if (kind === 'berry') box.shape = berryBushShape(x, y, z, sc);
         m.scale.setScalar(sc);
         m.position.set(x, y, z); this.root.add(m);
         this.nodes.push({ kind, id: kind === 'berry' ? BLUEBERRY_BUSH : undefined, x, z, r: 0.6 * sc, y, hits: 0, regrow: 0, berryBack: 0, mesh: m });
