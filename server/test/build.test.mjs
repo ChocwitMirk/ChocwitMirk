@@ -477,6 +477,25 @@ test('on a corner a roof slopes up from the wall you aim at, whichever was built
   }
 });
 
+test('a staircase with its foot against a wall says there is no room to step on, and may still go there (M18)', async (t) => {
+  const floors = [[0, 0], [3, 0], [0, 3], [3, 3]].map(([x, z]) => ['foundation', x, 0, z]), east = Math.PI / 2;
+  const says = async (extra, turn) => {
+    const { page, plan } = await floorAbove(t, [...floors, ...extra]);
+    for (const q of page.pieces) q.boxes = page.aabbs(q).map(([min, max]) => ({ min, max }));
+    page.world = Object.assign(Object.create(page.world), { nearRect: () => page.pieces.flatMap((q) => q.boxes) });
+    const { p, why } = plan('stairs', 0, 0, 0, turn); assert.equal(why, null, 'it may go there');
+    return page.footBlocked(p);
+  };
+  const west = ['wall', -1.5, 0, 0, east], north = ['wall', 0, 0, -1.5], blocked = async (...walls) => { const out = []; for (let i = 0; i < 4; i++) out.push(await says(walls, i)); return out; };
+  assert.deepEqual(await blocked(), [false, false, false, false]);
+  const n = await blocked(north), w = await blocked(west);
+  assert.equal(n.filter(Boolean).length, 1, 'only with the foot to the wall'); assert.equal(w.filter(Boolean).length, 1);
+  assert.notEqual(n.indexOf(true), w.indexOf(true));
+  // through a doorway you get on, also when the door is closed
+  assert.deepEqual(await blocked(['doorframe', 0, 0, -1.5], ['door', 0, 0, -1.5]), [false, false, false, false]);
+  assert.match(fs.readFileSync(GAME_PAGE, 'utf8'), /status\(why \|\| foot \|\| cond/);
+});
+
 test('two players on one spot: the second is refused, and nothing is built beside it', async (t) => {
   const s = await server(t), a = s.player('Anna'); a.give(LOTS); const h = hut(s, a), n = s.rows().length;
   assert.match(a.build('wall', h.x, h.top, h.z + 1.5), /already built/); assert.match(a.build('ceiling', h.x, h.top + 3, h.z), /already built/);
