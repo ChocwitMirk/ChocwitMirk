@@ -171,3 +171,17 @@ test('a connection that drops is made again, also while a map loads or the death
   assert.deepEqual(drop({ welcomed: false, arrived: false, tries: 2 }), [1, 'online'], 'dropped again while coming back');
   assert.deepEqual(drop({ welcomed: false, arrived: false }), [0, 'off'], 'the first sign-in says so itself');
 });
+
+test('whoever stands on the stand-in island gets the real one, also when its map was read before they came in', async () => {
+  const start = page.indexOf('\nconst onStandIn = '), line = page.slice(start, page.indexOf('\n', start + 1)), i = page.indexOf('  const goTo = async (area) => {'), goTo = page.slice(i, page.indexOf('\n  };\n', i) + 6);
+  assert.ok(start > 0 && i > 0);
+  const enter = async ({ mapReady, heights, areaKey = 'island' }) => {
+    const went = [], given = { AREAS: { island: { name: 'Home Island', map: true, mapReady }, lootalulu: { name: 'Lootalulu' } }, world: { terrain: heights ? { heights } : null }, areaKey, areaLoading: false, goingTo: null, went,
+      switchArea: async (key, at, again) => { went.push([key, !!again]); return true; } };
+    await new Function(...Object.keys(given), `${line}\n${goTo}\nreturn goTo('island');`)(...Object.values(given)); return went;
+  };
+  assert.deepEqual(await enter({ mapReady: true, heights: null }), [['island', true]], 'somebody new, whose map came while they typed a name (v0.7.499: an empty sea)');
+  assert.deepEqual(await enter({ mapReady: false, heights: null }), [['island', true]], 'the map is not in yet');
+  assert.deepEqual(await enter({ mapReady: true, heights: [1] }), [], 'already on the real one');
+  assert.deepEqual(await enter({ mapReady: true, heights: [1], areaKey: 'lootalulu' }), [['island', false]], 'from another island');
+});

@@ -1,3 +1,13 @@
+## 2026-12-25 02:54 ET · Claude · Looting Legends v0.7.501, server 0.0.192: new players online get their island
+- **Fixed: a new player online started on an empty sea instead of the Home Island**, if they took a moment over their name. It came with the quicker first visit in v0.7.499 (L107): the map was read before they went in, and the page took that for being there already. Players who came back were not affected.
+- New: `npm run first-visit` in `server/` signs up on a real server with the real page, quickly and slowly, and comes back once. It fails on v0.7.500 and passes now. A small test for the same thing is in `page.test.mjs`.
+- Checked: all 827 server tests pass and all 41 odd saves start in the real page.
+- The server's own code is unchanged. It is 0.0.192 so that the new build has a number of its own.
+- Rollback revision: `3ad1c1c`, which has the bug. v0.7.498 is the last version before it.
+
+## 2026-12-25 · Claude · CM's server: 0.0.191 held back
+- Server 0.0.191 was tested on CM's computer and held back because of the bug with new players. The real server is unchanged at 0.0.190.
+
 ## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.142: houses you can walk into
 3: "make some of the houses on the main city explorable"
 - **24 houses downtown** are open: 19 on the two rows of blocks by the Safe House and 5 in the north. They replace painted-box houses on the same lots and are bigger (10 x 8.8 m), so there is room for rooms.
