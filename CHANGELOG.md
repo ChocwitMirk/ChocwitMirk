@@ -1,3 +1,9 @@
+## 2026-12-25 03:19 ET · Claude · CM's server moved to 0.0.192
+- CM's server went from 0.0.190 to 0.0.192 (game v0.7.501). A backup was made first, and characters and the world were identical to it afterwards.
+- `behind_proxy = true` is set, so that the server can tell visitors apart once friends come through a tunnel.
+- The check for new players passed on a copy of the world on the same computer.
+- `cloudflared` 2026.12.2 is there and checked, but not running. Nothing in the firewall, network or router was changed. The server stays closed to the internet until CM's final yes.
+
 ## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.144: match bots that look and move like people
 3: "the bots / ai computers especially in the free for all / battle royal need to be smarter and move around more like real people. They run sideways and seem very gltichy. They also look like the old models instead of the updated models. Give them all ranom faces, skin colors, and body builds"
 - **Looks.** Every bot is the current player model with a random face, one of ten skin tones, height, build, hair and clothes. The host deals the looks, so everybody online is sent the same bots. In team matches they wear the team's shirt.
