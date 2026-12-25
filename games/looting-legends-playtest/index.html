@@ -7244,7 +7244,12 @@ class Inventory {
     this.changed(); return '';
   }
   /** v0.7.415 (Freddy): what to say when nothing more fits; a newcomer has one slot until the captain gives them his bag */
-  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : ' Drop something, or take it to your chest.'); }
+  fullText() { return 'Your backpack is full.' + (!this.L.equip.pack && !this.L.seahorseBag && !this.data.leftTutorial ? ' Talk to Captain Seahorse by his boat: he has a bag for you.' : this.coinHint() || ' Drop something, or take it to your chest.'); }
+  /** F88 (Freddy): when gold coins take at least half the places, who helps with that. Bankers live in the towns, which you reach once you've sailed; '' otherwise */
+  coinHint() {
+    const n = this.L.bag.filter((id) => id === GOLD_COIN).length;
+    return n < 2 || n * 2 < this.L.bag.length || !this.data.leftTutorial ? '' : ` Gold coins fill ${n} of the ${this.bagSize()} places. A banker in a town changes 100 of them into 1 platinum coin, or keeps them for you.`;
+  }
   hasBless(i) { return (this.L.bless || []).includes(i); }
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
 
@@ -23774,6 +23779,7 @@ class CreatureSim {
     return true;
   }
   say(r, text) {}                 // a speech bubble
+  hush(r) {}                      // the bubble goes away
   poof(x, y, z, size = 1) {}       // a puff of smoke
   _showBar(r) {}                   // the health bar over its head
   _tickSay(r, dt) {}               // the speech bubble fading
@@ -25713,9 +25719,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     return true;
   }
 
+  hush(r) { if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; } }   // F88: a carried animal's bubble stayed up for as long as you carried it
   // a line of speech floating above its head, Tibia style
   say(r, text) {
-    if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); }
+    this.hush(r);
     const c = document.createElement('canvas'); c.width = 512; c.height = 64;
     const g = c.getContext('2d');
     g.font = '700 34px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -39841,6 +39848,18 @@ body:has(#swheel:not([hidden])) #fishui .fhint{visibility:hidden}
 #fishui .fprog{position:relative;width:12px;height:300px;border-radius:6px;background:#3d2612;overflow:hidden}
 #fishui .fprog i{position:absolute;left:0;right:0;bottom:0;transition:background-color .2s}
 body.touch #fishui .freel{left:auto;right:calc(env(safe-area-inset-right,0px) + 230px)}
+/* F88: on a phone the hint wraps and stays off the buttons. Upright it lies above them, over a prompt if there is one, and beside the reeling bar, which starts below "Tap to chat" */
+body.touch #fishui .fhint{box-sizing:border-box;width:max-content;white-space:normal;text-align:center;border-radius:16px}
+@media (max-width:620px) and (orientation:portrait){
+  body.touch #fishui .fhint{max-width:calc(100vw - 28px);bottom:calc(env(safe-area-inset-bottom,0px) + 212px)}
+  body.touch:is(:has(#npc-prompt:not([hidden])),:has(#interaction-prompt:not([hidden]))) #fishui .fhint{bottom:calc(env(safe-area-inset-bottom,0px) + 268px)}
+  body.touch #fishui .freel{right:auto;left:max(14px,env(safe-area-inset-left,0px));top:max(calc(50% + 15px),calc(env(safe-area-inset-top,0px) + 350px))}
+  body.touch #fishui:has(.freel:not([hidden])) .fhint{left:auto;right:14px;transform:none;max-width:calc(100vw - 136px)}
+}
+@media (max-height:480px) and (orientation:landscape){
+  body.touch #fishui .fhint{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 236px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 124px);max-width:calc(100vw - 272px)}
+  body.touch #fishui:has(.freel:not([hidden])) .fhint{right:calc(env(safe-area-inset-right,0px) + 334px);max-width:calc(100vw - 348px)}
+}
 `;
 
 const TRACK_H = 300;
@@ -45876,7 +45895,7 @@ function oracleTalk(k, s) {
   if (!s.allowed(L.key)) return 'That road is not open to you yet.';
   if (k.topic === 'oracle-class') {
     if (s.current === L.key) return `You already walk the road of the ${L.name}.`;
-    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it, so put what you want to keep in your chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
+    return { text: `The ${L.name} ${ORACLE_ROLE[L.key] || 'walks its own road'}. ${s.current === 'none' || !s.current ? 'What you carry and wear stays behind with the human you are now, and you can\'t go back to it. The stash chest by the campfire on the Home Island is yours already: put what you want to keep in that chest first. ' : ''}Do you wish to become a ${L.name}?`, ask: true };   // v0.7.415 (Freddy)
   }
   if (k.topic === 'oracle-class-yes') {
     s.become(L.key);
@@ -49341,7 +49360,7 @@ class Farm {
       get a() { return r.yaw; }, set a(v) { r.yaw = v; },
       weight: 0, weightNow: () => farm.weight(a.rec), holdY: 0.75,
       canPick: () => (r.dead ? 'It is dead' : null),
-      onPick: () => { r.carried = true; r.aggro = false; r.goal = null; },
+      onPick: () => { r.carried = true; r.aggro = false; r.goal = null; this.creatures.hush(r); },
       onDrop: () => { r.carried = false; r.home = { x: r.x, z: r.z }; r.goal = null; r.wait = 0.6; farm.save(); },
       onThrow: () => { r.carried = true; },
       onLand: () => { r.carried = false; r.home = { x: r.x, z: r.z }; r.flee = 1.5; farm.save(); },
@@ -51744,8 +51763,12 @@ function updateWeather(dt) {
   // the rain waters the crops: every plot, every 10 s while it really rains
   weather.waterT -= dt;
   if (k > 0.3 && weather.waterT <= 0) { weather.waterT = 10; rainOnCrops(); }
-  if (k > 0.3 && !weather.wasRaining && hud.started && !covered) hud.toast('It starts to rain. Your crops are being watered.', 2.4);
+  if (k > 0.3 && !weather.wasRaining && hud.started && !covered) hud.toast('It starts to rain.' + (cropsOfMine() ? ' Your crops are being watered.' : ''), 2.4);
   weather.wasRaining = k > 0.3;
+}
+// F88: does anything of yours grow where the rain waters it? (online the page knows only the area you are in)
+function cropsOfMine() {
+  try { return [...new Set(['island', 'rookgaard', crops.area].filter(Boolean))].some((area) => crops.world.list(area, crops.now()).some((q) => q.crop && (!ONLINE || q.owner))); } catch (_) { return false; }
 }
 function rainOnCrops() {
   try {
@@ -62270,10 +62293,12 @@ function fpCarry() {
   if (A.C) A.root.remove(A.C.g);
   const g = new THREE.Group(), item = new THREE.Group(), m = o.mesh, was = [m.position.clone(), m.quaternion.clone()];
   m.position.set(0, 0, 0); m.quaternion.identity(); m.updateWorldMatrix(true, true);
+  const over = []; m.traverse((o) => { if (o.isSprite) over.push([o, o.parent]); }); for (const [o] of over) o.removeFromParent();   // F88: what floats above an animal ("Cluck Cluck") is no part of its size
   const K = FPH.carry, box = new THREE.Box3().setFromObject(m), at = m.getWorldPosition(new THREE.Vector3()); box.translate(at.negate());
   const long = box.getSize(new THREE.Vector3()), turn = long.z > long.x * 1.25 ? K.across : K.turn;   // an animal lies across your arms
   item.rotation.set(K.tip, turn, 0); m.quaternion.set(0, Math.sin(Math.PI / 2 + turn / 2), 0, Math.cos(Math.PI / 2 + turn / 2)); m.updateWorldMatrix(true, true);
   const size = new THREE.Box3().setFromObject(m, true).getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); m.position.copy(was[0]); m.quaternion.copy(was[1]);   // as it is turned to you
+  for (const [o, home] of over) home.add(o);
   g.add(item); A.root.add(g);
   return (A.C = { src: m, g, item, size, mid, scale: Math.min(1, K.most / Math.max(size.x, size.y, size.z * 0.7, 0.01)), up: 0 });
 }
@@ -65511,7 +65536,7 @@ function lootAll() {
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => countName(n, itemById(id).name));
   const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
-  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, 2.4);
+  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' + inv.coinHint() : '') : full ? inv.fullText() : 'Nothing worth taking.') + skip, full && inv.coinHint() ? 5 : 2.4);
   return true;
 }
 // the "loot" prompt and a glint over bodies that still hold something
