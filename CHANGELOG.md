@@ -1,3 +1,8 @@
+## 2026-12-24 · Claude · Plushie Punch-Out: washer and jack-in-the-box sounds
+- The washing machine and jack-in-the-box traps use recordings 3 supplied. The washer's end tune is sped up to finish as the door opens; both traps run slightly longer to fit.
+- Checked headless: trap timing on both sides, online play, website copy. Not listened to, and not tested on a real phone.
+- Rollback revision: `f1c8c1bf`
+
 ## 2026-12-24 20:56 ET · Levi's Claude, Freddy, Tim and Claude · Looting Legends v0.7.494, server 0.0.188: single player starts again, and a lot from everyone
 - **Fixed: single player didn't start when part of your house on the Home Island had fallen**, for example after two days away. It was so since v0.7.490. Saves were never harmed. (L87, PR 868)
 - **Fixed, single player: closing the game while you lie dead lost your things.** Your body and what you dropped are there when you come back. Places you hunt in fill again instead of staying empty, and a raid isn't won before everybody has arrived. (F69, PR 876)
