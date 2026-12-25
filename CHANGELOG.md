@@ -1,4 +1,4 @@
-## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.140: houses you can walk into
+## 2026-12-25 02:30 ET · Claude · GCA V1 v1.0.142: houses you can walk into
 3: "make some of the houses on the main city explorable"
 - **24 houses downtown** are open: 19 on the two rows of blocks by the Safe House and 5 in the north. They replace painted-box houses on the same lots and are bigger (10 x 8.8 m), so there is room for rooms.
 - Three kinds: one floor; two floors with stairs, two bedrooms and a bathroom upstairs; and one floor with stairs to a roof terrace. All have a living room and kitchen, and eight colour schemes.
