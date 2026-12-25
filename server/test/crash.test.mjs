@@ -17,6 +17,7 @@ import { messages as houses } from '../src/build.mjs';
 import { SAVE_MS } from '../src/characters.mjs';
 import { die, messages as fight, reward } from '../src/combat.mjs';
 import { loadConfig } from '../src/config.mjs';
+import { loadGameModules } from '../shared/game-modules.mjs';
 import { becomeClass, change, classChanged, inventoryOf, messages as things } from '../src/inventory.mjs';
 import { messages as bodies } from '../src/loot.mjs';
 import { startServer } from '../src/main.mjs';
@@ -27,6 +28,7 @@ import { boatTrip } from '../src/quests.mjs';
 const SPEAR = 2389, ARROW = 2544, STONE = 1294, BOW = 2456, PACK = 1988, WOOD = 5901, THATCH = 90010, FIBER = 90011, STONES = 90012;
 const TREASURE = [2400, 2472, 2514, 2470];   // single things: a magic sword, magic plate armor, a mastermind shield, golden legs
 const POTION = 7620, ORE = 5880, COINS = { 2148: 1, 2152: 100, 2160: 10000 };
+const ORE_PRICE = loadGameModules().modules['app/data/npcs.js'].NPCS.Pickle.sellList.find((r) => r.item === ORE).price;   // what Pickle pays, whatever it is today
 const CLASSES = ['knight', 'paladin', 'sorcerer', 'druid'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -215,7 +217,7 @@ function ledger(file, cost) {
     else for (const [id, n] of Object.entries(cost)) add(id, n);   // a piece of a building: what it was made of
   }
   db.close();
-  for (const [id, n] of [...Object.entries(COINS), [POTION, 50], [ORE, 40]]) { add('gold', (sum[id] || 0) * n); delete sum[id]; }   // bought at 50, sold at 40
+  for (const [id, n] of [...Object.entries(COINS), [POTION, 50], [ORE, ORE_PRICE]]) { add('gold', (sum[id] || 0) * n); delete sum[id]; }   // what they were bought for and are sold for
   return { sum, revs, problems, held };
 }
 
