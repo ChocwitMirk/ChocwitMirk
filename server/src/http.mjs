@@ -88,6 +88,7 @@ export function createHttp(ctx, { routes, gameDir, version, limits }) {
         json: {
           name: ctx.config.server.name, motd: ctx.config.server.motd, version, protocol: ctx.protocolVersion,
           players: ctx.players.size, maxPlayers: ctx.config.server.max_players, passwordRequired: ctx.config.server.password !== '',
+          ...(ctx.config.server.moved_to && { movedTo: ctx.config.server.moved_to }),   // L121: the page says it to whoever came by another address
         },
       }),
     },

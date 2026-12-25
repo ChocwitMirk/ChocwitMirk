@@ -32,6 +32,17 @@
     if (v !== null && k === SETTINGS) { try { var d = JSON.parse(v); MINE.forEach(function (m) { delete d[m]; }); v = JSON.stringify(d); } catch (e) { v = null; } }
     return v;
   }
+  // L121: a browser keeps all this for each address apart. The old address of a server that moved hands it to the new one behind the
+  // "#ll-take=" of the link (OnlineLogin._moved), which never reaches a server. Only these names, and nothing that is there already.
+  var TAKE = '#ll-take=', ours = function (k) { return k.indexOf(PRE) === 0 && (KEEP[k.slice(PRE.length)] === 1 || k.indexOf(mapKey(MAP)) === 0); };
+  window.__LL_ONLINE.carry = function () {
+    var out = {}; try { for (var i = 0; i < real.length; i++) { var k = real.key(i); if (ours(k)) out[k] = real.getItem(k); } } catch (e) { /* storage off */ }
+    return TAKE + encodeURIComponent(JSON.stringify(out));
+  };
+  if (String(location.hash || '').indexOf(TAKE) === 0) {
+    try { var got = JSON.parse(decodeURIComponent(location.hash.slice(TAKE.length))); Object.keys(got).forEach(function (k) { var v = got[k]; if (ours(k) && typeof v === 'string' && v.length < 300000 && v.indexOf('<') < 0 && real.getItem(k) === null) real.setItem(k, v); }); } catch (e) { /* cut short, or storage off: start fresh */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* the long address stays */ }
+  }
   var store = {
     getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); if (k.indexOf(MAP) === 0) { try { return real ? real.getItem(mapKey(k)) : null; } catch (e) { return null; } } return KEEP[k] === 1 ? kept(k) : null; },
     setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); if (k.indexOf(MAP) === 0 && real) { try { real.setItem(mapKey(k), v); } catch (e) { /* full */ } } if (KEEP[k] === 1 && real) { try { real.setItem(PRE + k, v); } catch (e) { /* full */ } } },
@@ -53764,8 +53775,19 @@ class OnlineLogin {
       const i = this.info = await this.net.api('GET', '/api/info');
       if (i.protocol !== 1) { this._say('This server and this game are different versions. Reload the page to get the newest game.'); }
       if (el()) el().innerHTML = `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`;
+      this._moved(i.movedTo);
       const j = this.box.querySelector('[data-join]'); if (j) { j.hidden = !i.passwordRequired; j.querySelector('input').required = !!i.passwordRequired; }
     } catch (e) { if (el()) this._say(e.message); }
+  }
+  /** L121: this server has a new address (moved_to in server.ini). Not said on the server's own computer or at home, where nothing moved */
+  _moved(to) {
+    const w = this.box.querySelector('.where'); let u = null; try { u = new URL(to); } catch (_) { /* none */ }
+    if (!w || !u || !/^https?:$/.test(u.protocol) || u.host === location.host || !(window.__LL_ONLINE || {}).carry || this.box.querySelector('.moved')
+      || window.__LL_ONLINE.server !== 'here' || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)/.test(location.hostname)) return;
+    const p = document.createElement('p'); p.className = 'who moved';
+    p.innerHTML = `<b>New address: ${esc(u.host)}</b><br>Same account, same characters. The button takes your settings and your map along.<span class="row"><button type="button">Go there</button></span>`;
+    p.querySelector('button').onclick = () => { location.href = u.origin + '/' + window.__LL_ONLINE.carry(); };
+    w.after(p);
   }
   _where() { return `<p class="who where"><b>${esc(this.net.addr.name || 'Server')}</b></p>`; }
   _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
