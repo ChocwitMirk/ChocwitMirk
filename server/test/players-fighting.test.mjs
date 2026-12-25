@@ -114,6 +114,6 @@ test('players together (L9): shields, hard blows, marks for the party and stamin
   assert.ok(hp(a) > 25, 'Anna is close by'); assert.ok(!a.me.buffs.paralyze, 'and can walk again');
   assert.ok(hp(b) <= 25, 'Bertil is too far off'); assert.ok(hp(c) <= 25, 'Cecilia is not in the party');
   assert.ok(a.said(/Dagny's Mass Healing: \+\d+/)); assert.ok(d.said(/Mass Healing: Anna \+\d+/));
-  for (const p of [a, c, d]) assert.ok(p.got.some((m) => m.t === 'fx' && m.n === 'heal'), 'everyone near sees it');
+  for (const p of [a, c, d]) assert.ok(p.got.some((m) => m.t === 'fx' && m.n === 'heal' && m.a[1].look === 'heal' && m.a[1].n === 2), 'everyone near sees it, in the look of the spell (F107)');
   b.to(WILD[0], WILD[1] - 1); b.me.dead = true; await mass(); assert.equal(hp(b), 20); b.me.dead = false;
 });
