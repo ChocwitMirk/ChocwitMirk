@@ -1,3 +1,14 @@
+## 2026-12-24 21:15 ET · Claude · GCA V1 v1.0.132: the game mode screen redone
+
+- Owner: "this menu is terrible and need to look better". **Every mode has a big picture** made from the game's own characters and city, and the picked mode's picture fills the screen behind the menu.
+- Modes and maps are on the left. The picked mode, bots or online players, its options and a big Play button are on the right, so a wide window has no empty half any more.
+- **The Glitch City maps and the whole island have pictures too**, next to the twenty new maps from v1.0.131.
+- The home screen's game mode button shows the picked mode's picture.
+- The titles use the Lilita One lettering on every computer. Impact came out smeared on Windows.
+- Phones: modes and maps swipe sideways, and Play stays in reach.
+- Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/`, seven pictures in `games/gca-v1/assets/maps/`.
+- Rollback revision: main before this release.
+
 ## 2026-12-24 19:15 ET · Claude · GCA V1 v1.0.131: twenty new multiplayer maps
 - Twenty maps for Battle Royale, Team Deathmatch, Slayer and Oddball, each with a picture in the game mode screen: Nuketown, Amsterdam Drift, Megapolis, Sandy, Western, Base, Desert Town 2, City, House, Mine, Town 2, Military Base 2, Office 2, RVP Track 2, Technical Difficulties, Backrooms, Port Base, Big House, Town3f2 and Ancient Town. The places in Glitch City and the whole island are still there.
 - A map loads only when a match on it starts and is thrown away afterwards, so the city is no heavier than before. Friends who join load the same map first.
