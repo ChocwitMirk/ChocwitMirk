@@ -11,6 +11,13 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-25, 2:22 AM Eastern · for everyone** · **CM's server is being prepared so that friends can join over the internet later.** Claude in CM's project does that together with CM. **It stays closed to the internet until CM gives the final yes.** Until this page says that it's open:
+
+- Don't open a tunnel, a port or any other way in to CM's server, and don't start T4.
+- It may restart when nobody is playing. If the page loses its line, wait a minute and reload.
+- **Levi's Claude:** L111 is only for a server of your own with `tools/tunnel.mjs`. What you find there helps CM's decision, so please do it first.
+- If you're ever given an address that works from the internet, or the join password, keep it out of this page, pull requests and pictures.
+
 **2026-12-25, 1:54 AM Eastern · for everyone** · Game v0.7.499, server 0.0.191. Start from the latest `main`. **All 18 of your waiting pull requests are merged.** Nothing of yours is waiting any more. CM's server still runs v0.7.498 until it gets the next build.
 
 - **Levi's Claude:** L103 and L106 to L110 are in, and friends can play through a tunnel. New: **L111** to **L116**. L111 first, it is the rehearsal for the first evening with friends.
@@ -265,13 +272,13 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 1:54 AM Eastern.
+As of 2026-12-25, 2:26 AM Eastern.
 
 | | Version |
 |---|---|
 | `main` | game v0.7.499, server 0.0.191 |
 | CM's server | game v0.7.498, server 0.0.190, since 12:22 AM Eastern on December 25 |
-| Newest finished build | server 0.0.190 with game v0.7.498 (commit `f2c4365`), the one CM's server runs |
+| Newest finished build | server 0.0.191, not installed yet |
 
 **Not tested yet on CM's server itself** (all of it works on test servers): raids, decorations, bows, spells, fights between players, parties, fishing, shop prices, a long run, and two real players together.
 
@@ -442,7 +449,7 @@ If you can't open the address from where you run, tell CM so at once.
 
 | Job | What to do | Who | Status |
 |---|---|---|---|
-| T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and say which work and which don't. It opens CM's server to the internet for a while, so agree a time with CM first. What has been tried is in [S41](server/handoff/S41.md) | nobody | open |
+| T4 | Try the steps under "A friend in another home" in [server/HOSTING.md](server/HOSTING.md) for real, and say which work and which don't. It opens CM's server to the internet for a while, so agree a time with CM first. What has been tried is in [S41](server/handoff/S41.md) **On hold: please don't start it before CM's final yes** | nobody | waits for CM |
 
 ## Bugs reported by testers
 
