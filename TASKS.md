@@ -448,6 +448,30 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **The helmet of the deep can't be had, so nobody can dive** · new, needs CM · Freddy (played by Claude), 2026-12-25
+  - What I did: looked for a way to get the helmet of the deep in every shop, quest, creature and supply crate
+  - What happened: there is none, and nobody in the game speaks of diving. The dive spots themselves can be reached since F81
+  - What I expected: a way to earn or buy it, and somebody who tells you
+  - Class, level and place: any, Lootalulu and Kyra ([F81](server/handoff/F81.md))
+  - Browser and device: Chromium on Linux, no graphics card
+- **Losing the helmet of the deep in a death under the sea leaves everything you dropped out of reach** · new, needs CM · Freddy (played by Claude), 2026-12-25
+  - What I did: died under the sea, with the helmet among the things lost (made to happen; 1 death in 10 without blessings)
+  - What happened: pulled up at once, and told to hurry back to things that lie on the sea floor. Without a helmet you can't
+  - What I expected: that they can be got back, for example washed ashore where you dived, as out of deep water. It belongs with Q35
+  - Class, level and place: Knight, level 30, under the sea, single player and online
+  - Browser and device: as above
+- **Feels: at night everything on the sea floor is black under a bright blue sea** · new, needs CM · Freddy (played by Claude), 2026-12-25
+  - What I did: was under the sea at night
+  - What happened: the floor and the Quara can't be told apart, while the water stays as bright as by day. Torches don't work there, so only a light spell helps
+  - What I expected: some light on the floor, or water that darkens too
+  - Class, level and place: Knight and Druid, under the sea, 22:00 in the game
+  - Browser and device: as above
+- **Small: three things the Quara should drop aren't in the game** · new · Freddy (played by Claude), 2026-12-25
+  - What I did: hunted all kinds of Quara
+  - What happened: their loot lists name items 5895 (fish fin), 2240 and 2226, which the game doesn't have, so they never drop. A Knight finds 700 to 900 gold an hour there
+  - What I expected: that the most dangerous sea creatures leave something
+  - Class, level and place: Knight, level 30 and 50, under the sea
+  - Browser and device: as above
 - **Bug: once in a long while a save is missing something (seen only in the server's own test)** · for Levi's Claude (L95) · Freddy (made by Claude), 2026-12-25
   - What I did: ran `crash.test.mjs` for F80, whose changes are only in how the page is drawn. The test "the power goes after any one of a thousand saves of four players" plays by chance, so I ran it over and over on `main` (v0.7.493) too
   - What happened: it failed once on F80's branch (1 gold missing after save 573) and once in 21 finished runs on `main` (11 small stones missing after save 585). Five more runs on F80's branch passed

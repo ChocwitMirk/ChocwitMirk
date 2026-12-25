@@ -77,9 +77,9 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 - When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
 
 `PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw, eyes? }` (`eyes`: `white` or `red` after attacking or murdering a player). `look` = `{ height, build, skin, hair { style, color, beard },
-worn { shirt, pants, shoes }, wear, outfit, dress?, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
+worn { shirt, pants, shoes }, wear, outfit, dress?, gear { w, s, p, h } }`: the fields the peer to peer `hello` sends today, plus `outfit`
 (`none` or the class) and `dress` = `{ style, hat, addons: [id], colors { head, head2, ... } }`, how that outfit is worn (only
-add-ons earned from the Oracle pass; a `look` without `dress` leaves it as it was). The server fills in `gear` (weapon, shield and pack item ids) and ignores it from the client. Mounts come
+add-ons earned from the Oracle pass; a `look` without `dress` leaves it as it was). The server fills in `gear` (weapon, shield and pack item ids, and `h` for the helmet of the deep, else null) and ignores it from the client. Mounts come
 with pets (S37). Only one character per account can be in the world at a time (`in_use`).
 
 ### Creatures (M2)
