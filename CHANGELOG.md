@@ -7,7 +7,44 @@
 - The titles use the Lilita One lettering on every computer. Impact came out smeared on Windows.
 - Phones: modes and maps swipe sideways, and Play stays in reach.
 - Files: `games/gca-v1/index.html`, `games/gca-v1/assets/modes/`, seven pictures in `games/gca-v1/assets/maps/`.
-- Rollback revision: `9debefea`
+- Rollback revision: `4d789cee`
+
+## 2026-12-24 23:30 ET · Claude · Looting Legends: a handover page
+CM: "can you make sure you have a changelog setup for someone to take over your work if needed"
+- New: `HANDOVER.md`, for whoever takes over: how to check and merge, release, build the server, put it on CM's PC, and go back. `TASKS.md` and `server/README.md` point to it.
+- `server/CHANGELOG.md` had stopped at 0.0.184. 0.0.185 to 0.0.189 are in it now.
+- Documents only. The game and the server are unchanged.
+- Rollback revision: `58fb0c7`
+
+## 2026-12-24 23:10 ET · Claude · Looting Legends v0.7.497: the character's real arms in first person, and new chickens
+- **Fixed: the arms in first person looked like thin sticks.** They were the character's own arms, but since v0.7.488 a mistake in the code squashed them. They have their real, chunky shape again, bare and in every outfit. In a wide sleeve you no longer see a ragged end of skin.
+- **New chickens in the style of the trolls and the other creatures:** thick feathers that overlap, a grumpy brow, a fat comb and real claws. The rooster looks different from the hen now, and a chick is yellow until it is more than half grown. The turkey and the polymorph spell use the new bird too. How they behave is as before.
+- Checked: all 769 server tests pass, all 41 odd saves start in the real page, and pictures of the arms standing, striking, blocking and with bow, crossbow, spear, rod and two-hander, in a normal, a wide and an upright window. Not tested on a real phone or graphics card.
+- Only the page changed. The server stays 0.0.189.
+- Rollback revision: `58fb0c7`
+
+## 2026-12-24 23:10 ET · Claude · Rippin' Racin': cruise control lane keeping
+CM: "when driving with cruise control on it should keep you within the lines on both sides of the road, for some reason it only works with oncoming traffic"
+- Cruise control now holds the lane you're in on all 4 lanes (it could slide a lane over before). Tap left/right to change lanes; it settles into the new lane.
+- Edge guard: with cruise on you can't steer over the edge line on either side; holding a direction stops at the outer lane.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8f1b63e1`
+
+## 2026-12-24 23:00 ET · Claude · Rippin' Racin': separate music and sound effects toggles
+CM: "turning off the music shouldnt turn off the sound fx but it does"
+- The ♪ button now turns only the music on/off (remembered). A new 🔊 button next to it turns sound effects on/off.
+- Anyone who had the old ♪ mute on gets music off and sound effects back on.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `cb6a00fd`
+
+## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
+CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
+- Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
+- Highway is now a split highway: all 4 lanes go your way, oncoming traffic drives on its own 4-lane road on the other side of a grass median. Traffic cut to about 5 cars each way.
+- Lane dashes are anchored to the road so they no longer jump around.
+- Roadside trees moved back so their tops no longer cover the outer lane and hide cars.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `6f8e05bc`
 
 ## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
 CM: "makle the vent steam look much better"
@@ -132,6 +169,11 @@ CM: "if you get mad you can flip the table making everything go flying everywher
 - Checked: all 747 server tests pass, all 41 odd saves start in the real page, and the four classes were looked at in first person and from outside. Not tested on a real phone or graphics card.
 - Page and server changed. The server is 0.0.188.
 - Rollback revision: `8a70992`
+## 2026-12-24 22:50 ET · Claude · Simply Tech Service Works v0.24: made-up content removed
+- Removed the sample reviews, gallery, demo account, sample plans and the "Preview" banner. Customers now send booking requests by email.
+- Checked headless on phone and desktop widths. No other part of the website changed.
+- Files: simply-tech-works/
+- Rollback revision: `9debefea`
 
 ## 2026-12-24 20:45 ET · 3 and Claude · New game: It's Just a Dream, level one
 - The orange book has a new code, `dream`. It opens It's Just a Dream, a first-person horror game. Level one is the nursing home.
