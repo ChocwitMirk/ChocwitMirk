@@ -674,10 +674,9 @@ body.touch #interaction-prompt:has(small) { flex-direction: column; }
 #interaction-prompt.beside { left: calc(50% + 100px); transform: none; }   /* F121: getting off your mount, beside you */
 @media (orientation: portrait) { body.touch #interaction-prompt.beside { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); padding: 6px 14px; font-size: 13px; max-width: 112px; white-space: normal; text-align: center; line-height: 1.25; } }
 body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
-body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
 body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
 body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 106px); bottom: auto; width: min(480px, calc(100vw - 28px)); z-index: 25; }
-body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
+#netchat.open .ln { background: none; }
 body.touch.building :is(#netchat, #netbadge) { display: none; }
 /* M16: the pieces in two lines you swipe along, Decor beside the material, and what is wrong on a pill above the panel: a low panel, for the floor in front of you */
 body.touch #build-bar .pcs { flex-flow: column wrap; align-items: stretch; align-content: flex-start; justify-content: flex-start; height: 74px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
@@ -17063,6 +17062,15 @@ function nameTag(text) {
 }
 
 const { padKeys } = __M["app/ui/pad-ui.js"];   // L41
+// F135: kills and loot fill the chat in half a minute while you hunt. What people write stays on the screen longer, and the last three of
+// their lines keep a place among the few that are shown until then.
+const chatSecs = (l) => (l.name ? 30 : 12);
+function chatOnScreen(log, now, n, keep = 3) {
+  const fresh = log.filter((l) => now - l.t <= chatSecs(l) * 1000), people = new Set(fresh.filter((l) => l.name).slice(-keep));
+  const rest = fresh.filter((l) => !people.has(l)).slice(-(n - people.size));
+  return fresh.filter((l) => people.has(l) || rest.includes(l));
+}
+
 class Net {
   /** ctx: everything the game hands over (main.js) — see the getters used below */
   constructor(ctx) {
@@ -17850,8 +17858,9 @@ class Net {
     if (typeof document === 'undefined') return;
     const st = document.createElement('style');
     st.textContent = `#netchat{position:fixed;left:14px;bottom:96px;width:min(420px,60vw);z-index:12;pointer-events:none;font:13px/1.35 system-ui,sans-serif;color:#f3ead2;text-shadow:0 1px 2px #000}
-#netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%;transition:opacity .6s}
+#netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%}
 #netchat .ln b{color:#ffd66e}#netchat .sys{color:#9fd3ff}
+#netchat.open>div:first-child{background:rgba(10,12,18,.85);border-radius:7px;max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#6b5a33 transparent}
 #netchat input{pointer-events:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 9px;border-radius:7px;border:1px solid #6b5a33;background:rgba(10,12,18,.85);color:#fff;font:inherit}
 #netbadge{width:fit-content;max-width:100%;margin-top:5px;font:12px system-ui,sans-serif;color:#cfe8ff;background:rgba(10,12,18,.6);padding:4px 9px;border-radius:7px;pointer-events:none}`;
     document.head.appendChild(st);
@@ -17864,8 +17873,14 @@ class Net {
     // v0.7.393: the status line sits under the chat, not over the messages at the top, and menus cover both
     this.chatEl.append(this.chatBox, this.chatInput, this.badge);
     document.body.append(this.chatEl);
+    // F135: the open chat scrolls (wheel, finger, up and down keys), and the game doesn't take part. A tap on it leaves the keyboard up
+    for (const t of ['wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchmove']) this.chatBox.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+    this.chatBox.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this._fitChat());
     this.chatInput.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      const by = { ArrowUp: -48, ArrowDown: 48, PageUp: -200, PageDown: 200 }[e.key];
+      if (by) { e.preventDefault(); this.chatBox.scrollTop += by; }
       if (e.key === 'Enter') { this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); }
       else if (e.key === 'Escape') this.closeChat();
     });
@@ -17894,18 +17909,33 @@ class Net {
     this.chatEl.classList.add('open');
     this.chatInput.focus();   // an iPhone only shows its keyboard if this happens during the tap
     setTimeout(() => this.chatInput.focus(), 0);
-    this._renderChat(true);
+    this._renderChat();
+    this._fitChat();
+    this.chatBox.scrollTop = this.chatBox.scrollHeight;
+  }
+  /** F135: on a phone the lines end above the keyboard, with what you type below them */
+  _fitChat() {
+    if (this.chatInput.hidden || !document.body.classList.contains('touch')) return;
+    const box = this.chatBox, v = window.visualViewport, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+    if (v) box.style.maxHeight = Math.max(52, Math.min(300, v.offsetTop + v.height - box.getBoundingClientRect().top - 56)) + 'px';
+    if (end) box.scrollTop = box.scrollHeight;
   }
   closeChat() { this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
-  _renderChat(all) {
+  _renderChat() {
     if (!this.chatBox) return;
-    const now = performance.now(), open = !this.chatInput.hidden;
-    const lines = this.chatLog.slice(-8);
-    this.chatBox.innerHTML = lines.map((l) => {
-      const old = !open && !all && now - l.t > 12000;
-      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      return `<div class="ln${l.name ? '' : ' sys'}" style="opacity:${old ? 0 : 1}">${l.name ? `<b>${esc(l.name)}:</b> ` : ''}${esc(l.text)}</div>`;
-    }).join('');
+    const now = performance.now(), open = !this.chatInput.hidden, box = this.chatBox;
+    const lines = open ? this.chatLog : chatOnScreen(this.chatLog, now, document.body.classList.contains('touch') ? 4 : 8);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const html = lines.map((l) => `<div class="ln${l.name ? '' : ' sys'}">${l.name ? `<b>${esc(l.name)}:</b> ` : ''}${esc(l.text)}</div>`).join('');
+    if (html !== this.chatHtml) {
+      // someone who scrolled up goes on reading the same line while new ones come in below
+      const up = open && this.chatWas && box.scrollTop + box.clientHeight < box.scrollHeight - 4, top = box.scrollTop;
+      const at = up ? [...box.children].findIndex((e) => e.offsetTop - box.offsetTop + e.offsetHeight > top) : -1, line = at >= 0 && this.chatWas[at], off = line ? top - box.children[at].offsetTop : 0;
+      box.innerHTML = this.chatHtml = html;
+      if (!open) box.style.maxHeight = '';
+      else { const k = line ? lines.indexOf(line) : -1; box.scrollTop = k >= 0 ? box.children[k].offsetTop + off : up ? 0 : box.scrollHeight; }
+      this.chatWas = lines.slice();
+    }
     this.chatEl.hidden = !this.on && !lines.length && this.badge.hidden;
   }
   tapText() { return this.ctx.onPad && this.ctx.onPad() ? (padLayout().dpadSocial ? 'Hold the D-pad, then Y to chat' : 'Y to chat') : this.tapToChat; }
@@ -17925,7 +17955,7 @@ class Net {
   players() { return [{ id: this.myId, name: this.ctx.playerName() + ' (you)' }, ...[...this.remotes.values()].map((r) => ({ id: r.id, name: r.name }))]; }
 }
 
-return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; }, get cleanHair() { return cleanHair; } };
+return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; }, chatOnScreen, get cleanHair() { return cleanHair; } };
 })();
 
 // ===== app/net/server-codec.js
