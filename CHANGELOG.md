@@ -1,3 +1,12 @@
+## 2026-12-24 22:55 ET · Claude · Rippin' Racin': audio fix, split highway
+CM: "something going on with the music and sound fx where sometimes it just randomly doesnt play, when watching a race and betting on it i dont hear amything" / "significatly less traffic, the 4 lane road should be your direction only so like a split highway with the traffic that goes the opposite direciton on a different road" / "the white lines are moving very oddly ... i keep hitting what seems like invisible cars"
+- Audio: the browser could leave sound and music suspended (game started without a tap, controller-only play, tab switches). Sound now wakes on any tap, key or controller button and quietly retries every second; a radio song that fails to load skips to the next. Watching a race now has engine sound from the car you're watching.
+- Highway is now a split highway: all 4 lanes go your way, oncoming traffic drives on its own 4-lane road on the other side of a grass median. Traffic cut to about 5 cars each way.
+- Lane dashes are anchored to the road so they no longer jump around.
+- Roadside trees moved back so their tops no longer cover the outer lane and hide cars.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `6f8e05bc`
+
 ## 2026-12-24 22:32 ET · Claude · Plastic Bag: new vent steam
 CM: "makle the vent steam look much better"
 - The vents now blow lit, curling steam that swells and thins out as it rises, in all five levels. It parts around the bag. It replaces the white streaks.
