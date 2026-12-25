@@ -9,8 +9,8 @@
 - **Building by touch:** a lower panel, furniture turns, and a roof slopes from the wall you aim at (M16).
 - **Animals run when they're shot from far off, and a dog when it's hit** (F113). Claude chose this while CM was away, and it's one merge that can be taken back alone.
 - The Demon, the Quara Mantassins, the Zombie, the Mummy and the Ghoul lie better when dead (F114). The whole bow is in an upright picture (F115). Paralyze ends on everybody's screen, and Mass Healing looks the same online (F107). Lions cost a third of the drawing (F110).
-- Played and written down: three friends of level 20 for an hour (F109), a mage behind walls (M14), and two hours with friends through a tunnel (L111).
-- Checked: all TESTCOUNT server tests pass, all 41 odd saves start, new players get onto the Home Island, and a rider on a running bear was looked at.
+- Played and written down: three friends of level 20 for an hour (F109), a mage behind walls (M14), a Druid who heals a Knight (F108), and two hours with friends through a tunnel (L111).
+- Checked: all 899 server tests pass, all 41 odd saves start, new players get onto the Home Island, and a rider on a running bear was looked at.
 - Not checked: a real phone, a real graphics card, and the music with ears.
 - Rollback revision: `d8333fd`.
 

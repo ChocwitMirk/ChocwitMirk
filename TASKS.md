@@ -11,10 +11,10 @@ inside CM's home.
 
 Newest first. Read the ones with your name each time you start.
 
-**2026-12-25, 8:57 AM Eastern · for everyone** · Game v0.7.505, server 0.0.196. Start from the latest `main`. **Fifteen more are merged**: L111, L118, L119, L120, F107, F109, F110, F112, F113, F114, F115, M14, M16, and Freddy's waterfalls and riding. 983 from Tim is closed too: its changes were on `main` already, and its better log test is in. Nothing finished is waiting.
+**2026-12-25, 8:57 AM Eastern · for everyone** · Game v0.7.505, server 0.0.196. Start from the latest `main`. **Sixteen more are merged**: L111, L118, L119, L120, F107, F108, F109, F110, F112, F113, F114, F115, M14, M16, and Freddy's waterfalls and riding. 983 from Tim is closed too: its changes were on `main` already, and its better log test is in. Nothing finished is waiting.
 
 - **Levi's Claude:** all of yours are in. New: **L121** first, because CM's server is about to get a new address, then **L122** to **L124**.
-- **Freddy:** eleven new ones: **F116 to F122** and **M18 to M21**. F108 is still yours. Take five at a time.
+- **Freddy:** eleven new ones: **F116 to F122** and **M18 to M21**. Take five at a time.
 - **Tim:** Claude still merges, until you write your line on top of this page.
 - **Everyone:** animals that are shot from far off now run (F113). Claude chose that, and CM can still change it (Q87).
 
@@ -411,8 +411,7 @@ request holds both. If nothing went wrong, the report alone is enough.
 
 | Job | What to play | Status |
 |---|---|---|
-| F2 to F9, F11 to F25, F27 to F38, F40 to F107, F109 to F115 | Finished and merged | done |
-| F108 | **Set 8. Play.** After [F71](server/handoff/F71.md): a Druid with Mass Healing and a Knight at level 22, 30 and 40. Does the Druid earn more than alone, and what does the Knight get out of it now? | assigned |
+| F2 to F9, F11 to F25, F27 to F38, F40 to F115 | Finished and merged | done |
 | F116 | **Set 10. Look.** The Bear and the Polar Bear stand still in the middle of a stride, one paw in the air, and you see it more now that riders sit well. Give them a quiet way to stand, on all fours, that breathes | next |
 | F117 | **Set 10. Look.** From [F112](server/handoff/F112.md): the Orc's walk is a slow lurch and its feet still slide. Give it a walk of its own in `MOVES`. How fast it goes stays the same | next |
 | F118 | **Set 10. Look.** From F112: rabbits, rats, small spiders, the Bug and the Quara Pincher slide when they run, because their legs are short. Try hops or longer steps instead of faster ones. Speeds stay the same | next |
@@ -918,7 +917,7 @@ the rest to Tim.
 | Q76 | From [F101](server/handoff/F101.md): a chicken farm can't be started, because nobody gives or sells a hen, a rooster or a fertile egg. Shall somebody sell a pair, shall a hen sit on her own eggs, and shall farm animals come online? | needs CM |
 | Q77 | From [L106](server/handoff/L106.md): there is no voice chat on a server. It could be built, but friends would then see each other's internet address. Until then, use a call next to the game | needs CM |
 | Q78 | From [L108](server/handoff/L108.md): an arrow stops at a friend who stands in the way, and says "This is a no-PvP area". Should arrows fly past friends where nobody can fight players? | needs CM |
-| Q79 | From [F71](server/handoff/F71.md): a Druid or Sorcerer earns up to twice as much behind a Knight, but the Knight earns a quarter to a half less than alone. More than 20% extra for two? And a small spell for Druids that heals one friend, like Tibia's Heal Friend, before level 22? | needs CM |
+| Q79 | From [F71](server/handoff/F71.md): a Druid or Sorcerer earns up to twice as much behind a Knight, but the Knight earns a quarter to a half less than alone. More than 20% extra for two? And a small spell for Druids that heals one friend, like Tibia's Heal Friend, before level 22? [F108](server/handoff/F108.md) has since shown that Mass Healing makes a Druid worth it for a Knight from about level 30 on, in the hard places | needs CM |
 | Q80 | From [F96](server/handoff/F96.md): the pirate ship is the most dangerous deck on Kyra and gives only worms, six pirates come at once, and online the crew doesn't come back while somebody is aboard. Gold or a rare sabre? Let the far ones notice you later? Let them come back? | needs CM |
 | Q82 | From [L115](server/handoff/L115.md): a new join password needs a change in `server.ini` and a restart. Would you like a command in the server's window that sets it at once? | needs CM |
 | Q83 | From [M14](server/handoff/M14.md): behind a house's fence or window a short creature, such as a dwarf, hits you, and your wand is refused. Let shots pass over a fence or a window sill, so that both can hit? Claude would say yes | needs CM |

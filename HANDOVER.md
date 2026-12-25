@@ -25,7 +25,7 @@ All of it works on test servers. CM's server is open to friends since December 2
 
 ## Tonight, December 25, 3:38 AM Eastern
 
-**Done:** game v0.7.505 and server 0.0.196 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All TESTCOUNT tests pass. Nothing is half done.
+**Done:** game v0.7.505 and server 0.0.196 are on `main` and on the website. CM's server runs v0.7.503 and 0.0.194, since 4:32 AM Eastern on December 25, with CM's yes. Characters and the world were the same as in the backup afterwards, and the way in for friends stayed open. No friend had made an account by then. All 899 tests pass. Nothing is half done.
 
 **Waiting:** nothing finished. Newer ones are in the [list](https://github.com/ChocwitMirk/ChocwitMirk/pulls).
 
