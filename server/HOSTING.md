@@ -155,10 +155,16 @@ The dates in the names of these files are in UTC, some hours ahead of the clock 
 
 ## Update it
 
-1. Type `backup`, then stop the server with **Ctrl+C**.
-2. Replace the exe and the `files` folder with the new ones. Keep `server.ini` and `data`: accounts, characters, houses and everything
-   else are in there, and a newer server reads what an older one saved.
-3. Start it again. Whoever still has the old game open is told to reload the page.
+1. Type `backup`, then stop the server with **Ctrl+C**. If friends are playing, `shutdown 5` tells them first, and stops after 5 minutes;
+   type `backup` just before it stops.
+2. Move the old exe and the old `files` folder somewhere safe, and put the new ones in their place. Keep `server.ini` and `data`: accounts,
+   characters, houses and everything else are in there, and a newer server reads what an older one saved.
+3. Start it again. Whoever still has the old game open is told to reload the page, and goes on where they were. Only parties have to be
+   formed again.
+
+**Going back to the old version**, if the new one gives trouble: stop the server and put the old exe and the old `files` folder back. Start it
+again, and everyone goes on with what they have now. Only if the old one says the database is newer than itself, or if something in
+the world went wrong too, go back to the copy from step 1 as well: see "Going back to a backup". What was done since that copy is then gone.
 
 ## Build it yourself
 
