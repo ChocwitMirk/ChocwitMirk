@@ -110,3 +110,12 @@ fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:700;margin-bottom
 .fits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#ui .fits button{line-height:1.15;display:flex;flex-direction:column;gap:3px;padding:8px 10px;justify-content:space-between}.fits span{font-weight:500;font-size:16px;color:#f0d8cc}#ui .fits [aria-pressed=true]{background:#7a1426;border-color:var(--mint)}#ui .fits .no{border-style:dashed}#ui .fits .no b{opacity:.75}
 .result .news{border:2px dashed var(--mint);border-radius:12px;padding:8px 18px;background:rgba(28,5,9,.8)}.news b{display:block;font:400 25px/1.2 'Bowlby One',Impact,sans-serif;color:var(--mint)}
 @media(max-aspect-ratio:1/1){.fits{grid-template-columns:1fr 1fr}}
+
+/* controller */
+.padon{cursor:none}.padon #ui button,.padon #ui{cursor:none}.padon #ui button{scroll-margin:84px 0}
+.padon #ui button:focus,.padon #code:focus{outline:4px solid var(--mint);outline-offset:2px;box-shadow:0 0 0 2px #1c0509,0 0 18px var(--mint)}
+kbd.xX{background:#1f6fd0;color:#fff}kbd.xY{background:#f2b51d;color:#241500}kbd.xA{background:#2f9e44;color:#fff}kbd.xB{background:#d8322f;color:#fff}
+#padtip{position:fixed;z-index:6;left:calc(14px + var(--l));bottom:calc(12px + var(--b));display:flex;gap:14px;padding:7px 14px;border-radius:12px;background:rgba(28,5,9,.92);pointer-events:none;font-weight:600}#padtip span{display:flex;gap:6px;align-items:center}
+td kbd{padding:4px 8px;display:inline-block}
+body:not(:has(#ui.select,#ui.title,#ui.paused,#ui.result)) #padtip{left:auto;right:calc(14px + var(--r))}
+#padtoast{position:fixed;z-index:8;left:50%;top:calc(118px + var(--t));transform:translateX(-50%);padding:9px 18px;border-radius:12px;background:var(--cream);color:#4a0b17;font-weight:700;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
