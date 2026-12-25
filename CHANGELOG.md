@@ -1,3 +1,10 @@
+## 2026-12-25 03:50 ET · Claude · Looting Legends v0.7.503: smaller music
+- **The first ten minutes load 5 MB less** (L114). The songs and long sounds have a smaller copy. A browser that can't play it gets the old file.
+- Checked: all 860 server tests pass, and all 41 odd saves start. Loudness, length and loops were measured by the helper.
+- **Not checked: nobody has listened yet**, and no real iPhone, Safari or Firefox. If a song sounds different, take its name out of `SMALL` in the page, and it is the old file again.
+- The server's code is the same as in 0.0.193.
+- Rollback revision: `6df8e17`.
+
 ## 2026-12-25 03:17 ET · Claude · GCA V1 v1.0.145: the people in town look like the new bots
 3: "this is what all the civilians need to look like as well"
 - **People in town, drivers pulled out of cars, gang members, shopkeepers and club staff** are the current character with random faces, skin tones, builds, heights, hair and clothes. About one in five is old: shorter, grey hair, a cane. Gangs keep their colours and hats, and the Santa hats stay on until December 25. Cops keep their uniform and look.
