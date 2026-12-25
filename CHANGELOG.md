@@ -1,7 +1,7 @@
 ## 2026-12-24 21:06 ET · Claude · Looting Legends v0.7.495: Pickle pays 15 gold for iron ore
 - **Pickle pays 15 gold for an iron ore, not 40.** CM's choice: an hour of mining brought up to 12,500 gold, about twelve times what hunting brings at level 14 to 18. It should now be about 6,300, and panning about 3,000 instead of 8,000. These are worked out from Tim's numbers (M13), not measured again.
 - Buying an iron ore still costs 100. Gems, gold nuggets and crude iron pay what they did.
-- Checked: the tests for the shops, the tools and the page pass.
+- Checked: all 747 server tests pass. Two tests of the power going out still counted with the old price when this was merged, and failed on `main` for a few minutes. They read the price from the game now.
 - Only the page changed, but the server reads its prices from the page. So online the new price comes when the server gets this version.
 - Rollback revision: `45d56b8`
 
