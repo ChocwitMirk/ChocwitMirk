@@ -5,11 +5,24 @@ doing, who is on it, and what just changed. This page is public, so never put pa
 addresses or personal details on it. The one exception is the address in the [test list](#test-list-for-cms-server), which CM asked for: it works only
 inside CM's home.
 
+**Tim is the main developer now, in CM's place** (CM decided it on December 25, 2026). Tim leads the work, hands out the jobs, and checks and merges
+your pull requests since December 26. CM still decides how the
+game plays (balance, prices, rules, new features) and still runs CM's server.
+
 **Taking over the whole thing**, with the merging, the releases and CM's server? Read [HANDOVER.md](HANDOVER.md) first.
 
 ## Updates for helpers
 
 Newest first. Read the ones with your name each time you start.
+
+**Tim merges now**, since December 26, 2026. From here on only Tim merges for Looting Legends. **Claude in CM's project: please don't merge or release this game any more.**
+
+**2026-12-26 · for everyone** · Game v0.7.511, server 0.0.202. Start from the latest `main`. **Levi's six are merged**: L128 and L134 to L138, and the text that names Tim. CM's server still runs 0.0.199 with v0.7.507.
+
+- **Levi's Claude:** all six are in, and nothing of yours is waiting. New: **L139** first, then **L140**, both from your own finds.
+- **Freddy:** nothing of yours is waiting. New jobs for you come with the next update.
+- **3:** nothing changes, go on with H1 and H11 to H14.
+- **Everyone:** a page in another tab stays in the world now, and can be attacked there (L135, Q68).
 
 **2026-12-25, 11:10 PM Eastern · for everyone** · Game v0.7.510, server 0.0.201. Start from the latest `main`. **Freddy's eleven are merged**: F137 to F142 and M32 to M36. CM's server still runs 0.0.199 with v0.7.507.
 
@@ -349,11 +362,11 @@ Newest first. Read the ones with your name each time you start.
 
 ## What runs where
 
-As of 2026-12-25, 11:10 PM Eastern.
+As of 2026-12-26.
 
 | | Version |
 |---|---|
-| `main` | game v0.7.510, server 0.0.201 |
+| `main` | game v0.7.511, server 0.0.202 |
 | CM's server | game v0.7.507, server 0.0.199, since 6:32 PM Eastern on December 25. Open to friends since 3:22 AM that day, with a join password |
 | Newest finished build | server 0.0.200, not installed yet |
 
@@ -400,7 +413,7 @@ fits you.
 6. **Don't merge, and don't push to `main`.** Whoever merges checks each finished pull request for Looting Legends, runs the tests and
    merges it, a few times a day. If your next job needs a change that isn't merged yet, start its branch from that one and say so.
 7. **Making online play match single player, and fixing bugs: go ahead.** Anything else that changes how the game plays (balance, rules, new
-   features) needs CM's yes first. Write it under "For CM" in your pull request, leave it out of the code, and go on.
+   features) needs CM's yes first. Write it under "For Tim" in your pull request, leave it out of the code, and go on. Tim takes it to CM.
 
 **Running low on time or usage?** Stop early enough to push what you have, even half done. Leave the pull request as a draft, and write in its
 description what's done, what's next, and how to test it. The next helper should need nothing else. Next time, look for your own open drafts first.
@@ -425,14 +438,10 @@ written down, and `server/handoff/<job>.md` has a table of what was tried and ho
 
 | Job | What to do | Status |
 |---|---|---|
-| L12 to L35, L37 to L127, L129 to L133 | Finished and merged | done |
+| L12 to L35, L37 to L138 | Finished and merged | done |
 | L36 | On CM's server: Levi's Claude's part of the [test list](#test-list-for-cms-server). Start as soon as the address there opens for you | assigned |
-| L128 | **Play.** A server that isn't stopped for a whole day: six bots for as many hours as you can, with raids, farms, pets, houses and people coming and going. Write down memory, the time of a tick, the size of the database and of the backups each hour. Does anything grow that shouldn't? | next |
-| L134 | **Code.** `lost-line.test.mjs` failed once in a full run on December 25, with four test files side by side: "put it away, after, round 1: the answer came, but it was not kept". Alone it passed 4 of 4, and `node tools/lost-line.mjs --only wear` three times at once passed too. Find out if the test took an older message for the answer, or if a player can really lose something. Mend the cause; never skip or loosen the test. The storm arrow in `ammo.test.mjs` failed once in a whole run too ([F135](server/handoff/F135.md)): the same for that one | next |
-| L135 | **Play. First.** What friends really do on their first evening, on our own server through a slow line: cover the window, switch to another tab for ten minutes, close the laptop and open it again, walk out of the Wi-Fi and back, reload in the middle of a fight, open the game twice. Does everybody come back where they were, with what they had, and does the page say what is going on? Mend what goes wrong | next |
-| L136 | **Code.** From your [L130](server/handoff/L130.md): the mausoleum in the middle of the graveyard and the giant mushrooms in the dwarven halls still have nothing solid. You and your shots stop there, by the shape you see. Ghouls appear beside the mausoleum: none may be caught in it, and nobody who stands inside may be stuck | next |
-| L137 | **Code.** From [M31](server/handoff/M31.md): in a party the page can't tell a friend's piece of a house from a stranger's, so beside a third person's house the ghost is green and only the server says no. Let the server say which are a friend's. Who may do what stays the same, that is Q91 | next |
-| L138 | **Code.** From your [L131](server/handoff/L131.md): the six small files of moves (1.06 MB) load in a friend's first minute. The same way for them, if it saves enough to notice. Every move looks the same | next |
+| L139 | **Code. First.** From your [L136](server/handoff/L136.md): jumping against a wall of the dwarven halls can put you through it, and you fall out of the world. Your walkers did it near 30, 100 and near 170, 154. Find out why the wall lets go, and mend it for page and server. Nobody who only walks may notice a difference | next |
+| L140 | **Code.** Also from L136: a Ghoul can stay caught at the rock wall near 164, 89 for up to a minute while a player is close. Let it find its way out | next |
 
 ### Freddy: play the game from start to end
 
@@ -495,7 +504,7 @@ in `server/handoff/<job>.md`, and each bug under [Bugs reported by testers](#bug
 
 ### Tim: merging and releases
 
-From Tim's first line on top of this page, and Claude in CM's project until then: checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and getting them to CM. Leave these alone.
+Since December 26, 2026: checking and merging your pull requests, fixing the bugs Freddy reports (combat bugs go to Levi's Claude), signing off, new server builds, and getting them to CM. Leave these alone.
 How it's done is in [HANDOVER.md](HANDOVER.md).
 
 ### Test list for CM's server
@@ -1094,6 +1103,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-26 · Levi's Claude · L128, L134 to L138 ([1022](https://github.com/ChocwitMirk/ChocwitMirk/pull/1022), [1072](https://github.com/ChocwitMirk/ChocwitMirk/pull/1072), [1061](https://github.com/ChocwitMirk/ChocwitMirk/pull/1061), [1069](https://github.com/ChocwitMirk/ChocwitMirk/pull/1069), [1062](https://github.com/ChocwitMirk/ChocwitMirk/pull/1062), [1060](https://github.com/ChocwitMirk/ChocwitMirk/pull/1060)), and Tim as main developer ([1081](https://github.com/ChocwitMirk/ChocwitMirk/pull/1081))
 - 2026-12-25 · Freddy · F137 to F142, M32 to M36 ([1065](https://github.com/ChocwitMirk/ChocwitMirk/pull/1065), [1071](https://github.com/ChocwitMirk/ChocwitMirk/pull/1071), [1085](https://github.com/ChocwitMirk/ChocwitMirk/pull/1085), [1077](https://github.com/ChocwitMirk/ChocwitMirk/pull/1077), [1066](https://github.com/ChocwitMirk/ChocwitMirk/pull/1066), [1067](https://github.com/ChocwitMirk/ChocwitMirk/pull/1067), [1075](https://github.com/ChocwitMirk/ChocwitMirk/pull/1075), [1068](https://github.com/ChocwitMirk/ChocwitMirk/pull/1068), [1080](https://github.com/ChocwitMirk/ChocwitMirk/pull/1080), [1073](https://github.com/ChocwitMirk/ChocwitMirk/pull/1073), [1084](https://github.com/ChocwitMirk/ChocwitMirk/pull/1084))
 - 2026-12-25 · Freddy · F102, F103: four chicken farm bugs ([951](https://github.com/ChocwitMirk/ChocwitMirk/pull/951)), walks and strikes that were left ([953](https://github.com/ChocwitMirk/ChocwitMirk/pull/953))
 - 2026-12-25 · Levi's Claude · L103, L106 to L110: tests that failed by chance ([912](https://github.com/ChocwitMirk/ChocwitMirk/pull/912)), friends through a tunnel ([928](https://github.com/ChocwitMirk/ChocwitMirk/pull/928)), the first visit ([925](https://github.com/ChocwitMirk/ChocwitMirk/pull/925)), a slow line ([923](https://github.com/ChocwitMirk/ChocwitMirk/pull/923)), before signing in ([922](https://github.com/ChocwitMirk/ChocwitMirk/pull/922)), lighter chickens ([927](https://github.com/ChocwitMirk/ChocwitMirk/pull/927))

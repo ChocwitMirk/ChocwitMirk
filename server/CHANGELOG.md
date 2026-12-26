@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.202 (2026-12-26)
+
+- Each piece of a building says whether it belongs to somebody in your party, and says it again when that changes (`friend` in `pieces` and `decor`, L137). Who may do what is unchanged.
+- The mausoleum and the giant mushrooms are solid for creatures, players and shots, with the page's own code (L136).
+- `tools/bots/evening.mjs --day`: a server that runs all day. In 8 hours nothing grew that shouldn't (L128).
+- Two tests that failed by chance are mended (L134).
+- With game v0.7.511. Its page keeps its line to the server while nobody looks at the tab (L135).
+
 ## 0.0.201 (2026-12-25)
 
 - Whoever puts something down is told what, and so are the members of their party within 10 m (M35).

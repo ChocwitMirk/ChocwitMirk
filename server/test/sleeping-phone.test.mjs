@@ -43,6 +43,16 @@ test('waking up, the page asks at once and gives a dead connection up after 5 se
   net._wake(); net.heard++; await go(4); assert.equal(net.ws, ws); await go(2); assert.equal(net.ws, null);
 });
 
+test('in another tab the browser runs the clocks once a minute: each answer of the server brings on the next question (L135)', async (t) => {
+  const { net, phone, sent, go } = online(t), { ws } = net, asked = [];
+  net._watch(ws); clearInterval(net.pingI);      // the clocks as good as stand still
+  const minutes = async (n) => { for (let i = 0; i < n * 60; i++) { await go(1); for (const m of sent.splice(0)) if (m.t === 'ping') { asked.push(Date.now()); net._message({ t: 'pong', n: m.n }); } } };
+  phone.hidden = true; net._wake(); await minutes(10);
+  assert.ok(asked.length > 100, String(asked.length)); assert.ok(asked.every((at, i) => !i || at - asked[i - 1] <= 10000), 'never 30 seconds without a word');
+  phone.hidden = false; await go(6); asked.length = 0; sent.length = 0; await minutes(1); assert.equal(asked.length, 0, 'in front the page has its own clock');
+  phone.hidden = true; net._wake(); net._closed(ws); sent.length = 0; await go(60); assert.equal(sent.length, 0, 'and nothing without a connection');
+});
+
 test('while nobody looks no attempt is made or used up, and coming back it is made at once', async (t) => {
   const { net, phone, opened, go, settle } = online(t);
   phone.hidden = true; net._closed(net.ws);
