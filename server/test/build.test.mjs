@@ -640,3 +640,32 @@ test('L83: what lay on a floor falls when that goes, where everyone sees it and 
   const b = s.player('Bertil'); s.ctx.tick.n = 5; bags.tick(s.ctx);
   assert.deepEqual(b.got.find((x) => x.t === 'items').add.map(([gid, , , , y]) => [gid, y]).sort(), [wall, low, far, pack].map((gid) => [gid, row(gid).y]).sort());
 });
+
+test('a turned roof hangs on the wall and slopes down over a balcony, online too (F134)', async (t) => {
+  const up = (p) => [Math.sin(p.a), Math.cos(p.a)].map((v) => Math.round(v) + 0);
+  for (const kind of ['wall', 'doorframe', 'window']) {
+    const { page, plan } = await floorAbove(t, [['foundation', 0, 0, 0], ['foundation', 0, 0, 3], [kind, 0, 0, 1.5]]);
+    for (const turn of [0, 2]) { const p = plan('roof', 0, 2.8, 1.3, turn); assert.deepEqual([p.at, p.why, up(p.p)], [[0, 3, 0], null, [0, -1]], 'as before: it rises away from the wall'); }
+    for (const turn of [1, 3]) {
+      const out = plan('roof', 0, 2.8, 1.3, turn), back = plan('roof', 0, 2.8, 1.7, turn);
+      assert.deepEqual([out.at, out.why, up(out.p)], [[0, 1.5, 0], null, [0, 1]], 'its upper edge is on top of the wall');
+      assert.deepEqual([back.at, back.why, up(back.p)], [[0, 1.5, 3], null, [0, -1]], 'on the other side of the wall');
+    }
+    const { p } = plan('roof', 0, 2.8, 1.3, 1); page.pieces.push(p);
+    assert.equal(plan('roof', 0, 2.8, 1.3, 1).p.z > PLOT.z + 1, true, 'taken on this side'); assert.ok(page.supported(p));
+    page.pieces = page.pieces.filter((q) => q.kind !== kind); assert.equal(page.supported(p), false, 'without the wall it falls');
+  }
+  // nothing but a wall holds it by that edge
+  const { page } = await floorAbove(t, [['foundation', 0, 0, 0], ['fence', 0, 0, 1.5]]);
+  assert.equal(page.supported({ kind: 'roof', x: PLOT.x, y: 21.5, z: PLOT.z, a: 0 }), false);
+  // the server builds it where the page shows it, and it comes down with its wall
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS); a.give(LOTS);
+  const x = PLOT.x, z = PLOT.z + 5, all = () => s.ctx.buildings.pieces('rookgaard'), roofs = () => all().filter((q) => q.kind === 'roof');
+  assert.equal(a.build('foundation', x, a.pos.y, z), undefined); const top = s.last().y;
+  assert.equal(a.build('wall', x, top, z + 1.5), undefined); const wall = s.last();
+  assert.ok(a.build('roof', x, top + 1, z, 0), 'not halfway down the wall');
+  assert.equal(a.build('roof', x, top + 1.5, z, 0), undefined);
+  assert.deepEqual(roofs().map((q) => [+(q.y - top).toFixed(2), up(q)]), [[1.5, [0, 1]]]);
+  assert.equal(a.build('roof', x, top + 3, z + 3, 0), undefined, 'the roof of the house goes on from it');
+  assert.equal(a.piece('remove', wall), undefined); assert.equal(roofs().length, 0);
+});

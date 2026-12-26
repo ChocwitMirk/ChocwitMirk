@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.508 — 12/25/2026</title>
+<title>Looting Legends Movement Lab — v0.7.509 — 12/25/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -674,10 +674,9 @@ body.touch #interaction-prompt:has(small) { flex-direction: column; }
 #interaction-prompt.beside { left: calc(50% + 100px); transform: none; }   /* F121: getting off your mount, beside you */
 @media (orientation: portrait) { body.touch #interaction-prompt.beside { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); padding: 6px 14px; font-size: 13px; max-width: 112px; white-space: normal; text-align: center; line-height: 1.25; } }
 body.touch #netchat { left: max(14px, env(safe-area-inset-left, 0px)); }
-body.touch #netchat .ln:nth-last-child(n+5) { display: none; }
 body.touch #netbadge { pointer-events: auto; cursor: pointer; padding: 9px 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
 body.touch #netchat.open { top: calc(env(safe-area-inset-top, 0px) + 106px); bottom: auto; width: min(480px, calc(100vw - 28px)); z-index: 25; }
-body.touch #netchat.open .ln { background: rgba(10,12,18,.8); }
+#netchat.open .ln { background: none; }
 body.touch.building :is(#netchat, #netbadge) { display: none; }
 /* M16: the pieces in two lines you swipe along, Decor beside the material, and what is wrong on a pill above the panel: a low panel, for the floor in front of you */
 body.touch #build-bar .pcs { flex-flow: column wrap; align-items: stretch; align-content: flex-start; justify-content: flex-start; height: 74px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
@@ -10134,6 +10133,7 @@ __M["app/sim/small-models.js"] = (() => {
 // server/tools/small-models.mjs makes the small files, and turns one back.
 // L125: the character too (leafling.glb, made by server/tools/small-character.mjs). Its points and triangles come back in the very order
 // they had, because the outfits, the masks for the leaf and the trousers go by their numbers.
+// L131: and the library of 753 moves (leafling_anims.glb, made by server/tools/small-moves.mjs).
 const PARTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const NORMAL = 1022, UV = 16384;      // steps of a direction's two numbers, steps across a picture
 
@@ -10213,25 +10213,56 @@ function skin(small, read) {
   for (let i = 0; i < T; i++) { const p = to[i]; out.part[p] = Q[i]; for (let c = 0; c < 3; c++) out.corners[p * 3 + c] = at[I[i * 3 + c]]; }
   return out;
 }
+
+/** Where a number is expected to be next, going on from the two before it. lead: how much of the way it keeps, in tenths */
+const LEAD = [0, 5, 8, 10], ahead = (lead, p, pp, gap, was) => p + Math.round(LEAD[lead] / 10 * Math.min(2, gap / was) * (p - pp));
+/**
+ * The library of moves: for each bone of each move the pictures it is set at (30 a second) and its turns. A turn is four numbers whose
+ * squares are one whole, so the one that stays furthest from 0 is worked out from the other three.
+ */
+function moves(J, small, read, oddTimes) {
+  const { names, bones, turns, shifts, times, step, reach } = small.moves, { count, how, lead, picture, turn, shift } = read;
+  const T = new Float32Array(times), Q = new Int16Array(turns * 4), S = new Float32Array(shifts * 3), now = [0, 0, 0]; let t = 0, q = 0, s = 0, odd = 0, far = 0;
+  J.accessors = []; J.animations = names.map((name) => ({ name, samplers: [], channels: [] }));
+  names.forEach((_, m) => {
+    const { samplers, channels } = J.animations[m];
+    for (let c = 0; c < bones[m]; c++) {
+      const n = count(), h = how(), turning = h & 1, sent = h >> 1 & 7, below = h >> 4 & 1, node = h >> 6, at = new Int32Array(n); let last = 0;
+      if (h >> 5 & 1) for (let i = 0; i < n; i++) { T[t + i] = oddTimes[odd++]; at[i] = i; } else for (let i = 0; i < n; i++) { at[i] = last += picture(); T[t + i] = last / 30; }
+      if (turning) {
+        for (let k = 0; k < 4; k++) if (k !== sent) {
+          const l = lead(); let p = 0, pp = 0;
+          for (let i = 0; i < n; i++) { const v = (i > 1 ? ahead(l, p, pp, at[i] - at[i - 1], at[i - 1] - at[i - 2]) : p) + turn(); pp = p; p = v; Q[(q + i) * 4 + k] = Math.max(-32767, Math.min(32767, v * step)); }
+        }
+        if (sent < 4) for (let i = 0; i < n; i++) { let rest = 32767 * 32767; for (let k = 0; k < 4; k++) if (k !== sent) rest -= Q[(q + i) * 4 + k] ** 2; Q[(q + i) * 4 + sent] = Math.round(Math.sqrt(Math.max(0, rest))) * (below ? -1 : 1); }
+      } else { const by = reach[far++]; now.fill(0); for (let i = 0; i < n * 3; i++) S[s * 3 + i] = (now[i % 3] += shift()) * by; }
+      const A = J.accessors.push({ bufferView: 0, byteOffset: t * 4, componentType: 5126, count: n, type: 'SCALAR', min: [T[t]], max: [T[t + n - 1]] }, turning ? { bufferView: 1, byteOffset: q * 8, componentType: 5122, normalized: true, count: n, type: 'VEC4' } : { bufferView: 2, byteOffset: s * 12, componentType: 5126, count: n, type: 'VEC3' });
+      channels.push({ sampler: c, target: { node, path: turning ? 'rotation' : 'translation' } }); samplers.push({ input: A - 2, output: A - 1, interpolation: 'LINEAR' });
+      t += n; if (turning) q += n; else s += n;
+    }
+  });
+  return [T, Q, S].map((a) => new Uint8Array(a.buffer));
+}
 const letters = (a) => { const b = new Uint8Array(a.buffer); let s = ''; for (let i = 0; i < b.length; i += 8190) s += btoa(String.fromCharCode(...b.subarray(i, i + 8190))); return s; };
 
 function bigModels(buf) {
   const head = new DataView(buf); if (buf.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) return buf;
   const long = head.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, long)));
   const small = J.asset.extras && J.asset.extras.small; if (!small) return buf;
-  if (small.v !== 1 && small.v !== 2) throw new Error('small models of a newer kind: ' + small.v);
+  if (![1, 2, 3].includes(small.v)) throw new Error('small models of a newer kind: ' + small.v);
   delete J.asset.extras;
   const body = new Uint8Array(buf, 28 + long), read = {};
   // one row of low bytes and one of high bytes for each kind of number
   for (const [kind, at, n] of small.rows) { let i = 0; read[kind] = () => { const x = body[at + i] | body[at + n + i] << 8; i++; return x & 1 ? -(x + 1) / 2 : x / 2; }; }
-  const parts = J.bufferViews.map((v) => body.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));      // the pictures
+  const parts = small.v === 3 ? moves(J, small, read, new Float32Array(buf.slice(28 + long + small.moves.odd[0], 28 + long + small.moves.odd[0] + small.moves.odd[1] * 4)))
+    : J.bufferViews.map((v) => body.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));      // the pictures
   if (small.skin) {
     const S = skin(small.skin, read), words = { llVertMap: letters(S.near), llTriParent: letters(S.part) };
     for (const m of J.meshes) for (const o of [m, ...m.primitives]) Object.assign(o.extras, words);
     for (const a of J.accessors) if (a.extras && a.extras.of) { a.bufferView = parts.push(new Uint8Array(S[a.extras.of].buffer)) - 1; delete a.extras; }
   }
   for (const a of J.accessors) {
-    if (small.v === 2 && !a.extras) continue;      // as it is
+    if (small.v > 1 && !a.extras) continue;      // as it is
     if (a.extras.as !== undefined) { a.bufferView = parts.push(parts[J.accessors[a.extras.as].bufferView]) - 1; delete a.extras; continue; }
     const { kind, from, step } = a.extras, n = a.count, w = PARTS[a.type], out = a.componentType === 5126 ? new Float32Array(n * w) : a.componentType === 5125 ? new Uint32Array(n) : new Uint16Array(n), next = read[kind];
     if (kind === 'corner') { let top = 0; for (let i = 0; i < n; i++) { const v = top - next(); out[i] = v; if (v === top) top++; } }
@@ -10254,7 +10285,7 @@ function bigModels(buf) {
   return all.buffer;
 }
 
-return { get bigModels() { return bigModels; }, get directions() { return directions; }, get direction() { return direction; }, get places() { return places; }, NORMAL, UV };
+return { get bigModels() { return bigModels; }, get directions() { return directions; }, get direction() { return direction; }, get places() { return places; }, get ahead() { return ahead; }, LEAD, NORMAL, UV };
 })();
 
 // ===== app/sim/island.js
@@ -12539,9 +12570,9 @@ const DEFAULTS = {
   bindings: JSON.parse(JSON.stringify(DEFAULT_BINDINGS)),
 };
 
-// kept in the settings, but not a setting: your keys, how you look, the clothes you sewed, and the time of day
+// kept in the settings, but not a setting: your keys, how you look, the clothes you sewed, the time of day, and that you were asked about Low
 const NOT_SETTINGS = new Set(['bindings', 'layoutV', 'look', 'hair', 'wardrobe', 'outfit', 'outfitColors', 'outfitColorsV', 'outfitHat', 'outfitStyles', 'addons',
-  'phoenixShift', 'supplyShift', 'dayOffset', 'hour']);
+  'phoenixShift', 'supplyShift', 'dayOffset', 'hour', 'lowOffered']);
 
 class Settings {
   constructor() {
@@ -12737,6 +12768,7 @@ class CameraRig {
     const hit = this.world.raycast(origin.toArray(), back.toArray(), wantDist + 0.3, 0.22);
     const allowed = Math.max(0.35, Math.min(wantDist, hit - 0.08));
     this.obstructed = allowed < wantDist - 0.05;
+    this.wantDist = wantDist;
     // pull in fast, ease back out slowly: no popping when passing pillars
     if (allowed < this.colDist) this.colDist += (allowed - this.colDist) * (1 - Math.exp(-40 * dt));
     else this.colDist += (allowed - this.colDist) * (1 - Math.exp(-4.5 * dt));
@@ -13585,7 +13617,8 @@ function aim(b, child, dir) { b.getWorldPosition(a3); child.getWorldPosition(a4)
 
 /** the animal's back: a spot on it that moves with its skin, how it slopes, and how wide it is further down */
 function fitSaddle(r, R) {
-  const root = r.root; root.updateMatrixWorld(true);
+  const root = r.root, tilt = [root.rotation.x, root.rotation.z]; root.rotation.x = root.rotation.z = 0;   // F130: measured as if it stood level
+  root.updateMatrixWorld(true);
   const yaw = root.rotation.y, f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), o = root.position;
   // its shape as it stands right now, once, for all the rays (a ray through a skinned mesh works out every bone again)
   const meshes = [], p = V(), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -13610,14 +13643,16 @@ function fitSaddle(r, R) {
     return { b, at: b.worldToLocal(h.point.clone()) };
   };
   const s = down(R.at), a = down(R.at + 0.16), c = down(R.at - 0.16);
-  if (!s) return null;
+  if (!s) { [root.rotation.x, root.rotation.z] = tilt; return null; }
   const wide = [];
   for (let d = 0; d <= 0.5; d += 0.1) {
     let w = 0;
     for (const k of [1, -1]) { const h = cast(p.copy(s.point).addScaledVector(side, k * 1.5).addScaledVector(f, 0.05).addScaledVector(UP, -d - 0.02), a1.copy(side).multiplyScalar(-k)); if (h) w += Math.abs(a2.copy(h.point).sub(s.point).dot(side)) / 2; }
     wide.push(Math.max(w, wide.length ? wide[wide.length - 1] * 0.9 : 0));
   }
-  return { r, seat: pin(s), fore: a && pin(a), aft: c && pin(c), wide };
+  const fit = { r, seat: pin(s), fore: a && pin(a), aft: c && pin(c), wide };
+  [root.rotation.x, root.rotation.z] = tilt; root.updateMatrixWorld(true);
+  return fit;
 }
 
 class Rider {
@@ -17030,6 +17065,15 @@ function nameTag(text) {
 }
 
 const { padKeys } = __M["app/ui/pad-ui.js"];   // L41
+// F135: kills and loot fill the chat in half a minute while you hunt. What people write stays on the screen longer, and the last three of
+// their lines keep a place among the few that are shown until then.
+const chatSecs = (l) => (l.name ? 30 : 12);
+function chatOnScreen(log, now, n, keep = 3) {
+  const fresh = log.filter((l) => now - l.t <= chatSecs(l) * 1000), people = new Set(fresh.filter((l) => l.name).slice(-keep));
+  const rest = fresh.filter((l) => !people.has(l)).slice(-(n - people.size));
+  return fresh.filter((l) => people.has(l) || rest.includes(l));
+}
+
 class Net {
   /** ctx: everything the game hands over (main.js) — see the getters used below */
   constructor(ctx) {
@@ -17817,8 +17861,9 @@ class Net {
     if (typeof document === 'undefined') return;
     const st = document.createElement('style');
     st.textContent = `#netchat{position:fixed;left:14px;bottom:96px;width:min(420px,60vw);z-index:12;pointer-events:none;font:13px/1.35 system-ui,sans-serif;color:#f3ead2;text-shadow:0 1px 2px #000}
-#netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%;transition:opacity .6s}
+#netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%}
 #netchat .ln b{color:#ffd66e}#netchat .sys{color:#9fd3ff}
+#netchat.open>div:first-child{background:rgba(10,12,18,.85);border-radius:7px;max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#6b5a33 transparent}
 #netchat input{pointer-events:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 9px;border-radius:7px;border:1px solid #6b5a33;background:rgba(10,12,18,.85);color:#fff;font:inherit}
 #netbadge{width:fit-content;max-width:100%;margin-top:5px;font:12px system-ui,sans-serif;color:#cfe8ff;background:rgba(10,12,18,.6);padding:4px 9px;border-radius:7px;pointer-events:none}`;
     document.head.appendChild(st);
@@ -17831,8 +17876,14 @@ class Net {
     // v0.7.393: the status line sits under the chat, not over the messages at the top, and menus cover both
     this.chatEl.append(this.chatBox, this.chatInput, this.badge);
     document.body.append(this.chatEl);
+    // F135: the open chat scrolls (wheel, finger, up and down keys), and the game doesn't take part. A tap on it leaves the keyboard up
+    for (const t of ['wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchmove']) this.chatBox.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+    this.chatBox.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this._fitChat());
     this.chatInput.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      const by = { ArrowUp: -48, ArrowDown: 48, PageUp: -200, PageDown: 200 }[e.key];
+      if (by) { e.preventDefault(); this.chatBox.scrollTop += by; }
       if (e.key === 'Enter') { this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); }
       else if (e.key === 'Escape') this.closeChat();
     });
@@ -17861,18 +17912,33 @@ class Net {
     this.chatEl.classList.add('open');
     this.chatInput.focus();   // an iPhone only shows its keyboard if this happens during the tap
     setTimeout(() => this.chatInput.focus(), 0);
-    this._renderChat(true);
+    this._renderChat();
+    this._fitChat();
+    this.chatBox.scrollTop = this.chatBox.scrollHeight;
+  }
+  /** F135: on a phone the lines end above the keyboard, with what you type below them */
+  _fitChat() {
+    if (this.chatInput.hidden || !document.body.classList.contains('touch')) return;
+    const box = this.chatBox, v = window.visualViewport, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+    if (v) box.style.maxHeight = Math.max(52, Math.min(300, v.offsetTop + v.height - box.getBoundingClientRect().top - 56)) + 'px';
+    if (end) box.scrollTop = box.scrollHeight;
   }
   closeChat() { this.chatInput.hidden = true; this.chatEl.classList.remove('open'); this.chatInput.blur(); this._renderChat(); if (this.ctx.relock) this.ctx.relock(); }
-  _renderChat(all) {
+  _renderChat() {
     if (!this.chatBox) return;
-    const now = performance.now(), open = !this.chatInput.hidden;
-    const lines = this.chatLog.slice(-8);
-    this.chatBox.innerHTML = lines.map((l) => {
-      const old = !open && !all && now - l.t > 12000;
-      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      return `<div class="ln${l.name ? '' : ' sys'}" style="opacity:${old ? 0 : 1}">${l.name ? `<b>${esc(l.name)}:</b> ` : ''}${esc(l.text)}</div>`;
-    }).join('');
+    const now = performance.now(), open = !this.chatInput.hidden, box = this.chatBox;
+    const lines = open ? this.chatLog : chatOnScreen(this.chatLog, now, document.body.classList.contains('touch') ? 4 : 8);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const html = lines.map((l) => `<div class="ln${l.name ? '' : ' sys'}">${l.name ? `<b>${esc(l.name)}:</b> ` : ''}${esc(l.text)}</div>`).join('');
+    if (html !== this.chatHtml) {
+      // someone who scrolled up goes on reading the same line while new ones come in below
+      const up = open && this.chatWas && box.scrollTop + box.clientHeight < box.scrollHeight - 4, top = box.scrollTop;
+      const at = up ? [...box.children].findIndex((e) => e.offsetTop - box.offsetTop + e.offsetHeight > top) : -1, line = at >= 0 && this.chatWas[at], off = line ? top - box.children[at].offsetTop : 0;
+      box.innerHTML = this.chatHtml = html;
+      if (!open) box.style.maxHeight = '';
+      else { const k = line ? lines.indexOf(line) : -1; box.scrollTop = k >= 0 ? box.children[k].offsetTop + off : up ? 0 : box.scrollHeight; }
+      this.chatWas = lines.slice();
+    }
     this.chatEl.hidden = !this.on && !lines.length && this.badge.hidden;
   }
   tapText() { return this.ctx.onPad && this.ctx.onPad() ? (padLayout().dpadSocial ? 'Hold the D-pad, then Y to chat' : 'Y to chat') : this.tapToChat; }
@@ -17892,7 +17958,7 @@ class Net {
   players() { return [{ id: this.myId, name: this.ctx.playerName() + ' (you)' }, ...[...this.remotes.values()].map((r) => ({ id: r.id, name: r.name }))]; }
 }
 
-return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; }, get cleanHair() { return cleanHair; } };
+return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; }, chatOnScreen, get cleanHair() { return cleanHair; } };
 })();
 
 // ===== app/net/server-codec.js
@@ -18082,7 +18148,7 @@ class ServerNet extends Net {
     await this.ctx.arrive(w, first);
     if (this.ws !== ws) { if (first) throw new Error('The connection to the server was lost.'); return; }
     this.pvpOff = !!w.pvpOff;   // server.ini: pvp = false
-    this.welcomed = true; this.arrived = true; this.tries = 0; this.busy = 0;
+    this.welcomed = true; this.arrived = true; this._unseen(); this.tries = 0; this.busy = 0;
     for (const p of w.players || []) this._join(p);
     for (const m of this.early.splice(0)) this._message(m);
     this._setStatus('Online · ' + this.addr.name, 'online');
@@ -18123,6 +18189,11 @@ class ServerNet extends Net {
       this._out({ t: 'travel', to });
     });
   }
+  /** M30: a new place, and no picture of it yet. On a slow computer that takes a while (L129), and the server lets creatures and players at us
+   *  from the first `move` on. So that waits for the first picture (main.js calls seen), and so does walking. After a minute it goes on anyway. */
+  _unseen() { this.blindTill = performance.now() + 60000; }
+  seen() { this.blindTill = 0; }
+  get blind() { return this.arrived && performance.now() < (this.blindTill || 0); }
   /** the server put us in another area: everyone we knew is gone; load the map, then say where we are */
   async _area(m) {
     const ws = this.ws, trip = this.trip;
@@ -18133,7 +18204,7 @@ class ServerNet extends Net {
     this.area = m.area; this.fixSeq = this.seq; this.lastMove = '';
     try { await this.ctx.goArea(m.area, m.pos || {}); } catch (e) { console.error(e); this.lost(e.message); return; }
     if (this.ws !== ws) return;               // the connection went meanwhile: it's being made again
-    this.arrived = true;
+    this.arrived = true; this._unseen();
     for (const p of m.players || []) this._join(p);
     for (const q of this.early.splice(0)) this._message(q);
     this._renderUi(); this.sendLook();
@@ -18237,6 +18308,7 @@ class ServerNet extends Net {
     else if (m.t === 'ping' && this.party.mine()) this._out({ t: 'pin', x: m.x, y: m.y, z: m.z, kind: m.kind, ...(m.label && { label: String(m.label).slice(0, 30) }) });   // v0.7.430: your party sees your pings (`ping` itself is the connection's)
   }
   _move(m) {
+    if (this.blind) return;
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
     const c = this.clip, live = now < c.until || (c.hold && !!c.name);   // a pose that's held (lying in a chair) goes on being told, for who comes later
@@ -18706,6 +18778,7 @@ __M["app/net/server-build.js"] = (() => {
 // where comes back from it (`pieces`, `nodes`). Used only in online mode (app/main.js).
 const setBerryBushPicked = (...a) => __M["app/view/resource-props.js"].setBerryBushPicked(...a);   // (that file comes later in the page)
 const MINE = 'me', OTHERS = 'other', BLUEBERRY_BUSH = 2785, BUSH_PICKED = 2786;   // Tibia's ids, with berries and without
+const STAY_OFF = 12;                      // metres from a stranger's building (OTHERS in server/src/build.mjs)
 const ARRIVING_S = 4, NEAR_M = 60;        // trees that come down later than this after you arrive, this close, are seen falling
 
 /** makes the game's Build and Trees follow the server. Returns { pieces(m), nodes(m), clear() } for its messages */
@@ -18729,6 +18802,14 @@ function serverBuild({ build, trees, net, toast }) {
       return;
     }
     net.request({ t: 'build', kind: p.kind, tier: p.tier, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(Math.sin(p.a), Math.cos(p.a)) });
+  };
+  /** M31: the ghost was green beside a stranger's house, and only the server said no. Which of their pieces are a friend's the page doesn't
+   *  know, so in a party the server still decides */
+  const check = build.check;
+  build.check = function (p, pos) {
+    const P = net.party && net.party.parties[0], alone = !P || P.members.length < 2;
+    if (alone && this.pieces.some((q) => q.owner === OTHERS && Math.hypot(q.x - p.x, q.z - p.z) < STAY_OFF)) return "Too close to someone else's building: join their party first";
+    return check.call(this, p, pos);
   };
   const ask = (op, q) => {
     if (q.owner !== MINE) { toast('That belongs to someone else'); return; }
@@ -23953,7 +24034,7 @@ const SCORPION_HUE = 0.3;   // v0.7.293 (Tim): a stand-in tint, picked from test
 const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', look: 'cave', radius: 0.2, scale: 1.12 },
-  'Rabbit':        { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] } },
+  'Rabbit':        { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, rabbit: 'brown' },
   'Poison Spider': { file: 'spider', size: { w: 0.62 }, radius: 0.25, hitY: 0.5, hue: 1.9 },
   'Giant Spider':  { file: 'spider', size: { w: 4.45 }, radius: 1.95, hitY: 0.45 },   // 135% of the first size
   'Spider':        { file: 'spider', size: { w: 0.6 }, radius: 0.22, hitY: 0.5 },     // v0.7.273 (Freddy): a giant spider the size of a rat
@@ -24021,7 +24102,7 @@ const CREATURE_TYPES = {
                      keep: [[0.012, 0.13, 0.94, 0.052, 0.04, 0.05, 0.9], [-0.058, 0.23, 0.8, 0.025, 0.018, 0.05, 0.6], [0.108, 0.212, 0.8, 0.025, 0.018, 0.05, 0.6], [0, -0.02, 0.82, 0.056, 0.082, 0.13, 2.2]],   // F93: nose, eyes, mouth
                      clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   'Winter Wolf':   { file: 'wolf_grey', size: { w: 1.85 }, radius: 0.42, hitY: 0.5, preyEater: true, recolor: [0x8c98a2, 0xf2f6f9], standIn: true },
-  'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, recolor: [0x7d8790, 0xe9edf0], standIn: true },
+  'Silver Rabbit': { file: 'rabbit', size: { h: 0.45 }, radius: 0.18, hitY: 0.45, yaw: Math.PI / 2, split: { walk: [0, 4.2], idle: [4.3, 8.5] }, rabbit: 'silver' },
   // v0.7.296 (Tim): stand-ins for the New Island until they have their own models: pirates on the people's body in the alt
   // ranger, ranger, alt knight and alt sorcerer clothes; a wyrm on the dragon (brown, no fire); scarabs on the spider (gold
   // and black); a mummy on the ghoul (bandage-pale)
@@ -24174,12 +24255,30 @@ const biped = (A, knee) => (q, w) => {
 };
 /** one leg's step: at: 1 far forward to -1 far back, going back evenly while it stands; up: how high it is lifted while it swings forward */
 const step = (q) => { const u = ((q / (PI * 2)) % 1 + 1) % 1; return u < 0.55 ? { at: 1 - 2 * u / 0.55, up: 0 } : { at: -cos((u - 0.55) / 0.45 * PI), up: sin((u - 0.55) / 0.45 * PI) }; };
+/** F132: two legs that keep their feet on the ground: each foot goes back evenly while it stands, and hip, knee and heel are worked out from where it is. All in body heights, [height, how far forward], as the
+    model was made. S.side: hip, knee and ankle of each side, and how far beside the middle the hip is, and how far in front of the ankle its toes end; tip: how far the heel comes up; pace: as in MOVES; sit: how much lower it walks */
+const stalk = (S) => (q, w) => {
+  const o = { up: -S.sit * w + 0.008 * cos(2 * q - 1.1 * PI) * w }, yaw = -5 * cos(q) * w, tilt = 2 * sin(q) * w, far = S.pace * 0.55 / 2, dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  o.hips = [0, yaw, tilt];
+  for (const s of ['L', 'R']) {
+    const [A, E, C, x, tz] = S.side[s], ty = -C[0], ph = q + (s === 'L' ? 0 : PI), u = ((ph / (PI * 2)) % 1 + 1) % 1, f = step(ph), l1 = len(A, E), l2 = len(E, C);
+    const tip = Math.asin(S.tip / tz) * w * (u < 0.55 ? max(0, (u - 0.36) / 0.19) ** 2 : max(0, 1 - (u - 0.55) / 0.3) ** 2);   // the heel comes up before the foot leaves the ground
+    const hip = [A[0] + o.up + x * sin(tilt * D2R), A[1] - x * sin(yaw * D2R)];   // it rolls over the tip of its toes
+    const to = [C[0] + ty - (ty * cos(tip) - tz * sin(tip)) + S.lift * f.up * w, C[1] + tz - (ty * sin(tip) + tz * cos(tip)) + far * f.at * w];
+    const d = min(len(hip, to), (l1 + l2) * 0.999), a = dir(hip, to) + Math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))) * -1;   // the knee points forward
+    const knee = [hip[0] + l1 * cos(a), hip[1] + l1 * sin(a)], turn = (v) => (v > PI ? v - 2 * PI : v < -PI ? v + 2 * PI : v), h = turn(a - dir(A, E)), k = turn(dir(knee, to) - dir(E, C));
+    o['hip' + s] = [h / D2R, 0, 0]; o['knee' + s] = [(k - h) / D2R, 0, 0]; o['heel' + s] = [(tip - k) / D2R, 0, 0];
+    o['arm' + s] = [S.arm * -f.at * w - 6 * w, 0, 0]; o['elbow' + s] = [-9 * w - 8 * max(0, -f.at) * w, 0, 0];
+  }
+  o.belly = [2 * w, -yaw * 0.6, -tilt]; o.chest = [3 * w, -yaw * 1.6, -tilt]; o.head = [-4 * w, yaw, 0];
+  return o;
+};
 /** F112: how fast the feet of a model's own walk and run go back along the ground at normal clip speed, in metres a second for a model 1 m high: the clip is played so that they match the ground. Measured for every
     model whose feet slid; one that is not here steps as before. without run: its run was right already. from: it runs from this speed on. most: never play a clip faster than this many times, or the legs only flicker */
 const GAIT = {
   bear: { walk: 1.06, run: 4.7, from: 2.1 }, wolf_grey: { walk: 1.08, run: 4.4, from: 2.0 }, dog: { walk: 0.92, run: 3.8, from: 1.9 },
-  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.41 }, ghoul: { walk: 0.51, run: 2.8 },
-  cyclops: { walk: 0.81 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
+  dragon: { walk: 0.3, run: 0.78, from: 1.0 }, deer: { walk: 0.24 }, cow: { walk: 0.3 }, orc: { walk: 0.625 }, skeleton: { walk: 0.55 }, ghoul: { walk: 0.48 / 1.1, run: 1.12 / 0.55 },
+  cyclops: { walk: 0.56 / 1.5, run: 2.55, from: 0.9 }, troll: { walk: 0.52, run: 2.2, from: 0.95 }, earth_elemental: { walk: 0.52 }, goblin: { walk: 0.6 / 0.9 }, quara_hydromancer: { walk: 0.6 }, dwarf: { walk: 0.49, run: 1.55 },
   quara_predator: { walk: 0.86 }, quara_pincher: { walk: 0.375, run: 0.98 },
   spider: { walk: 0.84, most: 4.5 }, rabbit: { walk: 0.37, most: 4.5 },
 };
@@ -24216,7 +24315,8 @@ const MOVES = {
   stalker: {
     bones: { hips: 'pelvis', belly: 'spine', chest: 'chest', neck: 'neck', head: 'head', armL: 'armL', elbowL: 'foreL', handL: 'handL', armR: 'armR', elbowR: 'foreR', handR: 'handR',
       hipL: 'legL', kneeL: 'shinL', heelL: 'footL', hipR: 'legR', kneeR: 'shinR', heelR: 'footR' },
-    pace: 0.62, quick: 4.4, walk: biped(24, 26),
+    pace: 0.8, quick: 4.4, walk: stalk({ pace: 0.8, lift: 0.09, sit: 0.035, tip: 0.095, arm: 17,
+      side: { L: [[0.551, -0.18], [0.392, -0.042], [0.127, -0.329], 0.074, 0.177], R: [[0.551, -0.191], [0.392, -0.032], [0.127, -0.292], -0.075, 0.265] } }),
     still: (t) => ({ chest: [1.5 * sin(t * 1.4), 0, 0], head: [2 * sin(t * 1.4 + 1), 7 * sin(t * 0.6), 4 * sin(t * 0.37)], elbowL: [2.5 * sin(t * 1.1), 0, 0], elbowR: [2.5 * sin(t * 1.1 + 2), 0, 0] }),
     strikes: (() => {
       const claw = { dur: 0.6, keys: [
@@ -24333,7 +24433,10 @@ function bound(r, dt) {
   const p = r.bp = ((r.bp || 0) + dt * v / (B.far * h)) % 1, u = (p - PUSH) / (1 - PUSH), tip = B.tip * D2R * r.bw;
   return { w: r.bw, p, u, clip: B.clip, y: u > 0 ? B.up * h * 4 * u * (1 - u) * r.bw : 0, rx: tip * (u > 0 ? -cos(PI * u) : cos(PI * p / PUSH)) };
 }
-const leaps = (r) => { const B = r.type && BOUND[r.type.file || r.type.proc]; return !!B && (r.height || 0.3) <= (B.below || 99); };
+/** F130: what goes on four legs or more, or on its belly, lies along a slope (_onSlope in app/view/creatures.js). The number: how much of a slope it runs across it leans with, sideways;
+    wide, low bodies all of it, tall ones on narrow feet a part */
+const LIES = { rabbit: 0.5, rat: 0.7, spider: 1, bug: 1, quara_pincher: 1, wolf_grey: 0.4, dog: 0.4, hyena: 0.4, bear: 0.5, deer: 0.3, fawn: 0.3, horse: 0.3, cow: 0.4, pig: 0.5, sheep: 0.4, tortoise: 1, frog: 1, centipede: 1, snake: 1, rotworm: 1, dragon: 0.6 };
+const lies = (r) => (r.type && LIES[r.type.file || r.type.proc]) || 0;
 /** plays clip a in step with the leap */
 function inStep(a, J) { const [t0, t1] = J.clip || [0, a.getClip().duration]; a.timeScale = 0; a.time = t0 + (t1 - t0) * J.p * 0.999; }
 /** how far a strike at t seconds is through the time from a to b, 0 to 1, starting and ending softly */
@@ -24378,7 +24481,7 @@ function pose(r, dt) {
   }
   return out;
 }
-return { get GAIT() { return GAIT; }, get bound() { return bound; }, get leaps() { return leaps; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
+return { get GAIT() { return GAIT; }, get bound() { return bound; }, get lies() { return lies; }, get inStep() { return inStep; }, get PUSH() { return PUSH; }, get HIT() { return HIT; }, get between() { return between; }, get MOVES() { return MOVES; }, get addBones() { return addBones; }, get bonesOf() { return bonesOf; }, get letGo() { return letGo; }, get pose() { return pose; }, get poseAt() { return poseAt; } };
 })();
 
 // ===== app/view/creature-coats.js
@@ -24477,7 +24580,109 @@ function mane(sk) {
   const m = new THREE.SkinnedMesh(made, mat); m.name = 'mane'; m.castShadow = true; m.frustumCulled = false; m.userData.shared = m.userData.piece = true;
   m.position.copy(sk.position); m.quaternion.copy(sk.quaternion); m.scale.copy(sk.scale); sk.parent.add(m); m.updateMatrixWorld(true); m.bind(sk.skeleton, sk.bindMatrix); return m;
 }
-return { get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
+// F133: the rabbit's coat, drawn like the rat (F126) and hung on the rabbit's own bones, so it hops, leaps, bites and dies as it did. Nose
+// towards +z, its left at +x, in the units of rabbit.glb. The Silver Rabbit is the white one, with red eyes
+const RABBITS = {
+  brown: { fur: 0xa8764a, back: 0x70482c, tip: 0xdcb283, belly: 0xf0e0c4, ear: 0xd8917c, nose: 0xb5645a, dark: 0x2a1a12, iris: 0x7a3c16 },
+  silver: { fur: 0xdde2e8, back: 0xaeb8c4, tip: 0xffffff, belly: 0xffffff, ear: 0xf0aaa4, nose: 0xe88a88, dark: 0x4a3a40, iris: 0xc02830 },
+};
+const RABBIT_MADE = {};
+let rabbitSkin = null;   // which bones move each point: the same for every color
+/** the new shape for a rabbit whose old meshes are given: their skin says which bones move each point */
+function rabbitCoat(look, old) {
+  return RABBIT_MADE[look] ||= (() => {
+    const { V, C, sm, pile, put, noise, lit, skin, blob, limb } = __M["app/view/creatures.js"].SOFT, K = RABBITS[look], c = {}; for (const k in K) c[k] = C(K[k]);
+    const M = pile(), from = [], parts = [];   // from: another place whose bones a point follows (a lock of fur goes with its root)
+    const part = (which, make) => { const a = M.P.length / 3; make(); parts.push([which, a, M.P.length / 3]); };
+    const under = (p) => sm(0.62, 0.42, p.y) * sm(0.3, 0.12, Math.abs(p.x)), coat = (p) => c.fur.clone().lerp(c.back, 0.8 * sm(1.0, 1.32, p.y) * sm(1.75, 1.35, p.z)).lerp(c.belly, Math.max(under(p), 0.95 * sm(1.08, 0.98, p.y) * sm(1.42, 1.6, p.z)));
+    const fur = (p, n, open = 1) => lit(coat(p).multiplyScalar(0.84 + 0.26 * noise(p, 9)), n, 0.45 + 0.55 * open);
+    let body;
+    part(/spine|pelvis|tail|belly|Breast|shoulder|thigh|face/, () => {
+      const balls = [[0, 0.8, 0.2, 0.35, 0.53, 0.45], [0, 0.84, 0.55, 0.34, 0.55, 0.45], [0, 0.82, 1.08, 0.3, 0.46, 0.42], [0, 1.02, 1.38, 0.21, 0.3, 0.28], [0, 1.22, 1.66, 0.27, 0.27, 0.29], [0, 1.1, 1.87, 0.19, 0.15, 0.17]];
+      for (const s of [-1, 1]) balls.push([s * 0.27, 0.66, 0.24, 0.23, 0.42, 0.4], [s * 0.2, 0.78, 1.14, 0.14, 0.3, 0.2], [s * 0.13, 1.08, 1.82, 0.14, 0.12, 0.16]);
+      body = blob(M, balls, 0.09, (p, n, open) => fur(p, n, open).lerp(lit(c.belly.clone(), n), 0.75 * sm(0.11, 0.05, Math.hypot(Math.abs(p.x) - 0.22, (p.y - 1.29) * 0.9, (p.z - 1.78) * 0.7))), -0.3, 2.06, 0.8, 1.13, 19, 12);
+    });
+    // the fur: pointed locks, wide at the root, that lie over each other from the head to the rump
+    const lock = (z, a, len, wide, up) => {
+      const [p, n] = body.at(z, a), h = noise(p, 17), q = noise(p, 11) - 0.5, k = 0.86 + 0.28 * h, l = V(n.x * 0.1 + q * 0.5, -0.3 * Math.abs(Math.sin(a)), -1); l.addScaledVector(n, -l.dot(n)).normalize();
+      const side = n.clone().cross(l).normalize(), i = M.P.length / 3, at = (t, w, o, col) => { from[M.P.length / 3] = p; return put(M, p.clone().addScaledVector(l, t * len).addScaledVector(side, w * wide).addScaledVector(n, o), lit(col, n)); };
+      at(0, -0.5, -0.03, coat(p).multiplyScalar(0.8 * k)); at(0, 0.5, -0.03, coat(p).multiplyScalar(0.8 * k)); at(0.42, 0, 0.025 + up * 0.4, coat(p).multiplyScalar(k)); at(1, q * 0.5, up, coat(p).lerp(c.tip, 0.6).multiplyScalar(k));
+      M.I.push(i, i + 1, i + 2, i, i + 2, i + 3, i + 2, i + 1, i + 3);
+    };
+    part(/spine|pelvis|tail|belly|Breast|shoulder|thigh|face/, () => {
+      const N = 15, m = 6;
+      for (let i = N - 1; i >= 0; i--) for (let j = 0; j <= m * 2; j++) { const a = (j - m + (i % 2) * 0.5) * 2.1 / m; if (Math.abs(a) < 2.15) lock(1.5 - i * 1.62 / (N - 1), a, 0.27, 0.25, 0.035 + 0.03 * Math.max(0, 1 - Math.abs(a))); }
+      for (const s of [-1, 1]) for (const [z, a] of [[1.62, 1.75], [1.55, 1.3], [1.66, 2.2]]) lock(z, s * a, 0.24, 0.16, 0.07);   // cheeks
+      for (const a of [-0.35, 0, 0.35]) lock(1.62, a, 0.2, 0.13, 0.06);   // between the ears
+    });
+    // a tail like a powder puff, white below
+    part(/tail/, () => {
+      const at = V(0, 0.76, -0.29), rows = [];
+      for (let i = 0; i <= 4; i++) { const t = i / 4 * Math.PI, row = []; for (let j = 0; j < 7; j++) { const a = (j + (i % 2) * 0.5) / 7 * Math.PI * 2, n = V(Math.sin(t) * Math.sin(a), Math.cos(t), Math.sin(t) * Math.cos(a)), r = 0.19 * (i % 2 ? 1.14 : 0.95); row.push(put(M, at.clone().add(V(n.x * r, n.y * r * 1.25 + n.z * -0.03, n.z * r)), lit((n.y > 0.4 ? coat(V(0, 1.1, 0)) : c.belly.clone().lerp(c.tip, 0.2)).multiplyScalar(i % 2 ? 1.05 : 0.9), n))); } rows.push(row); }
+      skin(M, rows, 7);
+    });
+    // a dome that looks along dir. rows: [how far round (0 in front), color]
+    const dome = (at, r, dir, nv, rows, tall = 1) => {
+      const d = V(...dir).normalize(), x = V(0, 1, 0).cross(d).normalize(), y = d.clone().cross(x), R = rows.map(([t, col]) => { const o = []; for (let j = 0; j < nv; j++) { const a = j / nv * Math.PI * 2; o.push(put(M, V(...at).addScaledVector(d, Math.cos(t) * r).addScaledVector(x, Math.sin(t) * Math.cos(a) * r).addScaledVector(y, Math.sin(t) * Math.sin(a) * r * tall), typeof col === 'function' ? col(a) : col)); } return o; });
+      const mid = put(M, V(...at).addScaledVector(d, r), typeof rows[0][1] === 'function' ? rows[0][1](0) : rows[0][1]);
+      for (let j = 0; j < nv; j++) { M.I.push(mid, R[0][j], R[0][(j + 1) % nv]); for (let i = 0; i + 1 < R.length; i++) { const a = R[i][j], b = R[i][(j + 1) % nv], e = R[i + 1][j], f = R[i + 1][(j + 1) % nv]; M.I.push(a, e, b, b, e, f); } }
+      return [d, x, y];
+    };
+    part(/spine006|face/, () => {
+      const iris = C(K.iris), black = C(0x0c0706);
+      for (const s of [-1, 1]) {
+        const at = [s * 0.205, 1.285, 1.76], r = 0.08, [d, x, y] = dome(at, r, [s * 0.93, 0.1, 0.36], 9, [[0.5, black], [0.58, iris.clone().multiplyScalar(0.8)], [1.0, (a) => iris.clone().multiplyScalar(1.25 - 0.45 * Math.sin(a))], [1.08, c.dark], [1.6, c.dark]]);
+        const g = V(...at).addScaledVector(d, r * 0.95).addScaledVector(y, r * 0.42).addScaledVector(x, -s * r * 0.25), w = C(0xffffff), q = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([a, b]) => put(M, g.clone().addScaledVector(x, a * r * 0.24).addScaledVector(y, b * r * 0.24), w)); M.I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+        for (const [yy, x2, y2, z2] of [[1.12, 0.5, 1.2, 1.8], [1.1, 0.53, 1.08, 1.74], [1.08, 0.47, 0.96, 1.76]]) { const o = [V(s * 0.15, yy, 1.96), V(s * 0.15, yy - 0.016, 1.96), V(s * x2, y2, z2)].map((p) => put(M, p, c.dark)); M.I.push(...o); }
+      }
+      dome([0, 1.165, 1.985], 0.075, [0, 0.35, 1], 7, [[0.7, lit(c.nose.clone(), V(0, 0.6, 0.6))], [1.5, lit(c.nose.clone().multiplyScalar(0.8), V(0, 0, 1))]], 0.72);
+      // the split lip and two teeth
+      const l = [V(0.014, 1.12, 2.055), V(-0.014, 1.12, 2.055), V(0, 1.03, 2.04)].map((p) => put(M, p, c.dark)); M.I.push(l[0], l[1], l[2]);
+      const t = [V(-0.036, 1.04, 2.02), V(0.036, 1.04, 2.02), V(0.03, 0.955, 2.0), V(-0.03, 0.955, 2.0)].map((p) => put(M, p, C(0xfff4da))); M.I.push(t[0], t[2], t[1], t[0], t[3], t[2]);
+    });
+    for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+      // an ear: a long dish, pink inside, with a pale rim
+      part(new RegExp('ear\\d' + S), () => {
+        const mid = [[0.1, 1.38, 1.5], [0.15, 1.56, 1.45], [0.21, 1.78, 1.37], [0.27, 2.0, 1.31], [0.3, 2.15, 1.31], [0.31, 2.24, 1.335]], w = [0.065, 0.105, 0.125, 0.105, 0.06, 0.006], out = V(s * 0.3, 0.1, 1).normalize(), rows = mid.map(([x, y, z], i) => {
+          const p = V(s * x, y, z), t = V(s * (mid[Math.min(5, i + 1)][0] - mid[Math.max(0, i - 1)][0]), mid[Math.min(5, i + 1)][1] - mid[Math.max(0, i - 1)][1], mid[Math.min(5, i + 1)][2] - mid[Math.max(0, i - 1)][2]).normalize(), n = out.clone().addScaledVector(t, -out.dot(t)).normalize(), e = t.clone().cross(n), back = c.fur.clone().lerp(c.back, 0.3 + 0.6 * sm(1.75, 2.2, y));
+          return [[-1, 0.3, 1], [-0.45, -0.2, 0], [0, -0.32, 0], [0.45, -0.2, 0], [1, 0.3, 1], [0.6, -0.55, 2], [0, -0.8, 2], [-0.6, -0.55, 2]].map(([a, b, k]) => put(M, p.clone().addScaledVector(e, a * w[i]).addScaledVector(n, b * w[i]), k === 0 ? c.ear.clone().multiplyScalar((a ? 0.95 : 0.72) * (0.75 + 0.25 * sm(1.4, 1.8, y))) : k === 1 ? c.tip.clone().multiplyScalar(0.95) : lit(back, n.clone().negate().setY(0.4))));
+        });
+        skin(M, rows, 8);
+      });
+      const paw = (p, n) => lit(c.fur.clone().multiplyScalar(0.84 + 0.26 * noise(p, 9)).lerp(c.belly, 0.7 * sm(0.17, 0.05, p.y)), n);
+      part(new RegExp('(shoulder|arm|hand)' + S), () => limb(M, [[s * 0.24, 0.62, 1.12, 0.12, 0.17], [s * 0.2, 0.33, 1.1, 0.1, 0.115], [s * 0.15, 0.13, 1.2, 0.09], [s * 0.12, 0.075, 1.47, 0.1, 0.068]], paw, 5, 6));
+      part(new RegExp('(thigh|shin|foot|toe)' + S), () => limb(M, [[s * 0.33, 0.5, 0.24, 0.15, 0.24], [s * 0.34, 0.23, 0.2, 0.11, 0.14], [s * 0.32, 0.1, 0.42, 0.105, 0.085], [s * 0.3, 0.08, 0.77, 0.12, 0.07]], paw, 5, 6));
+    }
+    // the bones: each point follows the nearest points of the old skin, of the same part of the body
+    const P = M.P;
+    if (!rabbitSkin) {
+      const L = [], met = new Set(); for (const o of old) { const g = o.geometry.attributes, B = o.skeleton.bones; for (let i = 0; i < g.position.count; i++) { const place = [g.position.getX(i), g.position.getY(i), g.position.getZ(i)].join(); if (met.has(place)) continue; met.add(place); const w = []; let most = 0, name = ''; for (let k = 0; k < 4; k++) { const v = g.skinWeight.getComponent(i, k), b = g.skinIndex.getComponent(i, k); if (v > 0) w.push([b, v]); if (v > most) { most = v; name = B[b].name; } } L.push([g.position.getZ(i), g.position.getY(i), -g.position.getX(i), w, name]); } }
+      const SI = [], SW = [];
+      for (const [which, a, b] of parts) {
+        const near = L.filter((q) => which.test(q[4]));
+        for (let i = a; i < b; i++) {
+          const f = from[i], x = f ? f.x : P[i * 3], y = f ? f.y : P[i * 3 + 1], z = f ? f.z : P[i * 3 + 2], best = [];
+          for (const q of near) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (best.length < 4 || d < best[3][0]) { let k = Math.min(best.length, 3); while (k > 0 && best[k - 1][0] > d) { best[k] = best[k - 1]; k--; } best[k] = [d, q[3]]; } }
+          const sum = {}; for (const [d, w] of best) for (const [k, v] of w) sum[k] = (sum[k] || 0) + v / (d + 0.0004);
+          const top = Object.entries(sum).sort((m, n) => n[1] - m[1]).slice(0, 4), all = top.reduce((m, e) => m + e[1], 0); for (let k = 0; k < 4; k++) { SI.push(top[k] ? +top[k][0] : 0); SW.push(top[k] ? top[k][1] / all : 0); }
+        }
+      }
+      rabbitSkin = [new THREE.Uint16BufferAttribute(SI, 4), new THREE.Float32BufferAttribute(SW, 4)];
+    }
+    const Q = []; for (let i = 0; i < P.length; i += 3) Q.push(-P[i + 2], P[i + 1], P[i]);   // the file's rabbit looks along -x
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3)); g.setAttribute('skinIndex', rabbitSkin[0]); g.setAttribute('skinWeight', rabbitSkin[1]);
+    const I = []; for (let i = 0; i < M.I.length; i += 3) { const [x, y, z] = M.I.slice(i, i + 3), k = (v) => Q.slice(v * 3, v * 3 + 3).join(); if (k(x) !== k(y) && k(y) !== k(z) && k(x) !== k(z)) I.push(x, y, z); }   // the closed ends of the body leave empty triangles
+    g.setIndex(I); g.computeVertexNormals(); return g;
+  })();
+}
+/** gives a rabbit its coat, in place of the four plain pieces of the file */
+function dressRabbit(model, look, mats) {
+  const old = []; model.traverse((o) => { if (o.isSkinnedMesh) old.push(o); });
+  const g = rabbitCoat(look, old), [first, ...rest] = old, m = first.material;
+  first.geometry = g; m.color.set(0xffffff); m.vertexColors = true; m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide;
+  for (const o of rest) { o.removeFromParent(); const i = mats.indexOf(o.material); if (i >= 0) mats.splice(i, 1); }
+}
+return { dressRabbit, get COATS() { return COATS; }, get paint() { return paint; }, get mane() { return mane; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -24743,6 +24948,32 @@ const STRIDE = {
     hold: [['spine001', 'x', 4], ['spine005', 'x', -4], ['upper_armL', 'z', -58], ['upper_armR', 'z', 58], ['forearmL', 'x', -18], ['forearmR', 'x', -18]],
     sway: [['spine', 'y', -13], ['spine001', 'y', 11], ['spine003', 'y', 9], ['spine005', 'y', -7], ['upper_armL', 'x', 20], ['upper_armR', 'x', -20], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
     roll: [['spine', 'z', 6], ['spine001', 'z', -9], ['spine005', 'z', 4]] },
+  // F131: the same for the cyclops and for everybody in the troll's body
+  cyclops: { secs: 1.5, stride: 0.56, down: 0.64, lift: 0.055, sit: 0.085, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.065, ball: 0.205, sole: 0.046, tip: 0.75,   // heavy: long, slow steps, and the shoulders roll over the leg it stands on
+    hold: [['spine001', 'x', 5], ['spine002', 'x', 4], ['spine003', 'x', 5], ['spine005', 'x', -9], ['upper_armL', 'z', 4], ['upper_armR', 'z', -4], ['forearmL', 'x', -14], ['forearmR', 'x', -14]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 10], ['spine005', 'y', -8], ['upper_armL', 'x', 21], ['upper_armR', 'x', -21], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],
+    roll: [['spine', 'z', 4], ['spine001', 'z', -5], ['spine003', 'z', -4], ['spine005', 'z', 4]] },
+  troll: { secs: 1, stride: 0.52, down: 0.62, lift: 0.045, sit: 0.07, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.045, ball: 0.19, sole: 0.013, tip: 0.75,   // slouching: a round back, the head pushed forward, long arms that dangle
+    hold: [['spine001', 'x', 9], ['spine002', 'x', 9], ['spine003', 'x', 8], ['spine005', 'x', -19], ['upper_armL', 'x', -13], ['upper_armR', 'x', -13], ['upper_armL', 'z', -10], ['upper_armR', 'z', 10], ['forearmL', 'x', -8], ['forearmR', 'x', -8]],
+    sway: [['spine', 'y', -7], ['spine001', 'y', 7], ['spine003', 'y', 11], ['spine005', 'y', -9], ['upper_armL', 'x', 23], ['upper_armR', 'x', -23], ['forearmL', 'x', 12], ['forearmR', 'x', -12]],
+    roll: [['spine', 'z', 5], ['spine001', 'z', -8], ['spine005', 'z', 5]] },
+  // F132: the ghoul (the Zombie and the Mummy too) shambles, the skeleton walks stiffly
+  ghoul: { secs: 1.1, stride: 0.48, down: 0.64, lift: 0.04, sit: 0.045, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.06, ball: 0.2, sole: 0.03, tip: 0.75,
+    hold: [['spine001', 'x', 4], ['spine003', 'x', 4], ['spine005', 'x', -6], ['upper_armL', 'x', -8], ['upper_armR', 'x', -8], ['forearmL', 'x', -18], ['forearmR', 'x', -10]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 9], ['spine005', 'y', -7], ['upper_armL', 'x', 15], ['upper_armR', 'x', -15], ['forearmL', 'x', 6], ['forearmR', 'x', -6]],
+    roll: [['spine', 'z', 4], ['spine001', 'z', -8], ['spine005', 'z', 9]] },
+  skeleton: { secs: 0.8, stride: 0.44, down: 0.6, lift: 0.05, sit: 0.07, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.07, ball: 0.17, sole: 0.04, tip: 0.8,
+    hold: [['spine001', 'x', 3], ['spine003', 'x', 5], ['spine005', 'x', -2], ['upper_armL', 'z', -62], ['upper_armR', 'z', 62], ['forearmL', 'x', -20], ['forearmR', 'x', -20]],
+    sway: [['spine', 'y', -8], ['spine001', 'y', 7], ['spine003', 'y', 9], ['spine005', 'y', -8], ['upper_armL', 'x', 24], ['upper_armR', 'x', -24], ['forearmL', 'x', 9], ['forearmR', 'x', -9]],
+    roll: [['spine', 'z', 3], ['spine002', 'z', -4], ['spine005', 'z', 4]] },
+};
+/** F132: a run made the same way: down is less than half, so there is a moment in every step with both feet in the air. bob: how much the body goes up over the standing leg (below 0: it sinks) */
+const DASH = {
+  // the ghoul ran upright like a jogger, a hand's breadth above the ground: it's hunched now, its hands out for you
+  ghoul: { secs: 0.55, stride: 1.12, down: 0.4, lift: 0.13, sit: 0.07, bob: -0.018, legs: [['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']], heel: -0.06, ball: 0.2, sole: 0.03, tip: 1,
+    hold: [['spine', 'x', 6], ['spine001', 'x', 8], ['spine003', 'x', 8], ['spine005', 'x', -20], ['upper_armL', 'x', -52], ['upper_armR', 'x', -52], ['forearmL', 'x', -22], ['forearmR', 'x', -22]],
+    sway: [['spine', 'y', -10], ['spine001', 'y', 9], ['spine003', 'y', 12], ['spine005', 'y', -11], ['upper_armL', 'x', 20], ['upper_armR', 'x', -20], ['forearmL', 'x', 8], ['forearmR', 'x', -8]],
+    roll: [['spine', 'z', 3], ['spine001', 'z', -6], ['spine005', 'z', 5]] },
 };
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, soft = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const madeClips = {};
@@ -24796,12 +25027,12 @@ function standClip(file, root, h, walk) {
   }, walk);
 }
 /** the walking clip of a model, once for all creatures of that model */
-function strideClip(file, root, h) {
-  const S = STRIDE[file], far = S.down * S.stride / 2, PI2 = Math.PI * 2, front = new THREE.Vector3(0, 0, 1);
-  return madeClips['walk ' + file] ||= drawClip('walk', S, root, h, 24, (K, t) => {
+function strideClip(file, root, h, run) {
+  const S = (run ? DASH : STRIDE)[file], bob = S.bob ?? 0.011, far = S.down * S.stride / 2, PI2 = Math.PI * 2, front = new THREE.Vector3(0, 0, 1);
+  return madeClips[(run ? 'run ' : 'walk ') + file] ||= drawClip(run ? 'run' : 'walk', S, root, h, 24, (K, t) => {
     const mid = S.down / 2, c = Math.cos(t * PI2);   // the left foot comes down at 0
     const off = (K.feet[0].at.x + K.feet[1].at.x) / 2;   // F124: some models were built beside their middle
-    K.move(0.014 * Math.cos((t - mid) * PI2) - off / h, -S.sit + 0.011 * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
+    K.move(0.014 * Math.cos((t - mid) * PI2) - off / h, -S.sit + bob * Math.cos((t - mid) * PI2 * 2), 0); K.turns(S.hold, 1); K.turns(S.sway, c); K.turns(S.roll, Math.cos((t - mid) * PI2));
     S.legs.forEach((_, n) => {
       const u = (t + n * 0.5) % 1, w = Math.max(0, (u - S.down) / (1 - S.down)), g = u / S.down, back = 2 * far * (1 - S.down) / S.down;
       const z = w ? -far * (1 - 3 * w * w + 2 * w * w * w) + far * (3 * w * w - 2 * w * w * w) - back * ((w * w * w - 2 * w * w + w) + (w * w * w - w * w)) : far * (1 - 2 * g);   // lifts off and lands as fast as the ground goes by
@@ -24917,10 +25148,13 @@ async function makeModelFromType(T) {
   const body = new THREE.Group(); body.add(inner);       // tips over when it dies
   const root = new THREE.Group(); root.add(body);
   if (first) first.stop();
+  if (T.rabbit) __M["app/view/creature-coats.js"].dressRabbit(model, T.rabbit, mats);   // F133: after measuring, so the size stays what it was
   const stand = STAND[T.file] && standClip(T.file, root, height, clips.walk);   // F116: made after measuring, so the size stays what it was
   if (stand) actions.idle = mixer.clipAction(stand);
   const stride = STRIDE[T.file] && strideClip(T.file, root, height);   // F117
   if (stride) actions.walk = mixer.clipAction(stride);
+  const dash = DASH[T.file] && strideClip(T.file, root, height, true);   // F132
+  if (dash) actions.run = mixer.clipAction(dash);
   // v0.7.297: the game's gear in its hands (the hero's sockets: same rig)
   let gearObjs = null;   // v0.7.316: the gear in its hands (the archer turns its crossbow level to aim)
   if (T.gear) {
@@ -26268,7 +26502,7 @@ class CreatureSim {
       this._viewUp(r);
       if (r.friend && this.clock > r.friendUntil) {
         // the summon's time is up: it vanishes
-        this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, r.radius * 2));
+        this.poof(r.x, r.y + ((r.type && r.type.float) || 0) + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, r.radius * 2));
         this._remove(r); this.list.splice(i, 1); if (this.onFriendGone) this.onFriendGone(r); continue;
       }
       if (r.burn) {
@@ -27628,6 +27862,21 @@ function restLift(points, q, limbs = false, share = 1) {
 }
 /** turned over by `angle` towards `dir` (0: onto its face, a quarter of a circle: to its left) */
 const fallTurn = (dir, angle, out) => out.setFromAxisAngle(new THREE.Vector3(Math.cos(dir), 0, -Math.sin(dir)), angle);
+/** M28: where the ring of a pet or a summon goes: around the feet. A troll stands at the front of its own middle and a dog is longer than wide, so a
+ *  ring around the middle lay behind the one and between the legs of the other. A worm's goes around its heap of earth, a flier's stays under it */
+function ringPlace(r) {
+  const small = Math.max(0.25, r.radius + 0.08), out = { x: 0, z: 0, radius: small };
+  if (!r.body || !r.root || r.dead || r.type?.float) return out;
+  if (r.type?.burrow) { out.radius = Math.max(small, r.radius * 2.7); return out; }
+  r.root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(r.root.matrixWorld).invert().multiply(r.body.matrixWorld), points = restPoints(r.body, restPick(r.body)).map((p) => p.applyMatrix4(toRoot));
+  const feet = points.filter((p) => p.y < Math.max(0.06, (r.height || 1) * 0.08)); if (feet.length < 4) return out;
+  const mid = (k) => { const v = feet.map((p) => p[k]).sort((a, b) => a - b), cut = Math.floor(v.length * 0.04); return (v[cut] + v[v.length - 1 - cut]) / 2; };
+  const most = small * 1.8, near = (v) => THREE.MathUtils.clamp(v, -small, small); out.x = near(mid('x')); out.z = near(mid('z'));
+  const far = feet.map((p) => Math.hypot(p.x - out.x, p.z - out.z)).sort((a, b) => a - b);
+  out.radius = THREE.MathUtils.clamp(far[Math.floor(far.length * 0.94)] + 0.06, small, most);
+  return out;
+}
 /** which way it falls and how far: near the way the blow pushed it, but not onto its head; an animal onto its side, its whole length on the ground */
 function fallPlan(r, points) {
   const d = r.rag?.dir || [0, r.rollDir || 1];
@@ -27997,9 +28246,10 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   // ---- summons: a convinced creature or an animated skeleton fights for you, then goes
   makeFriend(r, secs, color = 0x6aff8a) {
     r.friend = true; r.friendUntil = this.clock + secs; r.aggro = false; r.pending = null; r.goal = null; r.atkT = 0.8;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.25, r.radius + 0.08), 0.025, 6, 28),
+    const at = ringPlace(r);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(at.radius, 0.025, 6, at.radius > 0.6 ? 44 : 28),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; ring.name = 'friendRing'; ring.userData.made = true;   // L71: its own, let go with it (_remove)
+    ring.rotation.x = Math.PI / 2; ring.position.set(at.x, 0.05, at.z); ring.name = 'friendRing'; ring.userData.made = true;   // L71: its own, let go with it (_remove)
     r.root.add(ring);
   }
   // a caught creature: healed, never leaves, a gold ring, follows you and never fights
@@ -28087,7 +28337,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     for (const o of hidden) o.visible = false;
     r.root.add(ch.root);
     r.poly = { ch, hidden }; r.hitH -= r.type.float || 0;   // M23: the chicken walks
-    this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
+    this.poof(r.x, r.y + (r.type.float || 0) + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
   }
   _unpoly(r) {
     if (!r.poly) return;
@@ -28095,7 +28345,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
     r.root.remove(r.poly.ch.root);
     for (const o of r.poly.hidden) o.visible = true;
     r.poly = null;
-    this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
+    this.poof(r.x, r.y + (r.type.float || 0) + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
   }
   // ---- G20: the drawing half of update() (CreatureSim.update in app/sim/creature-ai.js calls these)
   _tickFx(dt) {
@@ -28165,7 +28415,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewCarried(r, dt) {
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
     if (r.parts && r.parts.aL) { r.parts.aL.rotation.x = Math.sin(r.t * 14) * 0.5; r.parts.aR.rotation.x = -Math.sin(r.t * 14) * 0.5; }
-    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw; if (r.slope) { r.root.rotation.x = 0; r.slope = null; }
+    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw; if (r.slope) { r.root.rotation.x = r.root.rotation.z = 0; r.slope = null; }
   }
   _viewAnimate(r, dt) {
     if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
@@ -28173,20 +28423,29 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   _viewPose(r) {
     r.root.position.set(r.x, r.y, r.z);
     r.root.rotation.y = r.yaw;
-    if (CM.leaps(r)) this._onSlope(r);
+    const lean = CM.lies(r); if (lean) this._onSlope(r, lean);
   }
-  /** F127: what leaps lies along a slope or a flight of stairs. It stayed level, so uphill it dived into the ground with its nose, and downhill it came down in the air */
-  _onSlope(r) {
-    const S = r.slope || (r.slope = { t: -1, x: 0, up: 0, wx: 0, wup: 0, at: r.t }), dt = Math.max(0, Math.min(0.1, r.t - S.at)); S.at = r.t;
-    if (r.t - S.t > 0.06 || r.t < S.t) {      // looks at the ground in front and behind, about 15 times a second
+  /** F127, F130: it lies along a slope or a flight of stairs. It stayed level, so uphill its front went into the ground, and downhill it hung in the air. Only how it's drawn: x, y and z stay */
+  _onSlope(r, lean = 0) {
+    const S = r.slope || (r.slope = { t: -1, x: 0, z: 0, up: 0, wx: 0, wz: 0, wup: 0, at: r.t }), dt = Math.max(0, Math.min(0.1, r.t - S.at)); S.at = r.t;
+    if (r.t - S.t > 0.06 || r.t < S.t) {      // looks at the ground around it, about 15 times a second
       S.t = r.t;
-      const L = Math.max(0.35, r.radius * 1.2), s = Math.sin(r.yaw) * L, c = Math.cos(r.yaw) * L, at = (x, z) => { const h = this.ground(x, z, r.y); return h == null || Math.abs(h - r.y) > L + 0.1 || this.solidAt(x, z, r.y) ? null : h; };
-      const F = at(r.x + s, r.z + c), B = at(r.x - s, r.z - c), ok = F != null && B != null && !r.air && !r.ridden;
-      S.wx = ok ? Math.max(-0.7, Math.min(0.7, Math.atan2(B - F, 2 * L))) : 0;
-      S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.12, Math.min(0.12, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down
+      const L = Math.max(0.35, Math.min(1.6, r.radius * 1.2)), s = Math.sin(r.yaw) * L, c = Math.cos(r.yaw) * L, under = this.ground(r.x, r.z, r.y), on = !r.air && under != null && Math.abs(under - r.y) < 0.45, tilt = (a, b) => Math.max(-0.7, Math.min(0.7, Math.atan2(a - b, 2 * L)));
+      // the ground a body's length away, felt for in short steps, because it only sees what is less than 0.4 higher
+      const n = Math.ceil(L / 0.36), at = (dx, dz) => {
+        let y = under;
+        for (let i = 1; i <= n; i++) { const x = r.x + dx * i / n, z = r.z + dz * i / n, h = this.ground(x, z, y); if (h == null || Math.abs(h - y) > L / n + 0.1 || this.solidAt(x, z, y)) return null; y = h; }
+        return y;
+      };
+      const F = on ? at(s, c) : null, B = on ? at(-s, -c) : null, ok = F != null && B != null;
+      const W = on && lean ? at(c, -s) : null, E = on && lean ? at(-c, s) : null;
+      S.wx = ok ? tilt(B, F) : 0; S.wz = W != null && E != null ? tilt(W, E) * lean : 0;
+      S.wup = ok && Math.abs(F - B) > 0.02 ? Math.max(-0.2, Math.min(0.2, (F + B) / 2 - r.y)) : 0;   // it is a little late in going up or down, and under a rider it stands a little behind them
     }
-    const k = Math.min(1, dt * 10); S.x += (S.wx - S.x) * k; S.up += (S.wup - S.up) * k;
-    r.root.rotation.order = 'YXZ'; r.root.rotation.x = S.x; r.root.position.y += S.up;
+    const k = Math.min(1, dt * 10), o = r.root.rotation; S.x += (S.wx - S.x) * k; S.z += (S.wz - S.z) * k; S.up += (S.wup - S.up) * k;
+    o.order = 'YXZ'; o.x = S.x; o.z = S.z; r.root.position.y += S.up;
+    // its health bar and what it says stay straight above it
+    for (const sp of [r.bar && r.bar.sp, r.say && r.say.sprite]) if (sp) sp.position.set(0, sp.position.length(), 0).applyQuaternion((this._q || (this._q = new THREE.Quaternion())).copy(r.root.quaternion).invert());
   }
   // lying where it fell, then up again (on top of whatever the animation does with the body)
   _knockedDown(r, dt) {
@@ -28650,7 +28909,7 @@ class Creatures extends CreatureSim {   // G20: thinking and moving live in app/
   }
 }
 
-return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
+return { SOFT, get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get ringPlace() { return ringPlace; }, get makeRat() { return makeRat; }, get patchCreatureMat() { return patchCreatureMat; }, get makeChicken() { return makeChicken; }, henThing, deadHen, bodyFall };   // v0.7.330: makeRat for the rat trophy; makeChicken and bodyFall for the tests
 })();
 
 // ===== app/ui/anims.js
@@ -30648,7 +30907,7 @@ class Warm {
     if (this.done >= this.list.length) { this.list = null; this.pace.warmAt = -1e9; this.target.dispose(); this.pace.slow = true; return true; }      // slow until the first picture says otherwise
     this._draw(this.list.slice(this.done, this.done += this.many), scene, camera); return false;
   }
-  get part() { return this.list ? this.done / Math.max(1, this.list.length) : 1; }
+  get part() { return this.list ? Math.min(1, this.done / Math.max(1, this.list.length)) : 1; }      // the last few are often fewer than it takes at a time: it said 112%
   _begin(place, scene, camera) {
     this.of = place; this.done = 0; this.many = 2; this.sentAt = 0; this.since = now(); this.list = []; this.lights = [];
     const seen = new Set(), view = new THREE.Frustum(); camera.updateMatrixWorld(); scene.updateMatrixWorld();
@@ -31260,6 +31519,23 @@ function makeBerryBush(rnd, picked = false) {
   setBerryBushPicked(group, picked);
   return group;
 }
+// L130: how far the leaves reach at each height, for shots past the bush. (Its box is square; it stays for walking.) A few tips reach further
+const BUSH_REACH = [[0, 0], [0, 0.4], [0.1, 0.449], [0.55, 0.449], [0.65, 0.43], [0.75, 0.38], [0.85, 0.3], [0.899, 0.2], [0.899, 0]], SIDES = 14;
+let bushShape = null;
+/** the solid part of a bush on the map (the server uses this too) */
+function addBerryBox(world, x, y, z, s) {
+  if (!bushShape) {
+    const tris = [], at = ([h, r], i) => [Math.cos(i / SIDES * Math.PI * 2) * r, h, Math.sin(i / SIDES * Math.PI * 2) * r];
+    for (let k = 1; k < BUSH_REACH.length; k++) for (let i = 0; i < SIDES; i++) {
+      const a = at(BUSH_REACH[k - 1], i), b = at(BUSH_REACH[k - 1], i + 1), c = at(BUSH_REACH[k], i), d = at(BUSH_REACH[k], i + 1);
+      tris.push(...a, ...b, ...d, ...a, ...d, ...c);
+    }
+    bushShape = __M["app/sim/world.js"].shapeOf(tris);
+  }
+  const box = world.addBox(x - 0.45 * s, y, z - 0.45 * s, x + 0.45 * s, y + 0.9 * s, z + 0.45 * s, { color: 'none', tag: 'berry' }), shape = [{ of: bushShape, inv: [1 / s, 0, 0, -x / s, 0, 1 / s, 0, -y / s, 0, 0, 1 / s, -z / s] }];
+  box.shape = () => shape;
+  return box;
+}
 /** Picked (2786): berries gone. Not picked (2785): berries back. Keeps the server id on the model. */
 function setBerryBushPicked(group, picked) {
   if (group.userData.berries) group.userData.berries.visible = !picked;
@@ -31294,7 +31570,7 @@ function makeBlueberryCluster() {
   return g;
 }
 
-return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
+return { get addCanopyLeaves() { return addCanopyLeaves; }, get berryBushArrays() { return berryBushArrays; }, get berryBushBerries() { return berryBushBerries; }, get makeBerryBush() { return makeBerryBush; }, get addBerryBox() { return addBerryBox; }, get setBerryBushPicked() { return setBerryBushPicked; }, get makeGatheringRock() { return makeGatheringRock; }, get makeBlueberryCluster() { return makeBlueberryCluster; } };
 })();
 
 // ===== app/view/map-items.js
@@ -31302,7 +31578,7 @@ __M["app/view/map-items.js"] = (() => {
 
 const { makeArt } = __M["app/view/item-art.js"];
 const { BERRY_BUSH_IDS, BUSH_PICKED } = __M["app/data/shared-item-ids.js"];
-const { makeBerryBush } = __M["app/view/resource-props.js"];
+const { makeBerryBush, addBerryBox } = __M["app/view/resource-props.js"];
 const { LANDMARKS, makeLandmark } = __M["app/view/landmarks.js"];
 
 const markerGeometry = new THREE.BoxGeometry(0.28, 0.28, 0.28).translate(0, 0.14, 0);
@@ -31334,7 +31610,7 @@ function attachMapItems(world, group, requestModel) {
         ref.bush = makeBerryBush(rnd, id === BUSH_PICKED);
         ref.bush.traverse((node) => { node.userData.sharedMapItem = true; if (node.isMesh) node.receiveShadow = true; });
         anchor.add(ref.bush);
-        ref.box = world.addBox(x - 0.45 * s, y, z - 0.45 * s, x + 0.45 * s, y + 0.9 * s, z + 0.45 * s, { color: 'none', tag: 'berry' });
+        ref.box = addBerryBox(world, x, y, z, s);
         world.berryBushes.push({ x, y, z, s, mesh: ref.bush, box: ref.box });
       }
       return;
@@ -41770,7 +42046,9 @@ function settleRocks(world, objs, mats, parts) {
 }
 
 // L124: things that aren't square carry their own shape, which shots go by (shapeHit in app/sim/world.js). Made at the first shot past one
-const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_vein(#|$)|lava_rock(#|$)/;
+const ROUND = /^(rock\.|nature\.(boulder|rocks)$|kit\.castle\.tower_roof$)|_(vein|iron_fence)(#|$)|lava_rock(#|$)/;      // L130: the fence, or a slanted rail is as wide as its whole piece
+// L130: the map's graves are marked as nothing solid. The stone is now, not the earth in front of it (1.5 m long; no stone is over 0.4)
+const GRAVE = /^lootalulu_(headstone|old_grave|grave_cross)$/;
 const shapes = new WeakMap();   // geometry -> its triangles, for all that have this model
 function shotShape(parts, M) {
   const at = M.clone();
@@ -41789,6 +42067,13 @@ function shotShape(parts, M) {
 
 /** Collision for one placed object, from the parts of its model (world-space boxes). drawn: the parts you see, when those are others. */
 function addEditorCollision(world, o, def, parts, M, drawn = null) {
+  if (GRAVE.test(o.assetId)) {
+    const stone = parts.filter(({ geo, rel }) => { if (!geo.boundingBox) geo.computeBoundingBox(); _b.copy(geo.boundingBox).applyMatrix4(rel); return _b.max.z - _b.min.z < 1; }), all = new THREE.Box3();
+    for (const { geo, rel } of stone) all.union(_b.copy(geo.boundingBox).applyMatrix4(_m.multiplyMatrices(M, rel)));
+    if (all.isEmpty()) return 0;
+    world.addBox(...all.min.toArray(), ...all.max.toArray(), { color: 'none', tag: 'editor' }).shape = shotShape(stone, M);
+    return 1;
+  }
   const mode = o.collision || (def && def.collision) || 'box';
   if (mode === 'none' || mode === 'trigger') return 0;
   const tags = ((def && def.tags) || []).join(' ') + ' ' + o.assetId;
@@ -43427,6 +43712,22 @@ const PRESETS = {
 const DEFAULT_GRAPHICS = { preset: 'high', ...PRESETS.high, showFps: false };
 const SHADOW = { off: 0, low: 1024, high: 2048, ultra: 4096 };
 
+/**
+ * L132: do the pictures stay slow? Counts the seconds spent on pictures that took longer than SLOW ms each. A quick one takes four times its
+ * own length off again, and a single long wait (a new place, a big window) counts for 3 seconds at most.
+ */
+const SLOW = 500, SLOW_FOR = 20000, SLOW_MOST = 3000;
+class SlowPictures {
+  constructor() { this.last = 0; this.sum = 0; }
+  drawn(now) {
+    const took = now - this.last; if (this.last) this.sum = took > SLOW ? Math.min(SLOW_FOR, this.sum + Math.min(SLOW_MOST, took)) : Math.max(0, this.sum - 4 * took);
+    this.last = now;
+  }
+  /** nothing is drawn for another reason (another tab, a new place getting ready): what comes next doesn't count as one long picture */
+  pause() { this.last = 0; }
+  get slow() { return this.sum >= SLOW_FOR; }
+}
+
 /** which preset these settings match, or 'custom' */
 function presetOf(G) {
   for (const [k, P] of Object.entries(PRESETS)) if (Object.keys(P).every((f) => G[f] === P[f])) return k;
@@ -43445,6 +43746,8 @@ class Graphics {
     else S.graphics = { ...DEFAULT_GRAPHICS, ...S.graphics };
   }
   get G() { return this.c.settings.data.graphics; }
+  /** L132: would the Low setting still take something off? */
+  get aboveLow() { const { G } = this, L = PRESETS.low; return G.scale > L.scale || G.shadows !== L.shadows || G.view > L.view; }
   /** L47: back to what a new player starts with */
   reset() { this.c.settings.data.graphics = this.normal(); this.c.settings.save(); this.apply(); }
   normal() { return { ...DEFAULT_GRAPHICS, ...(this.c.touch ? { preset: 'medium', ...PRESETS.medium } : {}) }; }
@@ -43509,7 +43812,7 @@ class Graphics {
   }
 }
 
-return { get PRESETS() { return PRESETS; }, get DEFAULT_GRAPHICS() { return DEFAULT_GRAPHICS; }, get presetOf() { return presetOf; }, get Graphics() { return Graphics; } };
+return { get PRESETS() { return PRESETS; }, get DEFAULT_GRAPHICS() { return DEFAULT_GRAPHICS; }, get presetOf() { return presetOf; }, get SlowPictures() { return SlowPictures; }, get Graphics() { return Graphics; } };
 })();
 
 // ===== app/view/trees.js
@@ -47366,7 +47669,9 @@ class Build {
       }
       if (k === 'stairs' && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 1 });
       if (k === 'roof') {
-        if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, by: [(c.x + q.x) / 2, c.y + 0.35, (c.z + q.z) / 2] });   // M16: it slopes up from the wall you aim at; on a corner it was always the wall built first
+        // F134: turned, it hangs on the wall by its upper edge and slopes down from it, over a balcony
+        if (this.rot % 2 && WALLS.has(q.kind)) for (const c of cellsAbove(q)) out.push({ ...c, y: c.y - CELL / 2, a: c.a + Math.PI, by: [(c.x + q.x) / 2, c.y - 0.35, (c.z + q.z) / 2] });
+        else if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const c of cellsAbove(q)) out.push({ ...c, by: [(c.x + q.x) / 2, c.y + 0.35, (c.z + q.z) / 2] });   // M16: it slopes up from the wall you aim at; on a corner it was always the wall built first
         if (q.kind === 'ceiling') out.push({ x: q.x, y: q.y + CEIL, z: q.z, a: q.a + quarter, cy: q.y + 1 });
         if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, by: [q.x + x / 2, q.y + CELL / 2, q.z + z / 2] }); }   // the next row: aimed at by the upper edge of this one
       }
@@ -47500,6 +47805,7 @@ class Build {
       case 'roof': {
         const [bx, bz] = rot(0, -1.5, p.a);
         if (has(walls, p.x + bx, p.y - WALL_H, p.z + bz) || has('ceiling', p.x, p.y - CEIL, p.z)) return true;
+        if (has(walls, p.x - bx, p.y + CELL / 2 - WALL_H, p.z - bz)) return true;   // F134: it hangs on a wall by its upper edge
         const [rx, rz] = rot(0, -CELL, p.a);
         if (has('roof', p.x + rx, p.y - CELL / 2, p.z + rz)) return true;
         const [sx, sz] = rot(1.5, 0, p.a);
@@ -47907,7 +48213,7 @@ class Build {
     if (p.kind === 'roof' && this.ghostA !== p.a) { this.clearGhost(); this.ghostA = p.a; }
     if (this.gHold < 0) {
       // v0.7.125: the condition of the piece you're aiming at, and how to repair it
-      const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + `% · ${touchUi() ? 'tap Repair' : 'R repair'}` : '';
+      const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + '%' + (q.owner && q.owner !== this.owner ? '' : ` · ${touchUi() ? 'tap Repair' : 'R repair'}`) : '';
       const note = why ? '' : this.advice(p);
       this.status(why || note || cond || (this.free ? 'Free building is on' : ''), !!(why || note));
     }
@@ -47931,6 +48237,7 @@ class Build {
   gDown() {
     const q = this.aimed();
     if (!q) { this.toast('Aim at one of your pieces'); return; }
+    if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }   // M31: not "Hold Remove to demolish" first
     // freshly placed: pick it straight back up, everything refunded
     if (q.t && performance.now() / 1000 - q.t < 30) { if (this.sure(q, (touchUi() ? 'Tap ' : 'Press ') + this.removeKey())) this.demolish(q, 1, true); return; }
     this.target = q; this.gHold = 0;
@@ -48293,6 +48600,9 @@ body.building #t-attack, body.building #t-block, body.building #t-pet, body.buil
     const pr = document.createElement('div'); pr.id = 'build-prompt'; pr.hidden = true; document.body.appendChild(pr); this.prompt = pr;
   }
   render() {
+    const kind = this.decorOn ? 'decor' : PIECES[this.sel].k;
+    if (kind === 'roof' && this.shown !== kind) this.rot = 0;   // F134: a turn left from the stairs would hang the first roof on the wall
+    this.shown = kind;
     const pad = this.pad = !!(this.onPad && this.onPad()), num = (t) => (pad ? '' : `<b>${t}</b>`);   // L41: no keys on the panel with a controller
     const k = (a) => keyOf(this.bindings(), a), turn = k('buildRotL') + ' / ' + k('buildRotR'), put = k('attack') === 'LMB' ? 'Left click' : k('attack');   // L47: the keys you chose
     const own = ['buildRotL', 'buildRotR', 'buildTier', 'buildDemolish'].flatMap((a) => this.bindings()[a] || []), still = (code, t) => (own.includes(code) ? '' : ` · ${t}`);   // a fixed key you gave another job isn't named
@@ -49240,7 +49550,7 @@ return { get FIRST_WEAPON() { return FIRST_WEAPON; }, get giveFirstWeapon() { re
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.508';   // v0.7.508: a place gets ready quickly in a covered window too
+const VERSION = '0.7.509';   // v0.7.509: nothing hurts you before you see the place, animals lie along a hill, new walks, a chat that keeps what friends write
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -49608,7 +49918,7 @@ class Menu {
       }
       parts = [
         { html: `<div class="group"><p class="note">${names.length ? `All ${names.length} animations on the Default Character. Play shows it once; Loop repeats it until you move or tap Stop.` : 'The character is still loading.'}</p></div>` },
-        { html: `<div class="group"><p class="note">${hero.libraryState === 'loaded' ? `The full animation library is loaded (${hero.libraryCount || 0} extra clips).` : hero.libraryState === 'loading' ? 'Loading the animation library (19 MB)…' : hero.libraryState === 'failed' ? 'The animation library could not be loaded.' : 'More than 750 extra animations are in a separate library (19 MB). It is not loaded during play.'}</p>${!hero.libraryState || hero.libraryState === 'failed' ? '<button class="btn sm" id="an-lib">Load all animations</button>' : ''}</div>`,
+        { html: `<div class="group"><p class="note">${hero.libraryState === 'loaded' ? `The full animation library is loaded (${hero.libraryCount || 0} extra clips).` : hero.libraryState === 'loading' ? 'Loading the animation library (4 MB)…' : hero.libraryState === 'failed' ? 'The animation library could not be loaded.' : 'More than 750 extra animations are in a separate library (4 MB). It is not loaded during play.'}</p>${!hero.libraryState || hero.libraryState === 'failed' ? '<button class="btn sm" id="an-lib">Load all animations</button>' : ''}</div>`,
           bind: () => { const b = this.root.querySelector('#an-lib'); if (b) b.onclick = () => this.ctx.loadAnimLibrary && this.ctx.loadAnimLibrary(); } },
         this.group('Viewing', [
           this.toggle('an-face', 'Turn the camera to face him', () => S.animFaceCam !== false, (v) => { S.animFaceCam = v; save(); }),
@@ -54399,7 +54709,7 @@ const { glowSprite, flicker, makeBeam, makePhoenix } = __M["app/view/loot-fx.js"
 const { partyShare, partyApart, PARTY_BONUS, PARTY_NEAR } = __M["app/net/party.js"];   // v0.7.158
 const { PHOENIX, currentDrop, dropTime, dropRandom, birdAt, chestAt, phoenixLoot, opened: phoenixOpened } = __M["app/game/phoenix.js"];
 const { MIRN, MIRN_FULL, MIRN_CUT, mirnState, mirnActive, mirnMinutes, mirnTalk, makeMirnRing } = __M["app/game/mirn.js"];
-const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
+const { Graphics, SlowPictures, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
@@ -54622,20 +54932,20 @@ creatures.onFriendHit = (r, c, lost) => {
 creatures.onPetHurt = (p, cr, lost) => {
   if (lost > 0) {
     blood.spray({ x: p.x, y: p.y + (p.hitH || 0.14), z: p.z }, lost, 0.4, Math.atan2(p.x - cr.x, p.z - cr.z), p.def.race);
-    spellFx.text({ x: p.x, y: p.y + (p.height || 0.3) + 0.2, z: p.z }, String(lost), '#ff9a3c', { h: 0.18 });
+    spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.2, z: p.z }, String(lost), '#ff9a3c', { h: 0.18 });
     if (!p.dead && p.hp / (p.maxHp || 1) < 0.3 && !(p.lowWarnT > performance.now())) { p.lowWarnT = performance.now() + 8000; hud.toast(`Your ${petName(p)} is badly hurt!`, 1.6); }
-  } else spellFx.text({ x: p.x, y: p.y + (p.height || 0.3) + 0.2, z: p.z }, 'missed', '#cfd6e6', { h: 0.14 });
+  } else spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.2, z: p.z }, 'missed', '#cfd6e6', { h: 0.14 });
 };
 creatures.onFriendGone = (r) => hud.toast(`Your ${r.def.name.toLowerCase()} is gone.`, 1.4);
 creatures.onBurn = (r, d) => {
   spellFx.burst(new THREE.Vector3(r.x, r.y + (r.hitH || 0.2), r.z), 'fire', 8, 0.5);
   const lost = creatures.hit(r, d, r.x, r.z, { element: 'fire', blockArmor: false });
-  if (lost > 0) spellFx.text({ x: r.x, y: r.y + (r.height || 0.3) + 0.2, z: r.z }, String(lost), bloodColor(r), { h: 0.17 });
+  if (lost > 0) spellFx.text({ x: r.x, y: r.y + hovers(r) + (r.height || 0.3) + 0.2, z: r.z }, String(lost), bloodColor(r), { h: 0.17 });
   if (r.dead) gainExp(r);
 };
 creatures.onCreatureHeal = (r, h) => {
-  spellFx.heal({ x: r.x, y: r.y, z: r.z }, { color: 0x7ef0ff });
-  spellFx.text({ x: r.x, y: r.y + (r.height || 0.3) + 0.3, z: r.z }, '+' + h, '#7ecbff', { h: 0.18 });
+  spellFx.heal({ x: r.x, y: r.y + hovers(r), z: r.z }, { color: 0x7ef0ff });
+  spellFx.text({ x: r.x, y: r.y + hovers(r) + (r.height || 0.3) + 0.3, z: r.z }, '+' + h, '#7ecbff', { h: 0.18 });
 };
 // ---------- sword slashes (only with a sword in hand)
 // melee needs a sword, axe, club or spear in the weapon slot
@@ -55891,7 +56201,7 @@ function handPos() { return overPos(1.05).add(new THREE.Vector3(Math.sin(ctrl.fa
 function bloodColor(c) { const r = c.def && c.def.race; return r === 'venom' ? '#8cff2a' : r === 'undead' ? '#efe8d4' : '#ff3a2e'; }
 function healCreature(c, n) {
   const before = c.hp; c.hp = Math.min(c.maxHp, c.hp + n);
-  spellFx.heal({ x: c.x, y: c.y, z: c.z }, { look: 'heal', n: 2 });
+  spellFx.heal({ x: c.x, y: c.y + hovers(c), z: c.z }, { look: 'heal', n: 2 });
   spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.3) + 0.25, z: c.z }, '+' + (c.hp - before), '#5ff07a', { h: 0.2 });
 }
 // creatures inside the blast tiles take the rune's damage once
@@ -56299,7 +56609,7 @@ function useRune() {
       if (light) spellFx._drop(light);
       if (L.hit) spellFx.burst(to, rune.element, 1, 1, L.hit);
       if (!creature) return;
-      if (rune.burn) { if (dmg > 0) damageCreature(creature, dmg, { element: rune.element, blockArmor: false }, 0.6); creatures.burn(creature, rune.burnTotal(kit.level, kit.magic)); creature.aggro = true; spellFx.text({ x: creature.x, y: creature.y + (creature.height || 0.3) + 0.3, z: creature.z }, 'burning', '#ff8a2a', { h: 0.16 }); }
+      if (rune.burn) { if (dmg > 0) damageCreature(creature, dmg, { element: rune.element, blockArmor: false }, 0.6); creatures.burn(creature, rune.burnTotal(kit.level, kit.magic)); creature.aggro = true; spellFx.text({ x: creature.x, y: creature.y + hovers(creature) + (creature.height || 0.3) + 0.3, z: creature.z }, 'burning', '#ff8a2a', { h: 0.16 }); }
       else damageCreature(creature, dmg, { element: rune.element, blockArmor: false }, 0.6);
     } : null, 22, { style: L.style, n: L.n, burst: !L.hit, ...(light && { obj: light, look: 'holy', arc: 0.1 }) });
     rig.kick(0.08);
@@ -56601,6 +56911,12 @@ function useItem(i, it) {
   if (!it || health.dead) return null;
   // v0.7.140 (owner): coins are only changed at a banker
   if (it.kind === 'coin') { const n = inv.slotCount(i); return `${n} ${it.name}${n > 1 ? 's' : ''}. Worth ${(n * it.value).toLocaleString()} gold. A banker changes coins and keeps your money.`; }
+  if (it.id === MIXED_SEEDS) {   // M29: nothing happened. At an empty plot they are planted, whatever else grows from your backpack
+    crops.lastSeed = it.id;
+    const p = crops.ahead(ctrl.pos, ctrl.facing), fc = p && !p.crop && farmContext(ctrl.pos);
+    if (fc) { fc.run(); return null; }
+    return 'Dig a farm plot with a hoe, stand at it and use the seeds to plant them.';
+  }
   if (it.kind === 'currency') return 'Loot Tokens: a currency of their own. What they buy is still being decided.';
   // v0.7.180: using arrows or bolts loads them: bows / crossbows shoot that kind until it runs out
   if (it.kind === 'ammo') {
@@ -59022,7 +59338,7 @@ let notices = {}; try { notices = JSON.parse(localStorage.getItem(NOTICE_KEY) ||
 // L97: online the same notes open, once for each character: the server remembers which (data.notices). They wait for a quiet moment.
 const NOTE_QUIET = 10, NOTE_FOE = 12;   // seconds since the last blow, given or taken, and metres to the nearest hostile creature (it sees you from 8)
 function quietMoment() {
-  if (!net || !net.on || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
+  if (ONLINE && (!net || !net.on) || !hud.started || health.dead || areaLoading || battleLeft() > STAM.fight - NOTE_QUIET) return false;
   if (!reportEl.hidden || menu.open || invUI.open || craftUI.open || wheel.isOpen || build.active || npcs.talking || voyage || askEl || petUi.renaming || sleepState.on || !net.chatInput.hidden || cartRide || ctrl.glide) return false;
   const p = ctrl.pos;
   return !creatures.list.some((r) => !r.dead && !r.friend && !r.pet && (r.aggro || (r.def && r.def.flags && r.def.flags.hostile)) && Math.abs(r.y - p.y) < 5 && Math.hypot(r.x - p.x, r.z - p.z) < NOTE_FOE);
@@ -59373,7 +59689,7 @@ function netTouch(c) {
   const chk = catchCheck(c);
   if (!chk.ok) {
     if (chk.why === 'friend') return;
-    if (chk.why === 'big') { say('big', `The net bounces off the ${name}. Only small creatures fit in a net.`); sfxAt('atk_wave', c.x, c.z, 0.35); return; }
+    if (chk.why === 'big') { say('big', (c.radius || 0.3) < 0.3 ? `The net can't hold a ${name}.` : `The net bounces off the ${name}. Only small creatures fit in a net.`); sfxAt('atk_wave', c.x, c.z, 0.35); return; }
     if (chk.why === 'healthy') {
       // it wriggles out and scurries off a little: wear it down to red health first
       const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) || 1;
@@ -59466,11 +59782,11 @@ function petExp(c, killer) {
     const rec = p.petRec, before = petLevel(rec), gain = p === killer ? xp : Math.ceil(xp / 2);
     if (before >= PET.maxLevel) continue;
     rec.exp = (rec.exp || 0) + gain;
-    spellFx.text({ x: p.x, y: p.y + (p.height || 0.3) + 0.5, z: p.z }, gain + ' exp', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
+    spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.5, z: p.z }, gain + ' exp', ['#ffffff', '#ffd98a'], { h: 0.17, life: 1.6, rise: 0.5 });
     const after = petLevel(rec);
     if (after > before) {
       const keep = p.hp / (p.maxHp || 1); applyPetStats(p, rec); p.hp = Math.max(p.hp, Math.round(p.maxHp * keep)); creatures._drawBar(p);
-      spellFx.text({ x: p.x, y: p.y + (p.height || 0.3) + 0.8, z: p.z }, 'Level ' + after + '!', ['#ffffff', '#ffcf4a'], { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
+      spellFx.text({ x: p.x, y: p.y + hovers(p) + (p.height || 0.3) + 0.8, z: p.z }, 'Level ' + after + '!', ['#ffffff', '#ffcf4a'], { h: 0.24, life: 2, rise: 0.6, glow: 'rgba(255,200,60,.8)' });
       sfx.play('skill_up', { vol: 0.6, exact: true });
       hud.toast(`Your ${petName(p)} advanced to level ${after}${after >= PET.maxLevel ? ' (the highest)' : ''}. Health ${p.maxHp}.`, 2.4);
     }
@@ -59673,7 +59989,7 @@ function petOrder(list, what, val, group = false) {
     else if (what === 'ignore') { C.ignore = !C.ignore; label = C.ignore ? 'Ignores group commands' : 'Hears group commands'; }
     // a word over each pet that heard it: gold for a group order, white for one pet
     spellFx.text({ x: c.x, y: c.y + hovers(c) + (c.height || 0.4) + 0.45, z: c.z }, (group ? '★ ' : '') + label, group ? ['#ffffff', '#ffcf4a'] : ['#ffffff', '#cfe8ff'], { h: 0.15, life: 1.6, rise: 0.4 });
-    if (what === 'attack' && i === 0) spellFx.text({ x: val.x, y: val.y + (val.height || 0.4) + 0.5, z: val.z }, 'Sic!', ['#ffffff', '#ffcf4a'], { h: 0.2, life: 1 });
+    if (what === 'attack' && i === 0) spellFx.text({ x: val.x, y: val.y + hovers(val) + (val.height || 0.4) + 0.5, z: val.z }, 'Sic!', ['#ffffff', '#ffcf4a'], { h: 0.2, life: 1 });
   });
   if (what === 'attack') val.aggro = true;
   petWhistle(group);
@@ -59840,7 +60156,7 @@ async function devGiveMount(kind) {
 }
 // where you sit on its back: a ray down onto its mesh at its middle, as a height above its feet (and a step back from its middle)
 function mountSaddle(c) {
-  const root = c.root; root.updateMatrixWorld(true);
+  const root = c.root, tilt = [root.rotation.x, root.rotation.z]; root.rotation.x = root.rotation.z = 0; root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), top = box.max.y - root.position.y;
   let h = null;
   try {
@@ -59850,6 +60166,7 @@ function mountSaddle(c) {
     if (hit) h = hit.point.y - root.position.y;
   } catch (e) { /* skinned meshes that can't be ray-cast: the box */ }
   if (!(h > 0.2) || h > top) h = top * 0.82;
+  [root.rotation.x, root.rotation.z] = tilt;
   return { lift: Math.max(0, h - MOUNT.sitH), back: -MOUNT.seatBack };
 }
 function mountStart(c) {
@@ -60230,7 +60547,7 @@ function petRename(c) {
     R.c.petRec.name = v || undefined; if (!v) delete R.c.petRec.name;
     if (R.c.serverPet) net.request({ t: 'pet', op: 'order', order: 'name', nids: [R.c.mirror], val: v });
     inv.changed(); petWhistle(false);
-    spellFx.text({ x: R.c.x, y: R.c.y + (R.c.height || 0.4) + 0.45, z: R.c.z }, v || cap1(R.c.petRec.kind.toLowerCase()), ['#ffffff', '#ffcf4a'], { h: 0.18, life: 1.6, rise: 0.4 });
+    spellFx.text({ x: R.c.x, y: R.c.y + hovers(R.c) + (R.c.height || 0.4) + 0.45, z: R.c.z }, v || cap1(R.c.petRec.kind.toLowerCase()), ['#ffffff', '#ffcf4a'], { h: 0.18, life: 1.6, rise: 0.4 });
     hud.toast(v ? `Your ${R.c.petRec.kind.toLowerCase()} is called ${v} now.` : 'Its name is cleared.', 1.8);
   };
   petUi.renameDone = done;
@@ -60539,7 +60856,7 @@ var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlo
   ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
 ];
 var DECOR_DEFS = null;
-var DECOR_SPIDER_TILT = 1.1;
+var DECOR_SPIDER_TILT = 1.42;   // nearly flat against the wood, so all its feet are on it (M28)
 function decorDefs() {
   if (DECOR_DEFS) return DECOR_DEFS;
   const st = () => hqState(), m = () => Math.min(kitno.s.m, kitno.missionCount), home = () => st().step >= 6;
@@ -60634,18 +60951,23 @@ function decorTrophyHead(holder, D, p) {
   const size = D.gold ? 0.8 : 0.55;
   const fit = (root, extra = 0) => {
     root.updateMatrixWorld(true);
-    const box = new THREE.Box3(); root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } } });
+    const box = new THREE.Box3(); root.traverseVisible((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } } });
     if (box.isEmpty()) return;
     const sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), s = size / Math.max(sz.x, sz.y, 0.01);
-    root.position.sub(c); root.position.z += sz.z / 2;
+    root.position.sub(c); root.position.z += sz.z * 0.42;   // a round back of a head goes a little into the wood (M28: it touched it at one point)
     const g = new THREE.Group(); g.scale.setScalar(s); g.position.z = 0.06 + extra; g.add(root); holder.add(g);
   };
-  if (T.proc === 'rat') {   // a whole rat, sat up on the plaque
-    try { const r = __M["app/view/creatures.js"].makeRat(); r.root.rotation.x = -0.5; fit(r.root, 0.02); } catch (_) { /* no rat */ }
+  if (T.proc === 'rat') {   // a whole rat, sat up on the plaque: its back end against the wood (M28: it hung in the air by the tip of its tail)
+    try { const r = __M["app/view/creatures.js"].makeRat(); r.parts.tail.removeFromParent(); r.root.rotation.x = -0.5; fit(r.root); } catch (e) { console.warn('rat trophy', e); }
     return;
   }
   __M["app/view/creature-models.js"].makeModelFromType(T).then((m) => {
+    for (const mat of m.mats) __M["app/view/creatures.js"].patchCreatureMat(mat, T.hue || 0, T.face || null, T);   // M28: in its own colors, as when it's alive (the poison spider was red)
     const root = m.root; root.updateMatrixWorld(true);
+    if (D.tilt) {   // M28: spiders: a whole one, clinging to the plaque with its face down. Its head alone came out as a brown strip
+      const a = m.actions.idle || m.actions.walk; if (a) { a.play(); m.mixer.update(0); }
+      const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); build.late(p, holder); return;
+    }
     const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
     let hb = bones.find((b) => /^head$/i.test(b.name)) || bones.find((b) => /head/i.test(b.name) && !/head/i.test((b.parent && b.parent.name) || ''));
     if (hb && /front|end/i.test(hb.name) && hb.parent && hb.parent.isBone) hb = hb.parent;
@@ -60654,7 +60976,7 @@ function decorTrophyHead(holder, D, p) {
       for (const b of bones) { const v = b.getWorldPosition(new THREE.Vector3()); if (Math.abs(v.x - cx) < w * 0.12 && v.y > best && b.children.some((c) => c.isBone)) { best = v.y; hb = b; } }
     }
     if (hb) { let top = hb; while (top.parent && top.parent.isBone) top = top.parent; if (top !== hb) { top.scale.multiplyScalar(1e-3); hb.scale.multiplyScalar(1e3); } }
-    if (D.tilt) { const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); } else fit(root);   // spiders: lift the face, the body into the wall
+    fit(root);
     build.late(p, holder);
   }).catch(() => { /* the model didn't load: the plaque stays bare */ });
 }
@@ -62373,6 +62695,20 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
 const gfx = new Graphics({ renderer, scene, camera, settings, creatures, springs, sun: () => sun, sky: () => sky, touch: TOUCH });
 try { gfx.apply(); } catch (e) { console.warn('graphics', e); }
 menu.ctx.graphics = { gfx, PRESETS, presetOf };
+// L132: when the pictures stay slower than half a second, the game offers the Low setting: once, in a quiet moment, and it changes nothing by itself
+const slowPictures = new SlowPictures();
+let lowQuiet = 0;
+function offerLow() {
+  if (settings.data.lowOffered || !slowPictures.slow || !gfx.aboveLow || window.__homeOpen || document.hidden || !quietMoment()) { lowQuiet = 0; return; }
+  if (++lowQuiet < 3) return;
+  settings.data.lowOffered = true; settings.save(); haltForTalk();
+  askFirst('The game runs slowly here', `Your ${TOUCH ? 'device' : 'computer'} needs more than half a second for each picture. The Low setting looks simpler and runs faster. You can change it at any time in the menu, under Graphics.`, 'Use the Low setting', 'Keep it as it is', () => {
+    warm = null; gfx.setPreset('low');      // (everything gets ready for it a little at a time, like a new place)
+    hud.toast('Graphics are set to Low.', 3); if (!TOUCH) input.requestLock();
+  });
+  const card = askEl.querySelector('.card'); card.tabIndex = -1; card.style.outline = 'none'; card.focus();      // nobody asked for this question: a jump just now must not answer it
+}
+setInterval(offerLow, 1000);
 // L47: "Reset all settings" is heard and seen at once: what only listens when its slider moves is told here
 menu.ctx.onReset = () => {
   const S = settings.data, vol = (v, d) => (v != null ? v : d);
@@ -62404,6 +62740,13 @@ function seedToPlant() {
   if (!bag.length) return 0;
   return bag.includes(crops.lastSeed) ? crops.lastSeed : bag[0];
 }
+/** your watering can, when this plot is dry, the can isn't empty and pouring it from here reaches the plot */
+function canWater(p) {
+  const id = FT.FARM_TOOLS.can.item;
+  if (!(crops.can > 0) || inv.bagIndex(id) < 0 || !crops.label(p).includes('needs water')) return null;
+  const a = aheadPoint(1), shaped = FT.toolState(inv.L, 'can').t > 0 || FT.bonus(inv.L, 'can', 'wide');
+  return (shaped ? toolCells('can').some((c) => plotId(c.x, c.z) === p.id) : Math.hypot(p.x - a.x, p.z - a.z) <= 1.25) ? itemById(id) : null;
+}
 function farmContext(P) {
   const p = crops.ahead(P, ctrl.facing);
   if (!p) return null;
@@ -62426,6 +62769,8 @@ function farmContext(P) {
       hud.toast(`Planted ${s === MIXED_SEEDS ? 'seeds (' + C.name + ')' : C.name}: about ${C.grow < 1.5 ? Math.round(C.grow * 60) + ' minutes' : C.grow + ' hours'} while watered.`, 2.4);
     } };
   }
+  const can = canWater(p);   // M29: from the backpack every watering was four taps
+  if (can) return { label: `Water the ${CROPS[p.crop].name} · ${crops.label(p).split(' · ')[1]}`, run: () => { const m = useWateringCan(can); if (m) hud.toast(m, 2); } };
   return { label: crops.label(p), run: () => hud.toast(crops.label(p) + (crops.label(p).includes('needs water') ? '. Use a watering can.' : '. Water keeps it growing, even while you\'re away.'), 2) };
 }
 let tipsSeen = {}; try { tipsSeen = JSON.parse(localStorage.getItem('ll-tips-v1') || '{}') || {}; } catch (_) { tipsSeen = {}; }
@@ -64624,7 +64969,7 @@ if (ONLINE) {
     if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
     d.normalize(); d.y = -0.25;
     if (ammo) { arrowInto(r, ammo, d, true); return; }   // v0.7.424: an arrow or bolt
-    stickSpear({ w, wear: 0, mesh: null, v: d, p: new THREE.Vector3(r.x - d.x, r.y + (r.height || 0.6) * 0.55, r.z - d.z) }, r);
+    stickSpear({ w, wear: 0, mesh: null, v: d, p: new THREE.Vector3(r.x - d.x, r.y + hovers(r) + (r.height || 0.6) * 0.55, r.z - d.z) }, r);
   };
   shotAtNothing = (move, at) => net.request({ t: 'shoot', move, ...drawnTo(), ...(at ? { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100 } : {}) });
   // v0.7.420: what special arrows do is the server's (it says so in `hit`): venom here would bite again and shoot another arrow
@@ -65843,6 +66188,43 @@ function fpHideOwn(hide) {
     if (s) { H.push([s.obj, 'visible', s.obj.visible]); s.obj.visible = false; }
     if (b) { H.push([b, 'scale', b.scale.clone()]); b.scale.setScalar(0.001); }
   }
+}
+// F136: with a wall right behind you the camera comes so close in third person that your own head filled the screen. Then your own body, and what
+// it wears and holds, is drawn with holes in a fine pattern: more of them the closer the camera is, and nothing at all at `gone`. The pattern is the
+// same on every layer, so you see the room through it and not your skin under the clothes. Only for the drawing, like fpHideOwn: your shadow stays,
+// and because each mesh gets a stand-in for its material, somebody else with the same sword doesn't fade with you
+const OWN_FADE = { full: 1.15, gone: 0.55, k: { value: 1 }, mats: new WeakMap(), swapped: [], ready: null }, _of = new THREE.Vector3();
+/** how much of your own body is drawn: 1 all of it, 0 nothing. d: from the camera to the body's middle line, want: how far off the camera would like to be */
+const ownFade = (d, want) => { const full = Math.min(OWN_FADE.full, want - 0.1); const k = full <= OWN_FADE.gone ? 1 : THREE.MathUtils.smoothstep(d, OWN_FADE.gone, full); return k < 0.06 ? 0 : k > 0.94 ? 1 : k; };      // a few last dots only look like dust
+/** the stand-in: the same material with its colours and pictures, also when they change later, that leaves out dots */
+function ownFadeMat(m) {
+  let f = OWN_FADE.mats.get(m); if (f) return f;
+  f = Object.create(m); f._listeners = {};      // its own list of who wants to know when it goes
+  f.onBeforeCompile = (sh, r) => {
+    m.onBeforeCompile(sh, r); sh.uniforms.uOwnFade = OWN_FADE.k;
+    sh.fragmentShader = 'uniform float uOwnFade;\n' + sh.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, '$&\n  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uOwnFade) discard;');
+  };
+  f.customProgramCacheKey = () => m.customProgramCacheKey() + '|own-fade';
+  m.addEventListener('dispose', () => { f.dispose(); OWN_FADE.mats.delete(m); });
+  OWN_FADE.mats.set(m, f); return f;
+}
+function ownFadeSwap(on) {
+  const L = OWN_FADE.swapped;
+  if (!on) { for (const [o, m] of L) o.material = m; L.length = 0; return; }
+  hero.root.traverseVisible((o) => { if (o.material) { L.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(ownFadeMat) : ownFadeMat(o.material); } });
+}
+function fadeOwn(on) {
+  if (!on) { ownFadeSwap(false); return; }
+  if (rig.blend > 0.55 || !hero.loaded || !rig.obstructed || (menu.open && menu.docked)) return;      // not in first person, and not while you look at your clothes
+  camera.getWorldPosition(_of); const p = hero.root.position, d = Math.hypot(_of.x - p.x, _of.z - p.z, _of.y - THREE.MathUtils.clamp(_of.y, p.y, p.y + 1.6));
+  if (d > OWN_FADE.full + 1) return;
+  if (OWN_FADE.ready !== hero.root.children.length && !OWN_FADE.wait) {      // the graphics card gets ready before the first dot has to go, or the picture stood still for a moment
+    OWN_FADE.wait = true; const done = () => { OWN_FADE.wait = false; OWN_FADE.ready = hero.root.children.length; };
+    ownFadeSwap(true); let go; try { go = renderer.compileAsync(hero.root, camera, scene); } catch (e) { go = null; } finally { ownFadeSwap(false); }
+    Promise.race([Promise.resolve(go).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))]).then(done);
+  }
+  if (OWN_FADE.ready == null) return;
+  const k = OWN_FADE.k.value = ownFade(d, rig.wantDist); if (k < 1) ownFadeSwap(true);
 }
 // F67 (Freddy: a spear thrown from close up stands in your face): in first person a spear, arrow or bolt in a creature that points at
 // your eyes is drawn shorter, so it ends FP_STUCK.near from them. What points past you stays whole. Like fpHideOwn only for the drawing:
@@ -68171,21 +68553,22 @@ function makeThingLib(THREE, kit, shapes, henThing = null) {
   const eyes = (b, x, y, z, r, p, B) => both((s) => b.ball([s * x, y, z], r, p, [1, 1, 0.7], B ? 9 : 6));
 
   // the souls in the shards: what sits in it, in front of the shard, in a ring of its color
+  // M28: each in the colors its creature has now
   const soulOf = (id, c, fn) => { T['soul ' + id] = { pose: 'worn', shot: true, b: (b, B) => { hoop(b, [0, 0, -0.012], 0.066, 0.0058, gl(c), B); b.lathe([[0.064, -0.016], [0, -0.016]], gl(mix(c, 0x0a1420, 0.72)), { hard: true, s: B ? 28 : 14 }); fn(b, B); } }; };
   const ears = (b, x, y, r, p, q, B) => both((s) => { b.ball([s * x, y, -0.002], r, p, [1, 1, 0.45], B ? 12 : 7); b.ball([s * x, y, 0.005], r * 0.65, q, [1, 1, 0.4], B ? 10 : 6); });
   const snout = (b, B, p, k, e, nose) => { b.ball([0, -0.002, 0], 0.036, p, [1, 0.92, 0.85], B ? 16 : 9); b.ball([0, -0.014, 0.027], 0.02, k, [1, 0.8, 1.1], B ? 12 : 8); b.ball([0, -0.009, 0.048], 0.0068, nose, [1.2, 0.9, 0.8], 8); eyes(b, 0.0145, 0.009, 0.03, 0.0068, e, B); };
   const whisk = (b, B, p) => both((s) => { for (const y of [0.004, -0.006]) line3(b, [[s * 0.012, -0.014, 0.036], [s * 0.04, -0.013 + y, 0.034]], 0.0014, p, false); });
   for (const [id, c, p, k, e] of [[40120, 0xc8b8a0, 0x9a8a78, 0xc2b09c, BLACK], [40121, 0xe05a3a, 0x54443c, 0x7a6458, gl(0xff4a2a)]]) soulOf(id, c, (b, B) => { ears(b, 0.03, 0.03, 0.0195, wd(p), wd(0xe8a0a0), B); snout(b, B, wd(p), wd(k), e, wd(0xe88a90)); whisk(b, B, wd(0xe8e0d4)); flat(b, [[-0.005, 0], [0.005, 0], [0.004, -0.011], [-0.004, -0.011]], -0.0255, 0.043, 0.004, IVORY, 1, 0.001); });
-  soulOf(40122, 0xffd0e4, (b, B) => { const P = wd(0xf6f0ea); both((s) => { b.ball([s * 0.0145, 0.05, -0.002], 0.012, P, [0.9, 2.7, 0.6], B ? 12 : 7); b.ball([s * 0.0145, 0.05, 0.004], 0.0075, wd(0xf0a0b4), [0.9, 2.9, 0.5], B ? 10 : 6); b.ball([s * 0.011, -0.016, 0.029], 0.0115, P, [1, 0.85, 1], B ? 10 : 7); }); b.ball([0, -0.004, 0], 0.035, P, [1, 0.95, 0.9], B ? 16 : 9); eyes(b, 0.0165, 0.006, 0.0275, 0.0068, BLACK, B); b.ball([0, -0.008, 0.0395], 0.0058, wd(0xe87a94), [1.2, 0.8, 0.7], 8); b.box([0, -0.029, 0.031], [0.009, 0.011, 0.004], IVORY, 0.001); });
+  soulOf(40122, 0xffd0e4, (b, B) => { const P = wd(0x8a5236), M = wd(0xd9b48e); both((s) => { b.ball([s * 0.0145, 0.05, -0.002], 0.012, P, [0.9, 2.7, 0.6], B ? 12 : 7); b.ball([s * 0.0145, 0.05, 0.004], 0.0075, wd(0xf0a0b4), [0.9, 2.9, 0.5], B ? 10 : 6); b.ball([s * 0.011, -0.016, 0.029], 0.0115, M, [1, 0.85, 1], B ? 10 : 7); }); b.ball([0, -0.004, 0], 0.035, P, [1, 0.95, 0.9], B ? 16 : 9); eyes(b, 0.0165, 0.006, 0.0275, 0.0068, BLACK, B); b.ball([0, -0.008, 0.0395], 0.0058, wd(0xe87a94), [1.2, 0.8, 0.7], 8); b.box([0, -0.029, 0.031], [0.009, 0.011, 0.004], IVORY, 0.001); });
   soulOf(40123, 0xffb04a, (b, B) => { const P = wd(0xe8923a), D = wd(0xa85a1c); both((s) => { flat(b, [[s * 0.008, 0.02], [s * 0.034, 0.012], [s * 0.032, 0.052]], 0, 0, 0.014, P, 1, 0.003); flat(b, [[s * 0.0145, 0.021], [s * 0.03, 0.017], [s * 0.029, 0.041]], 0, 0.0075, 0.003, wd(0xf0b0a0), 1, 0.0005); b.ball([s * 0.009, -0.016, 0.03], 0.0125, wd(0xfff0dc), [1, 0.85, 0.9], B ? 10 : 7); b.ball([s * 0.0155, 0.007, 0.0275], 0.0085, gl(0x9ae84a), [1.1, 0.9, 0.7], B ? 10 : 7); b.ball([s * 0.0155, 0.007, 0.0332], 0.0042, BLACK, [0.5, 1.4, 0.5], 7); }); b.ball([0, -0.002, 0], 0.036, P, [1.05, 0.92, 0.85], B ? 16 : 9); b.ball([0, -0.0095, 0.0405], 0.005, wd(0xd86a78), [1.2, 0.8, 0.7], 7); for (const x of [-0.009, 0, 0.009]) blade2(b, x, 0.031, PI - x * 8, 0.018, 0.0032, D, 0.021, 0.006); whisk(b, B, wd(0xfff6e8)); });
-  soulOf(40124, 0xc88a4a, (b, B) => { const P = wd(0xb07a48), D = wd(0x5c3a22); snout(b, B, P, wd(0xf0dcc0), BLACK, BLACK); both((s) => b.ball([s * 0.036, 0.004, 0.006], 0.0145, D, [0.7, 1.8, 0.7], B ? 12 : 7)); b.ball([0.0145, 0.011, 0.024], 0.0125, D, [1, 1.1, 0.6], B ? 10 : 7); b.ball([0.0145, 0.009, 0.033], 0.0058, BLACK, [1, 1, 0.8], 7); b.ball([0.004, -0.032, 0.036], 0.0085, wd(0xe8607a), [0.9, 1.4, 0.45], B ? 10 : 7); });
+  soulOf(40124, 0xc88a4a, (b, B) => { const P = wd(0x8a4a26), D = wd(0x5a2c16); snout(b, B, P, wd(0xb87848), BLACK, BLACK); both((s) => { b.put(new THREE.Matrix4().makeRotationZ(s * -0.3).setPosition(s * 0.0235, 0.036, -0.002), () => { b.ball([0, 0, 0], 0.0135, P, [0.95, 2, 0.55], B ? 12 : 7); b.ball([0, -0.001, 0.005], 0.0085, D, [0.95, 2, 0.5], B ? 10 : 6); }); }); b.ball([0.004, -0.032, 0.036], 0.0085, wd(0xe8607a), [0.9, 1.4, 0.45], B ? 10 : 7); });
   const spiderish = (b, B, P, r, n, y0 = 0) => both((s) => { for (let i = 0; i < n; i++) { const a = 1.0 - i * (n > 3 ? 0.66 : 0.95); line3(b, [[s * 0.01, y0 + sin(a) * 0.008, 0.004], [s * 0.034 * (0.8 + cos(a) * 0.3), y0 + sin(a) * 0.03 + 0.006, 0.022], [s * 0.05 * (0.75 + cos(a) * 0.3), y0 + sin(a) * 0.05 - 0.004, 0.002]], r, P, B, { f: (t) => 1.15 - t * 0.6 }); } });
-  soulOf(40125, 0x7ad04a, (b, B) => { const P = gl(0x4aa038); spiderish(b, B, wd(0x2c4a22), 0.0036, 3); b.ball([0, -0.008, 0.008], 0.03, P, [0.9, 1.1, 0.6], B ? 16 : 9); b.ball([0, 0.026, 0.008], 0.0155, wd(0x2c4a22), [1.15, 0.8, 0.8], B ? 12 : 8); line3(b, [[0, 0.018, 0.021], [0, -0.01, 0.0275], [0, -0.038, 0.013]], 0.002, wd(0x2c4a22), B); eyes(b, 0.009, 0.03, 0.017, 0.0045, gl(0xffe04a), B); both((s) => { b.ball([s * 0.014, -0.004, 0.022], 0.005, gl(0xc8f07a), [1, 1, 0.5], 7); line3(b, [[s * 0.005, 0.034, 0.008], [s * 0.012, 0.048, 0.012], [s * 0.022, 0.052, 0.01]], 0.0018, wd(0x2c4a22), B); }); });
+  soulOf(40125, 0xc89a4a, (b, B) => { const P = wd(0x4a3018), S = wd(0xb48a4c); spiderish(b, B, wd(0x241610), 0.0036, 3); for (const [x, y, q] of [[0.017, -0.026, 0.006], [0.02, 0.006, 0.0055], [0.008, -0.014, 0.0045], [0.009, 0.01, 0.0045]]) both((s) => b.ball([s * x, y, 0.0255 - x * 0.35 - abs(y + 0.008) * 0.2], q, S, [1.2, 0.9, 0.5], 7)); b.ball([0, -0.008, 0.008], 0.03, P, [0.9, 1.1, 0.6], B ? 16 : 9); b.ball([0, 0.026, 0.008], 0.0155, wd(0x2c1c12), [1.15, 0.8, 0.8], B ? 12 : 8); line3(b, [[0, 0.018, 0.021], [0, -0.01, 0.0275], [0, -0.038, 0.013]], 0.002, wd(0x1c100a), B); eyes(b, 0.009, 0.03, 0.017, 0.0045, BLACK, B); both((s) => line3(b, [[s * 0.005, 0.034, 0.008], [s * 0.012, 0.048, 0.012], [s * 0.022, 0.052, 0.01]], 0.0018, wd(0x241610), B)); });
   soulOf(40126, 0xff9a3a, (b, B) => { const P = st(0xb85a24), D = st(0x7a3416); both((s) => { line3(b, [[s * 0.012, 0.004, 0.006], [s * 0.034, -0.002, 0.018], [s * 0.036, 0.018, 0.02]], 0.0058, P, B); b.ball([s * 0.036, 0.026, 0.02], 0.0125, P, [0.85, 1.1, 0.7], B ? 10 : 7); for (const q of [-1, 1]) fang(b, s * 0.036 + q * 0.0062, 0.028, -0.024, 0.0052, D, q * 0.35, B); for (const y of [-0.006, -0.018, -0.03]) line3(b, [[s * 0.01, y, 0.004], [s * 0.03, y - 0.004, 0.016], [s * 0.042, y - 0.014, 0.002]], 0.0031, D, B); }); b.ball([0, -0.012, 0.008], 0.0205, P, [0.95, 1.4, 0.6], B ? 14 : 8); b.rod([[0, -0.03, 0.012], [0, -0.034, 0.034], [0, -0.006, 0.052], [0, 0.02, 0.05]], 0.0082, P, { n: B ? 20 : 9, s: B ? 9 : 5, f: (t) => 1.1 - t * 0.35 }); b.ball([0, 0.022, 0.05], 0.009, D, [1, 1.1, 1], B ? 10 : 7); b.spike([0, 0.027, 0.05], [0, 1, 0.1], 0.0052, 0.018, BLACK, 6); eyes(b, 0.006, 0.012, 0.02, 0.0032, gl(0xffe04a), B); });
   soulOf(40127, 0xa88aff, (b, B) => { const P = wd(0x4a3c5c), W = wd(0x7a5a94); both((s) => { flat(b, [[s * 0.012, 0.014], [s * 0.03, 0.036], [s * 0.066, 0.026], [s * 0.061, 0], [s * 0.05, 0.004], [s * 0.044, -0.018], [s * 0.032, -0.008], [s * 0.016, -0.022]], 0, -0.001, 0.006, W, 1, 0.002); line3(b, [[s * 0.012, 0.012, 0.004], [s * 0.03, 0.035, 0.005], [s * 0.066, 0.026, 0.003]], 0.0032, P, B); flat(b, [[s * 0.004, 0.02], [s * 0.021, 0.012], [s * 0.02, 0.046]], 0, 0.004, 0.009, P, 1, 0.002); fang(b, s * 0.0055, -0.0115, 0.011, 0.003, IVORY, 0, B); }); b.ball([0, 0, 0.008], 0.0245, P, [1, 1.05, 0.9], B ? 14 : 8); eyes(b, 0.0095, 0.006, 0.0275, 0.0058, gl(0xffd23a), B); b.ball([0, -0.003, 0.0305], 0.0045, wd(0x8a5a6a), [1.2, 0.8, 0.7], 7); });
-  soulOf(40128, 0xffe08a, (b, B) => { const P = wd(0xfaf4e6), R = wd(0xe02c24); b.ball([0, -0.006, 0], 0.034, P, [0.95, 1.05, 0.85], B ? 16 : 9); for (const [x, y, r] of [[0, 0.036, 0.0115], [0, 0.041, 0.01], [0, 0.03, 0.01]]) b.ball([x + (y - 0.036) * 0.4, y, 0.012 - (y - 0.036) * 2.4], r, R, [0.55, 1.1, 1], B ? 10 : 7); eyes(b, 0.0155, 0.006, 0.0255, 0.0058, BLACK, B); b.at([0, -0.004, 0.024], [0, -0.12, 1], () => b.lathe([[0.0115, 0], [0.008, 0.012], [0, 0.026]], wd(0xf0a024), { hard: true, s: 8, sc: [1, 0.8, 1] })); both((s) => b.ball([s * 0.0045, -0.02, 0.031], 0.0068, R, [0.8, 1.5, 0.7], B ? 9 : 6)); });
-  soulOf(40129, 0x8ae05a, (b, B) => { const P = gl(0x4f9a34), n = 26; b.rod(Array.from({ length: n }, (_, i) => { const t = i / (n - 1), a = t * TAU * 1.9 - 0.4, r = 0.044 * (1 - t * 0.5); return [cos(a) * r, -0.03 + t * 0.026 + sin(a) * r * 0.3, sin(a) * -r * 0.5 + 0.012]; }).concat([[0.004, 0.012, 0.022], [0, 0.026, 0.026]]), 0.0105, P, { n: B ? 70 : 34, s: B ? 9 : 6, f: (t) => 0.35 + min(1, t * 4) * 0.7 }); b.ball([0, 0.032, 0.032], 0.0165, P, [1.05, 0.8, 1.25], B ? 14 : 8); eyes(b, 0.0105, 0.038, 0.042, 0.0045, gl(0xffe04a), B); line3(b, [[0, 0.026, 0.05], [0, 0.021, 0.062]], 0.002, wd(0xe0304a), false); both((s) => line3(b, [[0, 0.021, 0.062], [s * 0.005, 0.015, 0.068]], 0.0016, wd(0xe0304a), false)); });
-  soulOf(40130, 0xb4f02a, (b, B) => { const P = wd(0x3c5a26), G = gl(0x9ae82a); spiderish(b, B, P, 0.0042, 4, 0.002); b.ball([0, -0.017, 0.006], 0.0255, P, [0.95, 1.05, 0.8], B ? 16 : 9); b.ball([0, 0.014, 0.012], 0.0165, P, [1.05, 0.9, 0.9], B ? 12 : 8); for (const [x, y, r] of [[0, -0.012, 0.0062], [-0.01, -0.023, 0.0045], [0.01, -0.023, 0.0045], [0, -0.032, 0.004]]) b.ball([x, y, 0.0245 - abs(x) * 0.15], r, G, [1, 1, 0.5], 7); eyes(b, 0.0058, 0.02, 0.0245, 0.0042, G, B); eyes(b, 0.0118, 0.0145, 0.0215, 0.003, G, false); both((s) => fang(b, s * 0.0055, 0.006, 0.013, 0.0036, IVORY, 0, B)); });
+  soulOf(40128, 0xffe08a, (b, B) => { const P = wd(0xf0d9ac), R = wd(0xe02c24); b.ball([0, -0.006, 0], 0.034, P, [0.95, 1.05, 0.85], B ? 16 : 9); for (const [x, y, r] of [[0, 0.036, 0.0115], [0, 0.041, 0.01], [0, 0.03, 0.01]]) b.ball([x + (y - 0.036) * 0.4, y, 0.012 - (y - 0.036) * 2.4], r, R, [0.55, 1.1, 1], B ? 10 : 7); eyes(b, 0.0155, 0.006, 0.0255, 0.0058, BLACK, B); b.at([0, -0.004, 0.024], [0, -0.12, 1], () => b.lathe([[0.0115, 0], [0.008, 0.012], [0, 0.026]], wd(0xf0a024), { hard: true, s: 8, sc: [1, 0.8, 1] })); both((s) => b.ball([s * 0.0045, -0.02, 0.031], 0.0068, R, [0.8, 1.5, 0.7], B ? 9 : 6)); });
+  soulOf(40129, 0x8ae05a, (b, B) => { const P = wd(0x2f7a34), n = 26; b.rod(Array.from({ length: n }, (_, i) => { const t = i / (n - 1), a = t * TAU * 1.9 - 0.4, r = 0.044 * (1 - t * 0.5); return [cos(a) * r, -0.03 + t * 0.026 + sin(a) * r * 0.3, sin(a) * -r * 0.5 + 0.012]; }).concat([[0.004, 0.012, 0.022], [0, 0.026, 0.026]]), 0.0105, P, { n: B ? 70 : 34, s: B ? 9 : 6, f: (t) => 0.35 + min(1, t * 4) * 0.7 }); b.ball([0, 0.032, 0.032], 0.0165, P, [1.05, 0.8, 1.25], B ? 14 : 8); eyes(b, 0.0105, 0.038, 0.042, 0.0045, gl(0xffe04a), B); line3(b, [[0, 0.026, 0.05], [0, 0.021, 0.062]], 0.002, wd(0xe0304a), false); both((s) => line3(b, [[0, 0.021, 0.062], [s * 0.005, 0.015, 0.068]], 0.0016, wd(0xe0304a), false)); });
+  soulOf(40130, 0xb4f02a, (b, B) => { const P = wd(0x1f5a2a), G = gl(0x9ae82a); spiderish(b, B, wd(0x35b04c), 0.0042, 4, 0.002); b.ball([0, -0.017, 0.006], 0.0255, P, [0.95, 1.05, 0.8], B ? 16 : 9); b.ball([0, 0.014, 0.012], 0.0165, P, [1.05, 0.9, 0.9], B ? 12 : 8); for (const [x, y, r] of [[0, -0.012, 0.0062], [-0.01, -0.023, 0.0045], [0.01, -0.023, 0.0045], [0, -0.032, 0.004]]) b.ball([x, y, 0.0245 - abs(x) * 0.15], r, G, [1, 1, 0.5], 7); eyes(b, 0.0058, 0.02, 0.0245, 0.0042, G, B); eyes(b, 0.0118, 0.0145, 0.0215, 0.003, G, false); both((s) => fang(b, s * 0.0055, 0.006, 0.013, 0.0036, IVORY, 0, B)); });
   soulOf(40131, 0xffd42a, (b, B) => { const Y = wd(0xf6c21c); both((s) => { b.put(new THREE.Matrix4().makeRotationZ(s * -0.95).setPosition(s * 0.008, 0.01, -0.002), () => { b.ball([0, 0.03, 0], 0.0145, gl(0xd8f0ff), [0.9, 2, 0.16], B ? 12 : 7); }); b.put(new THREE.Matrix4().makeRotationZ(s * -1.75).setPosition(s * 0.008, 0.004, -0.002), () => b.ball([0, 0.024, 0], 0.011, gl(0xb8e0f8), [0.9, 2, 0.16], B ? 12 : 7)); line3(b, [[s * 0.004, 0.04, 0.012], [s * 0.01, 0.052, 0.018], [s * 0.019, 0.055, 0.018]], 0.0019, BLACK, B); }); b.ball([0, 0.012, 0.004], 0.0165, BLACK, [1, 0.95, 0.9], B ? 12 : 8); b.ball([0, 0.031, 0.01], 0.0145, Y, [1.15, 0.9, 0.9], B ? 12 : 8); eyes(b, 0.0095, 0.033, 0.018, 0.0062, BLACK, B); up(b, 0, -0.046, 0.004, () => [[0, 0.004, 0.006], [0.004, 0.0125, 0.012], [0.012, 0.017, 0.022], [0.022, 0.0185, 0.034], [0.034, 0.0155, 0.044]].forEach(([z0, r1, z1], i, L) => b.lathe([[i ? L[i - 1][1] : 0.001, z0], [r1, z1]], i % 2 ? Y : BLACK, { hard: true, s: B ? 14 : 8 }))); b.lathe([[0, 0], [0.0185, 0]], Y, { hard: true, s: 8, at: [0, -0.012, 0.003] }); b.spike([0, -0.044, 0.004], [0, -1, 0], 0.0028, 0.013, BLACK, 5); });
   soulOf(40140, 0xe8f6ff, (b, B) => { const P = gl(0xd6ecff); b.ball([0, 0.004, 0.004], 0.031, P, [1, 1.05, 0.7], B ? 16 : 9); for (const [x, l] of [[-0.02, 0.03], [0, 0.036], [0.02, 0.03]]) b.at([x, -0.008, 0.004], [x * 6, -1, 0], () => b.lathe([[0.0125, 0], [0.0115, l * 0.6], [0, l]], P, { hard: true, s: B ? 10 : 6 })); both((s) => b.ball([s * 0.023, 0.03, 0], 0.0125, P, [0.8, 1.35, 0.6], B ? 10 : 7)); eyes(b, 0.0115, 0.008, 0.0245, 0.0062, wd(0x24405c), B); b.ball([0, -0.0035, 0.0275], 0.0042, wd(0x24405c), [1.3, 0.8, 0.5], 7); hoop(b, [0, 0.056, 0.004], 0.017, 0.0028, gl(0xffe27a), B, [1, 0.35]); });
 
@@ -69400,8 +69783,8 @@ function stickSpear(S, c) {
   if (c.dead || !c.root || (c.spears && c.spears.length >= 6)) return false;
   const m = spearMesh(S.w); if (!m) return false;
   scene.remove(S.mesh);
-  const dir = S.v.clone().normalize(), hgt = c.height || 0.6;
-  const P = new THREE.Vector3(c.x, Math.min(Math.max(S.p.y, c.y + hgt * 0.25), c.y + hgt * 0.85), c.z);
+  const dir = S.v.clone().normalize(), hgt = c.height || 0.6, low = c.y + hovers(c);
+  const P = new THREE.Vector3(c.x, Math.min(Math.max(S.p.y, low + hgt * 0.25), low + hgt * 0.85), c.z);
   const out = new THREE.Vector3(S.p.x - c.x, 0, S.p.z - c.z); if (out.lengthSq() < 1e-6) out.set(-dir.x, 0, -dir.z);
   P.add(out.normalize().multiplyScalar((c.radius || 0.4) * 0.7));
   const mid = P.addScaledVector(dir, -(m.userData.half - SPEAR_IN));
@@ -69652,7 +70035,7 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
   if (fx === 'blast') { tryUp(triesFor(blastAt(at, phys, target) > 0)); return; }
   const lost = damageCreature(target, phys, { element: 'physical', blockArmor: fx !== 'pierce' }, power);
   const elLost = elem && !target.dead ? damageCreature(target, elem, { element: ammo.el, blockArmor: false }, 0.2) : 0;
-  const tag = (txt, col) => ONLINE || spellFx.text({ x: target.x, y: target.y + (target.height || 0.3) + 0.45, z: target.z }, txt, col, { h: 0.14 });
+  const tag = (txt, col) => ONLINE || spellFx.text({ x: target.x, y: target.y + hovers(target) + (target.height || 0.3) + 0.45, z: target.z }, txt, col, { h: 0.14 });
   if (!target.dead && !target.netPlayer && !target.friend) {
     if (fx === 'venom') { poisonCreature(target, poisonTotal(inv.level)); }
     else if (fx === 'ember') { creatures.burn(target, DIST_FX.emberBurn(inv.level)); target.aggro = true; tag('burning', '#ff8a2a'); }
@@ -69943,13 +70326,13 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
+window.__distance = { OWN_FADE, ownFade, fadeOwn, fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, ARROW_FLY, crosshairPoint, get arrows() { return flyingArrows; }, get fpView() { return fpView; }, fpArms, FP_STUCK, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown && input.device !== 'gamepad') { lockTipShown = true; const k = (a) => keyOf(settings.data.bindings, a); hud.toast(`Hold a mouse button and drag to turn the camera. The ${k('lookLeft')} and ${k('lookRight')} keys turn it too (${k('lookUp')} / ${k('lookDown')} tilt).`, 5); } };
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
+  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !craftUI.open && !npcs.talking && !voyage && reportEl.hidden && !askEl && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -70468,7 +70851,7 @@ function frameBody(now) {
     if (padCard(f, real, menuPressed)) menuPressed = false;
     else if (wheel.isOpen && paged && paged.mode === 'dpad' && net && net.on && input.takeUiEdge('pad:Y')) { input.takeEdges(); closeWheel(false); wheelHold = -2; net.padChat(); }
   }
-  if (sleepState.on) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep)
+  if (sleepState.on || net && net.blind) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep). M30: or you just arrived, and can't see the place yet
   const paused = ONLINE || (net && net.on) ? dt : 0;   // F39: behind the Quest Log and the menu only a game of your own stands still
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
@@ -71695,8 +72078,9 @@ function renderFrame(dt) {
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   try { updateFpView(dt); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
   try { updateFpHands(dt); } catch (e) { fpArms.on = false; console.warn('first-person hands', e); }   // F63: after the bow, which its hands follow
-  M('drawing the frame'); const P = paceOf(renderer); if (!window.__homeOpen && warmed(P) && P.free()) { viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); renderer.render(scene, camera); } finally { fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
+  M('drawing the frame'); const P = paceOf(renderer); if (window.__homeOpen || !warmed(P)) slowPictures.pause(); else if (P.free()) { slowPictures.drawn(performance.now()); viewCull.frame(camera, sun, performance.now()); fpHideOwn(true); try { fpShortStuck(true); fadeOwn(true); renderer.render(scene, camera); } finally { fadeOwn(false); fpShortStuck(false); fpHideOwn(false); } drawFpView(); P.sent(); }   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
+  if (net && net.blind && warm && warm.of === areaGroup && !warm.list && P.flag) net.seen();   // M30: the first picture of this place is on its way to the screen
 }
 
 // L129: a new place is made ready a little at a time before its first picture. Said on the screen when it takes a while

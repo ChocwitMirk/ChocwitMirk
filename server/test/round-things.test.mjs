@@ -64,3 +64,43 @@ test('the places of M14: a shot goes across the corner of the stone cone, and no
   const W = world.get('lootalulu').world;
   assert.ok(RULES.hidden(W, { x: 28 + 5, y: y + 1.5, z: 112 }, { x: 28 - 5, y: y + 1.5, z: 112 }), 'through the cone');
 });
+
+const graveyard = world.get('lootalulu').world, things = (re) => graveyard.rook.meta.libraryObjects.filter((o) => re.test(o.lib));
+/** how far a ray gets that crosses the thing at (u, v) of its own ground, from 1.5 m on one side to 1.5 m on the other, at height h */
+const across = (o, u, v, h, W = graveyard) => {
+  const [x, y, z] = o.position, a = o.rotation[1], d = [Math.sin(a), 0, Math.cos(a)];
+  return W.raycast([x + d[2] * u + d[0] * (v - 1.5), y + h, z - d[0] * u + d[2] * (v - 1.5)], d, 3);
+};
+
+test('L130: a shot goes between the bars of the iron fence, however it stands, and stops at a rail', () => {
+  const list = things(/iron_fence/); assert.ok(list.length > 50);
+  for (const h of [0.8, 1.2]) { const open = list.flatMap((o) => [-0.7, -0.3, 0.1, 0.5].map((u) => across(o, u, 0, h) === 3)), n = open.filter(Boolean).length; assert.ok(n > open.length * 0.9, `${n} of ${open.length} gaps are open`); }
+  assert.ok(list.every((o) => across(o, 0.1, 0, 0.38) < 3), 'the rails');
+  const slanted = list.filter((o) => Math.abs(Math.sin(2 * o.rotation[1])) > 0.5); assert.ok(slanted.length > 10);
+  assert.ok(slanted.every((o) => world.blocked('lootalulu', o.position[0], o.position[1], o.position[2])), 'nobody walks through it');
+});
+
+test('L130: a gravestone stops shots and feet, the earth in front of it does neither', () => {
+  const list = things(/headstone|old_grave|grave_cross/); assert.equal(list.length, 59);
+  let free = 0;
+  for (const o of list) {
+    assert.ok(across(o, 0, 0, 0.6) < 3, `the stone at ${o.position}`);
+    const [x, y, z] = o.position, near = graveyard.boxes.filter((b) => b.shape && !b.rock && b.tag === 'editor' && b.max[1] - b.min[1] > 0.9 && b.max[1] - b.min[1] < 1.6 && Math.hypot((b.min[0] + b.max[0]) / 2 - x, (b.min[2] + b.max[2]) / 2 - z) < 1.2);
+    assert.ok(near.some((b) => b.max[0] - b.min[0] < 1 && b.max[2] - b.min[2] < 1), 'slim: the stone alone');
+    assert.ok(near.some((b) => world.blocked('lootalulu', (b.min[0] + b.max[0]) / 2, y, (b.min[2] + b.max[2]) / 2)), 'you walk into it');
+    if (!world.blocked('lootalulu', x + Math.sin(o.rotation[1]) * 0.9, y, z + Math.cos(o.rotation[1]) * 0.9)) free++;
+  }
+  assert.ok(free >= 50, `you can stand where you dig at ${free} graves`);
+});
+
+test('L130: a shot goes past a berry bush where there are no leaves', () => {
+  const W = world.get('island').world, list = W.boxes.filter((b) => b.tag === 'berry'); assert.ok(list.length > 5);
+  for (const b of list) {
+    const one = new World(); one.boxes.push(b);
+    const s = (b.max[0] - b.min[0]) / 0.9, x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2, y = b.min[1], k = Math.SQRT1_2;
+    assert.ok(one.raycast([x - s, y + 0.4 * s, z], [1, 0, 0], 2 * s) < s, 'through the middle');
+    assert.equal(one.raycast([x + (0.4 - k * 0.6) * s, y + 0.4 * s, z + (0.4 + k * 0.6) * s], [k, 0, -k], 1.2 * s), 1.2 * s, 'across the corner');
+    assert.equal(one.raycast([x - s, y + 0.85 * s, z + 0.4 * s], [1, 0, 0], 2 * s), 2 * s, 'over its shoulder');
+    assert.equal(one.surfaceAt(x + 0.4 * s, z + 0.4 * s, y + 2).h, b.max[1], 'feet go by the box, as before');
+  }
+});

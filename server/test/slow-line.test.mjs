@@ -52,6 +52,17 @@ test('a door pressed twice opens, and shuts when you want it to', async () => {
   q.waits = 0; q.open = true; press(); assert.equal(ops(), 'open,open,close');
 });
 
+test("beside a stranger's building the ghost is red, and in a party the server decides (M31)", () => {
+  const net = { ...line(), party: { parties: [] } }, theirs = { id: 1, kind: 'wall', x: 0, z: 0, owner: 'other' };
+  const build = { pieces: [theirs], nodes: [], attach() {}, check: () => null };
+  serverBuild({ build, trees: {}, net, toast() {} });
+  const at = (x) => build.check({ kind: 'foundation', x, z: 0 }, {});
+  assert.match(at(11), /someone else's building: join their party/); assert.equal(at(12.5), null);
+  net.party.parties = [{ members: [7] }]; assert.match(at(3), /join their party/, 'alone in a party');
+  net.party.parties = [{ members: [7, 8] }]; assert.equal(at(3), null);
+  net.party.parties = []; theirs.owner = 'me'; assert.equal(at(3), null);
+});
+
 test('a click counts when news arrives while the button is down, but never for another thing than you pressed', async () => {
   const win = new EventTarget(), el = Object.assign(new EventTarget(), { ownerDocument: { defaultView: win } });
   let drawn = 0, clicks = 0, item = 'sword', drag = null;

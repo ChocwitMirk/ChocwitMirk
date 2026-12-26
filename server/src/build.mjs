@@ -213,7 +213,7 @@ function build(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > REACH || Math.abs(msg.y - P.y) > 12) throw new Refuse('That is too far away. Go closer.');
   if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a protection zone. Go further from the town.");
-  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse(`That is too close to someone else's building. Stay ${OTHERS} m away from it.`);
+  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse(`That is too close to someone else's building. Stay ${OTHERS} m away from it, or join their party.`);
   if (A.b.pieces.length >= PER_AREA) throw new Refuse('There is no room for more buildings in this area. Build in another one.');
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
   const p = A.around(msg, 17, (b) => {
@@ -262,7 +262,7 @@ function decor(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > 10 || Math.abs(msg.y - P.y) > 6) throw new Refuse('That is too far away. Go closer.');
   if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse("You can't build in a protection zone. Go further from the town.");
-  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse(`That is too close to someone else's building. Stay ${OTHERS} m away from it.`);
+  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse(`That is too close to someone else's building. Stay ${OTHERS} m away from it, or join their party.`);
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
   const pick = decorChoice(ctx, session, inv, msg.d, msg.it);
   if (pick.why) throw new Refuse(pick.why);
@@ -462,7 +462,7 @@ export function start(ctx) {
     noFarm(area, x, z, who) {   // why this character can't dig there, or null
       const b = areaOf(ctx, area)?.b;
       if (!b) return "You can't farm in this area.";
-      if (b.pieces.some((q) => q.owner !== who && flat(q, { x, z }) < OTHERS && !ctx.party?.same(q.owner, who))) return `That is too close to someone else's building. Stay ${OTHERS} m away from it.`;
+      if (b.pieces.some((q) => q.owner !== who && flat(q, { x, z }) < OTHERS && !ctx.party?.same(q.owner, who))) return `That is too close to someone else's building. Stay ${OTHERS} m away from it, or join their party.`;
       return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
     },
     /** the floor somebody built that a thing lies on, or null: what lies in a house doesn't crumble (inventory.mjs) */
