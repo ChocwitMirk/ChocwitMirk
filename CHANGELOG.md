@@ -7,7 +7,7 @@
 - The same for match bots, online players, the first jump into the city and the skyfall cheat. Bots have parachutes in their own colors.
 - Files: `games/gca-v1/index.html` (gcaDrop, gcaSkyDrop, gcaBR, gcaCheats), `CHANGELOG.md`.
 - Checked headless, on film: drops into Downtown, Nuketown and the Battle Royale island with bots, the first jump into the city, the skyfall cheat in first person, a made-up online player, B in the air (no crouch), a match stopped in mid-air, Office 2 (starts on your feet). No parachutes left behind, no page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
-- Rollback revision: `6df8443dbd4f` (before v1.0.150 too). Branch `claude/gca-v1.0.151-parachute`, on top of v1.0.150.
+- Rollback revision: `00616eabaff8`. Branch `claude/gca-v1.0.151-parachute`.
 
 ## 2026-12-25 19:45 ET · Claude · GCA V1 v1.0.150: shots land where you aim, a real shotgun, bursting heads, tap B to crouch
 3: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone and it wont shoot htem sometimes and other times it does. The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up. I want the guns to feel similar to fornite as far as damages"
