@@ -1,3 +1,47 @@
+## 2026-12-25 19:55 ET · Claude · GCA V1 v1.0.152: RB fires in vehicles, the right trigger only drives
+3: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the throttle button so RB on xbox controll works for firing and right trigger still does throttle"
+- **RB fires** in the battle tank (cannon), the fire truck (water), the cement mixer (cement) and the excavator (bucket smash). The right trigger is only the throttle there. Before, one pull did both.
+- **The horn** was on RB. In those four vehicles it is now a click of the left stick (L3). Every other vehicle keeps the horn or siren on RB.
+- The excavator's RB goes straight from driving to smashing once you've stopped, like a mouse click does.
+- Holding RB while you climb out does nothing: no horn and no burp. Mouse and keyboard controls are the same. On-screen hints say RB, and the fire truck has one now.
+- Files: `games/gca-v1/index.html` (gcaCarFires = the list of vehicles that fire), `CHANGELOG.md`.
+- Checked headless with a simulated Xbox controller: throttle alone, throttle with RB, RB alone, L3, getting out and the mouse, in all four vehicles, and a pickup truck that is unchanged. No page errors. Not tested: a real controller, a phone, a real online match.
+- Rollback revision: `2aaa7b3ae303`. Branch `claude/gca-v1.0.152-vehicle-fire`.
+
+## 2026-12-25 19:39 ET · Claude · GCA V1 v1.0.151: a better, smoother fall from the sky
+3: "the falling / parachuting in needs too look better and be smoother"
+- **You fall like a skydiver** (`gcaDrop`): flat on your belly, arms and legs out and fluttering, leaning into turns, nose down when you look down. Before, you stood upright the whole way and turned and stopped in an instant.
+- **The parachute** streams out, fills and swings: nine cells, lines, your weight under it. It used to pop out at full size and shake against your body. You touch down on bent knees and it folds up beside you.
+- **The camera** trails behind you, widens with speed and settles back when you land. A drop is always seen from behind; first person comes back on the ground.
+- Wind that grows with speed, streaks, a thump when the parachute fills, a rumble on a controller.
+- The same for match bots, online players, the first jump into the city and the skyfall cheat. Bots have parachutes in their own colors.
+- Files: `games/gca-v1/index.html` (gcaDrop, gcaSkyDrop, gcaBR, gcaCheats), `CHANGELOG.md`.
+- Checked headless, on film: drops into Downtown, Nuketown and the Battle Royale island with bots, the first jump into the city, the skyfall cheat in first person, a made-up online player, B in the air (no crouch), a match stopped in mid-air, Office 2 (starts on your feet). No parachutes left behind, no page errors. Not tested: a real online match, a phone, a real controller, play by hand, the sounds by ear.
+- Rollback revision: `00616eabaff8`. Branch `claude/gca-v1.0.151-parachute`.
+
+## 2026-12-25 20:04 ET · Claude · Plushie Punch-Out: Warlord Ramhorn is a cyborg ram
+3: "lord ramithorn needs to be a cyborg similar to this", "but still a ram"
+- Half his face is metal with a glowing red eye and a mechanical horn; the other half keeps its wool and real horn. White armor, blue circuit panels, big metal fists and boots, a matching hammer, new taunts and ending. His other outfits show the machine head and one metal arm. Moves and numbers are the same.
+- L's fighters, arenas and outfits are untouched.
+- Checked headless on this version: specials against every fighter, x-ray, arm rip, computer matches, and online by code with a local server. Not tested on a real phone.
+- Files: games/plushie-punch-out/js/bosses.js, js/stage.js, index.html, CHANGELOG.md
+- Rollback revision: `2aaa7b3a`
+
+## 2026-12-25 19:45 ET · Claude · GCA V1 v1.0.150: shots land where you aim, a real shotgun, bursting heads, tap B to crouch
+3: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone and it wont shoot htem sometimes and other times it does. The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up. I want the guns to feel similar to fornite as far as damages"
+3: "tapping be needs to crouch so you can be hidden behind objects. Cars should only spawn on the main city map until said otherwise"
+3: "if the last shot is a headshot the head should explode"
+- **Why shots missed.** Measured on people in plain sight, aimed at a spot on their body that is on screen: 80% counted in town, 64% (first person) and 54% (third person) on Nuketown with cars. The body was an upright box that ignored the pose, a car stopped bullets as a box as tall as its aerial, the city's collision boxes stick out past the walls you see, and a second line from the muzzle could catch on something beside the gun. Now (`gcaAim`) one line through the crosshair decides, people are hit on their real head, trunk, arms and legs, and a car or a city wall only stops the bullet if it is drawn there: 99% in both places. The red crosshair asks the same question.
+- **Accuracy.** The first shot after a short pause goes exactly where the crosshair is while you stand, walk or aim. Less spread from the hip.
+- **Shotguns.** A fixed pattern of 10 (pump) or 8 (auto) pellets, added up into one hit and one number. Pump from the hip at a match bot: 110 at 2 m, 91 at 7 m, 58 at 10 m, 22 at 15 m, 4 at 25 m, nothing at 33 m. Bots' shotguns also hurt more up close.
+- **Damage and rate of fire like Fortnite's rare guns** (100 health plus shield): AK 36, M4 30, SMG 18, Glock 26, Desert Eagle 75, hunting rifle 90, sniper 105, pump up to 110 (head 175), auto shotgun up to 80 (head 140). Head x1.5 on automatic rifles, x2 on pistols, x2.5 on scoped rifles.
+- **A headshot that kills bursts the head** on match bots, online players, people in town and the police: skull, brain and blood fly and land, and the neck pumps for a moment. You too, in third person.
+- **Tap B to crouch** (controller B or keyboard B; a quick tap of C or Ctrl too) and tap again to stand. Running or jumping stands you up. The dodge roll is now B twice quickly; B while sprinting still slides. The camera goes lower. Bots and police lose sight of you when you are down behind a wall or a car, and bots no longer see through cars.
+- **Cars only on the city map.** None on the separate match maps, and their Vehicles option is hidden. Downtown, the island and Free Roam keep them.
+- Files: `games/gca-v1/index.html` (gcaAim, gcaCrouch, cityAttack, GCA_GUN, gcaGore.burst), `CHANGELOG.md`.
+- Checked headless: 176 to 182 aimed shots in town and 70 to 139 on Nuketown per run, damage for every gun at several distances, real trigger pulls in a match, crouch with the keyboard and a simulated controller, a bot across a car (sees you standing, not crouched), cars on Nuketown and Downtown, bodies whole again after coming back. Not tested: a real online match, a phone, a real controller, play by hand, the new sound by ear.
+- Rollback revision: `6df8443dbd4f`. Branch `claude/gca-v1.0.150-shooting`.
+
 ## 2026-12-25 19:02 ET · Claude · Looting Legends v0.7.509, server 0.0.200: nothing hurts you before you see the place, and animals lie along a hill
 - **On a slow computer nothing can hurt you until you see the place.** Creatures could kill you while "Getting ... ready" was still up. The page waits for its first picture, a minute at most, before it tells the server you're there (M30).
 - **When every picture takes more than half a second,** the game asks once if you want the Low setting. It changes nothing by itself (L132). "Getting ... ready" no longer counts past 100% (L133).

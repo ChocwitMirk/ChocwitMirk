@@ -22,7 +22,7 @@ window.gcaWipeSave=function(keepPrefs){
 try{if(!localStorage.getItem(DONE))window.gcaWipeSave(true);}catch(_){}
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.148</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.152</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1200,7 +1200,7 @@ body.touch.in-match #gca-ammo { right: 50%; transform: translateX(50%); bottom: 
 
 <dialog id="city-armory" style="background:#252525;color:#fff4d2;border:2px solid #edb834;border-radius:10px;padding:20px">
 <h2 style="margin:0 0 12px">City loadout</h2><label>Weapon <select id="city-weapon"></select></label>
-<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
+<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car; in a vehicle that fires, RB fires and L3 is the horn) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
@@ -3405,7 +3405,7 @@ const DEFAULT_BINDINGS = {
 
 const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
-  sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll', crouch: 'Crouch / slide (while sprinting)',
+  sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll', crouch: 'Crouch (tap or hold) / slide (while sprinting)',
   camera: 'Switch first / third person', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
   equip: 'Cycle test equipment',
   outfit: 'Change outfit',
@@ -3429,7 +3429,7 @@ const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU:
 // Controller layouts. 'standard' is the default, based on Skyrim's controller layout (v0.7.2, 2026-11-25),
 // with A and Y swapped at the user's request (v0.7.6):
 //   Y interact: talk, loot, pick up / drop, use a machine, open a door
-//   A jump   B dodge roll   X your heal / support spell
+//   A jump   B crouch, twice: dodge roll (v1.0.150)   X your heal / support spell
 //   RT attack (tap = light, hold = heavy)   RB your attack spell   LT lock on
 //   LB tap = use your rune (where Skyrim puts shouts), LB hold = spell wheel
 //   D-pad hotkeys (tap equips, hold opens the wheel, like Skyrim's favourites)  R3 camera  L3 sprint
@@ -3607,7 +3607,7 @@ class Input {
     f.aim = this.held('aim');
     f.crouch = this.held('crouch') || this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.keys.has('ControlRight');
     f.jumpHeld = this.held('jump');
-    f.attackHeld = this.held('attack');
+    f.attackHeld = f.attackKey = this.held('attack');   // attackKey: the key or mouse button alone, without the pad's trigger
     f.heavyHeld = (this.bindings.heavy||[]).some(k=>k!=='KeyH'&&this.keys.has(k));
     f.wheelHeld = this.held('wheel');
     f.dpadHeld = '';
@@ -4348,7 +4348,7 @@ class CameraRig {
     this.crouchDip = (this.crouchDip || 0) + ((crouchK) - (this.crouchDip || 0)) * (1 - Math.exp(-11 * dt));
     this.landCam = (this.landCam || 0) + ((landK) - (this.landCam || 0)) * (1 - Math.exp(-16 * dt));
     const origin = this.pivot.clone().addScaledVector(right, shoulder * Math.min(1, wantDist / 2.2));
-    origin.y += 0.12 * this.aim - 0.42 * (this.slideDip || 0) - 0.28 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0);
+    origin.y += 0.12 * this.aim - 0.42 * (this.slideDip || 0) - 0.52 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.16 * (this.landCam || 0);
     // keep the shoulder offset itself from poking through walls
     const sideHit = this.world.raycast(this.pivot.toArray(), right.clone().multiplyScalar(Math.sign(shoulder) || 1).toArray(), Math.abs(shoulder) + 0.2, 0.05);
     if (sideHit < Math.abs(shoulder) + 0.2) origin.copy(this.pivot).addScaledVector(right, Math.sign(shoulder) * Math.max(0, sideHit - 0.22));
@@ -4379,7 +4379,7 @@ class CameraRig {
     const fp = new THREE.Vector3(charPos.x, this.pivot.y - chestH + eyeH, charPos.z)
       .addScaledVector(fwdFlat, 0.16)
       .addScaledVector(right, Math.sin(ph) * 0.018 * bobK);
-    fp.y += Math.abs(Math.cos(ph)) * 0.028 * bobK * (1 - 0.7 * (this.crouchDip || 0)) - 0.014 * bobK - 0.16 * (this.slideDip || 0) - 0.14 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.08 * (this.landCam || 0);
+    fp.y += Math.abs(Math.cos(ph)) * 0.028 * bobK * (1 - 0.7 * (this.crouchDip || 0)) - 0.014 * bobK - 0.16 * (this.slideDip || 0) - 0.46 * (this.crouchDip || 0) * (1 - (this.slideDip || 0)) - 0.08 * (this.landCam || 0);
 
     // ---- blend
     const pos = tp.lerp(fp, b);
@@ -5579,7 +5579,7 @@ class CharacterView {
     // animated value changes, so re-applying the arm/chest tweaks with no time passing
     // would stack them every frame and the arms would drift.
     if (!(dt > 0)) {
-      if (this.headBone) this.headBone.scale.setScalar(s.hideHead ? 0.0001 : gcaBody.HEAD);
+      if (this.headBone) this.headBone.scale.setScalar(s.hideHead || this.headGone ? 0.0001 : gcaBody.HEAD);
       return;
     }
     this.mixer.update(dt);
@@ -5601,7 +5601,7 @@ class CharacterView {
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
       const hide = !!s.hideHead;
-      this.headBone.scale.setScalar(hide ? 0.0001 : gcaBody.HEAD);
+      this.headBone.scale.setScalar(hide || this.headGone ? 0.0001 : gcaBody.HEAD);
       this.headHidden = hide;
     }
   }
@@ -8985,7 +8985,7 @@ class Net {
       rp.tag.userData.n = rp.name;
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
-      if (!st) continue;
+      if (!st) continue; rp.low = st[14] || 0;   // v1.0.150
       if (v.actions && !v.actions.crouch) for (const n of ['Crouch_Forward', 'Crouch_Backward', 'Crouch_Idle', 'Slide', 'Walk_Back']) this._shareClip(rp, n);   // v1.0.143
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], crouch: st[14] || 0 });
     }
@@ -18337,7 +18337,7 @@ function glyphFor(action, device, bindings) {
 }
 function defaultRows(mode, device) {
   return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
-    ['wheel', 'Weapon wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', 'Dodge'], ['sprint', 'Run'],
+    ['wheel', 'Weapon wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Crouch (tap twice: roll)' : 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
 
@@ -34352,7 +34352,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.148';   // v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))))))))))))))))))))))
+const VERSION = '1.0.152';   // v1.0.152: RB fires a vehicle's weapon, the right trigger only drives (was 1.0.151: v1.0.151: a better, smoother fall from the sky: skydiving pose, a parachute that opens and swings, a camera that follows (was 1.0.150: v1.0.150: shots land where you aim, Fortnite-like damage, a real shotgun, bursting heads, tap B to crouch, cars only on the city map (was 1.0.148: v1.0.148: shots you can feel: damage numbers, shields that break, arcs that point at who shot you, new hit sounds, controller vibration; a little less health, bots that can aim (was 1.0.146: v1.0.146: getting shot: wounds, jerks where the bullet hits, blood mist, wall splashes and pools (was 1.0.145: v1.0.145: the people in town are the match bots' characters (was 1.0.144: v1.0.144: match bots are players: random faces, skin, builds, hair and clothes, and they move, look, aim and take cover like people (was 1.0.143: v1.0.143: 22 animations from the owner's 690-clip model: crouch, slide, hits, falls, getting up, throwing, townspeople (was 1.0.142: v1.0.142: houses in the city you can walk into (was 1.0.141: v1.0.141: every vehicle drives in every match mode, on every map, with a Vehicles option (was 1.0.140: v1.0.140: a tattoo maker with your own designs on arms and face, and 16 hairstyles rebuilt (was 1.0.139: v1.0.139: real faces with eyes that blink, and a Face tab in the locker (was 1.0.137: v1.0.137: smaller heads, new arms, a natural gun hold, and the first-person hands on every character (was 1.0.136: v1.0.136: gunshots rebuilt from Motorcycle Metalhead Apocalypse's recordings (was 1.0.135: v1.0.135: the game mode screen redone with pictures (was 1.0.134: v1.0.134: 20 match maps to pick from in every match mode (was 1.0.133: v1.0.133: shots reach as far as you can see and hit harder (was 1.0.128: v1.0.128: the excavator's bucket smashes cars, people and buildings (was 1.0.127: v1.0.127: no more freezing near shops and banks, or when lights change (was 1.0.126: v1.0.126: the baseball bat is something you find, a proper bat in the hand, and first-person hands, guns, bat, grenades and fists cleaned up (was 1.0.125: v1.0.125: Battle Royale: the darkness, a black wall that closes in, and cars you can drive (was 1.0.124: v1.0.124: a natural sprint, hands clear of the body on the first screen, everyone starts fresh once (was 1.0.123: v1.0.123: riders sit on jet skis and boats and stay out of the water (was 1.0.122: v1.0.122: carjacking and getting in cars redone: real doors, the driver is dragged out and thrown (was 1.0.121: v1.0.121: a home screen with your character, game modes (Slayer, Team Deathmatch, Oddball, Battle Royale) against bots or people online (was 1.0.120: v1.0.120: every vehicle cleaned up, real round tyres that roll, steer and ride the road, and driving and a chase camera like GTA (was 1.0.119: v1.0.119: hot dog carts no longer stand inside buildings; v1.0.116: shooting like Apex / Call of Duty in first person and GTA V in third; v1.0.114: every gun rebuilt with real sights, hands in first person, and no more guns poking into walls (was 1.0.113: v1.0.113: roads, parking lots and buildings round the Hip Hugger, and a Cheats tab in the pause menu (was 1.0.112: v1.0.112: Apex-smooth FPS camera, slide and gunfeel, stylized weapon viewmodels, cleaned weapon stats (was 1.0.111: v1.0.111: cars, traffic, pedestrians and city streets cleaned up (was 1.0.110: v1.0.110: trees, bushes, rocks and park props fill the blank ground on the start island and the Peak island (was 1.0.109: v1.0.109: Battle Royale with skydiving and parachute, COD / GTA gunplay, cleaned weapons, sprint-to-slide (was 1.0.108: bowling and the Hip Hugger move to the start island, the skatepark leaves the road, and the Peak island shrinks around the mountain and town (was 1.0.107: v1.0.107: Hip Hugger dancer eyes sit on the sculpted eye bumps (was 1.0.106: v1.0.106: Hip Hugger black dancer eyes, three on stage, dirty cop seated in the corner with a lap dancer (was 1.0.105: v1.0.105: the Hip Hugger dancers use the new rigged dancer model and dance to the beat (was 1.0.104: v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))))))))))))))))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38845,11 +38845,14 @@ const streetSound=(()=>{
     a.onended=a.onerror=()=>voices.delete(a);a.play().catch(()=>voices.delete(a));
     return a;
   }
-  let pressed=false, vocalArmed=false, nextBurp=true, previousClip='';
+  let pressed=false, vocalArmed=false, nextBurp=true, previousClip='', rbFired=false;
   function tick(c,f){
     // v1.0.19 (owner: "A different button needs to be the horn / fart / burp"): H (Keys: vocal) or RB on the controller, or the
     // touch Burp button. L3 is sprint only now. Not while building (RB turns the piece there).
-    const padVocal=padLayout().vocal;
+    // v1.0.152: in a vehicle that fires, RB is the fire button and the horn is a click of L3
+    const fires=gcaCarFires(c),rb=!!f.padDown?.has('RB');
+    if(fires&&rb)rbFired=true;else if(!rb)rbFired=false;   // still holding RB as you climb out: no horn, no burp
+    const padVocal=fires?'L3':rbFired?null:padLayout().vocal;
     const held=!build.active&&(input.held('vocal')||input.keys.has('KeyH')||!!(padVocal&&f.padDown?.has(padVocal))||!!input.touchVocal);
     const down=held&&!pressed,up=!held&&pressed;pressed=held;
     const blocked=document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead||
@@ -38890,6 +38893,10 @@ const streetSound=(()=>{
   }
   return {tick,play,stopEngine};
 })();
+// v1.0.152 (owner: "when in vehicles that have guns or accessoires that fire things, the fire button needs to be different that the
+// throttle button so RB on xbox controll works for firing and right trigger still does throttle"): the vehicles whose attack button
+// does something. In these RB fires, RT only drives, and the horn is on L3. A new vehicle with a weapon goes in this list.
+function gcaCarFires(c){return !!c&&(c.meshy==='tank'||c.meshy==='cement_mixer'||c.workKind==='fire'||c.workKind==='digger');}
 const vehicles = new Vehicles({startTakeover:(c,cop)=>cityPedestrians.takeCar(c,cop),startBoarding:c=>{try{return cityPedestrians.boardCar(c);}catch(e){console.warn('GCA get in:',e);return false;}},copInside:c=>{try{return !!(window.gcaPolice&&gcaPolice.copInside(c));}catch(_){return false;}},audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
 vehicleSink.add = (c) => vehicles.add(c);
 // v1.0.23 (Atlas, owner: "cars should run out of gas ... blow up if being shot ... or wrecked ... a damage meter and a fuel gauge"): see work\vehicles\
@@ -39059,10 +39066,12 @@ const cityItems={
   // v1.0.133 (owner: "Im shooting people what seems like dead on and its not killing them or doing any damage unless im really
   // close"): bullets used to vanish after 22 (pistol) to 48 m (sniper). Now they carry as far as you can see someone; GCA_GUN.hit is
   // what a round does to a person (here: to cars, helicopters and animals), falloff / far how it fades with distance
-  glock:['Glock 23',.28,17,.17,120], 'desert-eagle':['Desert Eagle',.34,26,.38,150],
-  ak:['AK-47',.76,13,.1,250],m4:['M4 carbine',.74,11,.086,250],rifle:['Rifle',.82,23,.4,350],
-  tactical:['Tactical firearm',.66,9,.07,150],shotgun:['Shotgun',.80,33,.8,45],
-  'auto-shotgun':['Autoloader shotgun',.80,28,.48,45],sniper:['Sniper rifle',.93,42,.95,500],
+  // v1.0.150 (owner: "I want the guns to feel similar to fornite as far as damages"): damage and rate of fire from Fortnite's rare guns,
+  // against the same 100 health and 50 or 100 shield. GCA_GUN.hit is a round on a person; the numbers here are for cars and animals
+  glock:['Glock 23',.28,17,.15,120], 'desert-eagle':['Desert Eagle',.34,50,.8,150],
+  ak:['AK-47',.76,26,.2,250],m4:['M4 carbine',.74,20,.16,250],rifle:['Rifle',.82,60,1.25,350],
+  tactical:['Tactical firearm',.66,13,.1,150],shotgun:['Shotgun',.80,46,1.4,45],
+  'auto-shotgun':['Autoloader shotgun',.80,34,.67,45],sniper:['Sniper rifle',.93,75,1.7,500],
   launcher:['RPG launcher',.94,36,1.2,150,3],grenade:['Grenade',.21,60,.95,12,5],
   charge:['C4 charge',.31,32,1.15,5,3],
   bat:['Baseball bat',.98,30,.62,2.1],
@@ -39322,19 +39331,22 @@ window.addEventListener('keydown',e=>{if(e.code==='Semicolon'&&!e.repeat&&hud.st
 // muzzle and rear sight in the old 1.0.20 pivot (after the flip, metres at the old length); cls = sound + spread class.
 const GCA_GUN = {
   // v1.0.109: cleaned spread / kick / ADS so every gun feels consistent (COD hip-fire, tighter ADS)
-  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .38, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .52, spread: .016, adsSpread: .0035, mag: 15, reload: 1.12, hit: 24, falloff: 24, far: 0.6, head: 1.7, adsT: .13 },
-  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .78, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .62, spread: .022, adsSpread: .005, mag: 7, reload: 1.35, hit: 48, falloff: 35, far: 0.65, head: 1.9, adsT: .15 },
-  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .38, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .52, spread: .024, adsSpread: .006, mag: 30, reload: 1.95, hit: 20, falloff: 45, far: 0.65, head: 1.75, adsT: .16 },
-  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .30, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .020, adsSpread: .0045, mag: 30, reload: 1.78, hit: 17, falloff: 50, far: 0.7, head: 1.7, adsT: .14 },
-  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .74, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .014, adsSpread: .0015, mag: 5, reload: 2.25, bolt: 1, hit: 55, falloff: 90, far: 0.8, head: 2.05, adsT: .2 },
-  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .22, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .38, spread: .030, adsSpread: .009, mag: 32, reload: 1.55, hit: 13, falloff: 24, far: 0.55, head: 1.55, adsT: .12 },
-  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: .88, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .62, spread: .055, adsSpread: .034, mag: 6, reload: 2.35, pump: 1, hit: 14, falloff: 10, far: 0.2, head: 1.35, adsT: .17 },
-  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .74, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .56, spread: .050, adsSpread: .032, mag: 8, reload: 2.15, hit: 10, falloff: 11, far: 0.2, head: 1.35, adsT: .16 },
-  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.0, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .66, spread: .038, adsSpread: 0, mag: 5, reload: 2.45, bolt: 1, hit: 120, falloff: 200, far: 0.9, head: 2.25, adsT: .22 },
+  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .38, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .52, spread: .016, adsSpread: .0035, mag: 16, reload: 1.3, hit: 26, falloff: 24, far: 0.6, head: 2, adsT: .13 },
+  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .78, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .62, spread: .022, adsSpread: .005, mag: 7, reload: 1.9, hit: 75, falloff: 35, far: 0.65, head: 2, adsT: .15 },
+  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .38, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .52, spread: .024, adsSpread: .006, mag: 30, reload: 2.2, hit: 36, falloff: 45, far: 0.67, head: 1.5, adsT: .16 },
+  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .30, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .020, adsSpread: .0045, mag: 30, reload: 2, hit: 30, falloff: 50, far: 0.7, head: 1.5, adsT: .14 },
+  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .74, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .014, adsSpread: .0015, mag: 5, reload: 2.25, bolt: 1, hit: 90, falloff: 120, far: 0.85, head: 2.5, adsT: .2 },
+  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .22, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .38, spread: .030, adsSpread: .009, mag: 30, reload: 1.9, hit: 18, falloff: 24, far: 0.55, head: 1.5, adsT: .12 },
+  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 10, kick: .88, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .62, spread: .062, adsSpread: .045, mag: 5, reload: 2.6, pump: 1, hit: 11, falloff: 7, far: 0, head: 1.85, cap: 175, adsT: .17 },
+  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 8, kick: .74, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .56, spread: .068, adsSpread: .05, mag: 8, reload: 2.4, hit: 10, falloff: 7, far: 0, head: 1.75, cap: 140, adsT: .16 },
+  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.0, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .66, spread: .038, adsSpread: 0, mag: 5, reload: 2.45, bolt: 1, hit: 105, falloff: 200, far: 0.9, head: 2.5, adsT: .22 },
   paintball:      { old: .6, len: .6, g: [0, 0], m: [.6, .095], s: [-.12, .2], f: [.3, .04], cls: 'smg', auto: 1, kick: .12, sounds: ['gun_throw_01'], vol: .1, spread: .03, mag: 60, reload: 1.6, falloff: 28, head: 1, adsT: .12 },   // v1.0.40: built in code
   launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.5, falloff: 40, head: 1, adsT: .2 },
 };
 const GCA_THROW_SOUND = 'gun_throw_01';
+// v1.0.150 (owner: "The shotgun also needs to work like a shotgun where it has a spread shot and higher damage closer up"): what is left of a
+// pellet's damage at this many metres. All of it up close, about half across a street, nothing past 31 m
+function gcaPellet(m) { const P = [[7, 1], [10, .78], [15, .49], [31, 0]]; if (m <= 7) return 1; for (let i = 1; i < P.length; i++) if (m <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (m - a[0]) / (b[0] - a[0]); } return 0; }
 // v1.0.126 (owner: "The fps models need cleaned up a bit more"): hands sculpted in one piece. parts = [radius, from, to, radius at 'to']:
 // tapered rods melted together, skinned with a smooth mesh (surface nets), darker in the creases between the fingers.
 function gcaSculpt(parts, melt = .0042, cell = .0026) {
@@ -40566,15 +40578,8 @@ const gcaGun = (() => {
   }
   function updateHot(dt) {
     if ((hotT -= dt) > 0) return; hotT = .06; hot = null;
-    const E = camera.position, D = camera.getWorldDirection(tmp[4]), h = Math.hypot(D.x, D.z) || 1e-6, R = (cityItems[cityEquipped] || [])[4] || 30; let bd = R + 3;
-    for (const list of [cityPedestrians.people, creatures.list, window.gcaBR && gcaBR.on ? gcaBR.inSight() : []]) for (const t of list) {
-      if (!alive(t)) continue;
-      const dx = t.x - E.x, dz = t.z - E.z, along = (dx * D.x + dz * D.z) / h; if (along < .5 || along > bd) continue;
-      if (Math.abs(dx * D.z - dz * D.x) / h > (t.radius || .32) + .04) continue;
-      const y = E.y + D.y / h * along - t.y; if (y < -.05 || y > tall(t) + .1) continue;
-      bd = along; hot = t;
-    }
-    if (hot && !seen(E, hot.x, hot.y + tall(hot) * .6, hot.z)) hot = null;
+    const D = camera.getWorldDirection(tmp[4]), R = (cityItems[cityEquipped] || [])[4] || 30, h = gcaAim.trace(gcaAim.eye(tmp[5], D), D, R, [...cityPedestrians.people, ...creatures.list, ...(window.gcaBR && gcaBR.on ? gcaBR.inSight() : [])].filter(alive));   // v1.0.150: the same question a bullet asks
+    hot = h.victim;
   }
   // your look input goes through here: finer while zoomed in, plus the aim help. Pulling down against the recoil keeps what you pulled
   function lookIn(f, dt) {
@@ -40707,7 +40712,7 @@ const gcaGun = (() => {
     { const k = 1 - Math.exp(-26 * dt), p = rcP * k, y = rcY * k; rcP -= p; rcY -= y; rcAcc += p;
       let dp = p; if (fireT > .13) { const b = rcAcc * (1 - Math.exp(-7 * dt)); rcAcc -= b; dp -= b * .66; } if (fireT > .35) rcN = 0;
       rig.pitch = Math.max(-1.5, Math.min(1.5, rig.pitch + dp)); rig.yaw += y; }
-    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && hero.root && hero.root.visible !== false && !health.dead;
+    const vis = !(window.gcaHome && gcaHome.on) && !vehicles.driving && !vehicles.takeover && !gcaIsland.handsOn && hero.root && hero.root.visible !== false && !health.dead && !gcaDrop.on;   // v1.0.151: no gun in your hands on the way down
     const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
     const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
     gun.visible = vis && !scoped; foldArms(fp && vis);
@@ -40875,7 +40880,8 @@ const gcaGun = (() => {
     const slideK = ctrl.slideMove ? 1.28 : 1;
     const crouchK = (ctrl.crouchAmt || 0) > .5 && !ctrl.slideMove ? .82 : 1;
     const fp = rig.mode === 'first';   // v1.0.116: on the sights in first person rounds go where the dot is; the recoil is what you fight
-    return d.spread * ((d.pellets ? 1 : .75) * (1 - e) + e * adsK * (d.pellets ? 1 : fp ? .35 : .6)) * (1 + move * (fp ? .4 : .62) * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - (fp ? .92 : .85) * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
+    if (d.pellets) return d.spread + (d.adsSpread - d.spread) * e;   // v1.0.150: the same pattern every time
+    return d.spread * (.5 * (1 - e) + e * adsK * (fp ? .35 : .6)) * (1 + move * (fp ? .4 : .62) * (1 - .7 * e)) * slideK * crouchK + bloom * (1 - (fp ? .92 : .85) * e) + (ctrl.grounded ? 0 : .024 * (1 - .5 * e));
   }
   function hud2(show, fp, scoped, e, holding) {
     if (!crossEl) {
@@ -40907,6 +40913,14 @@ const gcaGun = (() => {
     crossEl.style.setProperty('--gap', gapNow.toFixed(1) + 'px');
     crossEl.classList.toggle('ads', (e || 0) > .5);
     crossEl.classList.toggle('busy', reloadT >= 0 || drawT < .85);
+  }
+  // v1.0.150: the first round after a pause goes exactly where the crosshair is, when you stand, walk or aim (a scope has to be up)
+  function dead() { const d = GCA_GUN[cityEquipped]; return !!d && !d.pellets && fireT > .35 && ctrl.grounded && !ctrl.slideMove && (!d.scope || adsT > .5) && ((ctrl.horizSpeed || 0) < 3.4 || adsT > .5); }
+  // v1.0.150: a shotgun's pattern: one in the middle, three round it, the rest on the rim, turned a little differently each shot
+  function pattern(dir, cone, n) {
+    const out = [dir.clone()], x = V().crossVectors(dir, up); if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize(); const y = V().crossVectors(x, dir).normalize(), rim = n - 4, turn = Math.random() * Math.PI * 2;
+    for (let i = 1; i < n; i++) { const inner = i < 4, a = turn + (inner ? i / 3 : (i - 4) / rim + .08) * Math.PI * 2 + (Math.random() - .5) * .35, r = Math.tan(cone * ((inner ? .45 : .9) + (Math.random() - .5) * .18)); out.push(dir.clone().addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r).normalize()); }
+    return out;
   }
   // spread: a random direction inside the cone round 'dir'
   function spreadDir(dir, cone) {
@@ -41094,7 +41108,7 @@ const gcaGun = (() => {
     reloadT = -1; const need = d.mag - Math.max(0, ammo[cityEquipped] || 0);
     ammo[cityEquipped] = Math.max(0, ammo[cityEquipped] || 0) + ((window.gcaBR && gcaBR.on) ? need : (window.gcaArms ? gcaArms.takeAmmo(cityEquipped, need) : need));
   }
-  return { handShapes, carry, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, shieldFx, explode, projectile, hitmark,
+  return { handShapes, carry, get hold() { return active() && gun.visible && gun.parent === scene ? hold : ''; }, vmRender, handles, prepare, mount, holster, frame, ads, strafe, camAim, gait, paceMul, face, lookIn, queue, queued, warm, lookMul, spreadNow, spreadDir, pattern, get dead() { return dead(); }, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, shieldFx, explode, projectile, hitmark,
     cancelReload, canCancelReload, finishReload, threw() { M.threw = 0; },
     fillMags() { for (const id of Object.keys(GCA_GUN)) ammo[id] = GCA_GUN[id].mag; },
     _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint,
@@ -41235,6 +41249,117 @@ const gcaMelee = (() => {
   return { swing, frame, get swinging() { return t >= 0; }, get t() { return t; }, get _dbg() { return JSON.stringify({ nSwing, t: +t.toFixed(2), last: dbgLast, ready: cityReady - performance.now() }); }, set _pin(v) { pin = v; if (v < 0) t = -1; } };
 })();
 
+// ===================== v1.0.150: what a bullet hits =====================
+// (owner: "the shooting needs cleaned up. Im not sure if its the hit boxes or what is happening but I can be aimed perfectly at someone
+// and it wont shoot htem sometimes and other times it does"): measured on people in plain sight, one aimed shot in five missed in town and
+// four in ten on a match map. The body was an upright box that ignored the pose, every car stopped bullets as a box as high as its
+// aerial, collision boxes stuck out past the walls you see, and a second line from the gun's muzzle could catch on anything beside it.
+// Now a bullet goes where the crosshair is: people are hit on the head, trunk, arms and legs where those are on screen, and something
+// only stops a bullet on its way to somebody if it is really drawn there.
+const gcaAim = (() => {
+  const V = () => new THREE.Vector3(), PART = [['spine', 'spine003', .25], ['thighL', 'shinL', .13], ['thighR', 'shinR', .13], ['shinL', 'footL', .11], ['shinR', 'footR', .11], ['footL', 'toeL', .11], ['footR', 'toeR', .11], ['upper_armL', 'forearmL', .1], ['upper_armR', 'forearmR', .1], ['forearmL', 'handL', .105, .13], ['forearmR', 'handR', .105, .13]];
+  const rootOf = t => t.root || t.fig && t.fig.view && t.fig.view.root || (!t.bot && t.pid && net.remotes.get(t.pid) || {}).view?.root || null;
+  const rigs = new WeakMap(), a = V(), b = V(), ba = V(), oa = V(), hu = V();
+  function rig(root) {
+    let r = rigs.get(root); if (r && r.head.parent && r.top === root.children.length) return r; const B = {}; root.traverse(o => { if (o.isBone && !B[o.name]) B[o.name] = o; });
+    if (!B.spine005 || !B.spine) return null; rigs.set(root, r = { top: root.children.length, head: B.spine005, parts: PART.filter(p => B[p[0]] && B[p[1]]).map(p => [B[p[0]], B[p[1]], p[2], p[3]]) }); return r;
+  }
+  // how far along the ray (o, d) it meets the capsule a-b of radius r; Infinity when it doesn't
+  function capsule(o, d, r) {
+    ba.subVectors(b, a); oa.subVectors(o, a); const baba = ba.dot(ba), bard = ba.dot(d), baoa = ba.dot(oa), rdoa = d.dot(oa), oaoa = oa.dot(oa), A = baba - bard * bard; let B = baba * rdoa - baoa * bard, C = baba * oaoa - baoa * baoa - r * r * baba, h = B * B - A * C;
+    if (A > 1e-9) { if (h < 0) return Infinity; const t = (-B - Math.sqrt(h)) / A, y = baoa + t * bard; if (y > 0 && y < baba) return t > 0 ? t : Infinity; return ball(o, d, y > 0 ? b : a, r); }
+    return Math.min(ball(o, d, a, r), ball(o, d, b, r));
+  }
+  function ball(o, d, c, r) { const x = o.x - c.x, y = o.y - c.y, z = o.z - c.z, B = x * d.x + y * d.y + z * d.z, h = B * B - (x * x + y * y + z * z - r * r); if (h < 0) return Infinity; const t = -B - Math.sqrt(h); return t > 0 ? t : Infinity; }
+  const box = new THREE.Box3(), ray = new THREE.Ray(), pt = V(), human = t => !!t.br || cityPedestrians.people.includes(t);
+  // one person or creature: { dist, head } or null. pad = how thick the bullet is
+  function body(t, o, d, max, pad) {
+    const h = t.height || 1.7;
+    if (!human(t)) { const H = Math.max(.4, (t.hitH || .5) * 2), r = (t.radius || .32) + .04; box.min.set(t.x - r, t.y, t.z - r); box.max.set(t.x + r, t.y + H, t.z + r); ray.set(o, d); if (!ray.intersectBox(box, pt)) return null; const q = pt.distanceTo(o); return q < max ? { dist: q, head: false } : null; }
+    const cx = t.x - o.x, cy = t.y + h * .5 - o.y, cz = t.z - o.z, al = cx * d.x + cy * d.y + cz * d.z, R = 1.5; if (al < -R || al > max + R || cx * cx + cy * cy + cz * cz - al * al > R * R) return null;
+    const root = rootOf(t), r = root && root.parent && root.visible ? rig(root) : null, k = h / 1.72; let best = Infinity, head = false;
+    if (r) {
+      if (!t.headGone) { const e = r.head.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; a.set(e[12], e[13], e[14]); hu.set(e[4] / l, e[5] / l, e[6] / l); b.copy(a).addScaledVector(hu, .35 * k); a.addScaledVector(hu, .1 * k); const q = capsule(o, d, .305 * k + pad); if (q < best) { best = q; head = true; } }
+      for (const p of r.parts) { a.setFromMatrixPosition(p[0].matrixWorld); b.setFromMatrixPosition(p[1].matrixWorld); if (p[3]) b.addScaledVector(ba.subVectors(b, a).normalize(), p[3] * k); const q = capsule(o, d, p[2] * k + pad); if (q < best) { best = q; head = false; } }
+    } else {   // no body to look at (still loading): an upright stand-in
+      a.set(t.x, t.y + h * .79, t.z); const q = ball(o, d, a, h * .17 + pad); if (q < best) { best = q; head = true; }
+      a.set(t.x, t.y + .3, t.z); b.set(t.x, t.y + h * .58, t.z); const w = capsule(o, d, .28 * k + pad); if (w < best) { best = w; head = false; }
+    }
+    return best < max ? { dist: best, head } : null;
+  }
+  // ---- what is really drawn between two points
+  let list = [], listAt = -1e9; const rc = new THREE.Raycaster(), sp = new THREE.Sphere(), hits = [];
+  const solid = o => { if (!o.isMesh || o.isSkinnedMesh) return false; const m = Array.isArray(o.material) ? o.material[0] : o.material; return !!m && m.visible !== false && m.depthWrite !== false && !(m.transparent && m.opacity < .6); };
+  function drawn() {
+    const now = performance.now(); if (now - listAt < 1500) return list; listAt = now; list = [];
+    const skip = new Set([hero.root]); for (const p of cityPedestrians.people) skip.add(p.root); for (const e of gcaBR.S.ents ? gcaBR.S.ents.values() : []) if (e.fig) skip.add(e.fig.view.root); for (const r of net.remotes.values()) if (r.view) skip.add(r.view.root); for (const c of vehicles.list) skip.add(c.obj);
+    const walk = o => { if (!o.visible || skip.has(o)) return; if (solid(o) && o.name !== 'sky') list.push(o); for (const c of o.children) walk(c); }; walk(scene); return list;
+  }
+  function meets(o, m) {   // nearest hit on one mesh, or Infinity
+    if (!m.isInstancedMesh) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!rc.ray.intersectsSphere(sp.copy(g.boundingSphere).applyMatrix4(m.matrixWorld))) return Infinity; }
+    hits.length = 0; try { m.raycast(rc, hits); } catch (_) { return Infinity; } let q = Infinity; for (const h of hits) if (h.distance < q) q = h.distance; return q;
+  }
+  function wall(o, d, max) { rc.set(o, d); rc.near = .25; rc.far = max; let best = Infinity; for (const m of drawn()) { const q = meets(o, m); if (q < best) { best = q; rc.far = q; } } return best; }
+  // the nearest car the ray really touches: windows let bullets through, and so does the air over the bonnet
+  function car(o, d, max) {
+    let best = null; const no = new Set();
+    for (let i = 0; i < 6; i++) {
+      const c = window.gcaCars ? gcaCars.rayCars(o, d, best ? best.dist : max, no) : null; if (!c) break; no.add(c.car);
+      if (c.car.obj && c.car.obj.visible) { rc.set(o, d); rc.near = 0; rc.far = best ? best.dist : max; let q = Infinity; c.car.obj.traverseVisible(m => { if (solid(m)) { const h = meets(o, m); if (h < q) { q = h; rc.far = h; } } }); if (q === Infinity) continue; c.dist = q; c.point.copy(o).addScaledVector(d, q); }
+      if (!best || c.dist < best.dist) best = c;
+    }
+    return best;
+  }
+  const shootable = () => [...cityPedestrians.people, ...creatures.list, ...(window.gcaBR && gcaBR.targets ? gcaBR.targets() : [])].filter(t => !t.dead && !t.extracting);
+  // a bullet from o along d: { dist, point, victim, head, car, miss }
+  function trace(o, d, range, targets = shootable(), cars = true) {
+    let hit = null, victim = null;
+    for (const t of targets) { const L = Math.hypot(t.x - o.x, t.z - o.z), h = body(t, o, d, hit ? hit.dist : range, Math.min(.09, .03 + .0012 * L)); if (h) { hit = h; victim = t; } }
+    let w = world.raycast([o.x, o.y, o.z], [d.x, d.y, d.z], range); if (!(w < range)) w = Infinity;
+    if (hit && w < hit.dist - .05 && !gcaArena.on) w = wall(o, d, hit.dist - .12);   // a match map's walls are the ones you see; the city's are boxes round them
+    const far = Math.min(range, w, hit ? hit.dist : Infinity), c = cars ? car(o, d, far) : null; let dist = far;
+    if (c) { dist = c.dist; victim = null; } else if (hit && w < hit.dist) victim = null;
+    return { dist, point: o.clone().addScaledVector(d, dist), victim, head: !!(victim && hit.head), car: c, miss: !victim && !c && !(w <= range) };
+  }
+  // third person: the camera is over your shoulder, so what is beside or behind you doesn't count
+  function eye(o, d) { const c = camera.getWorldPosition(o || V()); if (rig.mode === 'first') return c; const s = (ctrl.pos.x - c.x) * d.x + (ctrl.pos.y + 1.2 - c.y) * d.y + (ctrl.pos.z - c.z) * d.z; return s > 0 ? c.addScaledVector(d, Math.min(s, 6)) : c; }
+  // third person: something right in front of you stops the bullet when neither the gun nor your eyes have a clear line to the spot
+  function stopped(from, to) {
+    if (rig.mode === 'first') return null; let first = null; const d = V();
+    for (const o of [from, new THREE.Vector3(ctrl.pos.x, ctrl.pos.y + ((ctrl.crouchAmt || 0) > .5 ? .95 : 1.45), ctrl.pos.z)]) {
+      const L = d.subVectors(to, o).length() - .3; if (L < .3) return null; d.normalize(); let w = world.raycast([o.x, o.y, o.z], [d.x, d.y, d.z], L); if (w < L && !gcaArena.on) w = wall(o, d, L);
+      const c = car(o, d, Math.min(w, L)); if (c) w = c.dist; if (!(w < L)) return null; if (!first) first = { dist: w, point: o.clone().addScaledVector(d, w), victim: null, head: false, car: c, miss: false };
+    }
+    return first;
+  }
+  return { trace, stopped, eye, body, wall, car, shootable, get meshes() { return drawn().length; } };
+})();
+window.gcaAim = gcaAim;
+
+// ===================== v1.0.150: tap B to crouch =====================
+// (owner: "tapping be needs to crouch so you can be hidden behind objects"): B on the controller, or B on the keyboard, goes down and stays
+// down until you tap it again, run or jump. A quick tap of C or Ctrl does the same (holding them still works as before). Tapping B twice
+// quickly is the dodge roll that one tap used to be; B while sprinting still slides.
+const gcaCrouch = (() => {
+  let on = false, tapAt = -1e9, padWas = false, keyWas = false, cWas = false, cAt = 0, cOn = false;
+  const TWICE = 320, busy = () => vehicles.driving || vehicles.takeover || state.flying || health.dead || menu.open || invUI.open || wheel.isOpen || gcaSkate.on || gcaBike.on || gcaIsland.riding || (window.gcaMoto && gcaMoto.riding) || (window.gcaSnow && gcaSnow.on) || (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) || (window.gcaSwim && gcaSwim.on) || ctrl.medium || gcaBR.dropping || (window.gcaCheats && gcaCheats.skyfalling);
+  function tap(roll) {
+    const now = performance.now(); if (now - tapAt < TWICE) { tapAt = -1e9; on = false; if (roll) input.latched.dodge = true; return; }
+    tapAt = now; on = !on;
+  }
+  function frame(f) {
+    const L = padLayout(), padB = !!(input.padNow && input.padNow.has && input.padNow.has(L.dodge)), taken = Object.entries(input.bindings).some(([a, k]) => a !== 'build' && (k || []).includes('KeyB')), keyB = !taken && input.keys.has('KeyB'), c = input.held('crouch') || input.keys.has('KeyC') || input.keys.has('ControlLeft') || input.keys.has('ControlRight');
+    const pe = padB && !padWas, ke = keyB && !keyWas; padWas = padB; keyWas = keyB;
+    if (busy()) { on = false; cWas = c; return; }
+    if (pe && !f.sprint) { input.latched.dodge = false; tap(true); } else if (ke) { if (f.sprint) f.crouch = true; else tap(true); }
+    if (c && !cWas) { cAt = performance.now(); cOn = on; on = false; } else if (!c && cWas && performance.now() - cAt < 220 && !f.sprint) on = !cOn; cWas = c;
+    if (on && (f.sprint || input.latched.jump || ctrl.dodge)) on = false;
+    if (on) f.crouch = true;
+  }
+  return { frame, get on() { return on; }, off() { on = false; } };
+})();
+window.gcaCrouch = gcaCrouch;
+
 function cityAttack(){
   if(cityEquipped==='bat'){gcaMelee.swing();return;}   // v1.0.21: the baseball bat
   const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||menu.open||health.dead)return;
@@ -41254,55 +41379,34 @@ function cityAttack(){
   const people=cityPedestrians.people;
   const brBots=(window.gcaBR&&gcaBR.targets)?gcaBR.targets():[];
   const targets=[...people,...creatures.list,...brBots].filter(t=>!t.dead&&!t.extracting);
-  function trace(origin,direction,range) {
-    let distance=world.raycast(origin.toArray(),direction.toArray(),range);
-    let victim=null,head=false;
-    const ray=new THREE.Ray(origin,direction), point=new THREE.Vector3();
-    function test(target,shape,isHead) {
-      const result=isHead?ray.intersectSphere(shape,point):ray.intersectBox(shape,point);
-      if(!result)return;
-      const d=point.distanceTo(origin);
-      if(d<distance){distance=d;victim=target;head=isHead;}
-    }
-    for(const t of targets){
-      const human=people.includes(t)||!!t.br, h=human?(t.height||1.7):Math.max(.4,(t.hitH||.5)*2);
-      const r=(t.radius||.32)+.04;
-      test(t,new THREE.Box3(new THREE.Vector3(t.x-r,t.y,t.z-r),
-        new THREE.Vector3(t.x+r,t.y+h*(human?.68:1),t.z+r)),false);
-      // v1.0.133: the ball that counts as the head fits the head you see (v1.0.137: 20% smaller)
-      if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.79,t.z),h*.165),true);
-    }
-    const _pt=ray.at(Math.min(distance,range),new THREE.Vector3());
-    if(!trace.sent){trace.sent=1;if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',a:[+origin.x.toFixed(2),+origin.y.toFixed(2),+origin.z.toFixed(2)],b:[+_pt.x.toFixed(2),+_pt.y.toFixed(2),+_pt.z.toFixed(2)]});}catch(_){}}   // v1.0.45: others see and hear it
-    return {point:_pt,victim,head,miss:!Number.isFinite(distance)||distance>=range};
-  }
-  const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown?0:gcaGun.spreadNow();
+  const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown||gcaGun.dead?0:gcaGun.spreadNow(), eyeAt=gcaAim.eye(null,aim0);   // v1.0.150: the first shot is dead on
+  const dirs=pellets>1?gcaGun.pattern(aim0,cone,pellets):[gcaGun.spreadDir(aim0,cone)], groups=new Map();
+  const sendShot=(a,b)=>{if(performance.now()-(cityAttack.net||0)>95)try{cityAttack.net=performance.now();gcaNet.event({k:'shot',a:[+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2)],b:[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2)]});}catch(_){}};   // v1.0.45: others see and hear it
   const hurtOne=(t,dmg,pos,dir,pop,head)=>{
     if(t.dead)return;
     const force=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'?1:pellets>1?.7:G&&G.pistol?.45:.6;   // v1.0.146: how hard it hits
-    if(window.gcaBR&&gcaBR.isBot&&gcaBR.isBot(t)){const got=gcaBR.hit(t,dmg,head,'gun',pos);try{gcaGore.shot(t,pos,dir,{power:force,head,small:pellets>1});}catch(e){console.warn('GCA gore:',e);}if(got)try{gcaGun.hitmark(got);}catch(_){}return;}   // v1.0.148: no mark for a hit that didn't count
+    if(window.gcaBR&&gcaBR.isBot&&gcaBR.isBot(t)){const got=gcaBR.hit(t,dmg,head,'gun',pos);try{gcaGore.shot(t,pos,dir,{power:force,head,gone:head&&t.dead});}catch(e){console.warn('GCA gore:',e);}if(got)try{gcaGun.hitmark(got);}catch(_){}return;}   // v1.0.148: no mark for a hit that didn't count
     if(people.includes(t)){
       if(!t.root.parent)return;
       if(pop&&Math.random()<1/30&&cityPedestrians.headless(t)){gcaFeel.dealt(t,pos,{n:dmg,kind:'head'});blood.spray(pos,18,1,Math.atan2(dir.x,dir.z),'blood',true);return;}   // v1.0.29: rarely, they walk on headless
       try{gcaGore.aim(t,dir,head,pos);}catch(e){console.warn('GCA gore:',e);}
       cityPedestrians.hit(t,pop?t.hp:dmg,'gun');gcaFeel.dealt(t,pos,{n:dmg,kind:head?'head':'hit',kill:t.dead});   // v1.0.148
-      try{gcaGore.shot(t,pos,dir,{power:force,head,small:pellets>1,gone:pop});}catch(e){console.warn('GCA gore:',e);}
+      try{gcaGore.shot(t,pos,dir,{power:force,head,gone:pop});}catch(e){console.warn('GCA gore:',e);}
       if(pop)blood.spray(pos,18,1,Math.atan2(dir.x,dir.z),'blood',true);
       else if(t.dead&&pellets>1&&!t.rag&&pos.distanceTo(from)<7)try{cityPedestrians.startBody(t,dir.x*4.2,dir.z*4.2,null,false,true);}catch(_){}   // v1.0.146: a shotgun up close takes them off their feet
-      if(pop)t.headGone=true;
+      if(pop){t.headGone=true;try{gcaGore.burst(t,dir);}catch(e){console.warn('GCA gore:',e);}}   // v1.0.150: the head bursts
       else{try{const big=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'||(pellets>1&&pos.distanceTo(from)<8);cityPedestrians.shotPart(t,pos,dir,dmg,big);}catch(e){console.warn('GCA limbs:',e);}}   // v1.0.29
     }else { damageCreature(t,dmg,{element:'physical'},.3); try{gcaGun.hitmark(t.dead?'kill':'hit');gcaFeel.play('hit');if(t.dead)gcaFeel.kill();}catch(_){} }
     if(people.includes(t)) try{gcaGun.hitmark(pop||t.dead?'kill':impactHeadMark(pop));}catch(_){}
   };
   function impactHeadMark(pop){return pop?'head':'hit';}
   for(let i=0;i<pellets;i++){
-    const aim=gcaGun.spreadDir(aim0,cone);
-    const sight=trace(eye,aim,item[4]+eye.distanceTo(from));
-    const dir=sight.point.clone().sub(from).normalize();
-    const impact=trace(from,dir,item[4]),to=impact.point;
+    // v1.0.150: one line decides, the one through the crosshair (gcaAim); the streak is drawn from the gun to where that ends
+    const sight=gcaAim.trace(eyeAt,dirs[i],item[4],targets), impact=gcaAim.stopped(from,sight.point)||sight, to=impact.point, dir=to.clone().sub(from).normalize();
+    if(i===0)sendShot(from,to);
     if(cityEquipped==='paintball'){if(i===0)try{gcaPaint.shot(from,to,impact.victim,dir,impact.miss);}catch(e){console.warn('GCA paint:',e);}continue;}   // v1.0.40
     if(!area)try{gcaPolice.shootHelis(from,dir,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2]);}catch(_){}   // v1.0.24: helicopters
-    let gcaCarHit=null;try{gcaCarHit=window.gcaCars?.rayCars(from,dir,impact.miss?item[4]:from.distanceTo(to))||null;if(gcaCarHit){to.copy(gcaCarHit.point);impact.victim=null;impact.miss=false;}}catch(e){console.warn('GCA car hit:',e);}   // v1.0.23: cars stop bullets
+    let gcaCarHit=impact.car;   // v1.0.23: cars stop bullets
     if(area){
       const land=(at)=>{
         const to=at||impact.point;   // v1.0.25: a thrown grenade / C4 blows up where it ended up after bouncing
@@ -41333,14 +41437,24 @@ function cityAttack(){
     gcaGun.tracer(from,to,pellets===1&&(G.cls==='sniper'||G.cls==='huntrifle'));
     if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
     else if(impact.victim){
-      const pop=impact.head&&pellets===1;
-      {const dist=from.distanceTo(to), fall=G&&G.falloff?1-(1-(G.far||.6))*Math.max(0,Math.min(1,(dist-G.falloff)/G.falloff)):1;   // v1.0.133: full damage to falloff, down to 'far' at twice that
-      const hs=pop?(G&&G.head||1.75):1; const dmg0=G&&G.hit||(pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2]);
+      const dist=eyeAt.distanceTo(to);
+      if(pellets>1){   // v1.0.150: a shotgun's pellets are added up, one hit and one number per person
+        const k=gcaPellet(dist);if(k>0){let g=groups.get(impact.victim);if(!g)groups.set(impact.victim,g={n:0,heads:0,dmg:0,headDmg:0,at:[],dir});g.n++;g.at.push([to.clone(),impact.head]);g.dmg+=G.hit*k;if(impact.head){g.heads++;g.headDmg+=G.hit*k;}}
+      }else{
+      const pop=impact.head, fall=G&&G.falloff?1-(1-(G.far??.6))*Math.max(0,Math.min(1,(dist-G.falloff)/G.falloff)):1;   // v1.0.133: full damage to falloff, down to 'far' at twice that
+      const hs=pop?(G&&G.head||1.75):1, dmg0=G&&G.hit||item[2];
       const dmg=pop&&people.includes(impact.victim)&&!impact.victim.soldier?Math.max(impact.victim.hp,Math.round(dmg0*fall*hs)):Math.max(1,Math.round(dmg0*fall*hs));   // v1.0.116: a headshot drops anyone but a soldier (GTA V); Battle Royale keeps the multiplier
-      hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp,pop);}   // v1.0.114: a headshot that kills takes the head off again
-      {const t=impact.victim;if(!t.br)try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':pop?'head':'hit');}catch(_){}}   // v1.0.148: gcaBR.hit has marked a match hit
+      hurtOne(impact.victim,dmg,to,dir,pop&&dmg>=impact.victim.hp,pop);   // v1.0.114: a headshot that kills takes the head off again
+      const t=impact.victim;if(!t.br)try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':pop?'head':'hit');}catch(_){}}   // v1.0.148: gcaBR.hit has marked a match hit
     } else if(!impact.miss)gcaGun.impact(to);
     if (window.gcaCheats && gcaCheats.explosive && i === 0) { try { gcaCheats.boom(to); } catch (e) { console.warn('GCA explosive bullets:', e); } }
+  }
+  for(const [t,g] of groups){
+    const only=t.br&&window.gcaBR&&gcaBR.S.cfg&&gcaBR.S.cfg.hs, head=g.heads>=(only?1:Math.max(2,g.n*.4)), n=only?g.headDmg*G.head:g.dmg+(head?g.headDmg*(G.head-1):0), dmg=Math.max(1,Math.round(Math.min(G.cap||999,n)));
+    const at=(g.at.find(a=>a[1]===head)||g.at[0])[0], was=!t.dead;
+    hurtOne(t,dmg,at,g.dir,head&&dmg>=t.hp,head);
+    if(was&&!t.br)try{gcaGun.hitmark(t.dead||t.hp<=0?'kill':head?'head':'hit');}catch(_){}
+    if(t.br||people.includes(t))for(const a of g.at.filter(a=>a[0]!==at).slice(0,3))try{gcaGore.shot(t,a[0],g.dir,{power:.5,small:true,gone:t.headGone&&a[1],watch:false});}catch(_){}   // the other holes
   }
   gcaGun.fired();
 }
@@ -45956,12 +46070,12 @@ const gcaGore = (() => {
       // the shot as every bone sees it, in the pose the model was made in; then the nearest skin to it, first come first hit
       for (let b = 0; b < bones.length; b++) {
         bm.multiplyMatrices(bones[b].matrixWorld, m.skeleton.boneInverses[b]).multiply(m.bindMatrix); inv.copy(bm).invert();
-        O.copy(point).applyMatrix4(inv); D.copy(point).add(dir).applyMatrix4(inv).sub(O); const l = D.length() || 1; rays.push(O.x, O.y, O.z, D.x / l, D.y / l, D.z / l, 1 / l);
+        O.copy(point).applyMatrix4(inv); D.copy(point).add(dir).applyMatrix4(inv).sub(O); const l = D.length() || 1; rays.push(O.x, O.y, O.z, D.x / l, D.y / l, D.z / l, l > 60 ? 0 : 1 / l);   // v1.0.150: 0 = that bone is gone (a burst head, a lost arm)
       }
       const hasN = g.attributes.normal; let at = -1, score = 1e9, bone = 0;
       for (let i = 0; i < L.v.length; i++) {
         const v = L.v[i], b = L.b[i];
-        const k = b * 7, x = p.getX(v) - rays[k], y = p.getY(v) - rays[k + 1], z = p.getZ(v) - rays[k + 2], dx = rays[k + 3], dy = rays[k + 4], dz = rays[k + 5];
+        const k = b * 7; if (!rays[k + 6]) continue; const x = p.getX(v) - rays[k], y = p.getY(v) - rays[k + 1], z = p.getZ(v) - rays[k + 2], dx = rays[k + 3], dy = rays[k + 4], dz = rays[k + 5];
         const t = x * dx + y * dy + z * dz, off = Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)) * rays[k + 6], far = t * rays[k + 6];
         if (hasN && hasN.getX(v) * dx + hasN.getY(v) * dy + hasN.getZ(v) * dz > -.1) continue;   // the side the bullet came from
         const s = (off < .035 ? off * .5 : off * 6) + far; if (s < score) { score = s; at = v; bone = b; }
@@ -45989,6 +46103,42 @@ const gcaGore = (() => {
     const w = { root, d, home: d.parent, t: 0 }; wounds.push(w); return w;
   }
   function drop(w) { const i = wounds.indexOf(w); if (i >= 0) wounds.splice(i, 1); w.d.removeFromParent(); w.d.geometry.dispose(); if (spare.length < MAX_WOUNDS) spare.push(w.d.material); else w.d.material.dispose(); }
+  // v1.0.150 (owner: "if the last shot is a headshot the head should explode"): bits of skull and brain fly, the neck pumps for a moment, and
+  // the head stays gone until that body is back on its feet. People in town lose the head bone in cityPedestrians (p.headGone)
+  const bits = [], necks = [], cm = {}, chunk = [new THREE.IcosahedronGeometry(1, 0), new THREE.SphereGeometry(1, 7, 5)], shell = new THREE.SphereGeometry(1, 6, 4, 0, 1.7, .5, 1.1); let bitN = 0;
+  const cmat = (k, c, r) => cm[k] || (cm[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, side: k === 'bone' || k[0] === '#' ? THREE.DoubleSide : THREE.FrontSide }));
+  function burst(t, dir, view) {
+    const root = view ? view.root : rootOf(t), model = view ? view.model || view.root : modelOf(t); if (!root || !root.parent || !root.visible || necks.some(n => n.t === t)) return false;
+    const head = model.getObjectByName('spine005'), neck = head && head.parent; if (!head) return false; head.updateWorldMatrix(true, false);
+    const k = (t.height || 1.7) / 1.72, e = head.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1, at = V(e[12], e[13], e[14]).addScaledVector(V(e[4] / l, e[5] / l, e[6] / l), .22 * k), D = dir.clone().normalize();
+    const sc = t.skinC || t.fig && t.fig.skinC || view === hero && (settings.data.look || APPEARANCE_DEFAULTS).skin; let skin = sc ? '#' + new THREE.Color(sc).getHexString() : '#c98d68'; if (!sc) model.traverse(o => { if (skin === '#c98d68' && o.isMesh && !o.userData.clothes && o.material && !Array.isArray(o.material) && o.material.color && !o.userData.gcaWound && o.isSkinnedMesh) skin = '#' + o.material.color.getHexString(); });
+    const v = view || (t.fig && t.fig.view) || null; if (v) v.headGone = true; head.scale.setScalar(.0001);
+    if (at.distanceTo(camera.position) < 90) {
+      for (let i = 0; i < 20; i++) {
+        const kind = i < 7 ? 'shell' : i < 13 ? 'brain' : 'meat', o = new THREE.Mesh(kind === 'shell' ? shell : chunk[i % 2], kind === 'shell' ? cmat(i % 3 ? skin : 'bone', i % 3 ? skin : 0xe8dcc2, .6) : kind === 'brain' ? cmat('brain', 0xc9707a, .35) : cmat('meat', 0x7a0a0a, .3)), r = kind === 'shell' ? .1 + Math.random() * .06 : .025 + Math.random() * .035;
+        o.scale.set(r, r * (.6 + Math.random() * .5), r).multiplyScalar(k); o.position.copy(at).add(V((Math.random() - .5) * .3, (Math.random() - .3) * .35, (Math.random() - .5) * .3)); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); o.castShadow = kind === 'shell'; o.raycast = () => {}; scene.add(o);
+        const s = 1.5 + Math.random() * 3.5; bits.push({ o, r: r * .5, t: 0, v: o.position.clone().sub(at).normalize().multiplyScalar(s).addScaledVector(D, 1.5 + Math.random() * 3).add(V(0, 1.5 + Math.random() * 2.5, 0)), w: V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(22) });
+      }
+      while (bits.length > 90) bits.shift().o.removeFromParent();
+      const a = Math.atan2(D.x, D.z); blood.spray(at, 40, 1, a, 'blood', true); blood.spray(at, 26, 1, null, 'blood', false); blood.shot(at, D, { power: 1, body: .2 }); blood.shot(at.clone().add(V(0, .1, 0)), D, { power: 1, body: .2 });
+      try { gcaFeel.play('burst', { vol: Math.max(.15, 1 - at.distanceTo(camera.position) / 55), gap: 60 }); } catch (_) {}
+    }
+    const stump = new THREE.Mesh(chunk[1], cmat('meat', 0x7a0a0a, .3)), bone = new THREE.Mesh(chunk[1], cmat('bone', 0xe8dcc2, .6)); stump.add(bone); bone.scale.set(.35, .8, .35); bone.position.y = .45; stump.raycast = bone.raycast = () => {}; neck.add(stump); stump.position.copy(head.position); const ws = neck.getWorldScale(V()).x || 1; stump.scale.set(.085, .05, .085).multiplyScalar(k / ws);
+    necks.push({ t, v, head, stump, root, at: 0, next: 0, pump: 2.4 }); return true;
+  }
+  function burstTick(dt) {
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i]; b.t += dt; if (b.t > 14) { b.o.scale.multiplyScalar(Math.exp(-3 * dt)); if (b.t > 16) { b.o.removeFromParent(); bits.splice(i, 1); } continue; } if (b.rest) continue;
+      b.v.y -= 11 * dt; b.o.position.addScaledVector(b.v, dt); b.o.rotation.x += b.w.x * dt; b.o.rotation.y += b.w.y * dt; b.o.rotation.z += b.w.z * dt;
+      if (b.v.y < 0) { if (b.fl === undefined || (bitN++ & 3) === 0) { try { const g = world.surfaceAt(b.o.position.x, b.o.position.z, b.o.position.y + .4); b.fl = g && Number.isFinite(g.h) ? g.h : -1e9; } catch (_) { b.fl = -1e9; } }
+        if (b.o.position.y <= b.fl + b.r) { b.o.position.y = b.fl + b.r; if (b.v.y < -2) { b.v.y *= -.28; b.v.x *= .5; b.v.z *= .5; b.w.multiplyScalar(.4); } else b.rest = true; } }
+    }
+    for (let i = necks.length - 1; i >= 0; i--) {
+      const n = necks[i]; n.at += dt; const back = n.t === hero ? !health.dead : !n.t.dead, gone = !n.root.parent || n.t !== hero && n.t.br && rootOf(n.t) !== n.root && !(n.v && !n.t.bot);
+      if (back || gone || n.at > 90) { if (n.v) n.v.headGone = false; if (back || gone) n.head.scale.setScalar(gcaBody.HEAD); n.stump.removeFromParent(); necks.splice(i, 1); continue; }
+      n.head.scale.setScalar(.0001); if ((n.next -= dt) <= 0 && n.at < n.pump) { n.next = .16 + n.at * .08; const p = n.stump.getWorldPosition(V()); if (p.distanceTo(camera.position) < 45) blood.spray(p, 4, .7 * (1 - n.at / n.pump) + .1, null, 'blood', true); }
+    }
+  }
   function clean(root) { for (const w of [...wounds]) if (w.root === root) drop(w); jolts.delete(root); }
 
   // ---- the jerk: five springs per body (chest, head, arms, legs), pushed by the bullet, laid over whatever animation plays
@@ -46066,7 +46216,7 @@ const gcaGore = (() => {
   }
   let was = false;
   function tick(dt) {
-    warm(); blood.camera = camera; const next = todo.shift(); if (next && next[0].parent) wound(...next);
+    warm(); burstTick(dt); blood.camera = camera; const next = todo.shift(); if (next && next[0].parent) wound(...next);
     for (const [root, j] of jolts) { if (root === hero.root) continue; j.t += dt; if (j.held && root.parent && j.t <= 3) continue; if (!root.parent || j.t > 3) { settle(j); jolts.delete(root); continue; } if (root.visible && !pose(root, j, dt)) { settle(j); jolts.delete(root); } }
     for (const w of [...wounds]) {
       w.t += dt; const m = w.d.material; if (w.t > FRESH + 4 || !w.root.parent || w.d.parent !== w.home) { drop(w); continue; }
@@ -46080,7 +46230,7 @@ const gcaGore = (() => {
       const b = modelOf(t).getObjectByName('spine003'), p = b ? b.getWorldPosition(V()) : root.position; if (p.y - root.position.y < .8) blood.pool(p.x, root.position.y + .05, p.z, 1.5 + Math.random() * .6);
     }
   }
-  return { shot, aim, you, hold, tick, clean, jolt, pose, watch, partOf, wound, get wounds() { return wounds; }, get jolts() { return jolts; } };
+  return { shot, aim, you, hold, burst, get bits() { return bits; }, get necks() { return necks; }, tick, clean, jolt, pose, watch, partOf, wound, get wounds() { return wounds; }, get jolts() { return jolts; } };
 })();
 window.gcaGore = gcaGore;
 
@@ -46311,7 +46461,8 @@ function frameBody(now) {
   if(armory.open){input.takeEdges();acc=0;return;}
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
-  lastInput = f; f.attackRaw = !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
+  try { gcaCrouch.frame(f); } catch (e) { console.warn('GCA crouch:', e); }   // v1.0.150: tap B
+  lastInput = f; f.attackRaw = gcaCarFires(vehicles.driving) ? !!(f.attackKey || f.padDown.has('RB')) : !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -46416,7 +46567,8 @@ function frameBody(now) {
   if (wheel.isOpen && input.takeUiEdge('dodge')) { closeWheel(false); wheelHold = -2; }   // B backs out without changing anything
   if (wheel.isOpen) { for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // the wheel owns the hands
   if (vehicles.driving && vehicles.driving.workKind === 'digger' && !wheel.isOpen) {   // v1.0.128: attack smashes with the excavator's bucket (it used to be thrown away with the rest)
-    if (input.takeUiEdge('attack')) gcaWork.smash();
+    const rb = input.takeUiEdge('pad:RB'), rt = input.takeUiEdge('pad:RT'), hit = input.takeUiEdge('attack');
+    if (rb || (hit && !rt)) gcaWork.smash();   // v1.0.152: RB, a click or the touch button; never the throttle
     if (gcaWork.armMode && input.device === 'gamepad') f.lookY = 0;   // the right stick's up / down tilts the bucket
   }
   if (vehicles.driving) { f.attackHeld=false;f.aim=false;atkHold=-1; for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune', 'runeNext', 'runePrev']) input.takeUiEdge(k); }   // GCA V1: hands on the wheel
@@ -48868,14 +49020,15 @@ const gcaPolice=(()=>{
     const hit=world.raycast([ax,ay,az],[dx/d,dy/d,dz/d],d);
     return hit>=d-.35;
   }
-  const chestY=()=>playerY()+(vehicles.driving?.9:1.25);
+  const behindCar=(x,y,z)=>{if(!gcaMoves.low())return false;const o=new THREE.Vector3(x,y,z),d=new THREE.Vector3(ctrl.pos.x-x,chestY()-y,ctrl.pos.z-z),l=d.length();return l>1&&!!gcaAim.car(o,d.divideScalar(l),l-.4);};   // v1.0.150: down behind a car
+  const chestY=()=>playerY()+(vehicles.driving?.9:gcaMoves.low()?.7:1.25);   // v1.0.150: crouched behind something, the police can't see you
   // can this cop see the player right now?
   function copSees(c,wide=false){
     if(c.dead||c.rag)return false;
     const dx=ctrl.pos.x-c.x,dz=ctrl.pos.z-c.z,d=Math.hypot(dx,dz);
     if(d>T.seeRange+(wide?8:0)||Math.abs(ctrl.pos.y-c.y)>8)return false;
     if(d>T.seeNear&&!wide&&Math.abs(wrapA(Math.atan2(dx,dz)-c.yaw))>T.seeFov)return false;
-    return clear(c.x,c.y+c.height*.88,c.z,ctrl.pos.x,chestY(),ctrl.pos.z);
+    return clear(c.x,c.y+c.height*.88,c.z,ctrl.pos.x,chestY(),ctrl.pos.z)&&!behindCar(c.x,c.y+c.height*.88,c.z);
   }
   function carSees(k){
     const c=k.car,dx=ctrl.pos.x-c.x,dz=ctrl.pos.z-c.z,d=Math.hypot(dx,dz);
@@ -49152,7 +49305,7 @@ const gcaPolice=(()=>{
     const target=new THREE.Vector3(ctrl.pos.x,chestY(),ctrl.pos.z);
     const sp=playerSpeed();
     const chance=clampN(.58-d*.012-sp*.035+(S.level-3)*.06+(p.soldier?.1:0),.12,.85);   // v1.0.24: 4 stars ~ the old 2-3, 5+ sharper
-    const hitIt=Math.random()<chance&&clear(muzzle.x,muzzle.y,muzzle.z,target.x,target.y,target.z);
+    const hitIt=Math.random()<chance&&clear(muzzle.x,muzzle.y,muzzle.z,target.x,target.y,target.z)&&!behindCar(muzzle.x,muzzle.y,muzzle.z);
     const end=hitIt?target:target.clone().add(new THREE.Vector3(rnd(-1.4,1.4),rnd(-.6,1.2),rnd(-1.4,1.4)));
     tracer(muzzle,end);
     try{const ear=Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z);streetSound.play(p.soldier?'gun_rifle_0'+(1+Math.floor(Math.random()*3)):/^gun_pistol_0\d$/.test(COP_SHOT)&&Math.random()<.5?'gun_pistol_02':COP_SHOT,Math.max(.08,.42*(1-ear/70)),'copshot'+(cops.indexOf(p)%3),.09);}catch(_){}
@@ -53970,7 +54123,7 @@ const gcaBike=(()=>{
   }
   function blocked(){
     if(vehicles.driving)return 'Get out of the car first';if(health.dead)return 'Not right now';
-    if(gcaBR.on&&!gcaBR.canDrive)return gcaBR.S.cfg.veh?'Not right now':'Vehicles are off in this match';   // v1.0.141
+    if(gcaBR.on&&!gcaBR.canDrive)return gcaBR.S.cfg.veh?'Not right now':gcaArena.on?'Vehicles are only on the city map':'Vehicles are off in this match';   // v1.0.141
     if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No bikes in jail';if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
     if(state.flying)return 'Land first';if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaTown&&gcaTown.inClub)return 'Not in the club';if(window.gcaBank&&gcaBank.inside)return 'Not in the bank';
@@ -56260,7 +56413,7 @@ const gcaMeshy=(()=>{
     if(s.loading)return;s.loading=true;const y=world.surfaceAt(s.x,s.z,o.y+2).h;
     make(s.k,s.x,Number.isFinite(y)?y:o.y,s.z,o.face).then(c=>{s.loading=false;s.gone=0;if(c)s.veh=c;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
   // ---------- v1.0.89 (owner: "i want it to shoot missiles like the halo 3 tank"): the battle tank's cannon ----------
-  // Click / RT / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
+  // Click / RB / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
   // the barrel and flies straight, with a smoke trail). It blows up on the first thing it meets: the ground, a building, a car,
   // a person, or after 240 m. The blast (7 m) wrecks cars, throws people, and is loud: the police hear it. Reloads in 1.5 s.
   const TK={reload:0,told:false,held:false,R:7,DMG:240,RANGE:240,SPEED:70};
@@ -56314,12 +56467,12 @@ const gcaMeshy=(()=>{
   function cannon(dt){
     TK.reload=Math.max(0,TK.reload-dt);const c=vehicles.driving;
     if(!c||c.meshy!=='tank'||c.wrecked){TK.held=false;return;}
-    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RT':'click')+' fires the cannon where you look',3);}catch(_){}}
+    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RB':'click')+' fires the cannon where you look'+(input.device==='gamepad'?' · RT drives · click L3: horn':''),3);}catch(_){}}
     const on=!!(lastInput&&lastInput.attackRaw);
     if(on&&TK.reload<=0){TK.reload=1.5;fire(c);}
   }
   // ---------- v1.0.89 (owner: "cement truck you should be able to dump cement on people which turns them into grey statues") ----------
-  // Hold click / RT / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
+  // Hold click / RB / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
   // ground (the puddles set and fade after half a minute). Anyone it pours on turns into a grey stone statue in the pose they
   // were in. That's assault, so the police care. The last 30 statues stay standing.
   const CM={drops:[],puddles:[],statues:[],acc:0,told:false,geo:null,mat:null,stone:null,pud:null};
@@ -56346,7 +56499,7 @@ const gcaMeshy=(()=>{
     if(CM.puddles.length>40){const o=CM.puddles.shift();o.m.removeFromParent();o.m.material.dispose();}}
   function cementTick(dt){
     const c=vehicles.driving,mixer=c&&c.meshy==='cement_mixer'&&!c.wrecked?c:null;
-    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RT':'click')+' to pour cement out the back. It sets people in stone.',3.5);}catch(_){}}
+    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RB':'click')+' to pour cement out the back. It sets people in stone.'+(input.device==='gamepad'?' Horn: click L3':''),3.5);}catch(_){}}
     if(mixer&&lastInput&&lastInput.attackRaw&&mixer.meshyM){cmInit();CM.acc+=dt*45;
       const M=mixer.meshyM;mixer.obj.updateMatrixWorld(true);
       const bx=-Math.sin(mixer.heading),bz=-Math.cos(mixer.heading);
@@ -56958,7 +57111,7 @@ const gcaWork=(()=>{
     try{if(gcaBR.on)gcaBR.bucket(tp,sp);}catch(_){}}
   // attack: straight from driving to the arm, and smash. With a car in the bucket it lets go of it (throws it if you're swinging)
   function smash(){const c=vehicles.driving;if(!c||c.workKind!=='digger')return;
-    if(!W.armMode){if(input.device==='gamepad')return;if(Math.abs(c.speed)>1.5){hud.toast('Stop first, then smash',1);return;}armOn(c);}
+    if(!W.armMode){if(Math.abs(c.speed)>1.5){hud.toast('Stop first, then smash',1);return;}armOn(c);}
     const A=armOf(c);if(A.held){bucket();return;}
     if(!A.slam)A.slam={t:0,down:false};}
   function armOn(c){W.armMode=true;c.speed=c.vx=c.vz=0;}
@@ -56968,7 +57121,7 @@ const gcaWork=(()=>{
     if(!help){help=document.createElement('div');help.id='gca-dig';document.body.appendChild(help);}
     help.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:8;display:'+(on?'flex':'none')+';gap:8px;font:700 13px/1.3 var(--f-body,sans-serif);color:#fff;'+(dev==='touch'?'top:calc(env(safe-area-inset-top,0px) + 64px);':'bottom:46px;padding:7px 14px;border-radius:12px;background:rgba(14,16,20,.72);pointer-events:none;white-space:nowrap;');
     help.textContent='';if(!on)return;
-    if(dev!=='touch'){const k=dev==='gamepad'?['Right trigger','smash','Left stick','swing and reach','Right stick','tilt bucket','A','grab / drop a car','D-pad down','drive']:['Click','smash','A D','swing','W S','lower / raise','R F','tilt bucket','Space','grab / drop a car','C','drive'];
+    if(dev!=='touch'){const k=dev==='gamepad'?['RB','smash','Left stick','swing and reach','Right stick','tilt bucket','A','grab / drop a car','D-pad down','drive']:['Click','smash','A D','swing','W S','lower / raise','R F','tilt bucket','Space','grab / drop a car','C','drive'];
       for(let i=0;i<k.length;i+=2){const s=document.createElement('span'),b=document.createElement('b');b.textContent=k[i]+' ';b.style.color='#ffc53d';s.append(b,k[i+1]);help.append(s);}return;}
     const B=(t,down,up)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:12px 14px;border-radius:12px;border:2px solid rgba(255,197,61,.7);background:rgba(14,16,20,.7);color:#fff;font:inherit;touch-action:none;user-select:none;-webkit-user-select:none';
       b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down();});for(const n of ['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>up&&up());b.addEventListener('contextmenu',e=>e.preventDefault());help.append(b);};
@@ -57099,7 +57252,8 @@ const gcaWork=(()=>{
     tagBuildings();
     const d=vehicles.driving;
     if(d&&d.work)cPressed(d);else W.cKey=false;
-    if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast(input.device==='gamepad'?'Excavator: stop and press D-pad down to work the bucket and smash things':input.device==='touch'?'Excavator: stop and tap the attack button to smash with the bucket':'Excavator: stop and click to smash with the bucket (C works the arm too)',4.5);}else if(!d)W.hint=null;   // v1.0.96
+    if(d&&d.workKind==='fire'&&W.hint!==d){W.hint=d;hud.toast('Fire truck: hold '+(input.device==='gamepad'?'RB':'attack')+' to spray water where you look'+(input.device==='gamepad'?'. Horn: click L3':''),4);}
+    else if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast(input.device==='gamepad'?'Excavator: stop and press RB to smash with the bucket (D-pad down works the arm too). Horn: click L3':input.device==='touch'?'Excavator: stop and tap the attack button to smash with the bucket':'Excavator: stop and click to smash with the bucket (C works the arm too)',4.5);}else if(!d)W.hint=null;   // v1.0.96
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     helpTick();
     for(const e of W.list){const c=e.c;
@@ -57914,34 +58068,139 @@ const gcaHospital=(()=>{
   return {tick,spot,woke,H};
 })();
 window.gcaHospital=gcaHospital;
+// ===================== v1.0.151: falling out of the sky =====================
+// (owner: "the falling / parachuting in needs too look better and be smoother"): you used to stand upright all the way down, turn and stop
+// in an instant, and the parachute popped out full size and shook against your body because it moved in physics steps while you were drawn
+// in between them. Now everybody who drops in (you, bots, online players, the first jump into the city, the cheat) lies on the wind with
+// arms and legs out, banks into turns, and hangs under a canopy that streams out, fills, swings and folds up beside you when you land.
+const gcaDrop = (() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), cl = (v, a, b) => Math.max(a, Math.min(b, v)), to = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+  const SETS = [[0xff6b2c, 0xffffff, 0x1d3557], [0x2f9e44, 0xffe066, 0x1b4332], [0xe03131, 0xffffff, 0x212529], [0x1c7ed6, 0xffd43b, 0x0b2545], [0x7048e8, 0xffc9de, 0x2b1a5a], [0x0ca678, 0xffffff, 0x0b3d3a]], CELLS = 9, SPAN = 2.9, CHORD = 2.4, UP = 4.5, geos = [];
+  let mat = null, lineMat = null, lineGeo = null;
+  // a square parachute: nine cells puffed up between their seams, a thick front edge, both ends curving down, and its lines
+  const topAt = (u, v, o = V(0, 0, 0)) => { const cell = Math.abs(Math.sin(Math.PI * CELLS * (u + 1) / 2)); return o.set(Math.sin(u * 1.02) / Math.sin(1.02) * SPAN, Math.cos(u * 1.02) * 2.1 - 2.1 + 1.55 * Math.sqrt(v) * (1 - v) * .75 + .15 * cell * (.35 + .65 * Math.sin(Math.PI * Math.min(1, v + .12))), CHORD * (.42 - v)); };
+  function geo(n) {
+    if (geos[n]) return geos[n]; const C = SETS[n].map(c => new THREE.Color(c)), NU = CELLS * 6, NV = 9, pos = [], col = [], idx = [], p = V();
+    for (const under of [0, 1]) { const base = pos.length / 3; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { const u = i / NU * 2 - 1, v = j / NV; topAt(u, v, p); if (under) p.y = Math.cos(u * 1.02) * 2.1 - 2.1 - .1 * Math.sin(Math.PI * v); pos.push(p.x, p.y, p.z); const c = under ? C[2].clone().lerp(C[0], .55) : j < 1 || j > NV - 1 ? C[1] : Math.min(CELLS - 1, Math.floor(i / 6)) % 2 ? C[1] : C[0]; col.push(c.r, c.g, c.b); }
+      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = base + i * (NV + 1) + j, b = a + NV + 1; under ? idx.push(a, b, a + 1, b, b + 1, a + 1) : idx.push(a, a + 1, b, b, a + 1, b + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return geos[n] = g;
+  }
+  function canopy(n) {
+    if (!mat) { mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide, emissive: 0x6b645c, emissiveIntensity: .2 }); lineMat = new THREE.LineBasicMaterial({ color: 0x2b2f36, transparent: true, opacity: .75 });
+      const pts = []; for (const s of [-1, 1]) for (const u of [.18, .42, .68, .95]) for (const z of [.3, -.25, -.95]) pts.push(V(Math.sin(u * s * 1.02) / Math.sin(1.02) * SPAN, UP + Math.cos(u * 1.02) * 2.1 - 2.1, z), V(s * .4, .95, .02), V(s * .4, .95, .02), V(s * .27, 0, 0)); lineGeo = new THREE.BufferGeometry().setFromPoints(pts); }
+    const g = new THREE.Group(), wing = new THREE.Mesh(geo(n % SETS.length), mat), lines = new THREE.LineSegments(lineGeo, lineMat); g.name = 'GCA parachute'; wing.position.y = UP; wing.castShadow = true; g.add(wing, lines); g.userData.wing = wing; g.userData.lines = lines; scene.add(g); return g;
+  }
+  const state = n => ({ n, w: 0, h: 0, open: 0, openV: 0, t: Math.random() * 9, pitch: 0, roll: 0, sp: 0, spV: 0, v: V(0, 0, 0), a: V(0, 0, 0), yr: 0, yaw: null, at: null, can: null, old: null, chute: false });
+  function drop(st) { for (const g of [st.can, st.old && st.old.g]) if (g) g.removeFromParent(); st.can = st.old = null; }
+  // point a bone along a direction given in the body's own frame (x = their left, y = up to the head, z = the way they face)
+  const p1 = V(), p2 = V(), qa = Q(), qb = Q(), qr = Q(), dv = V(), rigs = new WeakMap();
+  function aim(R, a, b, x, y, z, w) {
+    const A = R[a], B = R[b]; if (!A || !B || w < .003) return; A.updateWorldMatrix(true, false); p1.setFromMatrixPosition(A.matrixWorld); p2.copy(B.position).applyMatrix4(A.matrixWorld).sub(p1).normalize();
+    qa.setFromUnitVectors(p2, dv.set(x, y, z).normalize().applyQuaternion(qr)); if (w < 1) qa.slerp(qb.identity(), 1 - w); A.parent.getWorldQuaternion(qb); A.quaternion.premultiply(qb.clone().invert().multiply(qa).multiply(qb));
+  }
+  function limbs(root, st) {
+    let R = rigs.get(root); if (!R || !R.spine005 || !R.spine005.parent) { R = {}; root.traverse(o => { if (o.isBone && !R[o.name]) R[o.name] = o; }); rigs.set(root, R); } if (!R.spine) return;
+    const h = st.h, f = 1 - h, t = st.t, k = st.track, n = (i, a) => Math.sin(t * (9 + i * 1.7) + i * 2.1) * a * f + Math.sin(t * (1.1 + i * .13) + i) * a * .8 * h, m = (a, b) => a * f + b * h, w = st.w, fl = st.flare || 0; root.updateWorldMatrix(true, false); qr.copy(root.quaternion);
+    aim(R, 'spine001', 'spine003', 0, m(.95, 1), m(-.22, .03), w * .8);
+    aim(R, 'spine005', 'spine006_end', n(9, .03), m(.72, .98), m(-.72, .2), w);
+    for (const [L, s, i] of [['L', 1, 1], ['R', -1, 4]]) {
+      // free fall: arms out and bent up, further back the faster you track; under the canopy: hands on the lines
+      aim(R, 'upper_arm' + L, 'forearm' + L, s * m(.95 - .35 * k, .9), m(.1 - .75 * k, .5 - .3 * fl), m(-.28, .08) + n(i, .05), w);
+      aim(R, 'forearm' + L, 'hand' + L, s * m(.5 - .1 * k, .3), m(.8 - 1.6 * k, 1 - .4 * fl), m(-.34, .04) + n(i + 1, .07), w);
+      aim(R, 'thigh' + L, 'shin' + L, s * m(.42 - .22 * k, .12), -1, m(-.22, .12 + .55 * fl) + n(i + 2, .05), w);
+      aim(R, 'shin' + L, 'foot' + L, s * m(.24 - .1 * k, .05), m(-.62 - .4 * k, -1), m(-.8 + .5 * k, -.32 + .1 * fl) + n(i + 3, .07), w);
+    }
+  }
+  const E = V(), P = V(), C = V(0, .85, 0), qq = Q(), qt = Q(), F = V();
+  // one body on its way down. s = { on, chute, x, y, z, yaw, vel (or worked out from where it was), above }
+  function figure(st, root, s, dt) {
+    if (dt > 0) {
+      const v = s.vel || (st.at && dt > 0 ? E.set((s.x - st.at.x) / dt, (s.y - st.at.y) / dt, (s.z - st.at.z) / dt) : E.set(0, 0, 0)); if (v.length() > 90) v.set(0, 0, 0); if (!st.at) st.at = V(s.x, s.y, s.z); st.at.set(s.x, s.y, s.z);
+      const ox = st.v.x, oz = st.v.z, k = 1 - Math.exp(-(s.vel ? 30 : 7) * dt); st.v.lerp(v, k); st.a.x = to(st.a.x, (st.v.x - ox) / dt, 6, dt); st.a.z = to(st.a.z, (st.v.z - oz) / dt, 6, dt);
+      const dy = st.yaw == null ? 0 : wrapAngle(s.yaw - st.yaw); st.yaw = s.yaw; st.yr = to(st.yr, cl(dy / dt, -5, 5), 7, dt); st.t += dt;
+      st.w = s.on ? to(st.w, 1, 5, dt) : to(st.w, 0, 11, dt); if (!s.on && st.w < .02) st.w = 0; st.h = to(st.h, s.chute ? 1 : 0, 4.5, dt);
+      const f = Math.sin(s.yaw) * st.v.x + Math.cos(s.yaw) * st.v.z, af = Math.sin(s.yaw) * st.a.x + Math.cos(s.yaw) * st.a.z; st.track = to(st.track || 0, cl(f / 22, 0, 1), 4, dt); st.flare = to(st.flare || 0, s.chute && s.above < 5 ? 1 : 0, 5, dt);
+      // under the canopy you hang like a weight on a string: it swings when you speed up, slow down and when it opens
+      const want = -af * .035 + f * .012; for (let n = Math.max(1, Math.ceil(dt * 60)), q = dt / n; n > 0; n--) { st.spV += ((want - st.sp) * 14 - st.spV * 2.4) * q; st.sp += st.spV * q; } st.sp = cl(st.sp, -.7, .7);
+      st.pitch = to(st.pitch, (1.22 + .28 * st.track + Math.sin(st.t * 2.3) * .03) * (1 - st.h) + (st.sp + Math.sin(st.t * 1.05) * .035) * st.h, 8, dt); st.roll = to(st.roll, cl(-st.yr * (s.chute ? .16 : .3), -.6, .6) + Math.sin(st.t * 1.4 + 1) * (s.chute ? .045 : .03), 6, dt);
+      if (s.chute && s.on) { if (!st.chute) { st.open = .02; st.openV = 0; st.spV = -2.2; } for (let n = Math.max(1, Math.ceil(dt * 60)), q = dt / n; n > 0; n--) { st.openV += ((1 - st.open) * 46 - st.openV * 8) * q; st.open += st.openV * q; } }
+      if (st.chute && !(s.chute && s.on) && st.can && st.can.visible) { if (st.old) st.old.g.removeFromParent(); st.old = { g: st.can, t: 0, x: s.x + Math.sin(s.yaw + 1.05) * 4.4, y: s.y, z: s.z + Math.cos(s.yaw + 1.05) * 4.4, from: st.can.position.clone(), q: st.can.quaternion.clone(), q1: Q().setFromAxisAngle(Y, s.yaw).multiply(Q().setFromAxisAngle(X, -1.15)) }; st.can = null; st.open = 0; }
+      st.chute = !!(s.chute && s.on);
+    }
+    if (st.w > 0) {
+      qq.setFromAxisAngle(Y, s.yaw).multiply(qt.setFromAxisAngle(Z, st.roll * st.w)).multiply(qt.setFromAxisAngle(X, st.pitch * st.w));
+      if (root) { root.quaternion.copy(qq); P.copy(C).applyQuaternion(qq); root.position.set(s.x - P.x, s.y + C.y - P.y, s.z - P.z); limbs(root, st); }
+    }
+    if (st.chute) {
+      if (!st.can) st.can = canopy(st.n); const g = st.can, o = st.open, W = g.userData.wing; g.visible = !s.hide; F.set(0, 1.02, 0).applyQuaternion(qq); g.position.set(s.x - P.x + F.x, s.y + C.y - P.y + F.y, s.z - P.z + F.z); g.quaternion.copy(qq);
+      const fill = cl(o * 1.25 - .25, .06, 1.12), fl = Math.sin(st.t * 7) * .012; W.scale.set(fill * (1 + fl), .5 + .5 * Math.min(1, o), .35 + .65 * cl(o, 0, 1.08)); W.rotation.set(-.12 - st.flare * .22 + Math.sin(st.t * 1.7) * .02, 0, st.roll * .25); g.scale.set(1, cl(.25 + o, .25, 1.02), 1); g.userData.lines.scale.set(fill, 1, fill);
+    }
+    if (st.old && dt > 0) {   // down on the ground beside you, and gone
+      const c = st.old, g = c.g; c.t += dt; const u = Math.min(1, c.t / 1.15), e = u * u * (3 - 2 * u); g.userData.lines.visible = u < .25; g.userData.wing.position.y = UP * (1 - e); g.position.set(c.from.x + (c.x - c.from.x) * e, c.from.y + (c.y + .12 - c.from.y) * e, c.from.z + (c.z - c.from.z) * e); g.quaternion.copy(c.q).slerp(c.q1, e * .35);
+      g.userData.wing.scale.set(1 - .25 * e, 1 - .82 * e + Math.sin(c.t * 14) * .04 * (1 - e), 1 - .3 * e); if (c.t > 1.9) g.scale.setScalar(Math.max(.01, 1 - (c.t - 1.9) / .5)); if (c.t > 2.4) { g.removeFromParent(); st.old = null; }
+    }
+  }
+  // ---- match bots and online players. view = null: too far off to pose, only the canopy shows
+  function follow(e, view, s, dt) { if (!s.on && !e.dropS) return; const st = e.dropS || (e.dropS = state(1 + Math.floor(Math.random() * 5))); figure(st, view && view.root, s, dt); if (!s.on && !st.w && !st.old) { drop(st); e.dropS = null; } }
+  function free(e) { if (e.dropS) { drop(e.dropS); e.dropS = null; } }
+  // ---- you
+  const me = state(0), S = { k: 0, snd: null, lag: V(0, 0, 0), dist: 6, fov: 0, was: false, fast: 0, chuteT: 9 }; let streaks = null, off = [];
+  function now() { if (health.dead) return null; if (window.gcaBR && gcaBR.dropping) return { chute: gcaBR.S.chute }; if (window.gcaCheats && gcaCheats.skyfalling) return { chute: gcaCheats.chute }; if (window.gcaSkyDrop && gcaSkyDrop.D.on) return { chute: gcaSkyDrop.D.glide }; return null; }
+  const vol = () => cl(settings.data.sfxVolume ?? .8, 0, 1);
+  function wind(level) {
+    const c = sfx && sfx.ctx; if (!c || c.state !== 'running') return; if (!S.snd) { if (level < .01) return; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q += ((Math.random() * 2 - 1) - q) * .35; d[i] = q; } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = .5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx.master || c.destination); s.start(); S.snd = { s, f, g }; }
+    S.snd.g.gain.setTargetAtTime(level * .5, c.currentTime, .12); S.snd.f.frequency.setTargetAtTime(260 + level * 900 + Math.sin(me.t * 2.2) * 60, c.currentTime, .1); if (level < .004 && S.k < .01) { const o = S.snd; S.snd = null; try { o.s.stop(c.currentTime + .4); } catch (_) {} }
+  }
+  // the last steps of the fall: one for the match and the cheat. o = { chute, spd, fall, above }
+  function fly(o, wx, wz, dt) {
+    const l = Math.hypot(wx, wz), mag = Math.min(1, l), dive = o.chute ? 0 : cl((-rig.pitch - .8) / .5, 0, 1), spd = o.spd * (1 - .3 * dive), k = 1 - Math.exp(-(o.chute ? 2.1 : 2.9) * dt);   // looking straight down you dive
+    const tx = mag > .05 ? wx / l * spd * mag : 0, tz = mag > .05 ? wz / l * spd * mag : 0; ctrl.vel.x += (tx - ctrl.vel.x) * k; ctrl.vel.z += (tz - ctrl.vel.z) * k;
+    const fall = o.chute ? o.fall * (o.above < 4 ? .55 : 1) : o.fall + 9 * dive; ctrl.vel.y += (-fall - ctrl.vel.y) * (1 - Math.exp(-(o.chute ? 1.2 + 2.8 * Math.min(1, me.open) : 1.9) * dt));
+    ctrl.pos.x += ctrl.vel.x * dt; ctrl.pos.z += ctrl.vel.z * dt; ctrl.pos.y += ctrl.vel.y * dt;
+    if (mag > .08) ctrl.facing = wrapAngle(ctrl.facing + wrapAngle(Math.atan2(wx, wz) - ctrl.facing) * (1 - Math.exp(-(o.chute ? 2.6 : 4.5) * dt)));
+  }
+  function frame(dt, vis, facing) {
+    const n = now(), on = !!n, root = hero.root; if (!on && !me.w && !me.old && S.k < .002) { if (S.was) { S.was = false; S.k = 0; wind(0); if (streaks) streaks.visible = false; } return; } S.was = true;
+    let above = 99; if (on && n.chute) { try { const g = world.surfaceAt(vis.x, vis.z, vis.y + 1); above = g && Number.isFinite(g.h) ? vis.y - g.h : 99; } catch (_) {} }
+    if (on && n.chute && !me.chute) { S.chuteT = 0; try { gcaFeel.play('canopy', { gap: 200 }); gcaFeel.rumble(.7, .5, 220); } catch (_) {} rig.kick(.35); } S.chuteT += dt;
+    if (me.wasOn && !on && !health.dead) { try { hero.onEvent({ type: 'land', speed: 9 }, { speed: Math.min(2, ctrl.horizSpeed || 0) }); gcaGun.impact(V(vis.x, vis.y + .08, vis.z)); gcaFeel.rumble(.4, .5, 120); } catch (_) {} rig.kick(.18); } me.wasOn = on;
+    figure(me, root, { on, chute: !!(n && n.chute), x: vis.x, y: vis.y, z: vis.z, yaw: facing, vel: E.set(ctrl.vel.x, ctrl.vel.y, ctrl.vel.z), above }, dt);
+    S.fast = to(S.fast, on ? cl((-ctrl.vel.y - 9) / 26, 0, 1) : 0, 5, dt); wind(on ? (n.chute ? .1 : .12 + .8 * S.fast) * vol() : 0);
+    // streaks of air rushing past
+    if (!streaks) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(44 * 6), 3)); streaks = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); streaks.frustumCulled = false; streaks.name = 'GCA wind'; scene.add(streaks); for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, r = 2.2 + Math.random() * 8; off.push([Math.sin(a) * r, Math.random() * 22 - 11, Math.cos(a) * r, .7 + Math.random() * .6]); } }
+    streaks.visible = S.fast > .15 && on && !n.chute; if (streaks.visible) { const a = streaks.geometry.attributes.position, l = .4 + 1.5 * S.fast; streaks.material.opacity = .34 * S.fast; for (let i = 0; i < off.length; i++) { const o = off[i]; o[1] += (8 + 34 * S.fast) * o[3] * dt; if (o[1] > 11) o[1] -= 22; a.setXYZ(i * 2, o[0], o[1], o[2]); a.setXYZ(i * 2 + 1, o[0] - ctrl.vel.x * .02, o[1] + l * o[3], o[2] - ctrl.vel.z * .02); } a.needsUpdate = true; streaks.position.set(vis.x, vis.y + .8, vis.z); }
+    S.vis = vis;
+  }
+  // the camera: behind and above, further back under the canopy, trailing a little when you speed up, and easing back to normal on landing
+  const cq = Q(), T = V(), D = V(), cp = V(), mm = new THREE.Matrix4();
+  function cam(camera, dt) {
+    const n = now(), on = !!n; S.k = on ? 1 : to(S.k, 0, 6, dt); if (S.k < .002 || !S.vis || health.dead) { S.fresh = true; return; } const v = S.vis, ch = !!(n && n.chute) || !on && S.dist > 7.5;
+    if (S.fresh) { S.fresh = false; S.dist = 5; S.lag.set(0, 0, 0); S.up = .9; } S.dist = to(S.dist, !on ? S.dist : ch ? 9.2 : 5.6 + 1.6 * S.fast, 2.2, dt); S.up = to(S.up, ch ? 2.3 : .9, 2.2, dt); S.lag.lerp(cp.set(-ctrl.vel.x * .07, cl(-ctrl.vel.y, 0, 32) * .035, -ctrl.vel.z * .07), 1 - Math.exp(-3 * dt));
+    const pitch = cl(rig.pitch, ch ? -.95 : -1.3, .9), c = Math.cos(pitch); D.set(Math.sin(rig.yaw) * c, Math.sin(pitch), Math.cos(rig.yaw) * c); T.set(v.x, v.y + S.up, v.z); cp.copy(T).addScaledVector(D, -S.dist).add(S.lag);
+    p2.copy(cp).sub(T); const L = p2.length(); p2.divideScalar(L || 1); let q = L; try { q = Math.max(1.2, Math.min(L, world.raycast(T.toArray(), p2.toArray(), L + .4, .25) - .2)); } catch (_) {} S.col = q < (S.col ?? L) ? to(S.col ?? L, q, 25, dt) : to(S.col ?? L, q, 4, dt); cp.copy(T).addScaledVector(p2, Math.min(S.col, L));
+    if (settings.data.cameraShake !== false) { const a = .02 * S.fast; cp.x += Math.sin(me.t * 41) * a; cp.y += Math.sin(me.t * 53 + 1) * a; }
+    mm.lookAt(cp, p1.copy(cp).add(D), Y); cq.setFromRotationMatrix(mm); if (me.w > .02) cq.multiply(qt.setFromAxisAngle(Z, me.roll * -.12 * me.w)); const e = S.k * S.k * (3 - 2 * S.k); camera.position.lerp(cp, e); camera.quaternion.slerp(cq, e); S.fov = to(S.fov, on ? 13 * S.fast + (ch ? 3 : 0) : 0, 4, dt); if (S.fov > .05) { camera.fov += S.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+  }
+  return { frame, cam, fly, follow, free, get on() { return !!now(); }, get busy() { return S.k > .25; }, me, S, state, figure, canopy };
+})();
+window.gcaDrop = gcaDrop;
+
 // ===== GCA V1 1.0.62 (owner: "when the game first starts you fall out of the sky like fortnite on you very first game"): your very
 // first time in Glitch City you start 150 m up and skydive down. Steer as you fall; at about 45 m over the ground a glider pops open
 // and you drift down the rest of the way. Only once per player (settings.data.gcaDropped); the developer window can replay it.
 const gcaSkyDrop=(()=>{
-  const D={on:false,glide:false,g:null,t:0,snd:null,dist0:null};
+  const D={on:false,glide:false,t:0};   // v1.0.151: how it looks and sounds is gcaDrop's work
   const ground=()=>{try{const g=world.surfaceAt(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);return g&&Number.isFinite(g.h)?g.h:ctrl.pos.y-200;}catch(_){return ctrl.pos.y-200;}};
-  function canopy(){
-    const g=new THREE.Group();g.name='GCA glider';
-    const cols=[0xff6b6b,0xffd43b,0x4dabf7,0x69db7c,0xcc5de8,0xff922b];
-    for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1.9,10,6,i/6*Math.PI*2,Math.PI*2/6,0,Math.PI*.42),new THREE.MeshStandardMaterial({color:cols[i],roughness:.6,side:THREE.DoubleSide}));m.scale.set(1.25,.55,.85);g.add(m);}
-    const lm=new THREE.LineBasicMaterial({color:0x333333}),pts=[];for(const [x,z] of [[-2.1,0],[2.1,0],[0,1.4],[0,-1.4],[-1.5,1],[1.5,-1]]){pts.push(new THREE.Vector3(x,.05,z),new THREE.Vector3(0,-2.2,0));}
-    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),lm));
-    g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.visible=false;scene.add(g);return g;
-  }
-  function wind(){try{const C=sfx&&sfx.ctx;if(!C)return null;const n=C.sampleRate*2,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-    const s=C.createBufferSource();s.buffer=b;s.loop=true;const f=C.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.6;const g=C.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(C.destination);s.start();return {s,f,g};}catch(_){return null;}}
   function start(){
     if(!hud.started||vehicles.driving||health.dead)return false;
     try{if(window.gcaJail&&gcaJail.inside)return false;}catch(_){}
     const h=ground();ctrl.pos.y=Math.min(215,h+150);ctrl.vel.y=0;ctrl.grounded=false;try{prev=ctrl.snapshot();}catch(_){}
-    D.on=true;D.glide=false;D.t=0;if(!D.g)D.g=canopy();D.g.visible=false;D.dist0=rig.distTarget;rig.distTarget=11;
-    if(!D.snd)D.snd=wind();
-    hud.toast('Welcome to Glitch City! You\'re skydiving in. Steer as you fall; your glider opens on its own.',4.5);
+    D.on=true;D.glide=false;D.t=0;rig.pitch=-.5;
+    hud.toast('Welcome to Glitch City! You\'re skydiving in. Steer as you fall; your parachute opens on its own.',4.5);
     return true;
   }
   function end(){
-    D.on=false;if(D.g)D.g.visible=false;if(D.snd){try{D.snd.g.gain.value=0;D.snd.s.stop();}catch(_){}D.snd=null;}
-    if(D.dist0!=null){rig.distTarget=D.dist0;D.dist0=null;}
+    D.on=false;
   }
   function tick(dt){
     if(!D.on){
@@ -57951,12 +58210,10 @@ const gcaSkyDrop=(()=>{
     D.t+=dt;
     if(vehicles.driving||health.dead||D.t>90){end();return;}
     const above=ctrl.pos.y-ground();
-    if(!D.glide&&above<45){D.glide=true;try{sfx.play('whoosh_03',{vol:.6,rate:.7});}catch(_){}hud.toast('Glider open!',1.2);}
+    if(!D.glide&&above<45){D.glide=true;try{sfx.play('whoosh_03',{vol:.6,rate:.7});}catch(_){}hud.toast('Parachute open!',1.2);}
     const cap=D.glide?5.5:24;if(ctrl.vel.y<-cap)ctrl.vel.y+=(-cap-ctrl.vel.y)*Math.min(1,dt*(D.glide?3:6));
     // a little help steering: move input pushes you the way you're facing (air control on its own is slow)
     const sp=Math.min(1,ctrl.horizSpeed/2);if(sp>.05){const k=(D.glide?6:9)*dt;ctrl.pos.x+=Math.sin(ctrl.facing)*k;ctrl.pos.z+=Math.cos(ctrl.facing)*k;}
-    if(D.g){D.g.visible=D.glide;if(D.glide){const s=Math.min(1,(D.t%1e9)*3);D.g.position.set(ctrl.pos.x,ctrl.pos.y+(hero.height||1.7)+2.4,ctrl.pos.z);D.g.rotation.set(Math.sin(D.t*1.3)*.05,ctrl.facing,Math.sin(D.t*.9)*.06);}}
-    if(D.snd){const v=Math.min(1,-ctrl.vel.y/24);try{D.snd.g.gain.setTargetAtTime((D.glide?.05:.16)*v*Math.max(0,Math.min(1,settings.data.sfxVolume??.8)),sfx.ctx.currentTime,.1);D.snd.f.frequency.value=400+v*900;}catch(_){}}
     if(ctrl.grounded&&D.t>.5){end();hud.toast('Touchdown!',1.2);}
   }
   return {tick,start,end,D};
@@ -59519,7 +59776,7 @@ function renderFrame(dt) {
     x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating || motoRide ? 0 : ctrl.vel.x, vz: chatting || skating || motoRide ? 0 : ctrl.vel.z, vy: chatting || skating || motoRide ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
-    hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on),
+    hideHead: rig.blend > 0.55 && !(window.gcaHome && gcaHome.on) && !gcaDrop.busy,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
     swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
     crouch: rig.blend > 0.55 ? 0 : gcaMoves.low(),   // v1.0.143: 1 crouched, 2 sliding (first person keeps its own camera dip)
@@ -59531,6 +59788,7 @@ function renderFrame(dt) {
   try { gcaCarjack.draw(dt); } catch (e) { console.warn('GCA carjack:', e); gcaCarjack.abort(); }   // v1.0.122: into the car, the driver out of it
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   try { gcaMoves.tick(dt); } catch (e) { console.warn('GCA moves:', e); }   // v1.0.143
+  try { gcaDrop.frame(dt, vis, facing); } catch (e) { console.warn('GCA drop:', e); }   // v1.0.151: falling, the parachute
   try { gcaSnow.frame(dt, vis, facing); gcaSnow.pose(dt); } catch (e) { console.warn('GCA snowboard:', e); }   // v1.0.94
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
@@ -59640,6 +59898,7 @@ function renderFrame(dt) {
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   try { gcaSnow.cam(camera, dt); } catch (e) { console.warn('GCA Glitch Peak view:', e); }   // v1.0.94: the far mountain, the fog drawn back near it
   try { gcaBR.cam(camera); } catch (e) { console.warn('GCA match cam:', e); }   // v1.0.121: watching the rest of a Battle Royale
+  try { gcaDrop.cam(camera, dt); } catch (e) { console.warn('GCA drop cam:', e); }   // v1.0.151
   try { gcaFeel.cam(dt); } catch (e) { console.warn('GCA feel:', e); }   // v1.0.148: damage numbers, arcs, the tilt when you are hit
   if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
@@ -60145,6 +60404,8 @@ const gcaFeel = (() => {
     head: [.42, (t, n) => n(1) * Math.exp(-t / .003) * .8 + ping(t, 2093, .1, .62) + ping(t, 4210, .075, .5) + ping(t, 6320, .045, .34) + ping(t, 8900, .02, .2) + drop(t, 700, 200, .015) * Math.exp(-t / .03) * .55],
     crack: [.6, (t, n) => n(1) * (Math.exp(-t / .022) * .9 + Math.exp(-t / .12) * .16) + shards(G1, t) * .32 + drop(t, 520, 120, .03) * Math.exp(-t / .06) * .7],
     kill: [.55, (t, n) => drop(t, 260, 62, .035) * Math.exp(-t / .085) * 1.1 + n(.5) * Math.exp(-t / .014) * .7 + ping(t - .045, 988, .11, .4) + ping(t - .045, 1976, .06, .16) + ping(t - .125, 1480, .15, .46) + ping(t - .125, 2960, .08, .18)],
+    burst: [.5, (t, n) => n(.12) * Math.exp(-t / .03) * 2.4 + n(.6) * Math.exp(-t / .008) * .7 + drop(t, 190, 48, .03) * Math.exp(-t / .07) * 1.2 + n(.3) * (t > .05 ? Math.exp(-(t - .05) / .07) : 0) * (.6 + .4 * Math.sin(t * 190)) * .9],   // v1.0.150: a head
+    canopy: [.9, (t, n) => n(.25) * Math.exp(-Math.pow((t - .1) / .07, 2)) * 1.7 + (t > .16 ? n(.1) * Math.exp(-(t - .16) / .09) * 2.6 + drop(t - .16, 120, 46, .05) * Math.exp(-(t - .16) / .1) : 0) + n(.4) * (t > .25 ? Math.exp(-(t - .25) / .2) : 0) * (.5 + .5 * Math.sin(t * 95)) * .35],   // v1.0.151: the parachute fills
     mine: [.24, (t, n) => drop(t, 230, 72, .028) * Math.exp(-t / .055) * 1.2 + n(.16) * Math.exp(-t / .028) * 1.6 + n(.7) * Math.exp(-t / .006) * .5],
     mineShield: [.26, (t, n) => drop(t, 640, 170, .03) * Math.exp(-t / .05) * .9 + ping(t, 1730, .04, .34) + ping(t, 2890, .03, .26) + n(1) * Math.exp(-t / .006) * .5 + Math.sin(TAU * 118 * t + 3 * Math.sin(TAU * 61 * t)) * Math.exp(-t / .08) * .35],
     mineCrack: [.8, (t, n) => n(.85) * (Math.exp(-t / .03) + Math.exp(-t / .16) * .2) + shards(G2, t) * .34 + drop(t, 300, 52, .05) * Math.exp(-t / .13) * 1.2],
@@ -60159,7 +60420,7 @@ const gcaFeel = (() => {
   }
   const RATE = 24000, done = {}, get = n => done[n] || (done[n] = wave(n, RATE));
   Object.keys(MAKE).forEach((n, i) => setTimeout(() => get(n), 400 + i * 60));   // worked out while the game loads, so the first hit doesn't stutter
-  const LEVEL = { hit: .34, shield: .34, head: .46, crack: .5, kill: .55, mine: .6, mineShield: .5, mineCrack: .62, whiz: .3, heart: .4 }, last = {};
+  const LEVEL = { hit: .34, shield: .34, head: .46, crack: .5, kill: .55, burst: .6, canopy: .55, mine: .6, mineShield: .5, mineCrack: .62, whiz: .3, heart: .4 }, last = {};
   function play(name, { pan = 0, vol = 1, rate = 1, gap = 45 } = {}) {
     const c = sfx.ctx, now = performance.now(); if (!c || c.state !== 'running' || document.hidden || now - (last[name] ?? -1e9) < gap) return false; last[name] = now;
     let b = buf[name]; if (!b) { const w = get(name); b = buf[name] = c.createBuffer(1, w.length, RATE); b.getChannelData(0).set(w); }
@@ -60296,18 +60557,6 @@ const gcaBR = (() => {
   }
 
   // ---------- meshes ----------
-  function makeChute() {
-    const g = new THREE.Group(); g.name = 'GCA match parachute';
-    const cols = [0xff6b6b,0xffd43b,0x4dabf7,0x69db7c,0xcc5de8,0xff922b];
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(2.15,10,6,i/8*TAU,TAU/8,0,Math.PI*.46), new THREE.MeshStandardMaterial({ color: cols[i%cols.length], roughness: .55, side: THREE.DoubleSide }));
-      m.scale.set(1.2,.5,.9); g.add(m);
-    }
-    const pts = [];
-    for (const [x,z] of [[-2.2,0],[2.2,0],[0,1.6],[0,-1.6],[-1.6,1.1],[1.6,-1.1]]) pts.push(new THREE.Vector3(x,.1,z), new THREE.Vector3(0,-2.4,0));
-    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x222222 })));
-    g.visible = false; scene.add(g); return g;
-  }
   function makeWall() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1,1,180,64,1,true), new THREE.MeshBasicMaterial({ color: 0x7c4dff, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     m.name = 'GCA match edge'; m.frustumCulled = false; scene.add(m); return m;
@@ -60353,13 +60602,12 @@ const gcaBR = (() => {
     if (rp.tag) rp.tag.visible = !inMatch || teams() && me() && inMatch.team === me().team;   // no names through walls for your enemies
     if (!v || !v.loaded) return;
     if (!rp.gmB) rp.gmB = bones(v.model);
-    const armed = here && v.root.visible && !rp.dead && !m.car && !m.ch ? m.g || '' : '', a = fin(m.pt), f = v.root.rotation.y, dir = new THREE.Vector3(Math.sin(f) * Math.cos(a), Math.sin(a), Math.cos(f) * Math.cos(a));
+    const armed = here && v.root.visible && !rp.dead && !m.car && !m.ch && !m.dr ? m.g || '' : '', a = fin(m.pt), f = v.root.rotation.y, dir = new THREE.Vector3(Math.sin(f) * Math.cos(a), Math.sin(a), Math.cos(f) * Math.cos(a));
     if (armed && GCA_GUN[armed]) { const P = v.root.position; try { gcaPolice.pointArm(rp.gmB, P.x + dir.x * 20, P.y + 1.35 + dir.y * 20, P.z + dir.z * 20); } catch (_) {} }
     holdGun(rp.gmB, v.root, armed, dir);
-    if (m.ch && here) { if (!rp.gmC) rp.gmC = makeChute(); rp.gmC.position.copy(v.root.position); rp.gmC.position.y += 4.2; rp.gmC.rotation.y = f; }
-    if (rp.gmC) rp.gmC.visible = !!(m.ch && here);
+    if (m.dr && here || rp.dropS) gcaDrop.follow(rp, v, { on: !!(m.dr && here && !rp.dead), chute: !!m.ch, x: v.root.position.x, y: v.root.position.y, z: v.root.position.z, yaw: f, above: 99 }, Math.min(.1, Math.max(0, (performance.now() - (rp.dropAt || performance.now())) / 1000))); rp.dropAt = performance.now();   // v1.0.151
   }
-  function dropRemote(rp) { if (rp.gmC) rp.gmC.removeFromParent(); }
+  function dropRemote(rp) { gcaDrop.free(rp); }
 
   // ---------- the screen ----------
   let ui = null;
@@ -60437,7 +60685,8 @@ const gcaBR = (() => {
 
   // ---------- starting and stopping ----------
   const maxShield = () => !S.cfg ? 0 : isBr() ? 100 : S.cfg.shield || 0;
-  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; return out; };
+  // v1.0.150 (owner: "Cars should only spawn on the main city map until said otherwise"): none on the separate match maps
+  const cleanCfg = c => { const mode = GCA_MODES[c && c.mode] ? c.mode : 'br', out = { mode, ...GCA_MODES[mode].d }; for (const k in GCA_MODES[mode].d) if (c && GCA_RULES[k][1].includes(c[k])) out[k] = c[k]; if (GCA_MAPS[mode === 'br' ? out.bmap : out.map]) out.veh = 0; return out; };
   function start(cfg) {   // you (alone with bots) or the host
     if (online() && !net.isHost) { hud.toast('Only the host can start a match.', 2); return false; }
     const token = ++S.token; let tries = 0;
@@ -60510,7 +60759,7 @@ const gcaBR = (() => {
     if (ui && ui.end) { ui.end.remove(); ui.end = null; } if (ui) { ui.big.classList.remove('on'); ui.el.hidden = true; }
   }
   function leaveCar() { try { if (vehicles.takeover) { gcaCarjack.abort(); vehicles.takeover = null; } if (vehicles.driving) vehicles.exit(true); if (gcaChopper.flying) gcaChopper.bail(); if (gcaPlanes.flying) gcaPlanes.bail(); if (gcaIsland.riding) gcaIsland.stop(); if (gcaBike.on) gcaBike.stop(null); } catch (_) {} }   // v1.0.125
-  function dropEnt(e) { if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } if (e.chuteG) { e.chuteG.removeFromParent(); e.chuteG = null; } }
+  function dropEnt(e) { if (e.fig) { try { if (e.fig.bat) holdGun(e.fig.bat, e.fig.root, ''); gcaBots.release(e.fig); } catch (_) {} e.fig = null; } gcaDrop.free(e); }
   function stop(free) {   // back to free roam, where you were before the match
     S.token++; const was = S.on; S.on = false; S.ended = false; clear(); document.body.classList.remove('in-match');
     window.gcaWantMode = 'freeroam'; if (!was) return;
@@ -60535,22 +60784,17 @@ const gcaBR = (() => {
     const p = spawnSpot(M); S.quick = !isBr() && !first;
     ctrl.reset({ x: p.x, y: ground(p.x, p.z) + (isBr() ? 125 : first ? 85 : 62), z: p.z }, Math.atan2(S.zone.x - p.x, S.zone.z - p.z)); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; prev = ctrl.snapshot();
     rig.yaw = ctrl.facing; rig.pitch = -.55; rig.pivotInit = false; M.x = ctrl.pos.x; M.y = ctrl.pos.y; M.z = ctrl.pos.z;
-    S.dropping = true; S.chute = false; S.dropT = 0; if (!S.chuteG) S.chuteG = makeChute(); S.chuteG.visible = false;
+    S.dropping = true; S.chute = false; S.dropT = 0;
     if (gcaArena.indoor) { ctrl.pos.y = p.y + .02; rig.pitch = 0; prev = ctrl.snapshot(); M.y = p.y; land(); S.safeT = 2; }   // v1.0.134: indoors you start on your feet
   }
   function deploy() { if (!S.dropping || S.chute) return; S.chute = true; try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {} }
-  function land() { S.dropping = false; S.chute = false; S.chuteG.visible = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
+  function land() { S.dropping = false; S.chute = false; S.safeT = 1; ctrl.grounded = true; ctrl.vel.y = 0; if (isBr()) hud.toast('Touchdown. Find a gun.', 1.6); else if (gcaRides.M.list.length && !gcaRides.M.told) { gcaRides.M.told = true; hud.toast('Vehicles are parked around the map. They\'re the white squares on the radar.', 3); } }
   function dropStep(wx, wz, f, e, dt) {
     S.dropT += dt; const above = ctrl.pos.y - ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
-    if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 24 : 36))) deploy();
-    const spd = S.chute ? 11 : 22, fall = S.chute ? (S.quick ? 8 : 6) : 28, l = Math.hypot(wx, wz), mag = Math.min(1, l);
-    const tx = mag > .05 ? wx / l * spd * mag : 0, tz = mag > .05 ? wz / l * spd * mag : 0, k = 1 - Math.exp(-8 * dt);
-    ctrl.vel.x += (tx - ctrl.vel.x) * k; ctrl.vel.z += (tz - ctrl.vel.z) * k; ctrl.vel.y += (-fall - ctrl.vel.y) * Math.min(1, dt * (S.chute ? 4 : 7));
-    ctrl.pos.x += ctrl.vel.x * dt; ctrl.pos.z += ctrl.vel.z * dt; ctrl.pos.y += ctrl.vel.y * dt;
+    if (!S.chute && (e.jump && S.dropT > .3 || above < (S.quick ? 27 : 40))) { deploy(); S.chT = 0; }
+    S.chT = (S.chT || 0) + dt; gcaDrop.fly({ chute: S.chute, spd: S.chute ? 11 : 22, fall: S.chute ? S.quick ? 8 : 6 : 28, above }, wx, wz, dt);   // v1.0.151
     if (!isBr()) { const Z = S.zone, d = Math.hypot(ctrl.pos.x - Z.x, ctrl.pos.z - Z.z), m = Z.r - 3; if (d > m) { ctrl.pos.x = Z.x + (ctrl.pos.x - Z.x) / d * m; ctrl.pos.z = Z.z + (ctrl.pos.z - Z.z) / d * m; } }
-    if (mag > .08) ctrl.facing = Math.atan2(wx, wz);
-    if (S.dropT < 1.2) rig.pitch += (-.5 - rig.pitch) * Math.min(1, dt * 4); else if (S.chute) rig.pitch += (-.14 - rig.pitch) * Math.min(1, dt * .9);
-    S.chuteG.visible = S.chute; if (S.chute) { S.chuteG.position.set(ctrl.pos.x, ctrl.pos.y + (hero.height || 1.7) + 2.5, ctrl.pos.z); S.chuteG.rotation.y = ctrl.facing; }
+    if (S.dropT < 1 && !S.chute) rig.pitch += (-.5 - rig.pitch) * Math.min(1, dt * 3); else if (S.chute && S.chT < 1.3) rig.pitch += (-.26 - rig.pitch) * Math.min(1, dt * 1.6);   // then the view is yours
     const g = ground(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y - ctrl.vel.y * dt); if (ctrl.pos.y <= g + .08 && S.dropT > .4) { ctrl.pos.y = g; land(); }
   }
   // damage coming in, before it reaches your health: 0 = none of it does (still dropping, just landed, the shield took it)
@@ -60625,6 +60869,7 @@ const gcaBR = (() => {
   function onKill(m) {   // everyone: the feed, the banner, your medals
     const v = S.ents.get(m.v), k = S.ents.get(m.kr), M = me(); if (!v || !M) return;
     v.dead = true; if (m.pl) v.place = m.pl; if (v.bot) v.dieT = 0;
+    if (m.h && k) try { const D = new THREE.Vector3(fin(v.x) - fin(k.x), .1, fin(v.z) - fin(k.z)); if (D.lengthSq() < .1) D.set(0, .1, 1); if (v === M) { if (rig.blend < .5) gcaGore.burst(hero, D, hero); } else gcaGore.burst(v, D, v.bot ? undefined : (net.remotes.get(v.pid) || {}).view); } catch (e) { console.warn('GCA gore:', e); }   // v1.0.150: a headshot that kills
     feed(k, v, k ? m.h ? 'headshot' : isBall() && S.ball && S.ball.by === k.pid ? 'clobbered' : 'eliminated' : m.dk ? 'The darkness took' : 'is out:');
     if (S.spec === v) S.spec = k && !k.dead ? k : null;
     if (k === M && v !== M) {
@@ -60643,7 +60888,7 @@ const gcaBR = (() => {
   }
   function finish(w) { const win = w == null ? '' : typeof w === 'number' ? 't' + w : w.pid; sendState(); send({ o: 'end', w: win, pl: [...S.ents.values()].map(e => [e.pid, e.place || 0]) }); showEnd(win); }
   function showEnd(win) {
-    if (S.ended) return; S.ended = true; leaveCar(); S.dropping = false; blackout(false, 9); if (S.chuteG) S.chuteG.visible = false; const M = me();
+    if (S.ended) return; S.ended = true; leaveCar(); S.dropping = false; blackout(false, 9); const M = me();
     if (health.dead) { clearTimeout(deathTimer); }
     const T = teams(), won = T ? win === 't' + M.team : win === M.pid, w = S.ents.get(win), R = ranked();
     const title = !win ? 'Draw' : won ? 'You win' : T ? TEAM[+win.slice(1)].n + ' team wins' : (w ? w.name : 'Nobody') + ' wins';
@@ -60743,7 +60988,8 @@ const gcaBR = (() => {
   // on the legs. Now a bot has a speed that builds up and bends (b.vx, b.vz), legs that go where it goes (CharacterView's strafe),
   // eyes that only see ahead, ears, a memory of where you were, a magazine to reload, and sense enough to take cover.
   //   b.fy = the floor it stands on, b.up = how high it is above it (a jump), b.y = both together, for everyone who shoots at it
-  const los = (a, b) => { const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + 1.15, b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { return world.raycast(o, d.map(v => v / l), l) >= l - .5; } catch (_) { return true; } };
+  const lowOf = e => e === me() ? gcaMoves.low() : !e.bot && e.pid ? (net.remotes.get(e.pid) || {}).low || 0 : 0;   // v1.0.150: crouched, you are behind what you're behind
+  const los = (a, b) => { const o = [a.x, a.y + 1.45, a.z], t = [b.x, b.y + (lowOf(b) ? .68 : 1.15), b.z], d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...d) || 1; try { if (world.raycast(o, d.map(v => v / l), l) < l - .5) return false; } catch (_) { return true; } const D = new THREE.Vector3(d[0], b.y + (lowOf(b) ? .75 : 1.55) - o[1], d[2]), m = D.length() || 1; return !gcaAim.car(new THREE.Vector3(...o), D.divideScalar(m), m - .4); };   // a car hides you when your head is behind it too
   const PACE = { sprint: 6.7, jog: 4.6, fight: 3.7, walk: 2 }, RANK = { glock: 0, bat: 0, 'desert-eagle': 1, shotgun: 2, tactical: 3, 'auto-shotgun': 3, launcher: 3, rifle: 4, sniper: 4, m4: 5, ak: 5 };
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), magOf = id => (GCA_GUN[id] || {}).mag || 1e9;
   const unseen = b => { const c = camera.position, d = Math.hypot(b.x - c.x, b.z - c.z); if (d > 110) return true; mv.set(b.x, b.y + 1, b.z).project(camera); return d > 25 && (mv.z > 1 || Math.abs(mv.x) > 1.2 || Math.abs(mv.y) > 1.3); };
@@ -60947,16 +61193,16 @@ const gcaBR = (() => {
     if (club) { b.swing = .35; hurtEnt(q, W[0], b, false); return; }
     b.mag--;
     const mv = q === me() ? ctrl.horizSpeed || 0 : q.sp && q.mv ? q.sp : 0, chance = Math.max(.05, Math.min(.9, K.acc * (1.35 - d / W[2] * .8) * (.5 + .5 * Math.min(1, b.lock / K.settle)) * (1 - Math.min(.4, mv * .055)) * (b.up > 0 ? .6 : b.sp < .5 ? 1.12 : 1) / (1 + .3 * crowd(b, q)))), hitIt = Math.random() < chance, head = hitIt && Math.random() < (S.cfg.hs ? .35 : .1);
-    const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (head ? 1.5 : 1.1), q.z); if (!hitIt) wide(from, to); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
+    const from = muzzleOf(b), to = new THREE.Vector3(q.x, q.y + (lowOf(q) ? head ? .95 : .65 : head ? 1.5 : 1.1), q.z); if (!hitIt) wide(from, to); if (b.fig) b.fig.kick = (GCA_GUN[b.gun] || {}).kick || .4;
     shotSeen(from, to, W[0] > 40 ? 'gun_shotgun_01' : W[1] < .4 ? 'gun_carbine_01' : 'gun_pistol_01');
-    if (hitIt && (!S.cfg.hs || head)) hurtEnt(q, Math.max(1, Math.round(W[0] * K.dmg * (q.bot ? 1.2 : 1) * (head ? 1.6 : 1) * rnd(.85, 1.15))), b, head);
+    if (hitIt && (!S.cfg.hs || head)) hurtEnt(q, Math.max(1, Math.round(W[0] * (/shotgun/.test(b.gun) && !carry ? Math.max(.35, gcaPellet(d) * 1.35) : 1) * K.dmg * (q.bot ? 1.2 : 1) * (head ? 1.6 : 1) * rnd(.85, 1.15))), b, head);
   }
   function muzzleOf(b) { const g = b.fig && b.fig.gunG, u = g && g.visible && g.userData.gun; return u && u.muzzle ? g.localToWorld(u.muzzle.clone()) : new THREE.Vector3(b.x + Math.sin(b.yaw) * .6, b.y + 1.2, b.z + Math.cos(b.yaw) * .6); }
   const turn = (b, a, dt, k = 7) => { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, dt * k); };
   function botTick(b, dt) {
     if (S.ended) { b.mv = b.aim = false; b.vx = b.vz = b.sp = 0; b.y = b.drop ? b.y : b.fs; b.up = 0; return; }
     if (b.dead) { b.vx = b.vz = b.sp = 0; b.mv = false; if (!isBr() && (b.rt -= dt) <= 0) spawnBot(b); return; }
-    if (b.drop) { if (b.y - b.land < 32) b.chute = true; b.y -= (b.chute ? 7 : 26) * dt; if (b.y <= b.land) { b.y = b.land; b.drop = b.chute = false; b.landV = 7; } return; }
+    if (b.drop) { if (b.y - b.land < 32) b.chute = true; b.vd = (b.vd || 0) + ((b.chute ? b.y - b.land < 4 ? 4.5 : 7 : 27) - (b.vd || 0)) * (1 - Math.exp(-(b.chute ? 3 : 1.8) * dt)); b.y -= b.vd * dt; if (b.y <= b.land) { b.y = b.land; b.drop = b.chute = false; b.landV = 7; b.vd = 0; } return; }
     dt = Math.min(dt, .1);
     b.hurtT += dt; if (!isBr() && b.hurtT > 5) { b.sh = Math.min(maxShield(), b.sh + dt * 40); if (b.hurtT > 8) b.h = Math.min(100, b.h + dt * 12); }
     b.think -= dt; if (b.think <= 0) { const el = b.thinkN || .3; b.think = b.thinkN = rnd(.22, .38); botThink(b, el); }
@@ -60968,18 +61214,19 @@ const gcaBR = (() => {
   const FALLS = [['Fall_Back', { from: 1, speed: 1.35 }], ['Fall_Back_2', { from: .4, speed: 1.1 }], ['Fall_Front', { from: .3, speed: 1.25 }]]; let dressAt = -9;
   function drawBot(b, dt) {
     if (b.x == null) return; if (!b.fig && performance.now() - dressAt > 90) { dressBot(b); if (b.fig) dressAt = performance.now(); }   // one at a time, so nobody drops frames
-    if (b.chute && !b.chuteG) b.chuteG = makeChute(); if (b.chuteG) { b.chuteG.visible = b.chute && !b.dead; b.chuteG.position.set(b.x, b.y + 4.2, b.z); }
+    const dropS = { on: !!b.drop && !b.dead, chute: !!b.chute, x: b.x, y: b.y, z: b.z, yaw: b.yaw || 0, above: b.land == null ? 99 : b.y - b.land };   // v1.0.151
     const p = b.fig; if (!p) return; const V = p.view, d = Math.hypot(b.x - camera.position.x, b.z - camera.position.z), carry = S.ball && S.ball.by === b.pid;
     if (!isHost() && dt > 0) { const k = 1 - Math.exp(-10 * dt), vx = (b.x - (b.ox ?? b.x)) / dt, vz = (b.z - (b.oz ?? b.z)) / dt; if (Math.hypot(vx, vz) < 14) { b.vx = (b.vx || 0) + (vx - (b.vx || 0)) * k; b.vz = (b.vz || 0) + (vz - (b.vz || 0)) * k; } b.ox = b.x; b.oz = b.z; b.sp = Math.hypot(b.vx || 0, b.vz || 0); b.raise = (b.raise || 0) + ((b.aim ? 1 : 0) - (b.raise || 0)) * (1 - Math.exp(-10 * dt)); }
-    V.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!V.root.visible) { if (p.gunG) p.gunG.visible = false; if (b.dead) b.dieT = (b.dieT || 0) + dt; return; }
+    V.root.visible = d < 170 && !(b.dead && b.dieT > 5); if (!V.root.visible || d > 95) gcaDrop.follow(b, null, { ...dropS, hide: d > 260 }, dt); if (!V.root.visible) { if (p.gunG) p.gunG.visible = false; if (b.dead) b.dieT = (b.dieT || 0) + dt; return; }
     if (b.dead && !b.fell) { b.fell = true; b.dieT = 0; const f = b.shotFrom === 'back' ? FALLS[2] : b.shotFrom ? FALLS[Math.random() < .5 ? 0 : 1] : pick(FALLS), on = V.clips[f[0]]; V.playPreview(on ? f[0] : 'Dead', false, true, true, on ? { ...f[1], fade: 18 } : { from: 1.3, speed: 1.25, fade: 14 }); }
     if (!b.dead && b.fell) { b.fell = false; b.dieT = 0; if (V.previewAction) V.previewAction.stop(); V.previewAction = V.preview = null; }
     if (b.dead) b.dieT += dt;
     if (d > 95) { V.root.position.set(b.x, b.y, b.z); V.root.rotation.set(0, b.yaw, 0); if (p.gunG) p.gunG.visible = false; return; }
-    p.skip = (p.skip || 0) + dt; if (d > 45 && (p.odd = !p.odd)) { V.root.position.set(b.x, b.y, b.z); return; } const t = Math.min(.1, p.skip); p.skip = 0;   // far away: every other frame
+    p.skip = (p.skip || 0) + dt; if (d > 45 && !b.dropS && (p.odd = !p.odd)) { V.root.position.set(b.x, b.y, b.z); return; } const t = Math.min(.1, p.skip); p.skip = 0;   // far away: every other frame
     const air = !b.dead && (b.drop || b.airB || b.up > .02); if (air && !p.air) V.onEvent({ type: b.vy > 2 ? 'jump' : 'leave' }, {}); if (!air && p.air) V.onEvent({ type: 'land', speed: b.landV || 4 }, { speed: b.sp || 0 }); p.air = air;
     const still = b.dead || b.drop || S.ended; V.update(t, { x: b.x, y: b.dead ? ground(b.x, b.z, b.y) : b.y, z: b.z, facing: b.yaw, speed: still ? 0 : b.sp || 0, vx: b.vx || 0, vz: b.vz || 0, vy: b.drop ? -8 : b.vy || 0, grounded: !air, airTime: b.drop ? 2 : air ? Math.max(.1, b.airT || .1) : 0, strafe: true, dodging: false, dodgeU: 0, hideHead: false, lowHp: 0, swim: false, crouch: 0 });
     try { gcaGore.hold(t, V.root); } catch (_) {}   // v1.0.146: the jerk of a hit, before the hands go on the gun
+    if (dropS.on || b.dropS) gcaDrop.follow(b, V, dropS, t);
     const id = carry || b.drop || b.dead ? '' : b.gun; gcaBots.hold(p, id); if (!(t > 0)) return;
     const q = b.prey, f = b.yaw, dir = new THREE.Vector3(Math.sin(f), isHost() ? 0 : b.pt || 0, Math.cos(f)); if (isHost()) { if (q && q.x != null && b.sees) dir.y = Math.max(-.8, Math.min(.8, (q.y - b.y) / Math.max(1, Math.hypot(q.x - b.x, q.z - b.z)))); b.pt = dir.y; } dir.normalize();
     let hl = null, hr = null;
@@ -61159,15 +61406,6 @@ const gcaCheats = (() => {
     car.heading = ctrl.facing; car.speed = 0; car.vx = car.vz = 0; car.y = y;
     try { vehicles._place(car); } catch (_) {}
   }
-  function makeChute() {
-    const g = new THREE.Group(); g.name = 'GCA cheat parachute';
-    const cols = [0xff6b6b, 0xffd43b, 0x4dabf7, 0x69db7c, 0xcc5de8, 0xff922b];
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(2.15, 10, 6, i / 8 * Math.PI * 2, Math.PI * 2 / 8, 0, Math.PI * .46), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: .55, side: THREE.DoubleSide }));
-      m.scale.set(1.2, .5, .9); g.add(m);
-    }
-    g.visible = false; scene.add(g); return g;
-  }
   function groundAt(x, z, y) {
     try { const g = world.surfaceAt(x, z, (y == null ? ctrl.pos.y : y) + 4); return g && Number.isFinite(g.h) ? g.h : (world.terrainHeight(x, z) || 0); } catch (_) { return 0; }
   }
@@ -61179,8 +61417,6 @@ const gcaCheats = (() => {
     ctrl.pos.y = h + 168; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false;
     try { prev = ctrl.snapshot(); } catch (_) {}
     S.skyfalling = true; S.chute = false; S.dropT = 0;
-    if (!S.chuteG) S.chuteG = makeChute();
-    S.chuteG.visible = false;
     if (!S.hint) { S.hint = document.createElement('div'); S.hint.id = 'gca-cheat-skyhint'; S.hint.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:32;pointer-events:none;font:800 16px Impact,Arial Black,sans-serif;letter-spacing:.06em;color:#fff6c8;text-shadow:0 2px 4px #000'; document.body.appendChild(S.hint); }
     S.hint.hidden = false; S.hint.textContent = 'SKYFALL  ·  WASD to steer  ·  SPACE parachute';
     try { rig.pitch = -0.62; } catch (_) {}
@@ -61188,7 +61424,6 @@ const gcaCheats = (() => {
   }
   function endSkyfall(landed) {
     S.skyfalling = false; S.chute = false;
-    if (S.chuteG) S.chuteG.visible = false;
     if (S.hint) S.hint.hidden = true;
     if (landed) { ctrl.grounded = true; ctrl.vel.y = 0; try { hud.toast('Touchdown!', 1.2); } catch (_) {} }
   }
@@ -61197,20 +61432,11 @@ const gcaCheats = (() => {
     const above = ctrl.pos.y - groundAt(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (!S.chute && (e.jump || (f && f.jumpHeld) || above < 28)) {
       S.chute = true;
-      if (S.chuteG) S.chuteG.visible = true;
       try { sfx.play('whoosh_03', { vol: .6, rate: .7 }); } catch (_) {}
       if (S.hint) S.hint.textContent = 'PARACHUTE  ·  steer to a landing spot';
     }
-    const spd = S.chute ? 9.5 : 22, fall = S.chute ? 5.2 : 26;
-    const mag = Math.min(1, Math.hypot(wx, wz));
-    const tx = mag > 0.05 ? wx / Math.hypot(wx, wz) * spd * mag : 0, tz = mag > 0.05 ? wz / Math.hypot(wx, wz) * spd * mag : 0;
-    const k = 1 - Math.exp(-8 * dt);
-    ctrl.vel.x += (tx - ctrl.vel.x) * k; ctrl.vel.z += (tz - ctrl.vel.z) * k;
-    ctrl.vel.y += (-fall - ctrl.vel.y) * Math.min(1, dt * (S.chute ? 4 : 7));
-    ctrl.pos.x += ctrl.vel.x * dt; ctrl.pos.z += ctrl.vel.z * dt; ctrl.pos.y += ctrl.vel.y * dt;
-    if (mag > 0.08) ctrl.facing = Math.atan2(wx, wz);
-    try { rig.pitch += ((S.chute ? -0.42 : -0.72) - rig.pitch) * Math.min(1, dt * 4); } catch (_) {}
-    if (S.chuteG && S.chute) { S.chuteG.visible = true; S.chuteG.position.set(ctrl.pos.x, ctrl.pos.y + (hero.height || 1.7) + 2.5, ctrl.pos.z); S.chuteG.rotation.y = ctrl.facing; }
+    gcaDrop.fly({ chute: S.chute, spd: S.chute ? 9.5 : 22, fall: S.chute ? 5.2 : 26, above }, wx, wz, dt);   // v1.0.151
+    if (S.dropT < 1) try { rig.pitch += (-.6 - rig.pitch) * Math.min(1, dt * 4); } catch (_) {}
     const g = groundAt(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y);
     if (ctrl.pos.y <= g + 0.08 && S.dropT > 0.4) { ctrl.pos.y = g; endSkyfall(true); }
     if (health.dead || S.dropT > 90) endSkyfall(false);
@@ -61463,7 +61689,7 @@ const gcaHome = (() => {
       + '<div class="hm-cards">' + MODES.map(id => '<button type="button" class="hm-card" data-f="' + id + '" data-m="' + id + '" aria-pressed="' + (id === m) + '"><img src="' + art(id) + '" alt=""><b>' + info(id).n + '</b></button>').join('') + '</div>' + (roam ? '' : maps(m, C)) + '</div>'
       + '<div class="hm-side"><h3>' + info(m).n + '</h3><p>' + info(m).s + '</p><div class="hm-who" role="group" aria-label="Who you play with"><button type="button" data-f="w1" data-w="bots" aria-pressed="' + !pub + '">' + (roam ? net.on ? 'My party' : 'On my own' : net.on ? 'Party and bots' : 'Bots') + '</button><button type="button" data-f="w2" data-w="online" aria-pressed="' + pub + '"' + (net.on ? ' disabled' : '') + '>Online players</button></div><p class="hm-hint">' + hint + '</p>'
       + (roam ? '' : pub ? '<div class="hm-opts"><p>Online matches all use the same rules: ' + esc(short(m, { mode: m, ...GCA_MODES[m].d }).replace(/^[^,]*, /, '')) + '. You play on your map if nobody else\'s match is open, or on theirs if you join one. Bots fill the empty places until people join.</p></div>'
-        : '<div class="hm-opts">' + Object.keys(GCA_MODES[m].d).filter(k => k !== mapKey(m) && !(k === 'area' && GCA_MAPS[C.map])).map(opt).join('') + '</div>')
+        : '<div class="hm-opts">' + Object.keys(GCA_MODES[m].d).filter(k => k !== mapKey(m) && !((k === 'area' || k === 'veh') && GCA_MAPS[C[mapKey(m)]])).map(opt).join('') + '</div>')
       + '<div class="hm-mfoot">' + (!roam && !pub && S.rules[m] && Object.keys(S.rules[m]).length ? '<button type="button" class="hm-reset" data-f="rs" data-reset="1">Reset options</button>' : '') + '<button type="button" class="hm-go" data-f="go" data-go="1">Play</button></div></div>';
     [M, ...SC.map(q => M.querySelector(q))].forEach((e, i) => { if (e) { e.scrollTop = at[i][0]; e.scrollLeft = at[i][1]; } });
     if (fk) { const n = [...M.querySelectorAll('[data-f]')].find(b => b.dataset.f === fk); if (n) n.focus({ preventScroll: true }); }
@@ -61994,10 +62220,10 @@ function installGcaCarSystem(ctx) {
 
   // ---------- bullets: ray against car boxes (call from the weapon code)
   const _o = new THREE.Vector3(), _d = new THREE.Vector3();
-  function rayCars(origin, dir, maxDist) {
+  function rayCars(origin, dir, maxDist, skip) {   // skip: v1.0.150, cars gcaAim has already looked at
     let best = null;
     for (const c of V.list) {
-      if (c === V.driving) continue;
+      if (c === V.driving || skip && skip.has(c)) continue;
       const dx = origin.x - c.x, dz = origin.z - c.z;
       if (Math.hypot(dx, dz) > maxDist + c.len) continue;
       const s = Math.sin(c.heading), co = Math.cos(c.heading), h = carHeight(c);
